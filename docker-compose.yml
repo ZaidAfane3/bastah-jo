@@ -1,3 +1,7 @@
+# Pinned project name: without it Docker names the project after the checkout folder, and the database
+# volume (dukan-jo_dukkan-db), network and labels would change if the folder or repo were ever renamed.
+name: dukan-jo
+
 services:
   app:
     # Built and pushed by .github/workflows/docker-publish.yml; deploy/deploy.sh sets IMAGE_TAG to the commit's
