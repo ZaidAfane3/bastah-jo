@@ -38,7 +38,7 @@ export const PAGES = [
   { file: "", at: "/", en: "en", who: "visitor", press: 10 },
   ...["about", "contact", "faq", "pricing", "blog", "industries", "solutions/marketing", "solutions/payments", "solutions/shipping", "solutions/store-design", "solutions/themes"].map((f) => site(f)),
   { file: "industries/[slug]", at: "/industries/digital-products", en: "en/industries/[slug]", who: "visitor" },
-  { file: "blog/[slug]", at: "/blog/ramadan-store-checklist", en: "en/blog/[slug]", who: "visitor" },
+  { file: "blog/[slug]", at: "/blog/busy-season-checklist", en: "en/blog/[slug]", who: "visitor" },
   { file: his("signup"), at: "/signup", who: "visitor", press: 10 },
   { file: his("signup"), at: "/signup?tab=login", who: "visitor", press: 10 },
   { file: "privacy", at: "/privacy", who: "visitor" },

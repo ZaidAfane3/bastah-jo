@@ -43,20 +43,20 @@ export const BLOG_WORDS = {
 };
 
 const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
-  "ramadan-store-checklist": {
+  "busy-season-checklist": {
     topic: bi("Seasons", "المواسم"),
     date: "2026-12-24",
     coverAlt: bi("Clothes hanging on a rail in a shop", "ملابس معلّقة على حامل في متجر"),
     summary: bi(
-      "Ramadan 2027 is expected to start around 8 February. What to prepare in your store before it, during it, and before Eid.",
-      "يُتوقع أن يبدأ رمضان 2027 قرابة 8 شباط. ما الذي تجهّزه في متجرك قبله وخلاله وقبل العيد؟",
+      "Every store in Jordan has busy seasons. What to prepare in your store before one starts, during it, and before the last delivery day.",
+      "لكل متجر في الأردن مواسم مزدحمة. ما الذي تجهّزه في متجرك قبل الموسم وخلاله وقبل آخر يوم للتوصيل؟",
     ),
     body: bi(
-      `Ramadan 2027 is expected to start around 8 February, and Eid al-Fitr around 9 or 10 March. The exact days depend on the moon sighting. Start preparing a few weeks early, so that when the season comes you are busy with orders and not with setting things up.
+      `Every store in Jordan has weeks when orders grow: a holiday, back to school, the start of summer or winter, or a day for gifts. Start preparing a few weeks early, so that when the season comes you are busy with orders and not with setting things up.
 
 ## Four weeks before: products and stock
 
-- Choose the products you want people to see first: gifts, clothes for Eid, home and table items, or your best sellers.
+- Choose the products you want people to see first: gifts, clothes, home and table items, or your best sellers.
 - Check the stock of each one, and order early from your suppliers. Their season is busy too.
 - Take clear photos in daylight. One good photo is better than five dark ones.
 - Think about bundles, such as a ready gift box. They save the customer time and raise the value of the order.
@@ -64,32 +64,32 @@ const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
 ## Two weeks before: your store
 
 - Change the main picture and the first words of your store to suit the season. In the [store designer](/solutions/store-design) you click the part you want and edit it.
-- Make a category for Ramadan or for Eid, so customers find everything in one place.
+- Make a category for the season, so customers find everything in one place.
 - Write your delivery days and your return rules clearly. These are the first questions customers ask.
 - Place an order in your own store from your phone, as a customer would, and fix whatever slows you down.
 
-## During Ramadan: timing
+## During the season: timing
 
-- People's day changes. Try posting after iftar and late in the evening, then look at your own reports and keep the times that work.
+- People's day can change in a busy season. Try posting at different hours, then look at your own reports and keep the times that work.
 - Prepare one simple offer with a clear end date, such as a [coupon or a free delivery offer](/solutions/marketing). A simple offer is easier to understand than many small ones.
 - Answer messages quickly, and tell customers the hours when you reply.
 
-## Before Eid: the last delivery day
+## Before it ends: the last delivery day
 
-This is the most important date of the season. Ask your courier for the last day an order can arrive before Eid, then take off a day or two to be safe, and write that date at the top of your store.
+If customers need their orders by a certain day, this is the most important date of the season. Ask your courier for the last day an order can arrive in time, then take off a day or two to be safe, and write that date at the top of your store.
 
-After that date, keep selling, but say clearly that the order will arrive after Eid. A customer who knows this from the start stays happy. A customer who finds out on the eve of Eid does not come back.
+After that date, keep selling, but say clearly that the order will arrive later. A customer who knows this from the start stays happy. A customer who finds out at the last moment may not come back.
 
-## After Eid
+## After the season
 
 Look at what sold, what ran out and what customers asked for that you did not have. Write it down while it is fresh. It is your plan for the next season.
 
-If you do not have a store yet, there is still time to open one before Ramadan. [Try the demo](/demo) first, then [create your store](/signup).`,
-      `يُتوقع أن يبدأ رمضان 2027 قرابة 8 شباط، وأن يكون عيد الفطر قرابة 9 أو 10 آذار، ويبقى الموعد الدقيق مرتبطًا برؤية الهلال. ابدأ التحضير قبل ذلك بأسابيع، حتى يأتي الموسم وأنت منشغل بالطلبات لا بالتجهيز.
+If you do not have a store yet, open one before your next season starts. [Try the demo](/demo) first, then [create your store](/signup).`,
+      `لكل متجر في الأردن أسابيع تزداد فيها الطلبات: عطلة، أو العودة إلى المدارس، أو بداية الصيف أو الشتاء، أو يوم للهدايا. ابدأ التحضير قبل ذلك بأسابيع، حتى يأتي الموسم وأنت منشغل بالطلبات لا بالتجهيز.
 
 ## قبل أربعة أسابيع: المنتجات والمخزون
 
-- اختر المنتجات التي تريد أن يراها الناس أولًا: الهدايا، أو ملابس العيد، أو مستلزمات البيت والسفرة، أو الأكثر مبيعًا لديك.
+- اختر المنتجات التي تريد أن يراها الناس أولًا: الهدايا، أو الملابس، أو مستلزمات البيت والسفرة، أو الأكثر مبيعًا لديك.
 - راجع مخزون كل منتج، واطلب من المورّدين مبكرًا، فموسمهم مزدحم أيضًا.
 - التقط صورًا واضحة في ضوء النهار. صورة واحدة جيدة أفضل من خمس صور معتمة.
 - فكّر في المجموعات الجاهزة، مثل صندوق هدية. توفّر على العميل وقته وترفع قيمة الطلب.
@@ -97,27 +97,27 @@ If you do not have a store yet, there is still time to open one before Ramadan. 
 ## قبل أسبوعين: متجرك
 
 - غيّر الصورة الرئيسية وأول ما يُقرأ في متجرك ليناسب الموسم. في [مصمم المتجر](/solutions/store-design) تضغط على الجزء الذي تريده وتعدّله.
-- أنشئ تصنيفًا لرمضان أو للعيد، ليجد العميل كل شيء في مكان واحد.
+- أنشئ تصنيفًا خاصًا بالموسم، ليجد العميل كل شيء في مكان واحد.
 - اكتب أيام التوصيل وشروط الإرجاع بوضوح، فهي أول ما يسأل عنه العملاء.
 - اطلب من متجرك بنفسك عبر جوالك كما يفعل العميل، وأصلح كل ما يبطئك.
 
-## خلال رمضان: التوقيت
+## خلال الموسم: التوقيت
 
-- يتغيّر يوم الناس في رمضان. جرّب النشر بعد الإفطار وفي آخر المساء، ثم راجع تقارير متجرك وثبّت الأوقات التي تنجح معك.
+- قد يتغيّر يوم الناس في المواسم. جرّب النشر في ساعات مختلفة، ثم راجع تقارير متجرك وثبّت الأوقات التي تنجح معك.
 - جهّز عرضًا واحدًا بسيطًا له تاريخ انتهاء واضح، مثل [كوبون خصم أو عرض توصيل مجاني](/solutions/marketing). العرض البسيط أسهل فهمًا من عروض صغيرة كثيرة.
 - ردّ على الرسائل بسرعة، وأخبر عملاءك بالساعات التي تردّ فيها.
 
-## قبل العيد: آخر يوم للتوصيل
+## قبل نهاية الموسم: آخر يوم للتوصيل
 
-هذا أهم تاريخ في الموسم. اسأل شركة التوصيل عن آخر يوم يصل فيه الطلب قبل العيد، ثم اترك يومًا أو يومين احتياطًا، واكتب هذا التاريخ في أعلى متجرك.
+إن كان العملاء يحتاجون طلباتهم قبل يوم محدد، فهذا أهم تاريخ في الموسم. اسأل شركة التوصيل عن آخر يوم يصل فيه الطلب في موعده، ثم اترك يومًا أو يومين احتياطًا، واكتب هذا التاريخ في أعلى متجرك.
 
-بعد هذا التاريخ واصل البيع، لكن قل بوضوح إن الطلب سيصل بعد العيد. العميل الذي يعرف ذلك من البداية يبقى راضيًا، أما من يكتشفه ليلة العيد فلن يعود.
+بعد هذا التاريخ واصل البيع، لكن قل بوضوح إن الطلب سيصل لاحقًا. العميل الذي يعرف ذلك من البداية يبقى راضيًا، أما من يكتشفه في اللحظة الأخيرة فقد لا يعود.
 
-## بعد العيد
+## بعد الموسم
 
 راجع ما بِيع، وما نفد، وما سأل عنه العملاء ولم يكن لديك. دوّنه وهو حاضر في ذهنك، فهو خطتك للموسم القادم.
 
-إن لم يكن لديك متجر بعد، فما زال أمامك وقت لتفتحه قبل رمضان. [جرّب المنصة](/demo) أولًا، ثم [أنشئ متجرك](/signup).`,
+إن لم يكن لديك متجر بعد، فافتحه قبل أن يبدأ موسمك القادم. [جرّب المنصة](/demo) أولًا، ثم [أنشئ متجرك](/signup).`,
     ),
   },
   "instagram-to-online-store": {
