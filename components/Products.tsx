@@ -59,8 +59,9 @@ import { StatefulButton } from "./StatefulButton";
 import { useBoxErrors, useSending } from "./useSending";
 import { merchantMoney, currencyWord } from "./moneyText";
 import { publicSettings, usePublicSettings, useSettingsHeard } from "./platformPublic";
+import { canSendBy, sendByNow } from "./whatsappSending";
 import { InstagramImport, InstagramLinked } from "./InstagramImport";
-import { addCategory, categoryOver, CategoryPicker, IC, Ico, Lbl, useCategoryItems, XIcon } from "./productFields";
+import { Chev, addCategory, categoryOver, CategoryPicker, IC, Ico, Lbl, useCategoryItems, XIcon } from "./productFields";
 import { myOnlyLang, useStoreLanguage } from "./storefront/storeLanguageNow";
 import { MissingChip, MissingNote, missingCopy } from "./MissingWords";
 import { knownLabel, missingWords, otherLang, unusedWords, wordKey, type WordField } from "./productWords";
@@ -154,12 +155,12 @@ const blank: Draft = {
   hidden: false,
   featured: false,
   shipping: true,
-  /* the mock-up's starting alerts: warn him at 3 pieces by WhatsApp, tell customers by email once more than 15 are back
+  /* the mock-up's starting alerts: warn him at 3 pieces (by WhatsApp once Bastah sends by it, by email until then), tell customers by email once more than 15 are back
      (store/products.ts ALERT_START has the same, for when Diwan has the section off) */
   lowAt: "3",
   restockMin: "15",
   restockPct: "100",
-  lowBy: "whatsapp",
+  lowBy: sendByNow("whatsapp"),
   restockBy: "email",
   alertsOn: true,
 };
@@ -188,7 +189,6 @@ const matches: Record<FilterKey, (p: Product) => boolean> = {
   instagram: (p) => !!p.instagram,
 };
 
-const Chev = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9L12 15L18 9" /></svg>;
 /* owner, 9 Dec: the round Refresh keeps its old icon */
 const RefreshIcon = () => <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>;
 const CropIcon = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>;
@@ -269,12 +269,17 @@ function Sec({ id, k, folds, title, children }: { id?: string; k: SecKey; folds:
   );
 }
 
-function Seg({ value, onChange, words, label }: { value: SendBy; onChange: (v: SendBy) => void; words: { byWhatsapp: string; byEmail: string; byBoth: string }; label: string }) {
+/* How an alert goes out. What can't be sent yet is greyed with "Coming soon", and email shows as chosen (whatsappSending.ts) */
+function Seg({ value, onChange, words, label }: { value: SendBy; onChange: (v: SendBy) => void; words: { byWhatsapp: string; byEmail: string; byBoth: string; bySoon: string }; label: string }) {
+  const shown = sendByNow(value);
   const opts: [SendBy, string][] = [["whatsapp", words.byWhatsapp], ["email", words.byEmail], ["both", words.byBoth]];
   return (
     <div className="pp-seg" role="radiogroup" aria-label={label}>
       {opts.map(([k, t]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}>{t}</button>
+        <button key={k} type="button" role="radio" aria-checked={shown === k} disabled={!canSendBy(k)} onClick={() => onChange(k)}>
+          {t}
+          {!canSendBy(k) && <span className="pp-soon">{words.bySoon}</span>}
+        </button>
       ))}
     </div>
   );

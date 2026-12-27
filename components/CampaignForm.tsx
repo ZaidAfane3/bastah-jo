@@ -340,18 +340,21 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
             <legend className={label}>{f.type}</legend>
             <div className="grid grid-cols-2 gap-3">
               {(["email", "mobile"] as const).map((ch) => (
+                /* SMS / WhatsApp can't be chosen while Bastah sends none (whatsappSending.ts); a draft of it from before
+                   opens as it is, and email can be chosen instead */
                 <button
                   key={ch}
                   type="button"
                   aria-pressed={s.channel === ch}
-                  data-autofocus={s.channel === ch ? true : undefined}
+                  disabled={ch === "mobile" && !info.mobileOn}
+                  data-autofocus={(ch === "email" ? s.channel === "email" || !info.mobileOn : s.channel === "mobile" && info.mobileOn) ? true : undefined}
                   onClick={() => {
                     /* only the type changes: the email "who" is kept for coming back (stateOf) */
                     setS((x) => ({ ...x, channel: ch }));
                     setErrors({});
                     setMessage(null);
                   }}
-                  className={`relative flex flex-col items-center gap-1.5 rounded-2xl border-2 px-3 py-4 text-sm font-semibold transition ${s.channel === ch ? "border-primary bg-primary/[0.07] text-primary" : "border-fg/10 hover:border-fg/25"}`}
+                  className={`relative flex flex-col items-center gap-1.5 rounded-2xl border-2 px-3 py-4 text-sm font-semibold transition ${s.channel === ch ? "border-primary bg-primary/[0.07] text-primary" : ch === "mobile" && !info.mobileOn ? "border-fg/10 opacity-60" : "border-fg/10 hover:border-fg/25"} disabled:cursor-not-allowed`}
                 >
                   {icons[ch]}
                   {c.channel[ch]}

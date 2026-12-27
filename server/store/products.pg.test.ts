@@ -463,7 +463,7 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
     const r = await send(s, { op: "order-stock", id: "order-1001", take: true, lines: [{ at: 0, id: 3, name: "Bag", qty: 2, took: 0 }] });
     expect([r.body.data.lines[0].took, await stock(s, 3)]).toEqual([0, { c1: 5, c2: 5 }]);
     const made = await send(s, { op: "add", id: TEMP, ...fresh({ lowAt: 9, colours: [colour("c1", 9), colour("c2", 6)] }) });
-    expect(made.body.items?.products[0].value).toMatchObject({ lowAt: 3, lowBy: "whatsapp", quantity: 15 });
+    expect(made.body.items?.products[0].value).toMatchObject({ lowAt: 3, lowBy: "email", quantity: 15 });
   }, 60_000);
 
   it("what only the server sets is never taken from a page, nor half a group, nor a picture's data", async () => {

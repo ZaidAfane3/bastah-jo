@@ -1,10 +1,11 @@
 import { isObj } from "./isObj";
+import { WHATSAPP_MESSAGES } from "./whatsappSending";
 
 /* What a merchant chose on Settings, Customize notifications: for each event, whether it should reach him by WhatsApp
    and whether by email. Shared by the page (components/NotificationPrefs.tsx) and the server
    (app/api/notification-prefs/route.ts, table notification_prefs in server/schema.ts). The email choice of the events in
-   LIVE_EMAIL is read by server/notify.ts before it emails him; WhatsApp is not built yet, and the other events have no
-   source yet (see LIVE_EMAIL), so their switches show "Coming soon". No browser or server code here, so both sides can
+   LIVE_EVENTS is read by server/notify.ts before it emails him; WhatsApp is not built yet, and the other events have no
+   source yet (see LIVE_EVENTS), so their switches show "Coming soon". No browser or server code here, so both sides can
    use it. */
 
 /** The events the page lists, in the page's order. The ids are stored in the database: never rename one. */
@@ -22,12 +23,12 @@ export type NotifyPrefs = Record<NotifyEvent, NotifyChoice>;
     - outOfStock  an order took its last piece.
     Customers can't rate a store, a product or a shipping company on Bastah yet, and "Ask about this product" on the
     store opens a WhatsApp chat with the merchant, so nothing of storeRating, productRating, shippingRating or
-    customerQuestion ever reaches the server: those rows say "Coming soon". WhatsApp is not built, for any event: every
-    WhatsApp switch says "Coming soon". The saved values of those switches are kept as they are, for when they come. */
-const LIVE_EMAIL: readonly NotifyEvent[] = ["newOrder", "lowStock", "outOfStock"];
+    customerQuestion ever reaches the server: those rows say "Coming soon". Nothing goes by WhatsApp yet, for any event
+    (whatsappSending.ts): every WhatsApp switch says "Coming soon". The saved values of those switches are kept as they are, for when they come. */
+const LIVE_EVENTS: readonly NotifyEvent[] = ["newOrder", "lowStock", "outOfStock"];
 
 /** Whether a switch does something today (the page shows the others as "Coming soon", and can't flip them) */
-export const notifyLive = (event: NotifyEvent, channel: NotifyChannel): boolean => channel === "email" && LIVE_EMAIL.includes(event);
+export const notifyLive = (event: NotifyEvent, channel: NotifyChannel): boolean => (channel === "email" || WHATSAPP_MESSAGES) && LIVE_EVENTS.includes(event);
 
 /** The default, for an account that never chose (and for any event missing from what was saved): every event by
     WhatsApp and by email, as the page always started. */
