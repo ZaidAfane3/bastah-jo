@@ -75,6 +75,15 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
     top.current?.scrollIntoView({ block: "start" });
     note.current?.focus({ preventScroll: true });
   }, [who.turn, who.ends, at]);
+  /* on a phone the menu is wider than the screen: it opens on the page he is on, never with that one out of sight */
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = menu.current;
+    const on = compact && row?.querySelector("[aria-current=page]");
+    if (!row || !on) return;
+    const [r, o] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
+    row.scrollLeft += o.left + o.width / 2 - (r.left + r.width / 2);
+  }, [shown, compact]);
   const notice = (text: string) => <p ref={note} tabIndex={-1} role="alert" className="mx-auto mb-6 px-4 py-3 text-sm font-semibold leading-relaxed outline-none ring-1 ring-black/15" style={{ borderRadius: "var(--sf-ri)" }}>{text}</p>;
 
   if (tab === "returns")
@@ -100,7 +109,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             <span className="rotate-180">{P.chevron}</span>
             {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
           </button>
-          <nav aria-label={w.menu} className={compact ? `-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]` : `${card} sticky top-6 p-2`} style={compact ? undefined : cardRadius}>
+          <nav ref={menu} aria-label={w.menu} className={compact ? `-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]` : `${card} sticky top-6 p-2`} style={compact ? undefined : cardRadius}>
             {!compact && who.name && <p className="flex whitespace-pre px-3 pb-2 pt-2 text-sm font-bold" style={{ fontFamily: "var(--sf-heading)" }}>{hello(w.hello, who.name)}</p>}
             {MENU.map((m) => {
               const on = m.tab === shown;
@@ -647,10 +656,10 @@ function ProfilePage({ lang }: { lang: Lang }) {
     }
   };
   const err = (k: keyof typeof errors) => (errors[k] ? <p role="alert" className="mt-1.5 text-xs font-semibold" style={{ color: RED }}>{errors[k]}</p> : null);
-  const label = "mb-2 block text-sm font-bold";
+  const label = "mb-1.5 block text-sm font-bold";
   return (
     <section aria-labelledby="shopper-profile-h">
-      <h1 id="shopper-profile-h" className="mb-4 text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{w.account}</h1>
+      <h1 id="shopper-profile-h" className="mb-3 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{w.account}</h1>
       <form
         ref={box}
         noValidate
@@ -658,10 +667,10 @@ function ProfilePage({ lang }: { lang: Lang }) {
           e.preventDefault();
           if (state !== "saving") void save();
         }}
-        className={`${card} grid gap-5 p-6 sm:p-8`}
+        className={`${card} grid gap-4 p-5 sm:p-6`}
         style={cardRadius}
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="sh-first" className={label}>{w.firstName}</label>
             <input id="sh-first" dir="auto" autoComplete="given-name" maxLength={SHOPPER_NAME_MAX} value={p.firstName} onChange={(e) => edit("firstName", e.target.value)} aria-invalid={!!errors.firstName || undefined} className={field} style={fieldRadius} />
@@ -720,7 +729,8 @@ function ProfilePage({ lang }: { lang: Lang }) {
           </div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-4 pt-1">
-          <button type="submit" disabled={state === "saving"} className={`${primaryBtn} min-w-[160px]`} style={primaryStyle}>
+          {/* (aria-disabled, not disabled: that would drop the keyboard's place; onSubmit lets one save run at a time) */}
+          <button type="submit" aria-disabled={state === "saving"} className={`${primaryBtn} min-w-[160px] aria-disabled:opacity-60`} style={primaryStyle}>
             {state === "saving" ? w.saving : state === "saved" ? `✓ ${w.saved}` : w.save}
           </button>
           {state === "failed" && <p role="alert" className="text-sm font-semibold" style={{ color: RED }}>{w.errSave}</p>}
@@ -742,6 +752,7 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
   const [problem, setProblem] = useState("");
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const toggle = async () => {
+    if (busy) return;
     const want = !p.promo;
     setBusy(true);
     setProblem("");
@@ -788,10 +799,10 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
       setRemoving(false);
     }
   };
-  const rowCls = "flex items-center gap-4 px-6 py-5";
+  const rowCls = "flex items-center gap-4 px-5 py-4";
   return (
     <section aria-labelledby="shopper-settings-h">
-      <h1 id="shopper-settings-h" className="mb-4 text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{w.settings}</h1>
+      <h1 id="shopper-settings-h" className="mb-3 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{w.settings}</h1>
       <div className={`${card} divide-y divide-black/[0.06]`} style={cardRadius}>
         <div className={rowCls}>
           <span className="shrink-0 opacity-75">{P.megaphone}</span>
@@ -806,7 +817,7 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
             aria-checked={p.promo}
             aria-labelledby="sh-promo"
             aria-describedby="sh-promo-text"
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() => void toggle()}
             className="relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
             style={{ background: p.promo ? "var(--sf-primary)" : "rgba(0,0,0,0.22)" }}

@@ -9,7 +9,7 @@ import { longCode, LongCodeInput, longReady } from "../LongCode";
 import { visitorEmail } from "../safeOrder";
 import { I, meNow, post, RED, refreshShopper, TINT, type Lang } from "./ShopperAccount";
 import { W } from "./shopperWords";
-import { P, card, cardRadius, field, fieldRadius, primaryBtn, primaryStyle, Heading } from "./shopperLooks";
+import { P, card, cardRadius, field, fieldRadius, primaryBtn, primaryStyle } from "./shopperLooks";
 
 /* ---------------- sign-in: the email, then the code ---------------- */
 
@@ -67,20 +67,20 @@ export function SignIn({ lang, onDone, onClose }: { lang: Lang; onDone: () => vo
 
   return (
     <div className="mx-auto max-w-md">
-      <button type="button" onClick={onClose} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+      <button type="button" onClick={onClose} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
         <span className="rotate-180">{P.chevron}</span>
         {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
       </button>
-      <div className={`${card} p-6 sm:p-8`} style={cardRadius}>
-        <span className="mb-4 grid h-12 w-12 place-items-center rounded-full" style={{ background: TINT }}>{I.user}</span>
-        <Heading>{step === "email" ? w.signIn : w.codeTitle}</Heading>
-        <p className="mb-6 text-sm leading-relaxed opacity-75">{w.together}</p>
+      <div className={`${card} p-5 sm:p-6`} style={cardRadius}>
+        <span className="mb-3 grid h-10 w-10 place-items-center rounded-full" style={{ background: TINT }}>{I.user}</span>
+        <h1 className="mb-2 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{step === "email" ? w.signIn : w.codeTitle}</h1>
+        <p className="mb-4 text-sm leading-relaxed opacity-75">{w.together}</p>
         <form
           ref={form.hold}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            void (step === "email" ? send() : check());
+            if (!form.busy) void (step === "email" ? send() : check());
           }}
         >
           {step === "email" ? (
@@ -134,19 +134,20 @@ export function SignIn({ lang, onDone, onClose }: { lang: Lang; onDone: () => vo
             </>
           )}
           {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}
-          <button type="submit" disabled={form.busy} data-save-state="" className={`${primaryBtn} mt-6 w-full`} style={primaryStyle}>
+          {/* (aria-disabled, not disabled: that would drop the keyboard's place) */}
+          <button type="submit" aria-disabled={form.busy} data-save-state="" className={`${primaryBtn} mt-5 w-full aria-disabled:opacity-60`} style={primaryStyle}>
             {form.busy ? (step === "email" ? w.sending : w.checking) : step === "email" ? w.sendCode : w.confirm}
           </button>
         </form>
         {step === "code" ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className="font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline disabled:font-medium disabled:text-sf-text/50 disabled:no-underline">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+            <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className="min-h-8 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline disabled:font-medium disabled:text-sf-text/50 disabled:no-underline">
               {wait > 0 ? w.resendIn.replace("{s}", secondsText(wait, lang)) : w.resend}
             </button>
-            <button type="button" disabled={form.busy} onClick={() => setStep("email")} className="font-semibold opacity-70 hover:underline">{w.changeEmail}</button>
+            <button type="button" disabled={form.busy} onClick={() => setStep("email")} className="min-h-8 font-semibold opacity-70 hover:underline">{w.changeEmail}</button>
           </div>
         ) : (
-          <p className="mt-5 text-xs leading-relaxed opacity-60">{w.madeByOrder}</p>
+          <p className="mt-4 text-xs leading-relaxed opacity-60">{w.madeByOrder}</p>
         )}
       </div>
     </div>
