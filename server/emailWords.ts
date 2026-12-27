@@ -1019,6 +1019,13 @@ export function returnEmail(lang: EmailLang, m: ReturnMail): { subject: string; 
   return { subject: w[0], heading: w[1], text: w[2], receipt, button: ar ? "زيارة المتجر" : "Visit the store", foot };
 }
 
+/** A shopper's sign-in code (app/api/shopper/code), for his account on every Bastah store */
+export function shopperCodeEmail(lang: EmailLang, minutes: number): { subject: string; heading: string; text: string } {
+  return lang === "ar"
+    ? { subject: "رمز الدخول إلى حسابك في بسطة", heading: "رمز الدخول", text: `هذا رمز الدخول إلى حسابك على متاجر بسطة.\nاكتبه في صفحة المتجر، وينتهي خلال ${minutesAr(minutes)}.\nإذا لم تطلبه، فتجاهل هذه الرسالة، ولا تعطِ الرمز لأحد.` }
+    : { subject: "Your Bastah sign-in code", heading: "Your sign-in code", text: `Here is the code to sign in to your account on Bastah stores.\nType it on the store's page. It expires in ${minutes} minutes.\nIf you didn't ask for it, ignore this email and give the code to nobody.` };
+}
+
 /** The code that opens an order's return page (app/api/public/store/<link>/return/code), sent to the email saved on it */
 export function returnCodeEmail(lang: EmailLang, o: { store: string; number: number; minutes: number }): { subject: string; heading: string; text: string } {
   const s = line(o.store, 80);

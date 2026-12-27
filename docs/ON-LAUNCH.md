@@ -82,8 +82,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
-      - It does not mention the shopper account: one account for each mobile number, shared by all stores on Bastah,
-        made with the first order (name, email, birthday, gender), and its sign-in cookie (bastah-shopper).
+      - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
+        made with the first order that has it (name, mobile, birthday, gender), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.

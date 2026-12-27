@@ -6,7 +6,7 @@ import { dataUrlBytes } from "@/components/mediaRules";
 import { lineNames } from "@/components/productWords";
 import { cleanOrder, type Order } from "@/components/records";
 import {
-  cleanReturnLines, cleanStoreReturns, isOpenReturn, lineReturnable, piecesLeft, returnAmount, returnHad, returnMost, returnNets, returnPart, returnPay, returnReason, returnUntil,
+  cleanReturnLines, cleanStoreReturns, isOpenReturn, lineReturnable, piecesLeft, returnAmount, returnHad, returnMost, returnNets, returnNoteOk, returnPart, returnPay, returnReason, returnUntil,
   RETURN_NOTE_MAX, RETURN_PHOTOS, type ReturnLine, type ReturnPay, type ReturnReason, type ReturnsSetting, type ReturnState, type StoreReturns, returnUsed,
 } from "@/components/returnRules";
 import { cleanLine, cleanLines, NO_NAME, safeStoredImage, visibleLength } from "@/components/safe";
@@ -33,6 +33,7 @@ import { changeStatusIn, inTransaction, merchantRow, returnedOf, shopLock, type 
 import { parsed } from "./rowValues";
 import { refundOwnOrder } from "./store/ownOrders";
 import { bumpRev, changeValue, savedValue, saveLock } from "./store/values";
+import { jordanDayNumber } from "@/components/jordanTime";
 import { roundFils } from "@/components/moneyText";
 import { langOr } from "@/components/langs";
 import { isObj } from "@/components/isObj";
@@ -168,8 +169,9 @@ export type CustomerLine = { i: number; name: string; nameAr?: string; nameEn?: 
 export type CustomerReturn = { status: ReturnState; lines: { i: number; q: number }[]; reason: ReturnReason; created: number; refuse?: string; amount?: number; pay?: ReturnPay; refunded?: number };
 /** `state`: "ok" he may ask now; "off" the store takes no requests; "not-delivered" yet; "refunded" or "cancelled" the
     order itself; "late" his days ended; "open" he has one being worked on; "none" nothing in it can be returned; "many" the
-    order had its one return. `mail`: the order has an email, so its answer is emailed too */
-export type CustomerOrder = { number: number; until: number | null; days: number; mail: boolean; state: "ok" | "off" | "not-delivered" | "refunded" | "cancelled" | "late" | "open" | "none" | "many"; lines: CustomerLine[]; returns: CustomerReturn[] };
+    order had its one return. `mail`: the order has an email, so its answer is emailed too. `today`: the Jordan day it is
+    on the server (jordanDayNumber), which `until` is measured by */
+export type CustomerOrder = { number: number; until: number | null; today: number; days: number; mail: boolean; state: "ok" | "off" | "not-delivered" | "refunded" | "cancelled" | "late" | "open" | "none" | "many"; lines: CustomerLine[]; returns: CustomerReturn[] };
 
 async function customerOrder(c: Q, o: Found): Promise<CustomerOrder> {
   /* one after the other: `c` can be a transaction's own connection, which runs one query at a time */
@@ -222,6 +224,7 @@ function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: Readon
   return {
     number: o.orderNo,
     until,
+    today: jordanDayNumber(Date.now()),
     days: s.days,
     mail: o.mail,
     state,
@@ -395,7 +398,7 @@ function photosOf(v: unknown): Photo[] | null {
   return out;
 }
 
-export type AskResult = { result: "ok"; id: string } | { result: "none" | "invalid" | "photos" | "full" | "off" | "not-delivered" | "late" | "open" | "many" | "not-returnable" };
+export type AskResult = { result: "ok"; id: string } | { result: "none" | "invalid" | "note" | "photos" | "full" | "off" | "not-delivered" | "late" | "open" | "many" | "not-returnable" };
 
 /** Opens a request. By a customer: every rule of the store's settings; by the merchant (`by` "merchant"): his own store's
     choices don't hold him back, only what is still the customer's, and it is accepted at once. */
@@ -404,6 +407,7 @@ export async function askReturn(k: { accountId: string; source: Source; number: 
   const reason = returnReason(body.reason);
   if (!lines || !reason) return { result: "invalid" };
   const note = cleanLines(body.note, RETURN_NOTE_MAX);
+  if (by === "customer" && !returnNoteOk(note)) return { result: "note" };
   const photos = by === "customer" ? photosOf(body.photos) : [];
   if (!photos) return { result: "photos" };
   const pool = await db();

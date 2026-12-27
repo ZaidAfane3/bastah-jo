@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useBoxErrors } from "../useSending";
 import { CLIQ_SENT, isOrderStatus, statusWord, payWord } from "../orderWords";
 import { DatePicker } from "../dash/DatePicker";
+import { DkIcon, type DkIconName } from "../dash/Icon";
 import { dateText } from "../jordanTime";
+import { jordanMobile, phoneError, typedPhone } from "../phone";
 import { latestBirthday } from "../records";
 import { payNote, storePayKey, usePublicSettings } from "../platformPublic";
 import { PaymentMark } from "../PaymentMethodIcon";
@@ -13,7 +15,7 @@ import { RETURN_STATE_CUSTOMER } from "../returnsContent";
 import { colourName, inLang, KNOWN_CITIES } from "../safeOrder";
 import type { NoticeWay } from "../orderNoticeRules";
 import { RATING_TEXT_MAX, ratingAfter, type RatingForm } from "./ratingRules";
-import type { ReturnPolicy } from "./ReturnRequest";
+import type { ReturnPolicy, ReturnRequest as ReturnPage } from "./ReturnRequest";
 import type { ShopperOrder as Order } from "@/server/shoppers";
 import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, setOut, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
 import { useStoreTone } from "./storeTone";
@@ -24,11 +26,12 @@ import { SHOPPER_NAME_MAX, EMAIL_MAX } from "../limits";
 import { W } from "./shopperWords";
 import { SignIn } from "./ShopperSignIn";
 import { P, card, cardRadius, field, fieldRadius, primaryBtn, primaryStyle } from "./shopperLooks";
+import "./shopperOrders.css";
 
 /* The account's pages of ShopperAccount.tsx (AccountView), loaded when a shopper opens one */
 
-/* the return page alone, and its picture box: only for who asks for a return */
-const ReturnRequest = loadedPage(() => import("./ReturnRequest").then((m) => m.ReturnRequest));
+/* the return page alone, and its picture box: only for who asks for a return (`compact`: for the wait before it is here) */
+const ReturnRequest = loadedPage<Parameters<typeof ReturnPage>[0] & { compact: boolean }>(() => import("./ReturnRequest").then((m) => m.ReturnRequest));
 
 type Rating = NonNullable<Order["rating"]>;
 /* the rating as the server saved it (null: none) and the order's status now, when the answer said it */
@@ -126,7 +129,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             {who.switched && notice(w.switched)}
             {/* each page is one account's: another one signed in opens it again, so nothing typed or shown for one stays for the other */}
             {shown === "orders" || shown === "pending" ? (
-              <OrdersPage key={who.account} lang={lang} prices={prices} pending={shown === "pending"} compact={compact} />
+              <OrdersPage key={who.account} lang={lang} prices={prices} pending={shown === "pending"} />
             ) : shown === "profile" ? (
               <ProfilePage key={who.account} lang={lang} />
             ) : (
@@ -151,13 +154,47 @@ function Together({ lang }: { lang: Lang }) {
 
 /* ---------------- his orders, in every Bastah store ---------------- */
 
+/* how an order's sheet looks at its status: purple on its way, green once finished, silver when it came to nothing. The
+   icon always has the status' name beside it. */
+function statusLook(status: Order["status"], way: NoticeWay): { tone: "" | " is-done" | " is-off"; icon: ReactNode } {
+  const icon = (name: DkIconName) => <DkIcon name={name} size={22} plain />;
+  switch (status) {
+    case "processing":
+      return { tone: "", icon: I.orders };
+    case "shipping":
+      /* (nothing to deliver: its name is still "Preparing") */
+      return { tone: "", icon: way === "pickup" ? icon("store") : way === "none" ? I.orders : icon("truck") };
+    case "delivered":
+      return { tone: " is-done", icon: icon(way === "delivery" ? "done" : "check") };
+    case "cancelled":
+      return { tone: " is-off", icon: icon("alert") };
+    case "refunded":
+      return { tone: " is-off", icon: icon("back") };
+    default:
+      return { tone: "", icon: icon("clock") };
+  }
+}
+
+/* a product's picture, or a soft tile when it has none */
+const Photo = ({ src }: { src?: string }) =>
+  src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" loading="lazy" className="sho-photo" />
+  ) : (
+    <span aria-hidden className="sho-photo">{I.orders}</span>
+  );
+
 const dateIn = (ms: number, lang: Lang) => dateText(ms, lang, "weekdayDay");
 
-function OrdersPage({ lang, prices, pending, compact }: { lang: Lang; prices: Lang; pending: boolean; compact: boolean }) {
+/* Each order is a white card on a sheet that says where it is now (owner's OS1 design, 27 Dec 2026: shopperOrders.css);
+   pressing it opens it in place, one at a time. */
+function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pending: boolean }) {
   const w = W[lang];
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  /* the ones opened so far: their details stay when closed, so a review being written is not lost */
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const load = useCallback(async () => {
     setFailed(false);
     try {
@@ -176,17 +213,15 @@ function OrdersPage({ lang, prices, pending, compact }: { lang: Lang; prices: La
   }, [load]);
   const list = (orders ?? []).filter((o) => !pending || o.awaitingPayment);
   const money = (n: number) => (
-    <Jod n={n} lang={prices} className="whitespace-nowrap" curClass="font-semibold opacity-60" />
+    <Jod n={n} lang={prices} className="sho-money" />
   );
   return (
     <section aria-labelledby="shopper-orders-h">
-      <h1 id="shopper-orders-h" className="mb-3 text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{pending ? w.pending : w.orders}</h1>
-      {/* the filter: «الكل» only (a delivered order is rated from its details: RateOrder) */}
-      {!pending && (
-        <div className="mb-5 flex gap-2">
-          <span aria-current="true" className="px-4 py-1.5 text-xs font-bold ring-1 ring-[var(--sf-text)]" style={{ borderRadius: "var(--sf-pill)" }}>{w.all}</span>
-        </div>
-      )}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 id="shopper-orders-h" className="text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{pending ? w.pending : w.orders}</h1>
+        {/* the filter: «الكل» only (a delivered order is rated from its details: RateOrder) */}
+        {!pending && <span aria-current="true" className="rounded-full bg-dk-ink px-4 py-1.5 text-xs font-bold text-white">{w.all}</span>}
+      </div>
       {failed ? (
         <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
           <p className="text-sm font-semibold">{w.loadFailed}</p>
@@ -203,58 +238,64 @@ function OrdersPage({ lang, prices, pending, compact }: { lang: Lang; prices: La
           <p className="mt-1 max-w-sm text-sm opacity-65">{pending ? w.noPendingHint : w.noOrdersHint}</p>
         </div>
       ) : (
-        <>
-          {!compact && (
-            <div className="grid grid-cols-[1.1fr_1.3fr_1.3fr_1fr_1.6fr_24px] gap-4 px-5 pb-2 text-xs font-bold opacity-60">
-              <span>{w.number}</span>
-              <span>{w.store}</span>
-              <span>{w.status}</span>
-              <span>{w.total}</span>
-              <span>{w.date}</span>
-              <span />
-            </div>
-          )}
-          <ul className="space-y-3">
-            {list.map((o) => {
+        <div className="sho-box">
+          <ul>
+            {list.map((o, i) => {
               const isOpen = open === o.key;
+              const way = wayOf(o);
+              const look = statusLook(o.status, way);
+              const unpaid = o.awaitingPayment && !pending;
+              const id = (what: string) => `order-${o.key}-${what}`;
               return (
-                <li key={o.key} className={card} style={cardRadius}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`order-${o.key}`}
-                    onClick={() => setOpen(isOpen ? null : o.key)}
-                    className={`w-full px-5 py-4 text-start ${compact ? "flex flex-col gap-1.5" : /* beside the menu on a tablet the row has no room for its columns: stacked, as on a phone */ "flex flex-col gap-1.5 lg:grid lg:grid-cols-[1.1fr_1.3fr_1.3fr_1fr_1.6fr_24px] lg:items-center lg:gap-4"} text-sm`}
-                  >
-                    <span dir="ltr" className={`font-extrabold ${compact ? "" : "text-start"}`}>#{o.number}</span>
-                    <span className="truncate font-semibold"><bdi className="cut-end">{o.store.name}</bdi></span>
-                    <StatusTag status={o.status} way={wayOf(o)} awaiting={o.awaitingPayment && !pending} lang={lang} />
-                    <span className="font-semibold">{money(o.total)}</span>
-                    <span className="opacity-75">{dateIn(o.created, lang)}</span>
-                    {!compact && <span className={`hidden justify-self-end transition-transform lg:block ${isOpen ? "rotate-90" : ""}`}>{P.chevron}</span>}
-                  </button>
-                  {pending && <HowToPay o={o} lang={lang} />}
-                  {isOpen && <OrderDetails id={`order-${o.key}`} o={o} lang={lang} money={money} onRated={(rating, status) => setOrders((l) => l?.map((x) => (x.key === o.key ? { ...x, rating: rating ?? undefined, ...(status ? { status } : {}) } : x)) ?? l)} />}
+                <li key={o.key} className={`sho${look.tone}`} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+                  <div className="sho-sheet">
+                    <span aria-hidden className="sho-icon">{look.icon}</span>
+                    <span id={id("status")}>{statusWord(isOrderStatus(o.status) ? o.status : "pending", way, lang)}</span>
+                    {unpaid && <span id={id("pay")} className="sho-tag is-unpaid">{w.awaiting}</span>}
+                  </div>
+                  <div className="sho-card">
+                    <h2>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={id("more")}
+                        aria-labelledby={`${id("number")} ${id("status")} ${unpaid ? `${id("pay")} ` : ""}${id("total")}`}
+                        onClick={() => {
+                          setOpen(isOpen ? null : o.key);
+                          if (!seen.has(o.key)) setSeen(new Set(seen).add(o.key));
+                        }}
+                        className={`sho-row${o.items.length > 2 ? " has-more" : ""}`}
+                      >
+                        <span className="sho-photos">
+                          {o.items.slice(0, 2).map((it, k) => <Photo key={k} src={it.image} />)}
+                          {o.items.length > 2 && <bdi dir="ltr" className="sho-photo is-more">+{o.items.length - 2}</bdi>}
+                        </span>
+                        <span className="sho-what">
+                          <bdi id={id("number")} dir="ltr" className="sho-number">#{o.number}</bdi>
+                          <span className="sho-meta">
+                            <span><bdi>{o.store.name}</bdi></span>
+                            <span aria-hidden className="sho-dot"> · </span>
+                            <span>{dateIn(o.created, lang)}</span>
+                          </span>
+                        </span>
+                        <span id={id("total")} className="sho-total">{money(o.total)}</span>
+                        <DkIcon name="chev" size={22} plain className="sho-arrow" />
+                      </button>
+                    </h2>
+                    {pending && <HowToPay o={o} lang={lang} />}
+                    <div id={id("more")} role="region" aria-label={w.details} className={`sho-fold${isOpen ? " is-open" : ""}`}>
+                      <div>
+                        {seen.has(o.key) && <OrderDetails o={o} lang={lang} money={money} onRated={(rating, status) => setOrders((l) => l?.map((x) => (x.key === o.key ? { ...x, rating: rating ?? undefined, ...(status ? { status } : {}) } : x)) ?? l)} />}
+                      </div>
+                    </div>
+                  </div>
                 </li>
               );
             })}
           </ul>
-        </>
+        </div>
       )}
     </section>
-  );
-}
-
-function StatusTag({ status, way, awaiting, lang }: { status: Order["status"]; way: NoticeWay; awaiting: boolean; lang: Lang }) {
-  const w = W[lang];
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1.5 opacity-85">
-        {P.clock}
-        {statusWord(status, way, lang)}
-      </span>
-      {awaiting && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">{w.awaiting}</span>}
-    </span>
   );
 }
 
@@ -267,7 +308,7 @@ export function HowToPay({ o, lang }: { o: Order; lang: Lang }) {
   const note = payNote(platform, storePayKey(pay), lang) || (pay === "card" ? w.cardHow : CLIQ_SENT[lang]);
   return (
     <div className="px-5 pb-4">
-      <div className="flex items-start gap-3 px-4 py-3 text-sm" style={{ background: TINT, borderRadius: "var(--sf-ri)" }}>
+      <div className="sho-soft flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
         <span className="shrink-0 font-bold">{w.howToPay}: <PaymentMark method={pay} name={payNameOf(o, lang)} /></span>
         <span dir="auto" className="opacity-80">{note}</span>
       </div>
@@ -275,7 +316,7 @@ export function HowToPay({ o, lang }: { o: Order; lang: Lang }) {
   );
 }
 
-export function OrderDetails({ id, o, lang, money, onRated }: { id: string; o: Order; lang: Lang; money: (n: number) => ReactNode; onRated: Rated }) {
+export function OrderDetails({ o, lang, money, onRated }: { o: Order; lang: Lang; money: (n: number) => ReactNode; onRated: Rated }) {
   const w = W[lang];
   /* (asked for only while it is delivered: a rating's answer may have said it no longer is) */
   const ret = o.returns === "ask" && o.status !== "delivered" ? undefined : o.returns;
@@ -286,84 +327,85 @@ export function OrderDetails({ id, o, lang, money, onRated }: { id: string; o: O
     onRated(rating, status);
     if (!rating && status && status !== "delivered") setRateClosed(true);
   };
-  const row = (k: string, v: ReactNode, strong = false) => (
-    <div className={`flex items-center justify-between gap-4 ${strong ? "pt-2 text-base font-extrabold" : ""}`}>
-      <span className={strong ? "" : "opacity-70"}>{k}</span>
-      <span>{v}</span>
+  const row = (k: string, v: ReactNode) => (
+    <div>
+      <dt>{k}</dt>
+      <dd>{v}</dd>
     </div>
   );
+  const place = o.noShip ? null : o.fulfil === "pickup" ? w.pickup : o.city ? w.deliverTo.replace("{city}", inLang(o.city, KNOWN_CITIES, lang)) : w.deliverHome;
   return (
-    <div id={id} className="border-t border-black/[0.06] px-5 pb-5 pt-4 text-sm">
-      <h2 className="mb-3 font-bold">{w.details}</h2>
-      <ul className="divide-y divide-black/[0.05]">
-        {o.items.map((it, i) => (
-          <li key={i} className="flex items-center gap-3 py-2.5">
-            {it.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={it.image} alt="" className="h-12 w-12 shrink-0 object-cover" style={{ borderRadius: "var(--sf-ri)" }} />
-            ) : (
-              <span aria-hidden className="h-12 w-12 shrink-0" style={{ background: TINT, borderRadius: "var(--sf-ri)" }} />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold"><bdi className="cut-end">{lineName(it, lang)}</bdi></span>
-              <span className="block text-xs opacity-65">
-                {w.qty}: {it.qty}
-                {it.size ? ` · ${w.size}: ${it.size}` : ""}
-                {it.colour ? ` · ${w.colour}: ${colourName(it.colour, lang)}` : ""}
-              </span>
-            </span>
-            <span className="shrink-0 font-semibold">{money(it.price * it.qty)}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-3 space-y-1.5 border-t border-black/[0.06] pt-3">
-        {row(w.subtotal, money(o.subtotal))}
-        {o.discount > 0 && row(w.discount, money(-o.discount))}
-        {/* the same words as the checkout and the emailed receipt */}
-        {o.fulfil === "delivery" && !o.noShip && row(w.delivery, o.delivery > 0 ? money(o.delivery) : o.feeOpen ? w.feeByStore : w.free)}
-        {row(o.feeOpen ? w.beforeDelivery : w.grand, money(o.total), true)}
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <span>
-          <span className="opacity-70">{w.payWith}: </span>
-          <b><PaymentMark method={o.pay} name={payNameOf(o, lang)} /></b>
-          {o.paid ? <span className="ms-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">{w.paid}</span> : null}
-        </span>
-        <span className="opacity-80">{o.noShip ? null : o.fulfil === "pickup" ? w.pickup : o.city ? w.deliverTo.replace("{city}", inLang(o.city, KNOWN_CITIES, lang)) : w.deliverHome}</span>
-        {ret && ret !== "ask" && (
-          <span>
-            <span className="opacity-70">{w.returned}: </span>
-            <b>{RETURN_STATE_CUSTOMER[ret.status][lang]}{ret.amount !== undefined && <> {money(ret.amount)}</>}</b>
-          </span>
-        )}
-        {ret && o.store.slug && (
-          <a href={`/${encodeURIComponent(o.store.slug)}?account=returns#o=${o.number}`} className="inline-flex min-h-10 items-center border border-black/35 px-4 font-bold hover:bg-black/[0.03]" style={{ borderRadius: "var(--sf-pill)" }}>
-            {ret === "ask" ? w.askReturn : w.seeReturn}
-          </a>
-        )}
+    <div className="sho-body">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h3>{w.details}</h3>
         {o.store.slug && (
-          <a href={`/${encodeURIComponent(o.store.slug)}`} className="ms-auto inline-flex items-center gap-1 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">
-            {w.visit} «<bdi>{o.store.name}</bdi>»
+          <a href={`/${encodeURIComponent(o.store.slug)}`} className="sho-visit">
+            <span>{w.visit} «<bdi>{o.store.name}</bdi>»</span>
             {P.chevron}
           </a>
         )}
       </div>
+      <ul className="sho-products">
+        {o.items.map((it, i) => (
+          <li key={i}>
+            <Photo src={it.image} />
+            <span className="min-w-0 flex-1">
+              <b className="line-clamp-2"><bdi>{lineName(it, lang)}</bdi></b>
+              <small>
+                {w.qty}: {it.qty}
+                {it.size ? ` · ${w.size}: ${it.size}` : ""}
+                {it.colour ? ` · ${w.colour}: ${colourName(it.colour, lang)}` : ""}
+              </small>
+              <span className="font-semibold">{money(it.price * it.qty)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <dl className="sho-sums">
+        {row(w.subtotal, money(o.subtotal))}
+        {o.discount > 0 && row(w.discount, money(-o.discount))}
+        {/* the same words as the checkout and the emailed receipt */}
+        {o.fulfil === "delivery" && !o.noShip && row(w.delivery, o.delivery > 0 ? money(o.delivery) : o.feeOpen ? w.feeByStore : w.free)}
+        <div className="is-total">
+          <dt>{o.feeOpen ? w.beforeDelivery : w.grand}</dt>
+          <dd>{money(o.total)}</dd>
+        </div>
+      </dl>
+      <div className="sho-facts">
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="sho-quiet">{w.payWith}: </span>
+          <b><PaymentMark method={o.pay} name={payNameOf(o, lang)} /></b>
+          {o.paid ? <span className="sho-tag is-paid">{w.paid}</span> : null}
+        </span>
+        {place && <span className="inline-flex items-center gap-2 font-semibold"><DkIcon name={o.fulfil === "pickup" ? "store" : "delivery"} plain className="sho-accent" />{place}</span>}
+        {ret && ret !== "ask" && (
+          <span>
+            <span className="sho-quiet">{w.returned}: </span>
+            <b>{RETURN_STATE_CUSTOMER[ret.status][lang]}{ret.amount !== undefined && <> {money(ret.amount)}</>}</b>
+          </span>
+        )}
+        {ret && o.store.slug && (
+          <a href={`/${encodeURIComponent(o.store.slug)}?account=returns#o=${o.number}`} className="sho-line-btn">
+            {ret === "ask" ? w.askReturn : w.seeReturn}
+          </a>
+        )}
+      </div>
       {o.nextCode && (
-        <div className="mt-4 px-4 py-3 text-sm" style={{ background: TINT, borderRadius: "var(--sf-ri)" }}>
+        <div className="sho-soft mb-4 text-sm">
           <p className="font-bold">
             {w.nextCode} <bdi dir="ltr" className="select-all">{o.nextCode.code}</bdi>
           </p>
           <p className="mt-0.5 text-xs opacity-80">{w.nextCodeUntil.replace("{date}", dateText(o.nextCode.ends, lang, "day"))}</p>
         </div>
       )}
-      {/* rated once it was delivered: his rating stays his to hide or delete whatever the order's status now */}
+      {/* rated once it was delivered: his rating stays his to delete whatever the order's status now */}
       {o.status === "delivered" || o.rating ? (
         <RateOrder o={o} lang={lang} onRated={rated} />
       ) : (
         rateClosed && (
-          <div className="mt-5 border-t border-black/[0.06] pt-4">
-            <h3 className="font-bold">{w.rate}</h3>
-            <p role="status" className="mt-0.5 text-xs opacity-65">{doneIn(w.rateClosed, o, lang)}</p>
+          <div className="sho-review">
+            <h3>{w.rate}</h3>
+            <p role="status" className="sho-quiet">{doneIn(w.rateClosed, o, lang)}</p>
           </div>
         )
       )}
@@ -371,14 +413,18 @@ export function OrderDetails({ id, o, lang, money, onRated }: { id: string; o: O
   );
 }
 
-/* «قيّم طلبك» / "Rate your order": a delivered order's stars, his words and whether the store's page may show it (with his
-   first name and city only: server/storeRatings.ts). He can change it later; it is sent to POST /api/shopper/rating.
-   He can delete it too, and once the order is no longer delivered (refunded, cancelled) his stars and words stay as they
-   are while he can still hide or delete it (the store's page shows only delivered orders' ratings). */
+/* «قيّم طلبك» / "Rate your order": a delivered order's stars and his words. Only the stars show until he presses one; the
+   rest of the form opens under them. He can change it later; it is sent to POST /api/shopper/rating. He can delete it too,
+   and once the order is no longer delivered (refunded, cancelled) his stars and words stay as they are and deleting is all
+   that is left. Whether the store's page may show it (`show`, server/storeRatings.ts) is not asked here any more (owner,
+   27 Dec 2026): a kept rating keeps its own answer, a new one is sent as not allowed. */
 function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated }) {
   const w = W[lang];
   const uid = useId();
   const [stars, setStars] = useState(o.rating?.stars ?? 0);
+  /* the stars under the mouse, and the one just pressed (it grows a little) */
+  const [over, setOver] = useState(0);
+  const [picked, setPicked] = useState(0);
   const [text, setText] = useState(o.rating?.text ?? "");
   const [show, setShow] = useState(o.rating?.show ?? false);
   /* the form as it is now, for an answer that comes later: what he changed meanwhile stays (ratingRules.ts ratingAfter) */
@@ -386,7 +432,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
   now.current = { stars, text, show };
   const [state, setState] = useState<"idle" | "sending" | "sent" | "deleting">("idle");
   const [problem, setProblem] = useState("");
-  /* no longer delivered: only whether it shows, or deleting it */
+  /* no longer delivered: only deleting it */
   const notNow = o.status !== "delivered";
   /* The server's answer (server/storeRatings.ts RateAnswer): the order's status now and its rating as saved, put on the
      order in his list, so the page follows what was really kept (an order refunded since the page opened: only `show`
@@ -419,7 +465,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
       if (kept) setState(changed ? "idle" : "sent");
       else {
         /* his stars or words were not kept (the order is no longer delivered): said, never "sent". The form now shows
-           what was kept, read-only, so a press again only saves whether it shows, never another refusal */
+           what was kept, read-only, with nothing more to send */
         setState("idle");
         setProblem(doneIn(w.rateKept, o, lang));
       }
@@ -451,52 +497,55 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
     if (state === "sent") setState("idle");
   };
   return (
-    <div className="mt-5 border-t border-black/[0.06] pt-4">
-      <h3 className="font-bold">{w.rate}</h3>
-      <p className="mt-0.5 text-xs opacity-65">{notNow ? doneIn(w.rateNotNow, o, lang) : w.rateHint}</p>
-      <div className="mt-3 flex items-center gap-1" role="radiogroup" aria-label={w.rate}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={w.rateStars.replace("{n}", String(n))} disabled={notNow} onClick={() => edit(setStars)(n)} className="p-0.5 transition enabled:hover:scale-110">
-            {/* the same star as the store's reviews block (sections.tsx Reviews) */}
-            <svg viewBox="0 0 24 24" className="h-7 w-7" fill={n <= stars ? "#f5b301" : "#d1d5db"} aria-hidden>
-              <path d="m12 3 2.600 5.400 5.900.8-4.300 4.100 1 5.800L12 16.300 6.800 19.100l1-5.800L3.500 9.200l5.900-.8L12 3Z" />
-            </svg>
-          </button>
-        ))}
+    <section className="sho-review" aria-labelledby={`${uid}-h`}>
+      <div className="sho-review-top">
+        <div className="min-w-0 flex-1 basis-[12rem]">
+          <h3 id={`${uid}-h`}>{w.rate}</h3>
+          <p className="sho-quiet">{notNow ? doneIn(w.rateNotNow, o, lang) : w.rateHint}</p>
+        </div>
+        <fieldset disabled={notNow} className="sho-stars" onPointerLeave={() => setOver(0)}>
+          <legend className="sr-only">{w.rate}</legend>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n} className={`${n <= (over || stars) ? "is-on" : ""}${n === picked && n === stars ? " is-picked" : ""}`} onPointerEnter={(e) => e.pointerType === "mouse" && !notNow && setOver(n)}>
+              <input
+                type="radio"
+                name={`${uid}-stars`}
+                value={n}
+                checked={stars === n}
+                aria-label={w.rateStars.replace("{n}", String(n))}
+                onChange={() => {
+                  setPicked(n);
+                  edit(setStars)(n);
+                }}
+              />
+              {/* the same star as the store's reviews block (sections.tsx Reviews) */}
+              <svg viewBox="0 0 24 24" aria-hidden><path d="m12 3 2.600 5.400 5.900.8-4.300 4.100 1 5.800L12 16.300 6.800 19.100l1-5.800L3.500 9.200l5.900-.8L12 3Z" /></svg>
+            </label>
+          ))}
+        </fieldset>
       </div>
-      <label htmlFor={`${uid}-t`} className="mt-3 block text-xs font-bold opacity-75">{w.rateText}</label>
-      <textarea id={`${uid}-t`} dir="auto" rows={3} maxLength={RATING_TEXT_MAX} value={text} readOnly={notNow} onChange={(e) => edit(setText)(e.target.value)} className={`${field} mt-1 h-auto resize-none py-3 read-only:opacity-70`} style={fieldRadius} />
-      <div className="mt-3 flex items-start gap-3">
-        {/* a switch, like «الرسائل الترويجية»: the store's colour when on, a white knob */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={show}
-          aria-labelledby={`${uid}-s`}
-          aria-describedby={`${uid}-sh`}
-          onClick={() => edit(setShow)(!show)}
-          className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
-          style={{ background: show ? "var(--sf-primary)" : "rgba(0,0,0,0.22)" }}
-        >
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${show ? "start-6" : "start-1"}`} />
-        </button>
-        <div className="min-w-0">
-          <p id={`${uid}-s`} className="font-semibold">{w.rateShow}</p>
-          <p id={`${uid}-sh`} className="mt-0.5 text-xs opacity-65">{w.rateShowHint}</p>
+      <div className={`sho-fold${stars > 0 ? " is-open" : ""}`}>
+        <div>
+          <div className="sho-review-form">
+            <label htmlFor={`${uid}-t`} className="block font-bold">{w.rateText}</label>
+            <textarea id={`${uid}-t`} dir="auto" rows={3} maxLength={RATING_TEXT_MAX} value={text} readOnly={notNow} onChange={(e) => edit(setText)(e.target.value)} />
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {!notNow && (
+                <button type="button" disabled={state === "sending" || state === "deleting"} onClick={() => void send()} className="sho-main-btn">
+                  {state === "sending" ? w.rateSending : state === "sent" ? `✓ ${w.rateSent}` : o.rating ? w.rateUpdate : w.rateSend}
+                </button>
+              )}
+              {o.rating && (
+                <button type="button" disabled={state === "sending" || state === "deleting"} onClick={() => void remove()} className="min-h-11 px-1 text-sm font-bold underline-offset-4 hover:underline disabled:opacity-50" style={{ color: RED }}>
+                  {state === "deleting" ? w.removing : w.rateDelete}
+                </button>
+              )}
+              {problem && <p role="alert" className="text-sm font-semibold" style={{ color: RED }}>{problem}</p>}
+            </div>
+          </div>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={state === "sending" || state === "deleting"} onClick={() => void send()} className={`${primaryBtn} min-w-[160px]`} style={primaryStyle}>
-          {state === "sending" ? w.rateSending : state === "sent" ? `✓ ${w.rateSent}` : o.rating ? w.rateUpdate : w.rateSend}
-        </button>
-        {o.rating && (
-          <button type="button" disabled={state === "sending" || state === "deleting"} onClick={() => void remove()} className="text-sm font-bold underline-offset-4 hover:underline disabled:opacity-50" style={{ color: RED }}>
-            {state === "deleting" ? w.removing : w.rateDelete}
-          </button>
-        )}
-        {problem && <p role="alert" className="text-sm font-semibold" style={{ color: RED }}>{problem}</p>}
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -547,7 +596,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
   /* the form as it is now, for a save's answer: what he typed while it was saving stays */
   const pNow = useRef<Profile | null>(null);
   pNow.current = p;
-  const [errors, setErrors] = useBoxErrors<{ firstName?: string; email?: string; birthday?: string }>({ firstName: p?.firstName, email: p?.email, birthday: p?.birthday });
+  const [errors, setErrors] = useBoxErrors<{ firstName?: string; phone?: string; birthday?: string }>({ firstName: p?.firstName, phone: p?.phone, birthday: p?.birthday });
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const box = useRef<HTMLFormElement>(null);
   const tone = useStoreTone(box, !!p);
@@ -560,7 +609,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
     setState("saving");
     const sent = p;
     try {
-      const r = await post("/api/shopper/profile", { account, firstName: p.firstName, lastName: p.lastName, email: p.email, birthday: p.birthday, gender: p.gender });
+      const r = await post("/api/shopper/profile", { account, firstName: p.firstName, lastName: p.lastName, phone: p.phone, birthday: p.birthday, gender: p.gender });
       if (r.json?.result === "ok") {
         /* a change typed while it was saving stays, and the button offers Save again; otherwise the saved values show */
         const changed = JSON.stringify(pNow.current) !== JSON.stringify(sent);
@@ -572,7 +621,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
       else if (r.json?.result === "invalid" && Array.isArray(r.json.fields)) {
         /* (a box he corrected while it was saving is not the one refused) */
         const bad = (r.json.fields as (keyof Profile)[]).filter((k) => pNow.current?.[k] === sent[k]);
-        setErrors({ ...(bad.includes("firstName") ? { firstName: w.errFirst } : {}), ...(bad.includes("email") ? { email: w.errEmail } : {}), ...(bad.includes("birthday") ? { birthday: w.errBirthday } : {}) });
+        setErrors({ ...(bad.includes("firstName") ? { firstName: w.errFirst } : {}), ...(bad.includes("phone") ? { phone: phoneError[lang] } : {}), ...(bad.includes("birthday") ? { birthday: w.errBirthday } : {}) });
         setState("idle");
       } else {
         /* another shopper is signed in now: nothing was saved, and the page opens again as that person's */
@@ -610,14 +659,14 @@ function ProfilePage({ lang }: { lang: Lang }) {
           </div>
         </div>
         <div>
-          <label htmlFor="sh-phone" className={label}>{w.phone}</label>
-          <input id="sh-phone" dir="ltr" readOnly disabled value={`+962 ${p.phone.replace(/^(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3")}`} aria-describedby="sh-phone-note" className={`${field} text-start`} style={fieldRadius} />
-          <p id="sh-phone-note" className="mt-1.5 text-xs opacity-60">{w.phoneNote}</p>
+          <label htmlFor="sh-email" className={label}>{w.email}</label>
+          <input id="sh-email" dir="ltr" readOnly disabled value={p.email} aria-describedby="sh-email-note" className={`${field} text-start`} style={fieldRadius} />
+          <p id="sh-email-note" className="mt-1.5 text-xs opacity-60">{w.emailNote}</p>
         </div>
         <div>
-          <label htmlFor="sh-email" className={label}>{w.email}</label>
-          <input id="sh-email" dir="ltr" type="email" inputMode="email" autoComplete="email" maxLength={EMAIL_MAX} placeholder="name@example.com" value={p.email} onChange={(e) => edit("email", e.target.value)} aria-invalid={!!errors.email || undefined} className={`${field} text-start`} style={fieldRadius} />
-          {err("email")}
+          <label htmlFor="sh-phone" className={label}>{w.phone}</label>
+          <input id="sh-phone" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="7X XXX XXXX" value={p.phone} onChange={(e) => edit("phone", jordanMobile(e.target.value) || typedPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} className={`${field} text-start`} style={fieldRadius} />
+          {err("phone")}
         </div>
         {/* the tone here too: the field's open / focus ring reads --primary */}
         <div style={tone}>

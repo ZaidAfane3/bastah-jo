@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { jordanDayStart } from "./jordanTime";
+import { jordanDayNumber, jordanDayStart } from "./jordanTime";
 import type { PartBack } from "./orderFacts";
 import type { Order } from "./records";
-import { cleanReturnLines, cleanStoreReturns, lineReturnable, piecesLeft, returnAmount, returnMost, returnPart, returnSplit, returnUntil, returnUsed } from "./returnRules";
+import { cleanReturnLines, cleanStoreReturns, lineReturnable, piecesLeft, returnAmount, returnDaysLeft, returnMost, returnNoteOk, returnPart, returnSplit, returnUntil, returnUsed } from "./returnRules";
 import { profitIn, summaryFigures } from "./sectionNumbers";
 import { backEntries, refundsIn, type CountedOrder } from "./storeNumbers";
 
@@ -164,6 +164,19 @@ describe("who and what", () => {
   });
   it("the last day is a whole Jordan day", () => {
     expect(returnUntil(T + 15 * 3_600_000, 7)).toBe(T + 8 * DAY);
+  });
+  it("the days left: today to the last one, across a year, one on the last day, none when many or over", () => {
+    const at = (y: number, m: number, d: number, h: number) => jordanDayNumber(jordanDayStart(y, m, d) + h * 3_600_000);
+    const until = returnUntil(jordanDayStart(2026, 12, 26) + 20 * 3_600_000, 7);
+    expect(returnDaysLeft(at(2026, 12, 26, 23), until)).toEqual([26, 27, 28, 29, 30, 31, 1, 2]);
+    expect(returnDaysLeft(at(2027, 1, 1, 0), until)).toEqual([1, 2]);
+    expect(returnDaysLeft(at(2027, 1, 2, 23), until)).toEqual([2]);
+    expect(returnDaysLeft(at(2027, 1, 3, 0), until)).toEqual([]);
+    expect(returnDaysLeft(at(2026, 12, 25, 12), until)).toEqual([]);
+  });
+  it("the details need real words", () => {
+    for (const x of ["", "  \n ", "\u200f\u200b", "a", undefined, 5]) expect(returnNoteOk(x)).toBe(false);
+    for (const x of ["مكسور", "It leaks"]) expect(returnNoteOk(x)).toBe(true);
   });
   it("chosen products, digital products and services stay out", () => {
     const s = { except: [5], digital: false };

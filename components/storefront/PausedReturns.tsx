@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePrefs } from "../Prefs";
 import type { PublicStoreOpen } from "../publicStore";
 import { richPlain } from "../richDoc";
@@ -35,14 +35,6 @@ function Page({ store }: { store: PublicStoreOpen }) {
   const config = useMemo(() => visitorDesign(store.design, store.template, store.pages, undefined), [store]);
   const data = useStoreData(lang);
   const page = data.pages.find((p) => p.legal === "returns");
-  const [compact, setCompact] = useState(true);
-  useEffect(() => {
-    const m = window.matchMedia("(max-width: 719px)");
-    const on = () => setCompact(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} className="store-preview min-h-screen text-[var(--sf-text)] [overflow-wrap:break-word]" style={storeVars(config.theme, data.color).vars}>
       <header className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-5">
@@ -56,7 +48,7 @@ function Page({ store }: { store: PublicStoreOpen }) {
       </header>
       <main className="px-4 pb-16 pt-2">
         <p role="status" className="mx-auto mb-6 max-w-2xl px-4 py-3 text-sm font-semibold" style={{ background: "color-mix(in srgb, var(--sf-primary) 10%, white)", color: "#1c1917", borderRadius: "var(--sf-ri)" }}>{w.closed}</p>
-        <ReturnRequest slug={store.setup.slug} lang={lang} prices={priceLang(config.theme.prices, lang)} compact={compact} policy={page ? { title: page.title, text: page.rich ? richPlain(page.rich) : page.content } : null} />
+        <ReturnRequest slug={store.setup.slug} lang={lang} prices={priceLang(config.theme.prices, lang)} policy={page ? { title: page.title, text: page.rich ? richPlain(page.rich) : page.content } : null} />
       </main>
     </div>
   );

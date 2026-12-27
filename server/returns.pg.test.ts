@@ -103,7 +103,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const { GET } = await import("@/app/api/returns/route");
     return (await GET(req("/api/returns", "GET", undefined, s.cookie))).json();
   };
-  const ask = async (s: Shop, o: Placed, lines: { i: number; q: number }[], by: "customer" | "merchant" = "customer") => (await import("./returns")).askReturn({ accountId: s.id, source: "store", number: o.number }, { lines, reason: "damaged" }, by);
+  const ask = async (s: Shop, o: Placed, lines: { i: number; q: number }[], by: "customer" | "merchant" = "customer") => (await import("./returns")).askReturn({ accountId: s.id, source: "store", number: o.number }, { lines, reason: "damaged", ...(by === "customer" ? { note: "It leaks" } : {}) }, by);
   /* the whole way of a request, to the money given back */
   const through = async (s: Shop, o: Placed, lines: { i: number; q: number }[], put = lines.map(() => true), amount?: number) => {
     const a = await ask(s, o, lines);
@@ -115,14 +115,10 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(r.status).toBe(200);
     return { id: a.id, offer, ...r.body };
   };
-  const shopperCookie = async (phone: string) => {
+  const shopperCookie = async (email: string) => {
     const m = await import("./shoppers");
-    const { savedMobile } = await import("@/components/phone");
-    const p = savedMobile(phone);
-    await m.shopperByPhone(p);
-    const { rows } = await pool.query(`INSERT INTO shopper_accounts (phone, phone_hash) VALUES ($1, $2) ON CONFLICT (phone_hash) DO UPDATE SET phone = EXCLUDED.phone RETURNING id`, [p, m.shopperKey(p)]);
     const res = NextResponse.json({});
-    await m.startShopperSession(res, req("/"), String(rows[0].id));
+    await m.startShopperSession(res, req("/"), (await m.shopperByEmail(email))!.id);
     return cookieOf(res);
   };
   /* every code asked for an order so far is sent or refused: they go one after the other after the answer (the code route's
@@ -148,10 +144,10 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   it("a signed-in shopper opens his own order only, at its own store only", async () => {
     const [s, other] = [await store(), await store()];
     const [mine, theirs] = [await order(s), await order(s)];
-    const cookie = await shopperCookie(mine.phone);
+    const cookie = await shopperCookie(mine.email);
     expect(await pub("open", s.slug, { number: mine.number }, { cookie })).toMatchObject({ status: 200, body: { order: { number: mine.number, state: "ok" } } });
     for (const [slug, number, c] of [[s.slug, theirs.number, cookie], [other.slug, mine.number, cookie], [s.slug, mine.number, ""], [s.slug, 99_999, cookie]] as const) expect(await pub("open", slug, { number }, { cookie: c })).toEqual({ status: 404, body: { result: "none" } });
-    expect((await pub("", s.slug, { number: theirs.number, lines: [{ i: 0, q: 1 }], reason: "damaged" }, { cookie })).status).toBe(404);
+    expect((await pub("", s.slug, { number: theirs.number, lines: [{ i: 0, q: 1 }], reason: "damaged", note: "It leaks" }, { cookie })).status).toBe(404);
   });
 
   it("the delivered email carries a private link that opens that order only; a wrong or ended one opens nothing", async () => {
@@ -166,7 +162,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect((await pub("open", s.slug, { token: `${token.slice(0, 42)}${token[42] === "A" ? "B" : "A"}` })).status).toBe(404);
     await pool.query(`UPDATE order_return_links SET expires_at = now() - interval '1 second' WHERE store_order_id = $1`, [o.id]);
     expect((await pub("open", s.slug, { token })).status).toBe(404);
-    expect((await pub("", s.slug, { token, lines: [{ i: 0, q: 1 }], reason: "damaged" })).status).toBe(404);
+    expect((await pub("", s.slug, { token, lines: [{ i: 0, q: 1 }], reason: "damaged", note: "It leaks" })).status).toBe(404);
   });
 
   it("the code goes to the saved email only, and the answer never says whether the order exists", async () => {
@@ -266,8 +262,11 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   it("two stores never see or change each other's requests, photos included", async () => {
     const [s, other] = [await store(), await store()];
     const o = await order(s);
-    const cookie = await shopperCookie(o.phone);
+    const cookie = await shopperCookie(o.email);
     const png = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#ae72ff" } }).png().toBuffer();
+    /* the details are not optional: none, or only spaces, and nothing is kept */
+    for (const note of [undefined, "", "  \n "]) expect(await pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 1 }], reason: "wrong", ...(note === undefined ? {} : { note }) }, { cookie })).toMatchObject({ status: 400, body: { result: "note" } });
+    expect((await list(s)).list.filter((x: { number: number }) => x.number === o.number)).toEqual([]);
     const r = await pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 1 }], reason: "wrong", note: "Not mine", photos: [`data:image/png;base64,${png.toString("base64")}`] }, { cookie });
     expect(r).toMatchObject({ status: 200, body: { order: { state: "open" } } });
     const mine = (await list(s)).list[0];
@@ -281,18 +280,18 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const raw = (await pool.query(`SELECT data FROM order_return_photos WHERE id = $1`, [mine.photos[0]])).rows[0].data as Buffer;
     expect(raw.includes(Buffer.from("PNG"))).toBe(false);
     expect((await pool.query(`SELECT kind FROM notifications WHERE account_id = $1 AND kind = 'returnRequested'`, [s.id])).rows).toHaveLength(1);
-    expect((await pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 1 }], reason: "wrong", photos: ["data:image/png;base64,AAAA"] }, { cookie })).status).toBe(400);
+    expect((await pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 1 }], reason: "wrong", note: "It leaks", photos: ["data:image/png;base64,AAAA"] }, { cookie })).status).toBe(400);
   });
 
   it("a deleted customer account: the order and its return request stay with the store as they were, no longer his account's", async () => {
     const s = await store();
     const o = await order(s);
-    const cookie = await shopperCookie(o.phone);
+    const cookie = await shopperCookie(o.email);
     const png = await sharp({ create: { width: 20, height: 20, channels: 3, background: "#ae72ff" } }).png().toBuffer();
     expect((await pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 1 }], reason: "wrong", note: "Keep me", photos: [`data:image/png;base64,${png.toString("base64")}`] }, { cookie })).status).toBe(200);
     const kept = async () => (await pool.query(`SELECT to_jsonb(o) - 'shopper_hash' AS o, (SELECT jsonb_agg(r) FROM order_returns r WHERE r.store_order_id = o.id) AS r FROM store_orders o WHERE o.id = $1`, [o.id])).rows[0];
     const before = await kept();
-    const { rows } = await pool.query(`SELECT a.id, o.shopper_hash AS hash FROM store_orders o JOIN shopper_accounts a ON a.phone_hash = o.shopper_hash WHERE o.id = $1`, [o.id]);
+    const { rows } = await pool.query(`SELECT a.id, o.shopper_hash AS hash FROM store_orders o JOIN shopper_accounts a ON a.email_hash = o.shopper_hash WHERE o.id = $1`, [o.id]);
     const { deleteShopper } = await import("./shoppers");
     await deleteShopper({ id: String(rows[0].id), hash: rows[0].hash });
     expect(await kept()).toEqual(before);
@@ -342,7 +341,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const { setStoreOrderStatus } = await import("./storeOrders");
     for (const st of ["shipping", "delivered"]) await setStoreOrderStatus(s.id, mine.again.id, st);
     /* all of them one shopper's */
-    const cookie = await shopperCookie(mine.ok.phone);
+    const cookie = await shopperCookie(mine.ok.email);
     await pool.query(`UPDATE store_orders SET shopper_hash = (SELECT shopper_hash FROM store_orders WHERE id = $1) WHERE id = ANY($2)`, [mine.ok.id, Object.values(mine).map((o) => o.id)]);
     const seen = async () => {
       const { orders } = (await (await GET(req("/api/shopper/orders", "GET", undefined, cookie))).json()) as { orders: { key: string; returns?: unknown }[] };
@@ -581,10 +580,9 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const s = await store();
     const o = await order(s, [{ id: 1, qty: 1 }], false);
     const m = await import("./shoppers");
-    const { savedMobile } = await import("@/components/phone");
     const mine = async (set: string) => {
       await pool.query(`UPDATE store_orders SET ${set} WHERE id = $1`, [o.id]);
-      const { fulfil, delivery, feeOpen, noShip } = (await m.shopperOrders({ hash: m.shopperKey(savedMobile(o.phone)) }))[0];
+      const { fulfil, delivery, feeOpen, noShip } = (await m.shopperOrders({ hash: m.shopperKey(o.email) }))[0];
       return { fulfil, delivery, feeOpen, noShip };
     };
     expect(await mine("fulfil = 'pickup'")).toEqual({ fulfil: "pickup", delivery: 0, feeOpen: undefined, noShip: undefined });
@@ -597,10 +595,10 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   it("the customer's page: a second press finds the request it saved, and an order that ended says how", async () => {
     const s = await store();
     const o = await order(s);
-    const cookie = await shopperCookie(o.phone);
+    const cookie = await shopperCookie(o.email);
     const { setStoreOrderStatus } = await import("./storeOrders");
     const see = async (x: Placed, c = cookie) => (await pub("open", s.slug, { number: x.number }, { cookie: c })).body.order;
-    const press = () => pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 3 }, { i: 1, q: 1 }], reason: "damaged" }, { cookie });
+    const press = () => pub("", s.slug, { number: o.number, lines: [{ i: 0, q: 3 }, { i: 1, q: 1 }], reason: "damaged", note: "It leaks" }, { cookie });
     expect((await press()).status).toBe(200);
     expect(await press()).toEqual({ status: 409, body: { result: "open" } });
     expect(await see(o)).toMatchObject({ state: "open", returns: [{ status: "requested" }] });
@@ -621,11 +619,11 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     for (const [st, state] of [["cancelled", "cancelled"], ["refunded", "refunded"]] as const) {
       const x = await order(s);
       expect((await setStoreOrderStatus(s.id, x.id, st)).result).toBe("ok");
-      expect((await see(x, await shopperCookie(x.phone))).state).toBe(state);
+      expect((await see(x, await shopperCookie(x.email))).state).toBe(state);
       expect(await ask(s, x, [{ i: 0, q: 1 }])).toEqual({ result: "not-delivered" });
     }
     const waiting = await order(s, undefined, false);
-    expect((await see(waiting, await shopperCookie(waiting.phone))).state).toBe("not-delivered");
+    expect((await see(waiting, await shopperCookie(waiting.email))).state).toBe("not-delivered");
   });
 
   it("both sides know whether the order has an email", async () => {
@@ -636,7 +634,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-orders', $2)`, [s.id, JSON.stringify([hand])]);
     const { askReturn } = await import("./returns");
     for (const [x, mail] of [[o, true], [none, false]] as const) {
-      expect((await pub("open", s.slug, { number: x.number }, { cookie: await shopperCookie(x.phone) })).body.order.mail).toBe(mail);
+      expect((await pub("open", s.slug, { number: x.number }, { cookie: await shopperCookie(x.email) })).body.order.mail).toBe(mail);
       await ask(s, x, [{ i: 0, q: 1 }]);
     }
     expect((await askReturn({ accountId: s.id, source: "hand", number: 5002 }, { lines: [{ i: 0, q: 1 }], reason: "other" }, "merchant")).result).toBe("ok");

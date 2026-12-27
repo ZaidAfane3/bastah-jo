@@ -13,7 +13,7 @@ PostgreSQL.
   the default) and English (`/en/...`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
-  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link), or with a code sent to the email saved on the order. An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
+  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
   product received (back in stock, unless he switches a damaged one off) and records the money he returned by CliQ or cash; Bastah never
   holds it. Part refunds go in `order_refunds`: reports subtract only what came back, and the wallet keeps the sale whole and
   says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`; Diwan > Settings can
@@ -55,7 +55,7 @@ PostgreSQL.
   ended but is not closed is worked out from its own days, stock at its end and the closed-carts line; a
   month before the store opened says so («قبل افتتاح متجرك»). The tour keeps its status changes in its own copy
   (`components/tourMoves.ts`) so its months follow the same rule. Report files and the Reports page cover this
-  month (live, «الشهر الحالي · لم ينتهِ بعد») or any month, quarter or year: its closed months as saved («شهر مُقفل ·
+  month (live, with the day it ends: «الشهر الحالي · ينتهي في 31 ديسمبر 2026») or any month, quarter or year: its closed months as saved («شهر مُقفل ·
   الأرقام محفوظة كما أُقفلت في …») added up, with the open month live when it is inside. A closed month's abandoned
   carts file says carts are kept 30 days only. What is read at a period's end (still on the way, still to collect,
   orders by their status at the end, an order line's state, lost orders, the stock: `end` in

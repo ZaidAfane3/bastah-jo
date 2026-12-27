@@ -7,8 +7,7 @@ import { forgetWords, wordsOwner } from "./keptWords";
 import { forgetCheckouts } from "./checkoutAttempt";
 
 /* A shopper's account on Bastah stores (owner, 16 Dec 2026; the server side: server/shoppers.ts, app/api/shopper/*).
-   One account across every Bastah store, by his mobile: made by his first order, signed in with his mobile and a 6-digit
-   code sent to it. Drawn inside the store he is on, in that store's colours, fonts, corners and direction (its --sf-*
+   One account across every Bastah store, by his email: made by his first order that has it, signed in with a code sent to it. Drawn inside the store he is on, in that store's colours, fonts, corners and direction (its --sf-*
    variables: StorefrontTheme), so it fits every ready-made and designer-made theme.
 
    - AccountButton: the account icon of the store's header. Signed out it opens the sign-in; signed in, a small white
