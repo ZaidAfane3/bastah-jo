@@ -83,8 +83,8 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
    phone's menu. Only the pill takes the pointer. */
 .lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(24px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
 .lp .agent-side>*{pointer-events:auto}
-/* room under the footer's last line on a phone, where the pill would cover it */
-@media(max-width:1100px){.lp:has(.agent-side) footer{padding-bottom:88px}}
+/* room under the footer's last line, where the pill would cover it; on wider screens the pill stands beside that line */
+@media screen and (max-width:1800px){.lp:has(.agent-side) footer{padding-bottom:88px}}
 /* its three texts share one place, so the pill never changes size. The copy icon
    and the check sit at its end. Not a .btn: those are text links here, this one is a pill (owner). The mouse's text only where there is a mouse: on a phone a tap goes straight to "copied". */
 .lp .agent{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:48px;padding:0;padding-inline:9px 22px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 16px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
@@ -439,7 +439,7 @@ html[data-rv-on] .lp [data-rv].in{opacity:1;transform:none}
 .lp.is-home .stage{opacity:0;animation:heroIn .8s var(--ease) .4s forwards}
 @keyframes heroIn{0%{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.lp.is-home .hero__copy>*,.lp.is-home .stage{animation:none;opacity:1}}
-@media print{.lp .hdr,.lp .pbar,.lp .sheet{display:none}
+@media print{.lp .hdr,.lp .pbar,.lp .sheet,.lp .agent-side{display:none}
 html[data-rv-on] .lp [data-rv]{opacity:1;transform:none}}
 .lp .theme__cap svg{width:20px;height:20px;flex:none}
 html[dir=rtl] .lp .theme__cap svg.flip{transform:scaleX(-1)}

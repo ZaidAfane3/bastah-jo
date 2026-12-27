@@ -14,10 +14,10 @@ const expired = () => answer({ result: "expired" }, 404);
 
 export const GET = merchantRoute(async (req, me) => {
   if (!(await readSetting("claude_connect")).on) return answer({ result: "off" }, 403);
-  const app = await requestApp(req.nextUrl.searchParams.get("id") ?? "");
-  if (!app) return expired();
+  const asked = await requestApp(req.nextUrl.searchParams.get("id") ?? "");
+  if (!asked) return expired();
   const [plan, { rows }] = await Promise.all([planOf(me.id), (await db()).query(`SELECT name FROM shops WHERE account_id = $1`, [me.id])]);
-  const said: ConnectRequest = { app, store: String(rows[0]?.name ?? ""), allowed: planHas(plan, "claudeConnect"), from: planRefusal(plan, "claudeConnect").plan };
+  const said: ConnectRequest = { ...asked, store: String(rows[0]?.name ?? ""), allowed: planHas(plan, "claudeConnect"), from: planRefusal(plan, "claudeConnect").plan };
   return answer({ result: "ok", ...said });
 });
 

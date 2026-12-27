@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { signedOutHere } from "./accounts";
 import { AppAccess } from "./AppAccess";
 import { BastahLogo } from "./BastahLogo";
-import { answerState, requestState, type RequestState } from "./claudeConnections";
+import { answerState, onThisComputer, requestState, type RequestState } from "./claudeConnections";
 import { brandName, type Lang } from "./content";
 import { DkIcon } from "./dash/Icon";
 import { demoActive, endDemo, signedInAs } from "./demoSandbox";
@@ -13,7 +14,6 @@ import { PlanLock } from "./PlanLock";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { signInAddress } from "./safe";
 import { Skeleton } from "./Skeleton";
-import { bounceIfSuspended, checkSuspension } from "./suspended";
 import { whyRefused } from "./whyRefused";
 
 /* The page an AI app opens to ask a merchant for his store (app/connect, /connect?request=<id>; the routes:
@@ -25,6 +25,8 @@ const words = {
   en: {
     title: "Connect an AI app",
     ask: (app: React.ReactNode, store: React.ReactNode) => (store ? <>{app} wants to read your store “{store}”</> : <>{app} wants to read your store</>),
+    goes: (host: React.ReactNode) => <>Access goes to {host}</>,
+    here: "This is a program on this computer. Allow only if you just started connecting from Claude Code.",
     allow: "Allow",
     allowing: "Allowing…",
     cancel: "Cancel",
@@ -43,6 +45,8 @@ const words = {
   ar: {
     title: "ربط تطبيق ذكاء اصطناعي",
     ask: (app: React.ReactNode, store: React.ReactNode) => (store ? <>يطلب {app} قراءة متجرك «{store}»</> : <>يطلب {app} قراءة متجرك</>),
+    goes: (host: React.ReactNode) => <>يذهب إذن القراءة إلى {host}</>,
+    here: "هذا برنامج على هذا الكمبيوتر. اسمح له فقط إذا بدأت الربط للتو من Claude Code.",
     allow: "السماح",
     allowing: "جارٍ السماح…",
     cancel: "إلغاء",
@@ -76,13 +80,17 @@ export function ConnectApp() {
 
   usePageTitle(`${brandName(lang)} | ${words[lang].title}`);
 
-  /* signed out: he signs in and comes back to this same address (safe.ts dashboardNext); a suspended store has its page */
-  const signIn = useCallback(async (asked: boolean) => {
-    if (asked && (await checkSuspension())) return void bounceIfSuspended();
+  /* Signed out: he signs in and comes back to this same address (safe.ts dashboardNext). The server's "signed out" goes
+     through his session's own check (accounts.ts), which leaves with the reason: opened on another device, or a suspended
+     store's page. True: he is signed in after all. */
+  const signIn = useCallback(async (asked: boolean): Promise<boolean> => {
+    if (asked && signedInAs()) return signedOutHere();
     window.location.replace(signInAddress(`${window.location.pathname}${window.location.search}`));
+    return false;
   }, []);
 
-  const read = useCallback(async () => {
+  /* `again`: asked a second time, his session being good after all */
+  const read = useCallback(async (again = false): Promise<void> => {
     const mine = ++turn.current;
     const q = new URLSearchParams(window.location.search);
     id.current = q.get("request") ?? "";
@@ -94,10 +102,13 @@ export function ConnectApp() {
     /* the tour runs in this tab: it ends, and the page opens again as his own */
     if (demoActive()) return endDemo(window.location.pathname + window.location.search);
     if (!signedInAs()) return void signIn(false);
-    const next = requestState(await merchantCall(`${API}?id=${encodeURIComponent(id.current)}`, "GET"));
+    const said = await merchantCall(`${API}?id=${encodeURIComponent(id.current)}`, "GET");
     if (mine !== turn.current) return;
-    if (next.is === "signin") return void signIn(true);
-    setState(next);
+    const next = requestState(said);
+    if (next.is !== "signin") return setState(next);
+    if (!(await signIn(true)) || mine !== turn.current) return;
+    if (again) return setState({ is: "failed", said });
+    return read(true);
   }, [signIn]);
 
   useEffect(() => {
@@ -123,7 +134,7 @@ export function ConnectApp() {
     const next = answerState(r);
     /* the buttons stay pressed until the app's page takes this one's place */
     if (next.is === "go") return window.location.assign(next.to);
-    if (next.is === "signin") return void signIn(true);
+    if (next.is === "signin") return void ((await signIn(true)) && mine === turn.current && read(true));
     sending.current = false;
     setBusy(null);
     if (next.is === "failed") return setUnsent({ said: r });
@@ -177,18 +188,22 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
         <p className="mt-2 text-sm leading-relaxed text-muted">{state.is === "off" ? w.offBody : w.expiredBody}</p>
       </div>
     );
-  const { app, store, allowed, from } = state.request;
+  const { app, host, store, allowed, from } = state.request;
   return (
     <div>
       <div className="flex items-start gap-3">
         <DkIcon name="chat" size={28} className="mt-0.5" />
         <h1 className="min-w-0 break-words text-xl font-bold leading-snug">{w.ask(<bdi>{app}</bdi>, store && <bdi>{store}</bdi>)}</h1>
       </div>
+      <div id="connect-goes" className="mt-3 grid gap-3">
+        <p className="text-sm leading-relaxed text-muted">{w.goes(<bdi dir="ltr" className="break-all font-semibold text-fg">{host}</bdi>)}</p>
+        {allowed && onThisComputer(host) && <p className="rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-medium leading-relaxed text-amber-900">{w.here}</p>}
+      </div>
       {allowed ? <AppAccess lang={lang} className="mt-5" /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} className="mt-5" />}
       {unsent && <p role="alert" className="mt-4 text-sm font-semibold text-rose-600">{whyRefused(lang, unsent.said) || w.unsent}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
         {allowed && (
-          <button type="button" onClick={() => onAnswer(true)} aria-disabled={!!busy || undefined} aria-busy={busy === "allow"} className="inline-flex min-h-11 flex-1 basis-[130px] items-center justify-center rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-onink transition hover:bg-deep aria-disabled:cursor-wait aria-disabled:opacity-60">
+          <button type="button" onClick={() => onAnswer(true)} aria-describedby="connect-goes" aria-disabled={!!busy || undefined} aria-busy={busy === "allow"} className="inline-flex min-h-11 flex-1 basis-[130px] items-center justify-center rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-onink transition hover:bg-deep aria-disabled:cursor-wait aria-disabled:opacity-60">
             {busy === "allow" ? w.allowing : w.allow}
           </button>
         )}

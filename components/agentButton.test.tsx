@@ -14,12 +14,13 @@ vi.mock("./platformPublic", async (real) => {
 
 import { AGENT_WORDS, AgentButton, PromptByHand } from "./AgentButton";
 import { AGENT_PROMPT } from "./claudeConnect";
+import { ClaudeSeed } from "./ClaudeSeed";
 import { FaqPage } from "./site/faq";
 import { CLAUDE_Q } from "./site/faqContent";
 import { PricingSky } from "./site/pricing";
 import { PLANS } from "./site/pricingContent";
 
-const button = (seed = false) => renderToStaticMarkup(createElement(AgentButton, { seed }));
+const button = (seed = false) => renderToStaticMarkup(createElement(ClaudeSeed, { on: seed, children: createElement(AgentButton) }));
 beforeEach(() => Object.assign(page, { lang: "en", on: false, heard: true }));
 
 describe("the button", () => {

@@ -1,15 +1,20 @@
 import { monthsOfPeriod, monthOf, periodFigures, bestSellers, type PageFigures } from "@/components/closedMonths";
+import { searchMatches } from "@/components/foldText";
 import { jordanDayKey, storeToday } from "@/components/jordanTime";
+import { partsOf } from "@/components/orderFacts";
 import { STATUS_KEYS, type StatusKey } from "@/components/orderKeys";
 import { payWord } from "@/components/orderWords";
-import type { Order, Product } from "@/components/records";
-import { inBin, isUnlimited } from "@/components/safeOrder";
+import type { Order, OrderItem, Product } from "@/components/records";
+import { inBin, inLang, isUnlimited, KNOWN_CITIES } from "@/components/safeOrder";
 import { storeAddress } from "@/components/siteAddress";
-import { cleanPeriod, type Period } from "@/components/storeNumbers";
+import { savedCategories } from "@/components/store/categories";
+import { categorySearchNames } from "@/components/storefront/categories";
+import { backEntries, cleanPeriod, fromFils, isPaid, toFils, type Period } from "@/components/storeNumbers";
 import { storeInputs } from "../closedMonths";
 import { db } from "../db";
 import { monthSource } from "../periodSource";
 import { planOf, reportsStart } from "../plans";
+import { savedValue } from "../store/values";
 import type { Q } from "../wallet";
 
 /* What an app the merchant connected can ask of his store (app/api/mcp): five questions, each only read. The numbers come
@@ -67,21 +72,29 @@ export function periodArg(v: string, now: number): Period {
 type Placed = Order & { placed?: number; payment?: string };
 const placedAt = (o: Placed) => o.placed ?? o.created;
 
+/* the money given back on an order, delivery included: its returns, and all of a refunded one that had been paid
+   (one refunded before it was a sale gave nothing back) */
+const givenBack = (o: Placed): number =>
+  fromFils(o.status === "refunded" ? backEntries(o).reduce((n, b) => n + b.k * b.total, 0) : partsOf(o).reduce((n, p) => n + toFils(p.amount), 0));
+
 /** One order as an app sees it */
 export function orderOut(o: Placed): Json {
+  const cameBack = (line: number) => partsOf(o).flatMap((p) => p.lines).reduce((n, x) => n + (x.i === line ? x.q : 0), 0);
+  const back = givenBack(o);
   return {
     number: o.id,
     day: jordanDayKey(placedAt(o)),
     status: o.status,
     from: o.channel === 1 ? "online store" : "added by the merchant",
-    products: (o.items ?? []).map((i) => ({ name: i.name, quantity: i.qty, price: i.price, ...(i.size ? { size: i.size } : {}), ...(i.colour ? { colour: i.colour.en || i.colour.ar } : {}) })),
+    products: (o.items ?? []).map((i, at) => ({ name: i.name, quantity: i.qty, ...(cameBack(at) ? { returned: cameBack(at) } : {}), price: i.price, ...(i.size ? { size: i.size } : {}), ...(i.colour ? { colour: i.colour.en || i.colour.ar } : {}) })),
     ...(o.discount ? { discount: o.discount } : {}),
     ...(o.delivery ? { delivery_fee: o.delivery } : {}),
     total: o.total,
+    ...(back > 0 ? { refunded_amount: back } : {}),
     ...(o.pay ? { payment_method: payWord(o.pay, o.fulfil ?? "delivery", "en") } : {}),
-    ...(o.channel === 1 ? { paid: o.payment === "paid" } : {}),
+    ...(o.channel === 1 ? { paid: isPaid(o.pay, o.status, o.payment) } : {}),
     ...(o.fulfil ? { receiving: o.fulfil } : {}),
-    ...(o.fulfil !== "pickup" && o.city ? { city: o.city } : {}),
+    ...(o.fulfil !== "pickup" && o.city ? { city: inLang(o.city, KNOWN_CITIES, "en") } : {}),
   };
 }
 
@@ -109,6 +122,8 @@ export function figuresOut(f: PageFigures): Json {
   const s = f.sum.figures;
   return {
     net_sales: s.net,
+    refunds: f.sum.refunds.net,
+    net_sales_after_refunds: f.sum.afterRefunds,
     gross_sales: s.gross,
     discounts: s.discounts,
     delivery_fees: s.delivery,
@@ -120,7 +135,7 @@ export function figuresOut(f: PageFigures): Json {
     pieces_sold: f.inv.sold,
     customers: f.c.customers,
     new_customers: f.c.newCustomers,
-    returning_customers: f.c.repeat,
+    customers_who_bought_more_than_once: f.c.repeat,
     ...(f.visits !== null ? { visits: f.visits } : {}),
   };
 }
@@ -129,7 +144,8 @@ const inputs = async (id: string) => storeInputs(id, (await db()) as unknown as 
 const kept = (products: Product[]) => products.filter((p) => !inBin(p));
 /* newest first, then by number: the same order on every page */
 const newest = (orders: Placed[]) => [...orders].sort((a, b) => placedAt(b) - placedAt(a) || b.id - a.id);
-const has = (text: string | undefined, q: string) => !!text && text.toLowerCase().includes(q.toLowerCase());
+/* a saved city is in the language of the checkout it came from: found by either name */
+const inCity = (o: Placed, q: string) => o.fulfil !== "pickup" && !!o.city && searchMatches([inLang(o.city, KNOWN_CITIES, "en"), inLang(o.city, KNOWN_CITIES, "ar")], q);
 const page = <T>(all: T[], from: number, out: (x: T) => Json) => ({ total: all.length, ...(from + PAGE < all.length ? { next_start: from + PAGE } : {}), list: all.slice(from, from + PAGE).map(out) });
 /* not every order could be read (components/orderCut.ts) */
 const cutNote = (before: number | null) => (before === null ? {} : { note: `Orders before ${jordanDayKey(before)} are not included.` });
@@ -155,6 +171,9 @@ async function report(id: string, asked: string): Promise<Json> {
 
 /* ---------- the five questions ---------- */
 
+const ORDER_WORDS = "An order's total and quantities are as sold: refunded_amount is the money given back since, and returned the pieces of a product that came back. paid: the money is in (cash: once delivered).";
+const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought_more_than_once are those with two or more orders inside the period, new customers too, not customers from before it.";
+
 const object = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before" };
 
@@ -162,7 +181,7 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "store_summary",
     title: "Store summary",
-    description: "The store's name and link, whether it is open, this month's figures so far, how many orders are in each status now, and how many products are low or out of stock. Start here.",
+    description: `The store's name and link, whether it is open, this month's figures so far, how many orders are in each status now, and how many products are low or out of stock. Start here. ${FIGURE_WORDS}`,
     inputSchema: object({}),
     run: async (id) => {
       const { rows } = await (await db()).query(`SELECT name, slug, published, paused FROM shops WHERE account_id = $1`, [id]);
@@ -185,21 +204,24 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "find_orders",
     title: "Find orders",
-    description: `The store's orders, newest first, up to ${PAGE} at a time. Filter by status, by the days they were placed on, by a product's name or by city. Customers' names and contact details are never given.`,
+    description: `The store's orders, newest first, up to ${PAGE} at a time. Filter by status, by the days they were placed on, by a product's name or by city. ${ORDER_WORDS} Customers' names and contact details are never given.`,
     inputSchema: object({
       status: { type: "string", enum: [...STATUS_KEYS] },
       from: { type: "string", description: "First day, like 2026-12-01 (Jordan time)" },
       to: { type: "string", description: "Last day, included, like 2026-12-31" },
-      product: { type: "string", description: "Part of a product's name" },
-      city: { type: "string" },
+      product: { type: "string", description: "Part of a product's name, in Arabic or English" },
+      city: { type: "string", description: `In English or Arabic, spelled like: ${KNOWN_CITIES.en.join(", ")}` },
       start,
     }),
     run: async (id, a) => {
       const [status, from, to, product, city, at] = [oneOfArg(a, "status", STATUS_KEYS), dayArg(a, "from"), dayArg(a, "to"), textArg(a, "product"), textArg(a, "city"), numberArg(a, "start", 0, 1_000_000, 0)];
-      const { orders, cutBefore } = await inputs(id);
+      const { orders, products, cutBefore } = await inputs(id);
+      /* an order line keeps one name: its product has both */
+      const names = new Map(products.map((p) => [p.id, [p.name, p.nameAr, p.nameEn]]));
+      const isOf = (i: OrderItem) => searchMatches([i.name, ...(i.id === undefined ? [] : names.get(i.id) ?? [])], product);
       const found = newest(orders as Placed[]).filter((o) => {
         const day = jordanDayKey(placedAt(o));
-        return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some((i) => has(i.name, product))) && (!city || (o.fulfil !== "pickup" && has(o.city, city)));
+        return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some(isOf)) && (!city || inCity(o, city));
       });
       return { ...page(found, at, orderOut), ...cutNote(cutBefore) };
     },
@@ -207,7 +229,7 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "get_order",
     title: "One order",
-    description: "One order by its number.",
+    description: `One order by its number. ${ORDER_WORDS}`,
     inputSchema: object({ number: { type: "integer", minimum: 1 } }, ["number"]),
     run: async (id, a) => {
       const n = numberArg(a, "number", 1, 999_999_999, 0);
@@ -219,12 +241,13 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "find_products",
     title: "Find products",
-    description: `The store's products, up to ${PAGE} at a time: price, stock, sizes, categories and whether each is shown. Filter by name or code (SKU), by category or by stock.`,
-    inputSchema: object({ text: { type: "string", description: "Part of the name or the SKU" }, category: { type: "string" }, stock: { type: "string", enum: ["in", "low", "out"] }, start }),
+    description: `The store's products, up to ${PAGE} at a time: price, stock, sizes, categories and whether each is shown. Filter by name, brand or code (SKU), by category or by stock.`,
+    inputSchema: object({ text: { type: "string", description: "Part of the name (Arabic or English), the brand or a SKU" }, category: { type: "string", description: "Part of a category's name, in Arabic or English" }, stock: { type: "string", enum: ["in", "low", "out"] }, start }),
     run: async (id, a) => {
       const [text, category, stock, at] = [textArg(a, "text"), textArg(a, "category"), oneOfArg(a, "stock", ["in", "low", "out"] as const), numberArg(a, "start", 0, 1_000_000, 0)];
+      const list = category ? savedCategories(await savedValue((await db()) as unknown as Q, id, "seen-categories")) : [];
       const found = kept((await inputs(id)).products).filter(
-        (p) => (!text || has(p.name, text) || has(p.nameEn, text) || has(p.nameAr, text) || has(p.sku, text)) && (!category || p.categories.some((c) => has(c, category))) && (!stock || stockWord(p) === stock),
+        (p) => (!text || searchMatches([p.name, p.nameAr, p.nameEn, p.brand, p.sku, ...Object.values(p.skus ?? {})], text)) && (!category || categorySearchNames(p.categories, list).some((c) => searchMatches([c], category))) && (!stock || stockWord(p) === stock),
       );
       return page(found, at, productOut);
     },
@@ -232,7 +255,7 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "sales_report",
     title: "Sales report",
-    description: "The Reports page's figures of a month, a quarter or a year: sales, orders, customers counted, best sellers, day by day for a month, and the period before it to compare with.",
+    description: `The Reports page's figures of a month, a quarter or a year: sales, refunds, orders, customers counted, best sellers, day by day for a month, and the period before it to compare with. ${FIGURE_WORDS}`,
     inputSchema: object({ period: { type: "string", description: "A month like 2026-12, a quarter like 2026-Q4 or a year like 2026. This month when left out." } }),
     run: (id, a) => report(id, textArg(a, "period")),
   },

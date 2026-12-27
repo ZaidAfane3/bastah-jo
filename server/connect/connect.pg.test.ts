@@ -3,7 +3,7 @@
    the environment of a database on this computer whose name ends in _test:
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_connect_test npx vitest run server/connect/connect.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { jordanDayKey } from "@/components/jordanTime";
 import { seal } from "../crypto";
@@ -88,6 +88,10 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
   const change = (code: string, over: Record<string, string> = {}) => token({ grant_type: "authorization_code", code, redirect_uri: CLAUDE_CALLBACK, code_verifier: VERIFIER, resource: `${BASE}/api/mcp`, ...over });
   const connect = async (s: Store) => (await change(await codeOf(s))).body;
   const renew = (t: string) => token({ grant_type: "refresh_token", refresh_token: t });
+  const revoke = async (form: Record<string, string>) => {
+    const r = await (await import("@/app/api/oauth/revoke/route")).POST(req("/api/oauth/revoke", { form }));
+    return { status: r.status, error: ((await r.json().catch(() => ({}))) as { error?: string }).error };
+  };
   const mcp = async (access: string, method: string, params: Json = {}, headers: Record<string, string> = {}) => {
     const r = await (await import("@/app/api/mcp/route")).POST(req("/api/mcp", { body: { jsonrpc: "2.0", id: 1, method, params }, headers: { ...(access ? { authorization: `Bearer ${access}` } : {}), ...headers } }));
     return { status: r.status, headers: r.headers, body: (r.status === 202 ? {} : await r.json()) as { result?: { content?: { text: string }[]; isError?: boolean }; error?: unknown } };
@@ -110,7 +114,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     const to = await ask();
     expect(to.origin + to.pathname).toBe(`${BASE}/connect`);
     const id = to.searchParams.get("request") ?? "";
-    expect(await page(mine, id)).toEqual({ status: 200, body: { result: "ok", app: "Claude", store: mine.slug, allowed: true, from: "growth" } });
+    expect(await page(mine, id)).toEqual({ status: 200, body: { result: "ok", app: "Claude", host: "claude.ai", store: mine.slug, allowed: true, from: "growth" } });
     const back = new URL(String((await press(mine, id)).body.to));
     expect(back.origin + back.pathname).toBe(CLAUDE_CALLBACK);
     expect(back.searchParams.get("state")).toBe("s t&1");
@@ -292,7 +296,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     for (const p of ["", "/api/mcp"]) expect(await (await pr(req(`/.well-known/oauth-protected-resource${p}`))).json()).toMatchObject({ resource: `${BASE}/api/mcp`, authorization_servers: [BASE] });
     expect((await pr(req("/.well-known/oauth-protected-resource/other"))).status).toBe(404);
     const as = (await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route")).GET;
-    expect(await (await as(req("/.well-known/oauth-authorization-server"))).json()).toMatchObject({ issuer: BASE, token_endpoint: `${BASE}/api/oauth/token`, code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true, token_endpoint_auth_methods_supported: ["none"] });
+    expect(await (await as(req("/.well-known/oauth-authorization-server"))).json()).toMatchObject({ issuer: BASE, token_endpoint: `${BASE}/api/oauth/token`, revocation_endpoint: `${BASE}/api/oauth/revoke`, revocation_endpoint_auth_methods_supported: ["none"], code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true, token_endpoint_auth_methods_supported: ["none"] });
     const reg = (await import("@/app/api/oauth/register/route")).POST;
     expect(await (await reg(req("/api/oauth/register", { body: { redirect_uris: [CLAUDE_CALLBACK] } }))).json()).toMatchObject({ client_id: REGISTERED_ID, token_endpoint_auth_method: "none" });
     expect((await reg(req("/api/oauth/register", { body: { redirect_uris: [CLAUDE_CALLBACK, "https://evil.test/cb"] } }))).status).toBe(400);
@@ -304,6 +308,118 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await mcp("", "ping", {}, { cookie: s.cookie })).status).toBe(401);
     expect((await (await import("@/app/api/mcp/route")).GET()).status).toBe(405);
   });
+
+  it("the page is told where the access goes: the address kept with the request, never the page's own", async () => {
+    const s = await store();
+    const ID = "https://claude.ai/oauth/test-client";
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (u: string | URL, o?: RequestInit) =>
+      String(u) === ID ? Response.json({ client_id: ID, client_name: "Claude Code", redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"], token_endpoint_auth_method: "none" }) : real(u, o));
+    try {
+      for (const host of ["localhost:51234", "127.0.0.1:51234"]) {
+        const id = (await ask({ client_id: ID, redirect_uri: `http://${host}/callback` })).searchParams.get("request") ?? "";
+        expect((await page(s, `${id}&redirect_uri=https://claude.ai/x&host=claude.ai`)).body).toMatchObject({ app: "Claude Code", host });
+      }
+    } finally {
+      vi.stubGlobal("fetch", real);
+    }
+  });
+
+  it("an app that ends its own connection is not listed any more, also with the switch off", async () => {
+    const s = await store();
+    const [a, b, c] = [await connect(s), await connect(s), await connect(s)];
+    /* another app's id ends nothing, and a token that isn't ours is answered as an ended one */
+    expect(await revoke({ token: a.refresh_token, client_id: "https://claude.ai/x" })).toEqual({ status: 400, error: "invalid_grant" });
+    expect(await revoke({ client_id: REGISTERED_ID })).toEqual({ status: 400, error: "invalid_request" });
+    expect((await revoke({ token: "made-up", client_id: REGISTERED_ID })).status).toBe(200);
+    expect((await list(s)).length).toBe(3);
+
+    expect((await revoke({ token: a.refresh_token, token_type_hint: "refresh_token", client_id: REGISTERED_ID })).status).toBe(200);
+    expect((await mcp(a.access_token, "ping")).status).toBe(401);
+    expect((await renew(a.refresh_token)).body.error).toBe("invalid_grant");
+    expect((await list(s)).length).toBe(2);
+    expect((await revoke({ token: a.refresh_token, client_id: REGISTERED_ID })).status).toBe(200);
+
+    /* the token it reads with ends alone: it can still renew */
+    expect((await revoke({ token: b.access_token, client_id: REGISTERED_ID })).status).toBe(200);
+    expect((await mcp(b.access_token, "ping")).status).toBe(401);
+    const b2 = (await renew(b.refresh_token)).body;
+    expect((await mcp(b2.access_token, "ping")).status).toBe(200);
+    /* a renewing token already changed for a new one is still this connection's */
+    expect((await revoke({ token: b.refresh_token })).status).toBe(200);
+    expect((await mcp(b2.access_token, "ping")).status).toBe(401);
+
+    await turn(false);
+    try {
+      expect((await revoke({ token: c.refresh_token, client_id: REGISTERED_ID })).status).toBe(200);
+    } finally {
+      await turn(true);
+    }
+    expect(await list(s)).toEqual([]);
+    const logged = async () => (await pool.query(`SELECT 1 FROM merchant_log WHERE account_id = $1 AND action = 'app.disconnected'`, [s.id])).rowCount;
+    await vi.waitFor(async () => expect(await logged()).toBe(3));
+  }, 60_000);
+
+  it("a renewal refused for good ends the connection, so connecting again lists it once", async () => {
+    const rows = async (s: Store) => (await pool.query(`SELECT 1 FROM app_connections WHERE account_id = $1`, [s.id])).rowCount;
+    const s = await store();
+    /* a suspended store ends it once the app is refused; until then it only stops reading */
+    const first = await connect(s);
+    await pool.query(`UPDATE shops SET status = 'suspended' WHERE account_id = $1`, [s.id]);
+    expect((await mcp(first.access_token, "ping")).status).toBe(401);
+    expect(await rows(s)).toBe(1);
+    expect((await renew(first.refresh_token)).body.error).toBe("invalid_grant");
+    await pool.query(`UPDATE shops SET status = 'active' WHERE account_id = $1`, [s.id]);
+    const second = await connect(s);
+    expect((await list(s)).length).toBe(1);
+
+    await pool.query(`UPDATE accounts SET password_hash = 'new' WHERE id = $1`, [s.id]);
+    expect((await renew(second.refresh_token)).body.error).toBe("invalid_grant");
+    expect(await rows(s)).toBe(0);
+
+    /* too old to renew: gone, unless a newer token of the same connection still works */
+    const late = `UPDATE connect_tokens SET expires_at = now() - interval '1 second' WHERE kind = 'refresh' AND connection_id IN (SELECT id FROM app_connections WHERE account_id = $1)`;
+    const third = await connect(s);
+    await pool.query(late, [s.id]);
+    expect((await renew(third.refresh_token)).body.error).toBe("invalid_grant");
+    expect(await rows(s)).toBe(0);
+    const fourth = await connect(s);
+    const next = (await renew(fourth.refresh_token)).body;
+    await pool.query(`${late} AND used_at IS NOT NULL`, [s.id]);
+    expect((await renew(fourth.refresh_token)).body.error).toBe("invalid_grant");
+    expect((await mcp(next.access_token, "ping")).status).toBe(200);
+  }, 60_000);
+
+  it("a renewal goes on while the switch is off or his plan doesn't have it", async () => {
+    const s = await store();
+    let t = await connect(s);
+    await pool.query(`UPDATE shops SET plan = 'basic' WHERE account_id = $1`, [s.id]);
+    await turn(false);
+    try {
+      const r = await renew(t.refresh_token);
+      expect(r.status).toBe(200);
+      t = r.body;
+    } finally {
+      await turn(true);
+    }
+    await pool.query(`UPDATE shops SET plan = 'growth' WHERE account_id = $1`, [s.id]);
+    expect((await tool(t.access_token, "store_summary")).said.store).toBe(s.slug);
+  });
+
+  it("over the limit the one not used for longest goes, never one in use or just made", async () => {
+    const s = await store();
+    const [used, idle] = [await connect(s), await connect(s)];
+    for (let i = 0; i < 8; i++) await connect(s);
+    /* the first was made long ago and read with a moment ago; the others never were */
+    await pool.query(`UPDATE app_connections SET made_at = made_at - interval '30 days' WHERE account_id = $1`, [s.id]);
+    expect((await mcp(used.access_token, "ping")).status).toBe(200);
+    await vi.waitFor(async () => expect((await list(s)).at(-1)?.usedAt).not.toBeNull());
+    const fresh = await connect(s);
+    expect((await list(s)).length).toBe(10);
+    expect((await mcp(used.access_token, "ping")).status).toBe(200);
+    expect((await mcp(fresh.access_token, "ping")).status).toBe(200);
+    expect((await mcp(idle.access_token, "ping")).status).toBe(401);
+  }, 60_000);
 
   it("the ended ones are cleaned away, and the oldest of too many", async () => {
     const s = await store();

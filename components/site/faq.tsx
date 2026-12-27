@@ -1,7 +1,7 @@
 "use client";
 
 import { Faq } from "@/components/Sections";
-import { usePublicSettings } from "@/components/platformPublic";
+import { useClaudeOn } from "@/components/ClaudeSeed";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageHero } from "./parts";
 import { CLAUDE_Q, FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
@@ -12,7 +12,7 @@ import "./resources.css";
 
 export function FaqPage() {
   const lang = useSiteLang();
-  const claude = usePublicSettings().claude_connect.on;
+  const claude = useClaudeOn();
   const items = [...FAQ_ITEMS, ...(claude ? [CLAUDE_Q] : [])].map((x) => ({ q: x.q[lang], a: x.a[lang], ...(x.pending ? { pending: x.pending[lang] } : {}) }));
   return (
     <>
