@@ -7,6 +7,8 @@
    shopper's language, or the one name he wrote when he wrote only one. A store in Arabic only gets one name.
    Each category can sit under a main category (decision #18): the store's menus, side menu and filters show it there,
    and the main category's page shows its products too. One level: a main category is under none.
+   Each category closes to one line, its name with its products, so a long list is easier to look through (owner, 27 Dec
+   2026): a view only, nothing typed in it is lost, and one with a mistake opens by itself.
    Products keep naming their categories by their words (categoryKey), and so do his discounts, his Instagram import's
    draft and his store design: a rename or a delete changes all of them on Save (store/categories.ts). */
 
@@ -26,7 +28,8 @@ import { CATEGORY_LIST_MAX, categoryItemOf, categoryOfName, categoryRenames, mad
 import { designListsLosing, designWithCategoryRenames } from "./storefront/categoryLinks";
 import { arCount, countNum, arProducts } from "./arCount";
 import { sameJson } from "./undo";
-import { useCategoryItems, XIcon } from "./productFields";
+import { Chev, useCategoryItems, XIcon } from "./productFields";
+import { pageLocal } from "./pageStorage";
 import { tempId } from "./store/item";
 import { oneNameField, type StoreLanguage } from "./storeEnglish";
 import { langOr } from "./langs";
@@ -48,6 +51,11 @@ const words = {
     newPh: "e.g. Men, Women, Boys, Girls",
     add: "Add",
     count: (n: number) => (n === 0 ? "No products yet" : n === 1 ? "1 product" : `${countNum(n)} products`),
+    subs: (n: number) => (n === 1 ? "1 category under it" : `${countNum(n)} categories under it`),
+    under: "Under",
+    noName: "No name yet",
+    shutAll: "Close all",
+    openAll: "Open all",
     remove: "Delete this category",
     removed: (n: number) => (n ? `Deleted on Save: ${n === 1 ? "its product loses" : `its ${countNum(n)} products lose`} this category` : "Deleted on Save"),
     keep: "Keep it",
@@ -84,6 +92,11 @@ const words = {
     newPh: "مثال: رجالي، نسائي، أولاد، بنات",
     add: "إضافة",
     count: (n: number) => (n === 0 ? "لا منتجات فيه بعد" : arProducts(n)),
+    subs: (n: number) => `تحته ${arCount(n, { one: "تصنيف واحد", two: "تصنيفان", few: "تصنيفات", many: "تصنيفًا" })}`,
+    under: "تحت",
+    noName: "بلا اسم بعد",
+    shutAll: "طيّ الكل",
+    openAll: "فتح الكل",
     remove: "حذف هذا التصنيف",
     removed: (n: number) => (n ? `يُحذف عند الحفظ: ${n === 1 ? "يفقد منتجه" : n === 2 ? "يفقد منتجاه" : "تفقد منتجاته"} هذا التصنيف` : "يُحذف عند الحفظ"),
     keep: "إبقاؤه",
@@ -216,6 +229,17 @@ export function typedCategory(typed: string, live: Row[]): Row | "twice" | "full
   return { id: c.id, ar: c.ar, en: c.en, made: true };
 }
 
+/* the categories he closed, by id, remembered on this device as the product form's sections are (Products.tsx useFolds) */
+const SHUT_KEY = "bastah-category-folds";
+function shutKept(): Set<string> {
+  try {
+    const kept: unknown = JSON.parse(pageLocal.getItem(SHUT_KEY) ?? "null");
+    return new Set(Array.isArray(kept) ? kept.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export function ProductCategories({ lang, languages, products, onClose, onSave, state, asking = false }: {
   lang: Lang;
   /* the languages the store shows (its «لغة المتجر» / "Store language": storeEnglish.ts): both, an Arabic and an English
@@ -267,6 +291,29 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
   };
   /* the categories under it: it can't go under another (one level) */
   const hasSubs = (r: Row) => live.some((o) => o.id !== r.id && mainOf(o) === r.id);
+  const subsOf = (r: Row) => live.filter((o) => o.id !== r.id && mainOf(o) === r.id).length;
+  const badOf = (r: Row) => (tried || twice(r) ? problem(r) : "");
+  /* the closed ones; one with a mistake is always open, and stays open once it is fixed (not shut under his hand) */
+  const [shut, setShut] = useState(shutKept);
+  const isShut = (r: Row) => shut.has(r.id) && !badOf(r);
+  const keepShut = (next: Set<string>) => {
+    setShut(next);
+    try {
+      pageLocal.setItem(SHUT_KEY, JSON.stringify(rows.filter((r) => next.has(r.id)).map((r) => r.id)));
+    } catch { /* not kept: fine */ }
+  };
+  const flip = (r: Row) => {
+    const next = new Set(shut);
+    if (isShut(r) || badOf(r)) next.delete(r.id);
+    else next.add(r.id);
+    keepShut(next);
+  };
+  const badIds = live.filter(badOf).map((r) => r.id).join(" ");
+  useEffect(() => {
+    const bad = new Set(badIds.split(" "));
+    setShut((s) => ([...s].some((id) => bad.has(id)) ? new Set([...s].filter((id) => !bad.has(id))) : s));
+  }, [badIds]);
+  const anyOpen = live.some((r) => !isShut(r) && !badOf(r));
   const count = (id: string) => {
     const c = start.find((x) => x.id === id);
     return c ? products.filter((x) => !x.deletedAt && x.categories.some((n) => !!categoryItemOf(n, [c]))).length : 0;
@@ -319,10 +366,19 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
       {rows.length === 0 ? (
         <p className="mt-4 text-sm text-dk-muted">{w.none}</p>
       ) : (
-        <ul className="mt-4 grid gap-3">
+        <>
+        {live.length > 1 && (
+          <div className="mt-3 flex justify-end">
+            <button type="button" onClick={() => keepShut(new Set(anyOpen ? live.filter((r) => !badOf(r)).map((r) => r.id) : []))} className="pp-btn pp-btn--ghost pp-btn--sm max-sm:min-h-11">{anyOpen ? w.shutAll : w.openAll}</button>
+          </div>
+        )}
+        <ul className={`${live.length > 1 ? "mt-2" : "mt-4"} grid gap-3`}>
           {rows.map((r) => {
             const n = count(r.id);
-            const bad = tried || twice(r) ? problem(r) : "";
+            const bad = badOf(r);
+            const closed = isShut(r);
+            const main = live.find((o) => o.id === mainOf(r));
+            const subs = subsOf(r);
             return (
               <li key={r.id} className="rounded-2xl border border-dk-line p-3">
                 {r.gone ? (
@@ -334,8 +390,27 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
                     <button type="button" onClick={() => setRows((all) => all.map((x) => (x.id === r.id ? withoutGone(x) : x)))} className="pp-btn pp-btn--ghost pp-btn--sm">{w.keep}</button>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
+                  <>
+                    {/* its name and its products: the line that opens and closes it */}
+                    <div className="flex items-center gap-3">
+                      <h3 className="min-w-0 flex-1">
+                        <button type="button" className="pp-fold min-h-11" aria-expanded={!closed} aria-controls={`pp-cat-${r.id}`} onClick={() => flip(r)}>
+                          <span className="min-w-0">
+                            <b className={`block break-words text-sm font-semibold ${nameOf(r) ? "" : "text-dk-muted"}`}><bdi>{nameOf(r) || w.noName}</bdi></b>
+                            <span className="block text-[12px] font-normal text-dk-muted">
+                              {w.count(n)}
+                              {closed && subs > 0 && <> · {w.subs(subs)}</>}
+                              {closed && main && <> · {w.under} <bdi>{nameOf(main) || w.noName}</bdi></>}
+                            </span>
+                          </span>
+                          <Chev />
+                        </button>
+                      </h3>
+                      <button type="button" onClick={() => edit(r.id, { gone: true })} aria-label={`${w.remove}: ${nameOf(r)}`} title={w.remove} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
+                        <XIcon />
+                      </button>
+                    </div>
+                    <div id={`pp-cat-${r.id}`} hidden={closed} className="mt-2">
                       {both ? (
                         /* the Arabic name and the English one, side by side (one under the other on a phone) */
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -367,18 +442,15 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
                           {hasSubs(r) && <span className="w-full text-[12px] text-dk-muted">{w.hasSubs}</span>}
                         </label>
                       )}
-                      <span className="mt-1 block text-[12px] text-dk-muted">{w.count(n)}</span>
                       {bad && <span role="alert" className="mt-1 block text-[12.5px] text-dk-bad">{bad}</span>}
                     </div>
-                    <button type="button" onClick={() => edit(r.id, { gone: true })} aria-label={`${w.remove}: ${nameOf(r)}`} title={w.remove} className={`${both ? "mt-6" : "mt-1.5"} grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink`}>
-                      <XIcon />
-                    </button>
-                  </div>
+                  </>
                 )}
               </li>
             );
           })}
         </ul>
+        </>
       )}
       {live.length < CATEGORY_LIST_MAX || typed.trim() ? (
         <div className="mt-4 flex items-center gap-2">
