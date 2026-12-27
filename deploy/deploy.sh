@@ -17,7 +17,7 @@ if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
   exit 2
 fi
 
-IMAGE="ghcr.io/zaidafane3/dukan-jo"   # must match `image:` in docker-compose.yml (the registry name is lowercase)
+IMAGE="ghcr.io/zaidafane3/bastah-jo"  # must match `image:` in docker-compose.yml (the registry name is lowercase)
 TAG="sha-${SHA:0:7}"                  # the tag docker/metadata-action (type=sha) gives the image of this commit
 ROLLBACK_TAG="rollback"               # copy of the image that was running before this deploy
 CONTAINER="dukkan-jo"
