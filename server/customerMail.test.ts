@@ -111,12 +111,12 @@ describe("«راسل العميل»: POST /api/orders/<id>/email", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("his own order: sent by Bastah to the customer's full address, under the store's name, with no Reply-To", async () => {
+  it("his own order: sent by Bastah to the customer's full address, under the store's name, without the merchant's address", async () => {
     me = { id: "1", email: "one@b.co", name: "One" };
     expect(await result(await send("77"))).toEqual({ status: 200, body: { result: "ok" } });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: "sara.k@gmail.com", subject: "Your order", text: "It ships today.", sender: "Store 1", lang: "en" });
-    expect(sent[0]).not.toHaveProperty("replyTo");
+    expect(JSON.stringify(sent[0])).not.toContain("one@b.co");
   });
 
   it("no subject or message: 400 with the fields", async () => {
@@ -140,11 +140,11 @@ describe("a reply to a contact-form message: POST /api/notifications/<id>/reply"
     expect(sent).toHaveLength(0);
   });
 
-  it("his own message: sent to the visitor's own address, in the visitor's language, with no Reply-To", async () => {
+  it("his own message: sent to the visitor's own address, in the visitor's language, without the merchant's address", async () => {
     me = { id: "1", email: "one@b.co", name: "One" };
     expect(await result(await send("9"))).toEqual({ status: 200, body: { result: "ok", replied: 1 } });
     expect(sent[0]).toMatchObject({ to: "rami@x.jo", text: "Yes, we deliver to Irbid.", sender: "Store 1", lang: "ar" });
-    expect(sent[0]).not.toHaveProperty("replyTo");
+    expect(JSON.stringify(sent[0])).not.toContain("one@b.co");
   });
 });
 
