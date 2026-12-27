@@ -2,6 +2,13 @@
    shows the days left. Purple: chosen or pressable. Green: the deadline, the chosen reason and sending. One-time movements
    only, none with reduced motion.
    The card's blur needs the sheet really behind it: no opacity, filter, mask, transform or overflow on .rqf. */
+/* the page behind it all: soft pools of the brand's purple and green, and the eight-point stars of the sign-in page */
+.rqf-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background:
+  radial-gradient(56rem 36rem at 92% -6%, rgb(var(--lavender) / .42), transparent 72%),
+  radial-gradient(50rem 34rem at -4% 58%, rgb(var(--emerald) / .45), transparent 72%),
+  radial-gradient(44rem 30rem at 104% 104%, rgb(var(--lavender) / .3), transparent 72%),
+  linear-gradient(rgb(var(--lavender-wash)), #fff); }
+.rqf-scene::after { content: ""; position: absolute; inset: 0; opacity: .13; background: rgb(var(--purple-text)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke='%23fff' stroke-width='1'%3E%3Cg transform='translate(36 36)'%3E%3Crect x='-14' y='-14' width='28' height='28'/%3E%3Crect x='-14' y='-14' width='28' height='28' transform='rotate(45)'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cpath d='M0 36h16M56 36h16M36 0v16M36 56v16M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/%3E%3C/svg%3E"); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke='%23fff' stroke-width='1'%3E%3Cg transform='translate(36 36)'%3E%3Crect x='-14' y='-14' width='28' height='28'/%3E%3Crect x='-14' y='-14' width='28' height='28' transform='rotate(45)'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cpath d='M0 36h16M56 36h16M36 0v16M36 56v16M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/%3E%3C/svg%3E"); }
 .rqf-box { container: rqf / inline-size; }
 .rqf {
   --accent: rgb(var(--purple-text));

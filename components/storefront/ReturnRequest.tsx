@@ -290,6 +290,7 @@ export function ReturnRequest({ slug, lang, prices, policy, onClose }: { slug: s
   const asking = state === "order" && order?.state === "ok";
   return (
     <div className={`mx-auto ${asking ? "max-w-[740px]" : "max-w-xl"}`}>
+      <div aria-hidden className="rqf-scene" />
       {onClose && (
         <button type="button" onClick={onClose} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
           <span aria-hidden>{lang === "ar" ? "→" : "←"}</span>
