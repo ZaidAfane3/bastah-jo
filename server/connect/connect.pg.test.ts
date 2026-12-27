@@ -155,6 +155,33 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect([said.net_sales, said.sold_orders]).toEqual([r.figures.sum.figures.net, r.figures.sum.figures.orders]);
   }, 60_000);
 
+  it("orders not paid yet, a fee still open, nothing to deliver, and new orders paused by the plan are all said", async () => {
+    const s = await store();
+    const put = (number: number, over: Json) => {
+      const o = { subtotal: 20, total: 20, delivery_fee: 0, fulfil: "delivery", customer_name: "x", payment_method: "cliq", payment_status: "test", status: "pending", ship_by: "own", fee_open: false, ...over };
+      const keys = Object.keys(o);
+      return pool.query(
+        `INSERT INTO store_orders (account_id, number, items, ${keys.join(", ")}) VALUES ($1, $2, $3, ${keys.map((_, i) => `$${i + 4}`).join(", ")})`,
+        [s.id, number, JSON.stringify([{ id: 1, name: "Cup", qty: 1, price: 20 }]), ...Object.values(o)],
+      );
+    };
+    await put(11, { fee_open: true });
+    await put(12, {});
+    await put(13, { payment_method: "cash", ship_by: "none" });
+    const t = await connect(s);
+    const get = async (number: number) => (await tool(t.access_token, "get_order", { number })).said;
+    expect(String((await get(11)).delivery_fee)).toMatch(/^not set yet/);
+    expect(await get(12)).toMatchObject({ delivery_fee: 0, receiving: "delivery" });
+    const codes = await get(13);
+    expect(codes).toMatchObject({ payment_method: "Cash", receiving: "nothing to deliver" });
+    expect(codes).not.toHaveProperty("delivery_fee");
+    const sum = (await tool(t.access_token, "store_summary")).said;
+    expect(sum).toMatchObject({ open: true, this_month: { card_or_cliq_orders_not_paid_yet: 2 } });
+    expect(sum).not.toHaveProperty("new_orders");
+    await pool.query(`UPDATE shops SET plan_paid_until = (now() - interval '60 days')::date WHERE account_id = $1`, [s.id]);
+    expect(String((await tool(t.access_token, "store_summary")).said.new_orders)).toMatch(/^paused/);
+  });
+
   it("an app, address or question that isn't right is never sent an answer", async () => {
     for (const over of [{ client_id: "other" }, { redirect_uri: "https://evil.test/cb" }, { redirect_uri: "http://localhost:1/callback" }] as Record<string, string>[]) expect((await ask(over)).href).toBe(`${BASE}/connect?error=1`);
     for (const [over, error] of [[{ code_challenge_method: "plain" }, "invalid_request"], [{ code_challenge: "" }, "invalid_request"], [{ response_type: "token" }, "unsupported_response_type"], [{ resource: "https://other.test/api/mcp" }, "invalid_target"]] as const) {
