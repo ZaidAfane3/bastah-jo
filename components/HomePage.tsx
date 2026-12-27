@@ -1,3 +1,4 @@
+import { AgentButton } from "@/components/AgentButton";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { SiteMeta } from "@/components/useSiteContent";
 import { homeJsonLd, JsonLd } from "@/components/jsonLd";
@@ -31,7 +32,7 @@ export async function supportContact() {
   }
 }
 
-/* Diwan's "Bastah in Claude" switch, for the hero's third button: drawn from the start too, and off when it can't be read */
+/* Diwan's "Bastah in Claude" switch, for "Start with your agent" at the side of the page: drawn from the start too, and off when it can't be read */
 async function claudeOn() {
   if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return false;
   try {
@@ -52,7 +53,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
       <div className="lp is-home">
         <Nav />
         <main id="main" data-lang-fade>
-          <Hero agent={agent} />
+          <Hero />
           <Payments />
           <Features />
           <Experience />
@@ -63,6 +64,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
           <FinalCta />
         </main>
         <Footer />
+        <AgentButton seed={agent} />
         <Reveals />
       </div>
     </SupportSeed>

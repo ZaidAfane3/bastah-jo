@@ -74,7 +74,7 @@ describe("the Allow page", () => {
   const ask = (allowed: boolean) => ({ is: "ready" as const, request: { app: "Claude", store: "Rose", allowed, from: allowed ? null : ("growth" as const) } });
 
   it("asks for the app and the store by name, with Allow and Cancel", () => {
-    expect(body("en", { state: ask(true) })).toContain("<bdi>Claude</bdi> wants to read your store <bdi>Rose</bdi>");
+    expect(body("en", { state: ask(true) })).toContain("<bdi>Claude</bdi> wants to read your store “<bdi>Rose</bdi>”");
     const ar = body("ar", { state: ask(true) });
     for (const w of ["السماح", "إلغاء", "ما لا يراه أبدًا"]) expect(ar).toContain(w);
   });

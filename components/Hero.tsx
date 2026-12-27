@@ -1,17 +1,15 @@
 "use client";
 
 import { useId } from "react";
-import { AgentButton } from "./AgentButton";
 import { Arrow, useAppLink, useMagnetic } from "./Nav";
 import { linkAttrs } from "./siteContent";
 import { Headline, Shot } from "./Sections";
 import { useSite } from "./useSiteContent";
 
-/* The top of the landing page: the headline with its calligraphic word, the two buttons (and "Start with your agent" while
-   Diwan's "Bastah in Claude" is on, `agent` as the server read it) and the registered-company line,
+/* The top of the landing page: the headline with its calligraphic word, the two buttons and the registered-company line,
    and beside them the dashboard in a browser window with a store on a phone in front and two small cards (a CliQ payment,
    Bastah Ship). Its words come one after another and the pictures rise in after them (home.css .is-home heroIn). */
-export function Hero({ agent }: { agent: boolean }) {
+export function Hero() {
   const { s } = useSite();
   const h = s.hero;
   const appLink = useAppLink();
@@ -37,7 +35,6 @@ export function Hero({ agent }: { agent: boolean }) {
                 {h.cta2.label}
               </a>
             )}
-            <AgentButton seed={agent} />
           </div>
           <div>
             <span className="hero__note rgp-line">

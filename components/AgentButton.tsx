@@ -6,7 +6,8 @@ import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
 import { usePublicSettings, useSettingsHeard } from "./platformPublic";
 import { useSiteLang } from "./useSiteContent";
 
-/* "Start with your agent" on the landing page (owner, 27 Dec 2026, after his three pictures): a clear pill that says
+/* "Start with your agent" on the landing page (owner, 27 Dec 2026, after his three pictures): a see-through glass pill at
+   the side, in the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
    "Copy prompt" under the mouse or with keyboard focus, copies the sentence a merchant gives his AI app
    (claudeConnect.ts AGENT_PROMPT) and says "Prompt copied" for a moment. On a phone one tap copies. The three texts lie on
    top of each other, so the pill keeps the width of the longest. The icon is Bastah's own spark: no company's logo
@@ -15,12 +16,12 @@ import { useSiteLang } from "./useSiteContent";
 export const AGENT_WORDS = {
   en: {
     rest: "Start with your agent", go: "Copy prompt", copied: "Prompt copied",
-    failed: "The prompt was not copied. Its text is below the button.",
+    failed: "The prompt was not copied. Its text is above the button.",
     byHand: "Your browser did not copy it. Select this text and copy it:",
   },
   ar: {
     rest: "ابدأ مع مساعدك الذكي", go: "انسخ الأمر", copied: "نُسخ الأمر",
-    failed: "لم يُنسخ الأمر. تجد نصّه تحت الزر.",
+    failed: "لم يُنسخ الأمر. تجد نصّه فوق الزر.",
     byHand: "لم ينسخه متصفحك. حدّد هذا النص وانسخه:",
   },
 };
@@ -36,7 +37,7 @@ export function PromptByHand({ lang }: { lang: "en" | "ar" }) {
 }
 
 /** Shown only while Diwan's "Bastah in Claude" is on. `seed`: the switch as the server read it when it drew the page
-    (HomePage.tsx), used until the browser's own ask is answered, so the buttons don't move once the page is open. */
+    (HomePage.tsx), used until the browser's own ask is answered, so it doesn't come and go once the page is open. */
 export function AgentButton({ seed }: { seed: boolean }) {
   const lang = useSiteLang();
   const live = usePublicSettings().claude_connect.on;
@@ -46,7 +47,8 @@ export function AgentButton({ seed }: { seed: boolean }) {
   if (!on) return null;
   const w = AGENT_WORDS[lang];
   return (
-    <>
+    <div className="agent-side">
+      {byHand && <PromptByHand lang={lang} />}
       {/* one steady name for a screen reader, with both texts seen on it; CopyStatus says the result */}
       <button type="button" className="agent" aria-label={`${w.rest}: ${w.go}`} data-copy-state={state} onClick={() => void copy(AGENT_PROMPT[lang]).then((ok) => setByHand(!ok))}>
         <span className="agent__ic" aria-hidden="true">
@@ -68,7 +70,6 @@ export function AgentButton({ seed }: { seed: boolean }) {
         </span>
       </button>
       <CopyStatus state={state} copied={w.copied} failed={w.failed} />
-      {byHand && <PromptByHand lang={lang} />}
-    </>
+    </div>
   );
 }
