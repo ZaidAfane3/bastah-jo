@@ -64,7 +64,6 @@ export type SiteContent = {
     solutions: Bi;
     solutionLinks: MenuLink[];
     links: SiteLink[];
-    resources: Bi;
     resourceLinks: MenuLink[];
     /** the phone menu's second group */
     more: Bi;
@@ -159,6 +158,8 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
+/* shown only while Diwan's "Bastah in Claude" is on (useSiteContent.ts useOpenPages); its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
+const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */
@@ -198,8 +199,7 @@ export const SITE_DEFAULTS: SiteContent = {
     skip: bi("Skip to content", "تخطَّ إلى المحتوى"),
     solutions: bi("Solutions", "الحلول"),
     solutionLinks: SOLUTIONS,
-    links: [link("Industries", "القطاعات", "/industries"), THEMES, PRICING],
-    resources: bi("Resources", "الموارد"),
+    links: [THEMES, PRICING, CLAUDE],
     resourceLinks: RESOURCES,
     more: bi("More", "المزيد"),
     menu: bi("Menu", "القائمة"),
@@ -423,7 +423,7 @@ export const SITE_DEFAULTS: SiteContent = {
   footer: {
     tagline: bi("Smart commerce for Jordan and beyond.", "تجارة ذكية للأردن وما بعده."),
     columns: [
-      { title: bi("Solutions", "الحلول"), links: [...SOLUTIONS.map(({ label, href }) => ({ label, href })), THEMES] },
+      { title: bi("Solutions", "الحلول"), links: [...SOLUTIONS.map(({ label, href }) => ({ label, href })), CLAUDE, THEMES] },
       { title: bi("Resources", "الموارد"), links: RESOURCES.map(({ label, href }) => ({ label, href })) },
       {
         title: bi("Your account", "حسابك"),

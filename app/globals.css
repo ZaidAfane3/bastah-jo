@@ -27,6 +27,7 @@
   --lavender-wash-2: 233 218 255; /* #E9DAFF: the light purple background's second step (dropdown row under the mouse) */
   --emerald-tint: 218 248 216; /* #DAF8D8: soft green fill behind Success text */
   --success: 27 110 55; /* #1B6E37: green text and icons on light surfaces (6.30:1 on white) */
+  --new-orange: 184 74 10; /* #B84A0A: the header's link to a new page of the website, asked for in orange (owner, 27 Dec 2026; 5.2:1 on white). Nowhere else */
   --divider: 217 210 223; /* #D9D2DF "Line": dividers on the Neutral page, the secondary button's border */
   --control: 142 127 160; /* #8E7FA0: borders of inputs, checkboxes, radios and switches (3.69:1 on white) */
   /* two in-between shades for dark panels (the sign-up panel .sp), not in the spec */

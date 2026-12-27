@@ -6,8 +6,8 @@ import { demoActive, signedInAs } from "./demoSandbox";
 import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
 import { supportLinks, useSupportContact } from "./platformPublic";
-import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
-import { twinPath } from "./site/sitePages";
+import { useHomeLink, useOpenPages, useSite, useSiteLang } from "./useSiteContent";
+import { CLAUDE_PAGE, twinPath } from "./site/sitePages";
 import { BastahLogo } from "./BastahLogo";
 import { Icon } from "./siteIcon";
 
@@ -122,17 +122,22 @@ export function SiteLogo({ navItem = false, label, dark = false }: { navItem?: b
   );
 }
 
+/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude */
+const isNew = (l: { href: string }) => l.href.endsWith(CLAUDE_PAGE) || undefined;
+const star = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c1 6.2 4.3 9.5 10.5 10.5C16.3 13 13 16.3 12 22.5 11 16.3 7.7 13 1.5 12 7.7 11 11 7.7 12 1.5Z" /></svg>;
+
 /** A header menu's links with their own addresses: "#faq" stays on the landing page and leads back to it from the
     other pages (useHomeLink), the contact link takes support's email from Diwan and goes when there is none */
 function useMenuLinks() {
   const { s } = useSite();
   const mailto = supportLinks({ support_contact: useSupportContact() }).mailto;
   const homeLink = useHomeLink();
+  const open = useOpenPages();
   const fix = <T extends { href: string }>(l: T) => ({ ...l, href: homeLink(withSupport(l.href, mailto)) });
   return {
     s,
     solutions: s.nav.solutionLinks.map(fix).filter((l) => l.href && l.label),
-    links: s.nav.links.map(fix).filter((l) => l.href && l.label),
+    links: s.nav.links.filter(open).map(fix).filter((l) => l.href && l.label),
     resources: s.nav.resourceLinks.map(fix).filter((l) => l.href && l.label),
   };
 }
@@ -143,7 +148,7 @@ type MenuItem = SiteView["nav"]["solutionLinks"][number];
 
 /* One header menu (Solutions, Resources): opens on hover with a mouse and on click, closes on Escape, a click elsewhere
    or leaving it; a soft pill glides behind the link under the cursor */
-function Dropdown({ id, label, items, narrow, open, setOpen }: { id: string; label: string; items: MenuItem[]; narrow?: boolean; open: boolean; setOpen: (o: boolean) => void }) {
+function Dropdown({ id, label, items, open, setOpen }: { id: string; label: string; items: MenuItem[]; open: boolean; setOpen: (o: boolean) => void }) {
   const timer = useRef(0);
   const hl = useRef<HTMLSpanElement>(null);
   const first = useRef(true);
@@ -186,7 +191,7 @@ function Dropdown({ id, label, items, narrow, open, setOpen }: { id: string; lab
         </Icon>
       </button>
       <div
-        className={`dd__panel has-hl${narrow ? " dd__panel--narrow" : ""}`}
+        className="dd__panel has-hl"
         id={id}
         onMouseLeave={() => {
           setHlOn(false);
@@ -311,11 +316,11 @@ export function Nav() {
           <nav className="nav" aria-label={nav.label}>
             <Dropdown id="dd-sol" label={nav.solutions} items={solutions} open={menu === "sol"} setOpen={(o) => setMenu(o ? "sol" : null)} />
             {links.map((l, i) => (
-              <a key={i} data-nav-item {...linkAttrs(l.href)} {...soon(l)}>
+              <a key={i} data-nav-item data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)}>
+                {isNew(l) && star}
                 {l.label}
               </a>
             ))}
-            <Dropdown id="dd-res" label={nav.resources} items={resources} narrow open={menu === "res"} setOpen={(o) => setMenu(o ? "res" : null)} />
           </nav>
           <div className="hdr__end">
             <a data-nav-item className="lang" href={langLink.href} onClick={langLink.onClick} hrefLang={langLink.hrefLang} lang={langLink.lang} aria-label={nav.otherLangLabel}>
@@ -370,7 +375,8 @@ export function Nav() {
           ))}
           <div className="sheet__group">{nav.more}</div>
           {[...links, ...resources].map((l, i) => (
-            <a key={i} className="sl" {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
+            <a key={i} className="sl" data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
+              {isNew(l) && star}
               {l.label}
             </a>
           ))}

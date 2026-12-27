@@ -32,8 +32,8 @@ export async function supportContact() {
   }
 }
 
-/* Diwan's "Bastah in Claude" switch, for "Start with your agent" at the side of the page: drawn from the start too, and off when it can't be read */
-async function claudeOn() {
+/* Diwan's "Bastah in Claude" switch, for "Start with your agent" at the side of the page and the page about it (/solutions/claude): drawn from the start too, and off when it can't be read */
+export async function claudeOn() {
   if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return false;
   try {
     const { readSetting } = await import("@/server/settings");

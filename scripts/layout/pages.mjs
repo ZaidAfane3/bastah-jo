@@ -36,7 +36,7 @@ const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/
 export const PAGES = [
   /* the website */
   { file: "", at: "/", en: "en", who: "visitor", press: 10 },
-  ...["about", "contact", "faq", "pricing", "blog", "industries", "solutions/marketing", "solutions/payments", "solutions/shipping", "solutions/store-design", "solutions/themes"].map((f) => site(f)),
+  ...["about", "contact", "faq", "pricing", "blog", "industries", "solutions/claude", "solutions/marketing", "solutions/payments", "solutions/shipping", "solutions/store-design", "solutions/themes"].map((f) => site(f)),
   { file: "industries/[slug]", at: "/industries/digital-products", en: "en/industries/[slug]", who: "visitor" },
   { file: "blog/[slug]", at: "/blog/busy-season-checklist", en: "en/blog/[slug]", who: "visitor" },
   { file: his("signup"), at: "/signup", who: "visitor", press: 10 },
