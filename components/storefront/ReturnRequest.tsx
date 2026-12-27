@@ -21,7 +21,7 @@ import { longCode, LongCodeInput, longReady } from "../LongCode";
 import { imageRules } from "../safe";
 import { colourName } from "../safeOrder";
 import { lineName } from "../productWords";
-import { dateText } from "../jordanTime";
+import { dateText, weekdayName } from "../jordanTime";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { fromFils, toFils } from "../storeNumbers";
 import { RETURN_NOTE_MAX, RETURN_PHOTOS, RETURN_REASONS, returnDaysLeft, returnHad, returnNoteOk, type ReturnReason, type ReturnState } from "../returnRules";
@@ -567,8 +567,8 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
           <section className="rqf">
             <div className="rqf-sheet">
               <div className="rqf-deadline">
-                {order.until && <p>{w.until.replace("{d}", day(order.until - 1))}</p>}
-                {days.length > 0 && <ol className="rqf-days" aria-hidden>{days.map((d, k) => <li key={k} style={{ "--i": k } as CSSProperties}>{d}</li>)}</ol>}
+                {order.until && <p>{w.until.replace("{d}", `${dateText(order.until - 1, lang, "weekday")} ${day(order.until - 1)}`)}</p>}
+                {days.length > 0 && <ol className="rqf-days" aria-hidden>{days.map((d, k) => <li key={k} style={{ "--i": k } as CSSProperties}><small>{weekdayName((order.today + k + 4) % 7, lang, true)}</small>{d}</li>)}</ol>}
               </div>
             </div>
             <form

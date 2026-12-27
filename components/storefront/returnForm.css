@@ -15,15 +15,16 @@
   --go-solid: rgb(var(--emerald));
   --go-ink: #0F4A26; /* words on the greens (over 6:1 on all of them) */
   --line: #CDB9EC;
-  --peek: 56px;
+  --peek: 66px;
   position: relative; color: var(--ink);
 }
 
 /* the green sheet, partly behind the card */
-.rqf-sheet { position: relative; z-index: 0; height: calc(var(--peek) + 80px); margin-bottom: -80px; border-radius: 24px 24px 0 0; background: var(--go); box-shadow: 0 14px 30px -10px rgba(40, 140, 60, .45); color: var(--go-ink); }
-.rqf-deadline { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: var(--peek); padding: 8px 22px; font-size: 15.5px; font-weight: 700; }
+.rqf-sheet { position: relative; z-index: 0; padding-bottom: 80px; margin-bottom: -80px; border-radius: 24px 24px 0 0; background: var(--go); box-shadow: 0 14px 30px -10px rgba(40, 140, 60, .45); color: var(--go-ink); }
+.rqf-deadline { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: var(--peek); padding: 8px 22px; font-size: 15.5px; font-weight: 700; text-wrap: balance; }
 .rqf-days { display: flex; gap: 6px; }
-.rqf-days li { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, .55); font-size: 13.5px; }
+.rqf-days li { display: grid; align-content: center; justify-items: center; width: 40px; height: 44px; border-radius: 10px; background: rgba(255, 255, 255, .55); font-size: 14px; line-height: 1.25; }
+.rqf-days small { font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 .rqf-days li:first-child, .rqf-days li:last-child { background: var(--go-ink); color: #fff; }
 
 /* the glass card */
@@ -114,10 +115,11 @@ label.rqf-piece { cursor: pointer; }
   .rqf-send { justify-content: space-between; }
 }
 @container rqf (max-width: 560px) {
-  .rqf { --peek: 88px; }
+  .rqf { --peek: 102px; }
   .rqf-deadline { flex-direction: column; justify-content: center; align-items: flex-start; padding: 10px 16px; }
   .rqf-days { width: 100%; gap: 4px; }
-  .rqf-days li { flex: 1; width: auto; max-width: 60px; height: 32px; }
+  .rqf-days li { flex: 1; width: auto; min-width: 0; max-width: 60px; height: 44px; }
+  .rqf-days small { font-size: 10px; }
   .rqf-card { padding: 18px 16px; }
   .rqf-piece { gap: 10px; }
   .rqf-photo { width: 52px; height: 52px; }
