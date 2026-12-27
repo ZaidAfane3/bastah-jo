@@ -2,7 +2,7 @@
 
 /* What the account's pages are drawn with (ShopperPages.tsx, ShopperSignIn.tsx): icons, cards, boxes and buttons. */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { svg } from "./ShopperAccount";
 
 export const P = {
@@ -18,9 +18,3 @@ export const field = "h-12 w-full border border-black/20 bg-white px-4 text-[15p
 export const fieldRadius: CSSProperties = { borderRadius: "var(--sf-ri)" };
 export const primaryBtn = "inline-flex h-12 items-center justify-center gap-2 px-6 text-[15px] font-bold transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60";
 export const primaryStyle: CSSProperties = { background: "var(--sf-primary)", color: "var(--sf-on)", borderRadius: "var(--sf-pill)" };
-
-export const Heading = ({ children }: { children: ReactNode }) => (
-  <h1 className="mb-4 text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>
-    {children}
-  </h1>
-);
