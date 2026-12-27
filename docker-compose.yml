@@ -1,12 +1,13 @@
-# Pinned project name: without it Docker names the project after the checkout folder, and the database
-# volume (dukan-jo_dukkan-db), network and labels would change if the folder or repo were ever renamed.
+# Pinned project name, kept as dukan-jo after the repo became bastah-jo: without it Docker names the project after
+# the checkout folder, and the database volume (dukan-jo_dukkan-db), network and labels would change if the folder
+# were ever renamed. Never change it: the live database is in that volume.
 name: dukan-jo
 
 services:
   app:
     # Built and pushed by .github/workflows/docker-publish.yml; deploy/deploy.sh sets IMAGE_TAG to the commit's
     # image (sha-xxxxxxx). Without it (a manual `docker compose up`) the latest main image is used.
-    image: ghcr.io/zaidafane3/dukan-jo:${IMAGE_TAG:-latest}
+    image: ghcr.io/zaidafane3/bastah-jo:${IMAGE_TAG:-latest}
     build: .   # only for building locally: `docker compose build`
     container_name: dukkan-jo
     # Localhost only: visitors arrive through the Cloudflare tunnel, which reaches the app over the
