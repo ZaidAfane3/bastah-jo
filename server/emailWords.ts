@@ -24,6 +24,7 @@ import { dateText } from "@/components/jordanTime";
    - resetCodeEmail        server/sendCode.ts (a forgotten password's code; the code itself is shown large by email.ts)
    - codeEmail             server/emailVerify.ts, a merchant's other codes (sign-up, sign-in, 2-step, a new email)
    - emailChangedEmail     app/api/account/emailSteps.ts, to a merchant's old address once his email changed
+   - appConnectedEmail     app/api/oauth/token, to a merchant once an app he allowed can read his store
    - the merchant notices  server/notify.ts, next to the bell's message of the same kind (the bell's own words are in
                            components/content.ts, notifications.server); stockAlertEmail groups the stock notices
                            of one change (notify.ts emailStockNotices)
@@ -1115,6 +1116,26 @@ export const emailChangedEmail = (lang: EmailLang, to: string): EmailWords =>
         text: `The email of your Bastah account was changed to ${to}.
 From now on, Bastah's emails and sign-in codes go to the new address, not to this one.
 If it wasn't you, change your password right away and contact Bastah support.`,
+      };
+
+/** An app he allowed can read his store now (server/connect), so the owner hears of one he did not allow */
+export const appConnectedEmail = (lang: EmailLang, app: string): EmailWords =>
+  lang === "ar"
+    ? {
+        subject: `أصبح ${app} متصلًا بمتجرك`,
+        heading: `${app} متصل بمتجرك الآن`,
+        text: `سمحت لـ ${app} بقراءة طلبات متجرك ومنتجاته وتقاريره.
+لا يمكنه تغيير أي شيء، ولا يرى أسماء عملائك أو أرقامهم أو بريدهم أو عناوينهم.
+إذا لم تكن أنت من سمح بذلك، فافصله من الإعدادات وغيّر كلمة المرور.`,
+        button: { label: "التطبيقات المتصلة", url: link("/settings/claude") },
+      }
+    : {
+        subject: `${app} is connected to your store`,
+        heading: `${app} is now connected to your store`,
+        text: `You let ${app} read your store's orders, products and reports.
+It can't change anything, and it never sees your customers' names, numbers, emails or addresses.
+If it wasn't you, disconnect it in Settings and change your password.`,
+        button: { label: "Connected apps", url: link("/settings/claude") },
       };
 
 /* ---------------- Bastah's own campaigns to merchants (server/merchantCampaigns.ts) ---------------- */

@@ -88,6 +88,14 @@ PostgreSQL.
   himself are not counted and not stopped. The merchant sees his plan, what he used and a ready ticket to ask for an
   upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
+- **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
+  orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
+  mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Diwan's
+  setting `claude_connect` turns it on and is **off by default**: while it is off, nobody can connect, the landing page's
+  "Start with your agent" button (`components/AgentButton.tsx`, copies a prompt) and the FAQ's question are not shown, and
+  the pricing page says "(soon)". `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
+  that prompt sends an AI app to: how to start a store, and, while the setting is on, how to connect one. Addresses and
+  the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it

@@ -161,8 +161,9 @@ function storageWorks(): boolean {
 
 /* A signed-in merchant's own page (not the public store, sign-in, the tour, Diwan, the suspended page, the public
    website: the home page, the privacy policy and the terms) */
-/** The store as visitors see it (/store) and the design preview (/preview): they only show his store */
-const previewPage = () => window.location.pathname === "/store" || window.location.pathname === "/preview";
+/** The store as visitors see it (/store) and the design preview (/preview): they only show his store. And the page where
+    he allows an AI app to read it (/connect): the app opens it in a new tab while Settings is still open in this one */
+const previewPage = () => ["/store", "/preview", "/connect"].includes(window.location.pathname);
 
 function merchantPage(): boolean {
   const p = window.location.pathname;

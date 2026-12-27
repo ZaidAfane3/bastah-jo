@@ -31,8 +31,19 @@ export async function supportContact() {
   }
 }
 
+/* Diwan's "Bastah in Claude" switch, for the hero's third button: drawn from the start too, and off when it can't be read */
+async function claudeOn() {
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return false;
+  try {
+    const { readSetting } = await import("@/server/settings");
+    return (await readSetting("claude_connect")).on;
+  } catch {
+    return false;
+  }
+}
+
 export async function HomePage({ lang }: { lang?: "en" }) {
-  const contact = await supportContact();
+  const [contact, agent] = await Promise.all([supportContact(), claudeOn()]);
   const email = contact?.email ?? SETTING_DEFAULTS.support_contact.email;
   const page = (
     <SupportSeed value={contact}>
@@ -41,7 +52,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
       <div className="lp is-home">
         <Nav />
         <main id="main" data-lang-fade>
-          <Hero />
+          <Hero agent={agent} />
           <Payments />
           <Features />
           <Experience />

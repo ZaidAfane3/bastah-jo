@@ -14,6 +14,10 @@ const ENDED: { table: string; where: string }[] = [
   { table: "staff_sessions", where: `expires_at < now()` },
   { table: "staff_signins", where: `expires_at < now()` },
   { table: "staff_devices", where: `expires_at < now()` },
+  { table: "connect_requests", where: `expires_at < now()` },
+  { table: "connect_tokens", where: `expires_at < now()` },
+  /* an app that stopped renewing: it can't read any more */
+  { table: "app_connections", where: `NOT EXISTS (SELECT 1 FROM connect_tokens t WHERE t.connection_id = app_connections.id)` },
   { table: "signup_pending", where: `expires_at < ${DAY_AGO}` },
   { table: "email_codes", where: `expires_at < ${DAY_AGO}` },
   { table: "password_resets", where: `expires_at < ${DAY_AGO} AND (token_expires_at IS NULL OR token_expires_at < ${DAY_AGO})` },

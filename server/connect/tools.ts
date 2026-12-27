@@ -1,0 +1,239 @@
+import { monthsOfPeriod, monthOf, periodFigures, bestSellers, type PageFigures } from "@/components/closedMonths";
+import { jordanDayKey, storeToday } from "@/components/jordanTime";
+import { STATUS_KEYS, type StatusKey } from "@/components/orderKeys";
+import { payWord } from "@/components/orderWords";
+import type { Order, Product } from "@/components/records";
+import { inBin, isUnlimited } from "@/components/safeOrder";
+import { storeAddress } from "@/components/siteAddress";
+import { cleanPeriod, type Period } from "@/components/storeNumbers";
+import { storeInputs } from "../closedMonths";
+import { db } from "../db";
+import { monthSource } from "../periodSource";
+import { planOf, reportsStart } from "../plans";
+import type { Q } from "../wallet";
+
+/* What an app the merchant connected can ask of his store (app/api/mcp): five questions, each only read. The numbers come
+   from the same functions as his Orders, Products and Reports pages, so they always agree.
+   EVERY ANSWER IS BUILT FIELD BY FIELD, never by copying a saved order or product: a customer's name, mobile, email,
+   address and notes, and the merchant's costs, are never in one (tools.test.ts). */
+
+type Json = Record<string, unknown>;
+type Tool = { name: string; title: string; description: string; inputSchema: Json; run: (accountId: string, args: Json) => Promise<Json> };
+
+/** Something the app asked wrongly, told to it in words so it can ask again */
+export class AskAgain extends Error {}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const PAGE = 50;
+
+/* ---------- reading what was asked ---------- */
+
+const textArg = (a: Json, k: string): string => {
+  const v = a[k];
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") throw new AskAgain(`"${k}" must be text.`);
+  return v.trim().slice(0, 100);
+};
+const oneOfArg = <T extends string>(a: Json, k: string, list: readonly T[]): T | null => {
+  const v = textArg(a, k);
+  if (!v) return null;
+  if (!list.includes(v as T)) throw new AskAgain(`"${k}" must be one of: ${list.join(", ")}.`);
+  return v as T;
+};
+const dayArg = (a: Json, k: string): string => {
+  const v = textArg(a, k);
+  if (v && (!DAY.test(v) || Number.isNaN(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v)) throw new AskAgain(`"${k}" must be a day like 2026-12-31.`);
+  return v;
+};
+const numberArg = (a: Json, k: string, from: number, to: number, usual: number): number => {
+  const v = a[k];
+  if (v === undefined || v === null) return usual;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < from || v > to) throw new AskAgain(`"${k}" must be a whole number from ${from} to ${to}.`);
+  return v;
+};
+
+/** "2026-12", "2026-Q4" or "2026"; nothing: this month */
+export function periodArg(v: string, now: number): Period {
+  const cur = monthOf(now);
+  const m = /^(\d{4})(?:-(?:Q([1-4])|(\d{2})))?$/.exec(v || cur);
+  const year = Number(m?.[1]);
+  const p = m && cleanPeriod(m[2] ? { kind: "quarter", year, quarter: Number(m[2]) } : m[3] ? { kind: "month", year, month: Number(m[3]) } : { kind: "year", year });
+  if (!p || !monthsOfPeriod(p, now).length) throw new AskAgain(`"period" must be a month like ${cur}, a quarter like ${cur.slice(0, 4)}-Q1 or a year like ${cur.slice(0, 4)}, and not in the future.`);
+  return p;
+}
+
+/* ---------- what an answer holds ---------- */
+
+type Placed = Order & { placed?: number; payment?: string };
+const placedAt = (o: Placed) => o.placed ?? o.created;
+
+/** One order as an app sees it */
+export function orderOut(o: Placed): Json {
+  return {
+    number: o.id,
+    day: jordanDayKey(placedAt(o)),
+    status: o.status,
+    from: o.channel === 1 ? "online store" : "added by the merchant",
+    products: (o.items ?? []).map((i) => ({ name: i.name, quantity: i.qty, price: i.price, ...(i.size ? { size: i.size } : {}), ...(i.colour ? { colour: i.colour.en || i.colour.ar } : {}) })),
+    ...(o.discount ? { discount: o.discount } : {}),
+    ...(o.delivery ? { delivery_fee: o.delivery } : {}),
+    total: o.total,
+    ...(o.pay ? { payment_method: payWord(o.pay, o.fulfil ?? "delivery", "en") } : {}),
+    ...(o.channel === 1 ? { paid: o.payment === "paid" } : {}),
+    ...(o.fulfil ? { receiving: o.fulfil } : {}),
+    ...(o.fulfil !== "pickup" && o.city ? { city: o.city } : {}),
+  };
+}
+
+type StockWord = "in" | "low" | "out";
+const stockWord = (p: Product): StockWord => (isUnlimited(p) ? "in" : p.quantity <= 0 ? "out" : p.quantity <= p.lowAt ? "low" : "in");
+/** One product as an app sees it (never what it cost him) */
+export function productOut(p: Product): Json {
+  return {
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    ...(p.sale !== null ? { sale_price: p.sale } : {}),
+    stock: isUnlimited(p) ? "unlimited" : p.quantity,
+    stock_level: stockWord(p),
+    ...(p.sizes?.length ? { sizes: p.sizes.map((s) => ({ name: s.name, ...(isUnlimited(p) ? {} : { stock: s.quantity }) })) } : {}),
+    ...(p.colours?.length ? { colours: p.colours.map((c) => c.en || c.ar) } : {}),
+    categories: p.categories,
+    ...(p.sku ? { sku: p.sku } : {}),
+    shown_in_store: !p.hidden,
+  };
+}
+
+/** The figures of a period as an app sees them: the Reports page's, without costs, profit or anyone's name */
+export function figuresOut(f: PageFigures): Json {
+  const s = f.sum.figures;
+  return {
+    net_sales: s.net,
+    gross_sales: s.gross,
+    discounts: s.discounts,
+    delivery_fees: s.delivery,
+    paid_by_customers: s.charged,
+    sold_orders: s.orders,
+    average_sold_order: s.average,
+    placed_orders: f.o.all,
+    placed_orders_by_status: f.o.byStatus,
+    pieces_sold: f.inv.sold,
+    customers: f.c.customers,
+    new_customers: f.c.newCustomers,
+    returning_customers: f.c.repeat,
+    ...(f.visits !== null ? { visits: f.visits } : {}),
+  };
+}
+
+const inputs = async (id: string) => storeInputs(id, (await db()) as unknown as Q);
+const kept = (products: Product[]) => products.filter((p) => !inBin(p));
+/* newest first, then by number: the same order on every page */
+const newest = (orders: Placed[]) => [...orders].sort((a, b) => placedAt(b) - placedAt(a) || b.id - a.id);
+const has = (text: string | undefined, q: string) => !!text && text.toLowerCase().includes(q.toLowerCase());
+const page = <T>(all: T[], from: number, out: (x: T) => Json) => ({ total: all.length, ...(from + PAGE < all.length ? { next_start: from + PAGE } : {}), list: all.slice(from, from + PAGE).map(out) });
+/* not every order could be read (components/orderCut.ts) */
+const cutNote = (before: number | null) => (before === null ? {} : { note: `Orders before ${jordanDayKey(before)} are not included.` });
+
+async function report(id: string, asked: string): Promise<Json> {
+  const now = Date.now();
+  const p = periodArg(asked, now);
+  const plan = await planOf(id);
+  const oldest = reportsStart(plan);
+  if (oldest && [...monthsOfPeriod(p, now)].sort()[0] < oldest) throw new AskAgain(`This store's plan has reports from ${oldest} on.`);
+  const { figures, prev, months, cutBefore } = await periodFigures(p, now, await monthSource(id, now, "figures"));
+  const open = months.some((m) => m.month === monthOf(now));
+  return {
+    period: asked || monthOf(now),
+    ...(open ? { up_to: storeToday(), note_period: "This period has not ended. The period before is counted for the same number of first days." } : {}),
+    figures: figuresOut(figures),
+    period_before: figuresOut(prev),
+    best_sellers: bestSellers(figures).map((b) => ({ product: b.name, pieces: b.qty })),
+    ...(figures.o.byDay.length <= 31 ? { by_day: figures.o.byDay.filter((d) => d.orders || d.sales).map((d) => ({ day: jordanDayKey(d.day), placed_orders: d.orders, net_sales: d.sales })) } : {}),
+    ...cutNote(cutBefore),
+  };
+}
+
+/* ---------- the five questions ---------- */
+
+const object = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
+const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before" };
+
+export const TOOLS: readonly Tool[] = [
+  {
+    name: "store_summary",
+    title: "Store summary",
+    description: "The store's name and link, whether it is open, this month's figures so far, how many orders are in each status now, and how many products are low or out of stock. Start here.",
+    inputSchema: object({}),
+    run: async (id) => {
+      const { rows } = await (await db()).query(`SELECT name, slug, published, paused FROM shops WHERE account_id = $1`, [id]);
+      const s = rows[0];
+      const [{ orders, products, cutBefore }, month] = [await inputs(id), await report(id, "")];
+      const list = kept(products);
+      const count = (w: StockWord) => list.filter((p) => stockWord(p) === w).length;
+      return {
+        store: s?.name || "",
+        ...(s?.slug ? { link: `https://${storeAddress(s.slug)}` } : {}),
+        open: !!s?.published && !s?.paused,
+        today: storeToday(),
+        this_month: month.figures,
+        orders_by_status: Object.fromEntries(STATUS_KEYS.map((k: StatusKey) => [k, orders.filter((o) => o.status === k).length])),
+        products: { all: list.length, hidden: list.filter((p) => p.hidden).length, low_stock: count("low"), out_of_stock: count("out") },
+        ...cutNote(cutBefore),
+      };
+    },
+  },
+  {
+    name: "find_orders",
+    title: "Find orders",
+    description: `The store's orders, newest first, up to ${PAGE} at a time. Filter by status, by the days they were placed on, by a product's name or by city. Customers' names and contact details are never given.`,
+    inputSchema: object({
+      status: { type: "string", enum: [...STATUS_KEYS] },
+      from: { type: "string", description: "First day, like 2026-12-01 (Jordan time)" },
+      to: { type: "string", description: "Last day, included, like 2026-12-31" },
+      product: { type: "string", description: "Part of a product's name" },
+      city: { type: "string" },
+      start,
+    }),
+    run: async (id, a) => {
+      const [status, from, to, product, city, at] = [oneOfArg(a, "status", STATUS_KEYS), dayArg(a, "from"), dayArg(a, "to"), textArg(a, "product"), textArg(a, "city"), numberArg(a, "start", 0, 1_000_000, 0)];
+      const { orders, cutBefore } = await inputs(id);
+      const found = newest(orders as Placed[]).filter((o) => {
+        const day = jordanDayKey(placedAt(o));
+        return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some((i) => has(i.name, product))) && (!city || (o.fulfil !== "pickup" && has(o.city, city)));
+      });
+      return { ...page(found, at, orderOut), ...cutNote(cutBefore) };
+    },
+  },
+  {
+    name: "get_order",
+    title: "One order",
+    description: "One order by its number.",
+    inputSchema: object({ number: { type: "integer", minimum: 1 } }, ["number"]),
+    run: async (id, a) => {
+      const n = numberArg(a, "number", 1, 999_999_999, 0);
+      const o = (await inputs(id)).orders.find((x) => x.id === n);
+      if (!o) throw new AskAgain(n ? `This store has no order ${n}.` : `"number" is needed.`);
+      return orderOut(o as Placed);
+    },
+  },
+  {
+    name: "find_products",
+    title: "Find products",
+    description: `The store's products, up to ${PAGE} at a time: price, stock, sizes, categories and whether each is shown. Filter by name or code (SKU), by category or by stock.`,
+    inputSchema: object({ text: { type: "string", description: "Part of the name or the SKU" }, category: { type: "string" }, stock: { type: "string", enum: ["in", "low", "out"] }, start }),
+    run: async (id, a) => {
+      const [text, category, stock, at] = [textArg(a, "text"), textArg(a, "category"), oneOfArg(a, "stock", ["in", "low", "out"] as const), numberArg(a, "start", 0, 1_000_000, 0)];
+      const found = kept((await inputs(id)).products).filter(
+        (p) => (!text || has(p.name, text) || has(p.nameEn, text) || has(p.nameAr, text) || has(p.sku, text)) && (!category || p.categories.some((c) => has(c, category))) && (!stock || stockWord(p) === stock),
+      );
+      return page(found, at, productOut);
+    },
+  },
+  {
+    name: "sales_report",
+    title: "Sales report",
+    description: "The Reports page's figures of a month, a quarter or a year: sales, orders, customers counted, best sellers, day by day for a month, and the period before it to compare with.",
+    inputSchema: object({ period: { type: "string", description: "A month like 2026-12, a quarter like 2026-Q4 or a year like 2026. This month when left out." } }),
+    run: (id, a) => report(id, textArg(a, "period")),
+  },
+];

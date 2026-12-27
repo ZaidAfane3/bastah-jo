@@ -688,6 +688,9 @@ export function pageAccess(pathname: string, search: string | URLSearchParams): 
   const parts = pathname.replace(/^\/+|\/+$/g, "").split("/");
   const top = parts[0];
   if (parts.length > 1 && /\.\w+$/.test(parts[parts.length - 1])) return "anyone";
+  /* the page where he allows an AI app to read his store (app/connect): his once it names a request; without one it only
+     says to start again from the app, to anyone */
+  if (parts.length === 1 && top === "connect") return (typeof search === "string" ? new URLSearchParams(search) : search).get("request") ? "merchant" : "anyone";
   if (!DASHBOARD_PAGES.has(top) || (top === "marketing" && parts.length < 2)) return "anyone";
   const q = typeof search === "string" ? new URLSearchParams(search) : search;
   if (parts.length === 1 && top === "design" && (q.get("template") === "1" || !!q.get("catalog"))) return "staff";

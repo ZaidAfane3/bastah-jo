@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { askPlanHref, isPlanId } from "@/components/plans";
+import { usePublicSettings } from "@/components/platformPublic";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq } from "./parts";
@@ -26,6 +27,7 @@ const icons: Record<PlanIcon, React.ReactNode> = {
   globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18Z" />,
   headset: <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1v-4ZM20 14h-3v5h2a1 1 0 0 0 1-1v-4ZM18 19c0 1.500-2 2-5 2" />,
   setup: <path d="m5 13 4 4L19 7" />,
+  spark: <path d="M11 4c1 4.5 2.500 6 7 7-4.500 1-6 2.500-7 7-1-4.500-2.500-6-7-7 4.500-1 6-2.500 7-7ZM19 16v5M16.500 18.500h5" />,
   file: <path d="M6 3h8l5 5v13H6V3ZM14 3v5h5M9 13h6M9 17h6" />,
 };
 
@@ -82,6 +84,7 @@ export function PricingSky() {
      his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
+  const settings = usePublicSettings();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
   const goOf = (p: (typeof PLANS)[number]) =>
     !signedIn || !isPlanId(p.id)
@@ -148,7 +151,7 @@ export function PricingSky() {
                 {p.points.map((x) => (
                   <li key={x.icon}>
                     <Icon>{icons[x.icon]}</Icon>
-                    {x.text[lang]}
+                    {x.waits && !settings[x.waits].on ? `${x.text[lang]} ${w.soon[lang]}` : x.text[lang]}
                   </li>
                 ))}
               </ul>

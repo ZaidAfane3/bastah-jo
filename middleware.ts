@@ -28,9 +28,9 @@ const PASSED = "x-dukkan-store-checked";
    ".env") also fall into app/[slug], which drew "store not found" with a 200 for them (QA SEO-012). They get the
    not-found page with a 404 too, but only when what this server answers for them is that page (HTML): a file the site
    really serves under such a name (app/icon.svg's /icon.svg) is passed on untouched. Next's own addresses ("_...") are
-   left alone, and so are /robots.txt and /sitemap.xml: they are the site's own files for search engines (app/robots.ts,
-   app/sitemap.ts), never a store page. */
-const SITE_FILES = new Set(["robots.txt", "sitemap.xml"]);
+   left alone, and so are /robots.txt, /sitemap.xml and /SKILL.md: they are the site's own files for search engines and AI
+   apps (app/robots.ts, app/sitemap.ts, app/SKILL.md), never a store page. */
+const SITE_FILES = new Set(["robots.txt", "sitemap.xml", "SKILL.md"]);
 
 /* Asks this server for the page at the visitor's address (marked PASSED, so it comes straight to the page): its HTML and
    its headers, to be handed on with another status. null when it is not an HTML page or it can't be had within the
@@ -222,8 +222,8 @@ export async function middleware(req: NextRequest) {
     /* one part, not Next's own, a page being opened */
     if (!name || name.includes("/") || name.startsWith("_") || !pageLoad(req)) return NextResponse.next();
     const lower = name.toLowerCase();
-    /* the platform's real pages (components/safe.ts APP_PAGES) and the site's files for search engines (SITE_FILES) go on */
-    if (APP_PAGES.has(name) || SITE_FILES.has(lower)) return NextResponse.next();
+    /* the platform's real pages (components/safe.ts APP_PAGES) and the site's own files (SITE_FILES) go on */
+    if (APP_PAGES.has(name) || SITE_FILES.has(name) || SITE_FILES.has(lower)) return NextResponse.next();
     /* a real page typed with capitals (/Signup) is sent to its one address, so it is never a second copy of the page */
     if (APP_PAGES.has(lower)) {
       const to = req.nextUrl.clone();

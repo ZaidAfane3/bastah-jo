@@ -28,6 +28,7 @@ export type DashVariant =
   | "abandoned"
   | "settings"
   | "notifications"
+  | "claude"
   | "design"
   | "link"
   | "policies"
@@ -1035,6 +1036,30 @@ function Notifications() {
   );
 }
 
+/* «بسطة في Claude» (ClaudeSettings.tsx): the address and its steps, what the app sees, the connected apps */
+function Claude() {
+  return (
+    <>
+      <SettingsHead />
+      <div className="grid gap-[18px]">
+        <div className={setCard}>
+          <Line h={26} w="w-48" bar="h-5" className="mb-5" />
+          <Skeleton className="h-[62px] w-full !rounded-[14px]" />
+          <div className="mt-5 space-y-3">
+            {["w-72", "w-80", "w-56", "w-72"].map((w, i) => (
+              <Skeleton key={i} className={`h-3.5 max-w-full !rounded-md ${w}`} />
+            ))}
+          </div>
+        </div>
+        <div className={setCard}>
+          <Line h={26} w="w-40" bar="h-5" className="mb-5" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    </>
+  );
+}
+
 /* the head of the store pages (StoreDesign.tsx, StoreLink.tsx): the chip, the 44px title and its line */
 function StoreHead({ chip }: { chip: string }) {
   return (
@@ -1221,6 +1246,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   abandoned: { body: Abandoned, main: WIDE, group: "marketing", crumb: "w-28" },
   settings: { body: Settings, main: NARROW, crumb: "w-28" },
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
+  claude: { body: Claude, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
