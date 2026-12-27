@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { claudeOn } from "@/components/HomePage";
+import { siteSeeds } from "@/components/HomePage";
 import { SitePage, sitePageMeta } from "@/components/site/SitePage";
 import { ClaudePage } from "@/components/site/claude";
 import { CLAUDE_META } from "@/components/site/claudeContent";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata = sitePageMeta("/solutions/claude", "en", CLAUDE_META.title, CLAUDE_META.description);
 
 export default async function Page() {
-  if (!(await claudeOn())) notFound();
+  if (!(await siteSeeds()).claude) notFound();
   return (
     <SitePage lang="en" title={CLAUDE_META.title} description={CLAUDE_META.description}>
       <ClaudePage />

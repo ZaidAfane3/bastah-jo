@@ -29,7 +29,9 @@ describe("the server's answers", () => {
     for (const r of [null, said(500, {}), said(401, { result: "signed-out" }), said(200, { result: "ok" })]) expect(connectionsState(r).is).toBe("failed");
   });
   it("the request: ready, sign in, expired, off, or not read", () => {
-    expect(requestState(said(200, { result: "ok", app: "Claude", store: "Rose", allowed: false, from: "growth" }))).toEqual({ is: "ready", request: { app: "Claude", store: "Rose", allowed: false, from: "growth" } });
+    expect(requestState(said(200, { result: "ok", app: "Claude", host: "claude.ai", store: "Rose", allowed: false, from: "growth" }))).toEqual({ is: "ready", request: { app: "Claude", host: "claude.ai", store: "Rose", allowed: false, from: "growth" } });
+    /* never a request to allow without where it goes */
+    expect(requestState(said(200, { result: "ok", app: "Claude", store: "Rose", allowed: true, from: null })).is).toBe("failed");
     expect([said(401, {}), said(404, { result: "expired" }), said(403, { result: "off" }), said(404, {}), null].map((r) => requestState(r).is)).toEqual(["signin", "expired", "off", "failed", "failed"]);
   });
   it("his answer: on to the app, the plan, or a state of the page", () => {
@@ -71,7 +73,7 @@ describe("the settings tab", () => {
 
 describe("the Allow page", () => {
   const body = (lang: "ar" | "en", o: Partial<Parameters<typeof ConnectBody>[0]> & Pick<Parameters<typeof ConnectBody>[0], "state">) => draw(<ConnectBody lang={lang} onAnswer={none} onRetry={none} {...o} />);
-  const ask = (allowed: boolean) => ({ is: "ready" as const, request: { app: "Claude", store: "Rose", allowed, from: allowed ? null : ("growth" as const) } });
+  const ask = (allowed: boolean, host = "claude.ai") => ({ is: "ready" as const, request: { app: "Claude", host, store: "Rose", allowed, from: allowed ? null : ("growth" as const) } });
 
   it("asks for the app and the store by name, with Allow and Cancel", () => {
     expect(body("en", { state: ask(true) })).toContain("<bdi>Claude</bdi> wants to read your store “<bdi>Rose</bdi>”");
@@ -80,6 +82,23 @@ describe("the Allow page", () => {
   });
   it("an app's name is only words, never a page's code", () => {
     expect(body("en", { state: { is: "ready", request: { ...ask(true).request, app: "<img src=x>" } } })).not.toContain("<img");
+  });
+  it("says where the access goes, and warns when that is a program on this computer", () => {
+    const warns = { en: "Allow only if you just started connecting from Claude Code.", ar: "اسمح له فقط إذا بدأت الربط للتو من Claude Code." };
+    for (const lang of ["ar", "en"] as const) {
+      const claude = body(lang, { state: ask(true) });
+      expect(claude).toContain('<bdi dir="ltr" class="break-all font-semibold text-fg">claude.ai</bdi>');
+      expect(claude).not.toContain(warns[lang]);
+      for (const host of ["localhost:51234", "localhost", "127.0.0.1:9000", "[::1]:9000"]) {
+        const html = body(lang, { state: ask(true, host) });
+        expect(html, host).toContain(`${host}</bdi>`);
+        expect(html, host).toContain(warns[lang]);
+        /* said with the Allow button too */
+        expect(html, host).toMatch(/<button[^>]*aria-describedby="connect-goes"/);
+        expect(body(lang, { state: ask(false, host) })).not.toContain(warns[lang]);
+      }
+      expect(body(lang, { state: ask(true, "localhost.evil.com") })).not.toContain(warns[lang]);
+    }
   });
   it("a plan without it: the lock and Cancel, no Allow", () => {
     const html = body("en", { state: ask(false) });
@@ -95,6 +114,6 @@ describe("the Allow page", () => {
   });
   it("nothing on either page has a long dash", () => {
     for (const lang of ["ar", "en"] as const)
-      for (const html of [body(lang, { state: ask(true) }), body(lang, { state: ask(false) }), draw(<ClaudeBody lang={lang} state={{ is: "ready", answer: { allowed: true, from: null, apps: [app] } }} onDisconnect={none} onRetry={none} />)]) expect(html).not.toMatch(/[\u2013\u2014]/);
+      for (const html of [body(lang, { state: ask(true) }), body(lang, { state: ask(true, "localhost:1") }), body(lang, { state: ask(false) }), draw(<ClaudeBody lang={lang} state={{ is: "ready", answer: { allowed: true, from: null, apps: [app] } }} onDisconnect={none} onRetry={none} />)]) expect(html).not.toMatch(/[\u2013\u2014]/);
   });
 });

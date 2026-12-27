@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { AGENT_PROMPT } from "./claudeConnect";
+import { useClaudeOn } from "./ClaudeSeed";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
-import { usePublicSettings, useSettingsHeard } from "./platformPublic";
 import { useSiteLang } from "./useSiteContent";
 
 /* "Start with your agent" on the landing page (owner, 27 Dec 2026, after his three pictures): a see-through glass pill at
@@ -36,12 +36,10 @@ export function PromptByHand({ lang }: { lang: "en" | "ar" }) {
   );
 }
 
-/** Shown only while Diwan's "Bastah in Claude" is on. `seed`: the switch as the server read it when it drew the page
-    (HomePage.tsx), used until the browser's own ask is answered, so it doesn't come and go once the page is open. */
-export function AgentButton({ seed }: { seed: boolean }) {
+/** Shown only while Diwan's "Bastah in Claude" is on */
+export function AgentButton() {
   const lang = useSiteLang();
-  const live = usePublicSettings().claude_connect.on;
-  const on = useSettingsHeard() ? live : seed;
+  const on = useClaudeOn();
   const { state, copy } = useCopyFeedback();
   const [byHand, setByHand] = useState(false);
   if (!on) return null;

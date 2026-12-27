@@ -106,7 +106,7 @@ export function usePublicSettings(): PublicSettings {
   return v;
 }
 
-/** Bastah support's contact as the server read it when it drew the page (components/SupportSeed.tsx, the home page). The
+/** Bastah support's contact as the server read it when it drew the page (components/SupportSeed.tsx, the website's pages). The
     browser's own copy can be from an older visit, before staff changed it in Diwan: while this page's ask hasn't
     answered, the server's contact is shown, so a visitor never sees the old one first. */
 export const SupportSeedContext = createContext<PublicSettings["support_contact"] | null>(null);

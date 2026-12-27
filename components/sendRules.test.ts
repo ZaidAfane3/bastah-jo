@@ -86,10 +86,11 @@ const ONCE_BY_ITSELF = [
   "POST public/store/[slug]/return",
   /* only the first owner can be made */
   "POST diwan/setup",
-  /* an app, not a page, asks these (server/connect): the first only reads, the second keeps nothing, and a code or a
-     renewing token works once */
+  /* an app, not a page, asks these (server/connect): the first only reads, the second keeps nothing, a code or a
+     renewing token works once, and a token ended twice is only ended */
   "POST mcp",
   "POST oauth/register",
+  "POST oauth/revoke",
   "POST oauth/token",
   /* only reads or checks */
   "POST public/return",

@@ -20,7 +20,7 @@ export const ACCESS_SECONDS = 3600;
 const REFRESH_DAYS = 60;
 /* an app whose answer was lost asks again with the same token: within this it is given new ones, later it is a stolen one */
 const AGAIN_SECONDS = 60;
-/* the most connections one store keeps: the oldest one goes */
+/* the most connections one store keeps: the one not used for longest goes */
 const MOST = 10;
 
 /** The address this server is reached at, as its tokens and answers name it: the site's own, or a copy on this computer */
@@ -63,10 +63,10 @@ export async function askToConnect(r: { clientId: string; app: string; redirect:
 
 const WAITING = `id_hash = $1 AND code_hash IS NULL AND expires_at > now()`;
 
-/** The app of a request still waiting for his answer, or null */
-export async function requestApp(id: string): Promise<string | null> {
-  const { rows } = await (await db()).query(`SELECT app FROM connect_requests WHERE ${WAITING}`, [tokenHash(id)]);
-  return rows[0] ? String(rows[0].app) : null;
+/** A request still waiting for his answer, or null: the app's name, and the host its answer goes to */
+export async function requestApp(id: string): Promise<{ app: string; host: string } | null> {
+  const { rows } = await (await db()).query(`SELECT app, redirect_uri FROM connect_requests WHERE ${WAITING}`, [tokenHash(id)]);
+  return rows[0] ? { app: String(rows[0].app), host: new URL(rows[0].redirect_uri).host } : null;
 }
 
 const goTo = (redirect: string, state: string | null, add: Record<string, string>): string => {
@@ -135,32 +135,60 @@ export function takeCode(r: { code: string; clientId: string; redirect: string; 
     const made = await c.query(`INSERT INTO app_connections (account_id, client_id, app, password_mark) VALUES ($1, $2, $3, $4) RETURNING id`, [q.account_id, q.client_id, q.app, q.password_mark]);
     const id = String(made.rows[0].id);
     await c.query(`UPDATE connect_requests SET connection_id = $2 WHERE id_hash = $1`, [q.id_hash, id]);
-    await c.query(`DELETE FROM app_connections WHERE account_id = $1 AND id NOT IN (SELECT id FROM app_connections WHERE account_id = $1 ORDER BY id DESC LIMIT ${MOST})`, [q.account_id]);
+    await c.query(
+      `DELETE FROM app_connections WHERE account_id = $1 AND id NOT IN
+         (SELECT id FROM app_connections WHERE account_id = $1 ORDER BY id = $2 DESC, COALESCE(used_at, made_at) DESC, id DESC LIMIT ${MOST})`,
+      [q.account_id, id],
+    );
     return { tokens: await newTokens(c, id), accountId: String(q.account_id), app: String(q.app), to: who.email, lang: who.lang };
   });
 }
 
-/** New tokens for a renewing one (used once), or null. One used again later than AGAIN_SECONDS ends the connection. */
+/** New tokens for a renewing one (used once), or null. One used again later than AGAIN_SECONDS ends the connection, and so
+    does a refusal: the app drops its tokens then, and the settings would go on listing a connection nobody holds.
+    Diwan's switch and his plan refuse no renewal: they are asked on every read (app/api/mcp). */
 export function renew(token: string, clientId: string): Promise<Tokens | null> {
   return inOne(async (c) => {
     const { rows } = await c.query(
-      `SELECT t.token_hash, t.used_at, t.used_at < now() - make_interval(secs => $2) AS late, k.id, k.account_id, k.client_id, k.password_mark
+      `SELECT t.token_hash, t.expires_at <= now() AS old, k.id, k.account_id, k.client_id, k.password_mark
          FROM connect_tokens t JOIN app_connections k ON k.id = t.connection_id
-        WHERE t.token_hash = $1 AND t.kind = 'refresh' AND t.expires_at > now() FOR UPDATE OF k`,
-      [tokenHash(token), AGAIN_SECONDS],
+        WHERE t.token_hash = $1 AND t.kind = 'refresh' FOR UPDATE OF k`,
+      [tokenHash(token)],
     );
     const t = rows[0];
     if (!t || t.client_id !== clientId) return null;
+    if (t.old) {
+      /* a newer token of the same connection may still work */
+      await c.query(`DELETE FROM app_connections WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM connect_tokens WHERE connection_id = $1 AND kind = 'refresh' AND expires_at > now())`, [t.id]);
+      return null;
+    }
     /* read again under the connection's lock: another request may have used it while this one waited */
     const { rows: now } = await c.query(`SELECT used_at < now() - make_interval(secs => $2) AS late FROM connect_tokens WHERE token_hash = $1`, [t.token_hash, AGAIN_SECONDS]);
-    if (now[0]?.late) {
+    if (now[0]?.late || !(await stands(c, t.account_id, t.password_mark))) {
       await c.query(`DELETE FROM app_connections WHERE id = $1`, [t.id]);
       return null;
     }
-    if (!(await stands(c, t.account_id, t.password_mark))) return null;
     await c.query(`UPDATE connect_tokens SET used_at = COALESCE(used_at, now()) WHERE token_hash = $1`, [t.token_hash]);
     return newTokens(c, String(t.id));
   });
+}
+
+/** An app ends a token of its own (RFC 7009). Its renewing token, also one already changed for a new one, ends the whole
+    connection: whose it was. The token it reads with ends alone, as the app can still renew: null, as for a token that is
+    not ours. "other-app": it names another app than the token's. */
+export async function revoke(token: string, clientId: string | null): Promise<{ accountId: string; app: string } | "other-app" | null> {
+  const q = await db();
+  const hash = tokenHash(token);
+  const { rows } = await q.query(`SELECT t.kind, k.id, k.client_id FROM connect_tokens t JOIN app_connections k ON k.id = t.connection_id WHERE t.token_hash = $1`, [hash]);
+  const t = rows[0];
+  if (!t) return null;
+  if (clientId && clientId !== t.client_id) return "other-app";
+  if (t.kind === "access") {
+    await q.query(`DELETE FROM connect_tokens WHERE token_hash = $1`, [hash]);
+    return null;
+  }
+  const { rows: gone } = await q.query(`DELETE FROM app_connections WHERE id = $1 RETURNING account_id, app`, [t.id]);
+  return gone[0] ? { accountId: String(gone[0].account_id), app: String(gone[0].app) } : null;
 }
 
 /** The store an app's token reads, or null: no such token, ended, a new password since, or the store is suspended */

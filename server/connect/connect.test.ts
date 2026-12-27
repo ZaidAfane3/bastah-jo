@@ -2,6 +2,7 @@
    way through, on a real Postgres: connect.pg.test.ts. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Order, Product } from "@/components/records";
+import { serverRows } from "@/components/storeOrderRows";
 import { baseOf, challengeOf, rightResource } from "./access";
 import { CLAUDE_CALLBACK, clientFile, clientFrom, clientOf, REGISTERED_ID, sameRedirect } from "./clients";
 import { knownVersion, reply } from "./rpc";
@@ -84,13 +85,16 @@ describe("what an answer holds", () => {
   const secrets = ["Secret Name", "0791112223", "sa***@test.example", "KEY123", "Street 9", "leave it at the door", "call first", "7.777", "SECRETCODE"];
   const order = {
     id: 12, customer: secrets[0], phone: secrets[1], email: secrets[2], emailKey: secrets[3], address: secrets[4], note: secrets[5], deliveryNote: secrets[6],
-    coupon: { code: secrets[8], discount: 1 }, discount: 1, total: 11, delivery: 2, status: "delivered", channel: 1, payment: "paid", pay: "cash", fulfil: "delivery", city: "Irbid", created: Date.UTC(2026, 11, 1, 22),
+    coupon: { code: secrets[8], discount: 1 }, discount: 1, total: 11, delivery: 2, status: "delivered", channel: 1, payment: "test", pay: "cash", fulfil: "delivery", city: "Irbid", created: Date.UTC(2026, 11, 1, 22),
     items: [{ id: 1, name: "Cup", qty: 2, price: 5, size: "M", colour: { id: "a", ar: "أحمر", en: "Red", hex: "#f00" }, cost: 7.777, image: "x" }],
   } as unknown as Order;
 
   it("an order: never who bought it, nor what it cost him", () => {
     const out = orderOut(order);
-    for (const s of secrets) expect(JSON.stringify(out), s).not.toContain(s);
+    /* and as storeInputs reads it, with a return */
+    const read = serverRows([{ ...order, serverId: "5", payment: "paid", facts: { parts: [{ at: Date.UTC(2026, 11, 3), amount: 4.5, lines: [{ i: 0, q: 1, b: 1, n: 4500 }] }] } }]).map((o) => orderOut(o));
+    expect(read).toMatchObject([{ paid: true, total: 11, refunded_amount: 4.5, products: [{ quantity: 2, returned: 1 }] }]);
+    for (const s of secrets) expect(JSON.stringify([out, read]), s).not.toContain(s);
     expect(out).toEqual({
       number: 12, day: "2026-12-02", status: "delivered", from: "online store", products: [{ name: "Cup", quantity: 2, price: 5, size: "M", colour: "Red" }],
       discount: 1, delivery_fee: 2, total: 11, payment_method: "Cash on delivery", paid: true, receiving: "delivery", city: "Irbid",

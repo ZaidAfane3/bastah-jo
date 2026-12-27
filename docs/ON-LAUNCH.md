@@ -255,7 +255,8 @@ Built and off. Turning it on also shows the landing page's button, the page `/so
 - [ ] **Turn on** Diwan > Settings > «بسطة في Claude» (`claude_connect`).
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
-      the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus.
+      the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
+      Claude and check that it leaves the list in Settings.
 - [ ] **Add the page to `public/llms.txt`** on the day it is turned on (`/solutions/claude`, with its /en twin).
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).

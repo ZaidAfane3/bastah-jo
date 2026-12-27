@@ -167,16 +167,16 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
     ...(out.first ? { first: true } : {}),
   });
   /* the website's pages (/ and /en, and every page in components/site/sitePages.ts with its /en twin) are kept for up to
-     an hour and draw support's contact from the start: rebuilt now. The home page draws the "Start with your agent"
-     button from the start too, while claude_connect is on. */
+     an hour and draw support's contact and what follows the "Bastah in Claude" switch from the start
+     (components/HomePage.tsx siteSeeds): rebuilt now. */
   if (key === "support_contact" || key === "claude_connect") {
     try {
-      for (const p of ["/", ...(key === "support_contact" ? SITE_PAGES.map((x) => x.path) : [])]) {
+      for (const p of ["/", ...SITE_PAGES.map((x) => x.path)]) {
         revalidatePath(p);
         revalidatePath(enPath(p));
       }
     } catch (e) {
-      console.error("[settings] home page refresh", e);
+      console.error("[settings] website refresh", e);
     }
   }
   if (key === "store_legal_templates") await forgetConfirmation(req);

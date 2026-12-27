@@ -139,8 +139,9 @@ export function ClaudeSettings() {
   const [ask, setAsk] = useState<AppConnection | null>(null);
   const [going, setGoing] = useState<string[]>([]);
   const list = useRef<HTMLHeadingElement>(null);
-  /* a disconnect changed the list: an answer asked for before it is old */
+  /* the reads are counted; an answer to one before `from` is old: a newer one is shown, or a disconnect changed the list */
   const turn = useRef(0);
+  const from = useRef(0);
 
   usePageTitle(`${brandName(lang)} | ${FEATURE_NAMES.claudeConnect[lang]}`);
 
@@ -151,19 +152,26 @@ export function ClaudeSettings() {
       return;
     }
     let alive = true;
-    const read = async (quiet: boolean) => {
+    let waiting = 0;
+    const read = async () => {
       const mine = ++turn.current;
+      waiting++;
       const r = await merchantCall(API, "GET");
-      if (!alive || mine !== turn.current) return;
+      waiting--;
+      if (!alive || mine < from.current) return;
       if (r?.status === 401) void bounceIfSuspended();
       const next = connectionsState(r);
-      /* asked again by itself: what he sees stays when it fails */
-      if (!quiet || next.is !== "failed") setState(next);
+      if (next.is !== "failed") {
+        from.current = mine;
+        return setState(next);
+      }
+      /* a failure is said only when nothing is shown and no other answer is on its way */
+      if (!waiting) setState((s) => (s.is === "loading" ? next : s));
     };
     setState({ is: "loading" });
-    void read(false);
+    void read();
     /* back from Claude, where he just connected it */
-    const back = () => document.visibilityState === "visible" && void read(true);
+    const back = () => document.visibilityState === "visible" && void read();
     document.addEventListener("visibilitychange", back);
     return () => {
       alive = false;
@@ -184,7 +192,7 @@ export function ClaudeSettings() {
         return;
       }
     }
-    turn.current++;
+    from.current = ++turn.current;
     setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: s.answer.apps.filter((x) => x.id !== a.id) } } : s));
     toast({ key: "claude-off", title: c.done(a.app) });
     /* its button is gone: the focus goes to the list's name, unless he moved on meanwhile */

@@ -28,5 +28,6 @@ export type ConnectionsAnswer = { allowed: boolean; from: PlanId | null; apps: A
     404 { result: "expired" } when the request is unknown, used or older than 10 minutes; 403 { result: "off" }.
     Signed out: 401, as every merchant route answers. A request that could not be accepted at all opens /connect?error=1.
     POST /api/connections/request { id, allow: true | false } → { result: "ok", to }: the address to go on to (the app's
-    own, checked by the server); 403 planRefusal when his plan doesn't have it (allow only); 404 { result: "expired" } */
-export type ConnectRequest = { app: string; store: string; allowed: boolean; from: PlanId | null };
+    own, checked by the server); 403 planRefusal when his plan doesn't have it (allow only); 404 { result: "expired" }.
+    `host`: where that address is, from the request the server kept. */
+export type ConnectRequest = { app: string; host: string; store: string; allowed: boolean; from: PlanId | null };

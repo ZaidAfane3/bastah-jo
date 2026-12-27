@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_HOST } from "@/components/siteAddress";
 import { db } from "@/server/db";
-import { claudeOn } from "@/components/HomePage";
+import { siteSeeds } from "@/components/HomePage";
 import { CLAUDE_PAGE, enPath, SITE_PAGES } from "@/components/site/sitePages";
 
 /* /sitemap.xml, named in /robots.txt (app/robots.ts): Bastah's own public pages (the landing page, the website's pages in components/site/sitePages.ts, sign-up, the privacy policy, the terms and the example store address) and every store a visitor can actually shop in
@@ -17,7 +17,7 @@ const MAX = 50_000;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = `https://${SITE_HOST}`;
   /* the page about Bastah in Claude is listed only while Diwan has it on */
-  const claude = await claudeOn();
+  const { claude } = await siteSeeds();
   /* Bastah's own public pages. A new public page at the top of the site (one robots.txt leaves open) is added here. */
   const home: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1, alternates: { languages: { ar: `${base}/`, en: `${base}/en`, "x-default": `${base}/` } } },

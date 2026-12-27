@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
-import { usePublicSettings } from "./platformPublic";
+import { useClaudeOn } from "./ClaudeSeed";
 import { CLAUDE_PAGE, inLang } from "./site/sitePages";
 import { usePathname } from "next/navigation";
 import type { Lang } from "./content";
@@ -42,7 +42,7 @@ export function useHomeLink(): (href: string) => string {
 /** Which links of the menus and the footer lead to a page that is open now: the page about Bastah in Claude only while
     Diwan has it on */
 export function useOpenPages(): (link: { href: string }) => boolean {
-  const claude = usePublicSettings().claude_connect.on;
+  const claude = useClaudeOn();
   return useCallback((l: { href: string }) => claude || l.href !== CLAUDE_PAGE, [claude]);
 }
 
