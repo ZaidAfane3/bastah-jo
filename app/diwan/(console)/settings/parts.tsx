@@ -203,7 +203,7 @@ export function OnOffLine({ on, name, feminine = false, onFlip }: { on: boolean;
 }
 
 /* One platform switch with its own save button and audit line (the same save pattern as the other settings) */
-export function OnOffSetting<K extends "invoice_printing" | "invoice_marks" | "new_order_popup" | "setup_auto_open" | "email_checkout" | "two_step_phone" | "custom_domains" | "store_english" | "product_colours" | "mega_menu" | "best_selling" | "product_alerts" | "store_qr" | "merchant_campaign_opens">({ k, e, name, sub, feminine = true }: { k: K; e: Entry<K>; name: string; sub: string; feminine?: boolean }) {
+export function OnOffSetting<K extends "invoice_printing" | "invoice_marks" | "new_order_popup" | "setup_auto_open" | "email_checkout" | "two_step_phone" | "custom_domains" | "store_english" | "product_colours" | "mega_menu" | "best_selling" | "claude_connect" | "product_alerts" | "store_qr" | "merchant_campaign_opens">({ k, e, name, sub, feminine = true }: { k: K; e: Entry<K>; name: string; sub: string; feminine?: boolean }) {
   const s = useSaver(k, e);
   const on = s.value.on;
   return (

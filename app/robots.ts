@@ -46,6 +46,8 @@ const PAGES = [
   "/invoice",
   /* the page a return's emailed link opens, on its way to the store's return page */
   "/return",
+  /* the page where a merchant allows an app to read his store */
+  "/connect",
 ];
 /* A Disallow line matches by its start: "/store" alone would also close a merchant's store at "/store-ahmad" or
    "/demo-perfumes". So each page is closed as itself ("$": the address ends there; Google and Bing read it), with its query

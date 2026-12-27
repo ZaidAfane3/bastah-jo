@@ -1,0 +1,32 @@
+/* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026): a merchant connects Claude to his store, presses Allow
+   once, then asks about his orders, products and reports. Claude only reads, and never gets a customer's details. What
+   the pages and the server share: the addresses, the prompt the website's button copies, and what the routes answer.
+   Diwan's switch: platform setting claude_connect. The plans that have it: components/plans.ts claudeConnect. */
+
+import type { PlanId } from "./plans";
+import { SITE_HOST } from "./siteAddress";
+
+/** Where Claude connects: the address a merchant pastes in Claude (app/api/mcp) */
+export const MCP_PATH = "/api/mcp";
+export const MCP_ADDRESS = `https://${SITE_HOST}${MCP_PATH}`;
+/** The public guide an AI app reads first (app/SKILL.md) */
+export const SKILL_ADDRESS = `https://${SITE_HOST}/SKILL.md`;
+
+/** What the website's button copies */
+export const AGENT_PROMPT = {
+  en: `Read ${SKILL_ADDRESS} and follow it to help me start a Bastah store, or connect the one I already have. Ask me which one I need first. Never ask me for a password, a code or card details.`,
+  ar: `اقرأ ${SKILL_ADDRESS} واتبع ما فيه لتساعدني في فتح متجر على بسطة أو ربط متجري الحالي. اسألني أولًا أيّهما أريد. لا تطلب مني كلمة مرور أو رمزًا أو بيانات بطاقة.`,
+};
+
+/** One connection, as the settings page lists it: GET /api/connections */
+export type AppConnection = { id: string; app: string; madeAt: string; usedAt: string | null };
+/** GET /api/connections → { result: "ok" } with this; with Diwan's switch off: 403 { result: "off" }.
+    POST /api/connections { disconnect: id } → { result: "ok" }: the app stops at once (one already gone: "ok" too) */
+export type ConnectionsAnswer = { allowed: boolean; from: PlanId | null; apps: AppConnection[] };
+
+/** The Allow page (/connect?request=<id>): GET /api/connections/request?id=<id> → { result: "ok" } with this;
+    404 { result: "expired" } when the request is unknown, used or older than 10 minutes; 403 { result: "off" }.
+    Signed out: 401, as every merchant route answers. A request that could not be accepted at all opens /connect?error=1.
+    POST /api/connections/request { id, allow: true | false } → { result: "ok", to }: the address to go on to (the app's
+    own, checked by the server); 403 planRefusal when his plan doesn't have it (allow only); 404 { result: "expired" } */
+export type ConnectRequest = { app: string; store: string; allowed: boolean; from: PlanId | null };

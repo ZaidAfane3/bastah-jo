@@ -165,6 +165,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   store_english: ["Store language", "لغة المتجر"],
   product_colours: ["Product colours", "ألوان المنتجات"],
   mega_menu: ["Mega menu and category links", "القائمة الكبيرة والروابط للتصنيفات"],
+  claude_connect: ["Bastah in Claude", "بسطة في Claude"],
   best_selling: ["“Best selling” sort in stores", "ترتيب «الأكثر مبيعًا» في المتاجر"],
   starter_template: ["Starter store", "المتجر المبدئي"],
   domain_prices: ["Domain prices", "أسعار النطاقات"],

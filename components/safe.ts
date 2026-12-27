@@ -644,6 +644,8 @@ const PAGES_ADDED_LATER = [
   "pricing",
   /* the page a return's emailed link opens (app/return), added 2026-12-23 */
   "return",
+  /* the page where a merchant allows Claude to read his store (app/connect), added 2026-12-27 */
+  "connect",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -655,7 +657,7 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return",
+  "store-design", "invoice", "pricing", "return", "connect",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,

@@ -87,7 +87,9 @@ const nextConfig = {
       ...["diwan", "dashboard", "onboarding", "orders", "products", "reports", "settings", "design", "themes", "pages", "marketing",
         "delivery", "store-link", "support", "preview", "store", "demo", "from-bastah", "from-dukkan", "suspended", "unsubscribe", "invoice", "return",
         /* the Wallet and the dashboard's Store design page, as in app/robots.ts */
-        "wallet", "store-design"].flatMap((p) =>
+        "wallet", "store-design",
+        /* where a merchant allows an app to read his store */
+        "connect"].flatMap((p) =>
         [`/${p}`, `/${p}/:path((?!.*\\.\\w+$).*)`].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       ),
       /* Pages (and their in-app answers, ?_rsc=) are never kept by a cache in between. Next sends the pages it draws
