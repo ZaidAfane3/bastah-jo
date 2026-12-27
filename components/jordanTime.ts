@@ -106,6 +106,12 @@ export function jordanDayStart(y: number, m: number, d: number): number {
   return hi;
 }
 
+/** The last moment of the Jordan month a moment falls in */
+export function jordanMonthEnd(t: number): number {
+  const p = jordanParts(t);
+  return jordanDayStart(p.y, p.m + 1, 1) - 1;
+}
+
 /** The first moment of a day given by its number (jordanDayNumber) */
 export function dayNumberStart(n: number): number {
   const u = new Date(n * DAY);

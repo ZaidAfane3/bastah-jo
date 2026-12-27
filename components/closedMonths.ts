@@ -12,7 +12,7 @@
 
    No React and no browser APIs: plain functions over plain data, the same on the server and in the browser. */
 
-import { jordanDayKey, jordanDayStart } from "./jordanTime";
+import { jordanDayKey, jordanDayStart, jordanMonthEnd } from "./jordanTime";
 import type { Product } from "./records";
 import {
   allPayRows,
@@ -968,16 +968,17 @@ const stateOf = (month: MonthKey, d: ClosedMonthData | undefined): MonthState =>
 export function monthsStatus(
   months: readonly MonthState[],
   now: number,
-  w: { closedMonth: (date: string) => string; openMonth: string; closedMonths: string; someOpen: string; notClosed: string; someNotClosed: string; beforeStore: string; beforeOpen: string },
+  w: { closedMonth: (date: string) => string; openMonth: (ends: string) => string; closedMonths: string; someOpen: (ends: string) => string; notClosed: string; someNotClosed: string; beforeStore: string; beforeOpen: (ends: string) => string },
   day: (t: number) => string,
 ): string | null {
   if (!months.length) return null;
   const stuck = months.some((m) => m.closedAt === null && !m.before && closable(m.month, now));
-  if (months.length === 1) return months[0].before ? w.beforeStore : months[0].closedAt !== null ? w.closedMonth(day(months[0].closedAt)) : stuck ? w.notClosed : w.openMonth;
+  const ends = day(jordanMonthEnd(now));
+  if (months.length === 1) return months[0].before ? w.beforeStore : months[0].closedAt !== null ? w.closedMonth(day(months[0].closedAt)) : stuck ? w.notClosed : w.openMonth(ends);
   if (stuck) return w.someNotClosed;
   if (months.every((m) => m.before)) return w.beforeStore;
-  if (!months.some((m) => m.closedAt !== null)) return months.some((m) => m.before) ? w.beforeOpen : w.openMonth;
-  return months.every((m) => m.closedAt !== null || m.before) ? w.closedMonths : w.someOpen;
+  if (!months.some((m) => m.closedAt !== null)) return months.some((m) => m.before) ? w.beforeOpen(ends) : w.openMonth(ends);
+  return months.every((m) => m.closedAt !== null || m.before) ? w.closedMonths : w.someOpen(ends);
 }
 
 /** The period kinds made of whole months: a month, a quarter, a year (this month is the open month alone) */
