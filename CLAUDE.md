@@ -1,15 +1,27 @@
 # Bastah: notes for Claude
 
-## Search engine and AI files: keep them in step with the website
+## Search engines and AI apps (SEO and AEO): keep everything in step with the website
 
-Whenever a public page of the website is added, removed, renamed or moved (the landing page, `components/site/` pages,
-privacy/terms, or any other page anyone can open without signing in), update all three in the same change:
+Owner's rule (27 Dec 2026): every change to the website or to what Bastah offers updates what search engines and AI apps
+read, in the same change, without being asked. That is a public page added, removed, renamed, moved or reworded (the
+landing page, `components/site/` pages, privacy/terms, any page anyone can open without signing in), and also a feature,
+a plan, a price, a limit or a setup step that changed. Before a pull request, go through this list:
 
 - `app/sitemap.ts`: the page's address (and its `/en` twin), with its language alternates. Website pages come from
   `components/site/sitePages.ts` (`SITE_PAGES`): add the page there and the sitemap follows.
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.
-- `public/llms.txt`: the "Key links" list (and the facts above it if what Bastah offers changed).
+- `public/llms.txt`: the "Key links" list, and the facts above it (features, plans, prices, steps).
+- `components/skillGuide.ts` (`/SKILL.md`, the guide AI apps follow): the steps to start a store, the steps to connect
+  Claude, the tools of `/api/mcp` (`server/connect/tools.ts`), the plans it names and its links.
+- Each page's own title, description, canonical address and language alternates (its `metadata` / `generateMetadata`), in
+  Arabic and English, true to what the page now says.
+- `components/jsonLd.tsx` (the structured data): the company, the app, the questions and the articles say what the
+  pages say.
+- The questions people ask (`components/site/faqContent.ts`): a new feature or price gets its short, direct answer there,
+  as AI apps quote it.
+
+Say only what is true for visitors today: a feature still switched off in Diwan is "soon", or not mentioned.
 
 A new top-level address also goes in `components/safe.ts` (`PAGES_ADDED_LATER` and `APP_PAGES`) so no store can take
 that name.
