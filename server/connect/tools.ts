@@ -3,6 +3,8 @@ import { searchMatches } from "@/components/foldText";
 import { jordanDayKey, storeToday } from "@/components/jordanTime";
 import { partsOf } from "@/components/orderFacts";
 import { STATUS_KEYS, type StatusKey } from "@/components/orderKeys";
+import { feeIsOpen } from "@/components/feeOpen";
+import { noticeWay } from "@/components/orderNoticeRules";
 import { payWord } from "@/components/orderWords";
 import type { Order, OrderItem, Product } from "@/components/records";
 import { inBin, inLang, isUnlimited, KNOWN_CITIES } from "@/components/safeOrder";
@@ -13,7 +15,7 @@ import { backEntries, cleanPeriod, fromFils, isPaid, toFils, type Period } from 
 import { storeInputs } from "../closedMonths";
 import { db } from "../db";
 import { monthSource } from "../periodSource";
-import { planOf, reportsStart } from "../plans";
+import { ordersPaused, planOf, reportsStart } from "../plans";
 import { savedValue } from "../store/values";
 import type { Q } from "../wallet";
 
@@ -69,7 +71,7 @@ export function periodArg(v: string, now: number): Period {
 
 /* ---------- what an answer holds ---------- */
 
-type Placed = Order & { placed?: number; payment?: string };
+type Placed = Order & { placed?: number; payment?: string; feeOpen?: boolean };
 const placedAt = (o: Placed) => o.placed ?? o.created;
 
 /* the money given back on an order, delivery included: its returns, and all of a refunded one that had been paid
@@ -81,6 +83,8 @@ const givenBack = (o: Placed): number =>
 export function orderOut(o: Placed): Json {
   const cameBack = (line: number) => partsOf(o).flatMap((p) => p.lines).reduce((n, x) => n + (x.i === line ? x.q : 0), 0);
   const back = givenBack(o);
+  /* how it reaches him, as the Orders page says it ("none": only codes or services) */
+  const way = noticeWay(o);
   return {
     number: o.id,
     day: jordanDayKey(placedAt(o)),
@@ -88,13 +92,15 @@ export function orderOut(o: Placed): Json {
     from: o.channel === 1 ? "online store" : "added by the merchant",
     products: (o.items ?? []).map((i, at) => ({ name: i.name, quantity: i.qty, ...(cameBack(at) ? { returned: cameBack(at) } : {}), price: i.price, ...(i.size ? { size: i.size } : {}), ...(i.colour ? { colour: i.colour.en || i.colour.ar } : {}) })),
     ...(o.discount ? { discount: o.discount } : {}),
-    ...(o.delivery ? { delivery_fee: o.delivery } : {}),
+    ...(feeIsOpen({ feeOpen: o.feeOpen, delivery: o.delivery, ships: way === "delivery" })
+      ? { delivery_fee: "not set yet: the store agrees it with the customer, and it is not in the total" }
+      : o.delivery || (o.channel === 1 && way === "delivery") ? { delivery_fee: o.delivery ?? 0 } : {}),
     total: o.total,
     ...(back > 0 ? { refunded_amount: back } : {}),
-    ...(o.pay ? { payment_method: payWord(o.pay, o.fulfil ?? "delivery", "en") } : {}),
+    ...(o.pay ? { payment_method: payWord(o.pay, way, "en") } : {}),
     ...(o.channel === 1 ? { paid: isPaid(o.pay, o.status, o.payment) } : {}),
-    ...(o.fulfil ? { receiving: o.fulfil } : {}),
-    ...(o.fulfil !== "pickup" && o.city ? { city: inLang(o.city, KNOWN_CITIES, "en") } : {}),
+    ...(way === "none" ? { receiving: "nothing to deliver" } : o.fulfil ? { receiving: o.fulfil } : {}),
+    ...(way === "delivery" && o.city ? { city: inLang(o.city, KNOWN_CITIES, "en") } : {}),
   };
 }
 
@@ -132,6 +138,7 @@ export function figuresOut(f: PageFigures): Json {
     average_sold_order: s.average,
     placed_orders: f.o.all,
     placed_orders_by_status: f.o.byStatus,
+    card_or_cliq_orders_not_paid_yet: f.o.test,
     pieces_sold: f.inv.sold,
     customers: f.c.customers,
     new_customers: f.c.newCustomers,
@@ -172,7 +179,7 @@ async function report(id: string, asked: string): Promise<Json> {
 /* ---------- the five questions ---------- */
 
 const ORDER_WORDS = "An order's total and quantities are as sold: refunded_amount is the money given back since, and returned the pieces of a product that came back. paid: the money is in (cash: once delivered).";
-const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought_more_than_once are those with two or more orders inside the period, new customers too, not customers from before it.";
+const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought_more_than_once are those with two or more orders inside the period, new customers too, not customers from before it. placed_orders (by day and by status too) leaves out the store's card and CliQ orders until their payment is marked received: card_or_cliq_orders_not_paid_yet counts those, so say both when asked how many orders came in.";
 
 const object = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before" };
@@ -181,18 +188,19 @@ export const TOOLS: readonly Tool[] = [
   {
     name: "store_summary",
     title: "Store summary",
-    description: `The store's name and link, whether it is open, this month's figures so far, how many orders are in each status now, and how many products are low or out of stock. Start here. ${FIGURE_WORDS}`,
+    description: `The store's name and link, whether it is open and takes new orders, this month's figures so far, how many orders are in each status now, and how many products are low or out of stock. Start here. ${FIGURE_WORDS}`,
     inputSchema: object({}),
     run: async (id) => {
       const { rows } = await (await db()).query(`SELECT name, slug, published, paused FROM shops WHERE account_id = $1`, [id]);
       const s = rows[0];
-      const [{ orders, products, cutBefore }, month] = [await inputs(id), await report(id, "")];
+      const [{ orders, products, cutBefore }, month, plan] = [await inputs(id), await report(id, ""), await planOf(id)];
       const list = kept(products);
       const count = (w: StockWord) => list.filter((p) => stockWord(p) === w).length;
       return {
         store: s?.name || "",
         ...(s?.slug ? { link: `https://${storeAddress(s.slug)}` } : {}),
         open: !!s?.published && !s?.paused,
+        ...(ordersPaused(plan) ? { new_orders: "paused: the store's plan is not paid, so customers can't order until it is renewed" } : {}),
         today: storeToday(),
         this_month: month.figures,
         orders_by_status: Object.fromEntries(STATUS_KEYS.map((k: StatusKey) => [k, orders.filter((o) => o.status === k).length])),
