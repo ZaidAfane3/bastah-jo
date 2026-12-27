@@ -278,7 +278,8 @@ function Seg({ value, onChange, words, label }: { value: SendBy; onChange: (v: S
       {opts.map(([k, t]) => (
         <button key={k} type="button" role="radio" aria-checked={shown === k} disabled={!canSendBy(k)} onClick={() => onChange(k)}>
           {t}
-          {!canSendBy(k) && <span className="pp-soon">{words.bySoon}</span>}
+          {/* a real space: beside the label with none, an Arabic name's last letter is drawn as if the word went on */}
+          {!canSendBy(k) && <>{" "}<span className="pp-soon">{words.bySoon}</span></>}
         </button>
       ))}
     </div>

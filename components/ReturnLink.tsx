@@ -6,7 +6,8 @@ import { sendChange } from "./sendChange";
 /* The page a return's emailed link opens (app/return, /return#r=<token>). The link names no store, so it still works
    after the store changes its address: the token (after the "#", so in no server's log) is sent in a request's body, the
    server says which store it is for (app/api/public/return), and the visitor goes on to that store's return page with
-   the same token. In Arabic and English: the link doesn't say which one he reads. */
+   the same token, in the email's language when the link names one (server/returns.ts returnAddress). What this page says
+   itself is in Arabic and English. */
 const words = {
   wait: { ar: "جارٍ فتح طلب الإرجاع…", en: "Opening your return…" },
   bad: {
@@ -25,12 +26,14 @@ export function ReturnLink() {
   const asked = useRef(0);
   const go = useCallback(async () => {
     const mine = ++asked.current;
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("r") ?? "";
+    const said = new URLSearchParams(window.location.hash.slice(1));
+    const token = said.get("r") ?? "";
+    const lang = said.get("lang") === "en" ? "lang=en&" : "";
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return setState("bad");
     setState("wait");
     const r = await sendChange("/api/public/return", "POST", { token }, { fresh: true });
     if (mine !== asked.current) return;
-    if (r.data?.result === "ok" && typeof r.data.slug === "string") return window.location.replace(`/${encodeURIComponent(r.data.slug)}?account=returns#r=${token}`);
+    if (r.data?.result === "ok" && typeof r.data.slug === "string") return window.location.replace(`/${encodeURIComponent(r.data.slug)}?${lang}account=returns#r=${token}`);
     setState(r.status === 404 ? "bad" : r.status === 429 ? "slow" : "net");
   }, []);
   useEffect(() => {

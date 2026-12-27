@@ -6,7 +6,7 @@ import { CLIQ_SENT, isOrderStatus, statusWord, payWord } from "../orderWords";
 import { DatePicker } from "../dash/DatePicker";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { dateText } from "../jordanTime";
-import { jordanMobile, phoneError, typedPhone } from "../phone";
+import { localMobile, phoneError, typedAnyPhone } from "../phone";
 import { latestBirthday } from "../records";
 import { payNote, storePayKey, usePublicSettings } from "../platformPublic";
 import { PaymentMark } from "../PaymentMethodIcon";
@@ -48,7 +48,7 @@ const doneIn = (line: string, o: Order, lang: Lang) => {
 
 /** The account's pages, in place of the store's content. `tab`: the page of the address; `onTab` opens another (a new
     address); `onClose` goes back to the store. `prices`: the language the store writes its amounts in. */
-export function AccountView({ tab, landed, lang, prices, compact, slug, policy, onTab, onClose }: { tab: AccountTab; /** the address opened on it: the store is at its top already, and this page comes a moment after it */ landed: boolean; lang: Lang; prices: Lang; compact: boolean; /** this store, and its return policy: the return page */ slug: string; policy: ReturnPolicy; onTab: (t: AccountTab) => void; onClose: () => void }) {
+export function AccountView({ tab, landed, lang, prices, compact, slug, policy, langSwitch, onTab, onClose }: { tab: AccountTab; /** the address opened on it: the store is at its top already, and this page comes a moment after it */ landed: boolean; lang: Lang; prices: Lang; compact: boolean; /** this store, and its return policy: the return page */ slug: string; policy: ReturnPolicy; /** the store's language button (LangSwitch.tsx), beside each page's way back */ langSwitch?: ReactNode; onTab: (t: AccountTab) => void; onClose: () => void }) {
   const w = W[lang];
   const who = useShopper(true);
   /* signed out (or the session ended): every page but the sign-in shows the sign-in, and goes on to that page after */
@@ -92,7 +92,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
         {who.switched && <div className="mx-auto max-w-2xl">{notice(w.switched)}</div>}
         {/* (an order opened by one account's sign-in never stays for the next; signed out, the form stays his own order's,
             and sending it asks for a new code: ReturnRequest onLost) */}
-        <ReturnRequest key={who.turn} slug={slug} lang={lang} prices={prices} compact={compact} policy={policy} onClose={() => onTab("orders")} />
+        <ReturnRequest key={who.turn} slug={slug} lang={lang} prices={prices} compact={compact} policy={policy} langSwitch={langSwitch} onClose={() => onTab("orders")} />
       </div>
     );
   if (who.status === "unknown") return <div ref={top}><AccountLoading lang={lang} compact={compact} /></div>;
@@ -101,14 +101,17 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
       {shown === "signin" ? (
         <>
           {ended && <div className="mx-auto max-w-md">{notice(w.ended)}</div>}
-          <SignIn lang={lang} onDone={() => onTab(after)} onClose={onClose} />
+          <SignIn lang={lang} langSwitch={langSwitch} onDone={() => onTab(after)} onClose={onClose} />
         </>
       ) : (
         <div className={compact ? "" : "mx-auto grid max-w-[940px] grid-cols-[200px_minmax(0,1fr)] items-start gap-6"}>
-          <button type="button" onClick={onClose} className={`inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline ${compact ? "mb-2" : "col-span-2 -mb-4"}`}>
-            <span className="rotate-180">{P.chevron}</span>
-            {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
-          </button>
+          <div className={`flex items-center justify-between gap-3 ${compact ? "mb-2" : "col-span-2 -mb-4"}`}>
+            <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+              <span className="rotate-180">{P.chevron}</span>
+              {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
+            </button>
+            {langSwitch}
+          </div>
           <nav ref={menu} aria-label={w.menu} className={compact ? `-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]` : `${card} sticky top-6 p-2`} style={compact ? undefined : cardRadius}>
             {!compact && who.name && <p className="flex whitespace-pre px-3 pb-2 pt-2 text-sm font-bold" style={{ fontFamily: "var(--sf-heading)" }}>{hello(w.hello, who.name)}</p>}
             {MENU.map((m) => {
@@ -576,6 +579,9 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
 
 type Profile = { name: string; firstName: string; lastName: string; phone: string; email: string; birthday: string; gender: "m" | "f" | ""; promo: boolean };
 
+/* the mobile with its 0, as he writes it and as the box's own error tells him to */
+const asWritten = (p: Profile): Profile => ({ ...p, phone: localMobile(p.phone) });
+
 /* `account`: the tag of the account these details are of, sent back with every change of them */
 function useProfile() {
   const [p, setP] = useState<Profile | null>(null);
@@ -590,7 +596,7 @@ function useProfile() {
       if (j.result !== "ok" || !j.profile) throw new Error("bad");
       if (await notThisAccount(j.account)) throw new Error("other account");
       setAccount(meNow().account);
-      setP(j.profile);
+      setP(asWritten(j.profile));
     } catch {
       setFailed(true);
     }
@@ -636,7 +642,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
       if (r.json?.result === "ok") {
         /* a change typed while it was saving stays, and the button offers Save again; otherwise the saved values show */
         const changed = JSON.stringify(pNow.current) !== JSON.stringify(sent);
-        if (r.json.profile && !changed) setP(r.json.profile as Profile);
+        if (r.json.profile && !changed) setP(asWritten(r.json.profile as Profile));
         setErrors({});
         setState(changed ? "idle" : "saved");
         void refreshShopper();
@@ -688,7 +694,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
         </div>
         <div>
           <label htmlFor="sh-phone" className={label}>{w.phone}</label>
-          <input id="sh-phone" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="7X XXX XXXX" value={p.phone} onChange={(e) => edit("phone", jordanMobile(e.target.value) || typedPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} className={`${field} text-start`} style={fieldRadius} />
+          <input id="sh-phone" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={p.phone} onChange={(e) => edit("phone", typedAnyPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} className={`${field} text-start`} style={fieldRadius} />
           {err("phone")}
         </div>
         {/* the tone here too: the field's open / focus ring reads --primary */}

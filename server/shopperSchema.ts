@@ -69,14 +69,15 @@ export const SHOPPER_SCHEMA = `
   CREATE INDEX IF NOT EXISTS store_orders_no_shopper ON store_orders (id) WHERE shopper_hash IS NULL;
   /* accounts by email instead of by mobile (27 Dec 2026), once: every order that belonged to a mobile's account is given
      to its email's (server/shoppers.ts linkOlderOrders), and what the old accounts left on the "no" list waits for the
-     new one of that email */
+     new one of that email. An order with an email and no mobile belonged to none ('') and goes to its email's too; ''
+     with a mobile is a deleted account's, and stays with none */
   ALTER TABLE shopper_accounts ALTER COLUMN phone_hash DROP NOT NULL;
   ALTER TABLE shopper_accounts ALTER COLUMN phone DROP NOT NULL;
   DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'shopper_accounts'::regclass AND attname = 'email_hash' AND NOT attisdropped) THEN
       ALTER TABLE shopper_accounts ADD COLUMN email_hash TEXT;
       UPDATE shopper_promo_off SET shopper_id = NULL WHERE shopper_id IS NOT NULL;
-      UPDATE store_orders SET shopper_hash = NULL WHERE shopper_hash <> '';
+      UPDATE store_orders SET shopper_hash = NULL WHERE shopper_hash <> '' OR (shopper_hash = '' AND customer_phone IS NULL AND customer_email IS NOT NULL);
     END IF;
   END $$;
   CREATE UNIQUE INDEX IF NOT EXISTS shopper_accounts_email ON shopper_accounts (email_hash);

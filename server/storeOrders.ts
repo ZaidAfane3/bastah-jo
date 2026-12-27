@@ -63,7 +63,7 @@ import { orderForEmail } from "./orderEmailData";
 import { maskPhone } from "./whatsapp";
 import { cartsRecovered } from "./storeCarts";
 import { findNextCode, giveNextCode, nextCodeComes, nextCodeFor, nextCodesFollowOrder, usableNextCode, useNextCode, type NextCode } from "./nextOrderCodes";
-import { noteShopperOrder, shopperReady } from "./shoppers";
+import { leaveOldEmail, noteShopperOrder, shopperReady } from "./shoppers";
 import { readSetting, readSettings } from "./settings";
 import { heldFor } from "./slugHolds";
 import { lineNames } from "@/components/productWords";
@@ -363,7 +363,7 @@ export async function inTransaction<T>(client: PoolClient | undefined, accountId
 }
 
 /** Places a customer's order on the store at `slug`. `body`: { lines: [{ id, qty, size }], customer: { name, phone,
-    email, contact, city, address, note, fulfil, pay }, coupon?, expect?, feeOpen?, attempt?, cart?, lang? } where `expect` is the total the customer was shown
+    email, city, address, note, fulfil, pay }, coupon?, expect?, feeOpen?, attempt?, cart?, lang? } where `expect` is the total the customer was shown
     and `feeOpen` whether it said the store confirms the delivery fee: when the store's prices or terms changed since, nothing is placed and the cart is answered again; `attempt` is the
     checkout's own key (see above); `cart` is the key of the basket the cart keeps on the server (server/storeCarts.ts); `lang` the language the customer shops in ("ar" / "en", his order emails' language). `client`: run inside that open transaction (for tests); otherwise the order has its
     own. `account`: the store's, when the caller has found it already. */
@@ -402,10 +402,9 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const keys = ["seen-setup", "seen-products", "seen-orders", ORDER_NUMBER_KEY, "seen-coupons", "seen-categories", INVOICE_KEY];
     const data = await savedValues(c, id, keys, "hold");
 
-    /* the customer's details, checked with the same rules as the cart: a Jordan mobile or an email (the mobile always for a
-       delivered order, and for every order while Diwan has email-only checkout off: email_checkout), a city the store
-       delivers to (storeDelivery), pickup only when the store offers it, and a way to pay that Bastah has on and he
-       chose (orderPays) */
+    /* the customer's details, checked with the same rules as the cart: an email always, a Jordan mobile (left out only of
+       an order nobody delivers, while Diwan's email_checkout is on), a city the store delivers to (storeDelivery), pickup
+       only when the store offers it, and a way to pay that Bastah has on and he chose (orderPays) */
     const setup = cleanSetup(parsed(data.get("seen-setup")));
     const languages = await storeLangOf(c, id);
     const orderLang = langIn(languages, body.lang);
@@ -433,7 +432,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
       return pid === null || !noShip.has(pid);
     });
     if (ships && !offer && !(pickup && customer.fulfil === "pickup")) return { status: 409, body: { result: "no-delivery", pickup, choices } };
-    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships, emailOnly: settings.email_checkout.on });
+    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships, phoneOptional: settings.email_checkout.on });
     if (!checked.ok) return { status: 400, body: { result: "invalid", fields: checked.errors, ...(checked.errors.some((f) => f === "city" || f === "pay" || f === "fulfil") ? { choices } : {}) } };
 
     /* Bastah Ship's speed: the one the customer picked (none sent, an older page: standard), only when it is one this city
@@ -477,7 +476,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     /* a code made for this customer with an earlier order (server/nextOrderCodes.ts) reads as an ordinary code with its
        next-order coupon's terms; only he can use it (his mobile or email), once */
     const phoneHash = v.phone ? customerHash(id, "phone", v.phone) : null;
-    const emailHash = v.email ? customerHash(id, "email", v.email) : null;
+    const emailHash = customerHash(id, "email", v.email);
     const typedCode = latin(couponCode).replace(/\s+/g, "").toUpperCase();
     let nextRow: NextCode | null = null;
     if (typedCode && !discountList.some((d) => d.method !== "auto" && d.type !== 3 && d.code === typedCode)) {
@@ -572,7 +571,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
                                    customer_name = $10, customer_phone = $11, customer_email = $12, city = $13, address = $14, notes = $15, payment_method = $16,
                                    attempt_key = COALESCE(attempt_key, $17), ship_by = $18, status = $19, fee_open = $20,
                                    lang = $21, discounts = $22, customer_phone_hash = $23, customer_email_hash = $24, ship_level = $25, ship_speed = $26, delivery_note = $27, next_coupon = $28,
-                                   delivery_waived = $29, tax_number = $30, updated_at = now()
+                                   delivery_waived = $29, tax_number = $30, shopper_hash = NULL, updated_at = now()
             WHERE account_id = $1 AND number = $2 RETURNING id`
         : `INSERT INTO store_orders (account_id, number, items, subtotal, discount, delivery_fee, total, coupon, fulfil,
                                  customer_name, customer_phone, customer_email, city, address, notes, payment_method, payment_status, source, attempt_key, ship_by, status, stock_taken, fee_open,
@@ -584,7 +583,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
         /* the lines (product names, sizes) and the coupon code are the shop's own words, kept unsealed: made safe first */
         id, number, JSON.stringify(plainDeep(items)), priced.subtotal, discount, delivery, total, plainText(couponUsed), fulfil,
         /* the customer's details are private: sealed, and opened again only for the shop's own owner (GET /api/orders) */
-        seal(v.customer), v.phone ? seal(v.phone) : null, v.email ? seal(v.email) : null,
+        seal(v.customer), v.phone ? seal(v.phone) : null, seal(v.email),
         v.city ? seal(v.city) : null, v.address ? seal(v.address) : null, v.note ? seal(v.note) : null, v.pay, attempt, shipBy, "pending", feeOpen,
         /* the language the customer ordered in: his order emails come in it (server/orderNotices.ts); for a store in one
            language, always that language (server/storeEnglish.ts) */
@@ -626,7 +625,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
        cart it holds all of */
     await cartsRecovered(c, id, { key: body.cart, link: body.cartLink, email: v.email, phone: v.phone, number, quick: body.quick, items: priced.items, catalog });
 
-    /* the order is his account's, across every Bastah store, by his mobile (server/shoppers.ts): the account is made with
+    /* the order is his account's, across every Bastah store, by his email (server/shoppers.ts): the account is made with
        his first order. Under a savepoint: it can never stop the order. */
     await noteShopperOrder(c, inserted.rows[0]?.id, v.phone, v.customer, v.email);
 
@@ -641,10 +640,10 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
       if (freeUsed.length) after.free = () => freeUsedNotice(freeUsed);
       after.notice = () => emailNotice(id, "orderPlaced", { number, total: keptMoney(total), ...how });
     } else await correctOrderNotice(id, { number, total: keptMoney(total), name: v.customer, ...how }, c);
-    /* and the customer's «وصلنا طلبك» email, when he gave his email (server/orderNotices.ts: Diwan's and the merchant's
+    /* and the customer's «وصلنا طلبك» email (server/orderNotices.ts: Diwan's and the merchant's
        switches for it, once per order) */
     const orderId = inserted.rows[0]?.id;
-    if (v.email && orderId) after.received = () => orderReceivedSoon(id, orderId);
+    if (orderId) after.received = () => orderReceivedSoon(id, orderId);
     /* his discounts changed: the number of it last, as every other change of the store waits for it */
     if (counted) await bumpRev(c, id);
 
@@ -659,7 +658,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      says who it reaches (PlacedOrder contact). */
   const putRight = async (c: PoolClient, shop: Shop, o: PlacedOrder): Promise<PlaceResult | null> => {
     const id = shop.account_id;
-    const waiting = await c.query(`SELECT 1 FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
+    const waiting = await c.query(`SELECT id, shopper_hash FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
     if (!waiting.rows.length) return null;
     const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")), { colours: settings.product_colours.on });
     if (!sameLines(o.items, lines.filter(isObj), catalog)) return null;
@@ -672,6 +671,8 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const r = await put(c, shop, o);
     await c.query(r.status === 200 ? "RELEASE SAVEPOINT put_right" : "ROLLBACK TO SAVEPOINT put_right");
     if (r.status === 200) {
+      /* another email now: the account of the one it had keeps nothing of his (server/shoppers.ts) */
+      await leaveOldEmail(c, waiting.rows[0].id, waiting.rows[0].shopper_hash);
       /* corrected: that email goes once more, as the order is now and to the address it has now */
       if ((await mail()) !== told) await c.query(`DELETE FROM store_order_notices_sent n USING store_orders o WHERE o.account_id = $1 AND o.number = $2 AND n.order_id = o.id AND n.step = 'received'`, [id, o.number]);
       return r;

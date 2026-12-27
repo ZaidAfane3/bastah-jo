@@ -140,6 +140,17 @@ export async function notThisAccount(account: unknown): Promise<boolean> {
   return true;
 }
 
+/** The email of the account this page shows signed in, for a form that asks it (Cart.tsx); "" when it can't be read */
+export async function accountEmail(): Promise<string> {
+  try {
+    const r = await fetch("/api/shopper/profile", { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } });
+    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { email?: unknown } }) : null;
+    return j?.account === me.account && typeof j.profile?.email === "string" ? j.profile.email : "";
+  } catch {
+    return "";
+  }
+}
+
 /* `status` 0: no answer came */
 export async function post(url: string, body: unknown, o?: SendOptions): Promise<{ status: number; json: Record<string, unknown> | null }> {
   const r = await sendChange(url, "POST", body, o);

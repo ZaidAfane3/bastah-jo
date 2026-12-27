@@ -96,6 +96,11 @@ vi.mock("./store/memory", async (real) => {
     useKind: slot,
     kindNow: (k: string) => (slot(k) as { value: unknown }).value,
     reload: async () => {},
+    ready: async () => true,
+    sendOnLast: async (_kind: string, _id: string, make: (did: never[]) => Op) => {
+      mem.sent.push({ ops: [make([])] });
+      return mem.answer;
+    },
     send: async (ops: Op[], o: { leaving?: boolean } = {}) => {
       mem.sent.push({ ops, leaving: o.leaving });
       return typeof mem.answer === "function" ? mem.answer() : mem.answer;
@@ -107,7 +112,7 @@ vi.mock("./demoSandbox", async (real) => ({ ...(await real<object>()), signedInA
 vi.mock("./merchantApi", async (real) => ({ ...(await real<object>()), onServer: () => true, merchantCall: async () => mem.instagram }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
-vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true }));
+vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true, AnimatePresence: (p: { children: ReactNode }) => p.children }));
 vi.mock("react-dom", async (real) => ({ ...(await real<object>()), createPortal: (x: unknown) => x }));
 vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => null }));
 vi.mock("./DashModal", () => ({ DashModal: (p: { children: ReactNode; footer: ReactNode }) => [p.children, p.footer] }));
@@ -117,7 +122,16 @@ vi.mock("./StatefulButton", async (real) => ({ ...(await real<object>()), Statef
 const undos = vi.hoisted(() => [] as { label: (l: "en") => string; undo: () => Promise<unknown> }[]);
 vi.mock("./undo", async (real) => ({ ...(await real<object>()), offerUndo: (o: (typeof undos)[number]) => undos.push(o) }));
 
-const storage = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+const saved = new Map<string, string>();
+const storage = {
+  getItem: (k: string) => saved.get(k) ?? null,
+  setItem: (k: string, v: string) => void saved.set(k, v),
+  removeItem: (k: string) => void saved.delete(k),
+  key: (i: number) => [...saved.keys()][i] ?? null,
+  get length() {
+    return saved.size;
+  },
+};
 const win = Object.assign(new EventTarget(), { setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, localStorage: storage, sessionStorage: storage, location: new URL("https://x.test/products"), history: { replaceState() {} }, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) });
 Object.assign(globalThis, { HTMLElement: class {}, window: win, localStorage: storage, sessionStorage: storage, document: Object.assign(new EventTarget(), { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], body: { style: {} }, title: "" }) });
 vi.stubGlobal("requestAnimationFrame", () => 0);
@@ -133,6 +147,7 @@ const { ReviewEditor } = await import("./InstagramReview");
 const { DashModal } = await import("./DashModal");
 const { answerLeave, leaveAsking } = await import("./leaveGuard");
 const { cleanItem } = await import("./store/igDraft");
+const { forgetAccount } = await import("./forgetAccount");
 
 const ok: Outcome = { result: "ok", data: {} };
 beforeEach(() => {
@@ -141,6 +156,7 @@ beforeEach(() => {
   mem.sent = [];
   mem.answer = ok;
   undos.length = 0;
+  saved.clear();
   answerLeave(false);
 });
 
@@ -262,6 +278,70 @@ describe("what is done to several products at once", () => {
     await trash({ 1: "already", 2: "already", 3: "gone" });
     expect(undos).toEqual([]);
   });
+});
+
+describe("the categories window, a category only a product names", () => {
+  /* (its id is made from its name, space included) */
+  const ID = "n:home decor";
+  const inside = (x: unknown): Drawn[] => (Array.isArray(x) ? x.flatMap(inside) : isValidElement<Record<string, unknown>>(x) ? [x as Drawn, ...inside(x.props.children)] : []);
+  const row = (id = ID) => (draw().find((x) => x.props.id === `pp-cat-${id}`) as Drawn).props;
+  const box = (id = ID) => inside(row(id).children).filter((x) => x.type === "input").pop()?.props as { value: string; onChange: (e: object) => void };
+  const type = (id: string, value: string) => {
+    box(id).onChange({ target: { value } });
+    draw();
+  };
+  const press = (is: (x: Drawn) => boolean) => {
+    (draw().find((x) => typeof x.props.onClick === "function" && is(x))?.props.onClick as () => void)();
+    draw();
+  };
+  const fold = () => press((x) => x.props["aria-controls"] === `pp-cat-${ID}`);
+  const save = () => press((x) => x.props.children === "Save" && "state" in x.props);
+  beforeEach(async () => {
+    const list = ["Home Decor", "Lamps"].map((c, i) => cleanProduct({ id: i + 1, name: `P${i}`, price: 5, quantity: 1, categories: [c] }));
+    mem.slots.products = { state: "ready", value: list, shown: list, going: null };
+    root = createElement(Products);
+    press((x) => x.props.children === "Categories");
+    fold();
+    expect(row().hidden).toBe(true);
+  });
+  /* every letter goes in the open box, as he types it */
+  const typed = (words: string, from: number) => {
+    for (let n = from; n <= words.length; n++) {
+      expect(row().hidden, `before "${words.slice(0, n)}"`).toBe(false);
+      type(ID, words.slice(0, n));
+    }
+    expect(row().hidden).toBe(false);
+  };
+
+  it("opened by a name used twice, it stays open while he types the new one", async () => {
+    type("n:lamps", "Home Decor");
+    typed("Home Decorations", "Home Decor".length + 1);
+    save();
+    await settle();
+    expect(JSON.stringify(mem.sent)).toContain('"Home Decorations"');
+  });
+
+  it("opened by a Save with no name, too", () => {
+    fold();
+    type(ID, "");
+    fold();
+    save();
+    typed("Home Goods", 1);
+  });
+
+  it("which ones he closed goes from this browser as he logs out", () => {
+    expect([...saved.values()].join()).toContain("home decor");
+    forgetAccount("a@x.com", { keepUnsent: false });
+    expect([...saved.values()].join()).not.toContain("home decor");
+  });
+});
+
+it("a choice that can't be used yet: a space between its name and «Coming soon» (Arabic letters join without one)", () => {
+  root = createElement(Products);
+  (draw().find((x) => x.type === "button" && text(x.props.children).includes(productsCopy.en.newProduct))?.props.onClick as () => void)();
+  const w = productsCopy.en;
+  const soon = draw().filter((x) => x.props.role === "radio" && x.props.disabled).map((x) => text(x.props.children));
+  expect(soon).toEqual([w.byWhatsapp, w.byBoth, w.byWhatsapp, w.byBoth].map((n) => `${n} ${w.bySoon}`));
 });
 
 describe("his own store, its products not read", () => {

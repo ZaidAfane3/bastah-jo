@@ -12,7 +12,7 @@ import type { ReportOrder } from "./reportColumns";
 export const t = (d: string, hm = "12:00") => Date.parse(`${d}T${hm}:00+03:00`);
 export const F = (n: number) => Math.round(n * 1000);
 export const hk = (k: string) => k;
-export const WORDS = { closedMonth: (d: string) => `closed ${d}`, openMonth: (d: string) => `open to ${d}`, closedMonths: "all closed", someOpen: (d: string) => `some open to ${d}`, notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: (d: string) => `before, open to ${d}` };
+export const WORDS = { closedMonth: (d: string) => `closed ${d}`, openMonth: (d: string) => `open to ${d}`, endedMonth: (m: number) => `${m} ended`, someEnded: (m: number) => `some closed, ${m} ended`, closedMonths: "all closed", someOpen: (d: string) => `some open to ${d}`, notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: (d: string) => `before, open to ${d}` };
 
 /** A localStorage in memory; returns the store kept in it, to read, put and clear between tests */
 export function memoryStorage() {

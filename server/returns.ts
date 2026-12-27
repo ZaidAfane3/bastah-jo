@@ -6,8 +6,8 @@ import { dataUrlBytes } from "@/components/mediaRules";
 import { lineNames } from "@/components/productWords";
 import { cleanOrder, type Order } from "@/components/records";
 import {
-  cleanReturnLines, cleanStoreReturns, isOpenReturn, lineReturnable, piecesLeft, returnAmount, returnHad, returnMost, returnNets, returnNoteOk, returnPart, returnPay, returnReason, returnUntil,
-  RETURN_NOTE_MAX, RETURN_PHOTOS, type ReturnLine, type ReturnPay, type ReturnReason, type ReturnsSetting, type ReturnState, type StoreReturns, returnUsed,
+  cleanReturnLines, cleanStoreReturns, isOpenReturn, lineReturnable, linesPaid, piecesLeft, returnAmount, returnHad, returnMost, returnNets, returnNoteOk, returnPart, returnPay, returnReason, returnUntil,
+  RETURN_NOTE_MAX, RETURN_PHOTOS, type LinePaid, type ReturnLine, type ReturnPay, type ReturnReason, type ReturnsSetting, type ReturnState, type StoreReturns, returnUsed,
 } from "@/components/returnRules";
 import { cleanLine, cleanLines, NO_NAME, safeStoredImage, visibleLength } from "@/components/safe";
 import { lineColour, productId, soldKept, stockNotBack, takeStock, tookColoursOf, type LineColour } from "@/components/safeOrder";
@@ -165,7 +165,8 @@ const leftOf = (o: Found) => piecesLeft(o.order.items ?? [], o.parts.map((p) => 
 
 /* ---------------- the customer ---------------- */
 
-export type CustomerLine = { i: number; name: string; nameAr?: string; nameEn?: string; image?: string; size?: string; colour?: { ar: string; en: string }; qty: number; left: number; price: number; ok: boolean };
+/** `price`: one piece's, before the order's discount; `paid`: what the line's pieces were really sold for */
+export type CustomerLine = { i: number; name: string; nameAr?: string; nameEn?: string; image?: string; size?: string; colour?: { ar: string; en: string }; qty: number; left: number; price: number; paid: LinePaid; ok: boolean };
 export type CustomerReturn = { status: ReturnState; lines: { i: number; q: number }[]; reason: ReturnReason; created: number; refuse?: string; amount?: number; pay?: ReturnPay; refunded?: number };
 /** `state`: "ok" he may ask now; "off" the store takes no requests; "not-delivered" yet; "refunded" or "cancelled" the
     order itself; "late" his days ended; "open" he has one being worked on; "none" nothing in it can be returned; "many" the
@@ -186,6 +187,7 @@ const RETURN_COLS = "status, opened_by, lines, reason, refuse_reason, amount, pa
    page, a new request, the "delivered" email and his orders page */
 function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: ReadonlyMap<number, unknown>, rows: QueryResultRow[]): CustomerOrder {
   const left = leftOf(o);
+  const paid = linesPaid(o.order, o.parts);
   const lines = (o.order.items ?? []).map((l, i): CustomerLine => {
     const raw = isObj(o.raw[i]) ? (o.raw[i] as Record<string, unknown>) : {};
     const image = safeStoredImage(l.image);
@@ -199,6 +201,7 @@ function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: Readon
       qty: l.qty,
       left: left[i],
       price: l.price,
+      paid: paid[i],
       ok: left[i] > 0 && lineReturnable(s, l, l.id === undefined ? undefined : kinds.get(l.id)),
     };
   });
@@ -308,8 +311,9 @@ export async function newReturnToken(c: Q, accountId: string, storeOrderId: stri
   return token;
 }
 /** The page of a private link (app/return): the token after the "#", so it never reaches a server's log or another site's
-    Referer. It names no store, so it still works after the store changes its link; the page asks slugOfReturnToken. */
-export const returnAddress = (token: string) => `https://${SITE_HOST}/return#r=${token}`;
+    Referer. It names no store, so it still works after the store changes its link; the page asks slugOfReturnToken. An
+    English email's link says so (a mail app's own browser has no saved choice: emailLayout.ts linkIn, the same rule). */
+export const returnAddress = (token: string, lang: "ar" | "en") => `https://${SITE_HOST}/return#r=${token}${lang === "en" ? "&lang=en" : ""}`;
 
 export type OrderKey = { accountId: string; number: number; id: string };
 
@@ -361,15 +365,16 @@ export async function openForCustomer(k: OrderKey): Promise<CustomerOrder | null
   return o ? customerOrder(c, o) : null;
 }
 
-/** The link the "delivered" email carries: only while the store takes requests and something in the order can be returned */
-export async function returnLinkFor(accountId: string, orderId: string, slug: string): Promise<{ url: string; days: number } | null> {
+/** The link the "delivered" email carries: only while the store takes requests and something in the order can be returned.
+    `lang`: the email's */
+export async function returnLinkFor(accountId: string, orderId: string, slug: string, lang: "ar" | "en"): Promise<{ url: string; days: number } | null> {
   const c = (await db()) as unknown as Q;
   const { rows } = await c.query(`SELECT number FROM store_orders WHERE id = $1 AND account_id = $2`, [orderId, accountId]);
   const o = rows[0] ? await findOrder(c, accountId, "store", Number(rows[0].number)) : null;
   if (!o || !slug) return null;
   const v = await customerOrder(c, o);
   if (v.state !== "ok" || v.until === null) return null;
-  return { url: returnAddress(await newReturnToken(c, accountId, orderId, v.until)), days: v.days };
+  return { url: returnAddress(await newReturnToken(c, accountId, orderId, v.until), lang), days: v.days };
 }
 
 /* ---------------- a new request ---------------- */

@@ -231,7 +231,7 @@ async function noticeEmail(accountId: string, orderId: string, step: NoticeStep)
   const later = step === "received" ? await nextCodeLater(pool, accountId, orderId) : false;
   /* the "delivered" email: the private link to this order's return page, while the store takes requests (a failure only
      leaves the link out: the store's page opens it with a code too) */
-  const ret = step === "delivered" && emailOn() ? await returnLinkFor(accountId, orderId, shop.slug).catch(() => null) : null;
+  const ret = step === "delivered" && emailOn() ? await returnLinkFor(accountId, orderId, shop.slug, lang).catch(() => null) : null;
   return {
     to,
     lang,

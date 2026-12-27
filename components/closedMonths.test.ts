@@ -401,7 +401,7 @@ describe("a month is never closed from data that is not whole", () => {
     expect(got.cutBefore).toBe(t("2026-08-01"));
     const fig = await periodFigures(monthPeriod("2026-11"), T, src);
     expect(fig.cutBefore).toBe(t("2026-08-01"));
-    const words = { closedMonth: (d: string) => `closed ${d}`, openMonth: (d: string) => `open to ${d}`, closedMonths: "all closed", someOpen: (d: string) => `some open to ${d}`, notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: (d: string) => `before, open to ${d}` };
+    const words = { closedMonth: (d: string) => `closed ${d}`, openMonth: (d: string) => `open to ${d}`, endedMonth: (m: number) => `${m} ended`, someEnded: (m: number) => `some closed, ${m} ended`, closedMonths: "all closed", someOpen: (d: string) => `some open to ${d}`, notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: (d: string) => `before, open to ${d}` };
     const date = (at: number) => jordanDayKey(at);
     expect(monthsStatus(got.months, T, words, String)).toBe("not closed");
     expect(monthsStatus([{ month: "2026-12", closedAt: null }], T, words, date)).toBe("open to 2026-12-31");

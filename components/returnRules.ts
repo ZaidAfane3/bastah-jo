@@ -111,19 +111,26 @@ type Money = Pick<Order, "total" | "items" | "delivery" | "discount" | "coupon">
     discount and its share of the order's), by piece, so returning a line piece by piece adds up to the line exactly.
     `parts`: what already came back; never more than is left of the line after them. Delivery is not in it. */
 export function returnNets(o: Money, parts: readonly PartBack[], lines: readonly { i: number; q: number }[]): number[] {
+  const paid = linesPaid(o, parts);
+  return lines.map(({ i, q }) => (paid[i] ? piecesPaid(paid[i], q) : 0));
+}
+
+/** What one line was really sold for, in whole fils: `net` for all its `qty` pieces, and how many of them (`left`) and how
+    much of it (`netLeft`) the returns before left. The customer's return page has it too, so its total is returnNets'. */
+export type LinePaid = { qty: number; left: number; net: number; netLeft: number };
+export function linesPaid(o: Money, parts: readonly PartBack[]): LinePaid[] {
   const shares = lineShares(o) ?? [];
-  const items = o.items ?? [];
   const left = orderLeft(o);
   for (const p of parts) takeReturn(left, p);
-  return lines.map(({ i, q }) => {
-    const line = items[i];
-    if (!line) return 0;
-    const back = line.qty - left.q[i];
-    /* the line's first n pieces' share, always rounded the same way: each piece's own share is fixed, so a return paid back
-       lower (or not at all) never makes the next one's offer higher */
-    const first = (n: number) => splitFils(shares[i], [Math.min(n, line.qty), Math.max(0, line.qty - n)])[0];
-    return Math.max(0, Math.min(left.net[i], first(back + q) - first(back)));
-  });
+  return (o.items ?? []).map((line, i) => ({ qty: line.qty, left: left.q[i], net: shares[i] ?? 0, netLeft: left.net[i] }));
+}
+/** What `q` more pieces of a line were sold for, in whole fils */
+export function piecesPaid(l: LinePaid, q: number): number {
+  const back = l.qty - l.left;
+  /* the line's first n pieces' share, always rounded the same way: each piece's own share is fixed, so a return paid back
+     lower (or not at all) never makes the next one's offer higher */
+  const first = (n: number) => splitFils(l.net, [Math.min(n, l.qty), Math.max(0, l.qty - n)])[0];
+  return Math.max(0, Math.min(l.netLeft, first(back + q) - first(back)));
 }
 
 /** The amount offered for a request (JOD): what its pieces were sold for */

@@ -31,7 +31,7 @@ describe.skipIf(!ok)("an order found again by its checkout's key", () => {
   /* a delivery option of his own beside it */
   const OPTION = { id: "o1", name: { en: "Fast", ar: "سريع" }, price: 5, time: { en: "", ar: "" }, on: true };
   const place = (slug: string, attempt: string, fulfil: "delivery" | "pickup", previous?: string[], qty = 1, details: Record<string, unknown> = {}, more: Record<string, unknown> = {}) =>
-    so.placeStoreOrder(slug, { ...more, lines: [{ id: 1, qty }], customer: { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, pay: "cash", fulfil, city: "Amman", address: "Street 5", ...details }, lang: "en", attempt, ...(previous ? { previous } : {}) });
+    so.placeStoreOrder(slug, { ...more, lines: [{ id: 1, qty }], customer: { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, email: `c${n}@example.test`, pay: "cash", fulfil, city: "Amman", address: "Street 5", ...details }, lang: "en", attempt, ...(previous ? { previous } : {}) });
 
   beforeAll(async () => {
     pool = (await (await import("./db")).db()) as import("pg").Pool;

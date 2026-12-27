@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
-import { visitorEmail } from "@/components/safeOrder";
+import { inboxKey, visitorEmail } from "@/components/safeOrder";
 import { answer, guarded, readJsonOr, reserveTry, sameOrigin, tooMany, tooManyFor, unreadable, visitorIp } from "@/server/auth";
 import { shopperCodeEmail } from "@/server/emailWords";
 import { CODE_MINUTES, oneAtATime, RESEND_SECONDS, sendCodeOrLong, sendCodeTo, verifyLang } from "@/server/emailVerify";
 import { formOk } from "@/server/forms";
-import { LONG_MINUTES } from "@/server/longCodes";
+import { LONG_LEFT, LONG_MINUTES } from "@/server/longCodes";
 import { canSendCode } from "@/server/sendCode";
 import { longShopperRef, shopperByEmail, shopperKey, shopperRef } from "@/server/shoppers";
 
@@ -17,9 +17,13 @@ export const dynamic = "force-dynamic";
    Limits: Bastah's own pages only (sameOrigin), a small body, per visitor 10 an hour; per email and visitor 3 in 15
    minutes and 8 an hour ("slow-down": only that visitor's own requests used them). Nothing here refuses the shopper for
    what others asked: one mailbox gets A_DAY 6-digit codes a day at most, A_DAY_EACH of them for one connection, and past
-   those a long code goes instead, once an hour at most (server/emailVerify.ts sendCodeOrLong). The page takes either, and
-   the answer never says which. Then server/emailVerify.ts's caps on codes really sent, per email AND connection
-   (CODE_LIMITS "shopper-login", SEND_PER_REF), and its one-a-minute rule per email and connection.
+   those a long code goes instead, once an hour at most (server/emailVerify.ts sendCodeOrLong). The mailbox is counted
+   however its address is written (safeOrder.ts inboxKey: name+1@gmail.com and n.ame@gmail.com are name@gmail.com), as a
+   stranger's orders can make an account for each; the code itself is only for the address asked for. Long codes are held
+   per mailbox too, except for an address whose owner signed in before: that one keeps its own, so a stranger's
+   made-up ones can't use up his. The page takes either, and the answer never says which. Then server/emailVerify.ts's
+   caps on codes really sent, per email AND connection (CODE_LIMITS "shopper-login", SEND_PER_REF), and its one-a-minute
+   rule per email and connection.
    Answers: 200 "sent" (with the seconds before a new code can be asked for), 400 "invalid" (not an email),
    403 "forbidden", 413 "too-big", 429 "slow-down", 503 "off" (no way to send codes on this server). */
 
@@ -42,14 +46,23 @@ export const POST = guarded(async (req: NextRequest) => {
   const account = await shopperByEmail(email);
   if (account) {
     const lang = verifyLang(req, read.body.lang);
-    /* one email's presses one after the other: a try is handed back (nothing sent, or the code of the last minute is still
+    const inbox = shopperKey(inboxKey(email));
+    /* one mailbox's presses one after the other: a try is handed back (nothing sent, or the code of the last minute is still
        good) before the next press counts its own */
-    void oneAtATime(`shopper-code:${h}`, async () => {
-      const each = reserveTry(`shopper-code-each:${h}|${visitorIp(req)}`, A_DAY_EACH, 24 * 60);
-      const all = each && reserveTry(`shopper-code-day:${h}`, A_DAY, 24 * 60);
+    void oneAtATime(`shopper-code:${inbox}`, async () => {
+      const each = reserveTry(`shopper-code-each:${inbox}|${visitorIp(req)}`, A_DAY_EACH, 24 * 60);
+      const all = each && reserveTry(`shopper-code-day:${inbox}`, A_DAY, 24 * 60);
       const note: { reused?: boolean } = {};
-      const short = async () => (all ? sendCodeTo(req, "shopper-login", shopperRef(email), { by: "email", to: email }, lang, "", shopperCodeEmail(lang, CODE_MINUTES), note) : ("slow-down" as const));
+      let hold: (() => void) | null = null;
+      const short = async () => {
+        const r = all ? await sendCodeTo(req, "shopper-login", shopperRef(email), { by: "email", to: email }, lang, "", shopperCodeEmail(lang, CODE_MINUTES), note) : ("slow-down" as const);
+        if (r !== "slow-down" || account.known) return r;
+        /* a long one is next: not when this mailbox had its one of the hour ("failed" sends nothing) */
+        hold = reserveTry(`shopper-code-long:${inbox}`, 1, LONG_MINUTES - LONG_LEFT);
+        return hold ? r : ("failed" as const);
+      };
       const { sent, long } = await sendCodeOrLong(req, "shopper-login", short, longShopperRef(email), email, lang, shopperCodeEmail(lang, LONG_MINUTES));
+      if (sent !== "sent") (hold as (() => void) | null)?.();
       if (sent !== "sent" || long || note.reused) {
         all?.();
         each?.();

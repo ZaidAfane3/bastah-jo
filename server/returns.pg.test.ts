@@ -75,11 +75,11 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   }
   let who = 0;
   type Placed = { id: string; number: number; phone: string; email: string };
-  async function order(s: Shop, lines: { id: number; qty: number }[] = [{ id: 1, qty: 3 }, { id: 2, qty: 1 }], delivered = true): Promise<Placed> {
+  async function order(s: Shop, lines: { id: number; qty: number }[] = [{ id: 1, qty: 3 }, { id: 2, qty: 1 }], delivered = true, coupon = ""): Promise<Placed> {
     const { placeStoreOrder, setStoreOrderStatus } = await import("./storeOrders");
     const phone = `079${1_000_000 + ((n + ++who * 7919) % 8_999_999)}`;
     const email = `c${++n}@example.test`;
-    const r = await placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, email, fulfil: "pickup", pay: "cash" }, lang: "en" });
+    const r = await placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, email, fulfil: "pickup", pay: "cash" }, lang: "en", ...(coupon ? { coupon } : {}) });
     expect(r.status).toBe(200);
     const { rows } = await pool.query(`SELECT id, number FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [s.id]);
     const o = { id: String(rows[0].id), number: Number(rows[0].number), phone, email };
@@ -152,10 +152,17 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
 
   it("the delivered email carries a private link that opens that order only; a wrong or ended one opens nothing", async () => {
     const [s, other] = [await store(), await store()];
+    const link = (m: Mail | null) => new URLSearchParams(m?.foot?.link?.url.split("#")[1]);
+    /* (a store in Arabic only: its email is in Arabic, and the link names no language) */
+    expect(link(await waitMail((await order(s)).email, (x) => !!x.foot?.link)).get("lang")).toBeNull();
+    await pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-storefront'`, [s.id, JSON.stringify({ header: { storeLanguage: "both", showLanguage: true } })]);
     const o = await order(s);
     const m = await waitMail(o.email, (x) => !!x.foot?.link);
-    const token = m?.foot?.link?.url.split("#r=")[1] ?? "";
+    const said = link(m);
+    const token = said.get("r") ?? "";
     expect(token).toHaveLength(43);
+    /* (an order in English: its page opens in English too, in a mail app's browser that knows no language of his) */
+    expect(said.get("lang")).toBe("en");
     expect((await pool.query(`SELECT 1 FROM order_return_links WHERE token_hash = $1`, [token])).rows).toHaveLength(0);
     expect(await pub("open", s.slug, { token })).toMatchObject({ status: 200, body: { order: { number: o.number } } });
     expect((await pub("open", other.slug, { token })).status).toBe(404);
@@ -536,11 +543,26 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     }
   });
 
+  it("an order with a discount: the customer's page is told what each piece was sold for, the same as the store is offered to give back", async () => {
+    const s = await store();
+    const half = { id: "n00000half", type: 0, dtype: "order", name: "", code: "HALF", kind: "percent", value: 50, minOrder: 0, start: "", end: "", limit: 0, validDays: 0, used: 0, active: true, description: "" };
+    await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-coupons', $2)`, [s.id, JSON.stringify([half])]);
+    const o = await order(s, [{ id: 1, qty: 3 }, { id: 2, qty: 1 }], true, "HALF");
+    const cookie = await shopperCookie(o.email);
+    const seen = (await pub("open", s.slug, { number: o.number }, { cookie })).body.order as import("./returns").CustomerOrder;
+    const { piecesPaid } = await import("@/components/returnRules");
+    const paid = (i: number, q: number) => piecesPaid(seen.lines[i].paid, q) / 1000;
+    expect([seen.lines[0].price, paid(0, 1), paid(0, 3), paid(1, 1)]).toEqual([10, 5, 15, 2.5]);
+    /* what the merchant is offered for the same choice, and the most he can give */
+    expect((await ask(s, o, [{ i: 0, q: 2 }, { i: 1, q: 1 }])).result).toBe("ok");
+    expect((await list(s)).list[0]).toMatchObject({ offer: paid(0, 2) + paid(1, 1), most: 17.5 });
+  });
+
   it("the emailed link finds its store after its link changes, while it is paused, and never while suspended", async () => {
     const s = await store();
     const o = await order(s);
     const { returnLinkFor } = await import("./returns");
-    const { url } = (await returnLinkFor(s.id, o.id, s.slug))!;
+    const { url } = (await returnLinkFor(s.id, o.id, s.slug, "ar"))!;
     expect(new URL(url).pathname + new URL(url).search).toBe("/return");
     const token = url.split("#r=")[1];
     const { POST } = await import("@/app/api/public/return/route");

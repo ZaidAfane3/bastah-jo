@@ -62,7 +62,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-23",
+    updated: "2026-12-27",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -128,8 +128,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           ),
           list(
             bi(
-              "When you order: your name, mobile number, email if you give one, city and delivery address, any note you add, and what you bought.",
-              "عند الطلب: اسمك ورقم هاتفك وبريدك الإلكتروني إن أدخلته، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
+              "When you order: your name, email, mobile number, city and delivery address, any note you add, and what you bought.",
+              "عند الطلب: اسمك وبريدك الإلكتروني ورقم هاتفك، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
             ),
             bi(
               "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most). Baskets untouched for 30 days are deleted.",

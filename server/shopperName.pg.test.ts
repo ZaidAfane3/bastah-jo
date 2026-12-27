@@ -106,11 +106,10 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     expect([await ordersOf(mine), await ordersOf(stranger)]).toEqual([2, 1]);
   });
 
-  it("an order without an email makes no account", async () => {
+  it("an order without an email is refused, and makes no account", async () => {
     const before = (await pool.query(`SELECT count(*)::int AS n FROM shopper_accounts`)).rows[0].n;
-    await order("", "No Email");
+    await expect(order("", "No Email")).rejects.toThrow('"fields":["email"]');
     expect((await pool.query(`SELECT count(*)::int AS n FROM shopper_accounts`)).rows[0].n).toBe(before);
-    expect((await pool.query(`SELECT shopper_hash FROM store_orders ORDER BY id DESC LIMIT 1`)).rows[0].shopper_hash).toBe("");
   });
 
   it("his email never changes from «حسابي»; his mobile does, a wrong one is refused, and an order never brings it back", async () => {
@@ -174,11 +173,115 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     }
   }, 20_000);
 
+  /* ---------- an order sent again (its answer was lost) with the email corrected ---------- */
+  async function corrected(from: string, to: string, name: string, phone: string) {
+    const { POST } = await import("@/app/api/public/store/[slug]/orders/route");
+    const key = `attempt-${++n}-0123456789`;
+    const send = async (email: string, more: object) => {
+      const r = await POST(req({ lines: [{ id: 1, qty: 1 }], customer: { name, phone, email, pay: "cash", fulfil: "pickup" }, lang: "en", ...more }), { params: Promise.resolve({ slug }) });
+      expect(r.status).toBe(200);
+      return (await r.json()).order.number as number;
+    };
+    const first = await send(from, { attempt: key });
+    expect(await send(to, { attempt: `${key}-2`, previous: [key] })).toBe(first);
+  }
+
+  it("a corrected email leaves nothing with the mistyped one: the account it made is gone", async () => {
+    const m = await import("./shoppers");
+    const [typo, right] = [mail(), mail()];
+    await corrected(typo, right, "Lina Fix", "0797777778");
+    expect(await m.shopperByEmail(typo)).toBeNull();
+    expect(await m.shopperProfile(await idOf(right))).toMatchObject({ name: "Lina Fix", phone: "797777778" });
+    expect(await ordersOf(right)).toBe(1);
+  });
+
+  it("... an account with orders of its own has its own name and mobile again, and one that was signed in to is left alone", async () => {
+    const m = await import("./shoppers");
+    const [theirs, known, right] = [mail(), mail(), mail()];
+    await order(theirs, "Omar Own", "", "0791112223");
+    /* (his latest order had no mobile) */
+    await order(theirs, "Omar Own", "", "");
+    await corrected(theirs, right, "Lina Fix", "0797777778");
+    expect(await m.shopperProfile(await idOf(theirs))).toMatchObject({ name: "Omar Own", phone: "791112223" });
+    expect(await ordersOf(theirs)).toBe(2);
+    await order(known, "Rami Known", "", "0791112224");
+    const id = await idOf(known);
+    await signIn(known);
+    await pool.query(`UPDATE store_orders SET shopper_hash = '' WHERE shopper_hash = $1`, [m.shopperKey(known)]);
+    await corrected(known, right, "Lina Fix", "0797777778");
+    expect(await idOf(known)).toBe(id);
+    expect(await m.shopperProfile(id)).toMatchObject({ name: "Rami Known", phone: "791112224" });
+  });
+
+  it("one inbox written many ways gets one inbox's codes, and one long code an hour; an address signed in to before keeps its own", async () => {
+    const { POST } = await import("@/app/api/shopper/code/route");
+    vi.stubEnv("NODE_ENV", "development");
+    const said: string[] = [];
+    const log = vi.spyOn(console, "info").mockImplementation((x: string) => void said.push(x));
+    const box = `box${++n}`;
+    const asked = async (email: string, net: string) => {
+      const r = req({ email, lang: "en" });
+      r.headers.set("x-forwarded-for", net);
+      expect((await POST(r)).status).toBe(200);
+    };
+    const mine = () => said.filter((x) => x.includes(box));
+    const long = () => mine().filter((x) => /[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(x));
+    /* the sends go on after the answer: until no more come */
+    const quiet = async () => {
+      for (let was = -1; was !== said.length; ) {
+        was = said.length;
+        await new Promise((r) => setTimeout(r, 700));
+      }
+    };
+    try {
+      const aliases = Array.from({ length: 10 }, (_, i) => `${box}+${i}@gmail.com`);
+      /* (a store takes 5 orders an hour for one inbox: these came from more than one) */
+      const { shopperKey } = await import("./shoppers");
+      for (const a of aliases) await pool.query(`INSERT INTO shopper_accounts (email_hash, email, name) VALUES ($1, $2, 'Alias')`, [shopperKey(a), a]);
+      for (const a of aliases) await asked(a, "2001:db8:aaaa:1::1");
+      await quiet();
+      expect([mine().length - long().length, long().length]).toEqual([8, 1]);
+      for (let i = 0; i < 3; i++) for (const a of aliases) await asked(a, `2001:db8:bbbb:${i + 1}::1`);
+      await quiet();
+      expect([mine().length - long().length, long().length]).toEqual([20, 1]);
+      /* the inbox's owner, who signed in before: his long code still comes, and opens his account only */
+      const own = `${box}@gmail.com`;
+      await order(own, "Owner");
+      await signIn(own);
+      await asked(own, "2001:db8:cccc:1::1");
+      await vi.waitFor(() => expect(long().length).toBe(2), 5_000);
+      expect(long()[1]).toContain(own);
+      const code = long()[1].slice(-11);
+      const { POST: verify } = await import("@/app/api/shopper/verify/route");
+      expect((await verify(req({ email: aliases[0], code }))).status).toBe(401);
+      expect((await verify(req({ email: own, code }))).status).toBe(200);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  }, 90_000);
+
+  it("the layout check's sample shopper is signed in, with his orders and his saved details", async () => {
+    const seed = await import("../scripts/layout/seed.mjs");
+    const files: Record<string, unknown> = { "server/shoppers.ts": await import("./shoppers"), "components/phone.ts": await import("@/components/phone") };
+    await order(seed.SHOPPER.email, "Sample Shopper", "", seed.SHOPPER.phone);
+    const token = await seed.signedInShopper((sql: string, args?: unknown[]) => pool.query(sql, args).then((r) => r.rows), (f: string) => files[f]);
+    const { GET } = await import("@/app/api/shopper/me/route");
+    const cookie = `bastah-shopper=${token}`;
+    expect(await (await GET(req(undefined, cookie))).json()).toMatchObject({ result: "ok", signedIn: true });
+    const { GET: list } = await import("@/app/api/shopper/orders/route");
+    expect((await (await list(req(undefined, cookie))).json()).orders.length).toBeGreaterThan(0);
+  });
+
   it("a database from before: orders of a mobile's account go to their email's, a deleted account's stay with none", async () => {
     const m = await import("./shoppers");
-    const [email, gone] = [mail(), mail()];
+    const [email, gone, only] = [mail(), mail(), mail()];
     await order(email, "Ahmad Ali");
     await order(gone, "Deleted Person");
+    /* an order with an email and no mobile belonged to no account then */
+    await order(only, "Omar Pickup", "", "");
+    await pool.query(`UPDATE store_orders SET shopper_hash = '' WHERE shopper_hash = $1`, [m.shopperKey(only)]);
+    await pool.query(`DELETE FROM shopper_accounts WHERE email_hash = $1`, [m.shopperKey(only)]);
     await m.deleteShopper({ id: await idOf(gone), hash: m.shopperKey(gone) });
     await pool.query(`UPDATE store_orders SET shopper_hash = 'by-mobile' WHERE shopper_hash = $1`, [m.shopperKey(email)]);
     await pool.query(`DELETE FROM shopper_accounts WHERE email_hash = $1`, [m.shopperKey(email)]);
@@ -186,7 +289,8 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     const g = globalThis as { __shopperReady?: Promise<void> };
     g.__shopperReady = undefined;
     await m.shopperReady();
-    expect([await ordersOf(email), await ordersOf(gone)]).toEqual([1, 0]);
+    expect([await ordersOf(email), await ordersOf(gone), await ordersOf(only)]).toEqual([1, 0, 1]);
+    expect(await nameOf(only)).toBe("Omar Pickup");
     expect(await nameOf(email)).toBe("Ahmad Ali");
     /* a second start changes nothing */
     g.__shopperReady = undefined;

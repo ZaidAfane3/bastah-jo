@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSaid, useSending } from "../useSending";
 import { secondsText } from "../arCount";
 import { codeDigits } from "../digits";
+import { supportLinks, usePublicSettings } from "../platformPublic";
 import { EMAIL_MAX } from "../limits";
 import { longCode, LongCodeInput, longReady } from "../LongCode";
 import { visitorEmail } from "../safeOrder";
@@ -13,8 +14,9 @@ import { P, card, cardRadius, field, fieldRadius, primaryBtn, primaryStyle } fro
 
 /* ---------------- sign-in: the email, then the code ---------------- */
 
-export function SignIn({ lang, onDone, onClose }: { lang: Lang; onDone: () => void; onClose: () => void }) {
+export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* the store's language button (LangSwitch.tsx) */ langSwitch?: ReactNode; onDone: () => void; onClose: () => void }) {
   const w = W[lang];
+  const support = supportLinks(usePublicSettings());
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -67,10 +69,13 @@ export function SignIn({ lang, onDone, onClose }: { lang: Lang; onDone: () => vo
 
   return (
     <div className="mx-auto max-w-md">
-      <button type="button" onClick={onClose} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
-        <span className="rotate-180">{P.chevron}</span>
-        {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
-      </button>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+          <span className="rotate-180">{P.chevron}</span>
+          {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
+        </button>
+        {langSwitch}
+      </div>
       <div className={`${card} p-5 sm:p-6`} style={cardRadius}>
         <span className="mb-3 grid h-10 w-10 place-items-center rounded-full" style={{ background: TINT }}>{I.user}</span>
         <h1 className="mb-2 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{step === "email" ? w.signIn : w.codeTitle}</h1>
@@ -145,6 +150,8 @@ export function SignIn({ lang, onDone, onClose }: { lang: Lang; onDone: () => vo
               {wait > 0 ? w.resendIn.replace("{s}", secondsText(wait, lang)) : w.resend}
             </button>
             <button type="button" disabled={form.busy} onClick={() => setStep("email")} className="min-h-8 font-semibold opacity-70 hover:underline">{w.changeEmail}</button>
+            {/* the answer is the same whether a code went or not (it would tell who has an account), so this is always here */}
+            {support.mailto && <p className="mt-2 w-full text-xs leading-relaxed opacity-75 [overflow-wrap:anywhere]">{w.noCode} <a href={support.mailto} dir="ltr" className="inline-block font-bold underline">{support.email}</a></p>}
           </div>
         ) : (
           <p className="mt-4 text-xs leading-relaxed opacity-60">{w.madeByOrder}</p>

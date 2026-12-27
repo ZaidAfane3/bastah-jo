@@ -75,6 +75,9 @@ function words(ar: boolean) {
     /* a quarter or a year: its saved months added up, with the open month live when it is inside */
     closedMonths: t("أشهر مُقفلة · الأرقام محفوظة كما أُقفل كل شهر", "Closed months · figures saved as each month closed"),
     someOpen: (date: string) => t(`أشهر مُقفلة محفوظة، والشهر الحالي ينتهي في ${date}`, `Closed months saved; this month ends on ${date}`),
+    /* a month that ended less than half an hour ago (closedMonths.ts SETTLE_MS): not closed yet, and nothing is wrong */
+    endedMonth: (m: number) => t(`انتهى ${monthName(m, lang)} · يُقفل قريبًا`, `${monthName(m, lang)} ended · closing soon`),
+    someEnded: (m: number) => t(`أشهر مُقفلة محفوظة، وانتهى ${monthName(m, lang)} ويُقفل قريبًا`, `Closed months saved; ${monthName(m, lang)} ended, closing soon`),
     /* a month that has ended but could not be closed yet (not every order or its visits could be read): worked out now,
        closed on a later visit once it can be read whole */
     notClosed: t("لم يُقفل بعد · لم تُقرأ كل البيانات، فالأرقام محسوبة الآن", "Not closed yet · not all data could be read, so the figures are worked out now"),

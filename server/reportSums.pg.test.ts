@@ -266,7 +266,7 @@ describe.skipIf(!ok)("sums made in SQL, on a local Postgres", () => {
     for (let i = 0; i < 24; i++) {
       const lines = products.filter(() => r() < 0.75).map((p) => ({ id: p.id, qty: 1 + Math.floor(r() * 4) }));
       if (!lines.length) lines.push({ id: 1, qty: 2 });
-      const placed = await placeStoreOrder(slug, { lines, coupon: pick(["TEN", "THREE", ""]), customer: { name: "Sara Test", phone: `079${1_000_000 + i}`, fulfil: "pickup", pay: "cash" }, lang: "en" });
+      const placed = await placeStoreOrder(slug, { lines, coupon: pick(["TEN", "THREE", ""]), customer: { name: "Sara Test", phone: `079${1_000_000 + i}`, email: `c${i}@example.test`, fulfil: "pickup", pay: "cash" }, lang: "en" });
       expect([placed.status, placed.status === 200 ? "" : placed.body]).toEqual([200, ""]);
       const o = (await pool.query(`SELECT id, number, items, subtotal, discount, total, discounts FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [id])).rows[0];
       const items = o.items as { price: number; qty: number; off?: number }[];

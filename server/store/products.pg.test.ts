@@ -83,7 +83,7 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
   const newPhone = () => `079${1_000_000 + ((++n * 7919) % 8_999_999)}`;
   async function order(s: Store, lines: object[] = [{ id: 1, qty: 3 }], pay = "cash"): Promise<{ id: string; number: number } | null> {
     const phone = newPhone();
-    const r = await so.placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, pay, fulfil: "pickup" }, lang: "en" });
+    const r = await so.placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, email: `${phone}@example.test`, pay, fulfil: "pickup" }, lang: "en" });
     if (r.status !== 200) return null;
     const number = (r.body as { order: { number: number } }).order.number;
     return { id: String((await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 AND number = $2`, [s.id, number])).rows[0].id), number };

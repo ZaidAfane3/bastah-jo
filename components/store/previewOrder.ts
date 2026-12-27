@@ -58,8 +58,8 @@ export type PreviewSettings = {
   pays: readonly Payment[];
   ship: Pick<BastahShip, "price" | "cities" | "levels" | "rules">;
   features: DiscountFeatures;
-  /** an order nobody delivers may have the email alone */
-  emailOnly: boolean;
+  /** an order nobody delivers may have no mobile */
+  phoneOptional: boolean;
   /** the proof of his own courier; false: it doesn't deliver yet. Left out: not known, it counts. */
   courierApproved?: boolean;
 };
@@ -288,7 +288,7 @@ export function placedPreview(o: OwnOrder, nextLater: boolean): PlacedPreview {
 /* ---------------- its op ---------------- */
 
 /** What the checkout sends: its details as typed, the key of the speed picked, the lines and the code */
-export type PreviewForm = { name: string; phone: string; email: string; contact?: "phone" | "email"; fulfil: Fulfil; city: string; address: string; note: string; deliveryNote: string; pay: string; speed?: string; lines: PreviewLine[]; code?: string };
+export type PreviewForm = { name: string; phone: string; email: string; fulfil: Fulfil; city: string; address: string; note: string; deliveryNote: string; pay: string; speed?: string; lines: PreviewLine[]; code?: string };
 export type PreviewOp = { op: "preview"; kind: "orders"; id: string; value: PreviewForm; expect: number; feeOpen?: boolean };
 
 const text = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
@@ -313,9 +313,8 @@ const isLine = (l: unknown): l is PreviewLine =>
 const WORDS = ["name", "phone", "email", "fulfil", "city", "address", "note", "deliveryNote", "pay"];
 const isForm = (v: unknown): v is PreviewForm =>
   isObj(v) &&
-  hasExactly(v, [...WORDS, "lines"], ["contact", "speed", "code"]) &&
+  hasExactly(v, [...WORDS, "lines"], ["speed", "code"]) &&
   WORDS.every((k) => text(v[k], 1000)) &&
-  (v.contact === undefined || v.contact === "phone" || v.contact === "email") &&
   (v.speed === undefined || text(v.speed, 20)) &&
   (v.code === undefined || text(v.code, 40)) &&
   Array.isArray(v.lines) &&
@@ -351,7 +350,7 @@ export const previewOrder = {
     const catalog = previewCatalog(products, form.lines, ctx.facts.coloursOff);
     const ships = previewShips(form.lines, catalog);
     const terms = previewTerms(setup, s, { ships, city: form.city, fulfil: form.fulfil, speed: form.speed }, ctx.now);
-    const checked = checkCheckout(form, { pickup: terms.pickup, delivery: terms.delivers, pays: terms.pays, cities: terms.cities, ships, emailOnly: s.emailOnly });
+    const checked = checkCheckout(form, { pickup: terms.pickup, delivery: terms.delivers, pays: terms.pays, cities: terms.cities, ships, phoneOptional: s.phoneOptional });
     if (!checked.ok) return { no: "invalid", more: { fields: checked.errors } };
     const categories = cleanCategoryList((await held.rows("categories")).filter((r) => typeof r.removed !== "number"));
     const invoice = await held.value("invoice");

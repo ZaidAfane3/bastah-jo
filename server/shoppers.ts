@@ -191,6 +191,33 @@ export async function noteShopperOrder(c: PoolClient, orderId: unknown, phone: s
   }
 }
 
+/** An order whose email was corrected (storeOrders.ts putRight, in its transaction): the account of the email it had
+    (`was`) keeps nothing of it, as that address may be a stranger's. Never signed in to and with no other order: it goes.
+    With orders of its own: its name and mobile are its latest orders' again, as before this one. One somebody signed in
+    to is left alone. Under a savepoint: it never stops the order. */
+export async function leaveOldEmail(c: PoolClient, orderId: unknown, was: string | null): Promise<void> {
+  if (!was) return;
+  await c.query("SAVEPOINT shopper_left");
+  try {
+    /* locked first: an order placed for that email at the same moment is counted below, or makes its account again */
+    const a = (await c.query(`SELECT id FROM shopper_accounts WHERE email_hash = $1 AND last_login_at IS NULL FOR UPDATE`, [was])).rows[0];
+    const now = (await c.query(`SELECT shopper_hash FROM store_orders WHERE id = $1`, [orderId])).rows[0];
+    if (a && now?.shopper_hash !== was) {
+      const { rows } = await c.query(`SELECT customer_name, customer_phone FROM store_orders WHERE shopper_hash = $1 ORDER BY id DESC LIMIT 500`, [was]);
+      if (!rows.length) await dropAccount(c, { id: String(a.id), hash: was });
+      else {
+        const name = cleanLine(rows[0].customer_name ?? "", 80);
+        const phone = rows.map((r) => savedMobile(String(r.customer_phone ?? ""))).find(Boolean);
+        await c.query(`UPDATE shopper_accounts SET name = $2, phone = $3, updated_at = now() WHERE id = $1`, [a.id, name ? seal(name) : null, phone ? seal(phone) : null]);
+      }
+    }
+    await c.query("RELEASE SAVEPOINT shopper_left");
+  } catch (e) {
+    await c.query("ROLLBACK TO SAVEPOINT shopper_left").catch(() => {});
+    console.error("[shopper] a corrected order's old account could not be put right:", (e as Error)?.message ?? e);
+  }
+}
+
 /** An order just placed from this browser (app/api/public/store/[slug]/orders): when the browser is signed in to the
     account the order belongs to, the account takes the order's name. Never stops the order: a failure is only logged. */
 export async function nameFromOwnOrder(req: NextRequest, storeId: string, number: number): Promise<void> {
@@ -207,11 +234,11 @@ export async function nameFromOwnOrder(req: NextRequest, storeId: string, number
   }
 }
 
-/** The account of an email (in its saved form), or null */
-export async function shopperByEmail(email: string): Promise<{ id: string } | null> {
+/** The account of an email (in its saved form), or null; `known`: its owner has signed in to it before */
+export async function shopperByEmail(email: string): Promise<{ id: string; known: boolean } | null> {
   await shopperReady();
-  const { rows } = await (await db()).query(`SELECT id FROM shopper_accounts WHERE email_hash = $1`, [shopperKey(email)]);
-  return rows[0] ? { id: String(rows[0].id) } : null;
+  const { rows } = await (await db()).query(`SELECT id, last_login_at FROM shopper_accounts WHERE email_hash = $1`, [shopperKey(email)]);
+  return rows[0] ? { id: String(rows[0].id), known: !!rows[0].last_login_at } : null;
 }
 
 /* ---------------- sessions ---------------- */
@@ -431,6 +458,14 @@ export async function promoOffAmong(q: Pool | PoolClient, channel: "email" | "mo
   return new Set(rows.map((r: { contact_hash: string }) => String(r.contact_hash)));
 }
 
+/* The account itself, with its sessions and codes. Its "no" rows stay, named as left by its email's account, for an
+   account made again for it (adoptPromoOff) */
+async function dropAccount(c: PoolClient, me: { id: string; hash: string }): Promise<void> {
+  await c.query(`UPDATE shopper_promo_off SET left_by = $2 WHERE shopper_id = $1`, [me.id, me.hash]);
+  await c.query(`DELETE FROM shopper_accounts WHERE id = $1`, [me.id]);
+  await c.query(`DELETE FROM email_codes WHERE ref = ANY($1)`, [[`sh:${me.hash}`, `sl:${me.hash}`]]);
+}
+
 /** «حذف الحساب». His account and everything it kept about him go (names, mobile, email, birthday, gender, sessions,
     sign-in codes). His orders stay with the stores he bought from: they are the merchants' records (delivery, payment,
     returns), so they are not deleted or changed, and neither are the return requests on them (his note and photos:
@@ -443,10 +478,7 @@ export async function deleteShopper(me: { id: string; hash: string }): Promise<v
     /* his ratings of his orders go with his account (server/storeRatings.ts) */
     await c.query(`DELETE FROM store_ratings WHERE order_id IN (SELECT id FROM store_orders WHERE shopper_hash = $1)`, [me.hash]);
     await c.query(`UPDATE store_orders SET shopper_hash = '' WHERE shopper_hash = $1`, [me.hash]);
-    /* his "no" rows stay, named as left by his email's account, for an account made again for it (adoptPromoOff) */
-    await c.query(`UPDATE shopper_promo_off SET left_by = $2 WHERE shopper_id = $1`, [me.id, me.hash]);
-    await c.query(`DELETE FROM shopper_accounts WHERE id = $1`, [me.id]);
-    await c.query(`DELETE FROM email_codes WHERE ref = ANY($1)`, [[`sh:${me.hash}`, `sl:${me.hash}`]]);
+    await dropAccount(c, me);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});

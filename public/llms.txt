@@ -17,7 +17,7 @@
 - Products: pictures, prices, sale prices, sizes for clothing and shoes, stock, categories.
 - Orders: every order in the dashboard; customers order without signing up.
 - Returns: a customer asks for a return from his account, or from the private link in his order email, or with his order number and a code sent to his email. The merchant accepts or refuses it, and chooses how many days returns stay open.
-- Customer accounts: one account across every Bastah store, made automatically by a customer's first order that has his email. He signs in with his email and a code sent to it to see his orders in every Bastah store, the ones awaiting payment, his details, and whether stores may send him promotional messages.
+- Customer accounts: one account across every Bastah store, made automatically by a customer's first order (checkout asks everyone for an email). He signs in with his email and a code sent to it to see his orders in every Bastah store, the ones awaiting payment, his details, and whether stores may send him promotional messages.
 - Payment methods the merchant chooses, such as cash on delivery and CliQ.
 - Delivery: Bastah Ship (Bastah's own delivery), the merchant's own courier (turned on after Bastah approves a proof of the arrangement), or pickup.
 - Plans: start free, and the first 5 orders are free. Then a monthly plan: Basic 9.99, Growth 19.99 or Pro 39.99 JOD, with no commission on sales.

@@ -6,7 +6,7 @@ import { jordanDayNumber } from "../jordanTime";
 import type { CustomerOrder } from "@/server/returns";
 import { draftFor, Find, OrderView, sendReturn, type Draft } from "./ReturnRequest";
 
-const line = (i: number, left = 3, ok = true) => ({ i, name: `Oud ${i}`, qty: 3, left, price: 10, ok });
+const line = (i: number, left = 3, ok = true) => ({ i, name: `Oud ${i}`, qty: 3, left, price: 10, paid: { qty: 3, left, net: 30_000, netLeft: left * 10_000 }, ok });
 const order = (x: Partial<CustomerOrder> = {}): CustomerOrder => ({ number: 1042, until: Date.now() + 86_400_000, today: jordanDayNumber(Date.now()), days: 7, mail: true, state: "ok", lines: [line(0), line(1)], returns: [], ...x });
 const photo = "data:image/jpeg;base64,AAAA";
 const draft: Draft = { slug: "rose", number: 1042, picked: { 0: 2, 1: 1 }, reason: "size", note: "Too small for me", photos: [photo] };

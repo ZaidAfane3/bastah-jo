@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { usePrefs } from "../Prefs";
 import type { PublicStoreOpen } from "../publicStore";
 import { richPlain } from "../richDoc";
+import { LangSwitch } from "./LangSwitch";
 import { LogoMark, priceLang, resolveLogo } from "./parts";
-import { ReturnRequest } from "./ReturnRequest";
+import { ReturnRequest, returnWidth } from "./ReturnRequest";
 import { visitorDesign } from "./storage";
 import { storeVars } from "./storeVars";
 import { useStoreData } from "./useStoreData";
@@ -15,8 +16,8 @@ import { VisitorStoreContext } from "./visitorStore";
    store's look and language. His days to return go on while the store is paused, so a customer can still ask, or follow
    his request. No products, basket or account here: selling stays closed, and the visitor's kept basket is not touched. */
 const words = {
-  ar: { closed: "المتجر مغلق مؤقتًا، ويمكنك طلب الإرجاع أو متابعته هنا.", other: "English" },
-  en: { closed: "The store is closed for now. You can still ask for a return or follow one here.", other: "العربية" },
+  ar: { closed: "المتجر مغلق مؤقتًا، ويمكنك طلب الإرجاع أو متابعته هنا." },
+  en: { closed: "The store is closed for now. You can still ask for a return or follow one here." },
 };
 
 export function PausedReturns({ store }: { store: PublicStoreOpen }) {
@@ -30,26 +31,25 @@ export function PausedReturns({ store }: { store: PublicStoreOpen }) {
 function Page({ store }: { store: PublicStoreOpen }) {
   const prefs = usePrefs();
   const lang = store.onlyLang ?? prefs.lang;
-  const other = lang === "ar" ? "en" : "ar";
   const w = words[lang];
   const config = useMemo(() => visitorDesign(store.design, store.template, store.pages, undefined), [store]);
   const data = useStoreData(lang);
   const page = data.pages.find((p) => p.legal === "returns");
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} className="store-preview relative isolate min-h-screen text-[var(--sf-text)] [overflow-wrap:break-word]" style={storeVars(config.theme, data.color).vars}>
-      <header className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-5">
+      <div className="px-4 pb-16">
+      <div className={returnWidth}>
+      <header className="flex items-center gap-3 py-5">
         {config.identity.showLogo && <LogoMark logo={resolveLogo(config.identity.logo, data.logo)} name={data.name} size={40} tile className="rounded-2xl" />}
         <b dir="auto" className="min-w-0 flex-1 truncate text-lg font-extrabold text-[var(--sf-title)]" style={{ fontFamily: "var(--sf-heading)" }}>{data.name}</b>
-        {!store.onlyLang && (
-          <button type="button" lang={other} onClick={() => prefs.setLang(other)} className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-bold hover:underline">
-            {w.other}
-          </button>
-        )}
+        {!store.onlyLang && <LangSwitch lang={lang} onSwitch={() => prefs.setLang(lang === "ar" ? "en" : "ar")} />}
       </header>
-      <main className="px-4 pb-16 pt-2">
-        <p role="status" className="mx-auto mb-6 max-w-2xl px-4 py-3 text-sm font-semibold" style={{ background: "color-mix(in srgb, var(--sf-primary) 10%, white)", color: "#1c1917", borderRadius: "var(--sf-ri)" }}>{w.closed}</p>
+      <main className="pt-2">
+        <p role="status" className="mb-6 px-4 py-3 text-sm font-semibold" style={{ background: "color-mix(in srgb, var(--sf-primary) 10%, white)", color: "#1c1917", borderRadius: "var(--sf-ri)" }}>{w.closed}</p>
         <ReturnRequest slug={store.setup.slug} lang={lang} prices={priceLang(config.theme.prices, lang)} policy={page ? { title: page.title, text: page.rich ? richPlain(page.rich) : page.content } : null} />
       </main>
+      </div>
+      </div>
     </div>
   );
 }

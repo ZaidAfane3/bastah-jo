@@ -71,8 +71,8 @@ describe("C1: a month that ended but is not closed is served from its OWN input,
     const got = await periodFile({ kind: "month", year: 2026, month: 11 }, 7, "en", T, src);
     expect(got.months).toEqual([{ month: "2026-11", closedAt: null }]);
     expect(col(got.file, "number")).toEqual(["#301"]);
-    /* "not closed yet", not "could not be read": it has not settled; after the window it is the stuck line */
-    expect(monthsStatus(got.months, T, WORDS, String)).toBe(WORDS.openMonth(String(monthSpan("2026-12").to - 1)));
+    /* ended, not "could not be read": it has not settled; after the window it is the stuck line */
+    expect(monthsStatus(got.months, T, WORDS, String)).toBe("11 ended");
     expect(monthsStatus(got.months, monthSpan("2026-11").to + CM.SETTLE_MS + 60_000, WORDS, String)).toBe("not closed");
     /* once settled, it closes */
     const T2 = monthSpan("2026-11").to + CM.SETTLE_MS;

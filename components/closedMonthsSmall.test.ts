@@ -320,7 +320,16 @@ describe("C8 a picked month left open past its end", () => {
     expect(k3).toBe("2027-01|2027-01");
     /* the answer read at 23:50 (December open), shown at 00:01: not "not all data could be read" */
     const dec = [{ month: "2026-12", closedAt: null }];
-    expect(monthsStatus(dec, t("2027-01-01", "00:01"), EN, day)).not.toBe(EN.notClosed);
+    const at = t("2027-01-01", "00:10");
+    expect(monthsStatus(dec, at, EN, day)).toBe("December ended · closing soon");
+    expect(monthsStatus(dec, at, AR, day)).toBe("انتهى ديسمبر · يُقفل قريبًا");
+    /* its quarter doesn't end with January either */
+    const q4 = [{ month: "2026-10", closedAt: t("2026-11-01") }, { month: "2026-11", closedAt: t("2026-12-01") }, ...dec];
+    expect(monthsStatus(q4, at, EN, day)).toBe("Closed months saved; December ended, closing soon");
+    expect(monthsStatus(q4, at, AR, day)).toBe("أشهر مُقفلة محفوظة، وانتهى ديسمبر ويُقفل قريبًا");
+    expect(monthsStatus([{ month: "2026-10", closedAt: null, before: true }, { month: "2026-11", closedAt: null, before: true }, ...dec], at, EN, day)).toBe(EN.endedMonth(12));
+    /* the month before it still settling: the open one is named with its own end */
+    expect(monthsStatus([{ month: "2026-10", closedAt: t("2026-11-01") }, { month: "2026-11", closedAt: null }, ...dec], t("2026-12-01", "00:10"), EN, day)).toBe(EN.someOpen(day(t("2026-12-31"))));
     /* after it settled the period is read again; still not closed then is the real "could not be read" */
     expect(monthsStatus(dec, t("2027-01-01", "00:31"), EN, day)).toBe(EN.notClosed);
   });

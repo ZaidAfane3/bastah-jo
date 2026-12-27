@@ -32,6 +32,7 @@ import { isOther, menuCategories, nestCategories, sameCategory } from "./categor
 import { cartQty, ORDER_LIMITS, productId } from "../safeOrder";
 import { CartPanel, freeAsSaved, LineChoice, MadeUpStore, picturedIn, type FreeShown, type LostLine, type StorePolicyLink } from "./Cart";
 import { hex, legibleOn, readsOn } from "./footerColors";
+import { LangSwitch } from "./LangSwitch";
 import { lightPage } from "./lightPage";
 import { shownMobile } from "../phone";
 import { hasArabic } from "../safe";
@@ -1998,8 +1999,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const fitSideEnd = `${fitRow} ${nameSideEnd} data-[under]:grid-cols-[auto_minmax(0,1fr)]`;
   const underRow = "group-data-[under]/fit:col-span-full group-data-[under]/fit:row-start-2 group-data-[under]/fit:justify-self-center";
   const underLinks = `${underRow} group-data-[under]/fit:flex-wrap group-data-[under]/fit:justify-center group-data-[under]/fit:gap-y-1`;
-  /* measured before each paint that can change it: the store's width, the words, the buttons; and again once the store's
-     letters arrive (they change the words' width) */
+  /* measured before each paint that can change it: the store's width, the words, the buttons, the header coming back after
+     the account; and again once the store's letters arrive (they change the words' width) */
   const fitKey = JSON.stringify([config.nav, config.identity, h, data.name, tagline, navLinks.map((l) => l.name), lang, compact, width, cart.count]);
   useLayoutEffect(() => {
     /* the running store takes over from the first page's script (its loading screen leaves it to the store) */
@@ -2011,7 +2012,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     fit();
     document.fonts?.addEventListener?.("loadingdone", fit);
     return () => document.fonts?.removeEventListener?.("loadingdone", fit);
-  }, [fitKey, skeleton, searchOpen]);
+  }, [fitKey, skeleton, searchOpen, acctAlone]);
   /* the chosen navigation style decides the header, with or without links in it: adding the first link only adds a link,
      it does not change how the whole header looks */
   const pillHeader = config.nav.style === "pill";
@@ -2249,7 +2250,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
 
       {/* see-through over the cover (glassTop above): no bar, no line, white words with a soft shadow (the white buttons and
           the search box keep their own words, with no shadow); it takes no room, so the cover runs up under it */}
-      <header ref={headEl} onClick={() => design?.select("header")} className={`group/sel z-20 ${sideMenu || acctAlone ? "hidden" : ""} ${glass ? "border-b border-transparent [&_.bg-white]:[text-shadow:none]" : pillHeader ? "" : config.theme.hairlines ? "border-b border-[color-mix(in_srgb,var(--sf-primary)_60%,transparent)] backdrop-blur-xl" : "border-b border-black/[0.06] backdrop-blur-xl"} ${overCover ? "transition-[background-color,color] duration-300" : ""} ${h.sticky ? "sticky top-0" : "relative"} ${design ? "cursor-pointer" : ""}`} data-spot="header" data-sf-glass={glass ? "" : undefined} style={{ ...(config.theme.fx?.some((x) => x === "nada" || x === "riwaq") ? ({ "--sf-namelen": Math.max(4, data.name.trim().length) } as React.CSSProperties) : {}), ...headVars, background: headBg || (pillHeader ? "color-mix(in srgb, var(--sf-bg) 94%, transparent)" : "color-mix(in srgb, var(--sf-bg) 86%, transparent)"), paddingInline: COLUMN_PAD, ...(overCover ? { marginBottom: headH ? -headH : "calc(-1 * var(--sf-head0, 0px))" } : {}), ...(glass ? ({ background: "transparent", "--sf-text": "#ffffff", "--sf-title": "#ffffff", "--sf-primarytext": "#ffffff", "--sf-accenttext": "#ffffff", ...(pillHeader && !readsOn(headGround, pillInk) ? { "--sf-pillname": onColor(pillInk) } : {}), color: "#ffffff", textShadow: "0 1px 3px rgba(0,0,0,.45)" } as React.CSSProperties) : {}) }}>
+      {/* (not drawn at all while the account stands alone: a theme's own `display` for its header would show a hidden one) */}
+      {!acctAlone && <header ref={headEl} onClick={() => design?.select("header")} className={`group/sel z-20 ${sideMenu ? "hidden" : ""} ${glass ? "border-b border-transparent [&_.bg-white]:[text-shadow:none]" : pillHeader ? "" : config.theme.hairlines ? "border-b border-[color-mix(in_srgb,var(--sf-primary)_60%,transparent)] backdrop-blur-xl" : "border-b border-black/[0.06] backdrop-blur-xl"} ${overCover ? "transition-[background-color,color] duration-300" : ""} ${h.sticky ? "sticky top-0" : "relative"} ${design ? "cursor-pointer" : ""}`} data-spot="header" data-sf-glass={glass ? "" : undefined} style={{ ...(config.theme.fx?.some((x) => x === "nada" || x === "riwaq") ? ({ "--sf-namelen": Math.max(4, data.name.trim().length) } as React.CSSProperties) : {}), ...headVars, background: headBg || (pillHeader ? "color-mix(in srgb, var(--sf-bg) 94%, transparent)" : "color-mix(in srgb, var(--sf-bg) 86%, transparent)"), paddingInline: COLUMN_PAD, ...(overCover ? { marginBottom: headH ? -headH : "calc(-1 * var(--sf-head0, 0px))" } : {}), ...(glass ? ({ background: "transparent", "--sf-text": "#ffffff", "--sf-title": "#ffffff", "--sf-primarytext": "#ffffff", "--sf-accenttext": "#ffffff", ...(pillHeader && !readsOn(headGround, pillInk) ? { "--sf-pillname": onColor(pillInk) } : {}), color: "#ffffff", textShadow: "0 1px 3px rgba(0,0,0,.45)" } as React.CSSProperties) : {}) }}>
         {pillHeader ? (
           centered ? (
             /* The name in the middle: menu | name | buttons, and the links under it */
@@ -2385,7 +2387,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
           </nav>
         )}
         {design && <span aria-hidden className={`pointer-events-none absolute inset-1 rounded-xl ring-2 ring-primary transition ${design.selected === "header" ? "opacity-100" : "opacity-0 group-hover/sel:opacity-100"}`} />}
-      </header>
+      </header>}
       {/* a theme's header as a column at the start side (theme.fx sideMenu, a computer only): the name, the buttons and the links
           one under the other, staying in view beside the page; the header above is not shown then */}
       {sideMenu && (
@@ -2516,7 +2518,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       {!design && interactive && !skeleton && <CartPanel fx={config.theme.fx} moveLine={quick ? undefined : moveLine} sampleOffers={madeOffers.length && !loadDiscounts().length ? madeOffers : undefined} catList={data.catList} onFree={quick ? undefined : setCartFree} open={cartOpen} onClose={() => moveCart({ to: "close" })} holdEscape={() => cartAsPage && (menu || !!root.current?.querySelector(':is(header, [data-sf-side]) [aria-expanded="true"]'))} onWide={sideCart && !cartAsPage ? () => moveCart({ to: "widen" }) : undefined} page={cartAsPage} startAt={cartNow.start} turn={cartPage ? cartNow.turn : undefined} lang={lang} lines={quick ? linesOf(quick) : cartLines} products={data.products} setQty={quick ? setQuickQty : setQty} quick={!!quick} fd={fd} priceLanguage={priceLang(config.theme.prices, lang)} basketAsked={basketAsked} onCleared={(from, ordered, sent) => (from === "quick" ? setQuick((m) => (m ? {} : m)) : setQtyMap((m) => withoutOrdered(m, ordered, sent)))} pickup={data.pickup} ownFee={data.ownFee} ownCities={data.ownCities} shipMode={data.shipMode} chosenPays={data.pays} look={sideCart && !cartAsPage ? "drawer" : config.cart?.style} doneWords={doneWords} hide={config.cart?.off} checkoutWord={config.texts.checkout?.[lang]?.trim() ?? ""} buyNowWord={config.productPage?.buyNowText?.[lang]?.trim() ?? ""} terms={cartTermsLink} policies={cartPolicies} orderTo={visitor ? visitor.setup.slug : undefined} autoDiscounts={visitor?.discounts} freeSpeeds={data.freeSpeeds} ownOptions={data.ownOptions} notice={quick ? undefined : basketLost} onNoticeSeen={noticeSeen} />}
       <main style={{ maxWidth: STORE_COLUMN, marginInline: "auto", ...(overCover ? ({ "--sf-over": headH ? `${headH}px` : "var(--sf-head0, 0px)" } as React.CSSProperties) : {}) }}>
         {acctAlone ? (
-          <AccountView tab={acct} landed={acctLanded.current} lang={lang} prices={priceLang(config.theme.prices, lang)} compact={compact} slug={visitor.setup.slug} policy={returnPolicy} onTab={openAccount} onClose={closeAccount} />
+          <AccountView tab={acct} landed={acctLanded.current} lang={lang} prices={priceLang(config.theme.prices, lang)} compact={compact} slug={visitor.setup.slug} policy={returnPolicy} langSwitch={onlyLang ? null : <LangSwitch lang={lang} onSwitch={switchLang} />} onTab={openAccount} onClose={closeAccount} />
         ) : shownProduct ? (
           <>
           {sampleProduct && (

@@ -140,9 +140,9 @@ describe("typedCategory (the «Add» box, and Save with a name still in it)", ()
 describe("a closed category", () => {
   const list = (all: CategoryItem[]) => putSlot("categories", { state: "ready", value: all, shown: all });
   const products = [{ id: 1, name: "Shirt", categories: ["Shirts"] }] as unknown as Product[];
-  const draw = (lang: "ar" | "en" = "en") =>
-    renderToStaticMarkup(createElement(PrefsProvider, null, createElement(ProductCategories, { lang, languages: "both", products, onClose: () => {}, onSave: () => {}, state: "idle" })));
-  const close = (...ids: string[]) => store.set("bastah-category-folds", JSON.stringify(ids));
+  const draw = (lang: "ar" | "en" = "en", languages: "both" | "en" | "ar" = "both") =>
+    renderToStaticMarkup(createElement(PrefsProvider, null, createElement(ProductCategories, { lang, languages, products, onClose: () => {}, onSave: () => {}, state: "idle" })));
+  const close = (...ids: string[]) => store.set("bastah-category-folds:", JSON.stringify(ids));
   const isOpen = (html: string, id: string) => {
     const open = html.includes(`aria-expanded="true" aria-controls="pp-cat-${id}"`);
     /* what the arrow says is what shows, and a closed one's boxes stay in the page */
@@ -168,8 +168,18 @@ describe("a closed category", () => {
     close("a", "b", "c");
     expect(["a", "b", "c"].map((id) => isOpen(draw(), id))).toEqual([true, true, false]);
   });
+  it("a store in one language: it is called by the name in its box, whatever the dashboard's language", () => {
+    const titles = (html: string) => [...html.matchAll(/<b [^>]*><bdi>(.*?)<\/bdi>/g)].map((m) => m[1]);
+    list([{ id: "m", ar: "رجالي", en: "Men", made: true }, { id: "s", ar: "قمصان", en: "Shirts", main: "m" }, { id: "o", ar: "أخرى", en: "", made: true }]);
+    close("s");
+    expect(titles(draw("ar", "en"))).toEqual(["Men", "Shirts", "أخرى"]);
+    expect(draw("ar", "en")).toContain("تحت <bdi>Men</bdi>");
+    expect(draw("ar", "en")).toContain('<option value="m" selected="">Men</option>');
+    expect(titles(draw("en", "ar"))).toEqual(["رجالي", "قمصان", "أخرى"]);
+    expect(titles(draw("ar"))).toEqual(["رجالي", "قمصان", "أخرى"]);
+  });
   it("a broken note on this device closes nothing", () => {
-    store.set("bastah-category-folds", "{oops");
+    store.set("bastah-category-folds:", "{oops");
     expect(draw()).not.toContain('aria-expanded="false"');
   });
 });

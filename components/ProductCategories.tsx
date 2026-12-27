@@ -30,6 +30,7 @@ import { arCount, countNum, arProducts } from "./arCount";
 import { sameJson } from "./undo";
 import { CategoryNameFull, Chev, useCategoryItems, XIcon } from "./productFields";
 import { pageLocal } from "./pageStorage";
+import { signedInAs } from "./demoSandbox";
 import { tempId } from "./store/item";
 import { oneNameField, type StoreLanguage } from "./storeEnglish";
 import { langOr } from "./langs";
@@ -229,11 +230,12 @@ export function typedCategory(typed: string, live: Row[]): Row | "twice" | "full
   return { id: c.id, ar: c.ar, en: c.en, made: true };
 }
 
-/* the categories he closed, by id, remembered on this device as the product form's sections are (Products.tsx useFolds) */
-const SHUT_KEY = "bastah-category-folds";
+/* the categories he closed, by id, remembered on this device for his account: an id can hold the category's name, so it
+   goes with him at log out (forgetAccount.ts) */
+const shutKey = () => `bastah-category-folds:${signedInAs() ?? ""}`;
 function shutKept(): Set<string> {
   try {
-    const kept: unknown = JSON.parse(pageLocal.getItem(SHUT_KEY) ?? "null");
+    const kept: unknown = JSON.parse(pageLocal.getItem(shutKey()) ?? "null");
     return new Set(Array.isArray(kept) ? kept.filter((x): x is string => typeof x === "string") : []);
   } catch {
     return new Set();
@@ -288,9 +290,8 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
   const [tried, setTried] = useState(false);
   const live = rows.filter((r) => !r.gone);
   const clean = cleanCategory;
-  /* its names as they will be saved (listOfRows), and the one it is called by here */
+  /* its names as they will be saved (listOfRows) */
   const namesOf = (r: Row) => [clean(r.ar), clean(r.en)].filter(Boolean).map((n) => n.toLowerCase());
-  const nameOf = (r: Row) => (lang === "ar" ? clean(r.ar) || clean(r.en) : clean(r.en) || clean(r.ar));
   /* each name once in the whole list (any case); its own two names may be the same word */
   const twice = (r: Row) => live.some((o) => o.id !== r.id && namesOf(o).some((n) => namesOf(r).includes(n)));
   const problem = (r: Row) => (r.gone ? "" : !namesOf(r).length ? w.empty : twice(r) ? w.twice : "");
@@ -300,6 +301,11 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
   const pins = useRef({ languages, map: new Map<string, "ar" | "en">() });
   if (pins.current.languages !== languages) pins.current = { languages, map: new Map() };
   const oneField = (r: Row): "ar" | "en" => oneNameField(pins.current.map, langOr(languages), r);
+  /* what it is called by here: its name in the dashboard's language, or in a store of one language the name in its box */
+  const nameOf = (r: Row) => {
+    const at = both ? lang : oneField(r);
+    return clean(r[at]) || clean(r[at === "ar" ? "en" : "ar"]);
+  };
   const mainOf = (r: Row) => mainIn(live, r);
   /* the categories under it: it can't go under another (one level) */
   const hasSubs = (r: Row) => live.some((o) => o.id !== r.id && mainOf(o) === r.id);
@@ -311,7 +317,7 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
   const keepShut = (next: Set<string>) => {
     setShut(next);
     try {
-      pageLocal.setItem(SHUT_KEY, JSON.stringify(rows.filter((r) => next.has(r.id)).map((r) => r.id)));
+      pageLocal.setItem(shutKey(), JSON.stringify(rows.filter((r) => next.has(r.id)).map((r) => r.id)));
     } catch { /* not kept: fine */ }
   };
   const flip = (r: Row) => {
@@ -320,11 +326,8 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
     else next.add(r.id);
     keepShut(next);
   };
-  const badIds = live.filter(badOf).map((r) => r.id).join(" ");
-  useEffect(() => {
-    const bad = new Set(badIds.split(" "));
-    setShut((s) => ([...s].some((id) => bad.has(id)) ? new Set([...s].filter((id) => !bad.has(id))) : s));
-  }, [badIds]);
+  const opened = live.filter((r) => shut.has(r.id) && badOf(r)).map((r) => r.id);
+  if (opened.length) setShut(new Set([...shut].filter((id) => !opened.includes(id))));
   const anyOpen = live.some((r) => !isShut(r) && !badOf(r));
   const count = (id: string) => {
     const c = start.find((x) => x.id === id);

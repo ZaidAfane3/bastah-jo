@@ -21,6 +21,7 @@ export const W = {
     checking: "جارٍ التحقق…",
     resendIn: "أرسل رمزًا جديدًا بعد {s}",
     resend: "أرسل رمزًا جديدًا",
+    noCode: "لم يصلك الرمز؟ تأكّد أنه البريد الذي طلبت به، أو راسل بسطة:",
     /* a long code of letters and digits, sent when many were asked for (server/longCodes.ts) */
     codeLong: "الرمز الموجود في الرسالة",
     toLong: "رمزي فيه أحرف وأرقام",
@@ -125,6 +126,7 @@ export const W = {
     checking: "Checking…",
     resendIn: "Send a new code in {s}",
     resend: "Send a new code",
+    noCode: "No code? Check it's the email you ordered with, or write to Bastah:",
     codeLong: "The code from the email",
     toLong: "My code has letters and numbers",
     toDigits: "My code is 6 digits",

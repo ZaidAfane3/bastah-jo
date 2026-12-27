@@ -117,7 +117,7 @@ describe("form schemas: what the real pages send still passes", () => {
     ["storeCart", { restore: "abc" }],
     ["storeCart", { key: "k1", lines: [{ id: "p1", qty: 2 }], email: undefined, phone: "0791234567", name: "Sara", city: "عمان", lang: "ar", link: "l1" }],
     ["storeOrder", { lookup: "A1b2C3d4E5f6G7h8" }],
-    ["storeOrder", { lines: [{ id: "p1", qty: 1, size: "M" }], customer: { name: "Sara", phone: "0791234567", email: "", city: "Amman", address: "x", note: "", contact: "phone", fulfil: "deliver", pay: "cod", speed: "fast" }, coupon: "X", expect: 12.5, attempt: "A1b2C3d4E5f6G7h8", previous: ["B1b2C3d4E5f6G7h8"], cart: "k1", cartLink: "l1", lang: "ar" }],
+    ["storeOrder", { lines: [{ id: "p1", qty: 1, size: "M" }], customer: { name: "Sara", phone: "0791234567", email: "sara@example.com", city: "Amman", address: "x", note: "", fulfil: "deliver", pay: "cod", speed: "fast" }, coupon: "X", expect: 12.5, attempt: "A1b2C3d4E5f6G7h8", previous: ["B1b2C3d4E5f6G7h8"], cart: "k1", cartLink: "l1", lang: "ar" }],
     ["storeReport", { slug: "shop", reason: "scam", body: "they took my money", contact: "" }],
   ] as const)("%s accepts %j", (name, body) => {
     expect(formOk(name, body)).toBe(true);
