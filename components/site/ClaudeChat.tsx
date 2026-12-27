@@ -208,20 +208,20 @@ function reveal(message: Element, clock: Clock): number {
 
 const FIRST: Message[] = [{ turn: CHAT_STORY[0], who: "merchant" }, { turn: CHAT_STORY[0], who: "claude" }];
 
-/** The window in one language, moving or `still`. ClaudeChat makes a new one when either changes, so the story starts again. */
-function Chat({ lang, still }: { lang: Lang; still: boolean }) {
+/** The window in one language, moving or `still`. ClaudeChat makes a new one when either changes, so the story starts again;
+    `paused` is the visitor's own choice and stays. */
+function Chat({ lang, still, paused, setPaused }: { lang: Lang; still: boolean; paused: boolean; setPaused: (v: boolean) => void }) {
   const [messages, setMessages] = useState<Message[]>(still ? FIRST : []);
   const [empty, setEmpty] = useState(!still);
   /* what is being typed; null: nothing, the box shows its hint */
   const [typed, setTyped] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
   const chat = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLSpanElement>(null);
   const send = useRef<HTMLSpanElement>(null);
   /* the story and the pause button share these: whether it was paused, and what makes the clock follow */
-  const follow = useRef({ paused: false, sync: () => {} });
+  const follow = useRef({ paused, sync: () => {} });
 
   useEffect(() => {
     const root = chat.current;
@@ -366,10 +366,11 @@ const onMotionChange = (tell: () => void) => {
 
 export function ClaudeChat() {
   const lang = useSiteLang();
+  const [paused, setPaused] = useState(false);
   const still = useSyncExternalStore(onMotionChange, () => window.matchMedia(LESS_MOTION).matches, () => false);
   return (
     <div className="chat-box">
-      <Chat key={`${lang}-${still}`} lang={lang} still={still} />
+      <Chat key={`${lang}-${still}`} lang={lang} still={still} paused={paused} setPaused={setPaused} />
     </div>
   );
 }
