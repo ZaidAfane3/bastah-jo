@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanCoupon, type Coupon, type Product } from "./records";
-import { CATEGORY_LIST_MAX, type CategoryItem } from "./storefront/categories";
+import { CATEGORY_LIST_MAX, categoryRenames, type CategoryItem } from "./storefront/categories";
 
 /* drawn without a browser, the window still sees the list as it is now (React gives the server's empty one) */
 vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useSyncExternalStore: (_: unknown, get: () => unknown) => get() }));
@@ -21,7 +21,7 @@ Object.assign(globalThis, {
   },
 });
 
-const { discountsLosing, listOnlyCategories, oneNameField, ProductCategories, typedCategory } = await import("./ProductCategories");
+const { discountsLosing, listOfRows, listOnlyCategories, oneNameField, ProductCategories, typedCategory } = await import("./ProductCategories");
 const { clearSlots, putSlot } = await import("./store/now");
 const { PrefsProvider } = await import("./Prefs");
 
@@ -33,6 +33,22 @@ const discounts = (list: object[]) => putSlot("discounts", { state: "ready", val
 beforeEach(() => {
   store.clear();
   clearSlots();
+});
+
+describe("listOfRows", () => {
+  it("a name saved before the 30-letter box stays whole when something else is saved", () => {
+    const long = "Handmade ceramic plates and bowls set"; /* 37 letters */
+    const list: CategoryItem[] = [{ id: "l", ar: "", en: long, made: true }, ...before];
+    const saved = listOfRows(list.map((c) => (c.id === "k" ? { ...c, en: "Children" } : c)));
+    expect(saved[0]).toEqual(list[0]);
+    expect([...categoryRenames(list, saved)]).toEqual([["kids", "Children"]]);
+  });
+  it("a deleted row goes, and what was under it is under none", () => {
+    expect(listOfRows([{ id: "a", ar: "", en: "A", gone: true }, { id: "b", ar: "", en: " B ", main: "a" }, { id: "c", ar: "", en: "C", main: "b" }])).toEqual([
+      { id: "b", ar: "", en: "B" },
+      { id: "c", ar: "", en: "C" },
+    ]);
+  });
 });
 
 describe("discountsLosing (the warning before a delete)", () => {
