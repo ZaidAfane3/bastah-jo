@@ -38,7 +38,7 @@ const W = {
   ar: {
     title: "طلب إرجاع",
     yours: "حالة الإرجاع",
-    back: "العودة إلى المتجر",
+    back: "العودة إلى حسابي",
     loading: "جارٍ التحميل…",
     find: "اكتب رقم طلبك، ويصل رمز إلى البريد الذي طلبت به.",
     number: "رقم الطلب",
@@ -110,7 +110,7 @@ const W = {
   en: {
     title: "Request a return",
     yours: "Your return",
-    back: "Back to the store",
+    back: "Back to my account",
     loading: "Loading…",
     find: "Type your order number, and a code goes to the email you ordered with.",
     number: "Order number",
@@ -233,7 +233,7 @@ function keyInAddress(): Key | null {
   return Number.isSafeInteger(n) && n > 0 ? { number: n } : null;
 }
 
-export function ReturnRequest({ slug, lang, prices, policy, onClose }: { slug: string; lang: Lang; prices: Lang; policy: ReturnPolicy; /* left out: no way back (a paused store has nothing else to open) */ onClose?: () => void }) {
+export function ReturnRequest({ slug, lang, prices, policy, onClose }: { slug: string; lang: Lang; prices: Lang; policy: ReturnPolicy; /* left out: no way back (a paused store has nothing else to open) */ /* back to his account */ onClose?: () => void }) {
   const w = W[lang];
   const [key, setKey] = useState<Key | null>(null);
   const [order, setOrder] = useState<CustomerOrder | null>(null);
@@ -289,15 +289,15 @@ export function ReturnRequest({ slug, lang, prices, policy, onClose }: { slug: s
 
   const asking = state === "order" && order?.state === "ok";
   return (
-    <div className={`mx-auto ${asking ? "max-w-[920px]" : "max-w-2xl"}`}>
+    <div className={`mx-auto ${asking ? "max-w-[740px]" : "max-w-xl"}`}>
       {onClose && (
-        <button type="button" onClick={onClose} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+        <button type="button" onClick={onClose} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
           <span aria-hidden>{lang === "ar" ? "→" : "←"}</span>
           {w.back}
         </button>
       )}
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{state === "order" && order && returnHad(order.returns) ? w.yours : w.title}</h1>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{state === "order" && order && returnHad(order.returns) ? w.yours : w.title}</h1>
         {asking && <p className="font-bold">{w.order.split("{n}")[0]}<bdi dir="ltr">#{order.number}</bdi></p>}
       </div>
       {state === "loading" ? (

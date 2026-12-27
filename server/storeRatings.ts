@@ -7,8 +7,9 @@ import { db } from "./db";
 /* Customers' ratings of their delivered orders (owner, 17 Dec 2026; the table: store_ratings in server/schema.ts).
 
    A shopper rates an order of his from his account on the store («الطلبات», components/storefront/ShopperPages.tsx,
-   POST /api/shopper/rating), once it was delivered, and can change his rating later. He chooses whether it may be shown
-   on the store's page; only then, and only while the order is delivered (one refunded or cancelled since is not), does
+   POST /api/shopper/rating), once it was delivered, and can change his rating later. A rating kept with `show` (from
+   when he could choose it: the switch went on 27 Dec 2026, and a new rating is kept without it) is on the store's page;
+   only then, and only while the order is delivered (one refunded or cancelled since is not), does
    the store's reviews block show it. Whatever the order's status now, he can always hide his rating or delete it (GET /api/public/store/<slug> carries the
    newest RATINGS_SHOWN of them, the designer's preview gets the same list from GET /api/store-ratings), with nothing
    about him but the first word of his order's name and his order's city when it is one of Jordan's cities. His mobile,

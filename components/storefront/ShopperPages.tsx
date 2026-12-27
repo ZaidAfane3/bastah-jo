@@ -22,7 +22,7 @@ import { useStoreTone } from "./storeTone";
 import { useWindowFocus } from "./useWindowFocus";
 import { forgetCheckouts } from "./checkoutAttempt";
 import { Jod } from "../Jod";
-import { SHOPPER_NAME_MAX, EMAIL_MAX } from "../limits";
+import { SHOPPER_NAME_MAX } from "../limits";
 import { W } from "./shopperWords";
 import { SignIn } from "./ShopperSignIn";
 import { P, card, cardRadius, field, fieldRadius, primaryBtn, primaryStyle } from "./shopperLooks";
@@ -58,7 +58,11 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
   const { state: leaving, run: signOut } = useSignOut(onClose);
   const inPlace = useRef(landed);
   useEffect(() => {
-    if (!inPlace.current) top.current?.scrollIntoView({ block: "start" });
+    if (!inPlace.current) {
+      top.current?.scrollIntoView({ block: "start" });
+      /* the store's header went, with the button he pressed: the keyboard goes on from here */
+      if (document.activeElement === document.body) top.current?.focus({ preventScroll: true });
+    }
     inPlace.current = false;
   }, [shown]);
   /* another account took his place, or he was signed out, while this page was open (he may be far down it, on a phone):
@@ -75,24 +79,28 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
 
   if (tab === "returns")
     return (
-      <div ref={top} className={`${compact ? "px-4 py-8" : "px-8 py-12"} scroll-mt-[calc(var(--sf-head,0px)+1rem)]`}>
+      <div ref={top} tabIndex={-1} className={`${compact ? "px-4 py-5" : "px-8 py-8"} outline-none`}>
         {who.switched && <div className="mx-auto max-w-2xl">{notice(w.switched)}</div>}
         {/* (an order opened by one account's sign-in never stays for the next; signed out, the form stays his own order's,
             and sending it asks for a new code: ReturnRequest onLost) */}
-        <ReturnRequest key={who.turn} slug={slug} lang={lang} prices={prices} compact={compact} policy={policy} onClose={onClose} />
+        <ReturnRequest key={who.turn} slug={slug} lang={lang} prices={prices} compact={compact} policy={policy} onClose={() => onTab("orders")} />
       </div>
     );
   if (who.status === "unknown") return <div ref={top}><AccountLoading lang={lang} compact={compact} /></div>;
   return (
-    <div ref={top} className={`${compact ? "px-4 py-8" : "px-8 py-12"} scroll-mt-[calc(var(--sf-head,0px)+1rem)]`}>
+    <div ref={top} tabIndex={-1} className={`${compact ? "px-4 py-5" : "px-8 py-8"} outline-none`}>
       {shown === "signin" ? (
         <>
           {ended && <div className="mx-auto max-w-md">{notice(w.ended)}</div>}
           <SignIn lang={lang} onDone={() => onTab(after)} onClose={onClose} />
         </>
       ) : (
-        <div className={compact ? "" : "grid grid-cols-[240px_minmax(0,1fr)] items-start gap-8"}>
-          <nav aria-label={w.menu} className={compact ? `-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]` : `${card} sticky top-[calc(var(--sf-head,0px)+1.5rem)] p-2`} style={compact ? undefined : cardRadius}>
+        <div className={compact ? "" : "mx-auto grid max-w-[940px] grid-cols-[200px_minmax(0,1fr)] items-start gap-6"}>
+          <button type="button" onClick={onClose} className={`inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline ${compact ? "mb-2" : "col-span-2 -mb-4"}`}>
+            <span className="rotate-180">{P.chevron}</span>
+            {lang === "ar" ? "العودة إلى المتجر" : "Back to the store"}
+          </button>
+          <nav aria-label={w.menu} className={compact ? `-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]` : `${card} sticky top-6 p-2`} style={compact ? undefined : cardRadius}>
             {!compact && who.name && <p className="flex whitespace-pre px-3 pb-2 pt-2 text-sm font-bold" style={{ fontFamily: "var(--sf-heading)" }}>{hello(w.hello, who.name)}</p>}
             {MENU.map((m) => {
               const on = m.tab === shown;
@@ -113,7 +121,12 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
                 </button>
               );
             })}
-            {!compact && (
+            {/* (on a phone too: the store's header, whose menu signs out, is not on this page) */}
+            {compact ? (
+              <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="shrink-0 whitespace-nowrap bg-white px-4 py-2 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-pill)" }}>
+                {leaving === "busy" ? w.signingOut : w.signOut}
+              </button>
+            ) : (
               <>
                 <div aria-hidden className="mx-3 my-1 h-px bg-black/[0.06]" />
                 <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-medium transition-colors hover:bg-black/[0.03] disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-ri)" }}>
@@ -125,6 +138,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             )}
           </nav>
           <div className="min-w-0">
+            {compact && leaving === "failed" && <p role="alert" className="mb-3 text-xs font-semibold" style={{ color: RED }}>{w.signOutFailed}</p>}
             <Together lang={lang} />
             {who.switched && notice(w.switched)}
             {/* each page is one account's: another one signed in opens it again, so nothing typed or shown for one stays for the other */}
@@ -145,7 +159,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
 /* the owner's line: one account across Bastah stores */
 function Together({ lang }: { lang: Lang }) {
   return (
-    <p className="mb-6 flex items-start gap-3 px-4 py-3 text-sm leading-relaxed" style={{ background: TINT, borderRadius: "var(--sf-ri)" }}>
+    <p className="mb-4 flex items-start gap-2.5 px-3.5 py-2.5 text-[13px] leading-relaxed" style={{ background: TINT, borderRadius: "var(--sf-ri)" }}>
       <span className="mt-0.5 shrink-0 text-[var(--sf-primarytext,var(--sf-primary))]">{P.shield}</span>
       <span>{W[lang].together}</span>
     </p>
@@ -217,10 +231,10 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
   );
   return (
     <section aria-labelledby="shopper-orders-h">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 id="shopper-orders-h" className="text-2xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{pending ? w.pending : w.orders}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 id="shopper-orders-h" className="text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{pending ? w.pending : w.orders}</h1>
         {/* the filter: «الكل» only (a delivered order is rated from its details: RateOrder) */}
-        {!pending && <span aria-current="true" className="rounded-full bg-dk-ink px-4 py-1.5 text-xs font-bold text-white">{w.all}</span>}
+        {!pending && <span aria-current="true" className="rounded-full bg-dk-ink px-3.5 py-1 text-xs font-bold text-white">{w.all}</span>}
       </div>
       {failed ? (
         <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
@@ -268,7 +282,7 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
                       >
                         <span className="sho-photos">
                           {o.items.slice(0, 2).map((it, k) => <Photo key={k} src={it.image} />)}
-                          {o.items.length > 2 && <bdi dir="ltr" className="sho-photo is-more">+{o.items.length - 2}</bdi>}
+                          {o.items.length > 2 && <span className="sho-photo is-more"><bdi dir="ltr">+{o.items.length - 2}</bdi></span>}
                         </span>
                         <span className="sho-what">
                           <bdi id={id("number")} dir="ltr" className="sho-number">#{o.number}</bdi>
