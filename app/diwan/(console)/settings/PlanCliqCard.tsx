@@ -5,7 +5,7 @@ import { cleanPlanCliq, CLIQ_MAX, CLIQ_NAME_MAX } from "@/components/planPay";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved } from "@/components/diwan/saveFail";
 import { Btn, SaveBtn, card, field, useFmt, useT } from "@/components/diwan/ui";
-import { LockIcon, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
+import { LockIcon, lockedWords, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
 import type { Entry } from "./parts";
 
 /* Where merchants send the money for their plans (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
@@ -25,7 +25,8 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
       "slow-down": t("Too many tries. Wait 15 minutes, then try again.", "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا."),
       "owner-only": t("Only an owner can change this.", "يستطيع المالك فقط تغيير هذا."),
       "no-session": t("Your sign-in can't hold the unlock. Sign out, sign in again and try once more.", "جلستك لا تحتفظ بفتح القفل. سجّل الخروج ثم الدخول وحاول مرة أخرى."),
-      locked: t("Locked again: an unlock lasts 10 minutes. Your changes were not saved; unlock to change them again.", "أُعيد القفل: فتح القفل يدوم 10 دقائق. لم تُحفظ تغييراتك؛ افتح القفل لتغييرها مجددًا."),
+      locked: lockedWords(t, false),
+      kept: lockedWords(t, true),
       failed: t("Couldn't unlock. Try again.", "تعذّر فتح القفل. حاول مجددًا."),
     })[p];
 
@@ -113,7 +114,7 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
         <UnlockDialog
           what="plan_cliq"
           title={t("Unlock where merchants pay", "فتح قفل وجهة الدفع")}
-          body={t("Type your own Diwan password. It stays unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. يبقى مفتوحًا 10 دقائق أو حتى تحفظ.")}
+          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. It stays unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. يبقى مفتوحًا 10 دقائق أو حتى تحفظ.")}
           hasPassword={legal.hasPassword}
           problemText={problemText}
           onClose={() => setAsking(false)}

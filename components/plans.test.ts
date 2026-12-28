@@ -152,6 +152,14 @@ describe("the free start", () => {
 });
 
 describe("what the pages get", () => {
+  it("a plan whose paid days ended is renewed, never sent to a lower one", () => {
+    const s: PlansSetting = { ...PLANS_DEFAULT, overdue: "basic" };
+    const p = merchantPlan(s, row({ plan: "pro", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
+    expect([p.active, p.features.reportProfit]).toEqual(["basic", false]);
+    expect([p.from.reportProfit, p.from.instagram, p.more.products, p.more.campaignEmails]).toEqual(["pro", "pro", "pro", "pro"]);
+    const basic = merchantPlan(s, row({ plan: "basic", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
+    expect([basic.from.instagram, basic.more.products]).toEqual(["growth", "growth"]);
+  });
   it("a locked feature says the plan that has it, and while paying is not open the ticket is written for him", () => {
     const p = merchantPlan(PLANS_DEFAULT, row({ plan: "basic" }), "2026-12-22", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
     expect(p.features.instagram).toBe(false);

@@ -109,10 +109,13 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
   it("takes back only his own waiting request; a refused one is shown with its reason and he sends another", async () => {
     const [s, other] = [await store(), await store()];
     const id = (await call("POST", s, paid())).data.request.id as string;
-    expect((await call("DELETE", other, { id })).data.result).toBe("decided");
+    await call("DELETE", other, { id });
+    expect(await kept(s.id)).toHaveLength(1);
     expect((await call("DELETE", s, { id: "1; DROP" })).status).toBe(400);
     expect(await call("DELETE", s, { id })).toMatchObject({ status: 200, data: { result: "ok" } });
     expect(await kept(s.id)).toEqual([]);
+    /* taken back already, on another device: it is gone, as he asked */
+    expect(await call("DELETE", s, { id })).toMatchObject({ status: 200, data: { result: "ok" } });
 
     const again = (await call("POST", s, paid("REF 9"))).data.request.id as string;
     await pool.query(`UPDATE plan_requests SET status = 'refused', reason = 'No such transfer', decided_at = now() WHERE id = $1`, [again]);
@@ -120,9 +123,43 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect((await call("GET", s)).data.request).toMatchObject({ status: "refused", reason: "No such transfer" });
     expect((await call("POST", s, paid("REF 10"))).status).toBe(200);
     expect((await kept(s.id)).map((r) => r.status)).toEqual(["refused", "waiting"]);
-    /* once received, nothing waits and nothing is shown */
+    /* once received, that is told for 2 days */
     await pool.query(`UPDATE plan_requests SET status = 'received', decided_at = now() WHERE account_id = $1 AND status = 'waiting'`, [s.id]);
+    expect((await call("GET", s)).data.request).toMatchObject({ reference: "REF 10", status: "received" });
+    await pool.query(`UPDATE plan_requests SET decided_at = now() - interval '3 days' WHERE account_id = $1 AND status = 'received'`, [s.id]);
     expect((await call("GET", s)).data.request).toBeNull();
+  });
+
+  it("the same number sent again after a refusal is a new request, also when the first press never got its answer", async () => {
+    const s = await store();
+    const { REQUEST_KEY } = await import("@/components/sendChange");
+    const key = { [REQUEST_KEY]: `lost-${s.id}-0123456789` };
+    const first = (await call("POST", s, paid("LOST 1"), key)).data.request.id as string;
+    /* sent twice while it waits: still one */
+    expect((await call("POST", s, paid("LOST 1"), key)).data.request.id).toBe(first);
+    await pool.query(`UPDATE plan_requests SET status = 'refused', reason = 'Not in the bank yet', decided_at = now() WHERE id = $1`, [first]);
+    const again = await call("POST", s, paid("LOST 1"), key);
+    expect(again).toMatchObject({ status: 200, data: { result: "ok", request: { status: "waiting" } } });
+    expect(again.data.request.id).not.toBe(first);
+    expect((await kept(s.id)).map((r) => r.status)).toEqual(["refused", "waiting"]);
+  });
+
+  it("a refusal is over once staff recorded a payment by hand after it, not by one from before", async () => {
+    const s = await store("growth", storeToday());
+    const pay = (ago: string) => pool.query(`INSERT INTO payments (account_id, amount, method, paid_on, created_at) VALUES ($1, 39.99, 'cliq', current_date, now() - $2::interval)`, [s.id, ago]);
+    await pay("5 days");
+    const id = (await call("POST", s, paid("REF 7", "pro", 39.99))).data.request.id as string;
+    await pool.query(`UPDATE plan_requests SET status = 'refused', reason = 'Not found', decided_at = now() - interval '1 day' WHERE id = $1`, [id]);
+    expect((await call("GET", s)).data.request).toMatchObject({ status: "refused" });
+    await pay("1 hour");
+    expect((await call("GET", s)).data.request).toBeNull();
+  });
+
+  it("refuses a request that names a CliQ name replaced since the page opened", async () => {
+    const s = await store();
+    expect(await call("POST", s, { ...paid(), cliq: "OLDNAME" })).toMatchObject({ status: 409, data: { result: "cliq-changed" } });
+    expect(await kept(s.id)).toEqual([]);
+    expect((await call("POST", s, { ...paid(), cliq: "TESTNAME" })).status).toBe(200);
   });
 
   it("10 tries in an hour, then slow down", async () => {

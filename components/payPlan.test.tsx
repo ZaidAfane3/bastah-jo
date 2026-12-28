@@ -1,9 +1,9 @@
 /* The payment page for a plan (PayPlan.tsx) in each state, and what it makes of the server's answer (planPayPage.ts) */
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayPlanBody } from "./PayPlan";
 import { payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
-import { fixedDay, payState, pickedPlan, samplePay, type PayState } from "./planPayPage";
+import { answerNotice, changedSince, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
@@ -40,7 +40,47 @@ describe("the page's state", () => {
   });
 });
 
+describe("picking a plan, and news while the page is open", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("puts the plan in the address with a state Next reads: the browser's own one carries Next's mark, and useSearchParams never hears of it", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", { history: { state: { __NA: true }, replaceState } });
+    showPlan("pro");
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/settings/plan?plan=pro");
+  });
+  it("knows what changed since he first saw it, for the plan he picked", () => {
+    const first = info();
+    const dearer = info({ plans: first.plans.map((p) => (p.id === "pro" ? { ...p, price: 49.99 } : p)) });
+    expect(changedSince(first, first, "pro")).toBeNull();
+    expect(changedSince(first, dearer, "pro")).toBe("price");
+    expect(changedSince(first, dearer, "basic")).toBeNull();
+    expect(changedSince(first, info({ cliq: { cliq: "NEWNAME", name: "Test Holder" } }), "basic")).toBe("cliq");
+    expect(changedSince(null, dearer, "pro")).toBeNull();
+    expect(changedSince(info({ cliq: { cliq: "", name: "" } }), first, "pro")).toBeNull();
+  });
+  it("reads again only for an answer to the request that waits", () => {
+    const at = Date.parse(request().sentAt);
+    const refused = { id: "s:9", kind: "planPaymentRefused", at: at + 1 };
+    expect(answerNotice([{ id: "s:10", kind: "orderPlaced", at: at + 2 }, refused], request())).toBe("s:9");
+    expect(answerNotice([{ ...refused, kind: "paymentReceived" }], request())).toBe("s:9");
+    expect(answerNotice([{ ...refused, at: at - 1 }], request())).toBeNull();
+    expect(answerNotice([refused], request({ status: "refused" }))).toBeNull();
+    expect(answerNotice([refused], null)).toBeNull();
+  });
+});
+
 describe("the page", () => {
+  it("says what he is paid until now apart from what this payment makes it", () => {
+    const html = draw("en", ready(info({ plan: "pro", paidUntil: "2027-01-28", plans: samplePay("pro", "2027-01-28", today).plans })));
+    expect(html).toContain("Paid until 28 January 2027");
+    expect(html).toMatch(/With this payment, paid until<\/span> <b[^>]*>28 February 2027/);
+  });
+  it("says a transfer was confirmed, over his own plan", () => {
+    const i = info({ request: request({ status: "received", plan: "growth" }) });
+    expect(draw("en", ready(i))).toMatch(/Your transfer was confirmed.*Growth, paid until 17 January 2027/);
+    expect(draw("ar", ready(i))).toContain("تأكد وصول تحويلك");
+    expect(pickedPlan(null, info({ plan: "pro", request: request({ status: "received", plan: "growth" }) }))).toBe("pro");
+  });
   it("shows where to send the money, how much, his store number, and what his days left become", () => {
     const html = draw("en", ready(info()), "pro");
     for (const x of ["TESTNAME", "Test Holder", "39.99", "1042", "9 days", "I&#x27;ve paid"]) expect(html).toContain(x);
@@ -74,7 +114,7 @@ describe("the page", () => {
   });
   it("has no long dash in either language", () => {
     for (const lang of ["ar", "en"] as const)
-      for (const i of [info(), info({ request: request() }), info({ request: request({ status: "refused", reason: "x" }) }), info({ cliq: { cliq: "", name: "" } })])
+      for (const i of [info(), info({ request: request() }), info({ request: request({ status: "refused", reason: "x" }) }), info({ request: request({ status: "received" }) }), info({ cliq: { cliq: "", name: "" } })])
         expect(draw(lang, ready(i), "pro")).not.toMatch(/[–—]/);
   });
 });

@@ -31,6 +31,7 @@ describe("the unsaved question in Diwan", () => {
     ["components/diwan/ShopNotes.tsx", "function ShopNotes", "\n}\n"],
     ["components/diwan/PaymentEdit.tsx", "function EditPaymentDialog", "\n}\n"],
     ["components/diwan/ShipOrders.tsx", "function NotDelivered", "\n}\n"],
+    ["components/diwan/PlanTransfers.tsx", "function AnswerDialog", "\n}\n"],
     ["components/diwan/StaffEmail.tsx", "function ChangeEmailDialog", "\n}\n"],
     ["components/diwan/MediaTakedown.tsx", "function MediaTakedown", "\n}\n"],
     ["components/diwan/pastRuns.tsx", "function StartAgain", "\n}\n"],

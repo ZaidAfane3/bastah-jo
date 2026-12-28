@@ -3,6 +3,7 @@ import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
+import { closeRecorded, foldReference, foldReferenceSql, lockReference } from "@/server/planTransfers";
 import { body, dayOf, jodOf, notFound, shopId, shopNameOf, textOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -19,6 +20,9 @@ const METHODS = ["bank", "cliq", "cash", "card"];
    theme, say). With months it sends { was: { plan, paidUntil }, until }, what the form showed (`until`: the date after
    this payment): 409 "changed", nothing saved, when that changed since or the date would be another. The same amount,
    method, day and reference recorded before: 409 "same-payment", nothing saved, unless { again: true } is sent. The merchant gets a message in their bell.
+   With months it also closes the store's waiting CliQ transfer when this is clearly its money (server/planTransfers.ts
+   closeRecorded), so nobody confirms it a second time. A payment that moves no plan leaves it waiting: closed, the
+   merchant would have paid for a plan that never started.
    Needs the staff member's own password with it ({ myPassword }, server/staffConfirm.ts passwordAgain). */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const id = await shopId(ctx);
@@ -50,6 +54,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     await c.query("BEGIN");
     /* one payment of a store at a time, so two staff recording the same one at once are seen by the check below */
     await c.query(`SELECT 1 FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
+    await lockReference(c, foldReference(reference));
     const { rows } = await c.query(
       `INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, request_key, months, plan) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (account_id, request_key) WHERE request_key IS NOT NULL DO NOTHING RETURNING id`,
@@ -103,15 +108,16 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
        member recorded it): asked about once, saved only when he says it is another payment ({ again: true }) */
     if (b?.again !== true) {
       const { rows: twin } = await c.query(
-        `SELECT 1 FROM payments WHERE account_id = $1 AND id <> $2 AND amount = $3::numeric AND method = $4 AND paid_on = $5::date AND COALESCE(reference, '') = $6 LIMIT 1`,
-        [id, rows[0].id, amount, method, paidOn, plainText(reference) ?? ""],
+        `SELECT 1 FROM payments WHERE account_id = $1 AND id <> $2 AND amount = $3::numeric AND method = $4 AND paid_on = $5::date AND ${foldReferenceSql("reference")} = $6 LIMIT 1`,
+        [id, rows[0].id, amount, method, paidOn, foldReference(reference)],
       );
       if (twin.length) {
         await c.query("ROLLBACK");
         return answer({ result: "same-payment" }, 409);
       }
     }
-    await audit(req, staff.id, "shop.payment", { type: "shop", id }, note || null, { payment: String(rows[0].id), amount, method, store: await shopNameOf(id, c) }, c);
+    const request = months ? await closeRecorded(c, { shop: id, payment: String(rows[0].id), amount, method, reference, paidOn, staff: String(staff.id) }) : null;
+    await audit(req, staff.id, "shop.payment", { type: "shop", id }, note || null, { payment: String(rows[0].id), amount, method, store: await shopNameOf(id, c), ...(request ? { request } : {}) }, c);
     await notify(id, "paymentReceived", { amount, method }, c);
     await c.query("COMMIT");
   } catch (e) {

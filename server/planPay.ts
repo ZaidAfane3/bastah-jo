@@ -20,11 +20,18 @@ async function shopRow(accountId: string, q: Reader, lock = false): Promise<Shop
   return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), storeNumber: storeNumberText(r.store_number) } : null;
 }
 
-/** His waiting request, or his last one when staff refused it; null once one was received, or with none */
+/** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it: the money was found
+    and marked by hand. A received one is told for 2 days. */
 async function requestOf(accountId: string, q: Reader): Promise<PlanRequest | null> {
-  const { rows } = await q.query(`SELECT id, plan, amount, reference, status, reason, created_at FROM plan_requests WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [accountId]);
+  const { rows } = await q.query(
+    `SELECT id, plan, amount, reference, status, reason, created_at,
+            CASE status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at)
+                        WHEN 'received' THEN decided_at < now() - interval '2 days' ELSE false END AS over
+     FROM plan_requests r WHERE account_id = $1 ORDER BY id DESC LIMIT 1`,
+    [accountId],
+  );
   const r = rows[0];
-  if (!r || r.status === "received") return null;
+  if (!r || r.over) return null;
   return { id: String(r.id), plan: r.plan as PlanId, amount: Number(r.amount), reference: String(r.reference), sentAt: new Date(r.created_at as string).toISOString(), status: r.status as PlanRequest["status"], reason: String(r.reason ?? "") };
 }
 
@@ -46,15 +53,17 @@ export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
   };
 }
 
-export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number };
+export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number } | { result: "cliq-changed" };
 
-/** "I've paid": one month of `plan` at `price`, the price the page showed, with the transfer's number. One waits at a time. */
-export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; reference: string }): Promise<Asked> =>
+/** "I've paid": one month of `plan` at `price` to `cliq`, as the page showed them, with the transfer's number. One waits at a
+    time. `cliq` undefined: a page opened before it was sent along. */
+export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; reference: string; cliq?: string }): Promise<Asked> =>
   inTransaction(async (c): Promise<Asked> => {
     if (!(await shopRow(accountId, c, true))) return { result: "no-store" };
     const cliq = await readSetting("plan_cliq", c);
     if (!cliq?.cliq) return { result: "not-open" };
     if ((await requestOf(accountId, c))?.status === "waiting") return { result: "waiting" };
+    if (ask.cliq !== undefined && ask.cliq !== cliq.cliq) return { result: "cliq-changed" };
     /* prices have fils: under half a fils apart is the same price */
     const price = (await readSetting("plans", c)).plans[ask.plan].price;
     if (Math.abs(ask.price - price) >= 0.0005) return { result: "price-changed", price };
@@ -64,10 +73,19 @@ export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; r
     return { result: "ok", request };
   });
 
-/** Takes back the request the page shows, while it waits. False: staff decided it meanwhile (or it is gone). */
+/** Whether the request a kept answer names still stands (server/onceKey.ts): refused or withdrawn since, the same number sent
+    again is a new request */
+export async function requestStands(accountId: string, id: unknown): Promise<boolean> {
+  const { rows } = await (await db()).query(`SELECT 1 FROM plan_requests WHERE account_id = $1 AND id::text = $2 AND status <> 'refused'`, [accountId, String(id)]);
+  return rows.length > 0;
+}
+
+/** Takes back the request the page shows, while it waits. False: staff decided it meanwhile. One already gone (taken back on
+    another device) is what he asked for. */
 export const withdrawPlan = (accountId: string, id: string): Promise<boolean> =>
   inTransaction(async (c) => {
     await shopRow(accountId, c, true);
     const { rows } = await c.query(`DELETE FROM plan_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING id`, [accountId, id]);
-    return rows.length > 0;
+    if (rows.length) return true;
+    return !(await c.query(`SELECT 1 FROM plan_requests WHERE account_id = $1 AND id = $2`, [accountId, id])).rows.length;
   });

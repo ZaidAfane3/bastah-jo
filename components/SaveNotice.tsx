@@ -10,7 +10,7 @@ import { signedInAs } from "./demoSandbox";
 import { payPlanHref } from "./planPay";
 import type { PlanFeature } from "./plans";
 import { usePlan } from "./planClient";
-import { planLockWords } from "./PlanLock";
+import { payWord } from "./PlanLock";
 import { signInAddress } from "./safe";
 import { NOTE, type Note, type Told } from "./session";
 import { notSavedText } from "./ReadyToSell";
@@ -154,7 +154,7 @@ export function SaveNotice() {
           version={`${held.join()}:${lang}`}
           title={held.map((h) => (
             <span key={h} className="block [&+&]:mt-2">
-              {w[h]} <a href={payPlanHref(plan?.from[PLAN_WHY[h]] ?? null)} onClick={() => drop(isPlan)}>{planLockWords[lang].upgrade}</a>
+              {w[h]} <a href={payPlanHref(plan?.from[PLAN_WHY[h]] ?? null)} onClick={() => drop(isPlan)}>{payWord(lang, plan?.from[PLAN_WHY[h]] ?? null, plan?.plan)}</a>
             </span>
           ))}
           closable

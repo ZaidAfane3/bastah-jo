@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Lang } from "./content";
 import { dkBtn } from "./dash/Button";
 import { payPlanHref } from "./planPay";
+import { usePlan } from "./planClient";
 import { FEATURE_NAMES, planPhrase, type PlanFeature, type PlanId } from "./plans";
 
 /* The calm "not in your plan" card (owner, 22 Dec 2026): which plan has the feature, one line on what it does or what
@@ -24,16 +25,22 @@ export const planLockWords = {
     title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].en}: in ${plan ? planPhrase(plan, "en") : "a higher plan"}`,
     chip: (plan: PlanId | null) => (plan ? `In ${planPhrase(plan, "en")}` : "In a higher plan"),
     upgrade: "Upgrade",
+    renew: "Renew",
   },
   ar: {
     title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].ar}: ضمن ${plan ? planPhrase(plan, "ar") : "باقة أعلى"}`,
     chip: (plan: PlanId | null) => (plan ? `ضمن ${planPhrase(plan, "ar")}` : "ضمن باقة أعلى"),
     upgrade: "رقِّ باقتك",
+    renew: "جدّد باقتك",
   },
 };
 
+/** The button to pay for `to`: a higher plan, or his own once more when its paid days ended */
+export const payWord = (lang: Lang, to: PlanId | null, own?: PlanId | null) => (to && to === own ? planLockWords[lang].renew : planLockWords[lang].upgrade);
+
 export function PlanLock({ lang, feature, plan, text, className = "", style }: { lang: Lang; feature: PlanFeature; plan: PlanId | null; text?: string; className?: string; style?: React.CSSProperties }) {
   const w = planLockWords[lang];
+  const own = usePlan()?.plan;
   return (
     <section role="note" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[18px] border border-dk-line bg-card p-5 ${className}`} style={style}>
       <LockIcon size={28} />
@@ -42,7 +49,7 @@ export function PlanLock({ lang, feature, plan, text, className = "", style }: {
         {text && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{text}</p>}
       </div>
       <Link href={payPlanHref(plan)} className={dkBtn("ink", "sm")}>
-        {w.upgrade}
+        {payWord(lang, plan, own)}
       </Link>
     </section>
   );

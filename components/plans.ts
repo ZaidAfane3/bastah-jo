@@ -139,6 +139,10 @@ export function allows(s: PlansSetting, plan: PlanId, feature: PlanFeature): boo
 /** The lowest plan that has a feature, or null when none has it (Diwan set its number to 0 everywhere) */
 export const planWith = (s: PlansSetting, feature: PlanFeature): PlanId | null => PLAN_IDS.find((p) => allows(s, p, feature)) ?? null;
 
+/** The plan to pay for to get a feature: his own when it has it (its paid days ended, so it is closed for now), else the
+    lowest one that does */
+export const planToPay = (s: PlansSetting, own: PlanId, feature: PlanFeature): PlanId | null => (allows(s, own, feature) ? own : planWith(s, feature));
+
 /** The lowest plan above `plan` with more of a number, or null: what to ask for when he reached it */
 export const planWithMore = (s: PlansSetting, plan: PlanId, key: "products" | "pictureMb" | "campaignEmails" | "cartReminders"): PlanId | null =>
   PLAN_IDS.find((p) => rank(p) > rank(plan) && s.plans[p][key] > s.plans[plan][key]) ?? null;
@@ -319,7 +323,7 @@ export type MerchantPlan = {
   /** the first month his reports go back to ("2026-10"), null: all */
   reportsFrom: string | null;
   features: Record<PlanFeature, boolean>;
-  /** the lowest plan with each feature, and the next one with more of each number */
+  /** the plan to pay for to get each feature (planToPay), and more of each number: his own when only its paid days ended */
   from: Record<PlanFeature, PlanId | null>;
   more: Record<"products" | "pictureMb" | "campaignEmails" | "cartReminders", PlanId | null>;
   used: { products: number; pictureBytes: number; campaignEmails: number };
@@ -328,6 +332,7 @@ export type MerchantPlan = {
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
 export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now()): MerchantPlan {
   const { plan, active, overdue } = planNow(s, row, today);
+  const more = (key: keyof MerchantPlan["more"]) => (s.plans[plan][key] > s.plans[active][key] ? plan : planWithMore(s, active, key));
   const each = <T>(f: (x: PlanFeature) => T) => Object.fromEntries(PLAN_FEATURES.map((x) => [x, f(x)])) as Record<PlanFeature, T>;
   return {
     plan,
@@ -343,12 +348,12 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     pictureBytes: pictureBytes(s, active),
     reportsFrom: reportsFrom(s.plans[active].reportMonths, today),
     features: each((f) => allows(s, active, f)),
-    from: each((f) => planWith(s, f)),
+    from: each((f) => planToPay(s, plan, f)),
     more: {
-      products: planWithMore(s, active, "products"),
-      pictureMb: planWithMore(s, active, "pictureMb"),
-      campaignEmails: planWithMore(s, active, "campaignEmails"),
-      cartReminders: planWithMore(s, active, "cartReminders"),
+      products: more("products"),
+      pictureMb: more("pictureMb"),
+      campaignEmails: more("campaignEmails"),
+      cartReminders: more("cartReminders"),
     },
     used,
   };

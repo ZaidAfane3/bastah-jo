@@ -61,7 +61,8 @@ export type PlanPayInfo = {
   paidUntil: string | null;
   /** one month of each plan, paid today */
   plans: { id: PlanId; price: number; kind: PayKind; until: string; credit: number }[];
-  /** his waiting request, or his last one when staff refused it and he sent none since */
+  /** his last request: waiting; refused, until he sends another or a payment is recorded; or received, for the days its
+      confirmation is news */
   request: PlanRequest | null;
 };
 

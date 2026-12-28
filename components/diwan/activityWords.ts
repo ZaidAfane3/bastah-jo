@@ -39,6 +39,7 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.payment": ["Marked a payment as received", "سجّل دفعة"],
   /* a plan's CliQ transfer not confirmed (app/api/diwan/plan-requests) */
   "shop.payment_refused": ["Refused a plan transfer", "رفض تحويلًا لباقة"],
+  "shop.payment_linked": ["Closed a plan transfer already recorded as a payment", "أغلق تحويلًا لباقة مسجّلًا كدفعة من قبل"],
   /* testing D-5: a recorded payment corrected (the values before are in the line's details) */
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */

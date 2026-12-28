@@ -1,4 +1,4 @@
-import { allows, freeStart, isPlanId, merchantPlan, planNow, PLAN_IDS, planWith, renewalOf, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
+import { allows, freeStart, isPlanId, merchantPlan, planNow, PLAN_IDS, planToPay, renewalOf, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
 import { inBin } from "@/components/safeOrder";
 import { noteFreeUsed } from "./freeStart";
 import { db } from "./db";
@@ -47,8 +47,8 @@ export const ordersPaused = (p: StorePlan): boolean =>
 /** Whether a store's plan has a feature now */
 export const planHas = (p: StorePlan, feature: PlanFeature): boolean => allows(p.setting, p.active, feature);
 
-/** What a route answers (403) when the plan doesn't have a feature: the lowest plan that has it */
-export const planRefusal = (p: StorePlan, feature: PlanFeature) => ({ result: "plan" as const, feature, plan: planWith(p.setting, feature) });
+/** What a route answers (403) when the plan doesn't have a feature: the plan to pay for to get it */
+export const planRefusal = (p: StorePlan, feature: PlanFeature) => ({ result: "plan" as const, feature, plan: planToPay(p.setting, p.plan, feature) });
 
 /** The plan whose limits count now, as SQL over a shops row (the same rule as components/plans.ts planNow), for a query
     over many stores. Only fixed words go into the text. */

@@ -5,67 +5,95 @@ import { CopyButton } from "../CopyButton";
 import { STAFF_TEXT } from "../limits";
 import { PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
+import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { ShopAndOwner, StoreNo } from "./shopBits";
-import { useUnsaved } from "./useUnsaved";
+import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import type { WaitingTransfer } from "./waitingTransfer";
-import { area, Btn, DataTable, send, td, useApi, useFmt, useT } from "./ui";
+import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
 
 /* The CliQ transfers merchants say they sent for a plan (components/planPay.ts), oldest first, at the top of Diwan's
    Payments page and only while some wait. Staff look for the money in Bastah's bank, then confirm (the payment is
-   recorded and the plan starts) or refuse with a reason the merchant reads (app/api/diwan/plan-requests). */
+   recorded and the plan starts) or refuse with a reason the merchant reads (app/api/diwan/plan-requests). The list asks
+   again by itself (useNews); an open answer keeps its own transfer and what was typed in it. */
+
+/* A row of the table from 1280 px up, a card on anything narrower: the two buttons are never cut off or out of view. The
+   widths leave the store and the number what the rest does not need. */
+const WIDTHS = ["8.5rem", "", "8.5rem", "", "9.5rem", "12.5rem"];
+const cell = "min-w-0 xl:table-cell xl:px-4 xl:py-4 xl:align-top xl:first:ps-5 xl:last:pe-5";
 export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const t = useT();
   const f = useFmt();
   const { lang } = usePrefs();
   const s = useApi<{ rows: WaitingTransfer[] }>("/api/diwan/plan-requests");
   const [open, setOpen] = useState<{ row: WaitingTransfer; how: "confirm" | "refuse" } | null>(null);
+  useNews("payments", s.follow);
   const rows = s.data?.rows ?? [];
-  /* the list is empty while the last one's dialog still says what happened */
-  if (!rows.length && !open) return null;
+  /* a list that did not load is not an empty one; and it is empty while the last one's dialog still says what happened */
+  if (!rows.length && !open && !s.error) return null;
   const close = () => setOpen(null);
   const done = () => {
     close();
     s.reload();
     onRecorded();
   };
+  const heads = [t("Sent", "أُرسل"), t("Store", "المتجر"), t("Plan and amount", "الباقة والمبلغ"), t("Transfer number", "رقم التحويل"), t("Plan now", "الباقة الآن"), ""];
   return (
     <section aria-labelledby="plan-transfers" className="mb-6 space-y-3">
       <div>
         <h2 id="plan-transfers" className="text-lg font-extrabold tracking-tight">{t("Plan transfers to confirm", "تحويلات باقات بانتظار التأكيد")}</h2>
         <p className="text-sm text-muted">{t("Merchants say they sent this money by CliQ. Check the bank before you confirm.", "يقول التجار إنهم حوّلوا هذه المبالغ عبر كليك. تحقق من البنك قبل التأكيد.")}</p>
       </div>
-      <DataTable head={[t("Sent", "أُرسل"), t("Store", "المتجر"), t("Plan and amount", "الباقة والمبلغ"), t("Transfer number", "رقم التحويل"), t("Plan now", "الباقة الآن"), ""]}>
-        {rows.map((r) => (
-          <tr key={r.id}>
-            <td className={`${td} whitespace-nowrap`}>{f.dateTime(r.sentAt)}</td>
-            <td className={`${td} min-w-[12rem] max-w-[18rem]`}>
-              <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} truncate />
-            </td>
-            <td className={`${td} whitespace-nowrap font-medium`}>
-              {PLAN_NAMES[r.plan][lang]}
-              <span className="block tabular-nums">{f.jod(r.amount)}</span>
-            </td>
-            <td className={`${td} min-w-[12rem] max-w-[18rem]`}><Reference value={r.reference} /></td>
-            <td className={`${td} whitespace-nowrap`}>
-              {r.current.plan ? PLAN_NAMES[r.current.plan][lang] : t("None", "بدون")}
-              {r.current.paidUntil && <span className="block text-xs text-muted">{t("Paid until", "مدفوعة حتى")} {f.date(r.current.paidUntil)}</span>}
-            </td>
-            <td className={`${td} whitespace-nowrap text-end`}>
-              <span className="inline-flex gap-2">
-                <Btn className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "confirm" })}>{t("Confirm", "تأكيد")}</Btn>
-                <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "refuse" })}>{t("Refuse", "رفض")}</Btn>
-              </span>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
+      {/* asked again: the click shows it did something */}
+      {s.error && (s.loading ? <Busy><SkelBlock /></Busy> : <LoadProblem error={s.error} reload={s.reload} />)}
+      {rows.length > 0 && (
+        <div className={`${card} p-0`}>
+          <table className="block w-full text-sm xl:table xl:table-fixed">
+            <colgroup>{WIDTHS.map((w, i) => <col key={i} style={w ? { width: w } : undefined} />)}</colgroup>
+            <thead className="hidden xl:table-header-group">
+              <tr className="border-b border-dk-line text-[12px] text-dk-muted">
+                {heads.map((h, i) => <th key={i} className="px-4 py-3.5 text-start font-medium first:ps-5 last:pe-5">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-dk-line xl:table-row-group">
+              {rows.map((r) => (
+                <tr key={r.id} className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 transition-colors hover:bg-dk-soft xl:table-row xl:p-0">
+                  <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}</td>
+                  <td className={`${cell} order-1 col-span-2`}>
+                    <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} truncate />
+                  </td>
+                  <td className={`${cell} order-4 font-medium`}>
+                    <Label>{heads[2]}</Label>
+                    {PLAN_NAMES[r.plan][lang]}
+                    <span className="block tabular-nums">{f.jod(r.amount)}</span>
+                  </td>
+                  <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} /></td>
+                  <td className={`${cell} order-3`}>
+                    <Label>{heads[4]}</Label>
+                    {r.current.plan ? PLAN_NAMES[r.current.plan][lang] : t("None", "بدون")}
+                    {r.current.paidUntil && <span className="block text-xs text-muted">{t("Paid until", "مدفوعة حتى")} {f.date(r.current.paidUntil)}</span>}
+                  </td>
+                  <td className={`${cell} order-6 col-span-2 xl:text-end`}>
+                    <span className="flex gap-2 xl:inline-flex">
+                      <Btn className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "confirm" })}>{t("Confirm", "تأكيد")}</Btn>
+                      <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "refuse" })}>{t("Refuse", "رفض")}</Btn>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {open && <AnswerDialog key={`${open.row.id}-${open.how}`} row={open.row} how={open.how} onClose={close} onDone={done} />}
     </section>
   );
 }
+
+/* what a card's value is; the table's head says it on a wide screen */
+const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-0.5 block text-xs font-normal text-muted xl:hidden">{children}</span>;
 
 /* the number the merchant typed, whole, with its copy button (to look for it in the bank) */
 function Reference({ value }: { value: string }) {
@@ -90,19 +118,22 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   /* the last paid day the staff member sees: what confirming sends, and is held to */
   const [until, setUntil] = useState(row.gives.until);
   const [moved, setMoved] = useState(false);
-  /* he was told a payment with this number is recorded: confirming again records another */
-  const [again, setAgain] = useState(false);
+  /* the payment that may be this same money (the server's "same-payment"): he says whether it is, or records another */
+  const [found, setFound] = useState<{ other: boolean; payment: { id: string; amount: string; paidOn: string; sameNumber: boolean } } | null>(null);
   /* answered or taken back meanwhile: nothing left to do here */
   const [gone, setGone] = useState(false);
   const confirm = how === "confirm";
-  useUnsaved(reason.trim(), 0, busy, "plan-transfer");
+  useUnsaved(gone ? null : reason.trim(), 0, busy, "plan-transfer");
+  const ask = useAskUnsaved("plan-transfer");
+  const leave = () => (gone ? onDone() : ask(onClose));
   const ready = !gone && !busy && !!myPassword && (confirm || reason.trim().length >= STAFF_TEXT.reasonMin);
 
-  const submit = async () => {
+  /* `same`: the payment found is this transfer, so it is only closed */
+  const answerIt = async (same = false) => {
     if (!ready) return;
     setBusy(true);
     setError("");
-    const r = await send(`/api/diwan/plan-requests/${row.id}`, "POST", confirm ? { confirm: true, until, myPassword, ...(again ? { again: true } : {}) } : { refuse: true, reason, myPassword });
+    const r = await send(`/api/diwan/plan-requests/${row.id}`, "POST", confirm ? (same && found ? { confirm: true, same: true, payment: found.payment.id, myPassword } : { confirm: true, until, myPassword, ...(found ? { again: true } : {}) }) : { refuse: true, reason, myPassword });
     setBusy(false);
     if (r.ok) return onDone();
     const d = r.data;
@@ -111,10 +142,10 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
       setMoved(true);
       return setError(t(`The date changed: the plan would now be paid until ${f.date(d.until)}. Press Confirm again if that is right.`, `تغيّر التاريخ: ستكون الباقة مدفوعة حتى ${f.date(d.until)}. اضغط «تأكيد» مرة أخرى إذا كان ذلك صحيحًا.`));
     }
-    if (d?.result === "same-payment") {
-      setAgain(true);
-      if (d.other === true) return setError(t("A payment with this transfer number is already recorded for another store. Check the bank again. If this is really another transfer, press Confirm again.", "سُجلت لمتجر آخر من قبل دفعة برقم التحويل هذا. راجع البنك مرة أخرى. إذا كان هذا تحويلًا مختلفًا فعلًا، فاضغط «تأكيد» مرة أخرى."));
-      return setError(t("A payment with this transfer number is already recorded for this store. If this is another payment, press Confirm again.", "سُجلت لهذا المتجر من قبل دفعة برقم التحويل هذا. إذا كانت هذه دفعة أخرى، فاضغط «تأكيد» مرة أخرى."));
+    if (d?.result === "same-payment" && d.payment) return setFound({ other: d.other === true, payment: d.payment });
+    if (d?.result === "no-payment") {
+      setFound(null);
+      return setError(t("That payment changed meanwhile. Press Confirm to check again.", "تغيّرت تلك الدفعة في هذه الأثناء. اضغط «تأكيد» للتحقق مجددًا."));
     }
     if (d?.result === "decided" || r.status === 404) {
       setGone(true);
@@ -127,6 +158,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     setError(passwordAgainWords(t, d) ?? saveFailWords(t, saveFail(r)));
   };
 
+  /* this store's own payment: it can be the same money */
+  const own = !!found && !found.other;
+  const which = found && { amount: f.jod(found.payment.amount), day: f.date(found.payment.paidOn) };
   const facts: [string, React.ReactNode][] = [
     [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" /></span>],
     [t("Amount", "المبلغ"), f.jod(row.amount)],
@@ -143,17 +177,19 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           : t("The plan doesn't start. The merchant is told in Bastah and by email, and can send the number again.", "لا تبدأ الباقة. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")
       }
       tone={confirm ? "normal" : "danger"}
-      onClose={gone ? onDone : onClose}
-      onSubmit={submit}
+      onClose={leave}
+      /* Enter takes the answer that records nothing twice, when there is one */
+      onSubmit={() => answerIt(own)}
       busy={busy}
       footer={
         gone ? (
           <Btn type="button" onClick={onDone}>{t("Close", "إغلاق")}</Btn>
         ) : (
           <>
-            <Btn type="button" kind="ghost" onClick={onClose} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
+            <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
+            {own && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
             <Btn type="submit" kind={confirm ? "primary" : "danger"} disabled={!ready}>
-              {busy ? t("Saving…", "جارٍ الحفظ…") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
+              {busy ? t("Saving…", "جارٍ الحفظ…") : own ? t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب") : found ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>
         )
@@ -178,6 +214,22 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           <div>
             <label htmlFor={reasonId} className="mb-1.5 block text-sm font-medium">{t("Reason, shown to the merchant as you write it *", "السبب، ويظهر للتاجر كما تكتبه *")}</label>
             <textarea id={reasonId} data-autofocus rows={2} dir="auto" maxLength={STAFF_TEXT.reason} value={reason} onChange={(e) => setReason(e.target.value)} className={area} />
+          </div>
+        )}
+        {which && !gone && (
+          <div role="alert" className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-500/30">
+            <p className="font-semibold">
+              {found.other
+                ? t(`A payment with this transfer number is already recorded for another store: ${which.amount}, paid on ${which.day}.`, `سُجلت لمتجر آخر من قبل دفعة برقم التحويل هذا: ${which.amount}، بتاريخ ${which.day}.`)
+                : found.payment.sameNumber
+                  ? t(`A payment with this transfer number is already recorded for this store: ${which.amount}, paid on ${which.day}.`, `سُجلت لهذا المتجر من قبل دفعة برقم التحويل هذا: ${which.amount}، بتاريخ ${which.day}.`)
+                  : t(`A CliQ payment of the same amount, with no transfer number, is already recorded for this store: ${which.amount}, paid on ${which.day}.`, `سُجلت لهذا المتجر من قبل دفعة كليك بالمبلغ نفسه ودون رقم تحويل: ${which.amount}، بتاريخ ${which.day}.`)}
+            </p>
+            <p>
+              {found.other
+                ? t("Check the bank again. Confirm only if this is really another transfer.", "راجع البنك مرة أخرى. أكّد فقط إذا كان هذا تحويلًا مختلفًا فعلًا.")
+                : t("If it is the same money, close the request: nothing is recorded again and the plan stays as it is now. If the store paid twice, confirm this one too.", "إذا كان المبلغ نفسه، فأغلق الطلب: لا تُسجّل دفعة ثانية وتبقى الباقة كما هي الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")}
+            </p>
           </div>
         )}
         {!gone && <OwnPasswordField t={t} value={myPassword} onChange={setMyPassword} />}

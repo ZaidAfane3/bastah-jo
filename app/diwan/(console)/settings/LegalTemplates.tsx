@@ -4,7 +4,7 @@ import { LEGAL_PAGES, LIMITS, type Bi } from "@/components/diwan/platformSetting
 import { Btn, SaveBtn, card, field, useFmt, useT } from "@/components/diwan/ui";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved } from "@/components/diwan/saveFail";
-import { LockIcon, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
+import { LockIcon, lockedWords, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
 import type { Entry } from "./parts";
 
 /* English and Arabic of one line, side by side */
@@ -44,7 +44,8 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
       "slow-down": t("Too many tries. Wait 15 minutes, then try again.", "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا."),
       "owner-only": t("Only an owner can change these.", "يستطيع المالك فقط تغيير هذه الصفحات."),
       "no-session": t("Your sign-in can't hold the unlock. Sign out, sign in again and try once more.", "جلستك لا تحتفظ بفتح القفل. سجّل الخروج ثم الدخول وحاول مرة أخرى."),
-      locked: t("Locked again: an unlock lasts 10 minutes. Your changes were not saved; unlock to change them again.", "أُعيد القفل: فتح القفل يدوم 10 دقائق. لم تُحفظ تغييراتك؛ افتح القفل لتغييرها مجددًا."),
+      locked: lockedWords(t, false),
+      kept: lockedWords(t, true),
       failed: t("Couldn't unlock. Try again.", "تعذّر فتح القفل. حاول مجددًا."),
     })[p];
 
@@ -83,7 +84,8 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
 
       <div className="mt-4 space-y-3">
         {LEGAL_PAGES.map((k) => {
-          const page = s.value[k];
+          /* locked: the saved text, never what is typed and kept for the next unlock */
+          const page = (unlocked ? s.value : kept)[k];
           /* the page's name, from one source: its saved title in the staff's language (the saved one, so it stays put
              while the title is being edited), or the starting name when that title is empty */
           const savedTitle = kept[k]?.title ?? page.title;
@@ -153,7 +155,7 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
         <UnlockDialog
           what="store_legal_templates"
           title={t("Unlock the store legal pages", "فتح قفل الصفحات القانونية للمتاجر")}
-          body={t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")}
+          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")}
           hasPassword={legal.hasPassword}
           problemText={problemText}
           onClose={() => setAsking(false)}

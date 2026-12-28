@@ -1,5 +1,5 @@
 import type { Said } from "./merchantApi";
-import { payOutcome, type PlanPayInfo } from "./planPay";
+import { payOutcome, payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { isPlanId, PLAN_IDS, PLANS_DEFAULT, type PlanId } from "./plans";
 
 /* What the payment page (PayPlan.tsx) makes of the server's answers (app/api/plan/pay), its sample, and which plan it
@@ -27,7 +27,23 @@ export function samplePay(plan: PlanId | null, paidUntil: string | null, today: 
 }
 
 /** The plan the page opens on: the one in its address, the one of a refused request, or the one he is on; null: none */
-export const pickedPlan = (asked: string | null, info: PlanPayInfo): PlanId | null => (isPlanId(asked) ? asked : (info.request?.plan ?? info.plan));
+export const pickedPlan = (asked: string | null, info: PlanPayInfo): PlanId | null => (isPlanId(asked) ? asked : ((info.request?.status === "refused" ? info.request.plan : null) ?? info.plan));
+
+/** Puts the picked plan in the page's address. The state is null: with the browser's own (it carries Next's mark) Next takes
+    the change for its own and never tells useSearchParams, so the page would stay on the plan before. */
+export const showPlan = (plan: PlanId): void => window.history.replaceState(null, "", payPlanHref(plan));
+
+/** What Bastah changed since he first saw the page, maybe after he sent the money: the price of this plan, or where to pay */
+export function changedSince(first: PlanPayInfo | null, info: PlanPayInfo, plan: PlanId): "price" | "cliq" | null {
+  if (!first?.cliq.cliq) return null;
+  const price = (i: PlanPayInfo) => i.plans.find((p) => p.id === plan)?.price ?? 0;
+  if (first.cliq.cliq !== info.cliq.cliq) return "cliq";
+  return Math.abs(price(first) - price(info)) >= 0.0005 ? "price" : null;
+}
+
+/** The bell's newest notice of an answer that came after `request` was sent, or null: the page then reads its own again */
+export const answerNotice = (list: { id: string; kind: string; at?: number }[], request: PlanRequest | null): string | null =>
+  request?.status === "waiting" ? (list.find((n) => (n.kind === "planPaymentRefused" || n.kind === "paymentReceived") && (n.at ?? 0) >= Date.parse(request.sentAt))?.id ?? null) : null;
 
 /** Whether the last paid day stays the same whichever day the transfer is confirmed: only when renewing a plan still paid */
 export const fixedDay = (info: PlanPayInfo, kind: PlanPayInfo["plans"][number]["kind"], today: string): boolean => kind === "renew" && info.paidUntil !== null && info.paidUntil >= today;

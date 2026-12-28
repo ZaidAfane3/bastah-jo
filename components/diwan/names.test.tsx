@@ -73,6 +73,13 @@ describe("a saved pickup city", () => {
 });
 
 describe("a name in the other language", () => {
+  it("a long store name in a narrow list is cut at its own end: its box finds the name's direction", async () => {
+    const { ShopAndOwner } = await import("./shopBits");
+    /* a <bdi> inside it would hide the name from dir="auto", and an Arabic one would lose its beginning */
+    const html = draw(ShopAndOwner, { id: "7", shop: "متجر العطور والبخور", owner: "نور", truncate: true });
+    expect(html).toMatch(/<bdi dir="auto"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
+    expect(draw(ShopAndOwner, { id: "7", shop: "متجر العطور", owner: "نور" })).toContain("<bdi");
+  });
   it("the marketplace keeps each one apart from the words around it", async () => {
     const at = "2026-12-24T10:00:00Z";
     now.data["/api/diwan/marketplace"] = {

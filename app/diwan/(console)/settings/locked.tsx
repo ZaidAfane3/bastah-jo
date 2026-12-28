@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sendChange } from "@/components/sendChange";
 import { Dialog } from "@/components/diwan/dialogs";
 import { Btn, field, send, useT } from "@/components/diwan/ui";
@@ -11,7 +11,9 @@ import { type Entry, useSaver } from "./parts";
 
 /* What the locked settings share (the stores' legal pages, where the plans are paid to): read-only until an owner types
    his own password again. The server checks it and remembers it on this sign-in for 10 minutes
-   (app/api/diwan/settings/unlock), and refuses to save without it. */
+   (app/api/diwan/settings/unlock), and refuses to save without it. It remembers one unlock for the whole page: saving or
+   locking one card ends the other's too. What was typed in a card locked that way, or by the 10 minutes, stays in it, and
+   the next unlock brings it back; only "Lock without saving" lets it go. */
 
 export type LockedKey = "store_legal_templates" | "plan_cliq";
 
@@ -23,7 +25,11 @@ export const LockIcon = ({ open = false }: { open?: boolean }) => (
 );
 
 /* What the server answered when unlocking or saving, in words */
-export type LockProblem = "wrong" | "no-password" | "slow-down" | "owner-only" | "no-session" | "locked" | "failed";
+export type LockProblem = "wrong" | "no-password" | "slow-down" | "owner-only" | "no-session" | "locked" | "kept" | "failed";
+
+/** Why a card locked by itself: nothing was typed in it ("locked"), or something was and is kept ("kept") */
+export const lockedWords = (t: (en: string, ar: string) => string, kept: boolean) =>
+  `${t("Locked again: an unlock lasts 10 minutes, or until a locked card on this page is saved or locked.", "أُعيد القفل: يدوم فتح القفل 10 دقائق، أو حتى تُحفظ بطاقة مقفلة في هذه الصفحة أو تُقفل.")}${kept ? t(" What you typed is not saved yet, but it is kept: unlock to go on with it.", " ما كتبته لم يُحفظ بعد لكنه باقٍ: افتح القفل لتتابعه.") : ""}`;
 
 const SERVER_PROBLEMS = ["wrong", "no-password", "slow-down", "owner-only", "no-session"] as const;
 
@@ -39,6 +45,10 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
   /* the saved value, to go back to when locking without saving */
   const kept = s.fill.value;
 
+  /* what is typed now, for the timer below */
+  const typed = useRef(false);
+  typed.current = JSON.stringify(s.value) !== JSON.stringify(s.was.current);
+
   /* leaving the page (or locking) forgets the unlock on the server too */
   useEffect(() => {
     if (!unlocked) return;
@@ -47,7 +57,7 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
     /* the server's unlock lasts 10 minutes: the page locks itself at the same time */
     const timer = setTimeout(() => {
       setUnlocked(false);
-      setProblem("locked");
+      setProblem(typed.current ? "kept" : "locked");
     }, 10 * 60_000);
     return () => {
       window.removeEventListener("pagehide", lock);
@@ -55,14 +65,11 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
       lock();
     };
   }, [unlocked]);
-  /* locked again without a save: the unsaved changes go */
-  useEffect(() => {
-    if (!unlocked) {
-      s.setValue(kept);
-      s.load();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unlocked]);
+  /* locked without a save: the unsaved changes go */
+  const discard = () => {
+    s.setValue(kept);
+    s.load();
+  };
 
   const save = async () => {
     if (button.state === "success") return;
@@ -86,13 +93,20 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
     }
     setState(r.status === 403 ? "idle" : saveFail(r));
     if (r.status === 403) {
-      /* the unlock ran out, or this staff member may not change them: locked again, the changes are not kept */
       setUnlocked(false);
-      setProblem(r.data?.result === "owner-only" ? "owner-only" : "locked");
+      /* this staff member may not change them any more: the changes go */
+      if (r.data?.result === "owner-only") {
+        discard();
+        return setProblem("owner-only");
+      }
+      /* the unlock ended: what was typed stays, and his password is asked again */
+      setProblem(typed.current ? "kept" : "locked");
+      setAsking(true);
     }
   };
   const ask = () => {
-    setProblem(null);
+    /* (that something typed is kept is still said if he closes the question) */
+    setProblem((p) => (p === "kept" ? p : null));
     setAsking(true);
   };
   const unlock = () => {
@@ -101,7 +115,10 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
     setState("idle");
     setUnlocked(true);
   };
-  const lock = () => setUnlocked(false);
+  const lock = () => {
+    setUnlocked(false);
+    discard();
+  };
   return { s, kept, unlocked, asking, setAsking, problem, state, button, save, ask, unlock, lock };
 }
 

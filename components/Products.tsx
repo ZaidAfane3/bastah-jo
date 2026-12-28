@@ -10,7 +10,7 @@ import { pageLocal } from "./pageStorage";
 import { usePlan } from "./planClient";
 import { payPlanHref } from "./planPay";
 import { FEATURE_NAMES } from "./plans";
-import { LockIcon, planLockWords } from "./PlanLock";
+import { LockIcon, payWord, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1315,7 +1315,7 @@ export function Products() {
             </p>
             {plan.more.products && (
               <Link href={payPlanHref(plan.more.products)} className="pp-btn pp-btn--ink">
-                {planLockWords[lang].upgrade}
+                {payWord(lang, plan.more.products, plan.plan)}
               </Link>
             )}
           </div>

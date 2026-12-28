@@ -14,6 +14,7 @@ import type { CartAuto } from "@/components/cartReminderRules";
 import type { Email, EmailCart, EmailDetail, EmailReceipt, ReceiptItem, ReceiptRow } from "./emailLayout";
 import { PAY_LOGOS } from "./emailLayout";
 import { dateText } from "@/components/jordanTime";
+import { STAFF_TEXT } from "@/components/limits";
 
 /* Every email Bastah sends, in one place so the words can be read and changed together. Each function gives one
    email's { subject, heading, text, details?, button? } in one language. `text` is a paragraph per line. `details` are
@@ -508,7 +509,8 @@ export const planPausedEmail = (lang: EmailLang, p: { plan: string }): EmailWord
 
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */
 export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reason: string }): EmailWords => {
-  const reason = line(p.reason);
+  /* whole, as staff wrote it and as his bell shows it */
+  const reason = line(p.reason, STAFF_TEXT.reason);
   const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link("/settings/plan") };
   return lang === "ar"
     ? {
