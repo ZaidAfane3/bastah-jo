@@ -71,10 +71,7 @@ function Cards({ apps, lang }: { apps: StoreApp[]; lang: Lang }) {
             <span className="mt-4 block text-[17px] font-bold">
               <bdi>{a.name[lang]}</bdi>
             </span>
-            <span className="mt-2 flex items-center gap-2 text-sm">
-              <span aria-hidden className={`h-2 w-2 flex-none rounded-full ${a.href ? "bg-primary" : "bg-fg/25"}`} />
-              {words[lang][a.href ? "ready" : "soon"]}
-            </span>
+            <span className="mt-2 block text-sm">{words[lang][a.href ? "ready" : "soon"]}</span>
             <span className="mt-3.5 block border-t border-fg/10 pt-3.5 text-sm leading-relaxed text-fg/80">{a.line[lang]}</span>
           </Link>
         </li>
