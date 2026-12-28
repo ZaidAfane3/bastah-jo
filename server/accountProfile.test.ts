@@ -41,7 +41,7 @@ it("writes only the fields that were sent", async () => {
   expect((await put({ name: "Sara Omar" })).status).toBe(200);
   expect(columns()).toEqual(["name", "name_keys", "name_keys_v"]);
 });
-it("an old page's whole profile still saves, with the same email and mobile and no password, and its birth date and gender are not kept", async () => {
+it("an old page's whole profile still saves, with the same email and mobile and no password; its date of birth and gender are ignored", async () => {
   expect((await put({ ...row, dob: "1990-01-02", gender: "female" })).status).toBe(200);
   expect(columns()).toEqual(["name", "name_keys", "name_keys_v", "phone", "phone_hash", "city"]);
 });

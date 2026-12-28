@@ -144,7 +144,6 @@ vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReduce
 vi.mock("./headerFit", async (real) => ({ ...(await real<object>()), fitHeader: () => void w.fits++ }));
 vi.mock("./Cart", async (real) => ({ ...(await real<object>()), CartPanel: () => null }));
 vi.mock("./Footer", () => ({ Footer: () => null }));
-vi.mock("../dash/DatePicker", () => ({ DatePicker: () => null }));
 vi.mock("../FileDrop", () => ({ FileDrop: () => null }));
 /* a picture is read while the page goes on being drawn */
 vi.mock("../designer/image", async (real) => ({ ...(await real<object>()), pickPicture: async (f: { name: string }) => (draw(), f.name.startsWith("bad") ? { problem: "damaged" } : { url: `data:image/jpeg;base64,${f.name}` }) }));

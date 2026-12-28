@@ -552,7 +552,7 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS accounts_created ON accounts (created_at);
 
   /* agent D: the rest of the merchant's profile from the settings page (all optional). dob, gender: no longer asked for,
-     written or read (29 Dec 2026); what was saved before stays */
+     written or read (28 Dec 2026); what was saved before stays */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS city   TEXT NOT NULL DEFAULT '';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS dob    DATE;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '' CHECK (gender IN ('', 'male', 'female'));

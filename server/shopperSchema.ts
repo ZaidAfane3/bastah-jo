@@ -9,8 +9,9 @@
      can't be matched against merchants' email_hash); email, phone, name and the details he adds himself are sealed
      (listed in server/encryptData.ts too). name and phone: the ones on his latest order (once he signed in,
      last_login_at, his name is on his latest order placed while signed in and his mobile stays, as nobody checks what is
-     typed on an order); first_name / last_name (birthday and gender: no longer asked or written since 29 Dec 2026) only once he saved them on
-     «حسابي» (profile_saved_at). promo_off_at: he turned «الرسائل الترويجية» off. phone_hash: only on the accounts made
+     typed on an order); first_name / last_name only once he saved them on
+     «حسابي» (profile_saved_at). birthday, gender: no longer asked for, written or read (28 Dec 2026); what was saved
+     before stays until the account is deleted. promo_off_at: he turned «الرسائل الترويجية» off. phone_hash: only on the accounts made
      by mobile before 27 Dec 2026, which nobody can open any more (email_hash NULL).
    shopper_sessions: a signed-in browser (cookie bastah-shopper holds a random token; only its SHA-256 is kept). Several
      per account (his phone and his laptop); deleting the account ends them all.

@@ -127,14 +127,11 @@ type CalendarProps = {
   /** range: the new start and end, and which one the next pick fills */
   onRange?: (from: Date | null, to: Date | null, phase: Phase) => void;
   onClose: (focusBack: boolean) => void;
-  /** colours for the popover (its --dp-* variables, a font): a store's own colours on its pages (the popover is drawn
-      outside the page's own elements, so it can't read their variables) */
-  tone?: React.CSSProperties;
 };
 
 type Layer = "days" | "years" | "months";
 
-function Calendar({ lang, range, from, to, phase, min, max, clearable = true, anchor, onSingle, onRange, onClose, tone }: CalendarProps) {
+function Calendar({ lang, range, from, to, phase, min, max, clearable = true, anchor, onSingle, onRange, onClose }: CalendarProps) {
   const w = WORDS[lang];
   const rtl = lang === "ar";
   const reduce = !!useReducedMotion();
@@ -159,13 +156,11 @@ function Calendar({ lang, range, from, to, phase, min, max, clearable = true, an
     const base = (phase === "end" && to) || from || clampD(t);
     let view = first(base);
     if (months === 2 && phase === "end" && to && !sameMonth(to, from || to)) view = first(addMonths(to, -1));
-    /* nothing picked yet, only past days allowed → the years first, about 25 years back */
-    const yearsFirst = !range && !from && !!max && max <= t && !min;
     const top = max ?? t;
-    return { view, focus: base, layer: (yearsFirst ? "years" : "days") as Layer, yearBase: top.getFullYear() - 30, focusY: top.getFullYear() - 25 };
+    return { view, focus: base, yearBase: top.getFullYear() - 30, focusY: top.getFullYear() - 25 };
   });
   const [view, setView] = useState(init.view);
-  const [layer, setLayer] = useState<Layer>(init.layer);
+  const [layer, setLayer] = useState<Layer>("days");
   const [yearBase, setYearBase] = useState(init.yearBase);
   const [focus, setFocus] = useState(init.focus);
   const [focusY, setFocusY] = useState(init.focusY);
@@ -539,7 +534,7 @@ function Calendar({ lang, range, from, to, phase, min, max, clearable = true, an
       role="dialog"
       aria-label={range ? w.chooseDates : w.chooseDate}
       dir={rtl ? "rtl" : "ltr"}
-      style={{ left: -9999, top: 0, ...tone }}
+      style={{ left: -9999, top: 0 }}
       initial={reduce ? false : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1, transition: reduce ? NONE : POP }}
       exit={reduce ? { opacity: 0, transition: NONE } : { opacity: 0, scale: 0.97, transition: { duration: 0.1, ease: "easeOut" } }}
@@ -700,13 +695,11 @@ export type DatePickerProps = {
   "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
-  /** the popover's colours (see CalendarProps tone): a store page passes its own */
-  tone?: React.CSSProperties;
 };
 
 export function DatePicker({
   value, onChange, min, max, name, id, disabled, required, placeholder, lang: langProp, clearable = true, className = "",
-  "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, tone,
+  "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid,
 }: DatePickerProps) {
   const prefs = usePrefs();
   const lang: Lang = langProp ?? (langOr(prefs.lang));
@@ -771,7 +764,6 @@ export function DatePicker({
                 anchor={anchor}
                 onSingle={(x) => onChange(iso(x))}
                 onClose={close}
-                tone={tone}
               />
             )}
           </AnimatePresence>,

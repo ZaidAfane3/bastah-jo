@@ -27,7 +27,8 @@ export const dynamic = "force-dynamic";
    `check: true` only checks (the password, an email or mobile another account has) and keeps nothing: the page asks it
    before changing the password in the same save, so a refused email never leaves a changed password behind.
    A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
-   Bastah asks for no date of birth and no gender (owner, 29 Dec 2026): what an older page still sends of them is ignored.
+   Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
+   what was saved before stays in its columns, untouched and unread.
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
 /* all stored encrypted (server/crypto.ts) and opened by db() */

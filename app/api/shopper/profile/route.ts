@@ -4,8 +4,8 @@ import { currentShopper, otherShopper, saveShopperProfile, shopperProfile, shopp
 
 export const dynamic = "force-dynamic";
 
-/* «حسابي»: GET /api/shopper/profile gives the signed-in shopper's details; POST saves his first and last name and mobile
-   (server/shoppers.ts saveShopperProfile checks each; his email is his sign-in and never changes
+/* «حسابي»: GET /api/shopper/profile gives the signed-in shopper's details; POST saves his first and last name and
+   mobile (server/shoppers.ts saveShopperProfile checks each; his email is his sign-in and never changes
    here). GET answers `account`, the tag of the account it shows; POST sends it back, and 409 "other-account" saves
    nothing when another shopper is signed in by then. 401 "signed-out" without a session; POST: 400 "invalid" with the
    refused fields, 403, 413, 429. */

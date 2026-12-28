@@ -86,7 +86,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
       - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
-        made with the first order that has it (name, email, mobile), and its sign-in cookie (bastah-shopper).
+        made with the first order that has it (name, mobile; accounts saved before 28 Dec 2026 may also hold a birthday and gender, no longer asked for), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
