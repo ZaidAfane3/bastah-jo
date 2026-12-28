@@ -121,6 +121,11 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     expect(await m.shopperProfile(id)).toMatchObject({ email, phone: "791234567" });
     expect(await m.saveShopperProfile(id, { firstName: "Ahmad", phone: "123" })).toEqual({ ok: false, fields: ["phone"] });
     expect(await m.saveShopperProfile(id, { firstName: "Ahmad", phone: "", email: "other@example.test" })).toEqual({ ok: true });
+    /* birthday and gender are no longer asked for: an old page's are ignored, and saved ones are left as they are */
+    const kept = async () => (await pool.query(`SELECT birthday, gender FROM shopper_accounts WHERE id = $1`, [id])).rows[0];
+    await pool.query(`UPDATE shopper_accounts SET birthday = '1990-01-02', gender = 'f' WHERE id = $1`, [id]);
+    expect(await m.saveShopperProfile(id, { firstName: "Ahmad", phone: "", birthday: "2001-05-06", gender: "m" })).toEqual({ ok: true });
+    expect(await kept()).toEqual({ birthday: "1990-01-02", gender: "f" });
     await order(email, "Ahmad Ali", "", "0797654321");
     expect(await m.shopperProfile(id)).toMatchObject({ email, phone: "" });
   });
