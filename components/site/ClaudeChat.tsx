@@ -6,7 +6,8 @@ import { BastahLogo } from "@/components/BastahLogo";
 import type { Lang } from "@/components/content";
 import { Icon } from "@/components/siteIcon";
 import { useSiteLang } from "@/components/useSiteContent";
-import { CHAT_PICTURES, CHAT_STORY, CHAT_WORDS as W, CLAUDE_ICON, SHOW_CLAUDE_ICON, soldWords, leftWords, type ChatAnswer, type ChatBag, type ChatTurn, type ChatWords } from "./claudeChatStory";
+import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
+import { CHAT_PICTURES, CHAT_STORY, CHAT_WORDS as W, soldWords, leftWords, type ChatAnswer, type ChatBag, type ChatTurn, type ChatWords } from "./claudeChatStory";
 import "./claudeChat.css";
 
 /* The animated chat between a merchant and Claude (the owner's chat kit, 27 Dec 2026): a short story, not a working chat.

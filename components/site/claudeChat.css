@@ -30,7 +30,7 @@
 .lp .chat__step>svg{flex:none;width:17px;height:17px;color:var(--chat-done)}
 .lp .chat__step.is-busy>svg{visibility:hidden}
 
-/* who answers: the website's chat icon, or Claude's own (claudeChatStory.ts SHOW_CLAUDE_ICON) */
+/* who answers: the website's chat icon, or Claude's own (components/claudeConnect.ts SHOW_CLAUDE_ICON) */
 .lp .chat__who{flex:none;width:32px;height:32px;object-fit:contain}
 .lp span.chat__who{display:grid;place-items:center;border-radius:22%;background:var(--brand-deep);color:var(--card)}
 .lp .chat__who svg{width:60%;height:60%}

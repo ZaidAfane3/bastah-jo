@@ -248,9 +248,9 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 ## Bastah in Claude (owner, 27 Dec 2026)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
-      2026). Until they say yes, the website's button and the settings tab keep a neutral icon. If the site opens to the
-      public before that, set `SHOW_CLAUDE_ICON` to false in `components/site/claudeChatStory.ts`: the chat on
-      `/solutions/claude` then shows the website's chat icon.
+      2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude` and on the landing
+      page's button. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
+      `components/claudeConnect.ts`: both then show Bastah's own icons. The settings tab keeps a neutral icon.
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
 - [ ] **`SEARCH_INDEXING=on` (section 1):** until then robots.txt keeps Claude from reading `/SKILL.md`, which the
@@ -259,6 +259,9 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
       Claude and check that it leaves the list in Settings.
+- [ ] **Bastah's icon inside Claude:** the server sends it (`server/connect/rpc.ts`), but Claude takes a connector's icon from
+      the site's own as Google has it, so it may show a globe until Google has read the site. Check it some days after
+      `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.

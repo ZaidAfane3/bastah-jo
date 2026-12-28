@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AGENT_PROMPT } from "./claudeConnect";
+import { AGENT_PROMPT, CLAUDE_ICON, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
 import { useSiteLang } from "./useSiteContent";
 
@@ -9,8 +9,8 @@ import { useSiteLang } from "./useSiteContent";
    the side, in the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
    "Copy prompt" under the mouse or with keyboard focus, copies the sentence a merchant gives his AI app
    (claudeConnect.ts AGENT_PROMPT) and says "Prompt copied" for a moment. On a phone one tap copies. The three texts lie on
-   top of each other, so the pill keeps the width of the longest. The icon is Bastah's own spark: no company's logo
-   without its permission. Styles: home.css .agent. */
+   top of each other, so the pill keeps the width of the longest. The icon is Claude's own (owner, 28 Dec
+   2026), or Bastah's spark while SHOW_CLAUDE_ICON is off. Styles: home.css .agent. */
 
 export const AGENT_WORDS = {
   en: {
@@ -45,12 +45,17 @@ export function AgentButton() {
       {byHand && <PromptByHand lang={lang} />}
       {/* one steady name for a screen reader, with both texts seen on it; CopyStatus says the result */}
       <button type="button" className="agent" aria-label={`${w.rest}: ${w.go}`} data-copy-state={state} onClick={() => void copy(AGENT_PROMPT[lang]).then((ok) => setByHand(!ok))}>
-        <span className="agent__ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M10 4c.9 4.7 2.3 6.1 7 7-4.7.9-6.1 2.3-7 7-.9-4.7-2.3-6.1-7-7 4.7-.9 6.1-2.3 7-7Z" />
-            <path className="agent__ic2" d="M18 14c.45 2.35 1.15 3.05 3.5 3.5-2.35.45-3.05 1.15-3.5 3.5-.45-2.35-1.15-3.05-3.5-3.5 2.35-.45 3.05-1.15 3.5-3.5Z" />
-          </svg>
-        </span>
+        {SHOW_CLAUDE_ICON ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- Anthropic's file, shown exactly as it is */
+          <img className="agent__logo" src={CLAUDE_ICON} alt="" width={30} height={30} />
+        ) : (
+          <span className="agent__ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M10 4c.9 4.7 2.3 6.1 7 7-4.7.9-6.1 2.3-7 7-.9-4.7-2.3-6.1-7-7 4.7-.9 6.1-2.3 7-7Z" />
+              <path className="agent__ic2" d="M18 14c.45 2.35 1.15 3.05 3.5 3.5-2.35.45-3.05 1.15-3.5 3.5-.45-2.35-1.15-3.05-3.5-3.5 2.35-.45 3.05-1.15 3.5-3.5Z" />
+            </svg>
+          </span>
+        )}
         <span className="agent__words" aria-hidden="true">
           <span className="agent__rest">{w.rest}</span>
           <span className="agent__go">

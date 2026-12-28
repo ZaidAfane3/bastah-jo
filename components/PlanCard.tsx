@@ -16,8 +16,9 @@ import { Jod } from "./Jod";
 
 /* «باقتك» / "Your plan" (owner, 22 Dec 2026): in Settings, his plan, its price, how long it is paid and what he used of
    its limits; on the free start, how many of his free orders are used. Nothing is paid here: Bastah has no online
-   payment, so "choose", "renew" and "upgrade" open a support ticket already written (components/Support.tsx). The same
-   file has the home page's calm notice. */
+   payment, so "renew" and "upgrade" open a support ticket already written (components/Support.tsx). A first plan is
+   picked on the plans page (owner, 28 Dec 2026: no button that only writes to support). The same file has the home
+   page's calm notice. */
 
 const words = {
   en: {
@@ -44,7 +45,6 @@ const words = {
     noEmails: "Not in your plan",
     over: "You have more than your plan holds. Nothing is deleted; you can't add more until there is room.",
     full: "You've reached your plan's limit.",
-    choose: "Choose a plan",
     renew: "Renew",
     upgrade: "Ask to upgrade",
     see: "See the plans",
@@ -78,7 +78,6 @@ const words = {
     noEmails: "ليست ضمن باقتك",
     over: "لديك أكثر مما تسعه باقتك. لا يُحذف شيء، لكن لا يمكنك إضافة المزيد حتى تتوفر مساحة.",
     full: "وصلت إلى حد باقتك.",
-    choose: "اختر باقة",
     renew: "جدّد",
     upgrade: "اطلب الترقية",
     see: "شاهد الباقات",
@@ -139,13 +138,22 @@ const PLAN_ICON = (
   </svg>
 );
 
-/* what his one button asks for: a first plan, renewing, or the next plan up */
+/* what his button asks for: renewing, or the next plan up; nothing on the free start, where he picks one on the plans page */
 function mainAsk(p: MerchantPlan, w: (typeof words)["en"]): { label: string; href: string } | null {
-  if (p.free) return { label: w.choose, href: askPlanHref("start", null) };
+  if (p.free) return null;
   if (p.renewal) return { label: w.renew, href: askPlanHref("renew", p.plan) };
   const more = p.more.products ?? p.more.pictureMb ?? p.more.campaignEmails;
   const about: PlanAsk = p.more.products ? "products" : p.more.pictureMb ? "pictures" : "campaignEmails";
   return more ? { label: w.upgrade, href: askPlanHref(about, more) } : null;
+}
+
+/** The page with the plans, where each one has its own button (components/site/pricing.tsx) */
+function SeePlans({ lang, main }: { lang: Lang; main: boolean }) {
+  return (
+    <a href={lang === "en" ? "/en/pricing" : "/pricing"} target="_blank" rel="noopener" className={dkBtn(main ? "ink" : "ghost")}>
+      {words[lang].see}
+    </a>
+  );
 }
 
 export function PlanCard({ lang, className }: { lang: Lang; className: string }) {
@@ -237,9 +245,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
                 {ask.label}
               </Link>
             )}
-            <a href={lang === "en" ? "/en/pricing" : "/pricing"} target="_blank" rel="noopener" className={dkBtn("ghost")}>
-              {w.see}
-            </a>
+            <SeePlans lang={lang} main={!!p.free} />
           </div>
         </div>
       )}
@@ -271,9 +277,13 @@ export function PlanNotice({ lang }: { lang: Lang }) {
           <p className="mt-1 text-[13px] leading-relaxed text-muted">{free ? freeText(w, free, p.fromPrice, lang) : renew?.text}</p>
         </div>
       </div>
-      <Link href={askPlanHref(free ? "start" : "renew", free ? null : p.plan)} className={dkBtn("ink")}>
-        {free ? w.choose : w.renew}
-      </Link>
+      {free ? (
+        <SeePlans lang={lang} main />
+      ) : (
+        <Link href={askPlanHref("renew", p.plan)} className={dkBtn("ink")}>
+          {w.renew}
+        </Link>
+      )}
     </section>
   );
 }
