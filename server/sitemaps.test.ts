@@ -1,5 +1,5 @@
 /* The site's sitemaps (server/sitemaps.ts): a short list of three plain lists, every page once, and the live stores. */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const shops = vi.hoisted(() => ({ rows: [] as { slug: string; updated_at: Date | null }[], broken: false }));
 vi.mock("@/server/db", () => ({
@@ -13,7 +13,8 @@ import { GET as stores } from "@/app/sitemap_stores.xml/route";
 import { enPath, SITE_PAGES } from "@/components/site/sitePages";
 
 const locs = (xml: string) => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-beforeEach(() => { shops.rows = []; shops.broken = false; });
+beforeEach(() => { shops.rows = []; shops.broken = false; vi.stubEnv("SEARCH_INDEXING", "on"); });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("the sitemaps", () => {
   it("/sitemap.xml names the three lists and nothing else", async () => {
@@ -22,6 +23,14 @@ describe("the sitemaps", () => {
     const xml = await r.text();
     expect(xml).toContain("<sitemapindex ");
     expect(locs(xml)).toEqual(["https://bastah.co/sitemap_ar.xml", "https://bastah.co/sitemap_en.xml", "https://bastah.co/sitemap_stores.xml"]);
+  });
+
+  it.each(["", "off"])("before the launch (SEARCH_INDEXING=%j) no store is named", async (setting) => {
+    vi.stubEnv("SEARCH_INDEXING", setting);
+    shops.rows = [{ slug: "test-store", updated_at: null }];
+    expect(locs(await index().text())).toEqual(["https://bastah.co/sitemap_ar.xml", "https://bastah.co/sitemap_en.xml"]);
+    const r = await stores();
+    expect([r.status, await r.text()]).toEqual([404, ""]);
   });
 
   it("every page of the website is there once, in each language, as a plain address", async () => {
