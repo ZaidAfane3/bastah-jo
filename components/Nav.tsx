@@ -147,7 +147,7 @@ function useMenuLinks() {
 
 type MenuItem = SiteView["nav"]["solutionLinks"][number];
 
-/* One header menu (Solutions, Resources): opens on hover with a mouse and on click, closes on Escape, a click elsewhere
+/* One header menu (Solutions): opens on hover with a mouse and on click, closes on Escape, a click elsewhere
    or leaving it; a soft pill glides behind the link under the cursor */
 function Dropdown({ id, label, items, open, setOpen }: { id: string; label: string; items: MenuItem[]; open: boolean; setOpen: (o: boolean) => void }) {
   const timer = useRef(0);
@@ -222,8 +222,8 @@ const globe = (
   </Icon>
 );
 
-/** The website's header (the landing page, the privacy policy and terms, /your-store): the logo, the Solutions and
-    Resources menus and the section links, then the language, "Log in" and "Start free"; below the desktop
+/** The website's header (the landing page, the privacy policy and terms, /your-store): the logo, the Solutions
+    menu and the section links, then the language, "Log in" and "Start free"; below the desktop
     size a menu button opens the phone menu (a sheet over the page). Styled by components/home.css, inside .lp (on the
     other pages a box of its own that takes no room, so their content keeps its look). */
 export function Nav() {
