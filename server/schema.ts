@@ -1941,7 +1941,7 @@ export const DIWAN_SCHEMA = `
   );
 
   /* ---------- a plan paid by CliQ, waiting for staff (owner, 28 Dec 2026; components/planPay.ts) ----------
-     What the merchant said he sent: one month of `plan` for `amount` JOD, with the transfer's number. "waiting" until
+     What the merchant said he sent: one month of its plan for its amount in JOD, with the transfer's number. "waiting" until
      staff see the money: "received" (payment_id: the payment it became, and the plan started) or "refused" (reason).
      One waiting request a store at a time. */
   CREATE TABLE IF NOT EXISTS plan_requests (
