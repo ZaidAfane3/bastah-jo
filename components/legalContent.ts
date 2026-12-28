@@ -99,8 +99,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "عند إنشاء الحساب: اسمك وبريدك الإلكتروني ورقم هاتفك الأردني وكلمة مرور. نؤكّد بريدك برمز نرسله إليه. لا نحفظ كلمة المرور كما كتبتها أبدًا، بل نحفظ بصمة مشفّرة باتجاه واحد (scrypt) لا يمكن إرجاعها إلى كلمة المرور.",
             ),
             bi(
-              "A detail you choose to add in Settings: your city.",
-              "معلومة تختار إضافتها في الإعدادات: مدينتك.",
+              "Your city, if you choose to add it in Settings. We no longer ask for your date of birth or gender. If you added them before 29 December 2026, we keep them encrypted and don't use them, until your account is deleted or you ask us to delete them.",
+              "مدينتك، إن اخترت إضافتها في الإعدادات. لم نعد نطلب تاريخ ميلادك أو جنسك. وإن أضفتهما قبل 29 ديسمبر 2026، فنحفظهما مشفّرين دون استخدامهما، إلى أن يُحذف حسابك أو تطلب منّا حذفهما.",
             ),
             bi(
               "Your store: its name and link, design, products and prices, the pictures and files you upload, its pages, its delivery and payment choices, and the other settings you save.",
