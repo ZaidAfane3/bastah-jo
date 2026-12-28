@@ -50,6 +50,8 @@ export const PAGES = [
 
   /* the merchant's dashboard: a full store (the tour), and one that just signed up (the empty pages) */
   ...DASHBOARD.map((f) => tour(f)),
+  { file: his("apps/[app]"), at: "/apps/claude", who: "tour" },
+  { file: his("apps/[app]"), at: "/apps/google-analytics", who: "tour" },
   { file: his("from-bastah"), at: "/from-bastah", who: "merchant" },
   { file: his("from-bastah/[slug]"), at: "/from-bastah/photos-0", who: "merchant" },
   { file: his("orders"), at: "/orders?tab=table", who: "tour", press: 40 },

@@ -297,6 +297,6 @@ export const config = {
     "/((?!(?:api|_next|media)/)[^/]+)",
     "/(api|media)/(.*%.*)",
     "/diwan/:path+",
-    "/(dashboard|delivery|design|from-bastah|from-dukkan|marketing|onboarding|orders|pages|preview|products|reports|settings|store|store-link|support|themes)/:path+",
+    "/(apps|dashboard|delivery|design|from-bastah|from-dukkan|marketing|onboarding|orders|pages|preview|products|reports|settings|store|store-link|support|themes)/:path+",
   ],
 };
