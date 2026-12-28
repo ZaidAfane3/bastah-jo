@@ -8,6 +8,7 @@ import { PageHero } from "./parts";
 import { BySlug, W } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
 import { BLOG_META, BLOG_WORDS, blogCards } from "./blogContent";
+import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE } from "./industriesContent";
@@ -17,11 +18,12 @@ import { PricingSky } from "./pricing";
 import { SHIPPING } from "./shippingContent";
 import { STORE_DESIGN, STORE_DESIGN_META } from "./storeDesignContent";
 import { THEMES_META, THEMES_PAGE } from "./themesContent";
-import { BLOG_SLUGS, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
+import { BLOG_SLUGS, CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
 import type { Bi } from "./words";
 import "@/components/home.css";
 import "./resources.css";
 import "./blog.css";
+import "./claude.css";
 import "./siteSkeleton.css";
 
 /* The loading screens of the website's pages (components/site/sitePages.ts), each drawn from its own page: the website's
@@ -305,6 +307,10 @@ const PAGES: Record<string, { hero: Hero; part: React.ReactNode }> = {
   "/solutions/marketing": {
     hero: { crumbs: [{ label: MARKETING_META.title }], eyebrow: MARKETING.hero.eyebrow, title: MARKETING.hero.title, lead: MARKETING.hero.lead },
     part: <ShotPart url="bastah.co/marketing" />,
+  },
+  [CLAUDE_PAGE]: {
+    hero: { crumbs: [{ label: CLAUDE_META.title }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
+    part: null,
   },
   "/solutions/themes": {
     hero: { crumbs: [{ label: THEMES_META.title }], eyebrow: THEMES_PAGE.hero.eyebrow, title: THEMES_PAGE.hero.title, lead: THEMES_PAGE.hero.lead, actions: false },

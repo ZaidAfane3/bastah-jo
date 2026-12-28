@@ -12,13 +12,15 @@ import { bi, type Bi } from "./words";
 export { type Bi };
 
 /** The top of a page: the way back to the home page (breadcrumbs), a small label, the big title with its purple word,
-    one short paragraph, and the two buttons (start free, try the demo) unless `actions={false}` */
-export function PageHero({ crumbs, eyebrow, title, lead, actions = true, children }: {
+    one short paragraph, and the two buttons (start free, try the demo) unless `actions={false}`. `beside`: what stands beside the words (the
+    Claude page's chat; its styles: claude.css). */
+export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside, children }: {
   crumbs: { label: Bi; href?: string }[];
   eyebrow: Bi;
   title: { before: Bi; highlight: Bi; after: Bi };
   lead: Bi;
   actions?: boolean;
+  beside?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { s } = useSite();
@@ -27,6 +29,31 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, childre
   const appLink = useAppLink();
   const magnet = useMagnetic<HTMLAnchorElement>();
   const home = { en: "Home", ar: "الرئيسية" };
+  const words = (
+    <div className="head">
+      <span className="eyebrow">{eyebrow[lang]}</span>
+      <h1 className="display" style={{ fontSize: beside ? "clamp(36px,4.2vw,58px)" : "clamp(38px,5.4vw,72px)" }}>
+        <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
+      </h1>
+      <p className="lead">{lead[lang]}</p>
+      {actions && (
+        <div className="actions">
+          {s.nav.start.href && (
+            <a ref={magnet} className="btn btn--fill btn--lg" {...linkAttrs(appLink(s.nav.start.href))}>
+              {s.nav.start.label}
+              <Arrow />
+            </a>
+          )}
+          {s.hero.cta2.href && (
+            <a className="btn btn--ghost btn--lg" {...linkAttrs(s.hero.cta2.href)}>
+              {s.hero.cta2.label}
+            </a>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
   return (
     <section className="phero pattern">
       <div className="wrap" style={{ position: "relative" }}>
@@ -39,29 +66,14 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, childre
             </span>
           ))}
         </nav>
-        <div className="head">
-          <span className="eyebrow">{eyebrow[lang]}</span>
-          <h1 className="display" style={{ fontSize: "clamp(38px,5.4vw,72px)" }}>
-            <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
-          </h1>
-          <p className="lead">{lead[lang]}</p>
-          {actions && (
-            <div className="actions">
-              {s.nav.start.href && (
-                <a ref={magnet} className="btn btn--fill btn--lg" {...linkAttrs(appLink(s.nav.start.href))}>
-                  {s.nav.start.label}
-                  <Arrow />
-                </a>
-              )}
-              {s.hero.cta2.href && (
-                <a className="btn btn--ghost btn--lg" {...linkAttrs(s.hero.cta2.href)}>
-                  {s.hero.cta2.label}
-                </a>
-              )}
-            </div>
-          )}
-          {children}
-        </div>
+        {beside ? (
+          <div className="phero__beside">
+            {words}
+            {beside}
+          </div>
+        ) : (
+          words
+        )}
       </div>
     </section>
   );

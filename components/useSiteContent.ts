@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
-import { inLang } from "./site/sitePages";
+import { useClaudeOn } from "./ClaudeSeed";
+import { CLAUDE_PAGE, inLang } from "./site/sitePages";
 import { usePathname } from "next/navigation";
 import type { Lang } from "./content";
 import { usePrefs } from "./Prefs";
@@ -36,6 +37,13 @@ export function useHomeLink(): (href: string) => string {
     (href: string) => (href.startsWith("#") ? (home ? href : `${lang === "en" ? "/en" : "/"}${href}`) : inLang(href, lang)),
     [home, lang],
   );
+}
+
+/** Which links of the menus and the footer lead to a page that is open now: the page about Bastah in Claude only while
+    Diwan has it on */
+export function useOpenPages(): (link: { href: string }) => boolean {
+  const claude = useClaudeOn();
+  return useCallback((l: { href: string }) => claude || l.href !== CLAUDE_PAGE, [claude]);
 }
 
 /** Puts the landing page's title and description (the `seo` part of components/siteContent.ts) on the page, in the

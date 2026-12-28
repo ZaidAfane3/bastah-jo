@@ -13,6 +13,7 @@ import { AGENT_PROMPT, MCP_ADDRESS, SKILL_ADDRESS } from "./claudeConnect";
 import { APP_PAGES } from "./safe";
 import { SITE_HOST } from "./siteAddress";
 import { GUIDE_TOOLS, skillGuide } from "./skillGuide";
+import { CLAUDE_PAGE } from "./site/sitePages";
 
 /* the names the server really has, read from its code */
 const TOOLS = [...readFileSync("server/connect/tools.ts", "utf8").matchAll(/^ {4}name: "(\w+)",$/gm)].map((m) => m[1]);
@@ -51,7 +52,7 @@ describe("the guide's words", () => {
         const u = new URL(l);
         expect(u.origin).toBe(`https://${SITE_HOST}`);
         const name = u.pathname.slice(1);
-        expect(name === "" || name === "llms.txt" || APP_PAGES.has(name), l).toBe(true);
+        expect(name === "" || name === "llms.txt" || APP_PAGES.has(name) || (on && u.pathname === CLAUDE_PAGE), l).toBe(true);
       }
     }
   });

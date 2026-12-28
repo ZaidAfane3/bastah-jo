@@ -1,0 +1,106 @@
+/* The animated chat between a merchant and Claude (ClaudeChat.tsx): the look of the owner's chat kit (27 Dec 2026), with
+   the website's colours and fonts (components/home.css .lp). Every rule stays inside .lp. The chat follows the width of
+   its own box (container "chat"), not the screen's. */
+.lp .chat-box{container:chat / inline-size;width:100%;max-width:640px}
+.lp .chat{
+  /* the kit's shades that are not in the palette */
+  --chat-muted:#64566f;        /* quiet words and icons in the window */
+  --chat-field:#d9cfe3;        /* the message box's edge */
+  --chat-edge:#e3dceb;         /* the pause button's edge */
+  --chat-done:#137a46;         /* the check after a search */
+  --chat-glow:74,30,150;       /* the window's shadow, as channels */
+  --chat-words:rtl;            /* the direction of the words */
+  position:relative;width:100%;color:var(--ink);font:400 16px/1.6 var(--display);text-align:start}
+.lp .chat[dir=ltr]{--chat-words:ltr}
+.lp .chat__window{padding:0 24px 16px;border-radius:32px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 40px 70px -40px rgba(var(--chat-glow),.45)}
+/* a fixed height, so the page never moves while the chat plays */
+.lp .chat__view{position:relative;height:452px;margin-inline:-8px;overflow:hidden;font-family:var(--body);-webkit-mask-image:linear-gradient(transparent,#000 34px);mask-image:linear-gradient(transparent,#000 34px)}
+.lp .chat__list{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;gap:24px;padding:28px 8px 22px}
+/* the merchant is always on the right and Claude on the left, in both languages: only the words change direction */
+.lp :is(.chat__list,.chat__input){direction:ltr}
+.lp :is(.chat__q,.chat__body,.chat__typed){direction:var(--chat-words);text-align:start}
+.lp .chat__q{align-self:flex-end;max-width:85%;padding:11px 20px;border-radius:20px;background:var(--brand-tint);font-size:17px;line-height:1.65}
+.lp .chat__a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 14px;font-size:17px;line-height:1.75}
+.lp .chat__body{display:flex;flex-direction:column;gap:12px}
+.lp .chat__body p{margin:0}
+.lp .chat__body b{font-weight:600}
+.lp .chat__say span{display:inline-block;white-space:pre}
+.lp .chat__step{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--chat-muted);font-size:15px}
+.lp .chat__b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--brand-deep);color:var(--card)}
+.lp .chat__step>svg{flex:none;width:17px;height:17px;color:var(--chat-done)}
+.lp .chat__step.is-busy>svg{visibility:hidden}
+
+/* who answers: the website's chat icon, or Claude's own (claudeChatStory.ts SHOW_CLAUDE_ICON) */
+.lp .chat__who{flex:none;width:32px;height:32px;object-fit:contain}
+.lp span.chat__who{display:grid;place-items:center;border-radius:22%;background:var(--brand-deep);color:var(--card)}
+.lp .chat__who svg{width:60%;height:60%}
+.lp .chat__hello .chat__who{width:58px;height:58px}
+
+/* the answers: the store's own products, each with its photo */
+.lp .chat__photo{position:relative;display:block}
+.lp .chat__photo img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.lp .chat__photo i{position:absolute;inset-block-start:8px;inset-inline-start:8px;padding:5px 9px;border-radius:999px;background:var(--brand);color:var(--on-brand);font:600 12px/1.25 var(--body)}
+.lp .chat__cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lp .chat__cards>div{display:flex;flex-direction:column;font-size:14px;line-height:1.5}
+.lp .chat__cards b{margin-top:9px;font-size:15px}
+.lp .chat__cards>div>span:last-child{color:var(--chat-muted)}
+/* about to run out: two larger cards, how many are left on the photo */
+.lp .chat__cards.is-low{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lp .is-low .chat__photo img{aspect-ratio:3/2;object-position:50% 40%}
+.lp .is-low .chat__photo i{background:rgb(var(--dk-warn-tint));color:rgb(var(--dk-warn))}
+.lp .chat__sales{padding:4px 16px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.lp .chat__total{padding:12px 0 10px;font:600 17px/1.2 var(--display);color:var(--chat-muted);white-space:nowrap}
+.lp .chat__total bdi{margin-inline-end:4px;color:var(--ink);font-size:42px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lp .chat__row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.lp .chat__row>img{flex:none;width:40px;height:40px;object-fit:cover;border-radius:11px}
+.lp .chat__row>span{flex:1;color:var(--chat-muted);white-space:nowrap}
+.lp .chat__row>bdi{min-width:58px;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* before the first question */
+.lp .chat__hello{position:absolute;inset-inline:24px;top:0;height:232px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:18px;color:var(--muted);font-size:29px;font-weight:700;text-align:center;text-wrap:balance;transition:opacity .35s ease,transform .6s ease}
+.lp .chat__window:not(.is-empty) .chat__hello{opacity:0;transform:translateY(-26px)}
+.lp .chat__window.is-empty .chat__input{transform:translateY(-192px)}
+
+/* the message box: plus always on the left, send always on the right */
+.lp .chat__input{display:flex;align-items:center;gap:14px;height:68px;padding:0 12px 0 18px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--chat-field),0 10px 24px -16px rgba(var(--shade),.35);color:var(--chat-muted);font-family:var(--body);font-size:17px;white-space:nowrap;transition:transform .85s var(--ease)}
+.lp .chat__input>svg{flex:none;width:23px;height:23px;color:var(--chat-muted)}
+.lp .chat__input.is-typing{color:var(--ink)}
+.lp .chat__typed{flex:1;min-width:0;overflow:hidden}
+.lp .is-typing .chat__typed::after{content:"";display:inline-block;width:2px;height:1.15em;margin-inline-start:2px;background:var(--brand-deep);vertical-align:-.22em}
+.lp .chat__send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--brand-tint);color:var(--chat-muted);transition:background-color .2s ease,color .2s ease}
+.lp .chat__send svg{width:22px;height:22px}
+.lp .is-typing .chat__send{background:var(--brand);color:var(--on-brand)}
+.lp .chat__foot{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px 0;color:var(--chat-muted);font-size:13.5px}
+.lp .chat__foot svg{flex:none;width:16px;height:16px}
+/* under the window, at its end: the page leaves 58px for it */
+.lp button.chat__pause{position:absolute;inset-block-end:-58px;inset-inline-end:8px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--chat-edge);cursor:pointer}
+.lp .chat__pause svg{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){
+  .lp button.chat__pause{display:none}
+  .lp :is(.chat__hello,.chat__input,.chat__send){transition:none}
+}
+
+@container chat (max-width:560px){
+  .lp .chat__window{padding:0 14px 14px;border-radius:26px}
+  .lp :is(.chat__q,.chat__a){font-size:16px}
+  .lp .chat__a{grid-template-columns:28px minmax(0,1fr);column-gap:10px}
+  .lp .chat__a .chat__who{width:28px;height:28px}
+  .lp .chat__input{height:62px;gap:10px;font-size:15px;padding:0 9px 0 14px}
+  .lp .chat__foot{padding-inline:4px;font-size:12px}
+  .lp .chat__cards{gap:9px}
+  .lp .chat__cards b{font-size:13.5px;line-height:1.4}
+  .lp .chat__cards>div{font-size:13px}
+  .lp .chat__photo i{inset-block-start:5px;inset-inline-start:5px;padding:3px 7px;font-size:11px}
+  .lp .chat__sales{padding-inline:12px}
+  .lp .chat__total bdi{font-size:36px}
+  .lp .chat__row{gap:9px;font-size:14px}
+  .lp .chat__hello{inset-inline:14px;gap:14px;font-size:21px;line-height:1.5}
+}
+@container chat (max-width:330px){
+  .lp .chat__photo i{font-size:10px;padding:2px 6px}
+  .lp .chat__sales .chat__row>span{display:none}
+  .lp .chat__row>b{flex:1}
+  .lp .chat__step{gap:7px;font-size:13.5px;white-space:nowrap}
+  .lp .chat__input{gap:6px;padding-inline:9px;font-size:14px}
+  .lp .chat__input>svg{width:20px;height:20px}
+}

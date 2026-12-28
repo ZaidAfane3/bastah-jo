@@ -246,7 +246,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       (`components/siteContent.ts` for the FAQ, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
 ## Bastah in Claude (owner, 27 Dec 2026)
-Built and off. Turning it on also shows the landing page's button, the FAQ's question and the connecting part of
+Built and off. Turning it on also shows the landing page's button, the page `/solutions/claude` and its links, the FAQ's question and the connecting part of
 `/SKILL.md`, and takes "(soon)" off the pricing page.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
       2026). Until they say yes, the website's button and the settings tab keep a neutral icon.
@@ -262,6 +262,12 @@ Built and off. Turning it on also shows the landing page's button, the FAQ's que
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
       Claude and check that it leaves the list in Settings.
+- [ ] **Add the page to `public/llms.txt`** on the day it is turned on (`/solutions/claude`, with its /en twin).
+- [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
+      commercial use (`public/demo/haqiba/SOURCES.md`).
+- [ ] **The Claude icon in that chat is shown now** (owner, 27 Dec 2026, as the site is not public). If Anthropic has not
+      said yes by the day `claude_connect` is turned on, set `SHOW_CLAUDE_ICON` to false in
+      `components/site/claudeChatStory.ts`: the website's chat icon shows instead.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day it opens, in Arabic and English.
 

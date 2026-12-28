@@ -96,8 +96,9 @@ PostgreSQL.
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Diwan's
   setting `claude_connect` turns it on and is **off by default**: while it is off, nobody can connect, the landing page's
-  "Start with your agent" button (`components/AgentButton.tsx`, copies a prompt) and the FAQ's question are not shown, and
-  the pricing page says "(soon)". `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
+  "Start with your agent" button (`components/AgentButton.tsx`, copies a prompt) and the FAQ's question are not shown,
+  its page `/solutions/claude` (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a
+  working chat) says "not found" and is in no menu, and the pricing page says "(soon)". `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store, and, while the setting is on, how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say

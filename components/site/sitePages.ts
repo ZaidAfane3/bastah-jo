@@ -7,6 +7,10 @@
 type Bi = { en: string; ar: string };
 const bi = (en: string, ar: string): Bi => ({ en, ar });
 
+/** The page about Bastah in Claude: there only while Diwan's setting claude_connect is on. While it is off its address says
+    "not found", and the menus (Nav.tsx, Sections.tsx Footer) and the sitemap leave it out. */
+export const CLAUDE_PAGE = "/solutions/claude";
+
 export type SitePage = { path: string; title: Bi; priority: number };
 
 export const INDUSTRY_SLUGS = ["fashion", "perfumes", "jewelry", "beauty", "electronics", "home", "digital-products"] as const;
@@ -37,6 +41,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: "/solutions/shipping", title: bi("Shipping", "الشحن"), priority: 0.8 },
   { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر"), priority: 0.8 },
   { path: "/solutions/marketing", title: bi("Marketing", "التسويق"), priority: 0.8 },
+  { path: CLAUDE_PAGE, title: bi("Bastah in Claude", "بسطة في كلود"), priority: 0.7 },
   { path: "/solutions/themes", title: bi("Themes", "الثيمات"), priority: 0.7 },
   { path: "/industries", title: bi("Industries", "القطاعات"), priority: 0.7 },
   ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s], priority: 0.6 })),

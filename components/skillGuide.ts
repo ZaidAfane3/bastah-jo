@@ -38,7 +38,9 @@ The tools, all read-only:
 
 ${Object.entries(GUIDE_TOOLS).map(([name, what]) => `- ${name}: ${what}`).join("\n")}
 
-The person can disconnect at any time in Bastah: Settings, then "Bastah in Claude" («بسطة في Claude»).`;
+The person can disconnect at any time in Bastah: Settings, then "Bastah in Claude" («بسطة في Claude»).
+
+Bastah's page about it, for the person: ${SITE}/solutions/claude`;
 
 const EXISTING_OFF = `Connecting an existing store is not open yet. It opens soon. Tell the person so, and do not try to connect in another way. Until then they can sign in and run the store from their dashboard: ${SITE}/signup?tab=login`;
 

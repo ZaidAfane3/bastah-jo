@@ -27,19 +27,18 @@ function Bone({ className = "" }: { className?: string }) {
 const Bar = ({ className = "" }: { className?: string }) => <Bone className={`!rounded-md ${className}`} />;
 
 /** One item of the header's menu (home.css .nav > a: 44 px tall, 14 px each side); `width` is the item's, in Arabic and
-    English; `menu` adds the little arrow of Solutions and Resources, `tag` the "Coming soon" pill of Pricing */
-function NavItem({ width, menu = false, tag = "" }: { width: string; menu?: boolean; tag?: string }) {
+    English; `menu` adds the little arrow of Solutions */
+function NavItem({ width, menu = false }: { width: string; menu?: boolean }) {
   return (
     <div className={`flex h-11 items-center gap-1.5 px-3.5 ${width}`}>
       <Bar className="h-3 flex-1" />
       {menu && <Bar className="h-2 w-3.5" />}
-      {tag && <Bone className={`h-[19px] !rounded-full ${tag}`} />}
     </div>
   );
 }
 
-/** The website's header (components/Nav.tsx, home.css .hdr): the logo, the five menu items (Solutions, Industries,
-    Themes, Pricing with its "Coming soon" pill, Resources), then the language, "Log in" and "Start free", which are
+/** The website's header (components/Nav.tsx, home.css .hdr): the logo, the three menu items (Solutions, Themes,
+    Pricing; «بسطة في كلود» comes with Diwan's switch and is not drawn), then the language, "Log in" and "Start free", which are
     words, not buttons; on the header's own colour (Neutral at 86%). Under 1081 px only the logo, the language and the menu
     button, like the real one. */
 function SiteBar() {
@@ -49,10 +48,8 @@ function SiteBar() {
         <Bone className="h-[46px] w-[83px] !rounded-lg" />
         <div className="ms-[18px] hidden items-center gap-1 min-[1081px]:flex">
           <NavItem width="w-[94px] ltr:w-[118px]" menu />
-          <NavItem width="w-[92px] ltr:w-[106px]" />
           <NavItem width="w-[78px] ltr:w-[87px]" />
-          <NavItem width="w-[128px] ltr:w-[181px]" tag="w-[46px] ltr:w-[82px]" />
-          <NavItem width="w-[94px] ltr:w-[125px]" menu />
+          <NavItem width="w-[76px] ltr:w-[82px]" />
         </div>
         <div className="ms-auto flex items-center gap-[18px]">
           <div className="flex h-11 w-[99px] items-center gap-1.5 px-3 ltr:w-[91px]">

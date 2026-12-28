@@ -122,11 +122,28 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .nav>a,.lp .nav>.dd>button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;font:500 15.5px/1 var(--display);color:var(--ink-2);text-decoration:none;background:none;border:0;cursor:pointer;transition:background .25s}
 .lp .nav>a:hover,.lp .nav>.dd>button:hover,.lp .nav>.dd.open>button{background:var(--soft);color:var(--ink)}
 .lp .nav>a[aria-current=page]{color:var(--brand-deep)}
+/* the links and the buttons on one line down to the phone menu (1080px) */
+@media(max-width:1240px){.lp .nav{gap:0;margin-inline-start:8px}.lp .nav>a,.lp .nav>.dd>button{padding:0 9px;font-size:15px}.lp .hdr__in :is(.nav>a,.nav>.dd>button,.hdr__end a){white-space:nowrap}.lp .nav svg{flex:none}}
+/* the link to a new page (Nav.tsx isNew): orange with a small star. It flickers on like a shop sign when the page opens and
+   under the mouse (under three flashes a second), then a light passes over it now and then and the star twinkles */
+.lp :is(.nav>a,.sheet__body a.sl)[data-new]{color:rgb(var(--new-orange));font-weight:600}
+.lp .nav>a[data-new],.lp .nav>a[data-new]:hover{min-height:38px;margin-inline:8px;padding-inline:12px 14px;color:rgb(var(--new-orange));background:linear-gradient(105deg,transparent 42%,rgb(255 255 255/.85) 50%,transparent 58%) 130% 0/260% 100% no-repeat color-mix(in srgb,rgb(var(--new-orange)) 8%,var(--page))}
+.lp .sheet__body a.sl[data-new]{gap:9px}
+.lp .sheet__body [data-new] svg{width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){
+  .lp .nav>a[data-new]{animation:new-on 1.8s linear .5s backwards,new-light 6s ease-in-out 2.6s infinite}
+  /* (the first two stay in the list: taken out, they would start again when the mouse leaves) */
+  .lp .nav>a[data-new]:hover{animation:new-on 1.8s linear .5s backwards,new-light 6s ease-in-out 2.6s infinite,new-again 1.4s linear}
+  .lp [data-new] svg{animation:new-star 3s ease-in-out infinite}
+}
+@keyframes new-on{0%,8%{opacity:.25}14%{opacity:1}36%{opacity:1}42%{opacity:.35}50%{opacity:1}72%{opacity:1}78%{opacity:.6}84%,100%{opacity:1}}
+@keyframes new-again{0%,20%{opacity:1}28%{opacity:.35}38%{opacity:1}64%{opacity:1}70%{opacity:.6}78%,100%{opacity:1}}
+@keyframes new-light{0%{background-position:130% 0}25%,100%{background-position:-30% 0}}
+@keyframes new-star{50%{transform:scale(.62) rotate(45deg)}}
 .lp .nav svg{width:14px;height:14px;transition:transform .3s var(--ease)}
 .lp .dd{position:relative}
 .lp .dd.open>button svg{transform:rotate(180deg)}
 .lp .dd__panel{position:absolute;top:calc(100% + 10px);inset-inline-start:0;width:560px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s var(--ease),transform .25s var(--ease),visibility .25s}
-.lp .dd__panel--narrow{width:340px;grid-template-columns:1fr}
 .lp .dd.open .dd__panel{opacity:1;visibility:visible;transform:none}
 .lp .dd__panel a{display:flex;gap:12px;padding:12px;border-radius:12px;text-decoration:none}
 .lp .dd__panel a:hover{background:var(--soft)}
