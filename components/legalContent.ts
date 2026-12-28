@@ -21,6 +21,8 @@ import type { Bi } from "./siteContent";
    - ways to pay at a store: CliQ, cash on delivery, and "card" which asks for no card details (components/safeOrder.ts
      PAYMENTS, components/storefront/Cart.tsx)
 
+   - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
+     (components/claudeConnect.ts, server/connect); off in Diwan until launch (claude_connect)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
@@ -206,6 +208,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Companies that help us run Bastah: Cloudflare, which carries traffic to Bastah and protects it from attacks, and Resend, which delivers Bastah's emails. They get only what they need for this.",
               "شركات تساعدنا في تشغيل بسطة: Cloudflare التي تنقل حركة الزيارات إلى بسطة وتحميها من الهجمات، وResend التي توصل رسائل بسطة البريدية. ولا تحصل إلا على ما تحتاجه لذلك.",
+            ),
+            bi(
+              "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
+              "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),

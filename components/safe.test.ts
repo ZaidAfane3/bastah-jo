@@ -285,10 +285,14 @@ describe("who may open a page, and where sign-in sends back", () => {
     expect(pageAccess("/themes/lamma.w480.webp", "")).toBe("anyone");
     expect(pageAccess("/some-store", "")).toBe("anyone");
     expect(pageAccess("/", "")).toBe("anyone");
+    /* where a merchant allows an AI app: his only when it names a request */
+    expect([pageAccess("/connect", "?request=abc"), pageAccess("/connect", "?error=1"), pageAccess("/connect/x", "?request=abc")]).toEqual(["merchant", "anyone", "anyone"]);
   });
   it("dashboardNext: only this site's dashboard pages (no open redirect)", () => {
     expect(dashboardNext("/dashboard")).toBe("/dashboard");
     expect(dashboardNext("/orders?id=5#top")).toBe("/orders?id=5#top");
+    expect(dashboardNext("/connect?request=a-B_1")).toBe("/connect?request=a-B_1");
+    expect(dashboardNext("/connect")).toBeNull();
     for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "/%2F%2Fevil.com", "/dashboard/../signup", "/products\u0000", "/diwan", "/some-store", "", null, undefined, `/${"a".repeat(3000)}`]) {
       expect(dashboardNext(bad), String(bad)).toBeNull();
     }

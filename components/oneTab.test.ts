@@ -20,9 +20,9 @@ class FakeDocument extends EventTarget {
 }
 const server = vi.fn();
 
-async function tab(path = "/dashboard") {
+async function tab(path = "/dashboard", search = "") {
   vi.resetModules();
-  const win = Object.assign(new EventTarget(), { localStorage: storage(local), sessionStorage: storage(new Map()), location: { pathname: path, search: "", hash: "", reload: vi.fn() }, setTimeout, clearTimeout });
+  const win = Object.assign(new EventTarget(), { localStorage: storage(local), sessionStorage: storage(new Map()), location: { pathname: path, search, hash: "", reload: vi.fn() }, setTimeout, clearTimeout });
   vi.stubGlobal("window", win);
   vi.stubGlobal("localStorage", win.localStorage);
   vi.stubGlobal("sessionStorage", win.sessionStorage);
@@ -55,6 +55,11 @@ describe("what a tab may send", () => {
     expect([second.tabState(), second.maySend()]).toEqual(["inactive", false]);
     const store = await tab("/store");
     expect([store.tabState(), store.maySend()]).toEqual(["off", true]);
+  });
+  it("the page where he allows an AI app, opened beside Settings, may too", async () => {
+    const settings = await tab("/settings/claude");
+    const allow = await tab("/connect", "?request=abc");
+    expect([allow.tabState(), allow.maySend(), settings.tabState()]).toEqual(["off", true, "active"]);
   });
 
   it("its place taken while it slept: it stops at the next press, and keeps its work once without sending it", async () => {

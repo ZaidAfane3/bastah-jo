@@ -644,6 +644,8 @@ const PAGES_ADDED_LATER = [
   "pricing",
   /* the page a return's emailed link opens (app/return), added 2026-12-23 */
   "return",
+  /* the page where a merchant allows Claude to read his store (app/connect), added 2026-12-27 */
+  "connect",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -655,7 +657,7 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return",
+  "store-design", "invoice", "pricing", "return", "connect",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,
@@ -686,6 +688,9 @@ export function pageAccess(pathname: string, search: string | URLSearchParams): 
   const parts = pathname.replace(/^\/+|\/+$/g, "").split("/");
   const top = parts[0];
   if (parts.length > 1 && /\.\w+$/.test(parts[parts.length - 1])) return "anyone";
+  /* the page where he allows an AI app to read his store (app/connect): his once it names a request; without one it only
+     says to start again from the app, to anyone */
+  if (parts.length === 1 && top === "connect") return (typeof search === "string" ? new URLSearchParams(search) : search).get("request") ? "merchant" : "anyone";
   if (!DASHBOARD_PAGES.has(top) || (top === "marketing" && parts.length < 2)) return "anyone";
   const q = typeof search === "string" ? new URLSearchParams(search) : search;
   if (parts.length === 1 && top === "design" && (q.get("template") === "1" || !!q.get("catalog"))) return "staff";

@@ -108,6 +108,7 @@ const EMAILS = [
   [MERCHANTS, "Confirm the new email", "Then sent to the new address.", coded((l) => W.codeEmail("change", l, S.minutes))],
   [MERCHANTS, "Close account code", "A merchant asks Bastah to close his account in Settings.", coded((l) => W.codeEmail("close", l, S.minutes))],
   [MERCHANTS, "Email was changed", "Sent to the old address once the change is done.", plain((l) => W.emailChangedEmail(l, S.masked))],
+  [MERCHANTS, "An app was connected", "A merchant let an app such as Claude read his store.", notice((l) => W.appConnectedEmail(l, "Claude"))],
   [MERCHANTS, "Password reset code", "A merchant forgot his password.", coded((l) => W.resetCodeEmail(l))],
   [MERCHANTS, "2-step turned off by Bastah", "Bastah's team turned off a merchant's 2-step sign-in.", notice((l) => W.twoStepOffEmail(l))],
   [MERCHANTS, "2-step turned off by the merchant", "The merchant turned off 2-step sign-in himself.", notice((l) => W.twoStepOffEmail(l, true))],

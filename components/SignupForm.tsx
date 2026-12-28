@@ -289,6 +289,8 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
      from another dashboard page; once they are, that page (?next=) or the dashboard. A new account always starts with
      its setup. A visit with a session still open is not a sign-in: the dashboard never sends him to the setup by itself. */
   const afterSignIn = async () => {
+    /* an AI app waits for his answer (app/connect), for a few minutes only: before the setup */
+    if (nextPage?.startsWith("/connect?")) return nextPage;
     setBusy(true);
     const known = await kindsReady("setup");
     setBusy(false);

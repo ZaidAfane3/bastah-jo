@@ -963,7 +963,7 @@ const ROW = `id, number, created_at, status, items, subtotal, discount, discount
    so an address, a note or a full email is never opened for a sum. An email only where the order kept no fingerprint of
    it (an older one), and the times as numbers: a date is slow to make, and a store has thousands. */
 const SUM_ROW = `id, number, ${msSql("created_at")} AS created_at, status, items, discount, discounts, delivery_fee, total, coupon, fulfil, customer_name, customer_phone,
-             CASE WHEN customer_email_hash IS NULL THEN customer_email END AS customer_email, customer_email_hash, city, payment_method, payment_status, ship_by, ship_state, ship_level, ship_speed, delivery_waived,
+             CASE WHEN customer_email_hash IS NULL THEN customer_email END AS customer_email, customer_email_hash, city, payment_method, payment_status, ship_by, ship_state, ship_level, ship_speed, delivery_waived, fee_open,
              ${msSql("CASE WHEN status = 'delivered' THEN COALESCE(delivered_at, ship_at, updated_at) END")} AS done_at`;
 
 /** How many store orders the Orders page asks for at a time */

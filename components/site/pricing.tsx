@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useClaudeOn } from "@/components/ClaudeSeed";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { askPlanHref, isPlanId } from "@/components/plans";
@@ -26,6 +27,7 @@ const icons: Record<PlanIcon, React.ReactNode> = {
   globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18Z" />,
   headset: <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1v-4ZM20 14h-3v5h2a1 1 0 0 0 1-1v-4ZM18 19c0 1.500-2 2-5 2" />,
   setup: <path d="m5 13 4 4L19 7" />,
+  spark: <path d="M11 4c1 4.5 2.500 6 7 7-4.500 1-6 2.500-7 7-1-4.500-2.500-6-7-7 4.500-1 6-2.500 7-7ZM19 16v5M16.500 18.500h5" />,
   file: <path d="M6 3h8l5 5v13H6V3ZM14 3v5h5M9 13h6M9 17h6" />,
 };
 
@@ -75,13 +77,20 @@ function ZeroBalloons() {
   );
 }
 
-/** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx) */
-export function PricingSky() {
+/** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML and is
+    drawn before Diwan's switches are read: with `loading`, a point that waits for one is an empty bar, without its words */
+export function PricingSky({ loading = false }: { loading?: boolean }) {
   const lang = useSiteLang();
+  const pointOf = (x: (typeof PLANS)[number]["points"][number]) => {
+    const text = x.text[lang];
+    if (!x.waits || claude) return text;
+    return loading ? "\u00a0".repeat(text.length) : `${text} ${w.soon[lang]}`;
+  };
   /* signed in, a button opens a ready support ticket naming the plan (staff change plans), and the plan he is on opens
      his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
+  const claude = useClaudeOn();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
   const goOf = (p: (typeof PLANS)[number]) =>
     !signedIn || !isPlanId(p.id)
@@ -148,7 +157,7 @@ export function PricingSky() {
                 {p.points.map((x) => (
                   <li key={x.icon}>
                     <Icon>{icons[x.icon]}</Icon>
-                    {x.text[lang]}
+                    {pointOf(x)}
                   </li>
                 ))}
               </ul>

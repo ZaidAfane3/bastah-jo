@@ -31,7 +31,7 @@ const site = (file, more = {}) => ({ file, at: `/${file}`, en: `en/${file}`, who
 const his = (file) => `(merchant)/${file}`;
 const tour = (file, press = 40, more = {}) => ({ file: his(file), at: `/${file}`, who: "tour", press, ...more });
 const diwan = (file, press = 30, more = {}) => ({ file: `diwan/(console)${file ? `/${file}` : ""}`, at: `/diwan${file ? `/${file}` : ""}`, who: "staff", press, ...more });
-const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
+const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
 
 export const PAGES = [
   /* the website */
@@ -44,6 +44,9 @@ export const PAGES = [
   { file: "privacy", at: "/privacy", who: "visitor" },
   { file: "terms", at: "/terms", who: "visitor" },
   { file: "your-store", at: "/your-store", who: "visitor", press: 5 },
+
+  { file: "connect", at: "/connect?error=1", who: "visitor" },
+  { file: "connect", at: "/connect?request=wrong", who: "merchant" },
 
   /* the merchant's dashboard: a full store (the tour), and one that just signed up (the empty pages) */
   ...DASHBOARD.map((f) => tour(f)),

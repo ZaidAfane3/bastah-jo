@@ -56,7 +56,7 @@ Two things to know first:
    It must run before the app starts, and never after: 15 seconds after its start the app goes on with every email the
    copy still has waiting. The script ends the campaigns that were being sent, keeps cart reminders to baskets changed
    from now on, closes the next-order code emails still waiting (the codes keep working), and signs everyone out:
-   merchants, shoppers and staff.
+   merchants, shoppers and staff. It also disconnects the apps merchants connected (Claude): each merchant connects again.
 
    It does not cover the notices about a plan or the free start (ending, late, orders paused): a store that got one after
    the copy was made may get it once more.

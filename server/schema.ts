@@ -3,6 +3,7 @@
    (IF NOT EXISTS / ON CONFLICT), so an existing database just gains what is new. A "shop" is one merchant account:
    account_id is the shop's id everywhere. Money is in JOD with 3 decimals (fils). */
 
+import { CONNECT_SCHEMA } from "./connect/schema";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
 export const DIWAN_SCHEMA = `
@@ -1941,4 +1942,6 @@ export const DIWAN_SCHEMA = `
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
+  /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */
+${CONNECT_SCHEMA}
 `;

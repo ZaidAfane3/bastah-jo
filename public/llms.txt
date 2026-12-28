@@ -52,6 +52,7 @@
 
 - [Home / الرئيسية](https://bastah.co/): what Bastah offers.
 - [Create a store / أنشئ متجرك](https://bastah.co/signup): sign up or log in.
+- [Guide for AI apps / دليل لتطبيقات الذكاء الاصطناعي](https://bastah.co/SKILL.md): how an AI app helps a merchant start a store, and whether connecting an existing store is open yet. كيف يساعد تطبيق ذكاء اصطناعي التاجر على فتح متجر، وهل أصبح ربط متجر قائم متاحًا.
 - [Questions and answers / الأسئلة الشائعة](https://bastah.co/faq): common questions from merchants.
 - [Pricing / الأسعار](https://bastah.co/pricing): the monthly plans, with no commission on sales.
 - [Payments / المدفوعات](https://bastah.co/solutions/payments): the ways customers pay a Bastah store.

@@ -53,6 +53,8 @@ export function merchantActionWords(t: T, action: string): string {
     "document.sent": ["Sent a document", "أرسل مستندًا"],
     "campaign.sent": ["Sent a marketing campaign", "أرسل حملة تسويقية"],
     "customer.emailed": ["Emailed a customer through Bastah", "راسل عميلًا عبر بسطة"],
+    "app.connected": ["Let an app read the store", "سمح لتطبيق بقراءة المتجر"],
+    "app.disconnected": ["Disconnected an app", "فصل تطبيقًا"],
   };
   const x = w[action];
   return x ? t(x[0], x[1]) : t("Something else", "شيء آخر");
@@ -123,6 +125,10 @@ export function MerchantLineText({ row, t, lang }: { row: MerchantLine; t: T; la
       detail =
         (m.channel === "mobile" ? t("by SMS / WhatsApp", "عبر الرسائل النصية / واتساب") : t("by email", "بالبريد الإلكتروني")) +
         t(` to ${str(m.recipients)} customers`, ` إلى ${arCount(Number(m.recipients) || 0, { one: "عميل واحد", two: "عميلين", few: "عملاء", many: "عميلًا" })}`);
+      break;
+    case "app.connected":
+    case "app.disconnected":
+      detail = str(m.app);
       break;
     case "customer.emailed":
       detail = m.via === "contact" ? t("a reply to a contact-form message", "ردّ على رسالة من نموذج التواصل") : t("about an order", "بخصوص طلب");

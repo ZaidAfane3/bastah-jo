@@ -4,7 +4,7 @@ import { timeoutSignal } from "./timeoutSignal";
 import { sendChange } from "./sendChange";
 import { onAccountChange } from "./accountChange";
 import { accountHere, demoActive, endDemo, endGuideStore, guideStoreOn, signedInAs, signInAs } from "./demoSandbox";
-import { pauseSending, renameKept, sendAgain, stopSending, whenSignedOut } from "./session";
+import { leaveUnasked, pauseSending, renameKept, sendAgain, stopSending, whenSignedOut } from "./session";
 import { forgetAccount, forgetHeldSince, forgetOtherAccounts, heldForNobody } from "./forgetAccount";
 import { loadDrafts } from "./ticketDrafts";
 import { keepUnsavedWork, releaseTab, tabState } from "./oneTab";
@@ -501,6 +501,14 @@ async function checkSession(lost = false) {
   /* can't tell (offline, the server restarting): carry on, unless a save was just refused for it */
   if (!lost && (!me || (me.status !== 401 && me.status !== 200))) return;
   leaveForSignIn(byOtherDevice(me));
+}
+
+/** A page's own read was answered "signed out": the same check says why he is signed out and leaves for sign-in. True: he is
+    signed in after all (again, in another tab), and the page may ask again. */
+export async function signedOutHere(): Promise<boolean> {
+  stopSending();
+  await checkSession(true);
+  return !leaveUnasked();
 }
 
 const digitsOf = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : "");

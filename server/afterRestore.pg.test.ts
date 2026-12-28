@@ -38,7 +38,7 @@ describe.skipIf(!ok)("after a restore", () => {
       p.on("error", failed);
       p.on("close", (code) => done({ code, out, err }));
     });
-  const SIGNINS = ["sessions", "shopper_sessions", "staff_sessions", "staff_devices", "staff_signins", "email_codes", "password_resets", "signup_pending"];
+  const SIGNINS = ["sessions", "shopper_sessions", "staff_sessions", "staff_devices", "staff_signins", "email_codes", "password_resets", "connect_requests", "app_connections", "connect_tokens", "signup_pending"];
   /* everything the script may change, as text */
   const state = async () => {
     const all: Record<string, unknown> = {};
@@ -73,6 +73,9 @@ describe.skipIf(!ok)("after a restore", () => {
       INSERT INTO staff_sessions (token_hash, staff_id, expires_at) VALUES ('t', 1, now() + interval '9 days');
       INSERT INTO staff_devices (token_hash, staff_id, password_hash, email_hash, expires_at) VALUES ('t', 1, 'none', '', now() + interval '9 days');
       INSERT INTO staff_signins (token_hash, staff_id, password_hash, expires_at) VALUES ('t', 1, 'none', now() + interval '1 hour');
+      INSERT INTO connect_requests (id_hash, client_id, app, redirect_uri, challenge, expires_at) VALUES ('t', 'claude', 'Claude', 'r', 'c', now() + interval '9 minutes');
+      INSERT INTO app_connections (id, account_id, client_id, app, password_mark) VALUES (1, 1, 'claude', 'Claude', 'm');
+      INSERT INTO connect_tokens (token_hash, connection_id, kind, expires_at) VALUES ('t', 1, 'refresh', now() + interval '9 days');
       INSERT INTO email_codes (ref, purpose, email_hash, code_hash, expires_at) VALUES ('s:1', 'signup', 'a', 'a', now() + interval '1 hour');
       INSERT INTO password_resets (contact_hash, code_hash, channel, expires_at) VALUES ('a', 'a', 'email', now() + interval '1 hour');
       INSERT INTO signup_pending (token_hash, email, email_hash, name, phone, phone_hash, password_hash, expires_at) VALUES ('t', 'a', 'a', 'a', 'a', 'a', 'a', now() + interval '1 hour');
