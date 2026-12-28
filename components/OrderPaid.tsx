@@ -33,7 +33,7 @@ export async function orderNow(row: Row): Promise<Row | null> {
 
 /** In the order summary, under the payment's status (OrderBoard.tsx OrderPanel): card and CliQ take nothing yet, so he
     marks the payment received once the customer paid him (it takes the stock then); moved on before that, the order says
-    it takes no stock yet. Give it the order as its key, so another order asks afresh. */
+    it takes no stock yet, until it is delivered. Give it the order as its key, so another order asks afresh. */
 export function PayReceived({ row, lang, onPay }: { row: Row; lang: Lang; onPay: (row: Row) => Promise<void> }) {
   const o = ordersCopy[lang];
   const [ask, setAsk] = useState(false);
@@ -54,14 +54,14 @@ export function PayReceived({ row, lang, onPay }: { row: Row; lang: Lang; onPay:
         </div>
       ) : (
         <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-semibold">{o.payReceivedAsk}</p>
+          <p className="text-sm font-semibold">{row.took ? o.payReceivedAskTaken : o.payReceivedAsk}</p>
           <button type="button" disabled={busy} onClick={() => void pay()} className="rounded-lg bg-success-fill px-4 py-2 text-sm font-semibold text-fg transition hover:brightness-95 disabled:opacity-60">
             {busy ? o.paySaving : o.payReceivedYes}
           </button>
           <button type="button" disabled={busy} onClick={() => setAsk(false)} className="rounded-lg border border-fg/20 px-4 py-2 text-sm font-semibold transition hover:bg-soft disabled:opacity-60">{o.payReceivedNo}</button>
         </div>
       )}
-      {CONFIRMED_STATUSES.includes(row.status) && !row.ship?.took && <p role="status" className="text-sm font-semibold text-amber-700">{o.payNotYet}</p>}
+      {CONFIRMED_STATUSES.includes(row.status) && !row.took && <p role="status" className="text-sm font-semibold text-amber-700">{o.payNotYet}</p>}
     </div>
   );
 }

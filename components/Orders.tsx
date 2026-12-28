@@ -11,7 +11,7 @@ import { BOARD_STAGES, archiveNote, STATUS_KEYS, boardCopy, ordersCopy, type Sta
 import { usePrefs } from "./Prefs";
 import { orderMatches, type Order } from "./records";
 import { maskEmail } from "./safeEmail";
-import { ownCities } from "./safeOrder";
+import { holdsStockAfter, ownCities } from "./safeOrder";
 import { OrderReturnOpen } from "./OrderReturnOpen";
 import { returnsCopy } from "./returnsContent";
 import { usePublicSettings } from "./platformPublic";
@@ -662,8 +662,8 @@ export function Orders() {
           : back
             ? back.whole
               ? back.row
-              : { ...x, status: st, statusAt: back.row.statusAt, archived: back.row.archived, boardAt: back.row.boardAt, ship: back.row.ship }
-            : { ...x, status: st, ...(x.status !== st ? { statusAt: Date.now(), archived: closes ? Date.now() : undefined, boardAt: undefined, ship: x.ship && shipAfter(x.ship, x.status, st) } : {}) };
+              : { ...x, status: st, statusAt: back.row.statusAt, archived: back.row.archived, boardAt: back.row.boardAt, ship: back.row.ship, took: back.row.took }
+            : { ...x, status: st, ...(x.status !== st ? { statusAt: Date.now(), archived: closes ? Date.now() : undefined, boardAt: undefined, ship: x.ship && shipAfter(x.ship, x.status, st), took: holdsStockAfter({ pay: x.pay, paid: x.payment === "paid" }, !!x.took, x.status, st) || undefined } : {}) };
       const after = moved(was);
       serverNow.current = placeMoved(serverNow.current, after);
       setServerOrders((list) => placeMoved(list, moved(list.find((x) => x.serverId === serverId) ?? was)));
@@ -762,7 +762,7 @@ export function Orders() {
       setArch((a) => a && { ...a, rows: a.rows.map(one) });
     };
     if (r.ok) {
-      take((x) => ({ ...x, payment: "paid" }));
+      take((x) => ({ ...x, payment: "paid", took: true }));
       if (r.moved) changedOutside(["products"]);
       return;
     }

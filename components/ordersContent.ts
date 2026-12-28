@@ -83,6 +83,8 @@ type OrdersCopy = {
   cancelledPaid: string;
   payReceived: string;
   payReceivedAsk: string;
+  /* its pieces left the stock already: it was delivered */
+  payReceivedAskTaken: string;
   payReceivedYes: string;
   payReceivedNo: string;
   paySaving: string;
@@ -198,11 +200,12 @@ export const ordersCopy: Record<Lang, OrdersCopy> = {
     cancelledPaid: "Cancelled after it was paid",
     payReceived: "Payment received",
     payReceivedAsk: "Mark this order as paid? This takes the pieces from your stock.",
+    payReceivedAskTaken: "Mark this order as paid?",
     payReceivedYes: "Yes, it's paid",
     payReceivedNo: "Not yet",
     paySaving: "Saving…",
     payFailed: "The payment couldn't be saved. Check your connection and try again.",
-    payNotYet: "Payment not received yet. The pieces stay in your stock until you press “Payment received”.",
+    payNotYet: "Payment not received yet. The pieces stay in your stock until you mark the order delivered or press “Payment received”.",
     whatsapp: "WhatsApp",
     messageCustomer: "Message customer",
     waText: "Hello, about your order #{n} from {store}",
@@ -292,11 +295,12 @@ export const ordersCopy: Record<Lang, OrdersCopy> = {
     cancelledPaid: "أُلغي بعد أن دُفع",
     payReceived: "تم استلام الدفع",
     payReceivedAsk: "هل تريد تسجيل هذا الطلب كمدفوع؟ سيتم خصم القطع من مخزونك.",
+    payReceivedAskTaken: "هل تريد تسجيل هذا الطلب كمدفوع؟",
     payReceivedYes: "نعم، تم الدفع",
     payReceivedNo: "ليس بعد",
     paySaving: "جارٍ الحفظ…",
     payFailed: "تعذّر حفظ الدفع. تأكد من اتصالك وحاول مرة أخرى.",
-    payNotYet: "لم يُستلم الدفع بعد. تبقى القطع في مخزونك حتى تضغط «تم استلام الدفع».",
+    payNotYet: "لم يُستلم الدفع بعد. تبقى القطع في مخزونك حتى تحوّل الطلب إلى «تم التوصيل» أو تضغط «تم استلام الدفع».",
     whatsapp: "واتساب",
     messageCustomer: "راسل العميل",
     waText: "مرحبًا، بخصوص طلبك رقم {n} من {store}",

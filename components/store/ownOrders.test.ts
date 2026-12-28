@@ -93,7 +93,23 @@ describe("each move, with its stock, its use, its refund and its history", () =>
     expect(refunds.filter((r) => !r.undone)).toHaveLength(to === "refunded" ? 1 : 0);
   });
 
-  it("a card or CliQ order takes nothing when moved, and an older one gives back what it took", async () => {
+  it("a card or CliQ order takes its stock when it is delivered, never refused, and keeps it when sent out again", async () => {
+    write([{ ...preview, pay: "cliq", items: [{ id: 1, name: "P1", qty: 12, price: 10 }] }]);
+    await done(() => move(1002, "pending", "shipping"));
+    expect([pieces(), order(1002).held]).toEqual([10, false]);
+    /* 12 asked, 10 left: it takes the 10 */
+    await done(() => move(1002, "shipping", "delivered"));
+    expect([pieces(), order(1002).held, order(1002).items?.[0].took]).toEqual([0, true, 10]);
+    await done(() => move(1002, "delivered", "shipping"));
+    expect([pieces(), order(1002).held]).toEqual([0, true]);
+    await done(() => move(1002, "shipping", "cancelled"));
+    expect([pieces(), order(1002).held]).toEqual([10, false]);
+    await done(() => move(1002, "cancelled", "delivered"));
+    await done(() => move(1002, "delivered", "pending"));
+    expect([pieces(), order(1002).held]).toEqual([10, false]);
+  });
+
+  it("a card or CliQ order takes nothing before it is delivered, and an older one gives back what it took", async () => {
     const { held: _, ...older } = { ...preview, id: 1003 };
     write([{ ...preview, pay: "cliq" }, { ...older, pay: "cliq", status: "processing", items: [{ id: 1, name: "P1", qty: 2, price: 10, took: 1 }] }]);
     await done(() => move(1002, "pending", "processing"));

@@ -125,7 +125,7 @@ describe.skipIf(!ok)("the did-it-arrive reminder on a local Postgres", () => {
     expect(await asked(a)).toEqual([{ number: 1, count: 1 }]);
   });
 
-  it("Diwan says the store marked it, and the merchant's page that its pieces were not taken", async () => {
+  it("Diwan says the store marked it, and the merchant's page that its pieces were taken", async () => {
     const a = await store();
     const id = await order(a, 1, 1);
     await pool.query(`UPDATE store_orders SET payment_method = 'cliq', stock_taken = false WHERE id = $1`, [id]);
@@ -134,7 +134,7 @@ describe.skipIf(!ok)("the did-it-arrive reminder on a local Postgres", () => {
     expect(row?.ship).toMatchObject({ state: "delivered", by: null, byStore: true });
     const mine = await storeOrderByNumber(a, "1");
     expect(mine?.ship).toMatchObject({ state: "delivered" });
-    expect(mine?.ship?.took).toBeUndefined();
+    expect(mine).toMatchObject({ payment: "test", took: true });
   });
 
   it("goes by Diwan's number of days", async () => {

@@ -96,8 +96,8 @@ import { isObj } from "@/components/isObj";
 
    Stock: placing an order takes none (F05: anyone can place one, for free); the store only refuses an order larger than
    the stock there is. The stock is taken when the order is really on (safeOrder.ts holdsStockAfter): a cash order once
-   the merchant confirms it, a card or CliQ order once its payment is confirmed (setStoreOrderStatus,
-   confirmStoreOrderPayment). It is checked again then, under a lock per shop, so two orders can't both take the last
+   the merchant confirms it, a card or CliQ order once its payment is confirmed or it is marked delivered
+   (setStoreOrderStatus, confirmStoreOrderPayment). It is checked again then, under a lock per shop, so two orders can't both take the last
    piece: the second confirmation is refused. store_orders.stock_taken says whether an order took its stock (orders
    placed before this rule took it when they were placed: true). A coupon's use is still counted when the order is
    placed. Each product an order took from counts how many the store sold online (soldOnline). His own changes
@@ -782,8 +782,9 @@ export type MerchantStoreOrder = {
   payment: "test" | "unpaid" | "paid";
   /* only on an order Bastah Ship delivers: where its delivery is (staff mark it in Diwan), why not delivered, and when,
      and the speed it is delivered at (an order from before speeds: standard) */
-  /* took: it took its stock (a card or CliQ order staff marked delivered before its payment was marked received) */
-  ship?: { state: ShipState; note?: string; at?: number; level: ShipLevel; took?: true };
+  ship?: { state: ShipState; note?: string; at?: number; level: ShipLevel };
+  /* it holds its stock (a card or CliQ order may before its payment is marked received: it was delivered) */
+  took?: true;
   /* who takes it to the customer, as kept when it was placed (the order panel's «الطريقة»); left out on older orders */
   shipBy?: "dukkan" | "own" | "pickup" | "none";
   /* his own courier's option it goes with, its name as he wrote it (left out: standard, or not his courier) */
@@ -848,11 +849,12 @@ export function merchantRow(r: QueryResultRow): MerchantStoreOrder {
     /* a card or CliQ order is paid once he marked its payment received (confirmStoreOrderPayment) */
     payment: isPaid(r.payment_method, r.status, r.payment_status) ? "paid" : r.payment_status === "unpaid" ? "unpaid" : "test",
     ...(r.ship_by === "dukkan"
-      ? { ship: { state: (SHIP_STATES.includes(r.ship_state) ? r.ship_state : "waiting") as ShipState, ...(r.ship_state === "failed" && r.ship_note ? { note: String(r.ship_note) } : {}), ...(r.ship_at ? { at: new Date(r.ship_at).getTime() } : {}), level: levelOf(r.ship_level), ...(r.stock_taken === true ? { took: true as const } : {}) } }
+      ? { ship: { state: (SHIP_STATES.includes(r.ship_state) ? r.ship_state : "waiting") as ShipState, ...(r.ship_state === "failed" && r.ship_note ? { note: String(r.ship_note) } : {}), ...(r.ship_at ? { at: new Date(r.ship_at).getTime() } : {}), level: levelOf(r.ship_level) } }
       : {}),
     ...(r.ship_by === "dukkan" || r.ship_by === "own" || r.ship_by === "pickup" || r.ship_by === "none" ? { shipBy: r.ship_by } : {}),
     /* his own courier's option it goes with (left out: standard, or not his courier) */
     ...(ownOptionOf(r.ship_speed).speedName ? { speedName: ownOptionOf(r.ship_speed).speedName } : {}),
+    ...(r.stock_taken === true ? { took: true as const } : {}),
     ...(r.archived_now ? { archived: ms(r.archived_now) } : {}),
     ...(r.board_at ? { boardAt: ms(r.board_at) } : {}),
     ...(r.status === "delivered" && r.done_at ? { doneAt: ms(r.done_at) } : {}),
@@ -1257,7 +1259,10 @@ export async function changeStatusIn(c: PoolClient, accountId: string, serverId:
     let notBack: StockLine[] = [];
     let items: string | null = null;
     if (held !== holds) {
-      const m = await moveOrderStock(c, accountId, o.items, holds, true, { orderNo: Number(o.number), storeOrderId: serverId, status });
+      /* a card or CliQ order he marks delivered before it is paid: he decides how it moves, and the pieces left, so it is
+         never refused; each line takes what there is (as when staff mark it, shipOrders.ts) */
+      const unpaid = o.payment_method !== "cash" && o.payment_status !== "paid";
+      const m = await moveOrderStock(c, accountId, o.items, holds, !unpaid, { orderNo: Number(o.number), storeOrderId: serverId, status });
       if (!m.ok) return { result: "no-stock", short: m.short };
       notBack = m.notBack;
       items = m.items;
@@ -1290,7 +1295,7 @@ export async function changeStatusIn(c: PoolClient, accountId: string, serverId:
     "invalid" for a cash order (it is paid on delivery) or one cancelled or refunded; "ok" again for one already paid.
     No payment is taken online yet, so the merchant's "Payment received" on the Orders page calls it
     (POST /api/orders/<id>/paid) once the customer paid him; a payment provider's confirmation would call it too. Until
-    then a card or CliQ order takes no stock, whatever status he moves it to. */
+    then a card or CliQ order takes no stock, unless he marks it delivered: then this takes nothing again. */
 export async function confirmStoreOrderPayment(accountId: string, serverId: string): Promise<StatusResult> {
   if (!/^\d{1,18}$/.test(serverId)) return { result: "none" };
   const alerts: StockAlert[] = [];
