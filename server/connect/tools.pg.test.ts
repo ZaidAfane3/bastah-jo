@@ -131,6 +131,30 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
     expect(await numbers(s, { city: "Aqaba" })).toEqual([]);
   }, 60_000);
 
+  it("... and one Diwan added to Bastah Ship's list", async () => {
+    const { SETTING_DEFAULTS } = await import("@/components/diwan/platformSettings");
+    const ship = SETTING_DEFAULTS.dukkan_ship;
+    const save = async (value: object) => void (await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('dukkan_ship', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify(value)]));
+    await save({ ...ship, cities: [...ship.cities, { en: "Ramtha", ar: "الرمثا" }] });
+    try {
+      const s = await store();
+      const ar = await order(s, [{ id: 1, qty: 1 }], [], { fulfil: "delivery", city: "الرمثا", address: "Street 9" }, "ar");
+      const en = await order(s, [{ id: 1, qty: 1 }], [], { fulfil: "delivery", city: "Ramtha", address: "Street 9" });
+      for (const city of ["Ramtha", "الرمثا"]) expect(await numbers(s, { city }), city).toEqual([en.number, ar.number]);
+      expect(await ask(s, "get_order", { number: ar.number })).toMatchObject({ city: "Ramtha" });
+    } finally {
+      await pool.query(`DELETE FROM platform_settings WHERE key = 'dukkan_ship'`);
+    }
+  }, 60_000);
+
+  it("an order he added and deleted is told apart from a cancelled one", async () => {
+    const s = await store();
+    const at = Date.now();
+    const own = { customer: "Sara Secret", phone: "", items: [{ id: 1, name: "عود", qty: 1, price: 10 }], total: 10, channel: 0, status: "cancelled", created: at };
+    await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-orders', $2)`, [s.id, JSON.stringify([{ ...own, id: 1001 }, { ...own, id: 1002, deletedWhy: "Private note" }])]);
+    expect((await ask(s, "find_orders", { status: "cancelled" })).list.map((o) => [o.number, o.deleted])).toEqual([[1002, true], [1001, undefined]]);
+  }, 60_000);
+
   it("a product is found by either of its names, its codes and either name of its category, folded as the dashboard folds", async () => {
     const s = await store();
     const oud = await order(s, [{ id: 1, qty: 1 }]);

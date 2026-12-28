@@ -142,6 +142,19 @@ describe("the settings tab, when he goes to Claude and comes back before it is r
   });
 });
 
+describe("the Allow page, sent back by the first step", () => {
+  /* app/api/oauth/authorize: switched off in Diwan, or a request that isn't right */
+  it.each([["off", "off"], ["1", "expired"]])("error=%s says %s", async (error, is) => {
+    await tab(`/connect?error=${error}`, async () => ({ status: 200, data: {} }));
+    const { ConnectApp, ConnectBody } = await import("./ConnectApp");
+    const cells: typeof hand.cells = [];
+    const body = () => draw(ConnectApp, cells).find((e) => (e.type as unknown) === ConnectBody)?.props as { state: { is: string } };
+    body();
+    await settle();
+    expect(body().state.is).toBe(is);
+  });
+});
+
 describe("the Allow page, answered that he is signed out", () => {
   const AT = "/connect?request=abc";
   const BACK = `/signup?tab=login&next=${encodeURIComponent(AT)}`;
