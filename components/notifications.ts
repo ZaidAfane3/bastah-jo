@@ -281,6 +281,8 @@ export function notificationLink(item: AppNotification): string | null {
   /* his store was turning customers away for an hour's worth of orders: Orders, where they all are */
   if (item.kind === "storeBusy") return "/orders";
   if (item.kind === "returnRequested") return "/orders/returns";
+  /* his transfer is being checked: the page that says so */
+  if ((item.kind === "freePaused" || item.kind === "planPaused") && item.params.checking) return payPlanHref();
   if (["freeUsed", "freePaused", "planEnding", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
   /* where the transfer is sent again */
   if (item.kind === "planPaymentRefused") return payPlanHref();
@@ -367,7 +369,7 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     case "returnRequested":
       return fill(w.returnRequested);
     case "freePaused":
-      return w.freePaused;
+      return p.checking ? w.pausedChecking : w.freePaused;
     case "planEnding":
     case "planLate": {
       const day = (d: unknown) => dateText(String(d ?? ""), lang, "dayMonth");
@@ -376,7 +378,7 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return (item.kind === "planLate" ? w.planLate : days === 0 ? w.planEndsToday : w.planEnding).replace("{date}", day(p.until)) + stops;
     }
     case "planPaused":
-      return w.planPaused;
+      return p.checking ? w.pausedChecking : w.planPaused;
     case "storeBusy":
       /* the limit as a number with its thousands comma ("1,000"); 1,000 in a notice that somehow has none */
       return fill(w.storeBusy, { max: countNum(Number(p.max) || 1000) });

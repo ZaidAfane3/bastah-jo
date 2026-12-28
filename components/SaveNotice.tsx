@@ -8,9 +8,9 @@ import { SIGNED_OUT_NOTE, SIGNED_OUT_OTHER_ACCOUNT } from "./accountMarks";
 import { onAccountChange } from "./accountChange";
 import { signedInAs } from "./demoSandbox";
 import { payPlanHref } from "./planPay";
-import type { PlanFeature } from "./plans";
+import type { PlanFeature, PlanId } from "./plans";
 import { usePlan } from "./planClient";
-import { payWord } from "./PlanLock";
+import { payKind, payWord } from "./PlanLock";
 import { signInAddress } from "./safe";
 import { NOTE, type Note, type Told } from "./session";
 import { notSavedText } from "./ReadyToSell";
@@ -63,6 +63,19 @@ const buyWords = { en: "Buy it", ar: "اشترِه" };
 type PlanWhy = "plan-next" | "plan-video";
 /* what his plan held back: its button opens the payment page with the first plan that has it (components/planPay.ts) */
 export const PLAN_WHY: Record<PlanWhy, PlanFeature> = { "plan-next": "nextOrder", "plan-video": "backgroundVideo" };
+/* the same when his own plan has it and only its paid time ended: the button beside them says "Renew" */
+export const endedWords: Record<"en" | "ar", Record<PlanWhy, string>> = {
+  en: {
+    "plan-next": "Your plan's paid time has ended, so the next-order code was saved switched off.",
+    "plan-video": "Your plan's paid time has ended, so your store keeps the background it had, without the video.",
+  },
+  ar: {
+    "plan-next": "انتهت المدة المدفوعة من باقتك، فحُفظ كود الطلب القادم متوقفًا.",
+    "plan-video": "انتهت المدة المدفوعة من باقتك، فبقيت خلفية متجرك كما كانت دون الفيديو.",
+  },
+};
+/** What is said of a thing his plan held back, and its button; `to`: the plan to pay for it */
+export const heldText = (lang: "en" | "ar", why: PlanWhy, to: PlanId | null, own?: PlanId | null) => ({ text: (payKind(to, own) === "renew" ? endedWords : words)[lang][why], button: payWord(lang, to, own) });
 /* the button to sign in, on "You were signed out" when it shows anywhere but the sign-in page */
 const signInWords = { en: "Sign in", ar: "تسجيل الدخول" };
 
@@ -152,11 +165,15 @@ export function SaveNotice() {
           role="alert"
           tone="bad"
           version={`${held.join()}:${lang}`}
-          title={held.map((h) => (
-            <span key={h} className="block [&+&]:mt-2">
-              {w[h]} <a href={payPlanHref(plan?.from[PLAN_WHY[h]] ?? null)} onClick={() => drop(isPlan)}>{payWord(lang, plan?.from[PLAN_WHY[h]] ?? null, plan?.plan)}</a>
-            </span>
-          ))}
+          title={held.map((h) => {
+            const to = plan?.from[PLAN_WHY[h]] ?? null;
+            const said = heldText(lang, h, to, plan?.plan);
+            return (
+              <span key={h} className="block [&+&]:mt-2">
+                {said.text} <a href={payPlanHref(to)} onClick={() => drop(isPlan)}>{said.button}</a>
+              </span>
+            );
+          })}
           closable
           closeLabel={w.close}
           onClose={() => drop(isPlan)}

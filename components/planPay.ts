@@ -4,6 +4,7 @@
    the payment and starts the plan (app/api/plan/pay, app/api/diwan/plan-requests). No money moves by itself here.
    The rules both sides share: no React, no database. */
 
+import { latin } from "./digits";
 import { isObj } from "./isObj";
 import { extendPaidUntil, planDayOf, type PlanId, type PlansSetting } from "./plans";
 import { cleanLine } from "./safe";
@@ -21,11 +22,12 @@ export function cleanPlanCliq(v: unknown): PlanCliq | null {
   return /^\+?[A-Za-z0-9._-]+$/.test(cliq) && cliq.length <= CLIQ_MAX && name.length > 0 && name.length <= CLIQ_NAME_MAX ? { cliq, name } : null;
 }
 
-/** The transfer's number as he types it: one line, 3 to 40 characters; null: refused, never cut */
+/** The transfer's number as he types it, its digits kept as 0-9 as the bank writes them: one line, 3 to 40 characters;
+    null: refused, never cut */
 export const REFERENCE_MAX = 40;
 export function cleanReference(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  const s = cleanLine(v, 1_000);
+  const s = cleanLine(latin(v), 1_000);
   return s.length >= 3 && s.length <= REFERENCE_MAX ? s : null;
 }
 

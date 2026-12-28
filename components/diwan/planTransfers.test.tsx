@@ -4,7 +4,8 @@
    small stand-in for React (`draw`), as in components/productsKept.test.tsx. */
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerLeave, leaveAsking } from "../leaveGuard";
+import { answerLeave, leaveAsking, releaseLeave } from "../leaveGuard";
+import { STAFF_TEXT } from "../limits";
 import { PLAN_CLIQ_DEFAULT } from "../planPay";
 
 /* ---------------- React, for components called by hand ---------------- */
@@ -45,6 +46,7 @@ vi.mock("react", async (real) => {
     useCallback: (f: unknown, deps?: unknown[]) => useMemo(() => f, deps),
     useRef: (v: unknown) => cell(() => ({ current: v })),
     useId: () => "id",
+    use: (x: unknown) => x,
     useContext: (c: { _currentValue: unknown }) => c._currentValue,
     useSyncExternalStore: (_listen: unknown, get: () => unknown) => get(),
   };
@@ -92,16 +94,24 @@ vi.mock("../sendChange", async (real) => ({
   ...(await real<object>()),
   sendChange: async (url: string, method: string, body: Record<string, unknown>) => {
     net.sent.push({ url, method, body });
-    return net.answer(url, method, body);
+    const said = net.answer(url, method, body);
+    if (method === "PUT" && late) await late();
+    return said;
   },
 }));
 vi.mock("../Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
+vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null }));
 vi.mock("../CopyButton", () => ({ CopyButton: () => null }));
 vi.mock("../ticketStream", () => ({ useTicketStream: () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/diwan/payments", useRouter: () => ({ replace() {} }), useSearchParams: () => new URLSearchParams() }));
+/* the parts of the store page beside its payment form */
+vi.mock("./Contact", () => ({ askShopContacts: () => {}, ContactCell: () => null, ContactDialog: () => null }));
+vi.mock("./ShopNotes", () => ({ ShopNotes: () => null }));
 vi.mock("./dialogs", async (real) => ({ ...(await real<object>()), Dialog: (p: { title: ReactNode; body: ReactNode; children: ReactNode; footer: ReactNode }) => [createElement("h2", { key: "t" }, p.title), createElement("p", { key: "b" }, p.body), p.children, p.footer] }));
 vi.mock("./ui", async (real) => ({ ...(await real<object>()), SaveBtn: (p: object) => createElement("button", p) }));
 
+/* a save whose answer is still on its way */
+let late: (() => Promise<void>) | null = null;
 const { PlanTransfers } = await import("./PlanTransfers");
 const { useBadges } = await import("./badges");
 const { DIWAN_NAV } = await import("./nav");
@@ -255,7 +265,8 @@ describe("the transfers to confirm", () => {
     expect(dialog()).toBeUndefined();
   });
 
-  const found = (o: object = {}) => ({ ok: false, status: 409, data: { result: "same-payment", other: false, payment: { id: "55", amount: "19.990", paidOn: "2026-12-27", sameNumber: false }, ...o } });
+  const one = (o: object = {}) => ({ id: "55", other: false, amount: "19.990", paidOn: "2026-12-27", why: "no-number", months: 1, plan: "growth", ...o });
+  const found = (...payments: object[]) => ({ ok: false, status: 409, data: { result: "same-payment", payments: payments.length ? payments : [one()] } });
   const confirms = () => net.sent.filter((x) => x.url.includes("plan-requests")).map((x) => x.body);
   const confirmWith = async (answer: ReturnType<typeof found>) => {
     server.rows = [row("1")];
@@ -282,11 +293,99 @@ describe("the transfers to confirm", () => {
   });
 
   it("another store's payment can't be closed as this one", async () => {
-    await confirmWith(found({ other: true }));
+    await confirmWith(found(one({ other: true, why: "number" })));
     expect(shown()).toContain("already recorded for another store");
     expect(shown()).not.toContain("close the request");
     await enter();
     expect(confirms().at(-1)).toMatchObject({ again: true });
+  });
+
+  it("a payment that gave no plan: said, and closing gives the plan as shown, asked again when the date moved", async () => {
+    await confirmWith(found(one({ why: "number", months: 0, plan: null })));
+    expect(shown()).toMatch(/gave no plan.*Growth is given now, paid until 28 Jan 2027/);
+    expect(shown()).not.toContain("the plan stays as it is now");
+    net.answer = () => ({ ok: false, status: 409, data: { result: "changed", until: "2027-01-29" } });
+    expect(on("button").map((d) => text(d.props.children))).toContain("It is this payment, give the plan");
+    await enter();
+    expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", until: "2027-01-28", myPassword: "pw" });
+    expect(shown()).toContain("29 Jan 2027");
+    net.answer = () => ({ ok: true, status: 200, data: { result: "ok" } });
+    await enter();
+    expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", until: "2027-01-29", myPassword: "pw" });
+    expect(dialog()).toBeUndefined();
+  });
+
+  it("another store's use of the number is said beside this store's own payment, and a payment for another plan is", async () => {
+    await confirmWith(found(one({ id: "9", other: true, why: "number" }), one({ plan: "basic" })));
+    expect(shown()).toMatch(/recorded for another store.*same amount, with no transfer number/);
+    expect(shown()).toContain("That payment was for Basic, not Growth.");
+    await enter();
+    expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
+  });
+
+  it("the transfer's number is shown and copied with digits 0-9", async () => {
+    server.rows = [row("1", { reference: "٥٥٠ ١٢" })];
+    await start(createElement(Console));
+    expect(shown()).toContain("550 12");
+    expect(draw().find((d) => "size" in d.props && "label" in d.props)?.props.value).toBe("550 12");
+    /* and in the activity log */
+    const { ActivityText } = await import("./ActivityLine");
+    let line = "";
+    const Line = (p: Parameters<typeof ActivityText>[0]) => ((line = text(ActivityText(p))), null);
+    await start(createElement(Line, { row: { id: "1", at: "2026-12-28T10:00:00Z", staffId: "1", staffName: "S", action: "shop.payment_refused", targetType: "shop", targetId: "7", reason: null, shop: { id: "7", name: "Cedar" }, detail: { plan: "growth", amount: "19.99", reference: "٥٥٠ ١٢" } } }));
+    expect(line).toContain("550 12");
+  });
+});
+
+describe("a payment recorded by hand on the store's page", () => {
+  const store = {
+    shop: { id: "7", name: "Cedar", slug: null, store_number: 91001, owner: "Rami", status: "open", shop_status: "active", published: true, created_at: "2026-01-01", plan: "growth", plan_paid_until: "2027-01-18", plan_day: null, setup_done: 6, product_count: 1, order_count: 0, total_sales: "0" },
+    plan: null, noPlan: null, theme: null, payments: { rows: [], count: 0, total: "0" }, can: { status: true, billing: true },
+    ...Object.fromEntries(["planHistory", "themes", "tickets", "documents", "reports", "deletions", "returns", "activity", "merchantLog"].map((k) => [k, { rows: [], count: 0 }])),
+  };
+  const planPicked = () => draw().find((d) => typeof d.type === "function" && d.props.label === "Plan" && "options" in d.props)!.props as { value: string; onChange: (v: string) => void };
+  const sentNow = () => net.sent.at(-1)!.body;
+  const open = async () => {
+    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.endsWith("/shops/7") ? store : { rows: [], notes: [] })));
+    Object.assign(window, { setTimeout, clearTimeout, matchMedia: () => ({ matches: true }) });
+    const { default: ShopPage } = await import("@/app/diwan/(console)/shops/[id]/page");
+    await start(createElement(ShopPage, { params: { id: "7" } as never }));
+    (draw().find((d) => typeof d.type === "function" && d.props.icon === "cash")!.props.onClick as () => void)();
+    draw();
+    type((p) => p.inputMode === "decimal", "39.99");
+    type((p) => p.maxLength === STAFF_TEXT.reference, "TR-1");
+    type(password, "pw");
+  };
+
+  it("the store waits for another plan: that plan is picked and said; his own pick keeps the request waiting", async () => {
+    await open();
+    net.answer = () => ({ ok: false, status: 409, data: { result: "other-plan", plan: "pro" } });
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ plan: "growth", amount: "39.99", reference: "TR-1" });
+    expect(sentNow()).not.toHaveProperty("keep");
+    expect(planPicked().value).toBe("pro");
+    expect(shown()).toContain("This store is waiting for Pro with this transfer, so Pro is now picked.");
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ plan: "pro", keep: "pro" });
+    planPicked().onChange("growth");
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ plan: "growth", keep: "pro" });
+    /* another amount is another payment: asked about again */
+    type((p) => p.inputMode === "decimal", "19.99");
+    await press("Confirm");
+    expect(sentNow()).not.toHaveProperty("keep");
+    releaseLeave();
+  });
+
+  it("money recorded already: which payment, and confirming again records it", async () => {
+    await open();
+    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", why: "number", months: 1, plan: "pro" }] } });
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ again: false });
+    expect(shown()).toMatch(/already recorded for another store: .*39\.99.*28 Dec 2026\. If this is another payment, press Confirm again/);
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ again: true });
+    releaseLeave();
   });
 });
 
@@ -339,6 +438,84 @@ describe("the two locked settings cards", () => {
     expect(box("legal-returns-ben")).toBe("Our new return policy");
     await press("Save and lock");
     expect(net.sent.filter((x) => x.method === "PUT").at(-1)!.body).toMatchObject({ key: "store_legal_templates", value: { returns: { body: { en: "Our new return policy" } } } });
+  });
+
+  const KEPT = "but it is kept";
+  it("replaced by the newer value, or saved as the 10 minutes ended: nothing is said to be kept", async () => {
+    await start(page());
+    await unlock(1);
+    type((p) => p.id === "plan-cliq-name", "Mine Co");
+    const usual = net.answer;
+    net.answer = (url, method, body) => (method === "PUT" ? { ok: false, status: 409, data: { result: "changed", value: { cliq: "NEWER", name: "Newer Co" } } } : usual(url, method, body));
+    await press("Save and lock");
+    await settle(10 * 60_000);
+    expect(shown()).toContain(KEPT);
+    const load = draw().find((d) => typeof d.type === "function" && "onLoad" in d.props)!.props.onLoad as () => void;
+    load();
+    expect(shown()).not.toContain(KEPT);
+    expect(shown()).toContain("Newer Co");
+    /* the answer to a save comes after the lock */
+    net.answer = usual;
+    await unlock(1);
+    type((p) => p.id === "plan-cliq-name", "Late Co");
+    await settle(10 * 60_000 - 2_000);
+    let come = () => {};
+    late = () => new Promise<void>((r) => (come = r));
+    await press("Save and lock");
+    await settle(3_000);
+    expect(shown()).toContain(KEPT);
+    come();
+    late = null;
+    await settle();
+    expect(shown()).toContain("Late Co");
+    expect(shown()).not.toContain(KEPT);
+    expect(shown()).not.toContain("Locked again");
+  });
+
+  it("the staff session ends while the card is locked: what was typed is back after the sign-in, the password never kept", async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    Object.assign(document, { querySelectorAll: () => [] });
+    Object.assign(window, { location: { pathname: "/diwan/settings", search: "", href: "" }, setInterval, clearInterval, setTimeout, clearTimeout });
+    const { DraftsBack } = await import("./signInAgain");
+    const signedIn = (who: string, e = cliqEntry) => createElement("main", null, createElement(DraftsBack, { key: "d", page: "/diwan/settings", who }), createElement(PlanCliqCard, { key: "c", e, legal }));
+    const reopen = async (x: ReactElement) => {
+      await start(createElement("p"));
+      await start(x);
+    };
+    await start(signedIn("a@b.test"));
+    await unlock(0);
+    type((p) => p.id === "plan-cliq-name", "Bastah Co");
+    await settle(10 * 60_000);
+    const usual = net.answer;
+    net.answer = () => ({ ok: false, status: 401, data: null });
+    await press("Unlock to edit");
+    type(password, "my-secret-pw");
+    await enter();
+    expect(window.location.href).toContain("/diwan/login?next=");
+    expect([...kept.values()].join()).toContain("Bastah Co");
+    expect([...kept.values()].join()).not.toContain("my-secret-pw");
+    net.answer = usual;
+    const saved = new Map(kept);
+    /* the same staff member: locked with it, then back in its box, against the value it started from */
+    await reopen(signedIn("a@b.test"));
+    expect(shown()).toContain(KEPT);
+    expect([...kept.keys()]).toEqual([]);
+    await unlock(0);
+    expect(box("plan-cliq-name")).toBe("Bastah Co");
+    await press("Save and lock");
+    expect(net.sent.filter((x) => x.method === "PUT").at(-1)!.body).toMatchObject({ value: { cliq: "BASTAH", name: "Bastah Co" }, was: { name: "Bastah" } });
+    /* saved by another meanwhile: said, never written over */
+    saved.forEach((v, k) => kept.set(k, v));
+    await reopen(signedIn("a@b.test", entry({ cliq: "NEWER", name: "Newer Co" })));
+    expect(shown()).toContain(KEPT);
+    expect(draw().some((d) => typeof d.type === "function" && "onLoad" in d.props)).toBe(true);
+    /* somebody else signed in on this tab: not theirs */
+    saved.forEach((v, k) => kept.set(k, v));
+    await reopen(signedIn("c@d.test"));
+    expect(shown()).not.toContain(KEPT);
+    expect([...kept.keys()]).toEqual([]);
+    releaseLeave();
   });
 
   it("the 10 minutes end: what is typed is kept, and only then said to be", async () => {

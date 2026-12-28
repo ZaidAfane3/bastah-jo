@@ -33,6 +33,22 @@ export const pickedPlan = (asked: string | null, info: PlanPayInfo): PlanId | nu
     the change for its own and never tells useSearchParams, so the page would stay on the plan before. */
 export const showPlan = (plan: PlanId): void => window.history.replaceState(null, "", payPlanHref(plan));
 
+/** The page as he first saw it, which he may have paid by (`first`: what is kept so far). A transfer that was confirmed is
+    settled, so what he sees from then on counts; a page without Bastah's CliQ name is not one he could pay by. */
+export function firstSeen(first: PlanPayInfo | null, info: PlanPayInfo): PlanPayInfo | null {
+  if (!info.cliq.cliq) return first;
+  const settled = info.request?.status === "received" && !(first?.request?.status === "received" && first.request.id === info.request.id);
+  return !first || settled ? info : first;
+}
+
+/** The amount of his refused request when the same plan costs something else now, or null: sent again as it is, the new
+    price would be asked for a transfer of the old one */
+export function refusedAmount(info: PlanPayInfo, plan: PlanId): number | null {
+  const r = info.request;
+  const now = info.plans.find((p) => p.id === plan)?.price;
+  return r?.status === "refused" && r.plan === plan && now !== undefined && Math.abs(r.amount - now) >= 0.0005 ? r.amount : null;
+}
+
 /** What Bastah changed since he first saw the page, maybe after he sent the money: the price of this plan, or where to pay */
 export function changedSince(first: PlanPayInfo | null, info: PlanPayInfo, plan: PlanId): "price" | "cliq" | null {
   if (!first?.cliq.cliq) return null;

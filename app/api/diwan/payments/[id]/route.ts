@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { body, dayOf, jodOf, reasonOf, shopNameOf, textOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
+import { latin } from "@/components/digits";
 import { storeToday } from "@/components/jordanTime";
 import { STAFF_TEXT } from "@/components/limits";
 import { keptMoney } from "@/components/moneyText";
@@ -71,7 +72,7 @@ export const PATCH = staffRoute("billing", async (req: NextRequest, staff, ctx) 
   /* a payment of 0 isn't a payment (QA 31), and it can't be paid on a day still to come (Jordan's day), as when it is recorded */
   const today = storeToday();
   if (!version || !amount || !(Number(amount) > 0) || !method || !paidOn || paidOn > today) return answer({ result: "invalid" }, 400);
-  const reference = textOf(b?.reference, STAFF_TEXT.reference);
+  const reference = latin(textOf(b?.reference, STAFF_TEXT.reference));
   const note = textOf(b?.note, STAFF_TEXT.payNote);
   const reason = reasonOf(b?.reason);
   if (!reason) return answer({ result: "reason-needed" }, 400);

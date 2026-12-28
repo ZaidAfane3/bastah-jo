@@ -156,6 +156,9 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_of INT;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
+  /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
+     transfer turns out not to be confirmed (server/freeStart.ts) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_untold BOOLEAN NOT NULL DEFAULT false;
   CREATE INDEX IF NOT EXISTS shops_plan_paid_until ON shops (plan_paid_until) WHERE plan_paid_until IS NOT NULL;
 
   /* ---------- tickets, bug reports and ideas ---------- */

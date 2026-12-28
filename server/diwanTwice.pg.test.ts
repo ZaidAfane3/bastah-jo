@@ -89,14 +89,14 @@ describe.skipIf(!ok)("an add in Diwan sent twice", () => {
     let k = 0;
     const key = () => `twice-payment-${n}-${++k}-000000`;
     const id = await store();
-    const pay = (more: object, cookie = one) => post(route, { amount: "9.99", method: "cliq", paidOn: today, reference: "R1", months: 0, myPassword: PASSWORD, key: key(), ...more }, cookie, { id });
+    const pay = (more: object, cookie = one) => post(route, { amount: "9.99", method: "cliq", paidOn: today, reference: `R1-${id}`, months: 0, myPassword: PASSWORD, key: key(), ...more }, cookie, { id });
     const paid = () => count(`payments WHERE account_id = $1`, [id]);
     const first = { key: key() };
     expect((await Promise.all([pay(first), pay(first)])).map((r) => r.body.result)).toEqual(["ok", "ok"]);
     expect(await paid()).toBe(1);
     /* the page opened again after a lost answer, another staff member, no key at all, the plan moved with it */
     const plan = { months: 1, plan: "basic", was: { plan: null, paidUntil: null } };
-    for (const [more, who] of [[{}, one], [{ amount: "9.990" }, two], [{ key: undefined }, one], [plan, one]] as const) expect(await pay(more, who)).toEqual({ status: 409, body: { result: "same-payment" } });
+    for (const [more, who] of [[{}, one], [{ amount: "9.990" }, two], [{ key: undefined }, one], [plan, one]] as const) expect(await pay(more, who)).toMatchObject({ status: 409, body: { result: "same-payment" } });
     expect(await paid()).toBe(1);
     expect((await pool.query(`SELECT plan FROM shops WHERE account_id = $1`, [id])).rows[0].plan).toBeNull();
     expect(await count(`notifications WHERE account_id = $1 AND kind = 'paymentReceived'`, [id])).toBe(1);
@@ -104,8 +104,10 @@ describe.skipIf(!ok)("an add in Diwan sent twice", () => {
     const more = { again: true, key: key() };
     for (let i = 0; i < 2; i++) expect((await pay(more)).body).toEqual({ result: "ok" });
     expect(await paid()).toBe(2);
-    /* another amount, way or reference is another payment, asked about never */
-    for (const x of [{ amount: "10" }, { method: "cash" }, { reference: "R2" }, { reference: "" }]) expect((await pay(x)).body).toEqual({ result: "ok" });
+    /* its number with another amount or way is asked about too */
+    for (const x of [{ amount: "10" }, { method: "cash" }]) expect((await pay(x)).body.result).toBe("same-payment");
+    /* another reference is another payment, asked about never */
+    for (const x of [{ amount: "10", reference: `R3-${id}` }, { method: "cash", reference: `R4-${id}` }, { reference: `R2-${id}` }, { reference: "" }]) expect((await pay(x)).body).toEqual({ result: "ok" });
     expect(await paid()).toBe(6);
   }, 60_000);
 

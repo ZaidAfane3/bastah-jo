@@ -122,6 +122,21 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] Remove the guest Instagram button check (`app/api/instagram/guest`, `igGuestCall` in `app/api/instagram/guard.ts`,
       the guest parts of `components/InstagramImport.tsx`) together with "Continue without an account".
 
+## Meta: check every API just before launch (owner, 29 Dec 2026)
+
+Bastah uses Meta for two things: Instagram import and WhatsApp codes. Their setup steps are above; this is the last check
+that they work on the live server.
+
+- [ ] **The version:** the Graph API versions the code asks for are not retired and won't be soon (developers.facebook.com >
+      Graph API > Changelog). On 29 Dec 2026: WhatsApp v21.0 (`server/whatsapp.ts`, much older than the other: raise it
+      first), Instagram v27.0 (`server/instagram.ts`, `server/instagramLogin.ts`).
+- [ ] **The keys:** `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` and
+      `WHATSAPP_CODE_TEMPLATE` are in the server's `.env` and reach the app. The WhatsApp token is a permanent one.
+- [ ] **The app:** Live, not Development; the business verified; `instagram_basic` approved with advanced access.
+- [ ] **Try Instagram import** with an account that has no role in the Meta app: connect, bring in a few posts, disconnect.
+- [ ] **Try a WhatsApp code** on one of our own phones, in Arabic and in English. Until this passes, WhatsApp stays
+      "Coming soon" and codes go by email.
+
 ## Custom domains: «اربط نطاقك الخاص» (owner, 15-16 Dec 2026)
 
 Built in the app: the Store link page's card (components/CustomDomainCard.tsx), its route (app/api/shop/domain), the DNS

@@ -1,9 +1,11 @@
 /* The payment page for a plan (PayPlan.tsx) in each state, and what it makes of the server's answer (planPayPage.ts) */
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayPlanBody } from "./PayPlan";
+import { PlansLink } from "./PlanCard";
 import { payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
-import { answerNotice, changedSince, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
+import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
@@ -57,6 +59,29 @@ describe("picking a plan, and news while the page is open", () => {
     expect(changedSince(first, info({ cliq: { cliq: "NEWNAME", name: "Test Holder" } }), "basic")).toBe("cliq");
     expect(changedSince(null, dearer, "pro")).toBeNull();
     expect(changedSince(info({ cliq: { cliq: "", name: "" } }), first, "pro")).toBeNull();
+  });
+  it("a confirmed transfer is settled: what changed before it is no longer said, what changes after it is", () => {
+    const old = { cliq: "OLDNAME", name: "Test Holder" };
+    const priced = (price: number, more: Partial<PlanPayInfo> = {}) => info({ plans: base.plans.map((p) => (p.id === "pro" ? { ...p, price } : p)), ...more });
+    const waiting = priced(39.99, { cliq: old, request: request() });
+    const received = priced(49.99, { request: request({ status: "received" }) });
+    const first = firstSeen(firstSeen(null, waiting), received);
+    expect(changedSince(first, received, "pro")).toBeNull();
+    /* the same when the request was sent from another tab, so the page never saw it wait */
+    expect(changedSince(firstSeen(priced(39.99), received), received, "pro")).toBeNull();
+    const later = priced(59.99, { request: received.request });
+    expect(changedSince(firstSeen(first, later), later, "pro")).toBe("price");
+    /* a refused one is not settled: he may have paid by the old page */
+    const refused = priced(49.99, { cliq: old, request: request({ status: "refused" }) });
+    expect(changedSince(firstSeen(waiting, refused), refused, "pro")).toBe("price");
+  });
+  it("a page opened while paying was closed counts from when it opens", () => {
+    const closed = firstSeen(null, info({ cliq: { cliq: "", name: "" } }));
+    expect(closed).toBeNull();
+    const first = firstSeen(closed, info());
+    expect(changedSince(first, info({ cliq: { cliq: "NEWNAME", name: "Test Holder" } }), "pro")).toBe("cliq");
+    /* closed for a while: what he saw before still counts */
+    expect(firstSeen(first, info({ cliq: { cliq: "", name: "" } }))).toBe(first);
   });
   it("reads again only for an answer to the request that waits", () => {
     const at = Date.parse(request().sentAt);
@@ -115,6 +140,35 @@ describe("the page", () => {
     expect(html).toContain("No transfer with this number");
     expect(html).toContain("<form");
   });
+  it("says it when the refused request was for another price than now, with both amounts, for that plan only", () => {
+    const refused = (amount: number) => ready(info({ request: request({ status: "refused", amount }) }));
+    expect(draw("en", refused(29.99))).toMatch(/Your last request was for [^<]*29\.99[^<]*price is now [^<]*39\.99/);
+    expect(draw("ar", refused(29.99))).toMatch(/كان طلبك الأخير بمبلغ [^<]*29\.99[^<]*39\.99/);
+    expect(draw("en", refused(29.99)).match(/role="alert"/g)).toHaveLength(1);
+    expect(draw("en", refused(39.99))).not.toContain("Your last request was for");
+    expect(draw("en", refused(29.99), "basic")).not.toContain("Your last request was for");
+  });
+  it("counts one day left as one day in Arabic", () => {
+    const left = (credit: number) => ready(info({ plans: base.plans.map((p) => (p.id === "pro" ? { ...p, credit } : p)) }));
+    expect(draw("ar", left(1), "pro")).toContain("أيامك المدفوعة المتبقية تصبح يومًا واحدًا منها");
+    expect(draw("ar", left(2), "pro")).toContain("تصبح يومين منها");
+    expect(draw("ar", left(11), "pro")).toContain("تصبح 11 يومًا منها");
+    expect(draw("en", left(1), "pro")).toContain("become 1 day of it");
+  });
+  it("opens the plans page in the same tab, from here and from Settings, so its buttons come back to the payment page", () => {
+    for (const [lang, href] of [["en", "/en/pricing"], ["ar", "/pricing"]] as const) {
+      const link = draw(lang, ready(info()), "pro").match(new RegExp(`<a [^>]*href="${href}"[^>]*>`))?.[0];
+      expect(link).toBeTruthy();
+      expect(link).not.toContain("target");
+      expect(renderToStaticMarkup(<PlansLink lang={lang} className="x">x</PlansLink>)).toBe(`<a href="${href}" class="x">x</a>`);
+    }
+    const card = readFileSync("components/PlanCard.tsx", "utf8");
+    expect(card).not.toContain("_blank");
+  });
+  it("asks before a typed number is left behind, in both languages", () => {
+    const page = readFileSync("components/PayPlan.tsx", "utf8");
+    expect(page).toMatch(/useLeaveGuard\(!local && typed\.trim\(\) !== ""/);
+  });
   it("shows no CliQ name in the tour", () => {
     const html = draw("en", ready(base), "pro", true);
     expect(html).toContain("nothing is sent");
@@ -122,7 +176,7 @@ describe("the page", () => {
   });
   it("has no long dash in either language", () => {
     for (const lang of ["ar", "en"] as const)
-      for (const i of [info(), info({ request: request() }), info({ request: request({ status: "refused", reason: "x" }) }), info({ request: request({ status: "received" }) }), info({ cliq: { cliq: "", name: "" } })])
+      for (const i of [info(), info({ request: request() }), info({ request: request({ status: "refused", reason: "x", amount: 29.99 }) }), info({ request: request({ status: "received" }) }), info({ cliq: { cliq: "", name: "" } })])
         expect(draw(lang, ready(i), "pro")).not.toMatch(/[–—]/);
   });
 });

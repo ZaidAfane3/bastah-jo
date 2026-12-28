@@ -3,6 +3,7 @@ import { db } from "./db";
 import { freePausedSql } from "./freeStart";
 import { queueNoticeEmail, type NotifyKind } from "./notify";
 import { JORDAN_TODAY, jordanMoment } from "./jordanSql";
+import { transferWaitsSql } from "./planTransfers";
 import { readSetting } from "./settings";
 import { storeToday, jordanHour } from "@/components/jordanTime";
 
@@ -17,7 +18,11 @@ import { storeToday, jordanHour } from "@/components/jordanTime";
 
    With Diwan's `overdue` set to "notice" or "basic" nothing pauses: he is told once that the paid time ended. A plan with
    no paid-until date is never late. shops.plan_told keeps the last thing he was told, with the date it was about, so each
-   is told once however many servers sweep. */
+   is told once however many servers sweep.
+
+   While staff have not answered his transfer for a plan (server/planTransfers.ts), he is never told to renew: 1 and 2 wait
+   without being marked as told, and at 3 he is told that the transfer is being checked. Refused or taken back, the next
+   sweep tells him what is true then. */
 
 /** Whether a shops row's orders are paused because its paid time ended, as SQL (the same rule as renewalOf). Only numbers
     go into the text. */
@@ -49,7 +54,7 @@ export async function sweepRenewals(now = new Date()): Promise<number> {
   const today = storeToday(now);
   const hour = jordanHour(now.getTime());
   const { rows } = await pool.query(
-    `SELECT account_id, plan, plan_paid_until::text AS until, plan_told FROM shops
+    `SELECT account_id, plan, plan_paid_until::text AS until, plan_told, ${transferWaitsSql("shops")} AS checking FROM shops
       WHERE plan IS NOT NULL AND status <> 'suspended' AND plan_paid_until <= $1::date + $2::int`,
     [today, s.warnDays],
   );
@@ -60,23 +65,28 @@ export async function sweepRenewals(now = new Date()): Promise<number> {
     const renewal = renewalOf(s, { plan: r.plan, since: null, paidUntil: r.until }, today);
     const step = renewal && renewalStep(s, renewal);
     if (!renewal || !step || (renewal.state !== "paused" && hour < FROM_HOUR)) continue;
-    const key = `${r.until} ${step}`;
-    if (r.plan_told === key) continue;
+    const checking = r.checking === true;
+    if (checking && renewal.state !== "paused") continue;
+    const plain = `${r.until} ${step}`;
+    const key = checking ? `${plain} checking` : plain;
+    /* (told that orders paused before he sent the transfer: nothing new to tell) */
+    if (r.plan_told === key || (checking && r.plan_told === plain)) continue;
     const kind = KINDS[renewal.state];
-    const params = { plan: r.plan, days: Math.max(0, renewal.left), until: r.until, ...(renewal.stopsOn ? { stops: renewal.stopsOn } : {}) };
+    const params = { plan: r.plan, days: Math.max(0, renewal.left), until: r.until, ...(renewal.stopsOn ? { stops: renewal.stopsOn } : {}), ...(checking ? { checking: 1 } : {}) };
     try {
-      /* a payment recorded meanwhile moved the date, or staff suspended the store: nothing is told then */
+      /* a payment recorded meanwhile moved the date, his transfer was sent or answered, or staff suspended the store:
+         nothing is told then */
       const done = await pool.query(
         `WITH told AS (
-           UPDATE shops SET plan_told = $2 WHERE account_id = $1 AND plan = $3 AND plan_paid_until = $4::date AND plan_told IS DISTINCT FROM $2 AND status <> 'suspended'
+           UPDATE shops SET plan_told = $2 WHERE account_id = $1 AND plan = $3 AND plan_paid_until = $4::date AND plan_told IS DISTINCT FROM $2 AND status <> 'suspended' AND ${transferWaitsSql("shops")} = $7
            RETURNING account_id)
          INSERT INTO notifications (account_id, kind, params) SELECT account_id, $5, $6::jsonb FROM told RETURNING id`,
-        [r.account_id, key, r.plan, r.until, kind, JSON.stringify(params)],
+        [r.account_id, key, r.plan, r.until, kind, JSON.stringify(params), checking],
       );
       if (!done.rows.length) continue;
-      /* by the time the email goes: the same plan and date, and nothing newer told */
+      /* by the time the email goes: the same plan and date, nothing newer told, and his transfer as it was */
       const still = async () =>
-        (await pool.query(`SELECT 1 FROM shops WHERE account_id = $1 AND plan_told = $2 AND plan = $3 AND plan_paid_until = $4::date AND status <> 'suspended'`, [r.account_id, key, r.plan, r.until])).rows.length > 0;
+        (await pool.query(`SELECT 1 FROM shops WHERE account_id = $1 AND plan_told = $2 AND plan = $3 AND plan_paid_until = $4::date AND status <> 'suspended' AND ${transferWaitsSql("shops")} = $5`, [r.account_id, key, r.plan, r.until, checking])).rows.length > 0;
       queueNoticeEmail({ accountId: String(r.account_id), kind, params, noticeId: String(done.rows[0].id), still });
       told++;
     } catch (e) {

@@ -1,5 +1,7 @@
 import type { PoolClient } from "pg";
+import type { FoundPayment } from "@/components/diwan/foundPayment";
 import { foldText } from "@/components/foldText";
+import type { PlanId } from "@/components/plans";
 import { foldSql } from "./foldSql";
 import { jordanDate } from "./jordanSql";
 
@@ -22,42 +24,80 @@ export async function lockReference(c: PoolClient, folded: string): Promise<void
   if (folded) await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('payment-reference:' || $1::text, 0))`, [folded]);
 }
 
+/** Whether a store has a transfer staff have not answered yet, as SQL (`shop`: the shops row) */
+export const transferWaitsSql = (shop: string): string => `EXISTS (SELECT 1 FROM plan_requests waits WHERE waits.account_id = ${shop}.account_id AND waits.status = 'waiting')`;
+
 /** A payment marked by hand is often dated a day or two before the merchant sends its number */
 export const TWIN_DAYS = 3;
 
-/** A recorded payment that looks like the transfer's own money (`other`: another store's) */
-export type Twin = { id: string; other: boolean; amount: string; paidOn: string; sameNumber: boolean };
+/* this store's best match and another store's: the ones with the same number first, this store's before the other's */
+const FOUND = `p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.months, p.plan`;
+const foundOf = (rows: Record<string, unknown>[]): FoundPayment[] =>
+  rows
+    .map((p): FoundPayment => ({ id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null }))
+    .sort((a, b) => Number(b.why === "number") - Number(a.why === "number") || Number(a.other) - Number(b.other));
 
-/** The payment that may be this transfer: one with its number, whatever the store, or one of this store by CliQ, of the same amount,
-    with no number, paid from TWIN_DAYS before it was sent on and not another transfer's already. This store's own first.
-    `only`: just that payment. */
-export async function findTwin(c: PoolClient, r: { shop: string; amount: string; reference: string; sentOn: string }, only: string | null = null): Promise<Twin | null> {
+/** The payments that may be this transfer: one with its number, of this store and of another (another store's use of the
+    number is always told), or one of this store by CliQ, of the same amount, with no number, paid from TWIN_DAYS before
+    it was sent on and not another transfer's already. At most one of this store and one of another. `only`: just that
+    payment. */
+export async function findTwins(c: PoolClient, r: { shop: string; amount: string; reference: string; sentOn: string }, only: string | null = null): Promise<FoundPayment[]> {
   const number = foldReferenceSql("p.reference");
   const { rows } = await c.query(
-    `SELECT p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, (${number} = $2) AS same_number
-       FROM payments p
-      WHERE ($6::bigint IS NULL OR p.id = $6::bigint)
-        AND (($2 <> '' AND ${number} = $2)
-          OR (p.account_id = $1 AND p.method = 'cliq' AND p.amount = $3::numeric AND ${number} = '' AND p.paid_on >= $4::date - $5::int
-              AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id)))
-      ORDER BY other, same_number DESC, p.paid_on DESC, p.id DESC LIMIT 1`,
+    `SELECT DISTINCT ON (other) x.* FROM (
+       SELECT ${FOUND}, CASE WHEN $2 <> '' AND ${number} = $2 THEN 'number' ELSE 'no-number' END AS why
+         FROM payments p
+        WHERE ($6::bigint IS NULL OR p.id = $6::bigint)
+          AND (($2 <> '' AND ${number} = $2)
+            OR (p.account_id = $1 AND p.method = 'cliq' AND p.amount = $3::numeric AND ${number} = '' AND p.paid_on >= $4::date - $5::int
+                AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id)))) x
+      ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
     [r.shop, foldReference(r.reference), r.amount, r.sentOn, TWIN_DAYS, only],
   );
-  const p = rows[0];
-  return p ? { id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: p.paid_on, sameNumber: p.same_number === true && foldReference(r.reference) !== "" } : null;
+  return foundOf(rows);
 }
 
-/** A payment staff recorded by hand closes the store's waiting transfer when it is clearly its money: the same number,
-    or no number typed, by CliQ, the same amount and paid no earlier than TWIN_DAYS before it was sent. Any other stays
-    waiting. Gives back the transfer's id, null when none was closed. */
-export async function closeRecorded(c: PoolClient, p: { shop: string; payment: string; amount: string; method: string; reference: string; paidOn: string; staff: string }): Promise<string | null> {
+/** A payment staff record by hand */
+type ByHand = { shop: string; payment: string; amount: string; method: string; reference: string; paidOn: string };
+
+/** The payments recorded already that may be the one just recorded by hand (`payment`, left out): one with its number,
+    whatever its date or store; one with the same amount, method, date and reference; or, by CliQ with no number typed,
+    a merchant's transfer of the same amount that staff confirmed, when this one is dated from TWIN_DAYS before it was
+    sent to TWIN_DAYS after it was confirmed. At most one of this store and one of another. */
+export async function findRecorded(c: PoolClient, p: ByHand): Promise<FoundPayment[]> {
+  const number = foldReferenceSql("p.reference");
   const { rows } = await c.query(
-    `UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3
-      WHERE account_id = $1 AND status = 'waiting'
-        AND (($4 <> '' AND ${foldReferenceSql("reference")} = $4)
-          OR ($4 = '' AND $5 = 'cliq' AND amount = $6::numeric AND $7::date >= ${jordanDate("created_at")} - $8::int))
-      RETURNING id`,
-    [p.shop, p.staff, p.payment, foldReference(p.reference), p.method, p.amount, p.paidOn, TWIN_DAYS],
+    `SELECT DISTINCT ON (other) x.* FROM (
+       SELECT ${FOUND}, CASE WHEN $5 <> '' THEN 'number' WHEN p.method = $4 AND p.paid_on = $6::date AND ${number} = '' THEN 'same' ELSE 'confirmed' END AS why
+         FROM payments p
+        WHERE p.id <> $2
+          AND (($5 <> '' AND ${number} = $5)
+            OR ($5 = '' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4
+                AND ((p.paid_on = $6::date AND ${number} = '')
+                  OR ($4 = 'cliq' AND EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id AND q.status = 'received'
+                        AND $6::date BETWEEN ${jordanDate("q.created_at")} - $7::int AND ${jordanDate("q.decided_at")} + $7::int))))) ) x
+      ORDER BY other, paid_on DESC, id DESC`,
+    [p.shop, p.payment, p.amount, p.method, foldReference(p.reference), p.paidOn, TWIN_DAYS],
   );
-  return rows[0] ? String(rows[0].id) : null;
+  return foundOf(rows);
+}
+
+/** The store's waiting transfer a payment recorded by hand is clearly the money of: the same number, or no number typed,
+    by CliQ, the same amount and paid no earlier than TWIN_DAYS before it was sent. Null: none. The plan it asks for may
+    be another than the payment gives: the caller closes it (closeTransfer) only when they are the same. */
+export async function transferOf(c: PoolClient, p: ByHand): Promise<{ id: string; plan: PlanId } | null> {
+  const { rows } = await c.query(
+    `SELECT id, plan FROM plan_requests
+      WHERE account_id = $1 AND status = 'waiting'
+        AND (($2 <> '' AND ${foldReferenceSql("reference")} = $2)
+          OR ($2 = '' AND $3 = 'cliq' AND amount = $4::numeric AND $5::date >= ${jordanDate("created_at")} - $6::int))
+        FOR UPDATE`,
+    [p.shop, foldReference(p.reference), p.method, p.amount, p.paidOn, TWIN_DAYS],
+  );
+  return rows[0] ? { id: String(rows[0].id), plan: rows[0].plan as PlanId } : null;
+}
+
+/** Closes a transfer as received, with the payment that is its money */
+export async function closeTransfer(c: PoolClient, id: string, payment: string, staff: string): Promise<void> {
+  await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff, payment]);
 }

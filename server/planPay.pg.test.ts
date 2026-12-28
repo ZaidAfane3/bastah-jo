@@ -80,6 +80,9 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect(await kept(s.id)).toHaveLength(1);
     expect((await pool.query(`SELECT plan FROM shops WHERE account_id = $1`, [s.id])).rows[0].plan).toBeNull();
     expect((await call("GET", s)).data.request).toMatchObject({ reference: "REF 1", status: "waiting" });
+    /* as the bank writes it, whatever keyboard he has */
+    const ar = await store();
+    expect((await call("POST", ar, paid("٥٥٠ ١٢"))).data).toMatchObject({ request: { reference: "550 12" } });
   });
 
   it("two sent at the same moment: one is kept, the other is told", async () => {

@@ -7,13 +7,16 @@ import { Btn, field, send, useT } from "@/components/diwan/ui";
 import { useSaveState } from "@/components/saveState";
 import { saveFail, type SaveFail } from "@/components/diwan/saveFail";
 import { PASSWORD } from "@/components/safe";
+import { keepAtSignIn, takeKeptCard } from "@/components/diwan/signInAgain";
+import type { PlatformSettings } from "@/components/diwan/platformSettings";
 import { type Entry, useSaver } from "./parts";
 
 /* What the locked settings share (the stores' legal pages, where the plans are paid to): read-only until an owner types
    his own password again. The server checks it and remembers it on this sign-in for 10 minutes
    (app/api/diwan/settings/unlock), and refuses to save without it. It remembers one unlock for the whole page: saving or
    locking one card ends the other's too. What was typed in a card locked that way, or by the 10 minutes, stays in it, and
-   the next unlock brings it back; only "Lock without saving" lets it go. */
+   the next unlock brings it back; only "Lock without saving" lets it go. It is also kept over the sign-in when the staff
+   session ends (signInAgain.tsx): back on the page, the card is locked with it, and the next unlock brings it back. */
 
 export type LockedKey = "store_legal_templates" | "plan_cliq";
 
@@ -38,16 +41,24 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
   const s = useSaver(key, e);
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [problem, setProblem] = useState<LockProblem | null>(null);
+  const [why, setProblem] = useState<LockProblem | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "saved" | SaveFail>("idle");
   /* "Save and lock" shows the save reaching the server (StatefulButton.tsx); the setting locks once it says so */
   const button = useSaveState();
   /* the saved value, to go back to when locking without saving */
   const kept = s.fill.value;
 
-  /* what is typed now, for the timer below */
-  const typed = useRef(false);
-  typed.current = JSON.stringify(s.value) !== JSON.stringify(s.was.current);
+  /* something typed is held under the lock: said for as long as it is true, not once it was saved or replaced */
+  const typed = JSON.stringify(s.value) !== JSON.stringify(s.was.current);
+  const problem = !unlocked && typed ? "kept" : why;
+  const now = useRef<unknown>(null);
+  now.current = typed ? { value: s.value, was: s.was.current } : null;
+  useEffect(() => {
+    const back = takeKeptCard(key) as { value: PlatformSettings[K]; was: PlatformSettings[K] } | null;
+    if (back) s.putBack(back.value, back.was);
+    return keepAtSignIn(key, () => now.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* leaving the page (or locking) forgets the unlock on the server too */
   useEffect(() => {
@@ -57,7 +68,7 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
     /* the server's unlock lasts 10 minutes: the page locks itself at the same time */
     const timer = setTimeout(() => {
       setUnlocked(false);
-      setProblem(typed.current ? "kept" : "locked");
+      setProblem("locked");
     }, 10 * 60_000);
     return () => {
       window.removeEventListener("pagehide", lock);
@@ -80,6 +91,8 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
     const r = await send("/api/diwan/settings", "PUT", { key, value: s.value, was: s.was.current });
     if (r.ok) {
       s.kept(r.data.value);
+      /* (the 10 minutes ended while it was saving) */
+      setProblem(null);
       setState("saved");
       button.finish(true);
       button.afterSaved(() => setUnlocked(false));
@@ -100,13 +113,12 @@ export function useLockedSaver<K extends LockedKey>(key: K, e: Entry<K>) {
         return setProblem("owner-only");
       }
       /* the unlock ended: what was typed stays, and his password is asked again */
-      setProblem(typed.current ? "kept" : "locked");
+      setProblem("locked");
       setAsking(true);
     }
   };
   const ask = () => {
-    /* (that something typed is kept is still said if he closes the question) */
-    setProblem((p) => (p === "kept" ? p : null));
+    setProblem(null);
     setAsking(true);
   };
   const unlock = () => {

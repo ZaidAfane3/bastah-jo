@@ -507,6 +507,24 @@ export const planPausedEmail = (lang: EmailLang, p: { plan: string }): EmailWord
       };
 };
 
+/** New customer orders are paused while staff check the transfer he sent for a plan */
+export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(payPlanHref()) };
+  return lang === "ar"
+    ? {
+        subject: "نتحقق من تحويلك، والطلبات الجديدة متوقفة مؤقتًا",
+        heading: "نتحقق من تحويلك",
+        text: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
+        button,
+      }
+    : {
+        subject: "We're checking your transfer, and new orders are paused",
+        heading: "We're checking your transfer",
+        text: "We got the number of the transfer for your plan and are checking it now. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
+        button,
+      };
+};
+
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */
 export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reason: string }): EmailWords => {
   /* whole, as staff wrote it and as his bell shows it */

@@ -18,6 +18,7 @@ import { THEME_CHECKOUT_CHARGES } from "@/components/diwan/platformSettings";
 import { timeLeftText } from "@/components/diwan/planBits";
 import { ShopSkeleton } from "@/components/diwan/skeletons";
 import { useSaveHold } from "@/components/saveHold";
+import { foundWords, type FoundPayment } from "@/components/diwan/foundPayment";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { OwnPasswordField, passwordAgainWords } from "@/components/diwan/passwordAgain";
@@ -1002,6 +1003,9 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   const [payKey, setPayKey] = useState(newKey);
   /* the payment he was told is recorded already: confirming that same one again records it as another */
   const [twinTold, setTwinTold] = useState("");
+  /* the plan the store's waiting transfer asks for, once he was told it is not the one picked: confirming that same
+     payment for another plan keeps the transfer waiting */
+  const [asksFor, setAsksFor] = useState<{ pay: string; plan: PlanId } | null>(null);
   const [error, setError] = useState("");
   useUnsaved({ reason, note, pay, months, payPlan, planTo, until }, 0, busy, "panel");
 
@@ -1014,11 +1018,19 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
     "key-used-plan": t("This payment was already saved, with other months or another plan. Reload the page, then set the plan and “Paid until” with “Change the plan”.", "حُفظت هذه الدفعة من قبل بعدد أشهر آخر أو باقة أخرى. أعد تحميل الصفحة، ثم اضبط الباقة و«مدفوعة حتى» من «تغيير الباقة»."),
     changed: t("Someone changed this store's plan meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
-    "same-payment": t(
-      "A payment with this amount, method, date and reference is already recorded for this store. If this is another payment, press Confirm again.",
-      "سُجلت لهذا المتجر من قبل دفعة بهذا المبلغ والطريقة والتاريخ والمرجع. إذا كانت هذه دفعة أخرى، فاضغط «تأكيد» مرة أخرى.",
-    ),
     "no-plan": t("Choose the plan this payment is for.", "اختر الباقة التي تخصها هذه الدفعة."),
+  };
+
+  /* the two questions about a payment: answered by confirming again */
+  const asked = (r: { result?: string; payments?: FoundPayment[]; plan?: unknown } | null) => {
+    if (r?.result === "same-payment" && r.payments?.length)
+      return `${r.payments.map((p) => foundWords(t, f, p)).join(" ")} ${t("If this is another payment, press Confirm again.", "إذا كانت هذه دفعة أخرى، فاضغط «تأكيد» مرة أخرى.")}`;
+    if (r?.result !== "other-plan" || !isPlanId(r.plan)) return null;
+    const name = t(PLAN_NAMES[r.plan].en, PLAN_NAMES[r.plan].ar);
+    return t(
+      `This store is waiting for ${name} with this transfer, so ${name} is now picked. Press Confirm again to record it and close the store's request. If this payment is for another plan, pick that plan and confirm: the request stays waiting.`,
+      `ينتظر هذا المتجر باقة ${name} بهذا التحويل، فاخترناها لك هنا. اضغط «تأكيد» مرة أخرى لتسجيل الدفعة وإغلاق طلب المتجر. إذا كانت هذه الدفعة عن باقة أخرى، فاخترها ثم أكّد: يبقى الطلب بانتظار الرد.`,
+    );
   };
 
   /* shop: what the store's state is once the server said yes, for the page to show before it has loaded again */
@@ -1031,11 +1043,16 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     sending.current = false;
     setBusy(false);
     if (r.data?.result === "same-payment") setTwinTold(JSON.stringify(pay));
-    if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? errors[r.data?.about === "plan" ? "key-used-plan" : r.data?.result] ?? saveFailWords(t, saveFail(r)));
+    if (r.data?.result === "other-plan" && isPlanId(r.data.plan)) {
+      setAsksFor({ pay: JSON.stringify(pay), plan: r.data.plan });
+      setPayPlan(r.data.plan);
+    }
+    if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? asked(r.data) ?? errors[r.data?.about === "plan" ? "key-used-plan" : r.data?.result] ?? saveFailWords(t, saveFail(r)));
     setMyPassword("");
     /* the next payment marked from this form is a new one */
     setPayKey(newKey());
     setTwinTold("");
+    setAsksFor(null);
     done(shop);
   };
 
@@ -1214,7 +1231,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
       </>
     );
     /* with months, it also moves "paid until" on (components/plans.ts extendPaidUntil, worked out again on the server) */
-    submit = () => go(`${base}/payments`, { ...pay, note, key: payKey, again: twinTold === JSON.stringify(pay), months: Number(months), ...(months !== "0" ? { plan: payPlan, was, until: paidTo } : {}) });
+    submit = () => go(`${base}/payments`, { ...pay, note, key: payKey, again: twinTold === JSON.stringify(pay), months: Number(months), ...(months !== "0" ? { plan: payPlan, was, until: paidTo, ...(asksFor?.pay === JSON.stringify(pay) ? { keep: asksFor.plan } : {}) } : {}) });
   }
 
   return (

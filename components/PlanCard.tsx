@@ -147,14 +147,22 @@ function mainPay(p: MerchantPlan, w: (typeof words)["en"]): { label: string; hre
   return more ? { label: w.upgrade, href: payPlanHref(more) } : null;
 }
 
-/** The page with the plans, where each one has its own button (components/site/pricing.tsx) */
-function SeePlans({ lang, main }: { lang: Lang; main: boolean }) {
+/** The page with the plans, where each one has its own button (components/site/pricing.tsx). It opens in this same tab: its
+    buttons come back to the payment page, which in a new tab would say Bastah is open in another one (oneTab.ts). Something
+    typed here and not saved is asked about first (leaveWatch.ts). */
+export function PlansLink({ lang, className, children }: { lang: Lang; className: string; children: React.ReactNode }) {
   return (
-    <a href={lang === "en" ? "/en/pricing" : "/pricing"} target="_blank" rel="noopener" className={dkBtn(main ? "ink" : "ghost")}>
-      {words[lang].see}
+    <a href={lang === "en" ? "/en/pricing" : "/pricing"} className={className}>
+      {children}
     </a>
   );
 }
+
+const SeePlans = ({ lang, main }: { lang: Lang; main: boolean }) => (
+  <PlansLink lang={lang} className={dkBtn(main ? "ink" : "ghost")}>
+    {words[lang].see}
+  </PlansLink>
+);
 
 export function PlanCard({ lang, className }: { lang: Lang; className: string }) {
   const w = words[lang];

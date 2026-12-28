@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ActivityRow, Change, DocumentFacts } from "@/server/activityDetail";
 import { arCount } from "../arCount";
+import { latin } from "../digits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { REASON_WORDS, type ReportReason } from "../storeReports";
 import { actionWords, documentKindWords, documentNumber, settingPartWords, settingWords } from "./activityWords";
@@ -283,7 +284,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));
   if ((row.action === "shop.payment" || transfer) && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
   /* (isolate marks: a number typed in the other language keeps its own order) */
-  if (transfer && d.reference) bits.push(`\u2068${d.reference}\u2069`);
+  if (transfer && d.reference) bits.push(`\u2068${latin(d.reference)}\u2069`);
   if (row.action === "settings.change" && row.targetId) bits.push(settingWords(t, row.targetId));
   const said = [
     ...changes.map((c) => setting !== null ? settingChange(t, setting, c) : changeWords(t, row.action, c, !(row.action === "document.review" || (row.action === "staff.role" && c.field === "role")))),

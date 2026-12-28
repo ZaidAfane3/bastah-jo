@@ -12,7 +12,8 @@ import { releaseLeave } from "../leaveGuard";
    in this tab only (sessionStorage, gone when the tab closes, and dropped after 12 hours), and the sign-in is given
    the page's address (?next=), so a staff member who signs in again comes back to the same page with that text put back
    in its fields. Only an address inside Diwan on this same site is followed (safeNext). Passwords and codes are never
-   kept. */
+   kept. A card that is locked while it holds text (settings/locked.tsx) has no field on the page: it gives its text here
+   itself (keepAtSignIn) and takes it back when the page opens again (takeKeptCard). */
 
 const KEY = "diwan-drafts";
 /* a session lasts 12 hours at most: text older than that is not put back */
@@ -62,6 +63,36 @@ function keysOf(list: TextField[]): string[] {
   });
 }
 
+/* what the open cards hold outside the page's fields, by the card's key; null: nothing to keep */
+const cards = new Map<string, () => unknown>();
+const CARDS_KEY = "diwan-cards";
+type KeptCards = { at: number; who: string; cards: Record<string, unknown> };
+
+/** A card's own text, asked for as the page goes to the sign-in. Gives back how to stop. */
+export function keepAtSignIn(key: string, give: () => unknown): () => void {
+  cards.set(key, give);
+  return () => void (cards.get(key) === give && cards.delete(key));
+}
+
+/** What the card held when the session ended, once, for the staff member who typed it; null: nothing */
+export function takeKeptCard(key: string): unknown {
+  try {
+    const k = JSON.parse(sessionStorage.getItem(CARDS_KEY) ?? "null") as KeptCards | null;
+    if (!k || !typing) return null;
+    /* (another staff member signed in on this tab: it is not theirs to read or send) */
+    if (k.who !== typing || typeof k.at !== "number" || Date.now() - k.at > KEEP_MS) {
+      sessionStorage.removeItem(CARDS_KEY);
+      return null;
+    }
+    const { [key]: mine = null, ...left } = k.cards;
+    if (Object.keys(left).length) sessionStorage.setItem(CARDS_KEY, JSON.stringify({ ...k, cards: left }));
+    else sessionStorage.removeItem(CARDS_KEY);
+    return mine;
+  } catch {
+    return null;
+  }
+}
+
 /** Keeps the text typed on this page (in this tab only) and opens the sign-in, which comes back here afterwards */
 export function toSignIn() {
   if (typeof window === "undefined") return;
@@ -69,6 +100,8 @@ export function toSignIn() {
     const list = typedFields();
     const keys = keysOf(list);
     const fields = list.map((el, i) => ({ key: keys[i], value: el.value })).filter((f) => f.value.trim());
+    const held = Object.fromEntries([...cards].map(([key, give]) => [key, give()] as const).filter(([, v]) => v != null));
+    if (Object.keys(held).length && typing) sessionStorage.setItem(CARDS_KEY, JSON.stringify({ at: Date.now(), who: typing, cards: held } satisfies KeptCards));
     if (fields.length && typing) sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), who: typing, page: here(), fields } satisfies Kept));
   } catch {
     /* storage blocked or full: the sign-in still brings the staff member back to the page */
@@ -83,6 +116,7 @@ export function toSignIn() {
 export function forgetDrafts() {
   forgetTicketDrafts();
   try {
+    sessionStorage.removeItem(CARDS_KEY);
     sessionStorage.removeItem(KEY);
   } catch {
     /* nothing kept */

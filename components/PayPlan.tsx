@@ -17,13 +17,14 @@ import { Jod } from "./Jod";
 import { ConfirmBox } from "./LeaveAsk";
 import { merchantCall, onServer } from "./merchantApi";
 import { jodText, moneyText } from "./moneyText";
+import { useLeaveGuard } from "./leaveGuard";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
 import { PaymentMark, PaymentMethodIcon } from "./PaymentMethodIcon";
-import { PLAN_ICON } from "./PlanCard";
+import { PLAN_ICON, PlansLink } from "./PlanCard";
 import { refreshPlan } from "./planClient";
 import { cleanReference, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
-import { answerNotice, changedSince, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
+import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, refusedAmount, samplePay, showPlan, type PayState } from "./planPayPage";
 import { askPlanHref, PLAN_NAMES, planPhrase, type PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { field, SettingsTop, TwoTone } from "./Settings";
@@ -50,7 +51,7 @@ const copy = {
     start: "It starts once Bastah's team confirms your transfer.",
     renew: "One more month of your plan.",
     change: (from: string) => `It replaces ${from} the day your transfer is confirmed.`,
-    credit: (days: string) => `The paid days you have left become ${days} of it, worth the same money.`,
+    credit: (days: number) => `The paid days you have left become ${spanText(days, "day", "en")} of it, worth the same money.`,
     paidUntil: (day: string) => `Paid until ${day}`,
     until: "With this payment, paid until",
     ifToday: "if confirmed today",
@@ -72,8 +73,10 @@ const copy = {
     sending: "Sending",
     sent: "Sent",
     priceChanged: (price: string) => `The price of this plan is now ${price}. If you already sent the old amount, write to support.`,
+    priceSince: (asked: string, price: string) => `Your last request was for ${asked}, and this plan's price is now ${price}. If you already sent ${asked}, write to support before you send the request again.`,
     cliqChanged: "Bastah's CliQ name changed: the new one is above. If you already sent the money to the old one, write to support.",
     notDone: "It wasn't sent. Try again.",
+    leave: "The transfer number you typed wasn't sent. Leave without sending it?",
     otherWaits: "It wasn't sent: another request of yours is already waiting.",
     confirmed: "Your transfer was confirmed",
     waiting: "Waiting for confirmation",
@@ -109,7 +112,7 @@ const copy = {
     start: "تبدأ حين يؤكد فريق بسطة وصول تحويلك.",
     renew: "شهر إضافي من باقتك.",
     change: (from: string) => `تحل محل ${from} يوم تأكيد تحويلك.`,
-    credit: (days: string) => `أيامك المدفوعة المتبقية تصبح ${days} منها بالقيمة نفسها.`,
+    credit: (days: number) => `أيامك المدفوعة المتبقية تصبح ${days === 1 ? "يومًا واحدًا" : spanText(days, "day", "ar")} منها بالقيمة نفسها.`,
     paidUntil: (day: string) => `مدفوعة حتى ${day}`,
     until: "بهذه الدفعة تصبح مدفوعة حتى",
     ifToday: "إن تأكد التحويل اليوم",
@@ -131,8 +134,10 @@ const copy = {
     sending: "جارٍ الإرسال",
     sent: "أُرسل",
     priceChanged: (price: string) => `أصبح سعر هذه الباقة ${price}. إن كنت قد حوّلت المبلغ القديم، راسل الدعم.`,
+    priceSince: (asked: string, price: string) => `كان طلبك الأخير بمبلغ ${asked}، وأصبح سعر هذه الباقة ${price}. إن كنت قد حوّلت ${asked}، راسل الدعم قبل أن ترسل الطلب مرة أخرى.`,
     cliqChanged: "تغيّر اسم بسطة على كليك، والاسم الجديد في الأعلى. إن كنت قد حوّلت إلى الاسم القديم، راسل الدعم.",
     notDone: "لم يُرسل. حاول مجددًا.",
+    leave: "رقم التحويل الذي كتبته لم يُرسل. هل تريد الخروج دون إرساله؟",
     otherWaits: "لم يُرسل: لديك طلب آخر بانتظار التأكيد.",
     confirmed: "تأكد وصول تحويلك",
     waiting: "بانتظار التأكيد",
@@ -160,6 +165,8 @@ const copy = {
     retry: "حاول مجددًا",
   },
 };
+
+const LEAVE = { en: copy.en.leave, ar: copy.ar.leave };
 
 export function PayPlan() {
   const { lang } = usePrefs();
@@ -319,7 +326,8 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
   /* what he typed stays when he picks another plan, and the page as he first saw it: he may have paid by it */
   const [typed, setTyped] = useState("");
   const [first, setFirst] = useState<PlanPayInfo | null>(null);
-  if (state.is === "ready" && !first) setFirst(state.info);
+  const seen = state.is === "ready" ? firstSeen(first, state.info) : first;
+  if (seen !== first) setFirst(seen);
   const sent = (r: PlanRequest) => {
     setTyped("");
     setFirst(null);
@@ -417,7 +425,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
         <div aria-live="polite" className="mt-4 rounded-[14px] bg-soft px-4 py-3.5 text-[13px] leading-relaxed">
           <p>
             {plan.kind === "start" ? c.start : plan.kind === "renew" ? c.renew : c.change(info.plan ? planPhrase(info.plan, lang) : "")}
-            {plan.credit > 0 && ` ${c.credit(spanText(plan.credit, "day", lang))}`}
+            {plan.credit > 0 && ` ${c.credit(plan.credit)}`}
           </p>
           <p className="mt-1">
             <span className="text-muted">{c.until}</span> <b className="font-semibold">{dateText(plan.until, lang, "day")}</b>
@@ -425,9 +433,9 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
           </p>
         </div>
       )}
-      <a href={lang === "en" ? "/en/pricing" : "/pricing"} target="_blank" rel="noopener" className="mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <PlansLink lang={lang} className="mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {c.compare}
-      </a>
+      </PlansLink>
     </section>
   );
 }
@@ -486,6 +494,13 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
   const [bad, setBad] = useState(false);
   const [problem, setProblem] = useState("");
   const box = useRef<HTMLInputElement>(null);
+  /* a number typed and not sent is asked about before the page is left */
+  useLeaveGuard(!local && typed.trim() !== "", save.state === "loading", LEAVE);
+  const asked = refusedAmount(info, plan.id);
+  const now = jodText(plan.price, lang);
+  /* what stands against sending: his last amount and the price now, said once */
+  const against = problem || (changed === "cliq" ? c.cliqChanged : changed === "price" ? c.priceChanged(now) : "");
+  const notes = [asked !== null && against === c.priceChanged(now) ? "" : against, asked === null ? "" : c.priceSince(jodText(asked, lang), now)].filter(Boolean);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -553,7 +568,9 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
           className={`${field} rtl:text-right ${bad ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
         />
         <p id={`${id}-hint`} role={bad ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${bad ? "text-rose-700" : "text-muted"}`}>{bad ? c.refBad : c.refHint}</p>
-        {(problem || changed) && <p role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{problem || (changed === "cliq" ? c.cliqChanged : c.priceChanged(jodText(plan.price, lang)))}</p>}
+        {notes.map((x) => (
+          <p key={x} role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{x}</p>
+        ))}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <StatefulButton type="submit" state={save.state} loadingText={c.sending} successText={c.sent} className={dkBtn("ink", "md", "min-h-11")}>
             {c.paid}

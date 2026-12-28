@@ -119,6 +119,7 @@ const EMAILS = [
   [MERCHANTS, "New orders paused, no plan chosen", "The days to choose a plan ended with none chosen.", notice((l) => W.freePausedEmail(l))],
   [MERCHANTS, "Plan ending", "A plan's last paid day is near, each day from Diwan's warning days on.", notice((l) => W.planEndingEmail(l, { plan: "growth", days: 3, until: "2027-01-18", stops: "2027-01-22" }))],
   [MERCHANTS, "Plan ended", "The last paid day passed and the store still takes orders.", notice((l) => W.planLateEmail(l, { plan: "growth", until: "2027-01-18", stops: "2027-01-22" }))],
+  [MERCHANTS, "New orders paused, transfer being checked", "Orders pause while staff have not answered the transfer sent for a plan.", notice((l) => W.pausedCheckingEmail(l))],
   [MERCHANTS, "New orders paused, plan not renewed", "The days after a plan's end are over and it was not renewed.", notice((l) => W.planPausedEmail(l, { plan: "growth" }))],
   [MERCHANTS, "Plan transfer not confirmed", "Staff in Diwan refuse the CliQ transfer a merchant sent for a plan.", notice((l) => W.planPaymentRefusedEmail(l, { plan: "growth", reason: l === "ar" ? "لم يصل أي تحويل بهذا الرقم." : "No transfer with this number arrived." }))],
   /* ---- the store ---- */

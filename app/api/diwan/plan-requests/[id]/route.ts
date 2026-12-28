@@ -1,3 +1,4 @@
+import { latin } from "@/components/digits";
 import { payOutcome } from "@/components/planPay";
 import { isPlanId, type PlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
@@ -5,7 +6,7 @@ import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
-import { findTwin, foldReference, lockReference } from "@/server/planTransfers";
+import { closeTransfer, findTwins, foldReference, lockReference } from "@/server/planTransfers";
 import { readSetting } from "@/server/settings";
 import { body, dayOf, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
@@ -19,12 +20,14 @@ export const dynamic = "force-dynamic";
    - { confirm: true, until }: the money arrived. Records the payment, starts the plan and tells the merchant. `until` is
      the last paid day the page showed: 409 "changed" with the new one, nothing saved, when it would be another (midnight
      passed, or the store's plan moved). 409 "same-payment", nothing saved, when this money seems recorded already
-     (server/planTransfers.ts findTwin): a payment with this number, of this store or any other (`other`: another one's),
-     or this store's own with no number, for the same amount in the same days. `payment` says which one. It is recorded
+     (server/planTransfers.ts findTwins): a payment with this number, of this store or any other (`other`: another one's),
+     or this store's own with no number, for the same amount in the same days. `payments` says which ones. It is recorded
      all the same when { again: true } is sent;
-   - { confirm: true, same: true, payment }: the payment just told (its id), of this same store, is this transfer. The
-     transfer is closed as received and linked to it: no other payment, the plan as it is, no message to the merchant.
-     409 "no-payment" when that payment is no longer one it could be;
+   - { confirm: true, same: true, payment, until? }: the payment just told (its id), of this same store, is this transfer.
+     The transfer is closed as received and linked to it: no other payment, no message to the merchant. The plan stays as
+     it is, unless that payment gave none (`months` 0): then it gives the plan as { until } above does, 409 "changed"
+     included, or the merchant would have paid for a plan that never started. 409 "no-payment" when that payment is no
+     longer one it could be;
    - { refuse: true, reason }: it did not. The merchant reads the reason word for word, in his bell and by email.
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -67,6 +70,18 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const store = await shopNameOf(shop, c);
     const money = { shop, amount, reference: r.reference, sentOn: r.sent_on };
 
+    const today = storeToday();
+    const before = { plan: isPlanId(s.plan) ? s.plan : null, paidUntil: (s.until as string | null) ?? null };
+    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day) }, r.plan, today);
+    /* the store's plan starts or goes on, paid by this payment */
+    const start = async (payment: string) => {
+      await c.query(
+        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END WHERE account_id = $1`,
+        [shop, r.plan, gives.until, today, gives.planDay],
+      );
+      await audit(req, staff.id, "shop.plan", target, null, { before, after: { plan: r.plan, paidUntil: gives.until }, payment, store }, c);
+    };
+
     if (!confirm) {
       await c.query(`UPDATE plan_requests SET status = 'refused', reason = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, [id, seal(reason), staff.id]);
       await audit(req, staff.id, "shop.payment_refused", target, reason, { request: id, plan: r.plan, amount, method: "cliq", reference: r.reference, store }, c);
@@ -74,36 +89,33 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await notify(shop, "planPaymentRefused", said, c);
       tell = () => emailNotice(shop, "planPaymentRefused", said);
     } else if (same) {
-      const twin = await findTwin(c, money, samePayment);
+      const [twin] = await findTwins(c, money, samePayment);
       if (!twin || twin.other) return await stop({ result: "no-payment" });
-      await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff.id, twin.id]);
+      if (twin.months === 0) {
+        if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
+        await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);
+        await start(twin.id);
+      }
+      await closeTransfer(c, id, twin.id, String(staff.id));
       await audit(req, staff.id, "shop.payment_linked", target, null, { request: id, payment: twin.id, plan: r.plan, amount, method: "cliq", reference: r.reference, store }, c);
       /* he was told of the payment when it was recorded */
       tell = () => {};
     } else {
-      const today = storeToday();
-      const before = { plan: isPlanId(s.plan) ? s.plan : null, paidUntil: (s.until as string | null) ?? null };
-      const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day) }, r.plan, today);
       if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
-      const reference = plainText(r.reference);
+      const reference = plainText(latin(r.reference));
       await lockReference(c, foldReference(r.reference));
       if (b?.again !== true) {
         /* the same money marked by hand already ("Mark as paid"), sent twice by the merchant, or another store's transfer */
-        const twin = await findTwin(c, money);
-        if (twin) return await stop({ result: "same-payment", other: twin.other, payment: { id: twin.id, amount: twin.amount, paidOn: twin.paidOn, sameNumber: twin.sameNumber } });
+        const payments = await findTwins(c, money);
+        if (payments.length) return await stop({ result: "same-payment", payments });
       }
       const { rows: paid } = await c.query(
         `INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, months, plan) VALUES ($1, $2, 'cliq', $3, $4::date, $5, '', 1, $6) RETURNING id`,
         [shop, amount, reference, today, staff.id, r.plan],
       );
       const payment = String(paid[0].id);
-      const after = { plan: r.plan, paidUntil: gives.until };
-      await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END WHERE account_id = $1`,
-        [shop, after.plan, after.paidUntil, today, gives.planDay],
-      );
-      await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff.id, payment]);
-      await audit(req, staff.id, "shop.plan", target, null, { before, after, payment, store }, c);
+      await start(payment);
+      await closeTransfer(c, id, payment, String(staff.id));
       await audit(req, staff.id, "shop.payment", target, null, { payment, amount, method: "cliq", store }, c);
       await notify(shop, "paymentReceived", { amount, method: "cliq" }, c);
       tell = () => emailNotice(shop, "paymentReceived", { amount, method: "cliq" });

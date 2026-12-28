@@ -391,6 +391,8 @@ export type Content = {
       planLate: string;
       planStops: string;
       planPaused: string;
+      /* new orders are paused while his transfer for a plan is being checked (freePaused or planPaused with `checking`) */
+      pausedChecking: string;
       /* staff did not confirm his CliQ transfer for {plan}: {reason}, with its separator */
       planPaymentRefused: string;
       /* a visitor's message from his store's contact form: {name} who, {contact} his email or phone (with its separator) */
@@ -966,6 +968,7 @@ export const content: Record<Lang, Content> = {
         planLate: "Your plan's paid time ended on {date}. Renew it.",
         planStops: " New orders pause on {date} if it isn't renewed.",
         planPaused: "New orders in your store are paused because your plan wasn't renewed. Renew it and they start again.",
+        pausedChecking: "Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.",
         planPaymentRefused: "Bastah couldn't confirm your transfer for {plan}{reason}",
         storeBusy: "Your store reached {max} orders in an hour, so new customers are being asked to try again shortly.",
         contactMessage: "New message from {name}{contact}",
@@ -1527,6 +1530,7 @@ export const content: Record<Lang, Content> = {
         planLate: "انتهت المدة المدفوعة من باقتك يوم {date}. جدّدها.",
         planStops: " إن لم تُجدَّد، تتوقف الطلبات الجديدة يوم {date}.",
         planPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا لأن باقتك لم تُجدَّد. جدّدها لتعود.",
+        pausedChecking: "تتحقق بسطة من تحويلك. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى يُؤكَّد، ثم تعود.",
         planPaymentRefused: "لم تؤكد بسطة استلام تحويلك عن {plan}{reason}",
         storeBusy: "وصل متجرك إلى {max} طلب خلال ساعة، لذلك يُطلب من العملاء الجدد المحاولة مرة أخرى بعد قليل.",
         contactMessage: "رسالة جديدة من {name}{contact}",

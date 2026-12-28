@@ -26,27 +26,39 @@ export const planLockWords = {
     chip: (plan: PlanId | null) => (plan ? `In ${planPhrase(plan, "en")}` : "In a higher plan"),
     upgrade: "Upgrade",
     renew: "Renew",
+    or: { upgrade: " or upgrade", renew: " or renew your plan" },
+    ended: "Your plan's paid time has ended. Renew it and this comes back.",
   },
   ar: {
     title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].ar}: ضمن ${plan ? planPhrase(plan, "ar") : "باقة أعلى"}`,
     chip: (plan: PlanId | null) => (plan ? `ضمن ${planPhrase(plan, "ar")}` : "ضمن باقة أعلى"),
     upgrade: "رقِّ باقتك",
     renew: "جدّد باقتك",
+    or: { upgrade: " أو رقِّ باقتك", renew: " أو جدّد باقتك" },
+    ended: "انتهت المدة المدفوعة من باقتك. جدّدها لتعود هذه الميزة.",
   },
 };
 
-/** The button to pay for `to`: a higher plan, or his own once more when its paid days ended */
-export const payWord = (lang: Lang, to: PlanId | null, own?: PlanId | null) => (to && to === own ? planLockWords[lang].renew : planLockWords[lang].upgrade);
+/** What paying for `to` is: a higher plan, or his own once more when its paid days ended; null: there is none to pay for.
+    Every button and every sentence beside one asks this, so they always say the same. */
+export type PayKind = "upgrade" | "renew";
+export const payKind = (to: PlanId | null, own?: PlanId | null): PayKind | null => (to ? (to === own ? "renew" : "upgrade") : null);
+/** The button to pay for `to` */
+export const payWord = (lang: Lang, to: PlanId | null, own?: PlanId | null) => planLockWords[lang][payKind(to, own) ?? "upgrade"];
+/** The end of a sentence that offers it beside something else: " or upgrade", " or renew your plan", or nothing */
+export const orPay = (lang: Lang, kind: PayKind | null) => (kind ? planLockWords[lang].or[kind] : "");
 
-export function PlanLock({ lang, feature, plan, text, className = "", style }: { lang: Lang; feature: PlanFeature; plan: PlanId | null; text?: string; className?: string; style?: React.CSSProperties }) {
+/** `renewText`: in place of `text` when his own plan has it and only its paid days ended */
+export function PlanLock({ lang, feature, plan, text, renewText, className = "", style }: { lang: Lang; feature: PlanFeature; plan: PlanId | null; text?: string; renewText?: string; className?: string; style?: React.CSSProperties }) {
   const w = planLockWords[lang];
   const own = usePlan()?.plan;
+  const said = payKind(plan, own) === "renew" ? [renewText ?? text, w.ended].filter(Boolean).join(" ") : text;
   return (
     <section role="note" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[18px] border border-dk-line bg-card p-5 ${className}`} style={style}>
       <LockIcon size={28} />
       <div className="min-w-0 flex-1 basis-[220px]">
         <p className="text-[15px] font-bold text-fg">{w.title(feature, plan)}</p>
-        {text && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{text}</p>}
+        {said && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{said}</p>}
       </div>
       <Link href={payPlanHref(plan)} className={dkBtn("ink", "sm")}>
         {payWord(lang, plan, own)}
