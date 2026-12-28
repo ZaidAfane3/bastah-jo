@@ -367,6 +367,9 @@ export type Content = {
       /* Bastah Ship delivered one of his orders, or could not ({note}: why, with its separator) */
       shipDelivered: string;
       shipFailed: string;
+      /* an order out for delivery for days (server/arrivedReminders.ts), or several at once ({n}, counted): did it arrive? */
+      askArrived: string;
+      askArrivedMany: { one: string; two: string; few: string; many: string };
       /* Bastah Ship no longer picks up from his pickup city ({city}) */
       shipCityGone: string;
       /* Bastah switched off the last way to pay his store had on */
@@ -955,6 +958,13 @@ export const content: Record<Lang, Content> = {
         orderPlaced: "New order #{number} from {name}: {total}{how}",
         shipDelivered: "Bastah Ship delivered order #{number}",
         shipFailed: "Bastah Ship couldn't deliver order #{number}{note}",
+        askArrived: "Did order #{number} arrive? If it did, mark it Delivered.",
+        askArrivedMany: {
+          one: "{n} order is still out for delivery. Did it arrive? If it did, mark it Delivered.",
+          two: "{n} orders are still out for delivery. Did they arrive? Mark the ones that did as Delivered.",
+          few: "{n} orders are still out for delivery. Did they arrive? Mark the ones that did as Delivered.",
+          many: "{n} orders are still out for delivery. Did they arrive? Mark the ones that did as Delivered.",
+        },
         shipCityGone: "Bastah Ship no longer picks up from {city}. Choose another pickup city on Delivery options so your orders can be collected.",
         payOff: "Bastah switched off a way to pay your store used, so customers can't complete an order now. Turn on another way to pay.",
         twoStepOff: "Bastah's team turned off 2-step sign-in on your account. You can turn it on again in Settings. If you did not ask for this, change your password now.",
@@ -1520,6 +1530,13 @@ export const content: Record<Lang, Content> = {
         orderPlaced: "طلب جديد رقم {number} من {name}: {total}{how}",
         shipDelivered: "سلّم شحن بسطة الطلب رقم {number}",
         shipFailed: "تعذّر على شحن بسطة تسليم الطلب رقم {number}{note}",
+        askArrived: "هل وصل الطلب رقم {number}؟ إذا وصل، غيّر حالته إلى «تم التوصيل».",
+        askArrivedMany: {
+          one: "ما زال طلب واحد «خرج للتوصيل». هل وصل؟ إذا وصل، غيّر حالته إلى «تم التوصيل».",
+          two: "ما زال طلبان «خرج للتوصيل». هل وصلا؟ غيّر حالة ما وصل منهما إلى «تم التوصيل».",
+          few: "ما زالت {n} طلبات «خرج للتوصيل». هل وصلت؟ غيّر حالة ما وصل منها إلى «تم التوصيل».",
+          many: "ما زال {n} طلبًا «خرج للتوصيل». هل وصلت؟ غيّر حالة ما وصل منها إلى «تم التوصيل».",
+        },
         shipCityGone: "لم يعد شحن بسطة يستلم الطلبات من {city}. اختر مدينة استلام أخرى في خيارات التوصيل ليتمكّن من استلام طلباتك.",
         payOff: "أوقفت بسطة طريقة دفع كان متجرك يستخدمها، لذلك لا يستطيع العملاء إتمام الطلب الآن. فعّل طريقة دفع أخرى.",
         twoStepOff: "أوقف فريق بسطة التحقق بخطوتين في حسابك. يمكنك تشغيله من جديد من الإعدادات. إذا لم تطلب هذا، فغيّر كلمة المرور الآن.",

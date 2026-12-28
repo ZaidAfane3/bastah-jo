@@ -26,6 +26,8 @@ import type { StockAlert } from "./stockAlerts";
                                                 notices have neither
      shipDelivered   { number }                 Bastah Ship delivered one of the store's orders (server/shipOrders.ts)
      shipFailed      { number, note }           Bastah Ship could not deliver it, and why
+     askArrived      { number, count }          orders out for delivery for days: did they arrive? (number: the first, count:
+                                                how many). Written by server/arrivedReminders.ts itself; bell only
      shipCityGone    { city }                   Bastah Ship no longer picks up from the store's pickup city (Diwan took
                                                 it off the list: app/api/diwan/settings)
      payOff          {}                         Diwan switched off the last way to pay the store had on
