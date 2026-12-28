@@ -4,7 +4,7 @@ import { PRIVATE_PARAMS, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
-  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, planEndingEmail, planLateEmail, planPausedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
+  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -21,6 +21,8 @@ import type { StockAlert } from "./stockAlerts";
      shopSuspended   { reason }                 the store was suspended
      shopReactivated {}                         the store is back
      paymentReceived { amount, method }         Bastah marked a payment as received
+     planPaymentRefused { plan, reason }        staff did not confirm the CliQ transfer he sent for a plan
+                                                (app/api/diwan/plan-requests); emailed too
      orderPlaced     { number, total, name,     a customer placed an order on the store's page (server/storeOrders.ts);
                        pay, fulfil }            how it is paid (cash, card, cliq) and taken (delivery, pickup); older
                                                 notices have neither
@@ -66,7 +68,7 @@ export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
   | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
-  | "planEnding" | "planLate" | "planPaused" | "returnRequested";
+  | "planEnding" | "planLate" | "planPaused" | "planPaymentRefused" | "returnRequested";
 
 /* the free-text details (a ticket's subject, a staff note, a suspension reason) are stored encrypted; numbers, kinds
    and statuses stay plain so the bell can find a ticket's notices. db() opens them again on the way out. */
@@ -113,6 +115,8 @@ const EMAILED = new Set<NotifyKind>([
   "returnRequested",
   /* his plan is ending, its paid time ended, or his new orders paused for it */
   "planEnding", "planLate", "planPaused",
+  /* the transfer he sent for a plan was not confirmed: his plan did not start */
+  "planPaymentRefused",
 ]);
 
 type Params = Record<string, string | number>;
@@ -144,6 +148,8 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => planLateEmail(l, { plan: String(p.plan), until: String(p.until ?? ""), stops: p.stops ? String(p.stops) : null });
     case "planPaused":
       return (l) => planPausedEmail(l, { plan: String(p.plan) });
+    case "planPaymentRefused":
+      return (l) => planPaymentRefusedEmail(l, { plan: String(p.plan), reason: String(p.reason ?? "") });
     case "shipFailed":
       return (l) => shipFailedEmail(l, { number: p.number, note: String(p.note ?? "") });
     case "twoStepOff":

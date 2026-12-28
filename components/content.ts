@@ -391,6 +391,8 @@ export type Content = {
       planLate: string;
       planStops: string;
       planPaused: string;
+      /* staff did not confirm his CliQ transfer for {plan}: {reason}, with its separator */
+      planPaymentRefused: string;
       /* a visitor's message from his store's contact form: {name} who, {contact} his email or phone (with its separator) */
       contactMessage: string;
       /* he turned it off himself in Settings */
@@ -969,6 +971,7 @@ export const content: Record<Lang, Content> = {
         planLate: "Your plan's paid time ended on {date}. Renew it.",
         planStops: " New orders pause on {date} if it isn't renewed.",
         planPaused: "New orders in your store are paused because your plan wasn't renewed. Renew it and they start again.",
+        planPaymentRefused: "Bastah couldn't confirm your transfer for {plan}{reason}",
         storeBusy: "Your store reached {max} orders in an hour, so new customers are being asked to try again shortly.",
         contactMessage: "New message from {name}{contact}",
         twoStepOffSelf: "2-step sign-in was turned off on your account in Settings. You can turn it on again there. If this wasn't you, change your password now.",
@@ -1534,6 +1537,7 @@ export const content: Record<Lang, Content> = {
         planLate: "انتهت المدة المدفوعة من باقتك يوم {date}. جدّدها.",
         planStops: " إن لم تُجدَّد، تتوقف الطلبات الجديدة يوم {date}.",
         planPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا لأن باقتك لم تُجدَّد. جدّدها لتعود.",
+        planPaymentRefused: "لم تؤكد بسطة استلام تحويلك عن {plan}{reason}",
         storeBusy: "وصل متجرك إلى {max} طلب خلال ساعة، لذلك يُطلب من العملاء الجدد المحاولة مرة أخرى بعد قليل.",
         contactMessage: "رسالة جديدة من {name}{contact}",
         twoStepOffSelf: "أُوقف التحقق بخطوتين في حسابك من الإعدادات. يمكنك تشغيله من جديد من هناك. إذا لم تكن أنت، فغيّر كلمة المرور الآن.",

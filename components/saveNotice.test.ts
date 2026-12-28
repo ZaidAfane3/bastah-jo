@@ -1,7 +1,7 @@
 /* What no form can say itself (SaveNotice.tsx): which notes show after each thing said, and that each has its words and its
    way out. */
 import { expect, it } from "vitest";
-import { notesAfter, PLAN_ASK, words, type Shown } from "./SaveNotice";
+import { notesAfter, PLAN_WHY, words, type Shown } from "./SaveNotice";
 
 type Said = Parameters<typeof notesAfter>[1];
 /* each said a second after the one before, from 1000 */
@@ -11,7 +11,7 @@ const names = (l: readonly Shown[]) => l.map((x) => x.what);
 it("each has its words in both languages, with no long dashes; what the plan held back has the way to ask", () => {
   expect(Object.keys(words.ar)).toEqual(Object.keys(words.en));
   for (const w of [...Object.values(words.ar), ...Object.values(words.en)]) expect(w).toMatch(/^[^\u2013\u2014]{4,}$/);
-  expect(PLAN_ASK).toEqual({ "plan-next": "nextOrder", "plan-video": "backgroundVideo" });
+  expect(PLAN_WHY).toEqual({ "plan-next": "nextOrder", "plan-video": "backgroundVideo" });
 });
 
 it("two things his plan held back are both said, once each, also beside another reason", () => {

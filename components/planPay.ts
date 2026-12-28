@@ -11,8 +11,8 @@ import { cleanLine } from "./safe";
 /** Where the plans' money goes (platform setting "plan_cliq"); both empty: paying is not open yet */
 export type PlanCliq = { cliq: string; name: string };
 export const PLAN_CLIQ_DEFAULT: PlanCliq = { cliq: "", name: "" };
-const CLIQ_MAX = 40;
-const CLIQ_NAME_MAX = 60;
+export const CLIQ_MAX = 40;
+export const CLIQ_NAME_MAX = 60;
 /** A CliQ name or mobile: letters, digits, "." "_" "-" and a leading "+". Both filled or both empty; null: refused */
 export function cleanPlanCliq(v: unknown): PlanCliq | null {
   if (!isObj(v) || typeof v.cliq !== "string" || typeof v.name !== "string") return null;

@@ -1,0 +1,133 @@
+/* The merchant's side of paying for a plan (app/api/plan/pay, server/planPay.ts) on a real Postgres. It writes rows, so
+   it runs only with LOCAL_PG=1 and a DATABASE_URL given in the environment (never read from .env.local) of a database on
+   this computer whose name ends in _test, made for it:
+     LOCAL_PG=1 DATABASE_URL=postgres://.../planpay_test npx vitest run server/planPay.pg.test.ts */
+import { NextRequest, NextResponse } from "next/server";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { payOutcome, type PlanPayInfo } from "@/components/planPay";
+import { PLANS_DEFAULT } from "@/components/plans";
+import { storeToday } from "@/components/jordanTime";
+
+const ok = (() => {
+  try {
+    const u = new URL(process.env.DATABASE_URL ?? "");
+    return process.env.LOCAL_PG === "1" && ["127.0.0.1", "localhost"].includes(u.hostname) && u.pathname.endsWith("_test");
+  } catch {
+    return false;
+  }
+})();
+const HOST = "localhost:3999";
+
+describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
+  let pool: import("pg").Pool;
+  let n = Date.now() % 1_000_000_000;
+  const setting = (key: string, value: unknown) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
+  const open = () => setting("plan_cliq", { cliq: "TESTNAME", name: "Test Holder" });
+
+  const call = async (method: "GET" | "POST" | "DELETE", who: { cookie: string }, body?: unknown, headers: Record<string, string> = {}) => {
+    const route = await import("@/app/api/plan/pay/route");
+    const req = new NextRequest(`http://${HOST}/api/plan/pay`, {
+      method,
+      headers: { host: HOST, origin: `http://${HOST}`, cookie: who.cookie, "content-type": "application/json", ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const res = (await route[method](req, {} as never)) as Response;
+    return { status: res.status, data: (await res.json()) as Record<string, any> };
+  };
+  async function store(plan: string | null = null, paidUntil: string | null = null) {
+    const k = ++n;
+    const { rows } = await pool.query(`INSERT INTO accounts (name, email, phone, password_hash) VALUES ('T', $1, $2, 'none') RETURNING id`, [`p${k}@example.test`, `+9627${k}`]);
+    const id = String(rows[0].id);
+    await pool.query(
+      `INSERT INTO shops (account_id, name, slug, setup_done, published, plan, plan_paid_until) VALUES ($1, $2, $2, 9, true, $3, $4::date)
+       ON CONFLICT (account_id) DO UPDATE SET plan = $3, plan_paid_until = $4::date`,
+      [id, `pay-${k}`, plan, paidUntil],
+    );
+    await (await import("./storeNumber")).giveStoreNumber(pool, id);
+    const { startSession } = await import("./auth");
+    const res = NextResponse.json({});
+    await startSession(res, new NextRequest(`http://${HOST}/`, { headers: { host: HOST } }), id);
+    return { id, email: `p${k}@example.test`, cookie: res.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ") };
+  }
+  const kept = async (id: string) => (await pool.query(`SELECT id, plan, amount::float AS amount, reference, status FROM plan_requests WHERE account_id = $1 ORDER BY id`, [id])).rows;
+  const paid = (reference = "REF 1", plan = "growth", price: unknown = 19.99) => ({ plan, price, reference });
+
+  beforeAll(async () => {
+    pool = await (await import("./db")).db();
+  }, 60_000);
+  beforeEach(async () => {
+    await setting("plans", PLANS_DEFAULT);
+    await open();
+  });
+
+  it("the page's facts: where to pay, his store number, and one month of each plan", async () => {
+    const s = await store("growth", storeToday());
+    const { status, data } = await call("GET", s);
+    expect(status).toBe(200);
+    const info = data as PlanPayInfo;
+    expect(info).toMatchObject({ cliq: { cliq: "TESTNAME", name: "Test Holder" }, plan: "growth", paidUntil: storeToday(), request: null });
+    expect(info.storeNumber).toMatch(/^\d{5}$/);
+    const now = { plan: "growth" as const, paidUntil: storeToday(), planDay: null };
+    expect(info.plans.map((p) => [p.id, p.until])).toEqual((["basic", "growth", "pro"] as const).map((id) => [id, payOutcome(PLANS_DEFAULT, now, id, storeToday()).until]));
+    expect((await call("GET", { cookie: "" })).status).toBe(401);
+  });
+
+  it("keeps one waiting request, at the plan's price, and changes no plan", async () => {
+    const s = await store();
+    const r = await call("POST", s, paid("  REF 1 "));
+    expect(r).toMatchObject({ status: 200, data: { result: "ok", request: { plan: "growth", amount: 19.99, reference: "REF 1", status: "waiting" } } });
+    expect(await call("POST", s, paid("REF 2", "pro", 39.99))).toMatchObject({ status: 409, data: { result: "waiting" } });
+    expect(await kept(s.id)).toHaveLength(1);
+    expect((await pool.query(`SELECT plan FROM shops WHERE account_id = $1`, [s.id])).rows[0].plan).toBeNull();
+    expect((await call("GET", s)).data.request).toMatchObject({ reference: "REF 1", status: "waiting" });
+  });
+
+  it("two sent at the same moment: one is kept, the other is told", async () => {
+    const s = await store();
+    const both = await Promise.all([call("POST", s, paid("REF A")), call("POST", s, paid("REF B"))]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await kept(s.id)).toHaveLength(1);
+  });
+
+  it("refuses what is not right, and keeps nothing", async () => {
+    const s = await store();
+    for (const b of [{}, paid("ab"), paid("x".repeat(41)), paid("REF", "gold"), paid("REF", "growth", "19.99"), { plan: "growth", price: 19.99 }]) expect(await call("POST", s, b), JSON.stringify(b)).toMatchObject({ status: 400, data: { result: "invalid" } });
+    const t = await store();
+    /* the price moved since he opened the page: the new one is said, his is never taken */
+    await setting("plans", { ...PLANS_DEFAULT, plans: { ...PLANS_DEFAULT.plans, growth: { ...PLANS_DEFAULT.plans.growth, price: 24.5 } } });
+    expect(await call("POST", t, paid())).toMatchObject({ status: 409, data: { result: "price-changed", price: 24.5 } });
+    await setting("plan_cliq", { cliq: "", name: "" });
+    expect(await call("POST", t, paid("REF", "growth", 24.5))).toMatchObject({ status: 409, data: { result: "not-open" } });
+    await open();
+    /* another site, or a tab left on another account */
+    expect((await call("POST", t, paid(), { origin: "https://evil.example" })).status).toBe(403);
+    const { ACCOUNT_HEADER } = await import("@/components/session");
+    expect(await call("POST", t, paid("REF", "growth", 24.5), { [ACCOUNT_HEADER]: encodeURIComponent(s.email) })).toMatchObject({ status: 409, data: { result: "other-account" } });
+    expect([...(await kept(s.id)), ...(await kept(t.id))]).toEqual([]);
+  });
+
+  it("takes back only his own waiting request; a refused one is shown with its reason and he sends another", async () => {
+    const [s, other] = [await store(), await store()];
+    const id = (await call("POST", s, paid())).data.request.id as string;
+    expect((await call("DELETE", other, { id })).data.result).toBe("decided");
+    expect((await call("DELETE", s, { id: "1; DROP" })).status).toBe(400);
+    expect(await call("DELETE", s, { id })).toMatchObject({ status: 200, data: { result: "ok" } });
+    expect(await kept(s.id)).toEqual([]);
+
+    const again = (await call("POST", s, paid("REF 9"))).data.request.id as string;
+    await pool.query(`UPDATE plan_requests SET status = 'refused', reason = 'No such transfer', decided_at = now() WHERE id = $1`, [again]);
+    expect(await call("DELETE", s, { id: again })).toMatchObject({ status: 409, data: { result: "decided" } });
+    expect((await call("GET", s)).data.request).toMatchObject({ status: "refused", reason: "No such transfer" });
+    expect((await call("POST", s, paid("REF 10"))).status).toBe(200);
+    expect((await kept(s.id)).map((r) => r.status)).toEqual(["refused", "waiting"]);
+    /* once received, nothing waits and nothing is shown */
+    await pool.query(`UPDATE plan_requests SET status = 'received', decided_at = now() WHERE account_id = $1 AND status = 'waiting'`, [s.id]);
+    expect((await call("GET", s)).data.request).toBeNull();
+  });
+
+  it("10 tries in an hour, then slow down", async () => {
+    const s = await store();
+    for (let i = 0; i < 10; i++) await call("POST", s, {});
+    expect(await call("POST", s, paid())).toMatchObject({ status: 429, data: { result: "slow-down" } });
+  });
+});

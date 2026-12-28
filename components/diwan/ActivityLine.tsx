@@ -278,7 +278,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if (d.titles) bits.push(`“${t(d.titles.en || d.titles.ar, d.titles.ar || d.titles.en)}”`);
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
-  if (row.action === "shop.payment" && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
+  if ((row.action === "shop.payment" || row.action === "shop.payment_refused") && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
   if (row.action === "settings.change" && row.targetId) bits.push(settingWords(t, row.targetId));
   const said = [
     ...changes.map((c) => setting !== null ? settingChange(t, setting, c) : changeWords(t, row.action, c, !(row.action === "document.review" || (row.action === "staff.role" && c.field === "role")))),

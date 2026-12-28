@@ -184,7 +184,7 @@ export type BellItem = { id: string; kind: AppNotification["kind"]; read: boolea
 const KIND_ICON: Record<AppNotification["kind"], DkIconName> = {
   orderPlaced: "order", orderCreated: "order", lowStock: "products", outOfStock: "products", storeBusy: "alert", freeUsed: "alert", freePaused: "alert", planEnding: "alert", planLate: "alert", planPaused: "alert", returnRequested: "back", contactMessage: "reply",
   documentStatus: "alert", shopSuspended: "alert", payOff: "alert", campaignStopped: "alert", twoStepOff: "alert",
-  paymentReceived: "pay",
+  paymentReceived: "pay", planPaymentRefused: "alert",
   reminderSent: "cart", remindAllSent: "cart",
   ticketReplied: "reply", ticketStatus: "reply", ticketCreated: "reply", supportViewed: "reply",
   shipDelivered: "shipped", shipFailed: "shipped", shipCityGone: "shipped",

@@ -90,8 +90,14 @@ PostgreSQL.
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. Orders the merchant adds
   himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
-  (where he picks one) and a ready ticket to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
+  and the button to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
+  **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
+  "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
+  CliQ name and types the transfer's number; the request (`plan_requests`) waits until staff confirm it in Diwan, which
+  records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
+  days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
+  the page takes no payment and leads to a support ticket instead.
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which

@@ -125,6 +125,7 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       return { changes, ...(before && after && !same(before[noteKey], after[noteKey]) ? { changedFields: [noteKey] } : {}), ...(status ? { status } : {}) };
     }
     case "shop.payment":
+    case "shop.payment_refused":
       return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined };
     case "shop.plan":
       return { changes: ["plan", "paidUntil"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };

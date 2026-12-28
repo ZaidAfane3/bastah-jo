@@ -20,7 +20,7 @@ type Overview = {
   inactive: number;
   suspended: number;
   published: number;
-  waiting: { tickets: number; feedback: number; reports: number; documents: number; proofs: number };
+  waiting: { tickets: number; feedback: number; reports: number; documents: number; proofs: number; transfers: number };
   newest: NewStore[];
   sales: { total: string; unit: "day" | "month"; bars: { at: string; total: string }[] };
   tickets: { number: string; subject: string; status: TStatus; updated_at: string; store: string | null }[];
@@ -80,6 +80,16 @@ export default function OverviewPage() {
                 </Link>
               ))}
             </div>
+            {/* the plan transfers waiting for staff, a line of its own only while there are some */}
+            {d.waiting.transfers > 0 && (
+              <Link
+                href="/diwan/payments"
+                className="flex items-center gap-3 rounded-[18px] border border-dk-line bg-white px-4 py-3 text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--dk-ease)] hover:-translate-y-0.5 hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none"
+              >
+                <span className="font-display text-[20px] font-bold leading-none tabular-nums">{f.num(d.waiting.transfers)}</span>
+                <span className="text-[12px] text-dk-muted">{t("Plan transfers to confirm", "تحويلات باقات بانتظار التأكيد")}</span>
+              </Link>
+            )}
 
             <div className="diwan-stagger grid grid-cols-1 gap-[18px] xl:grid-cols-12">
               {/* the newest stores: a click on a row opens the store */}

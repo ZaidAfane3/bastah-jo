@@ -3,11 +3,11 @@
 import Link from "next/link";
 import type { Lang } from "./content";
 import { dkBtn } from "./dash/Button";
-import { askPlanHref, FEATURE_NAMES, planPhrase, type PlanFeature, type PlanId } from "./plans";
+import { payPlanHref } from "./planPay";
+import { FEATURE_NAMES, planPhrase, type PlanFeature, type PlanId } from "./plans";
 
 /* The calm "not in your plan" card (owner, 22 Dec 2026): which plan has the feature, one line on what it does or what
-   stays as it was, and a button that opens a support ticket already written (components/Support.tsx), because a plan is
-   changed by Bastah's team. Nothing the merchant made is hidden by it: the page still shows it under the card. */
+   stays as it was, and a button to the payment page with that plan picked (components/PayPlan.tsx). Nothing the merchant made is hidden by it: the page still shows it under the card. */
 
 /** A two-tone padlock (the icon rule: a Dark line over one Lavender-tint shape) */
 export function LockIcon({ size = 22 }: { size?: number }) {
@@ -23,12 +23,12 @@ export const planLockWords = {
   en: {
     title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].en}: in ${plan ? planPhrase(plan, "en") : "a higher plan"}`,
     chip: (plan: PlanId | null) => (plan ? `In ${planPhrase(plan, "en")}` : "In a higher plan"),
-    ask: "Ask to upgrade",
+    upgrade: "Upgrade",
   },
   ar: {
     title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].ar}: ضمن ${plan ? planPhrase(plan, "ar") : "باقة أعلى"}`,
     chip: (plan: PlanId | null) => (plan ? `ضمن ${planPhrase(plan, "ar")}` : "ضمن باقة أعلى"),
-    ask: "اطلب الترقية",
+    upgrade: "رقِّ باقتك",
   },
 };
 
@@ -41,8 +41,8 @@ export function PlanLock({ lang, feature, plan, text, className = "", style }: {
         <p className="text-[15px] font-bold text-fg">{w.title(feature, plan)}</p>
         {text && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{text}</p>}
       </div>
-      <Link href={askPlanHref(feature, plan)} className={dkBtn("ink", "sm")}>
-        {w.ask}
+      <Link href={payPlanHref(plan)} className={dkBtn("ink", "sm")}>
+        {w.upgrade}
       </Link>
     </section>
   );

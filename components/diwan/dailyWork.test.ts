@@ -17,7 +17,8 @@ describe("the unsaved question in Diwan", () => {
     expect(all.length).toBeGreaterThan(10);
     /* a settings card is guarded by its useSaver */
     expect(read("app/diwan/(console)/settings/parts.tsx")).toMatch(GUARD);
-    expect(all.filter((f) => !GUARD.test(read(f)) && !/ from "\.\/parts"[^]*useSaver\(/.test(read(f)))).toEqual([]);
+    expect(read("app/diwan/(console)/settings/locked.tsx")).toMatch(/ from "\.\/parts"[^]*useSaver\(/);
+    expect(all.filter((f) => !GUARD.test(read(f)) && !/ from "\.\/(parts|locked)"[^]*use(Locked)?Saver\(/.test(read(f)))).toEqual([]);
   });
 
   const forms: [string, string, string][] = [

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { demoActive } from "./demoSandbox";
-import { askPlanHref, FEATURE_NAMES, type PlanId } from "./plans";
+import { payPlanHref } from "./planPay";
+import { FEATURE_NAMES, type PlanId } from "./plans";
 import { usePlan } from "./planClient";
 import { LockIcon, PlanLock, planLockWords } from "./PlanLock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -348,7 +349,7 @@ function OtherRange({ lang, now, firstYear, oldest, current, onPick, onClose }: 
       {tooOld && oldest && (
         <p role="status">
           {planLockWords[lang].title("reportHistory", oldest.plan)}.{" "}
-          <Link href={askPlanHref("reportHistory", oldest.plan)} className="font-semibold text-primary hover:underline">{planLockWords[lang].ask}</Link>
+          <Link href={payPlanHref(oldest.plan)} className="font-semibold text-primary hover:underline">{planLockWords[lang].upgrade}</Link>
         </p>
       )}
       <small>{w.jordanTime}</small>
@@ -640,7 +641,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
             )}
           </div>
           {settings.files && plan && locked("reportFiles") && (
-            <Link href={askPlanHref("reportFiles", plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
+            <Link href={payPlanHref(plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
               <LockIcon size={18} />
               {FEATURE_NAMES.reportFiles[lang]} · {planLockWords[lang].chip(plan.from.reportFiles)}
             </Link>

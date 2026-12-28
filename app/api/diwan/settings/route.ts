@@ -21,8 +21,11 @@ import { isObj } from "@/components/isObj";
 
 export const dynamic = "force-dynamic";
 
+/* saved only by an owner who typed his password again (./unlock) */
+const LOCKED: readonly SettingKey[] = ["store_legal_templates", "plan_cliq"];
+
 /** Every platform setting Diwan edits: its saved value (or the starting one), when and by whom it was last changed. "legal":
-    whether the signed-in staff member could unlock the legal pages (an owner with a password; see ./unlock). "whatsapp":
+    whether the signed-in staff member could unlock the locked settings (an owner with a password; see ./unlock). "whatsapp":
     whether WhatsApp is set up on the server (its two cards wait, greyed, until then). */
 export const GET = staffRoute("settings", async (_req, me) => {
   const { rows } = await (await db()).query(
@@ -58,13 +61,14 @@ export const GET = staffRoute("settings", async (_req, me) => {
     platformSettings followSpeedCities); any save that would leave a switched-on speed with no
     city (a city taken off, a stale Speeds draft, a speed switched on with none) is refused (400 "speed-cities", `speeds`:
     which).
-    The legal pages new stores start with are locked: only an owner who typed his password again in the last 10 minutes
-    (POST ./unlock) can save them (403 "owner-only" / "locked"), and the save locks them again. */
+    The legal pages new stores start with and the CliQ name the plans are paid to are locked: only an owner who typed his
+    password again in the last 10 minutes (POST ./unlock) can save them (403 "owner-only" / "locked"), whole or in part,
+    and the save locks them again. */
 export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
   const body = await readJson(req, 200_000);
   const key = body?.key as SettingKey;
   if (!SETTING_KEYS.includes(key)) return answer({ result: "invalid" }, 400);
-  if (key === "store_legal_templates") {
+  if (LOCKED.includes(key)) {
     if (me.role !== "owner") return answer({ result: "owner-only" }, 403);
     if (!(await staffConfirmed(req, me))) return answer({ result: "locked" }, 403);
   }
@@ -160,7 +164,7 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
   if (!out) return answer({ result: "invalid" }, 400);
   const value = out.value;
   if (out.again) {
-    if (key === "store_legal_templates") await forgetConfirmation(req);
+    if (LOCKED.includes(key)) await forgetConfirmation(req);
     return answer({ result: "ok", value });
   }
   await audit(req, me.id, "settings.change", { type: "setting", id: key }, cleanLine(body?.reason ?? "", 300) || null, {
@@ -180,7 +184,7 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
       console.error("[settings] website refresh", e);
     }
   }
-  if (key === "store_legal_templates") await forgetConfirmation(req);
+  if (LOCKED.includes(key)) await forgetConfirmation(req);
   if (key === "dukkan_ship") await tellCityGone(out.before as BastahShip, moves);
   if (key === "payment_methods") await tellPayOff(payOff);
   return answer({ result: "ok", value });

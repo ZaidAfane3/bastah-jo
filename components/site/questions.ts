@@ -9,6 +9,14 @@ export const COST_Q = {
     "يمكنك أن تبدأ مجانًا، وأول 5 طلبات مجانية. بعدها تبدأ الباقات من 9.99 د.أ شهريًا. بعض الثيمات الجاهزة في متجر الثيمات مدفوعة، فمثلًا ثيم «مِسك» سعره 19.99 د.أ.",
   ),
 };
+/** On the pricing page and the FAQ page (/settings/plan, components/PayPlan.tsx) */
+export const PLAN_PAY_Q = {
+  q: bi("How do I pay for my plan?", "كيف أدفع ثمن باقتي؟"),
+  a: bi(
+    "By CliQ, one month at a time. In your dashboard, pick the plan, send its price to Bastah's CliQ name and type the transfer number. Your plan starts once Bastah's team confirms the transfer.",
+    "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم اكتب رقم التحويل. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل.",
+  ),
+};
 export const TECHNICAL_Q = {
   q: bi("Do I need technical experience?", "هل أحتاج إلى خبرة تقنية؟"),
   a: bi(

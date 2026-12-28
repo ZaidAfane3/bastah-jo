@@ -290,7 +290,7 @@ export function Support() {
     setReady(true);
   }, [reload]);
 
-  /* "Choose a plan", "Renew" and "Ask to upgrade" (components/plans.ts askPlanHref): a new ticket with its words written,
+  /* "Write to support" on the payment page while paying is not open (components/plans.ts askPlanHref): a ticket with its words written,
      for him to read, change and send himself: in his language, so not before it is read. The address is cleaned, so a
      reload doesn't write it again. */
   useEffect(() => {

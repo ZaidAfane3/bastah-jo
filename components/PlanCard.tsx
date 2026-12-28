@@ -6,7 +6,8 @@ import { arCount, countNum, spanText } from "./arCount";
 import { type Lang } from "./content";
 import { dkBtn } from "./dash/Button";
 import { Skeleton } from "./Skeleton";
-import { askPlanHref, PLAN_NAMES, type MerchantPlan, type PlanAsk } from "./plans";
+import { payPlanHref } from "./planPay";
+import { PLAN_NAMES, type MerchantPlan } from "./plans";
 import { refreshPlan, usePlan, usePlanFailed } from "./planClient";
 import { onServer } from "./merchantApi";
 import { useDemo } from "./demoSandbox";
@@ -15,9 +16,9 @@ import { jodText } from "./moneyText";
 import { Jod } from "./Jod";
 
 /* «باقتك» / "Your plan" (owner, 22 Dec 2026): in Settings, his plan, its price, how long it is paid and what he used of
-   its limits; on the free start, how many of his free orders are used. Nothing is paid here: Bastah has no online
-   payment, so "renew" and "upgrade" open a support ticket already written (components/Support.tsx). A first plan is
-   picked on the plans page (owner, 28 Dec 2026: no button that only writes to support). The same file has the home
+   its limits; on the free start, how many of his free orders are used. "Renew" and "Upgrade"
+   open the payment page with the plan picked (components/PayPlan.tsx). A first plan is picked on the plans page, whose
+   buttons lead there too (owner, 28 Dec 2026: a plan is paid for, never asked for with a ticket). The same file has the home
    page's calm notice. */
 
 const words = {
@@ -46,7 +47,7 @@ const words = {
     over: "You have more than your plan holds. Nothing is deleted; you can't add more until there is room.",
     full: "You've reached your plan's limit.",
     renew: "Renew",
-    upgrade: "Ask to upgrade",
+    upgrade: "Upgrade",
     see: "See the plans",
     of: (a: string, b: string) => `${a} of ${b}`,
     freeTitle: "Your free orders are used",
@@ -79,7 +80,7 @@ const words = {
     over: "لديك أكثر مما تسعه باقتك. لا يُحذف شيء، لكن لا يمكنك إضافة المزيد حتى تتوفر مساحة.",
     full: "وصلت إلى حد باقتك.",
     renew: "جدّد",
-    upgrade: "اطلب الترقية",
+    upgrade: "رقِّ باقتك",
     see: "شاهد الباقات",
     of: (a: string, b: string) => `${a} من ${b}`,
     freeTitle: "استخدمت طلباتك المجانية",
@@ -131,20 +132,19 @@ function Usage({ label, used, limit, text, note }: { label: string; used: number
   );
 }
 
-const PLAN_ICON = (
+export const PLAN_ICON = (
   <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="var(--icon-line)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" fill="var(--icon-tint)" stroke="none" />
     <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3ZM3.5 12 12 16.5l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />
   </svg>
 );
 
-/* what his button asks for: renewing, or the next plan up; nothing on the free start, where he picks one on the plans page */
-function mainAsk(p: MerchantPlan, w: (typeof words)["en"]): { label: string; href: string } | null {
+/* what his button pays for: renewing, or the next plan up; nothing on the free start, where he picks one on the plans page */
+function mainPay(p: MerchantPlan, w: (typeof words)["en"]): { label: string; href: string } | null {
   if (p.free) return null;
-  if (p.renewal) return { label: w.renew, href: askPlanHref("renew", p.plan) };
+  if (p.renewal) return { label: w.renew, href: payPlanHref(p.plan) };
   const more = p.more.products ?? p.more.pictureMb ?? p.more.campaignEmails;
-  const about: PlanAsk = p.more.products ? "products" : p.more.pictureMb ? "pictures" : "campaignEmails";
-  return more ? { label: w.upgrade, href: askPlanHref(about, more) } : null;
+  return more ? { label: w.upgrade, href: payPlanHref(more) } : null;
 }
 
 /** The page with the plans, where each one has its own button (components/site/pricing.tsx) */
@@ -167,7 +167,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
   useEffect(() => setShown(demo || onServer()), [demo]);
   if (!shown) return null;
   const date = (d: string) => dateText(d, lang, "day");
-  const ask = p ? mainAsk(p, w) : null;
+  const pay = p ? mainPay(p, w) : null;
   const renew = p ? renewText(w, p, lang) : null;
   const noteOf = (used: number, limit: number) => (used > limit ? w.over : used === limit ? w.full : undefined);
   return (
@@ -240,9 +240,9 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {ask && (
-              <Link href={ask.href} className={dkBtn("ink")}>
-                {ask.label}
+            {pay && (
+              <Link href={pay.href} className={dkBtn("ink")}>
+                {pay.label}
               </Link>
             )}
             <SeePlans lang={lang} main={!!p.free} />
@@ -280,7 +280,7 @@ export function PlanNotice({ lang }: { lang: Lang }) {
       {free ? (
         <SeePlans lang={lang} main />
       ) : (
-        <Link href={askPlanHref("renew", p.plan)} className={dkBtn("ink")}>
+        <Link href={payPlanHref(p.plan)} className={dkBtn("ink")}>
           {w.renew}
         </Link>
       )}

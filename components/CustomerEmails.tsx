@@ -9,7 +9,7 @@ import { DashModal } from "./DashModal";
 import { demoActive, demoOff, demoOffText } from "./demoSandbox";
 import { hereValue } from "./pageStorage";
 import { TOUR_SIGNUPS_KEY } from "./demoData";
-import { askPlanHref } from "./plans";
+import { payPlanHref } from "./planPay";
 import { usePlan } from "./planClient";
 import { LockIcon, planLockWords } from "./PlanLock";
 import { LengthCounter } from "./LengthCounter";
@@ -401,7 +401,7 @@ export function CustomerEmails() {
                         ) : (
                           <span className="inline-flex flex-wrap items-center justify-end gap-2">
                             {plan && !plan.features.backInStock ? (
-                              <Link href={askPlanHref("backInStock", plan.from.backInStock)} title={planLockWords[lang].title("backInStock", plan.from.backInStock)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dk-line px-3 text-xs font-semibold">
+                              <Link href={payPlanHref(plan.from.backInStock)} title={planLockWords[lang].title("backInStock", plan.from.backInStock)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dk-line px-3 text-xs font-semibold">
                                 <LockIcon size={16} />
                                 {planLockWords[lang].chip(plan.from.backInStock)}
                               </Link>

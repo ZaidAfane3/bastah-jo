@@ -16,7 +16,8 @@
 
 import Link from "next/link";
 import { refreshPlan, usePlan } from "./planClient";
-import { askPlanHref, type PlanId } from "./plans";
+import { payPlanHref } from "./planPay";
+import type { PlanId } from "./plans";
 import { LockIcon, planLockWords } from "./PlanLock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SEARCH_OPEN } from "./searchSources";
@@ -378,13 +379,13 @@ function TypePicker({ w, types, next, nextPlan, onPick, onClose }: { w: Discount
       {types.map((k, i) => row(k, k, w.types[k].t, w.types[k].d, () => onPick(k), i))}
       {/* next-order coupons: not in the mock-up, kept and built (owner, decision #37) */}
       {next && nextPlan && (
-        <Link href={askPlanHref("nextOrder", nextPlan.plan)} className={`flex w-full items-center gap-3.5 border-t ${tone.line} px-[22px] py-4 text-start transition-colors duration-200 hover:bg-dk-soft`}>
+        <Link href={payPlanHref(nextPlan.plan)} className={`flex w-full items-center gap-3.5 border-t ${tone.line} px-[22px] py-4 text-start transition-colors duration-200 hover:bg-dk-soft`}>
           <LockIcon size={22} />
           <span className="flex-1">
             <b className="block text-[14.5px] font-semibold">{w.nextType.t}</b>
             <small className={`mt-0.5 block text-[12.5px] ${tone.muted}`}>{planLockWords[lang].chip(nextPlan.plan)}</small>
           </span>
-          <span className="text-[12.5px] font-semibold text-primary">{planLockWords[lang].ask}</span>
+          <span className="text-[12.5px] font-semibold text-primary">{planLockWords[lang].upgrade}</span>
         </Link>
       )}
       {next && !nextPlan && row("next", "order", w.nextType.t, w.nextType.d, () => onPick("order", true), types.length)}

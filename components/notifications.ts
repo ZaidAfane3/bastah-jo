@@ -8,6 +8,8 @@ import { bounceIfSuspended } from "./suspended";
 import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { dateText } from "./jordanTime";
 import { howPaid } from "./orderWords";
+import { payPlanHref } from "./planPay";
+import { isPlanId, planPhrase } from "./plans";
 
 /* The bell's list. Two sources, shown as one list:
    - this browser session: pages add to it when something happens here (a task is finished, a coupon is created, ...).
@@ -23,7 +25,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
 /* supportViewed is no longer sent ("Log in as merchant" was removed on 2026-11-16); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "planPaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planLate" | "planPaused" | "returnRequested";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -40,6 +42,7 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   shopSuspended: 1,
   shopReactivated: 1,
   paymentReceived: 4, /* Payments */
+  planPaymentRefused: 4, /* staff did not confirm the transfer he sent for a plan */
   orderPlaced: 2, /* a customer's order on the public store (Orders) */
   shipDelivered: 2, /* Bastah Ship delivered one of his orders */
   shipFailed: 2, /* Bastah Ship could not deliver it */
@@ -92,7 +95,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "contactMessage", "returnRequested"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -279,6 +282,8 @@ export function notificationLink(item: AppNotification): string | null {
   if (item.kind === "storeBusy") return "/orders";
   if (item.kind === "returnRequested") return "/orders/returns";
   if (["freeUsed", "freePaused", "planEnding", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
+  /* where the transfer is sent again */
+  if (item.kind === "planPaymentRefused") return payPlanHref();
   /* "Support ticket #1008 was created": Support, with that ticket open when it was sent to Bastah */
   if (item.kind === "ticketCreated") {
     const n = /^#(\d+)$/.exec(item.params.id ?? "")?.[1];
@@ -325,6 +330,8 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return w.shopReactivated;
     case "paymentReceived":
       return fill(w.paymentReceived, { amount: amount(p.amount), method: w.methods[p.method as keyof typeof w.methods] ?? p.method ?? "" });
+    case "planPaymentRefused":
+      return fill(w.planPaymentRefused, { plan: isPlanId(p.plan) ? planPhrase(p.plan, lang) : "", reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
     case "supportViewed":
       return w.supportViewed;
     case "orderPlaced": {

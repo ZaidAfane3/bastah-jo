@@ -37,6 +37,8 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.reactivate": ["Reopened a store", "أعاد تشغيل متجر"],
   "shop.note": ["Added an internal note about a store", "أضاف ملاحظة داخلية عن متجر"],
   "shop.payment": ["Marked a payment as received", "سجّل دفعة"],
+  /* a plan's CliQ transfer not confirmed (app/api/diwan/plan-requests) */
+  "shop.payment_refused": ["Refused a plan transfer", "رفض تحويلًا لباقة"],
   /* testing D-5: a recorded payment corrected (the values before are in the line's details) */
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */
@@ -111,6 +113,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "media.takedown": ["Took a store file down", "أزال ملفًا من متجر"],
   "settings.legal_unlock": ["Unlocked the store legal pages", "فتح قفل الصفحات القانونية للمتاجر"],
   "settings.legal_unlock_failed": ["Failed to unlock the store legal pages", "فشل في فتح قفل الصفحات القانونية للمتاجر"],
+  /* the CliQ name the plans are paid to, locked the same way */
+  "settings.cliq_unlock": ["Unlocked where merchants pay for plans", "فتح قفل وجهة دفع الباقات"],
+  "settings.cliq_unlock_failed": ["Failed to unlock where merchants pay for plans", "فشل في فتح قفل وجهة دفع الباقات"],
   "flag.add": ["Added a feature flag", "أضاف ميزة"],
   "flag.change": ["Changed a feature flag", "عدّل ميزة"],
   "flag.remove": ["Removed a feature flag", "أزال ميزة"],

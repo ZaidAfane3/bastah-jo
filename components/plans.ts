@@ -112,7 +112,6 @@ const PLAN_FEATURES = [
   "priority",
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
-const isPlanFeature = (v: unknown): v is PlanFeature => PLAN_FEATURES.includes(v as PlanFeature);
 
 /** The features a plan has or not by itself; the others follow from its numbers (allows) */
 export type FixedFeature = Exclude<PlanFeature, "campaigns" | "cartReminders" | "reportHistory">;
@@ -379,28 +378,23 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
 
-/** What an upgrade is asked for: a feature, more of a number, renewing, or choosing a first plan */
-const PLAN_ASKS = [...PLAN_FEATURES, "products", "pictures", "campaignEmails", "renew", "start"] as const;
+/* A plan is paid for on /settings/plan (components/planPay.ts). Only while Diwan has no CliQ name for it, that page leads
+   to support with a ticket already written; links in emails sent before 28 Dec 2026 lead to the same tickets. */
+const PLAN_ASKS = ["renew", "start"] as const;
 export type PlanAsk = (typeof PLAN_ASKS)[number];
-/** The Support page with a new ticket already written (components/Support.tsx): nothing is sent until he sends it */
+/** The Support page with that ticket written (components/Support.tsx): nothing is sent until he sends it */
 export const askPlanHref = (about: PlanAsk, plan: PlanId | null): string => `/support?plan=${plan ?? "any"}&about=${about}`;
-/** That ticket's words, or null for an address that is not one of ours */
+/** The ticket's words, or null for an address that is not one of ours */
 export function planTicket(plan: string | null, about: string | null, lang: Lang): { subject: string; message: string } | null {
   if (!PLAN_ASKS.includes(about as PlanAsk) || !(plan === "any" || isPlanId(plan))) return null;
-  const a = about as PlanAsk;
   const ar = lang === "ar";
-  const to = isPlanId(plan) ? planPhrase(plan, lang) : null;
-  if (a === "renew") return ar ? { subject: "تجديد باقتي", message: "أريد تجديد باقتي. كيف أدفع؟" } : { subject: "Renew my plan", message: "I want to renew my plan. How do I pay?" };
-  /* the plan he chose on the pricing page is named, so staff know which one */
-  if (a === "start" && isPlanId(plan)) {
+  if (about === "renew") return ar ? { subject: "تجديد باقتي", message: "أريد تجديد باقتي. كيف أدفع؟" } : { subject: "Renew my plan", message: "I want to renew my plan. How do I pay?" };
+  /* the plan he picked is named, so staff know which one */
+  if (isPlanId(plan)) {
     const name = planPhrase(plan, lang);
     return ar ? { subject: `اختيار ${name}`, message: `أريد ${name} لمتجري. كيف أشترك؟` } : { subject: `Choose ${name}`, message: `I want ${name} for my store. How do I subscribe?` };
   }
-  if (a === "start") return ar ? { subject: "اختيار باقة لمتجري", message: "أريد اختيار باقة لمتجري. كيف أشترك؟" } : { subject: "Choose a plan for my store", message: "I want to choose a plan for my store. How do I subscribe?" };
-  const what = isPlanFeature(a) ? FEATURE_NAMES[a][lang] : { products: { en: "More products", ar: "منتجات أكثر" }, pictures: { en: "More room for pictures", ar: "مساحة أكبر للصور" }, campaignEmails: { en: "More campaign emails", ar: "رسائل حملات أكثر" } }[a][lang];
-  return ar
-    ? { subject: to ? `الانتقال إلى ${to}` : "ترقية باقتي", message: `أريد الانتقال إلى ${to ?? "باقة أعلى"}. ما أحتاجه: ${what}.` }
-    : { subject: to ? `Move to ${to}` : "Upgrade my plan", message: `I want to move to ${to ?? "a higher plan"}. What I need: ${what}.` };
+  return ar ? { subject: "اختيار باقة لمتجري", message: "أريد اختيار باقة لمتجري. كيف أشترك؟" } : { subject: "Choose a plan for my store", message: "I want to choose a plan for my store. How do I subscribe?" };
 }
 
 /** The plan inside a sentence: "the Growth plan" / «باقة النمو» */

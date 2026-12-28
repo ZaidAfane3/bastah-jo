@@ -47,8 +47,8 @@ export const call = (path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "D
 /* a campaign that would go over his plan's emails of the month: refused whole, with the numbers */
 const planLimitText = (lang: Lang, asked: number, left: number, limit: number) =>
   lang === "ar"
-    ? `عدد رسائل هذه الحملة ${countNum(asked)}، وبقي لك ${countNum(left)} من ${countNum(limit)} هذا الشهر. قلّل العملاء، أو انتظر الشهر القادم، أو اطلب الترقية. مسودتك محفوظة.`
-    : `This campaign would send ${countNum(asked)} emails and you have ${countNum(left)} of ${countNum(limit)} left this month. Pick fewer customers, wait for next month or ask to upgrade. Your draft is saved.`;
+    ? `عدد رسائل هذه الحملة ${countNum(asked)}، وبقي لك ${countNum(left)} من ${countNum(limit)} هذا الشهر. قلّل العملاء، أو انتظر الشهر القادم، أو رقِّ باقتك. مسودتك محفوظة.`
+    : `This campaign would send ${countNum(asked)} emails and you have ${countNum(left)} of ${countNum(limit)} left this month. Pick fewer customers, wait for next month or upgrade. Your draft is saved.`;
 export const whyOf = (c: Copy, lang: Lang, r: { status: number; data: Record<string, any> } | null) =>
   !r ? c.why.offline
   : r.data.result === "too-soon" ? c.tooSoon(Number(r.data.gapDays) || 1, dateOf(String(r.data.nextAt), lang))

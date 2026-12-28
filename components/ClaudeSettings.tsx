@@ -118,8 +118,8 @@ const copy = {
 
 const API = "/api/connections";
 /* the settings pages' card (Settings.tsx) */
-const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]";
-const head = "flex items-center gap-3 text-[17px] !font-bold";
+export const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]";
+export const head = "flex items-center gap-3 text-[17px] !font-bold";
 
 export function ClaudeSettings() {
   const { lang } = usePrefs();
