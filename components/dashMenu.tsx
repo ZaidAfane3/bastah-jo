@@ -72,6 +72,7 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
         { label: ar ? "حملات تسويقية" : "Campaigns", href: "/marketing/campaigns" },
         { label: ar ? "تذكيرات إعادة الشراء" : "Repurchase reminders", href: "/marketing/repurchase" },
         { label: ar ? "إشعارات العملاء" : "Customer notifications", href: "/marketing/emails" },
+        { label: ar ? "بكسل ميتا" : "Meta Pixel", href: "/marketing/meta-pixel" },
       ],
     },
     {

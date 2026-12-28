@@ -31,6 +31,15 @@ export const CLAUDE_Q: SiteQuestion = {
   ),
 };
 
+/** Asked before it: Meta Pixel (components/metaPixel.ts) */
+export const PIXEL_Q: SiteQuestion = {
+  q: bi("Can I use Meta Pixel for my Facebook and Instagram ads?", "هل يمكنني استخدام بكسل ميتا لإعلاناتي على فيسبوك وإنستغرام؟"),
+  a: bi(
+    "Yes, on the Growth and Pro plans. Add your Pixel ID in Marketing, with no code. Your store asks each visitor first, and tells Meta about visits, carts and orders only for those who allow it. It never sends their names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. أضف رقم البكسل من قسم التسويق دون أي كود. يسأل متجرك كل زائر أولًا، ولا يخبر ميتا بالزيارات والسلات والطلبات إلا لمن يسمح بذلك. ولا يرسل أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+  ),
+};
+
 /** The questions, in order */
 export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,

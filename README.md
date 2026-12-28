@@ -80,7 +80,7 @@ PostgreSQL.
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
-  profit, busiest times and report files. A lower plan never hides or deletes what the merchant made and never stops
+  profit, busiest times, report files, Bastah in Claude and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
   **Renewing** (`server/planRenewals.ts`, until there is a payment gateway): from 3 days before the paid-until date the
   merchant is told every day (bell and email, from 9 in the morning) to renew; after it the store keeps selling for 7
@@ -100,6 +100,14 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
+- **Meta Pixel** («بكسل ميتا», Marketing > Meta Pixel, Growth and Pro): the merchant saves his Pixel ID, only its digits
+  (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`). His public store then asks
+  each visitor (`components/storefront/PixelNotice.tsx`; changed later from «خيارات الخصوصية» / "Privacy choices" in the
+  footer), and only after "Allow" runs Meta's script, in an empty hidden frame of its own
+  (`public/frames/meta-pixel.html`), so it never sees the store's page or its forms. It sends PageView, ViewContent,
+  AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
+  never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
+  shopper's account or return pages.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it

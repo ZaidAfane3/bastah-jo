@@ -23,6 +23,8 @@ import type { Bi } from "./siteContent";
 
    - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
      (components/claudeConnect.ts, server/connect)
+   - Meta Pixel in a store whose merchant added it: nothing of Meta's before the visitor presses Allow there, then only
+     product numbers, amounts and the store's public addresses (components/storefront/pixel.ts, usePixel.ts)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
@@ -180,8 +182,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
           ),
           bi(
-            "We do not sell personal data, and we do not use advertising or tracking cookies.",
-            "لا نبيع البيانات الشخصية، ولا نستخدم ملفات تعريف ارتباط إعلانية أو للتتبّع.",
+            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Meta's, only after you allow it in that store (see “Cookies and your browser”).",
+            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر ملفات ميتا، فقط بعد أن تسمح بذلك في ذلك المتجر (انظر «ملفات تعريف الارتباط ومتصفحك»).",
           ),
         ],
       },
@@ -212,6 +214,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
               "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
+            ),
+            bi(
+              "Meta (Facebook and Instagram): only in a store whose merchant uses Meta Pixel, and only after you press “Allow” in that store. Meta then gets the pages and products you open there, what you add to your cart, a checkout you start and an order you place (the products and amounts, not the order's number), and which ad brought you. As with any site your browser contacts, Meta also gets your IP address and browser details, and it may link all of this to your Facebook or Instagram account. We never send it your name, mobile number, email, address or notes. What Meta does with it follows Meta's own privacy policy.",
+              "ميتا (فيسبوك وإنستغرام): فقط في متجر يستخدم تاجره بكسل ميتا، وفقط بعد أن تضغط «السماح» في ذلك المتجر. عندها تصل إلى ميتا الصفحات والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (المنتجات والمبالغ دون رقم الطلب)، والإعلان الذي جئت منه. وكما في أي موقع يتصل به متصفحك، يصل إلى ميتا أيضًا عنوان IP وبيانات متصفحك، وقد تربط ذلك كله بحسابك على فيسبوك أو إنستغرام. ولا نرسل إليها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتسري على ما تفعله ميتا بها سياسة خصوصية ميتا.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),
@@ -254,7 +260,11 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "يُحفظ في متصفحك اختيارك للوضع الفاتح أو الداكن، وسلّة التسوّق في المتجر، ونسخة عمل من متجرك أثناء تسجيل دخولك. تسجيل الخروج يحذف نسخة متجرك.",
             ),
           ),
-          bi("There are no advertising or analytics cookies.", "لا توجد ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi("Bastah itself has no advertising or analytics cookies.", "لا تضع بسطة نفسها أي ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi(
+            "A store that uses Meta Pixel asks you first. Nothing of Meta's is loaded unless you press “Allow”. Meta then keeps its own cookies in your browser (_fbp and _fbc, for about 90 days) to recognise it. Your choice is remembered in your browser, for that store only. You can change it at any time from “Privacy choices” at the bottom of the store: if you press “Decline”, Meta's script stops there and these cookies are removed.",
+            "المتجر الذي يستخدم بكسل ميتا يسألك أولًا. لا يُحمَّل أي شيء من ميتا إلا إذا ضغطت «السماح». عندها تحفظ ميتا ملفات تعريف ارتباط خاصة بها في متصفحك (_fbp و_fbc، لنحو 90 يومًا) لتتعرّف إليه. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. ويمكنك تغييره في أي وقت من «خيارات الخصوصية» أسفل المتجر: إذا ضغطت «الرفض»، يتوقف برنامج ميتا فيه وتُحذف هذه الملفات.",
+          ),
         ],
       },
       {

@@ -1692,6 +1692,9 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS courier_note TEXT NOT NULL DEFAULT '';
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS delivery_note TEXT;
 
+  /* meta_pixel: the store's Meta Pixel ID (owner, 28 Dec 2026; server/metaPixel.ts), its digits alone; '' when none */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel TEXT NOT NULL DEFAULT '' CHECK (meta_pixel ~ '^([0-9]{10,20})?$');
+
   /* ---------- next-order codes (owner, decision #37, 17 Dec 2026): server/nextOrderCodes.ts ----------
      store_next_codes: the unique code a customer gets once his order is delivered, from the next-order coupon that ran
      when he placed it (seen-coupons, type 3: its prefix and what it takes off), for his next order only. coupon_id: that

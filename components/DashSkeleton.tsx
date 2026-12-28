@@ -29,6 +29,7 @@ export type DashVariant =
   | "settings"
   | "notifications"
   | "claude"
+  | "pixel"
   | "design"
   | "link"
   | "policies"
@@ -41,7 +42,7 @@ export type DashVariant =
 /* ------------------------------------------------------------------ the frame */
 
 /* the menu holding the open page starts open (DashboardBar openKey): its place among the 8 rows and its sub-pages */
-const GROUPS = { orders: [1, 2], products: [2, 2], marketing: [4, 5], store: [5, 5], pages: [6, 2] } as const;
+const GROUPS = { orders: [1, 2], products: [2, 2], marketing: [4, 6], store: [5, 5], pages: [6, 2] } as const;
 type Group = keyof typeof GROUPS;
 /* the 8 rows: Home, Orders, Products, Wallet, Marketing, Store, Info pages, Reports (the 4 groups have a chevron) */
 const NAV_W = ["w-11", "w-12", "w-16", "w-12", "w-16", "w-10", "w-[4.5rem]", "w-14"];
@@ -1036,6 +1037,30 @@ function Notifications() {
   );
 }
 
+/* Marketing > «بكسل ميتا» (MetaPixelPage.tsx): the ID's box and the steps, then what Meta gets */
+function Pixel() {
+  return (
+    <>
+      <Head chip="w-[106px]" title="w-48" line="w-[30rem]" />
+      <div className="grid gap-[18px]">
+        <div className={setCard}>
+          <Line h={26} w="w-36" bar="h-5" className="mb-4" />
+          <Skeleton className="h-[46px] w-full !rounded-xl" />
+          <div className="mt-12 space-y-4">
+            {["w-80", "w-72", "w-80", "w-48"].map((w, i) => (
+              <Skeleton key={i} className={`h-4 max-w-full !rounded-md ${w}`} />
+            ))}
+          </div>
+        </div>
+        <div className={setCard}>
+          <Line h={26} w="w-56" bar="h-5" className="mb-5" />
+          <Skeleton className="h-36 w-full" />
+        </div>
+      </div>
+    </>
+  );
+}
+
 /* «بسطة في Claude» (ClaudeSettings.tsx): the address and its steps, what the app sees, the connected apps */
 function Claude() {
   return (
@@ -1247,6 +1272,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   settings: { body: Settings, main: NARROW, crumb: "w-28" },
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
   claude: { body: Claude, main: NARROW, crumb: "w-28" },
+  pixel: { body: Pixel, main: NARROW, group: "marketing", crumb: "w-20" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },

@@ -264,6 +264,20 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
+## Meta Pixel in stores (owner, 28 Dec 2026)
+On for Growth and Pro, with no switch in Diwan. Which plans have it is in Diwan's Plans card.
+- [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
+      (`components/storefront/PixelNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
+      sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Allow and Decline are enough
+      under Jordan's Personal Data Protection Law, and for visitors under 18.
+- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
+      about Meta isn't in it. Add it there.
+- [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Allow in the store, and place an order while Meta's
+      Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
+      with the store's address and none of the customer's details. Until now it was tested only with a stand-in for Meta's script.
+- [ ] **Check the four steps** on Marketing > Meta Pixel against Events Manager's own menus (`components/MetaPixelPage.tsx`).
+
 ## Return requests (owner, 22 Dec 2026)
 - [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days
       after delivery, until a merchant chooses his own (platform setting `order_returns`).

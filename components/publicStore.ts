@@ -59,6 +59,8 @@ export type PublicStoreOpen = {
   returns?: true;
   /* the days it takes them for: what its pages promise (components/returnsPromise.ts) */
   returnDays?: number;
+  /* the merchant's Meta Pixel ID, while his plan has it (metaPixel.ts). Left out: none. */
+  pixel?: string;
 };
 
 /** The server's Jordan date and time as it answers, in ms (jordanTime.ts jordanWall). Sent beside the store and with a
