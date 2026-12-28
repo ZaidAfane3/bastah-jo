@@ -138,7 +138,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     const products = await tool(t.access_token, "find_products", { stock: "low" });
     expect(products.said.list.map((p) => p.name)).toEqual([`Cup ${mine.slug}`]);
     const report = await tool(t.access_token, "sales_report");
-    expect(report.said).toMatchObject({ figures: { sold_orders: 1, net_sales: 18, customers: 1 }, best_sellers: [{ product: `Cup ${mine.slug}`, pieces: 2 }] });
+    expect(report.said).toMatchObject({ figures: { sold_orders: 1, net_sales: 18, customers_who_bought: 1 }, best_sellers: [{ product: `Cup ${mine.slug}`, pieces: 2 }] });
     expect((await tool(t.access_token, "sales_report", { period: "2099-01" })).bad).toBe(true);
     all.push(sum.text, orders.text, one.text, products.text, report.text);
     for (const secret of ["Secret Person", "Hidden Buyer", "0790000001", "Street 9", "ring twice", "3.217", other.slug, "@example.test"]) for (const x of all) expect(x, secret).not.toContain(secret);
