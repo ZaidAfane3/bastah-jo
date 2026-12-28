@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_HOST } from "@/components/siteAddress";
 import { db } from "@/server/db";
-import { siteSeeds } from "@/components/HomePage";
-import { CLAUDE_PAGE, enPath, SITE_PAGES } from "@/components/site/sitePages";
+import { enPath, SITE_PAGES } from "@/components/site/sitePages";
 
 /* /sitemap.xml, named in /robots.txt (app/robots.ts): Bastah's own public pages (the landing page, the website's pages in components/site/sitePages.ts, sign-up, the privacy policy, the terms and the example store address) and every store a visitor can actually shop in
    (published, not paused by its merchant, not suspended by Bastah), read from the database on each request so a store
@@ -16,8 +15,6 @@ const MAX = 50_000;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = `https://${SITE_HOST}`;
-  /* the page about Bastah in Claude is listed only while Diwan has it on */
-  const { claude } = await siteSeeds();
   /* Bastah's own public pages. A new public page at the top of the site (one robots.txt leaves open) is added here. */
   const home: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1, alternates: { languages: { ar: `${base}/`, en: `${base}/en`, "x-default": `${base}/` } } },
@@ -28,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* the page at the example store address the site shows everywhere (app/your-store) */
     { url: `${base}/your-store`, changeFrequency: "monthly", priority: 0.4 },
     /* the website's pages (components/site/sitePages.ts), each in Arabic and at its English twin under /en */
-    ...SITE_PAGES.filter((p) => claude || p.path !== CLAUDE_PAGE).flatMap((p) => {
+    ...SITE_PAGES.flatMap((p) => {
       /* the same three the page itself names (pageLanguages) */
       const languages = { ar: `${base}${p.path}`, en: `${base}${enPath(p.path)}`, "x-default": `${base}${p.path}` };
       return [

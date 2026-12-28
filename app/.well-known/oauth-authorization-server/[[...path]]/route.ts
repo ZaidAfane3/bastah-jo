@@ -1,14 +1,13 @@
 import { MCP_PATH } from "@/components/claudeConnect";
 import { answer, guarded } from "@/server/auth";
 import { baseOf, SCOPE } from "@/server/connect/access";
-import { readSetting } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
 /* Where an app learns how to ask a merchant for his store (RFC 8414) */
 export const GET = guarded(async (req) => {
   const rest = req.nextUrl.pathname.replace(/^.*oauth-authorization-server/, "").replace(/\/$/, "");
-  if ((rest && rest !== MCP_PATH) || !(await readSetting("claude_connect")).on) return answer({ error: "not_found" }, 404);
+  if (rest && rest !== MCP_PATH) return answer({ error: "not_found" }, 404);
   const base = baseOf(req);
   return answer({
     issuer: base,

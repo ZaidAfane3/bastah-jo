@@ -6,7 +6,7 @@ import { demoActive, signedInAs } from "./demoSandbox";
 import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
 import { supportLinks, useSupportContact } from "./platformPublic";
-import { useHomeLink, useOpenPages, useSite, useSiteLang } from "./useSiteContent";
+import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
 import { CLAUDE_PAGE, twinPath } from "./site/sitePages";
 import { BastahLogo } from "./BastahLogo";
 import { holdScroll } from "./scrollLock";
@@ -133,12 +133,11 @@ function useMenuLinks() {
   const { s } = useSite();
   const mailto = supportLinks({ support_contact: useSupportContact() }).mailto;
   const homeLink = useHomeLink();
-  const open = useOpenPages();
   const fix = <T extends { href: string }>(l: T) => ({ ...l, href: homeLink(withSupport(l.href, mailto)) });
   return {
     s,
     solutions: s.nav.solutionLinks.map(fix).filter((l) => l.href && l.label),
-    links: s.nav.links.filter(open).map(fix).filter((l) => l.href && l.label),
+    links: s.nav.links.map(fix).filter((l) => l.href && l.label),
     resources: s.nav.resourceLinks.map(fix).filter((l) => l.href && l.label),
   };
 }

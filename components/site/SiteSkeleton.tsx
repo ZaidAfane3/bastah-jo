@@ -376,7 +376,7 @@ function SkeletonFrame({ lang, children }: { lang?: "en"; children: React.ReactN
 /** The loading screen of a website page, by its Arabic address ("/solutions/payments"); `lang="en"` for its /en twin */
 export function SiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   /* /pricing has a top of its own (pricing.tsx): the same sky and cards, as bars */
-  if (page === "/pricing") return <SkeletonFrame lang={lang}><PricingSky loading /></SkeletonFrame>;
+  if (page === "/pricing") return <SkeletonFrame lang={lang}><PricingSky /></SkeletonFrame>;
   const p = PAGES[page];
   if (!p) return <SkeletonFrame lang={lang}>{null}</SkeletonFrame>;
   return (

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useClaudeOn } from "@/components/ClaudeSeed";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { askPlanHref, isPlanId } from "@/components/plans";
@@ -77,20 +76,13 @@ function ZeroBalloons() {
   );
 }
 
-/** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML and is
-    drawn before Diwan's switches are read: with `loading`, a point that waits for one is an empty bar, without its words */
-export function PricingSky({ loading = false }: { loading?: boolean }) {
+/** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
+export function PricingSky() {
   const lang = useSiteLang();
-  const pointOf = (x: (typeof PLANS)[number]["points"][number]) => {
-    const text = x.text[lang];
-    if (!x.waits || claude) return text;
-    return loading ? "\u00a0".repeat(text.length) : `${text} ${w.soon[lang]}`;
-  };
   /* signed in, a button opens a ready support ticket naming the plan (staff change plans), and the plan he is on opens
      his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
-  const claude = useClaudeOn();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
   const goOf = (p: (typeof PLANS)[number]) =>
     !signedIn || !isPlanId(p.id)
@@ -157,7 +149,7 @@ export function PricingSky({ loading = false }: { loading?: boolean }) {
                 {p.points.map((x) => (
                   <li key={x.icon}>
                     <Icon>{icons[x.icon]}</Icon>
-                    {pointOf(x)}
+                    {x.text[lang]}
                   </li>
                 ))}
               </ul>

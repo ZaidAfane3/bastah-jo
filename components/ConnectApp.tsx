@@ -36,8 +36,6 @@ const words = {
     loading: "Opening the request…",
     expired: "This request is no longer valid",
     expiredBody: "If you already pressed Allow, the app is connected: you will find it in Settings. If not, go back to the AI app and start connecting again.",
-    off: "Connecting AI apps isn't available yet",
-    offBody: "Nothing was connected. You can close this page.",
     failed: "Couldn't open the request. Try again.",
     unsent: "Couldn't send your answer. Try again.",
     retry: "Try again",
@@ -56,8 +54,6 @@ const words = {
     loading: "جارٍ فتح الطلب…",
     expired: "لم يعد هذا الطلب صالحًا",
     expiredBody: "إذا ضغطت «السماح» من قبل فالتطبيق مرتبط، وستجده في الإعدادات. وإلا فارجع إلى تطبيق الذكاء الاصطناعي وابدأ الربط من جديد.",
-    off: "ربط تطبيقات الذكاء الاصطناعي غير متاح بعد",
-    offBody: "لم يُربط أي شيء. يمكنك إغلاق هذه الصفحة.",
     failed: "تعذّر فتح الطلب. حاول مجددًا.",
     unsent: "تعذّر إرسال إجابتك. حاول مجددًا.",
     retry: "حاول مجددًا",
@@ -97,7 +93,6 @@ export function ConnectApp() {
     sending.current = false;
     setBusy(null);
     setUnsent(null);
-    if (q.get("error") === "off") return setState({ is: "off" });
     if (q.has("error") || !id.current) return setState({ is: "expired" });
     setState({ is: "loading" });
     /* the tour runs in this tab: it ends, and the page opens again as his own */
@@ -185,8 +180,8 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
   if (state.is !== "ready")
     return (
       <div role="alert">
-        <h1 className="text-xl font-bold leading-snug">{state.is === "off" ? w.off : w.expired}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted">{state.is === "off" ? w.offBody : w.expiredBody}</p>
+        <h1 className="text-xl font-bold leading-snug">{w.expired}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{w.expiredBody}</p>
       </div>
     );
   const { app, host, store, allowed, from } = state.request;

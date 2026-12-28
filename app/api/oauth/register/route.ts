@@ -1,14 +1,12 @@
 import { isObj } from "@/components/isObj";
 import { answer, guarded, readJson, tooMany } from "@/server/auth";
 import { CLAUDE_CALLBACK, REGISTERED_ID } from "@/server/connect/clients";
-import { readSetting } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
 /* An app that registers before it asks (RFC 7591). Only Claude can: its answers go to Claude's own address, so every one is
    given the same id and nothing is kept (server/connect/clients.ts). */
 export const POST = guarded(async (req) => {
-  if (!(await readSetting("claude_connect")).on) return answer({ error: "off" }, 403);
   if (tooMany(req, "connect-register", 600, 10)) return answer({ error: "slow_down" }, 429);
   const b = await readJson(req, 16_000);
   const uris = isObj(b) && Array.isArray(b.redirect_uris) ? b.redirect_uris : [];

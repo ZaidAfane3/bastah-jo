@@ -35,7 +35,7 @@ const kept = vi.hoisted(() => ({ slot: {} as object, removing: null as Promise<u
 vi.mock("./store/memory", async (real) => ({ ...(await real<object>()), useKind: () => kept.slot, reload: async () => {}, removeItem: () => kept.removing, setItem: async () => kept.setting.shift() }));
 vi.mock("./undo", async (real) => ({ ...(await real<object>()), offerUndo: (o: { undo: () => Promise<unknown> }) => kept.undos.push(o) }));
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
-vi.mock("./platformPublic", async (real) => ({ ...(await real<object>()), usePublicSettings: () => ({ dukkan_ship: { price: 0 }, claude_connect: { on: false } }) }));
+vi.mock("./platformPublic", async (real) => ({ ...(await real<object>()), usePublicSettings: () => ({ dukkan_ship: { price: 0 } }) }));
 vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => null }));
 vi.mock("./searchSources", async (real) => ({ ...(await real<object>()), useStoreOrders: () => ({ status: "ready", orders: [], numbers: {} }), loadStoreOrders: () => {}, readInfoPages: () => [], readCategories: () => [] }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));

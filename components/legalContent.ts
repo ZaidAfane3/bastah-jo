@@ -22,7 +22,7 @@ import type { Bi } from "./siteContent";
      PAYMENTS, components/storefront/Cart.tsx)
 
    - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
-     (components/claudeConnect.ts, server/connect); off in Diwan until launch (claude_connect)
+     (components/claudeConnect.ts, server/connect)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 

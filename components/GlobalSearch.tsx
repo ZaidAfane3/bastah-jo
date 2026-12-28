@@ -7,7 +7,6 @@ import { DkIcon, type DkIconName } from "./dash/Icon";
 import { foldText } from "./foldText";
 import { discountWords } from "./discountsContent";
 import { leaveFirst } from "./leaveGuard";
-import { usePublicSettings } from "./platformPublic";
 import { usePrefs } from "./Prefs";
 import { discountType, phoneDigits, productCategories, type Order } from "./records";
 import { emailMatches } from "./safeEmail";
@@ -24,8 +23,6 @@ const PER_GROUP: Record<Group, number> = { 0: 5, 1: 5, 2: 4, 3: 4, 4: 6 };
 
 type Result = { id: string; group: Group; label: string; sub?: string; href: string; icon?: DkIconName };
 
-/* found only while Diwan has it on (platform setting claude_connect) */
-const CLAUDE_PAGE = "/settings/claude";
 /* Pages of the dashboard, in the side menu's order: these are listed as soon as the search is
    focused. The ones after `menu: false` are the app's own extra pages (not in the menu), found only by typing.
    Keywords let "pay", "invoice" or "shipping" find the right place. `icon`: the page's own two-tone icon (mock-up RI). */
@@ -54,7 +51,7 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/support", en: "Support tickets", ar: "تذاكر الدعم", kw: "support help ticket contact دعم مساعدة تذكرة", icon: "headset", menu: false },
   { href: "/settings", en: "Account settings", ar: "إعدادات الحساب", kw: "settings profile password phone email name إعدادات الملف الشخصي كلمة المرور", icon: "account", menu: false },
   { href: "/settings/notifications", en: "Notifications settings", ar: "إعدادات الإشعارات", kw: "notification email alerts إشعارات تنبيهات بريد", icon: "notifprefs", menu: false },
-  { href: CLAUDE_PAGE, en: "Bastah in Claude", ar: "بسطة في Claude", kw: "claude ai app agent assistant connect connector mcp ذكاء اصطناعي مساعد تطبيق ربط كلود", icon: "chat", menu: false },
+  { href: "/settings/claude", en: "Bastah in Claude", ar: "بسطة في Claude", kw: "claude ai app agent assistant connect connector mcp ذكاء اصطناعي مساعد تطبيق ربط كلود", icon: "chat", menu: false },
   { href: "/onboarding", en: "Complete store setup", ar: "إكمال إعداد المتجر", kw: "setup onboarding store link shipping identity إعداد هوية المتجر الشحن الرابط", icon: "prefs", menu: false },
 ];
 
@@ -173,7 +170,6 @@ export function GlobalSearch() {
     return { orders, products, coupons, infoPages: pagesIndex };
   }, [his, cats, discounts, ownOrders, infoPages, store.orders, store.numbers]);
 
-  const claude = usePublicSettings().claude_connect.on;
   const t = norm(q);
   /* a number typed (with or without "#"): an order older than those fetched is asked for by it */
   const number = /^#?\d{1,12}$/.test(t) ? t.replace(/^#/, "") : "";
@@ -226,7 +222,7 @@ export function GlobalSearch() {
     /* the setup is over once every step is done: nothing to complete there (Onboarding.tsx) */
     const setupOver = loadSetup()?.done.every(Boolean) === true;
     pages.forEach((p) => {
-      if ((setupOver && p.href === "/onboarding") || (!claude && p.href === CLAUDE_PAGE)) return;
+      if (setupOver && p.href === "/onboarding") return;
       /* Customize notifications opens in the tour too: it keeps its own copy of the switches (NotificationPrefs.tsx) */
       const label = lang === "ar" ? p.ar : p.en;
       if (norm(p.en).includes(t) || norm(p.ar).includes(t) || norm(p.kw).includes(t)) out.push({ id: p.href, group: 4, label, href: p.href, icon: p.icon });
@@ -234,7 +230,7 @@ export function GlobalSearch() {
 
     const seen: Record<Group, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
     return out.filter((r) => ++seen[r.group] <= PER_GROUP[r.group]);
-  }, [t, index, cats, lang, c, dw, claude]);
+  }, [t, index, cats, lang, c, dw]);
 
   /* The highlighted result is kept by what it is, so results arriving later (store orders) don't move it */
   const activeAt = Math.max(0, results.findIndex((r) => r.id === activeId));

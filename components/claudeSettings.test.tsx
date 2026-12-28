@@ -23,23 +23,22 @@ describe("the app's address to go on to", () => {
 });
 
 describe("the server's answers", () => {
-  it("the connections: ready, off, or not read", () => {
+  it("the connections: ready, or not read", () => {
     expect(connectionsState(said(200, { result: "ok", allowed: true, from: null, apps: [app, { id: 1 }] }))).toEqual({ is: "ready", answer: { allowed: true, from: null, apps: [app] } });
-    expect(connectionsState(said(403, { result: "off" }))).toEqual({ is: "off" });
     for (const r of [null, said(500, {}), said(401, { result: "signed-out" }), said(200, { result: "ok" })]) expect(connectionsState(r).is).toBe("failed");
   });
-  it("the request: ready, sign in, expired, off, or not read", () => {
+  it("the request: ready, sign in, expired, or not read", () => {
     expect(requestState(said(200, { result: "ok", app: "Claude", host: "claude.ai", store: "Rose", allowed: false, from: "growth" }))).toEqual({ is: "ready", request: { app: "Claude", host: "claude.ai", store: "Rose", allowed: false, from: "growth" } });
     /* never a request to allow without where it goes */
     expect(requestState(said(200, { result: "ok", app: "Claude", store: "Rose", allowed: true, from: null })).is).toBe("failed");
-    expect([said(401, {}), said(404, { result: "expired" }), said(403, { result: "off" }), said(404, {}), null].map((r) => requestState(r).is)).toEqual(["signin", "expired", "off", "failed", "failed"]);
+    expect([said(401, {}), said(404, { result: "expired" }), said(404, {}), null].map((r) => requestState(r).is)).toEqual(["signin", "expired", "failed", "failed"]);
   });
   it("his answer: on to the app, the plan, or a state of the page", () => {
     expect(answerState(said(200, { result: "ok", to: "https://claude.ai/cb?code=1" }))).toEqual({ is: "go", to: "https://claude.ai/cb?code=1" });
     /* an address we don't go to: he starts again from the app */
     expect(answerState(said(200, { result: "ok", to: "http://evil.com" })).is).toBe("expired");
     expect(answerState(said(403, { result: "plan", plan: "growth" }))).toEqual({ is: "plan", from: "growth" });
-    expect([said(404, { result: "expired" }), said(403, { result: "off" }), said(401, {}), said(429, {}), null].map((r) => answerState(r).is)).toEqual(["expired", "off", "signin", "failed", "failed"]);
+    expect([said(404, { result: "expired" }), said(401, {}), said(429, {}), null].map((r) => answerState(r).is)).toEqual(["expired", "signin", "failed", "failed"]);
   });
 });
 
@@ -61,11 +60,7 @@ describe("the settings tab", () => {
     expect(html).toContain("Disconnect Claude");
     expect(body("en", ready(false, []))).not.toContain("Connected AI apps");
   });
-  it("switched off, or not read, it says so", () => {
-    expect(body("ar", { is: "off" })).toContain("بسطة في Claude غير متاحة بعد");
-    /* what he connected before it was switched off can still be ended */
-    const off = connectionsState(said(403, { result: "off", apps: [{ id: "1", app: "Claude", madeAt: "2026-12-01T10:00:00Z", usedAt: null }] }));
-    for (const [lang, words] of [["ar", ["متوقفة حاليًا", "Claude", "فصل"]], ["en", ["off for now", "Claude", "Disconnect"]]] as const) for (const word of words) expect(body(lang, off), word).toContain(word);
+  it("not read, it says so", () => {
     expect(body("en", { is: "failed", said: null })).toContain("Try again");
     expect(body("en", { is: "loading" })).toContain('role="status"');
   });
@@ -111,7 +106,6 @@ describe("the Allow page", () => {
   });
   it("says what happened when the request can't go on", () => {
     expect(body("en", { state: { is: "expired" } })).toContain("start connecting again");
-    expect(body("ar", { state: { is: "off" } })).toContain("غير متاح بعد");
     expect(body("en", { state: { is: "failed", said: null } })).toContain("Try again");
     expect(body("en", { state: ask(true), unsent: { said: null } })).toContain("Check your connection");
   });

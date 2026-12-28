@@ -32,7 +32,6 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
   const setting = async (key: string, value: unknown) => {
     await pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
   };
-  const turn = (on: boolean) => setting("claude_connect", { on });
 
   type Store = { id: string; slug: string; cookie: string };
   async function store(plan = "growth"): Promise<Store> {
@@ -106,7 +105,6 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
   beforeAll(async () => {
     pool = await (await import("../db")).db();
     await setting("plans", PLANS_DEFAULT);
-    await turn(true);
   }, 60_000);
 
   it("from the first ask to an answer, about his own store only, with nobody's name in it", async () => {
@@ -290,7 +288,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect(await list(s)).toEqual([]);
   }, 60_000);
 
-  it("Diwan's switch and his plan are asked every time", async () => {
+  it("his plan is asked every time", async () => {
     const [s, small] = [await store(), await store("basic")];
     const t = await connect(s);
     const id = (await ask()).searchParams.get("request") ?? "";
@@ -301,21 +299,6 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect([no.status, no.bad]).toEqual([200, true]);
     expect(no.text).toContain("Growth");
     await pool.query(`UPDATE shops SET plan = 'growth' WHERE account_id = $1`, [s.id]);
-    await turn(false);
-    try {
-      expect((await mcp(t.access_token, "ping")).status).toBe(403);
-      expect((await ask()).href).toBe(`${BASE}/connect?error=off`);
-      expect((await page(s, id)).body).toEqual({ result: "off" });
-      expect((await press(s, id)).status).toBe(403);
-      const list = await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }));
-      expect([list.status, await list.json()]).toEqual([403, { result: "off", apps: [expect.objectContaining({ app: expect.any(String) })] }]);
-      for (const p of ["protected-resource", "authorization-server"] as const) {
-        const { GET } = p === "protected-resource" ? await import("@/app/.well-known/oauth-protected-resource/[[...path]]/route") : await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route");
-        expect((await GET(req(`/.well-known/oauth-${p}`))).status).toBe(404);
-      }
-    } finally {
-      await turn(true);
-    }
     expect((await mcp(t.access_token, "ping")).status).toBe(200);
   }, 60_000);
 
@@ -353,7 +336,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     }
   });
 
-  it("an app that ends its own connection is not listed any more, also with the switch off", async () => {
+  it("an app that ends its own connection is not listed any more", async () => {
     const s = await store();
     const [a, b, c] = [await connect(s), await connect(s), await connect(s)];
     /* another app's id ends nothing, and a token that isn't ours is answered as an ended one */
@@ -377,12 +360,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await revoke({ token: b.refresh_token })).status).toBe(200);
     expect((await mcp(b2.access_token, "ping")).status).toBe(401);
 
-    await turn(false);
-    try {
-      expect((await revoke({ token: c.refresh_token, client_id: REGISTERED_ID })).status).toBe(200);
-    } finally {
-      await turn(true);
-    }
+    expect((await revoke({ token: c.refresh_token, client_id: REGISTERED_ID })).status).toBe(200);
     expect(await list(s)).toEqual([]);
     const logged = async () => (await pool.query(`SELECT 1 FROM merchant_log WHERE account_id = $1 AND action = 'app.disconnected'`, [s.id])).rowCount;
     await vi.waitFor(async () => expect(await logged()).toBe(3));
@@ -418,18 +396,13 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await mcp(next.access_token, "ping")).status).toBe(200);
   }, 60_000);
 
-  it("a renewal goes on while the switch is off or his plan doesn't have it", async () => {
+  it("a renewal goes on while his plan doesn't have it", async () => {
     const s = await store();
     let t = await connect(s);
     await pool.query(`UPDATE shops SET plan = 'basic' WHERE account_id = $1`, [s.id]);
-    await turn(false);
-    try {
-      const r = await renew(t.refresh_token);
-      expect(r.status).toBe(200);
-      t = r.body;
-    } finally {
-      await turn(true);
-    }
+    const r = await renew(t.refresh_token);
+    expect(r.status).toBe(200);
+    t = r.body;
     await pool.query(`UPDATE shops SET plan = 'growth' WHERE account_id = $1`, [s.id]);
     expect((await tool(t.access_token, "store_summary")).said.store).toBe(s.slug);
   });

@@ -4,7 +4,6 @@ import { baseOf, readerOf, SCOPE } from "@/server/connect/access";
 import { knownVersion, reply } from "@/server/connect/rpc";
 import { guarded, readJsonOr, startRunning, tooMany, tooManyFor } from "@/server/auth";
 import { planHas, planOf, planRefusal } from "@/server/plans";
-import { readSetting } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +19,6 @@ export const POST = guarded(async (req) => {
   /* a web page of another site has nothing to ask here */
   const origin = req.headers.get("origin");
   if (origin && origin !== "https://claude.ai" && origin !== baseOf(req)) return json({ error: "forbidden" }, 403);
-  if (!(await readSetting("claude_connect")).on) return json({ error: "off" }, 403);
   /* every merchant's Claude comes from the same few addresses: a ceiling against floods only */
   if (tooMany(req, "mcp", 6000, 10)) return json({ error: "slow-down" }, 429, { "Retry-After": "60" });
   const token = /^Bearer ([\w-]+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? "";
