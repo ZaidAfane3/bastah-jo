@@ -377,7 +377,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      since (the stock it took makes the reloaded page cut it), so this send has a new key: if that earlier order got in,
      it is the answer, never a second order */
   const previous = previousAttempts(body.previous, attempt);
-  const settings = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "email_checkout", "product_colours", "sales_tax"] as const);
+  const settings = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "product_colours", "sales_tax"] as const);
   /* the shoppers' accounts' tables (server/shoppers.ts), on a server that started before they existed; an order never
      waits on a failure there (its account is linked at the next start) */
   await shopperReady().catch(() => {});
@@ -402,8 +402,8 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const keys = ["seen-setup", "seen-products", "seen-orders", ORDER_NUMBER_KEY, "seen-coupons", "seen-categories", INVOICE_KEY];
     const data = await savedValues(c, id, keys, "hold");
 
-    /* the customer's details, checked with the same rules as the cart: an email always, a Jordan mobile (left out only of
-       an order nobody delivers, while Diwan's email_checkout is on), a city the store delivers to (storeDelivery), pickup
+    /* the customer's details, checked with the same rules as the cart: an email and a Jordan mobile
+       always, a city the store delivers to (storeDelivery), pickup
        only when the store offers it, and a way to pay that Bastah has on and he chose (orderPays) */
     const setup = cleanSetup(parsed(data.get("seen-setup")));
     const languages = await storeLangOf(c, id);
@@ -432,7 +432,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
       return pid === null || !noShip.has(pid);
     });
     if (ships && !offer && !(pickup && customer.fulfil === "pickup")) return { status: 409, body: { result: "no-delivery", pickup, choices } };
-    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships, phoneOptional: settings.email_checkout.on });
+    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships });
     if (!checked.ok) return { status: 400, body: { result: "invalid", fields: checked.errors, ...(checked.errors.some((f) => f === "city" || f === "pay" || f === "fulfil") ? { choices } : {}) } };
 
     /* Bastah Ship's speed: the one the customer picked (none sent, an older page: standard), only when it is one this city
