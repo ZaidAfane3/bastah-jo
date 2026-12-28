@@ -3,7 +3,7 @@ import { isObj } from "./isObj";
 /* The words, links and pictures of Bastah's own landing page (the page at "/"), its nav and its footer. This
    file is the only source of the website's copy (nothing in the database or Diwan changes it): to change the website, edit
    SITE_DEFAULTS below and ship the code. The page's sections, in order, are drawn by components/Nav.tsx (header and phone
-   menu), Hero.tsx, and Sections.tsx (payment strip, buying / delivery / dashboard, themes, industries, the
+   menu), Hero.tsx, and Sections.tsx (payment strip, the steps, buying / delivery / dashboard, themes, industries, the
    registration, FAQ, final banner, footer), styled by components/home.css.
 
    Plain TypeScript with no browser or server APIs, so the server and the browser draw the same page
@@ -26,7 +26,9 @@ export const withSupport = (href: string, mailto: string) => (href === SUPPORT_E
    components/Sections.tsx), and each item below picks one by name. */
 export type MenuIcon = "card" | "truck" | "brush" | "megaphone" | "help" | "book" | "building" | "mail";
 export type IndustryIcon = "fashion" | "perfume" | "jewelry" | "digital" | "electronics" | "beauty" | "home";
-/** The steps on the arc at the top of the page; each kind has its own icon and picture (components/StepArc.tsx) */
+/** What stands around Bastah's logo at the top of the landing page (components/StoreHub.tsx) */
+export type HubKind = "ai" | "themes" | "upkeep" | "help" | "marketing" | "reports" | "trusted" | "custom";
+/** The steps on the arc; each kind has its own icon and picture (components/StepArc.tsx) */
 export type FeatureKind = "launch" | "design" | "payments" | "shipping" | "marketing" | "reports" | "invoices";
 /** Bastah's commercial registration number: written once here, used by the hero's note and the footer and legal line */
 const REGISTRATION_NUMBER = "016703";
@@ -46,7 +48,7 @@ type MenuLink = SiteLink & { desc: Bi; icon: MenuIcon };
 type SiteIndustry = { icon: IndustryIcon; name: Bi; blurb: Bi };
 /** A step on the arc (components/StepArc.tsx). `more`: its link's words, none for a step with no page of its own */
 type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; more: Bi };
-/** One of the three rows under the payment strip (buying, delivery, the dashboard) */
+/** One of the three rows under the steps (buying, delivery, the dashboard) */
 export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLink };
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
 type SiteTheme = { name: Bi; href: string; src: Bi; widths: number[]; width: number; height: number; alt: Bi };
@@ -84,11 +86,13 @@ export type SiteContent = {
     cta2: SiteLink;
     /** the line under the buttons: a registered company */
     note: Bi;
-    /** over the arc (components/StepArc.tsx) */
+    /** beside the wheel (components/StoreHub.tsx) */
     say: Headline;
+    /** what Bastah gives a merchant, around its logo */
+    hub: { label: Bi; items: { kind: HubKind; title: Bi; body: Bi }[] };
   };
   payments: { title: Bi; label: Bi; logos: PaymentLogo[]; cod: Bi };
-  features: { carousel: { role: Bi; label: Bi; prev: Bi; next: Bi; pause: Bi; play: Bi }; items: SiteFeature[] };
+  features: { title: Headline; carousel: { role: Bi; label: Bi; prev: Bi; next: Bi; pause: Bi; play: Bi }; items: SiteFeature[] };
   experience: {
     buy: SiteRow & { phoneAlt: Bi };
     ship: SiteRow;
@@ -217,6 +221,19 @@ export const SITE_DEFAULTS: SiteContent = {
     cta2: DEMO,
     note: bi(`Registered Jordanian company · Registration ${REGISTRATION_NUMBER}`, `شركة أردنية مسجّلة · السجل التجاري ${REGISTRATION_NUMBER}`),
     say: head(bi("Your success shouldn't need", "نجاحك لا يحتاج إلى"), bi("complexity", "تعقيد"), bi(".", ".")),
+    hub: {
+      label: bi("What Bastah gives you", "ما تقدّمه لك بسطة"),
+      items: [
+        { kind: "ai", title: bi("AI Built In", "ذكاء اصطناعي مدمج"), body: bi("Connected to Claude AI to help you run and grow your store.", "متصل بـ Claude AI ليساعدك على إدارة متجرك وتنميته.") },
+        { kind: "themes", title: bi("Ready-Made Themes", "ثيمات جاهزة"), body: bi("Launch with professionally designed themes, no design work needed.", "انطلق بثيمات مصممة باحتراف، دون أن تصمم شيئًا بنفسك.") },
+        { kind: "upkeep", title: bi("Zero Maintenance", "بدون صيانة"), body: bi("We handle hosting, updates and fixes — you never touch the tech.", "الاستضافة والتحديثات والإصلاحات علينا، ولا تنشغل بأي أمر تقني.") },
+        { kind: "help", title: bi("Help From Our Team", "مساعدة من فريقنا"), body: bi("Need a change or help? Write to us and our team will help you.", "تحتاج إلى تعديل أو مساعدة؟ راسلنا ويساعدك فريقنا.") },
+        { kind: "marketing", title: bi("Marketing & SEO", "التسويق وSEO"), body: bi("Built-in SEO, campaigns and discounts to bring customers in.", "تهيئة لمحركات البحث وحملات وخصومات تجلب لك العملاء.") },
+        { kind: "reports", title: bi("Sales Reports", "تقارير المبيعات"), body: bi("Track your sales and view your numbers anytime, yourself.", "تابع مبيعاتك وأرقامك بنفسك في أي وقت.") },
+        { kind: "trusted", title: bi("Trusted & Registered", "موثوقة ومسجّلة"), body: bi("A registered Jordanian business you can trust.", "شركة أردنية مسجّلة يمكنك الوثوق بها.") },
+        { kind: "custom", title: bi("Built Around You", "على مقاسك"), body: bi("Need something custom? As a growing platform, we build features around your requests.", "تحتاج إلى شيء خاص؟ نحن منصة تنمو، ونبني المزايا حسب طلباتك.") },
+      ],
+    },
   },
   payments: {
     title: bi("Payment methods", "طرق الدفع"),
@@ -229,6 +246,7 @@ export const SITE_DEFAULTS: SiteContent = {
     cod: bi("Cash on delivery", "الدفع عند الاستلام"),
   },
   features: {
+    title: head(bi("Everything you need to sell online, in", "كل ما تحتاجه لتبيع أونلاين، في"), bi("one place", "مكانٍ واحد"), bi(".", ".")),
     carousel: {
       role: bi("carousel", "عرض شرائح"),
       label: bi("The steps of selling with Bastah", "خطوات البيع مع بسطة"),

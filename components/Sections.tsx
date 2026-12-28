@@ -9,11 +9,12 @@ import { useHomeLink, useSite } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
+import { StepArc } from "./StepArc";
 import { useEntrance } from "./useEntrance";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
-   buying / delivery / dashboard rows, the themes, the industries, the registration, the questions,
+   steps on their arc, the buying / delivery / dashboard rows, the themes, the industries, the registration, the questions,
    the last banner and the footer. Words from components/siteContent.ts, styles from components/home.css. */
 
 /* ---------- what the sections share ---------- */
@@ -127,6 +128,17 @@ export function Payments() {
           {p.cod}
         </span>
       </div>
+    </section>
+  );
+}
+
+/* ---------- the steps ---------- */
+
+/** «كل ما تحتاجه لتبيع أونلاين»: the heading and the seven steps, as glass cards on an arc (components/StepArc.tsx) */
+export function Features() {
+  return (
+    <section id="features">
+      <StepArc />
     </section>
   );
 }

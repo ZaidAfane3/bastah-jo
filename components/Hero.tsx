@@ -4,11 +4,11 @@ import { useId } from "react";
 import { Arrow, useAppLink, useMagnetic } from "./Nav";
 import { linkAttrs } from "./siteContent";
 import { Headline } from "./Sections";
-import { StepArc } from "./StepArc";
+import { StoreHub } from "./StoreHub";
 import { useSite } from "./useSiteContent";
 
 /* The top of the landing page: the headline with its calligraphic word, the two buttons and the registered-company line,
-   and under them the steps of selling with Bastah as glass cards on an arc (StepArc.tsx). The words come one after another
+   and under them Bastah's logo with what it gives a merchant turning round it (StoreHub.tsx). The words come one after another
    (home.css .is-home heroIn). */
 export function Hero() {
   const { s } = useSite();
@@ -44,7 +44,7 @@ export function Hero() {
             </span>
           </div>
         </div>
-        <StepArc />
+        <StoreHub />
       </div>
     </section>
   );

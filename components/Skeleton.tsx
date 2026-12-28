@@ -72,9 +72,12 @@ function SiteBar() {
 /* the soft Lavender glow the real tops have behind their words (home.css .hero:before, .phero:before) */
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
+/** where the ring's balls stand when it rests (components/StoreHub.tsx `pose`), in % of the drawing: centre x and y, size */
+const HUB_BALLS = [[50, 79.9, 15.7], [17.3, 67, 14.5], [10.9, 42.8, 12.2], [26.1, 25.1, 10.5], [50, 19.1, 10], [73.9, 25.1, 10.5], [89.1, 42.8, 12.2], [82.7, 67, 14.5]];
+
 /** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines, the
-    short text (two lines), the two text links, the registered-company line, and the glass cards on their arc
-    (components/StepArc.tsx). Also the loading screen of /your-store. */
+    short text (two lines), the two text links, the registered-company line, and the sentence beside Bastah's logo
+    with its ring of eight balls (components/StoreHub.tsx). Also the loading screen of /your-store. */
 function PageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="relative min-h-screen overflow-hidden bg-card">
@@ -121,16 +124,20 @@ function PageSkeleton() {
             </div>
           </div>
         </div>
-        {/* the sentence, the front card with one at each side, and the step's words (home.css .arc) */}
-        <div className="mt-[clamp(84px,10.4vw,144px)] flex flex-col items-center">
-          <Bar className="h-[clamp(28px,3.9vw,54px)] w-[11em] max-w-full text-[clamp(28px,3.9vw,54px)]" />
-          <div className="relative mt-[clamp(28px,3vw,44px)] h-[56vw] w-[70vw] min-[701px]:h-[37vw] min-[701px]:w-[58vw] min-[1000px]:h-[max(33svh,16.5vw)] min-[1000px]:w-[calc(max(33svh,16.5vw)*1.55)]">
-            <Bone className="absolute start-full top-[24%] ms-[4%] h-[86%] w-[56%] rotate-[18deg] !rounded-[28px] rtl:-rotate-[18deg]" />
-            <Bone className="absolute end-full top-[24%] me-[4%] h-[86%] w-[56%] -rotate-[18deg] !rounded-[28px] rtl:rotate-[18deg]" />
-            <Bone className="relative h-full w-full !rounded-[28px]" />
+        {/* the sentence, and the logo's ball with the eight around it: side by side from 1000 px (home.css .hub) */}
+        <div className="mx-auto mt-[clamp(48px,6vw,84px)] flex max-w-[1192px] flex-col items-center gap-5 pb-[clamp(24px,4vw,56px)] min-[1000px]:flex-row min-[1000px]:justify-between">
+          <div className="flex w-full flex-col items-center gap-6 min-[1000px]:w-[34%] min-[1000px]:items-start">
+            <Bar className="h-9 w-[300px] max-w-full min-[1000px]:h-12" />
+            <Bar className="h-9 w-[180px] max-w-full min-[1000px]:h-12" />
           </div>
-          <Bar className="mt-9 h-7 w-[140px]" />
-          <Bar className="mt-5 h-4 w-[380px] max-w-full" />
+          <div dir="ltr" className="relative aspect-square w-[min(100vw-60px,440px)] shrink-0 min-[1000px]:w-[clamp(540px,51vw,640px)]">
+            <Bone className="absolute inset-[33.5%] !rounded-full" />
+            {HUB_BALLS.map(([x, y, size]) => (
+              <div key={`${x} ${y}`} className="absolute aspect-square" style={{ left: `${x - size / 2}%`, top: `${y - size / 2}%`, width: `${size}%` }}>
+                <Bone className="h-full w-full !rounded-full" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

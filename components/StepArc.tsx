@@ -7,7 +7,7 @@ import { Headline } from "./Sections";
 import { linkAttrs, type FeatureKind } from "./siteContent";
 import { useHomeLink, useSite } from "./useSiteContent";
 
-/* The steps of selling with Bastah («الانطلاق»، «التصميم»…) at the top of the landing page (owner, 28 Dec 2026): glass cards
+/* The steps of selling with Bastah («الانطلاق»، «التصميم»…) on the landing page, under the payment logos (owner, 28 Dec 2026): glass cards
    on an arc wider than the screen, so they come in at one side and leave at the other. The one in the middle is the largest
    and shows a real picture of that step's page (public/landing/steps, taken from the demo store); the others are plain glass
    with an icon and a name. The step's words stand under the arc, and the arc turns to the next step by itself. One number,
@@ -169,7 +169,7 @@ export function StepArc() {
       }}
     >
       <h2 className="arc__say">
-        <Headline h={s.hero.say} />
+        <Headline h={f.title} />
       </h2>
       <div
         ref={fan}
