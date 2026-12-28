@@ -60,7 +60,7 @@ describe.skipIf(!ok)("report files by plan, on a local Postgres", () => {
   it("Growth with files but no costs and profit: no such column or number in any file, this month or a closed one", async () => {
     const s = await store();
     const { placeStoreOrder } = await import("./storeOrders");
-    const placed = await placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Test Person", phone: "0791234567", fulfil: "pickup", pay: "cash" }, lang: "en" });
+    const placed = await placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Test Person", phone: "0791234567", email: "c@example.test", fulfil: "pickup", pay: "cash" }, lang: "en" });
     expect(placed.status).toBe(200);
     try {
       await setPlans({ reportProfit: "pro" });

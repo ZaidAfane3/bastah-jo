@@ -83,7 +83,7 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
   const newPhone = () => `079${1_000_000 + ((++n * 7919) % 8_999_999)}`;
   async function order(s: Store, lines: object[] = [{ id: 1, qty: 3 }], pay = "cash"): Promise<{ id: string; number: number } | null> {
     const phone = newPhone();
-    const r = await so.placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, pay, fulfil: "pickup" }, lang: "en" });
+    const r = await so.placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone, email: `${phone}@example.test`, pay, fulfil: "pickup" }, lang: "en" });
     if (r.status !== 200) return null;
     const number = (r.body as { order: { number: number } }).order.number;
     return { id: String((await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 AND number = $2`, [s.id, number])).rows[0].id), number };
@@ -463,7 +463,7 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
     const r = await send(s, { op: "order-stock", id: "order-1001", take: true, lines: [{ at: 0, id: 3, name: "Bag", qty: 2, took: 0 }] });
     expect([r.body.data.lines[0].took, await stock(s, 3)]).toEqual([0, { c1: 5, c2: 5 }]);
     const made = await send(s, { op: "add", id: TEMP, ...fresh({ lowAt: 9, colours: [colour("c1", 9), colour("c2", 6)] }) });
-    expect(made.body.items?.products[0].value).toMatchObject({ lowAt: 3, lowBy: "whatsapp", quantity: 15 });
+    expect(made.body.items?.products[0].value).toMatchObject({ lowAt: 3, lowBy: "email", quantity: 15 });
   }, 60_000);
 
   it("what only the server sets is never taken from a page, nor half a group, nor a picture's data", async () => {

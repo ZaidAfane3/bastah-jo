@@ -153,7 +153,7 @@ async function factsHere(ops: readonly Op[]): Promise<Facts> {
     archive: s.order_archive,
     /* (the starting values may offer a rate Diwan no longer gives) */
     ...(settingsHeard() ? { tax: s.sales_tax } : {}),
-    preview: { pays: storePays(s), ship: s.dukkan_ship, features: s.discount_features, emailOnly: s.email_checkout.on },
+    preview: { pays: storePays(s), ship: s.dukkan_ship, features: s.discount_features, phoneOptional: s.email_checkout.on },
     ...(demoActive() ? { hold: (await import("../tourReturns")).tourReturnHold } : {}),
   };
   if (!ops.some((o) => DESIGNS.includes(o.kind))) return facts;

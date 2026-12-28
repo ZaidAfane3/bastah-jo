@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 import { decideTab, subscribeTab, tabState, tabTaking, takeThisTab, type TabState } from "./oneTab";
 import { usePrefs } from "./Prefs";
+import { holdScroll } from "./scrollLock";
 
 const words = {
   en: {
@@ -31,11 +32,10 @@ export function CoverScreen({ id, icon, title, children, button, busy, onPress, 
   useEffect(() => {
     const others = Array.from(document.body.children).filter((el) => el !== box.current) as HTMLElement[];
     others.forEach((el) => el.setAttribute("inert", ""));
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const freeScroll = holdScroll();
     return () => {
       others.forEach((el) => el.removeAttribute("inert"));
-      document.body.style.overflow = overflow;
+      freeScroll();
     };
   }, []);
 

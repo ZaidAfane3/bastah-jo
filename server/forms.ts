@@ -47,9 +47,9 @@ export const FORMS = {
   /* Diwan staff sign-in and its emailed code: app/api/diwan/auth/login and code */
   staffLogin: z.looseObject({ email: contact, password: z.string().min(1).max(128) }),
   staffCode: z.looseObject({ code: code.optional(), resend: flag, newPassword: z.string().max(STAFF_PASSWORD_MAX * 4).optional() }),
-  /* a shopper's sign-in by WhatsApp code: app/api/shopper/code and verify */
-  shopperCode: z.looseObject({ phone, lang }),
-  shopperVerify: z.looseObject({ phone, code }),
+  /* a shopper's sign-in by an emailed code: app/api/shopper/code and verify */
+  shopperCode: z.looseObject({ email: contact, lang }),
+  shopperVerify: z.looseObject({ email: contact, code }),
   /* a store's public forms: app/api/public/store/<link>/... */
   storeContact: z.looseObject({
     name: typed(2_000).optional(),

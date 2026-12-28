@@ -36,6 +36,20 @@ export async function freshDatabase(address, root) {
   }
 }
 
+/** The customer of some of the sample orders, who has an account */
+export const SHOPPER = { phone: "0795551999", email: "a.customer.with.a.long.address@example.test" };
+
+/** Signs that customer in to his account (his email's, as server/shoppers.ts finds it), his details saved; his cookie */
+export async function signedInShopper(q, load) {
+  const { shopperKey } = load("server/shoppers.ts");
+  const { savedMobile } = load("components/phone.ts");
+  const token = randomBytes(32).toString("base64url");
+  const id = (await q(`INSERT INTO shopper_accounts (email_hash, email, phone, first_name, last_name, profile_saved_at, last_login_at) VALUES ($1, $2, $3, 'عبدالرحمن', 'الحوراني', now(), now())
+    ON CONFLICT (email_hash) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, profile_saved_at = now(), last_login_at = now() RETURNING id`, [shopperKey(SHOPPER.email), SHOPPER.email, savedMobile(SHOPPER.phone)]))[0].id;
+  await q(`INSERT INTO shopper_sessions (token_hash, shopper_id, expires_at) VALUES ($1, $2, now() + interval '1 day')`, [sha(token), id]);
+  return token;
+}
+
 /** Fills the new database (DATABASE_URL and DUKKAN_DATA_KEY are set by then). Answers what the pages need: the sign-ins
     and the links that carry a token. */
 export async function seed(load) {
@@ -137,12 +151,11 @@ export async function seed(load) {
   const gift = await account("هدى المجالي");
   await syncShop(gift);
 
-  const SHOPPER = "0795551999";
   /* ---------- orders of the running store, one at each step, and a return at each step ---------- */
   for (let i = 0; i < 14; i++) {
     const r = await orders.placeStoreOrder(main.slug, {
       lines: [{ id: [1, 2, 3, 10][i % 4], qty: 1 + (i % 3) }],
-      customer: { name: i % 3 ? "عبدالرحمن محمود الحوراني" : "Christopher Montgomery", phone: i > 3 && i < 9 ? SHOPPER : `0795${String(551000 + i)}`, email: `customer${i}@example.test`, pay: i % 2 ? "cliq" : "cash", fulfil: i % 4 === 3 ? "pickup" : "delivery", city: "Amman", address: "شارع وصفي التل، عمارة 114، الطابق الثالث" },
+      customer: { name: i % 3 ? "عبدالرحمن محمود الحوراني" : "Christopher Montgomery", phone: `0795${String(551000 + i)}`, email: `customer${i}@example.test`, ...(i > 3 && i < 9 ? SHOPPER : {}), pay: i % 2 ? "cliq" : "cash", fulfil: i % 4 === 3 ? "pickup" : "delivery", city: "Amman", address: "شارع وصفي التل، عمارة 114، الطابق الثالث" },
       lang: i % 3 ? "ar" : "en",
     });
     if (r.status !== 200) throw new Error(`a sample order was refused: ${JSON.stringify(r.body)}`);
@@ -159,12 +172,7 @@ export async function seed(load) {
     if (a.result !== "ok") throw new Error(`a sample return was refused: ${a.result}`);
   }
 
-  const { shopperKey } = load("server/shoppers.ts");
-  const { savedMobile } = load("components/phone.ts");
-  const mobile = savedMobile(SHOPPER);
-  const shopper = (await q(`INSERT INTO shopper_accounts (phone, phone_hash, first_name, last_name, email, profile_saved_at) VALUES ($1, $2, 'عبدالرحمن', 'الحوراني', 'a.customer.with.a.long.address@example.test', now()) ON CONFLICT (phone_hash) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, email = EXCLUDED.email RETURNING id`, [mobile, shopperKey(mobile)]))[0].id;
-  const shopperToken = randomBytes(32).toString("base64url");
-  await q(`INSERT INTO shopper_sessions (token_hash, shopper_id, expires_at) VALUES ($1, $2, now() + interval '1 day')`, [sha(shopperToken), shopper]);
+  const shopperToken = await signedInShopper(q, load);
 
   /* ---------- Diwan's pages ---------- */
   const { seal } = load("server/crypto.ts");

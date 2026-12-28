@@ -1,4 +1,5 @@
 import { PRODUCT_LAST_ID } from "../productIds";
+import { sendByNow } from "../whatsappSending";
 import { cleanProduct, PRODUCT_MAX, type OrderItem, type Product, type ProductColour } from "../records";
 import { sizeSkuKey, stockLeaves } from "../reportFacts";
 import { COLOUR_MAX, colourIdOf, inBin, kindHasSizes, LIMITED_STOCK_MAX, ORDER_LIMITS, productKind, renamedSizes, SIZE_MAX, sizeKey, sizeName, sizeOf, sizeTwice, stockNotBack, stockTaken, takeStock, type LineColour, type SizeStock } from "../safeOrder";
@@ -393,7 +394,7 @@ export function addOf(p: Product): { value: Row; stock: Cell[] } {
 }
 
 /** The alerts of a new product while Diwan has them off */
-const ALERT_START = { lowAt: 3, lowBy: "whatsapp", restockMin: 15, restockBy: "email" };
+const ALERT_START = { lowAt: 3, lowBy: sendByNow("whatsapp"), restockMin: 15, restockBy: "email" };
 
 /* the cells without their colours: each size (or the product) with all its colours have */
 function inOne(stock: readonly Cell[]): Cell[] {

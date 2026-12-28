@@ -128,8 +128,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           ),
           list(
             bi(
-              "When you order: your name, mobile number, email if you give one, city and delivery address, any note you add, and what you bought.",
-              "عند الطلب: اسمك ورقم هاتفك وبريدك الإلكتروني إن أدخلته، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
+              "When you order: your name, email, mobile number, city and delivery address, any note you add, and what you bought.",
+              "عند الطلب: اسمك وبريدك الإلكتروني ورقم هاتفك، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
             ),
             bi(
               "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most). Baskets untouched for 30 days are deleted.",
@@ -140,8 +140,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "بريدك الإلكتروني، إن اشتركت في النشرة البريدية لمتجر أو طلبت إشعارك عند توفّر منتج. لا يرى التاجر إلا عدد المشتركين دون عناوينهم، وتستخدمها بسطة فقط لإرسال رسائل المتجر، وفي كل رسالة رابط لإيقافها.",
             ),
             bi(
-              "When you ask to return products: which products, the reason you choose, and any note and photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
-              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وأي ملاحظة وصور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة في ديوان إلا رقم الطلب وحالة طلب الإرجاع.",
+              "When you ask to return products: which products, the reason you choose, your note, and any photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
+              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وملاحظتك، وأي صور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة في ديوان إلا رقم الطلب وحالة طلب الإرجاع.",
             ),
             bi(
               "A report you send us about a store, with your contact details if you give them.",
@@ -192,8 +192,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التاجر: يرى طلبات متجره وعملاءه فقط.",
             ),
             bi(
-              "Bastah's staff: a small team works in Bastah's staff console (Diwan), each with their own sign-in, an emailed code at every sign-in, and access limited by role. Their actions are logged. Staff see merchants' accounts and stores, and mostly counts about orders; they see a customer's name, phone and address only for orders delivered by Bastah Ship, so the order can be delivered.",
-              "فريق بسطة: فريق صغير يعمل في لوحة موظفي بسطة (ديوان)، لكلٍّ منهم دخوله الخاص، مع رمز يصله بالبريد عند كل دخول، وصلاحيات محدودة بحسب دوره. تُسجَّل أعمالهم. يرى الفريق حسابات التجّار ومتاجرهم، وأعدادًا عن الطلبات في الغالب، ولا يرى اسم العميل وهاتفه وعنوانه إلا في الطلبات التي يوصلها شحن بسطة، كي يتمكن من توصيلها.",
+              "Bastah's staff: a small team works in Bastah's staff console (Diwan), each with their own sign-in, an emailed code at every sign-in, and access limited by role. Their actions are logged. Staff see merchants' accounts and stores, and mostly counts about orders; they see a customer's name, email, phone and address only for orders delivered by Bastah Ship, so the order can be delivered.",
+              "فريق بسطة: فريق صغير يعمل في لوحة موظفي بسطة (ديوان)، لكلٍّ منهم دخوله الخاص، مع رمز يصله بالبريد عند كل دخول، وصلاحيات محدودة بحسب دوره. تُسجَّل أعمالهم. يرى الفريق حسابات التجّار ومتاجرهم، وأعدادًا عن الطلبات في الغالب، ولا يرى اسم العميل وبريده الإلكتروني وهاتفه وعنوانه إلا في الطلبات التي يوصلها شحن بسطة، كي يتمكن من توصيلها.",
             ),
             bi(
               "Couriers: for Bastah Ship orders, the courier gets what is needed to pick the order up and deliver it. A merchant who uses their own courier shares the order with them.",
@@ -261,8 +261,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "الطلبات: ما دام حسابك مفتوحًا. أرشفة الطلب تُخفيه من لوحة الطلبات فقط، ولا يُحذف أيّ طلب تلقائيًا.",
             ),
             bi(
-              "Customers' names, phone numbers and addresses on orders: 3 years from the order, then they are erased. The order's items, amounts and date stay, so the store's records and reports still add up.",
-              "أسماء العملاء وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
+              "Customers' names, emails, phone numbers and addresses on orders: 3 years from the order, then they are erased. The order's items, amounts and date stay, so the store's records and reports still add up.",
+              "أسماء العملاء وبريدهم الإلكتروني وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
             ),
             bi("Baskets left without an order: 30 days.", "السلال المتروكة دون طلب: 30 يومًا."),
             bi("Detailed visit records: 2 days; after that only daily totals.", "سجلات الزيارة التفصيلية: يومان، ثم المجاميع اليومية فقط."),

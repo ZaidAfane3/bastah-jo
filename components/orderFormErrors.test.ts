@@ -23,7 +23,6 @@ describe("an error said on Save", () => {
   it.each([
     ["Reminders.tsx", ["setName(e.target.value)", "setAmount(typedCount(", "setDiscount(typedCount("], /fixed\("(name|amount|discount)"\)/],
     ["Support.tsx", ["setSubject(e.target.value)", "setMessage(e.target.value)"], /setErrors\(/],
-    ["storefront/ReturnRequest.tsx", ["{ setReason(r)", "setPhotos((l) => l.filter("], /setError\(""\)/],
     ["diwan/PaymentEdit.tsx", ["setReason(e.target.value)", "setMyPassword(x)"], /setErr\(""\)/],
     ["diwan/StaffEmail.tsx", ["setEmail(e.target.value)", "setMyPassword(x)", "setCode(codeDigits(e.target.value))"], /setErr\(""\)/],
   ] as [string, string[], RegExp][])("%s: typing clears it", (f, boxes, clears) => {
@@ -38,8 +37,8 @@ describe("an error of a form that says it through useSending.ts", () => {
     ["OrderReturns.tsx", ["useSaid([why, stock, amount, pay])", "useSaid(s)"]],
     ["OrderReturnOpen.tsx", ["useSaid([pick, reason, note])"]],
     ["CustomerEmails.tsx", ["useSaid(text)"]],
-    ["storefront/ReturnRequest.tsx", ["useSaid([step, number, code, long])"]],
-    ["storefront/ShopperSignIn.tsx", ["useSaid([step, phone, code])"]],
+    ["storefront/ReturnRequest.tsx", ["useSaid([step, number, code, long])", "useBoxErrors<"]],
+    ["storefront/ShopperSignIn.tsx", ["useSaid([step, email, code, long])"]],
     ["storefront/ShopperPages.tsx", ["useBoxErrors<"]],
     ["storefront/ReportStore.tsx", ["useBoxErrors<"]],
     ["CartAutoReminders.tsx", ["useSaid(v)"]],

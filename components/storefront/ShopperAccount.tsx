@@ -7,8 +7,7 @@ import { forgetWords, wordsOwner } from "./keptWords";
 import { forgetCheckouts } from "./checkoutAttempt";
 
 /* A shopper's account on Bastah stores (owner, 16 Dec 2026; the server side: server/shoppers.ts, app/api/shopper/*).
-   One account across every Bastah store, by his mobile: made by his first order, signed in with his mobile and a 6-digit
-   code sent to it. Drawn inside the store he is on, in that store's colours, fonts, corners and direction (its --sf-*
+   One account across every Bastah store, by his email: made by his first order that has it, signed in with a code sent to it. Drawn inside the store he is on, in that store's colours, fonts, corners and direction (its --sf-*
    variables: StorefrontTheme), so it fits every ready-made and designer-made theme.
 
    - AccountButton: the account icon of the store's header. Signed out it opens the sign-in; signed in, a small white
@@ -139,6 +138,17 @@ export async function notThisAccount(account: unknown): Promise<boolean> {
   if ((typeof account === "string" ? account : "") === me.account) return false;
   await refreshShopper();
   return true;
+}
+
+/** The email of the account this page shows signed in, for a form that asks it (Cart.tsx); "" when it can't be read */
+export async function accountEmail(): Promise<string> {
+  try {
+    const r = await fetch("/api/shopper/profile", { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } });
+    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { email?: unknown } }) : null;
+    return j?.account === me.account && typeof j.profile?.email === "string" ? j.profile.email : "";
+  } catch {
+    return "";
+  }
 }
 
 /* `status` 0: no answer came */

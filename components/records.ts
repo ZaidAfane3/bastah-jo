@@ -294,8 +294,8 @@ export type Order = {
   id: number;
   customer: string;
   phone: string;
-  /* The customer's email. A store order has his phone or his email, or both (owner, 15 Dec 2026: an order nobody delivers
-     may have the email alone, then `phone` is ""; a delivered one always has the phone) */
+  /* The customer's email. A store order always has it since 27 Dec 2026 (owner; older ones may have his phone alone); one
+     nobody delivers may have no phone (`phone` is ""). An order he added by hand may have none. */
   email?: string;
   /* A store order's email comes masked (components/safeEmail.ts: "sa***@gmail.com", owner 18 Dec 2026), so two customers
      may look the same: `emailKey` tells them apart (the server's fingerprint of the full address at this store, never

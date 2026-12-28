@@ -64,30 +64,31 @@ export function SetupAutoOpen({ e }: { e: Entry<"setup_auto_open"> }) {
   );
 }
 
-/* Whether a store's customer may give only his email at checkout, no phone, for an order nobody delivers (pickup,
-   codes, services). On (owner, 15 Dec 2026). A delivered order always needs a phone for the courier; the server checks
-   both (server/storeOrders.ts, components/safeOrder.ts checkCheckout). */
+/* Whether a store's customer may leave his phone out at checkout for an order nobody delivers (pickup, codes, services).
+   On (owner, 15 Dec 2026). Every order needs his email (owner, 27 Dec 2026), and a delivered one a phone for the courier;
+   the server checks both (server/storeOrders.ts, components/safeOrder.ts checkCheckout). */
 export function EmailCheckout({ e }: { e: Entry<"email_checkout"> }) {
   const t = useT();
   return (
     <OnOffSetting
       k="email_checkout"
       e={e}
-      name={t("Checkout with email only", "إتمام الطلب بالبريد الإلكتروني فقط")}
-      sub={t("On: for pickup and for orders with nothing to deliver, the customer can give his email instead of a phone number. Delivered orders always need a phone, for the courier. Off: every order needs a phone number.", "عند التفعيل: في الاستلام من المتجر والطلبات التي لا تحتاج توصيلًا، يمكن للعميل أن يكتب بريده الإلكتروني بدل رقم الهاتف. طلبات التوصيل تحتاج رقم الهاتف دائمًا لشركة التوصيل. عند الإيقاف: كل طلب يحتاج رقم الهاتف.")}
+      name={t("Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل")}
+      sub={t("Every order needs the customer's email. On: for pickup and for orders with nothing to deliver, the phone number is optional. Off: they need a phone number too. Delivered orders always need a phone, for the courier.", "كل طلب يحتاج بريد العميل الإلكتروني. عند التفعيل: رقم الهاتف اختياري في الاستلام من المتجر والطلبات التي لا تحتاج توصيلًا. عند الإيقاف: تحتاج هذه الطلبات رقم الهاتف أيضًا. طلبات التوصيل تحتاج رقم الهاتف دائمًا لشركة التوصيل.")}
     />
   );
 }
 
 /* Whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified, besides email (owner,
-   15 Dec 2026). Off until WhatsApp is set up on the server; without it, the phone is not offered whatever this says
+   15 Dec 2026). Off, greyed and "Coming soon" (`soon`) until WhatsApp is set up on the server; without it, the phone is not offered whatever this says
    (server/whatsapp.ts). Off: accounts that chose the phone get their codes by email (server/twoStep.ts). */
-export function TwoStepPhone({ e }: { e: Entry<"two_step_phone"> }) {
+export function TwoStepPhone({ e, soon }: { e: Entry<"two_step_phone">; soon: boolean }) {
   const t = useT();
   return (
     <OnOffSetting
       k="two_step_phone"
       e={e}
+      soon={soon}
       name={t("2-step codes by WhatsApp", "رمز التحقق بخطوتين عبر واتساب")}
       sub={t("On: merchants can choose to get their 2-step sign-in code on WhatsApp, on a mobile they verify, instead of by email. It needs WhatsApp set up on the server (Meta's WhatsApp Business account and an approved code template): without it, WhatsApp is not offered even when this is on. Off: codes come by email only, also for merchants who chose WhatsApp.", "عند التفعيل: يستطيع التاجر أن يختار استلام رمز التحقق بخطوتين عبر واتساب على جوال يؤكّده، بدل البريد الإلكتروني. يحتاج ذلك إلى إعداد واتساب على الخادم (حساب واتساب للأعمال من Meta وقالب رمز معتمد): بدونه لا يظهر خيار واتساب حتى لو كان هذا مفعّلًا. عند الإيقاف: يصل الرمز بالبريد الإلكتروني فقط، حتى لمن اختار واتساب.")}
     />

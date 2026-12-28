@@ -20,7 +20,7 @@ describe.skipIf(!ok)("an order with nothing to deliver", () => {
   let id = "";
   const slug = `nothing-${Date.now() % 1_000_000_000}`;
   const place = (product: number, customer: object, more: object = {}) =>
-    so.placeStoreOrder(slug, { lines: [{ id: product, qty: 1 }], customer: { name: "Sara Test", phone: "0791112223", pay: "cash", ...customer }, lang: "en", ...more });
+    so.placeStoreOrder(slug, { lines: [{ id: product, qty: 1 }], customer: { name: "Sara Test", phone: "0791112223", email: "sara@example.com", pay: "cash", ...customer }, lang: "en", ...more });
 
   beforeAll(async () => {
     pool = (await (await import("./db")).db()) as import("pg").Pool;
@@ -44,11 +44,18 @@ describe.skipIf(!ok)("an order with nothing to deliver", () => {
       expect(JSON.stringify(bell)).toContain(`"fulfil":"${told}"`);
     }
   }, 30_000);
-  it("its phone or email is asked for as before, whichever way was picked", async () => {
-    for (const fulfil of ["pickup", "delivery"]) {
-      expect((await place(1, { fulfil, phone: "", email: "sara@example.com" })).body).toMatchObject({ result: "ok" });
-      expect((await place(1, { fulfil, phone: "", email: "" })).body).toMatchObject({ result: "invalid", fields: ["phone"] });
-      expect((await place(1, { fulfil, phone: "", email: "", contact: "email" })).body).toMatchObject({ result: "invalid", fields: ["email"] });
+  it("needs an email whichever way was picked; the mobile too only while Diwan's email_checkout is off", async () => {
+    const diwan = (on: boolean) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ('email_checkout', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ on })]);
+    try {
+      for (const on of [true, false]) {
+        await diwan(on);
+        for (const [product, fulfil] of [[1, "pickup"], [1, "delivery"], [2, "pickup"]] as const) {
+          expect((await place(product, { fulfil, phone: "" })).body).toMatchObject(on ? { result: "ok" } : { result: "invalid", fields: ["phone"] });
+          expect((await place(product, { fulfil, email: "" })).body).toMatchObject({ result: "invalid", fields: ["email"] });
+        }
+      }
+    } finally {
+      await pool.query(`DELETE FROM platform_settings WHERE key = 'email_checkout'`);
     }
   });
   it("a changed answer brings the server's Jordan time", async () => {

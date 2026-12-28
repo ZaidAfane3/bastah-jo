@@ -6,12 +6,12 @@ import { cartQty, checkCheckout, inboxKey, lineMost, priceCart, salePrice, stock
 
 describe("checkCheckout", () => {
   it("a delivered order with an Arabic name and Arabic digits in the phone", () => {
-    const r = checkCheckout({ name: "سارة", phone: "٠٧٩١٢٣٤٥٦٧", city: "Amman", address: "شارع ١", pay: "cash" });
-    expect(r).toEqual({ ok: true, value: { customer: "سارة", phone: "+962791234567", email: "", fulfil: "delivery", city: "Amman", address: "شارع ١", note: "", deliveryNote: "", pay: "cash" } });
+    const r = checkCheckout({ name: "سارة", phone: "٠٧٩١٢٣٤٥٦٧", email: "sara@example.com", city: "Amman", address: "شارع ١", pay: "cash" });
+    expect(r).toEqual({ ok: true, value: { customer: "سارة", phone: "+962791234567", email: "sara@example.com", fulfil: "delivery", city: "Amman", address: "شارع ١", note: "", deliveryNote: "", pay: "cash" } });
   });
 
   it("an empty form names every missing field", () => {
-    expect(checkCheckout({})).toEqual({ ok: false, errors: ["name", "phone", "city", "address", "pay"] });
+    expect(checkCheckout({})).toEqual({ ok: false, errors: ["name", "phone", "email", "city", "address", "pay"] });
   });
 
   it("wrong values are refused, never quietly changed", () => {
@@ -25,7 +25,7 @@ describe("checkCheckout", () => {
   });
 
   it("script-like input is cleaned: no angle brackets reach the order", () => {
-    const r = checkCheckout({ name: "<b>Sara</b>", phone: "0791234567", city: "عمّان", address: "<img src=x onerror=alert(1)> street", note: "<script>x</script>", pay: "cliq" });
+    const r = checkCheckout({ name: "<b>Sara</b>", phone: "0791234567", email: "s@x.co", city: "عمّان", address: "<img src=x onerror=alert(1)> street", note: "<script>x</script>", pay: "cliq" });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.customer).toBe("bSara/b");
@@ -35,34 +35,49 @@ describe("checkCheckout", () => {
   });
 
   it("very long notes and addresses are cut to their limits", () => {
-    const r = checkCheckout({ name: "Sara", phone: "0791234567", city: "Amman", address: "a".repeat(5000), note: "n".repeat(5000), deliveryNote: "d".repeat(5000), pay: "cash" });
+    const r = checkCheckout({ name: "Sara", phone: "0791234567", email: "s@x.co", city: "Amman", address: "a".repeat(5000), note: "n".repeat(5000), deliveryNote: "d".repeat(5000), pay: "cash" });
     expect(r.ok && r.value.address.length).toBe(200);
     expect(r.ok && r.value.note.length).toBe(300);
     expect(r.ok && r.value.deliveryNote.length).toBe(200);
   });
 
   it("pickup the store no longer offers is refused (never turned into a delivery)", () => {
-    expect(checkCheckout({ name: "Sara", phone: "0791234567", fulfil: "pickup", pay: "cash" }, { pickup: false })).toEqual({ ok: false, errors: ["fulfil"] });
-    expect(checkCheckout({ name: "Sara", phone: "0791234567", fulfil: "pickup", pay: "cash" }, { pickup: true }).ok).toBe(true);
+    expect(checkCheckout({ name: "Sara", phone: "0791234567", email: "s@x.co", fulfil: "pickup", pay: "cash" }, { pickup: false })).toEqual({ ok: false, errors: ["fulfil"] });
+    expect(checkCheckout({ name: "Sara", phone: "0791234567", email: "s@x.co", fulfil: "pickup", pay: "cash" }, { pickup: true }).ok).toBe(true);
   });
 
   it("a way to pay the store does not take now is refused", () => {
-    expect(checkCheckout({ name: "Sara", phone: "0791234567", city: "Amman", address: "street 1", pay: "card" }, { pays: ["cash"] })).toEqual({ ok: false, errors: ["pay"] });
+    expect(checkCheckout({ name: "Sara", phone: "0791234567", email: "s@x.co", city: "Amman", address: "street 1", pay: "card" }, { pays: ["cash"] })).toEqual({ ok: false, errors: ["pay"] });
   });
 
-  it("email-only checkout: one of phone or email needed when nothing is delivered", () => {
-    expect(checkCheckout({ name: "Sara", email: "S@X.co", pay: "cash", contact: "email" }, { ships: false, emailOnly: true })).toMatchObject({ ok: true, value: { email: "s@x.co", phone: "" } });
-    expect(checkCheckout({ name: "Sara", pay: "cash", contact: "email" }, { ships: false, emailOnly: true })).toEqual({ ok: false, errors: ["email"] });
-    /* anything delivered always needs the mobile */
-    expect(checkCheckout({ name: "Sara", email: "s@x.co", city: "Amman", address: "street 1", pay: "cash" }, { emailOnly: true })).toEqual({ ok: false, errors: ["phone"] });
+  it("every order needs an email, delivered or not, whatever else he gave (owner, 27 Dec 2026)", () => {
+    const him = { name: "Sara", phone: "0791234567", city: "Amman", address: "street 1", pay: "cash" };
+    for (const opts of [{}, { phoneOptional: true }, { ships: false }, { ships: false, phoneOptional: true }, { pickup: true, phoneOptional: true }])
+      for (const fulfil of ["delivery", "pickup"]) {
+        if (fulfil === "pickup" && !("pickup" in opts)) continue;
+        for (const email of [undefined, "", "  ", "sara@", "sara"]) expect(checkCheckout({ ...him, fulfil, email }, opts)).toEqual({ ok: false, errors: ["email"] });
+        expect(checkCheckout({ ...him, fulfil, email: " S@X.co " }, opts)).toMatchObject({ ok: true, value: { email: "s@x.co", phone: "+962791234567" } });
+      }
+  });
+
+  it("the mobile: always when delivered; where nothing is, optional only while Diwan allows it", () => {
+    const him = { name: "Sara", email: "s@x.co", city: "Amman", address: "street 1", pay: "cash" };
+    expect(checkCheckout(him, { phoneOptional: true })).toEqual({ ok: false, errors: ["phone"] });
+    for (const at of [{ ships: false }, { pickup: true }]) {
+      const f = { ...him, fulfil: "pickup" in at ? "pickup" : "delivery" };
+      expect(checkCheckout(f, { ...at, phoneOptional: true })).toMatchObject({ ok: true, value: { email: "s@x.co", phone: "" } });
+      expect(checkCheckout(f, at)).toEqual({ ok: false, errors: ["phone"] });
+      /* one he does write must be right */
+      expect(checkCheckout({ ...f, phone: "123" }, { ...at, phoneOptional: true })).toEqual({ ok: false, errors: ["phone"] });
+    }
   });
 
   it("no delivery choice yet: a delivered order is refused", () => {
-    expect(checkCheckout({ name: "Sara", phone: "0791234567", city: "Amman", address: "street 1", pay: "cash" }, { delivery: false })).toEqual({ ok: false, errors: ["fulfil"] });
+    expect(checkCheckout({ name: "Sara", phone: "0791234567", email: "s@x.co", city: "Amman", address: "street 1", pay: "cash" }, { delivery: false })).toEqual({ ok: false, errors: ["fulfil"] });
   });
 
   it("a name of only invisible characters is no name", () => {
-    expect(checkCheckout({ name: "​​​", phone: "0791234567", city: "Amman", address: "street 1", pay: "cash" })).toEqual({ ok: false, errors: ["name"] });
+    expect(checkCheckout({ name: "​​​", phone: "0791234567", email: "s@x.co", city: "Amman", address: "street 1", pay: "cash" })).toEqual({ ok: false, errors: ["name"] });
   });
 });
 

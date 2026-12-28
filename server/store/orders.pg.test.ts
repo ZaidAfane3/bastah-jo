@@ -84,7 +84,7 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
   const phone = () => `079${1_000_000 + ((++n * 7919) % 8_999_999)}`;
   const WORDS = { customer: "Ali Hasan", phone: "0791234567", way: "own", city: "Amman", address: "Street 5", fee: "2", pay: "cash", lines: [{ id: 1, qty: 2 }] };
   const add = (s: Store, o: { id?: string; value?: object; expect?: number; key?: string } = {}) => ask(s, "add", o.id ?? form(), { value: { ...WORDS, ...o.value }, expect: o.expect ?? 22 }, o.key);
-  const CART = { name: "Sara Ali", phone: "0791112223", email: "", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2 }] };
+  const CART = { name: "Sara Ali", phone: "0791112223", email: "sara@example.test", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2 }] };
   const preview = (s: Store, o: { id?: string; value?: object; expect?: number; feeOpen?: boolean; key?: string } = {}) => ask(s, "preview", o.id ?? form(), { value: { ...CART, ...o.value }, expect: o.expect ?? 20, ...(o.feeOpen === undefined ? {} : { feeOpen: o.feeOpen }) }, o.key);
   const numbered = async (r: Promise<Answer>): Promise<number> => {
     const { status, body } = await r;
@@ -117,7 +117,8 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
   const diwan = (key: string, value: object) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
   const customerOrder = async (s: Store, qty = 1) => {
     const so = await import("../storeOrders");
-    const r = await so.placeStoreOrder(s.slug, { lines: [{ id: 1, qty }], customer: { name: "Lina Test", phone: phone(), pay: "cash", fulfil: "pickup" }, lang: "en" });
+    const mobile = phone();
+    const r = await so.placeStoreOrder(s.slug, { lines: [{ id: 1, qty }], customer: { name: "Lina Test", phone: mobile, email: `${mobile}@example.test`, pay: "cash", fulfil: "pickup" }, lang: "en" });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const { rows } = await pool.query(`SELECT id, number FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [s.id]);
     return { id: String(rows[0].id), number: ((r.body as Any).order as { number: number }).number };
@@ -242,7 +243,12 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
       const page = files(live);
       const closing = files((await storeInputs(s.id, pool as never)).orders);
       expect(closing).toEqual(page);
-      const [closed] = [...(await closedMonths(s.id, [month], monthSpan(month).to + 3_600_000)).values()];
+      /* (not closed while an order's email is still being noted: the next ask closes it) */
+      const closed = await vi.waitFor(async () => {
+        const got = (await closedMonths(s.id, [month], monthSpan(month).to + 3_600_000)).get(month);
+        if (!got) throw new Error("not closed yet");
+        return got;
+      }, { timeout: 10_000, interval: 100 });
       const { sum, o } = closed.figures as Any;
       return { page, closed: { sum, o }, free: (sum as Any).figures.freeDelivery as number };
     };

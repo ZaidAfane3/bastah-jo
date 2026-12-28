@@ -89,7 +89,7 @@ export type CartLine = { id: number; qty: number; size?: string };
 
 /** Keeps the basket on the server while `slug` is set (the public store), as above. `hold`: an order is on its way or
     just placed, so nothing is sent meanwhile. Gives `restart`, for after an order: the next basket is a new cart. */
-export function useServerCart(slug: string | undefined, lines: CartLine[], who: { email: string; phone: string; name: string; city?: string }, lang: "ar" | "en", hold: boolean): { restart: () => void } {
+export function useServerCart(slug: string | undefined, lines: CartLine[], who: { email: string; phone: string; name: string; city?: string; unsaid?: boolean }, lang: "ar" | "en", hold: boolean): { restart: () => void } {
   /* what was last kept for which key, so the same basket is not sent again */
   const sent = useRef("");
   /* a new key was taken because the server ended the old one's cart: the basket is sent again under it */
@@ -105,10 +105,11 @@ export function useServerCart(slug: string | undefined, lines: CartLine[], who: 
   const name = who.name.replace(/\s+/g, " ").trim();
   /* the merchant's cart card says which city a cart is from (the checkout's list, as he picked it) */
   const city = (who.city ?? "").replace(/\s+/g, " ").trim();
-  const cleared = !who.email.trim() && !who.phone.trim();
+  const cleared = !who.unsaid && !who.email.trim() && !who.phone.trim();
   /* what a save says of each contact: the valid one, "" when the field is empty (cleared), or left out while it is
-     half typed, so the server keeps the one the cart has rather than losing it */
-  const emailSent = email || (who.email.trim() ? undefined : "");
+     half typed, or he said nothing of his email on this page (`unsaid`: only his account's was filled in, or the field is
+     untouched), so the server keeps the one the cart has rather than losing it */
+  const emailSent = email || (who.unsaid || who.email.trim() ? undefined : "");
   const phoneSent = mobile ? `0${mobile}` : who.phone.trim() ? undefined : "";
 
   useEffect(() => {

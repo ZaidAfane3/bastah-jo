@@ -201,7 +201,7 @@ describe("the orders he keeps himself, with no server", () => {
   const setup = { name: "S", slug: "s", phone: "0791234567", done: [true, true, true, true, true, true], pickup: true, pickupAddress: { city: "Amman", address: "Street 1" }, pays: ["cash"] };
   /* (Bastah's own settings, the same for every store, may be asked for) */
   afterEach(() => expect(new Set(fetched.splice(0)).difference(new Set(["/api/platform/settings"])).size).toBe(0));
-  const cart = { name: "Sara Ali", phone: "0791112223", email: "", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2, sample: { name: "Oud", price: 10, cats: [] } }] };
+  const cart = { name: "Sara Ali", phone: "0791112223", email: "sara@example.com", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2, sample: { name: "Oud", price: 10, cats: [] } }] };
   const stock = () => JSON.parse(guest.get("seen-products")!)[0].quantity as number;
   const move = (id: number, from: string, to: string) => ({ op: "move" as const, kind: "orders" as const, id: String(id), moves: [{ id, from, to }] });
   async function opened(more: Record<string, string> = {}, beside: Record<string, string> = {}) {
@@ -243,7 +243,7 @@ describe("the orders he keeps himself, with no server", () => {
     const { s, place, tempId, now } = await opened({ "seen-coupons": sale });
     expect(await s.ready("products", "discounts")).toBe(true);
     const before = Object.fromEntries(win.localStorage.kept);
-    const page = { madeUp: true, categories: [], discounts: JSON.parse(sale), terms: { fee: 0, feeAsk: false, covered: false }, to: { customer: "Sara Ali", phone: "+962791112223", email: "", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash" } };
+    const page = { madeUp: true, categories: [], discounts: JSON.parse(sale), terms: { fee: 0, feeAsk: false, covered: false }, to: { customer: "Sara Ali", phone: "+962791112223", email: "sara@example.com", fulfil: "pickup", city: "", address: "", note: "", deliveryNote: "", pay: "cash" } };
     /* his own product 1 is another thing, at another price */
     const line = { id: 1, qty: 2, sample: { name: "Theme sample", price: 7.5, cats: [] } };
     expect(await place(tempId(), 13.5, { lines: [line], code: "TEN10" }, page)).toMatchObject({ result: "ok", data: { placed: { total: 13.5, items: [{ name: "Theme sample", qty: 2, price: 7.5 }] } } });

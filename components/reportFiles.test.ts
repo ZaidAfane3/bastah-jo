@@ -48,6 +48,15 @@ describe("a file names its real Jordan days and when it was made (findings 37, 4
     expect((await meta(r(3, { kind: "month", year: 2026, month: 11 }), "ar"))["الفترة"]).toBe("نوفمبر 2026: 1 - 30 نوفمبر 2026");
   });
 
+  it("made in the half hour after a month ended, it says that month ended, never the new month's end", async () => {
+    const at = (period: SavedReport["period"], lang: "ar" | "en") => reportTable({ id: 1, name: "R", section: 5, range: 3, format: 0, period }, { ...inputs(lang), now: new Date("2027-01-01T00:10:00+03:00") });
+    const months = async (period: SavedReport["period"], lang: "ar" | "en") => Object.fromEntries((await at(period, lang))?.meta ?? [])[lang === "ar" ? "الأشهر" : "Months"];
+    const dec = { kind: "month", year: 2026, month: 12 } as const;
+    expect(await months(dec, "en")).toBe("December ended · closing soon");
+    expect(await months(dec, "ar")).toBe("انتهى ديسمبر · يُقفل قريبًا");
+    expect(await months({ kind: "quarter", year: 2026, quarter: 4 }, "en")).not.toContain("2027");
+  });
+
   it("the report's name and store stay the first two lines (the PDF page reads them there)", async () => {
     const t = await reportTable(weekly, inputs("en"));
     expect(t?.meta.slice(0, 2)).toEqual([["Report", "Weekly payments"], ["Store", "Shop"]]);

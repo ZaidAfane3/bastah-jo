@@ -56,7 +56,7 @@ describe.skipIf(!ok)("codes that wait, and replies sent twice, on a local Postgr
     const shown = 50 - cart.discount + (delivery && !cart.freeDelivery ? 3 : 0);
     expect(shown).toBe(total);
     const { placeStoreOrder } = await import("./storeOrders");
-    const r = await placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], coupon, expect: shown, customer: { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, pay: "cash", ...at }, lang: "en" });
+    const r = await placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], coupon, expect: shown, customer: { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, email: `c${n}@example.test`, pay: "cash", ...at }, lang: "en" });
     expect(r, JSON.stringify(r)).toMatchObject({ status: 200, body: { order: { total, coupon: kept } } });
     const row = (await pool.query(`SELECT total::float8 AS total, coupon, discounts FROM store_orders WHERE account_id = $1`, [s.id])).rows[0];
     expect(row).toMatchObject({ total, coupon: kept });

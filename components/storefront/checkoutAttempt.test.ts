@@ -7,7 +7,7 @@ const K1 = "11111111-1111-1111-1111-111111111111";
 const K2 = "22222222-2222-2222-2222-222222222222";
 /* a send that got no answer */
 const P1 = { key: K1, of: "" };
-const now = { note: "ring twice", deliveryNote: "", fulfil: "pickup", contact: "phone", pay: "cash", speed: "standard" };
+const now = { note: "ring twice", deliveryNote: "", fulfil: "pickup", pay: "cash", speed: "standard" };
 
 describe("the checkout remembered in the tab", () => {
   beforeEach(() => {
@@ -35,6 +35,11 @@ describe("the checkout remembered in the tab", () => {
   it("one kept before 24 Dec 2026 (keys alone) is still the order that was sent", () => {
     sessionStorage.setItem("bastah-checkout:shop", JSON.stringify({ key: K2, fp: "a", prev: [K1, "x", 5, null] }));
     expect(keptAttempt("shop", "basket")).toMatchObject({ key: K2, of: "", fp: "a", prev: [P1] });
+  });
+
+  it("one kept while he chose phone or email opens with the rest of his choices", () => {
+    sessionStorage.setItem("bastah-checkout:shop", JSON.stringify({ key: K1, of: "", fp: "a", prev: [], now: { ...now, contact: "email" } }));
+    expect(keptAttempt("shop", "basket")?.now).toEqual(now);
   });
 
   it("an order that is in leaves nothing, and nothing is kept before the first press", () => {

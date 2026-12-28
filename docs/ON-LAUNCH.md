@@ -85,8 +85,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
-      - It does not mention the shopper account: one account for each mobile number, shared by all stores on Bastah,
-        made with the first order (name, email, birthday, gender), and its sign-in cookie (bastah-shopper).
+      - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
+        made with the first order that has it (name, mobile, birthday, gender), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
@@ -206,7 +206,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **The server must refuse a save that drops an order that was ever a sale** (even one cancelled later), so a store's
       sales records and closed periods stay complete. Today only the Orders page checks it
       (components/orderDeleteRule.ts everSale).
-- [ ] **Erase customers' personal details 3 years after the order** (name, phone, address), and sooner when a customer
+- [ ] **Erase customers' personal details 3 years after the order** (name, email, phone, address), and sooner when a customer
       asks. Keep the order's items, amounts and date so reports still add up.
 - [ ] **Closing a store:** the merchant can download all their orders in one file first. We keep the data 90 days in case
       they come back, then delete it, except what the law requires us to keep. Tell them this before they close.
@@ -236,9 +236,6 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, the loyalty programme, instant
       digital delivery, serial number tracking, ad management, "within a day" (all in `components/siteContent.ts`) and
       "Expected by 6 PM" (`components/LiveCards.tsx`).
-- [ ] **Customer sign-in:** the FAQ says "mobile number or email" (`components/site/questions.ts`,
-      `components/siteContent.ts`), but the code goes only to
-      the mobile.
 - [ ] **Exporting coupons:** the Marketing page shows an "Export coupons" button (`components/site/marketingContent.ts`), but the
       Discounts page has no export.
 - [ ] **"Payments and inventory in one report"** (`components/site/marketingContent.ts`): they are two separate reports and two
@@ -253,7 +250,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       after delivery, until a merchant chooses his own (platform setting `order_returns`).
 - [ ] **Customers' emails must really go out:** a customer without an account opens his return from the link in the
       "delivered" email or with a code sent to his order's email.
-- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for orders without an email.
+- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
 - [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** Diwan > Settings > «نسب ضريبة المبيعات» holds the

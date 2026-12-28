@@ -52,15 +52,15 @@ import { langOr } from "@/components/langs";
    lifetime, tries, locks and caps. The row's email_hash then holds the mobile's fingerprint (crypto.ts phoneKey), so a
    code works only for the number it went to, and the caps count per mobile as they count per address.
 
-   A shopper's sign-in codes ("sh:<mobile fingerprint>", app/api/shopper/code and verify) can be asked for and typed by
-   anyone who knows a mobile, so nothing a stranger does may keep its shopper out (16 Dec 2026):
-   - sending: SEND_PER_REF and the caps per mobile of server/email.ts count per mobile AND connection (shopperCaps), so
+   A shopper's sign-in codes ("sh:<email fingerprint>", app/api/shopper/code and verify) can be asked for and typed by
+   anyone who knows an email, so nothing a stranger does may keep its shopper out (16 Dec 2026):
+   - sending: SEND_PER_REF and the caps per address of server/email.ts count per email AND connection (shopperCaps), so
      codes asked for from other connections never use up the shopper's own. The one-a-minute rule (RESEND_SECONDS) is per
      connection too: only the connection that asked for a code sent less than a minute ago is answered "sent" without a
      new one. Another connection gets a code of its own (its caps allowing), and it ends only the codes that connection
      asked for before, never another connection's: so a stranger's requests can neither hand the shopper a code whose
-     tries strangers spent nor end the code the shopper asked for. What one mobile can get from everyone is held by
-     server/whatsapp.ts (30 a day per connection, half of the day's cap for all shoppers);
+     tries strangers spent nor end the code the shopper asked for. What one mailbox can get from everyone is held by
+     app/api/shopper/code (A_DAY six-digit codes a day, then a long code once an hour at most);
    - checking: CODE_TRIES per code and connection (in memory), not per code. Each connection's typed code is checked
      against the newest live code it asked for itself, else against the ref's newest live code. The connection whose
      request sent a code (its asker: the shopper, typing on the page that asked) has its tries whatever others typed;
@@ -86,7 +86,7 @@ const isShopperRef = (ref: string) => ref.startsWith("sh:") || ref.startsWith("r
    words come with them (CodeEmailWords), in the member's saved language. */
 /* "close": asking Bastah to close the account (app/api/account/close), so a session someone else got hold of can't. */
 export type MerchantCodePurpose = "signup" | "login" | "change" | "twostep" | "change-old" | "close";
-/* "shopper-login": a shopper signing in to his account on the stores (server/shoppers.ts), always by phone, with its own words */
+/* "shopper-login": a shopper signing in to his account on the stores (server/shoppers.ts), by email, with its own words */
 export type CodePurpose = MerchantCodePurpose | "staff-login" | "staff-change" | "staff-change-old" | "shopper-login" | "order-return";
 /** The approvals from the current email (merchants' and staff's): each code row names the new address it approves */
 const isApproval = (purpose: string) => purpose === "change-old" || purpose === "staff-change-old";
@@ -125,9 +125,9 @@ async function refLocked(ref: string): Promise<boolean> {
   );
   return rows[0].n >= REF_TRIES;
 }
-/* The lock per ref, except for a shopper's sign-in codes ("sh:<mobile fingerprint>", server/shoppers.ts shopperRef):
-   anyone who knows a mobile could type ten wrong codes and keep its shopper out. Guessing his codes stays held back by
-   each code's CODE_TRIES, the caps on codes sent to one mobile and app/api/shopper/verify's caps per mobile and visitor;
+/* The lock per ref, except for a shopper's sign-in codes ("sh:<email fingerprint>", server/shoppers.ts shopperRef):
+   anyone who knows an email could type ten wrong codes and keep its shopper out. Guessing his codes stays held back by
+   each code's CODE_TRIES, the caps on codes sent to one email and app/api/shopper/verify's caps per email and visitor;
    the lock per address and visitor below still applies. */
 const refLockedFor = (ref: string): Promise<boolean> => (isShopperRef(ref) ? Promise.resolve(false) : refLocked(ref));
 
@@ -167,7 +167,7 @@ const mineOf = (ref: string, visitor: string): string | null => {
   const m = shopperCodes.get(mineKey(ref, visitor));
   return m && m.until > Date.now() && m.id && askedBy(m.id, visitor) ? m.id : null;
 };
-/* what server/email.ts's caps count a shopper's codes under: his mobile from this connection (see the top of this file) */
+/* what server/email.ts's caps count a shopper's codes under: his email from this connection (see the top of this file) */
 const shopperCaps = (ref: string, id: string, visitor: string) => (isShopperRef(ref) ? `${id}|${visitor}` : id);
 const sendKey = (ref: string, visitor: string) => (isShopperRef(ref) ? `code-send:${ref}|${visitor}` : `code-send:${ref}`);
 
@@ -379,8 +379,7 @@ async function sendNewCode(req: NextRequest, purpose: CodePurpose, ref: string, 
   try {
     if (devConsole && dest.by === "phone") console.info(`[whatsapp] (dev, WhatsApp not set up) the ${purpose} code for ${email}: ${code}`);
     else if (devConsole) console.info(`[email] (dev, no email provider) the ${purpose} code for ${email}: ${code}`);
-    /* a shopper's code takes only the shoppers' share of the day's WhatsApp messages (server/whatsapp.ts) */
-    else if (dest.by === "phone") await sendWhatsAppCode(email, code, lang, purpose === "shopper-login" ? { shopper: visitorIp(req) } : undefined);
+    else if (dest.by === "phone") await sendWhatsAppCode(email, code, lang);
     /* a staff member's code points to the owners on the team for help, a merchant's to Bastah's contact page */
     else await sendEmail({ to: email, subject: w.subject, heading: w.heading, text: w.text, lang, code, ...(purpose.startsWith("staff-") ? { help: "staff" as const } : {}) });
   } catch (e) {
@@ -581,7 +580,7 @@ export async function checkCodeFor(ref: string, code: string): Promise<CheckResu
 }
 
 /* Codes a stranger can ask for with only an address or an order's number: signing up (each try has its own "s:" ref, all
-   to one address) and an order's return page. The day's 6-digit ones can be used up by strangers from many connections;
+   to one address), a shopper's sign-in (server/shoppers.ts longShopperRef) and an order's return page. The day's 6-digit ones can be used up by strangers from many connections;
    a long code (server/longCodes.ts) goes then, under a ref of its own that names the address or the order itself:
    - "sa:<address fingerprint>": right for any sign-up waiting for that address, in the browser it is typed in (it shows
      who reads the mailbox; a stranger's sign-up with the same address never sees it);
@@ -593,7 +592,7 @@ export const longReturnRef = (orderId: string | number) => `rl:${orderId}`;
 /** The code asked for (`short`), or, when the 6-digit ones are used up for now, a long one to the same address.
     `words`: the long one's email (it says how long it works). */
 export async function sendCodeOrLong(
-  req: NextRequest, purpose: "signup" | "order-return", short: () => Promise<SendResult>, longRef: string, email: string, lang: CodeLang, words: CodeEmailWords,
+  req: NextRequest, purpose: "signup" | "order-return" | "shopper-login", short: () => Promise<SendResult>, longRef: string, email: string, lang: CodeLang, words: CodeEmailWords,
 ): Promise<{ sent: SendResult; long: boolean }> {
   const sent = await short();
   if (sent !== "slow-down") return { sent, long: false };
