@@ -588,7 +588,7 @@ function Editor({ form, setForm, onDone, onSaved, onGone }: { form: Form; setFor
               {pv.button && form.buttonUrl && <span className="mt-3 inline-block rounded-lg bg-ink px-4 py-2 text-sm font-bold text-onink">{pv.button}</span>}
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              {P ? "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. لا يُستقبل الرد عليها." : "You got this email because you have a store on Bastah. Replies to it aren't read."}{" "}
+              {P ? "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة." : "You got this email because you have a store on Bastah. Replies go to Bastah's team."}{" "}
               <u>{P ? "إيقاف رسائل بسطة التسويقية" : "Stop Bastah's marketing emails"}</u>
             </p>
           </div>
