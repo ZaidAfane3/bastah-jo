@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sendChange } from "./sendChange";
 import { content } from "./content";
 import { jordanMobile, savedMobile } from "./phone";
+import { DkIcon } from "./dash/Icon";
 import { usePrefs } from "./Prefs";
 import { emailOf, passwordProblem } from "./safe";
 import { passwordError } from "./safeAccount";
@@ -17,7 +18,7 @@ import { EMAIL_MAX } from "./limits";
 /* A forgotten password, on the sign-in page (SignupForm.tsx): the merchant types the email or mobile of his account, gets
    a 6-digit code there, types it, then picks a new password (app/api/auth/reset/...). When it is done the sign-in form
    signs him in with the new password (and asks for his 2-step code when it is on). Support stays one tap away at the
-   bottom, for when no code comes (Bastah has no email/SMS provider yet in production: server/sendCode.ts). */
+   bottom, for when no code comes. Codes go by email, also for a mobile (no SMS service yet: server/sendCode.ts). */
 
 type Step = "contact" | "code" | "password";
 
@@ -67,8 +68,8 @@ const words = {
     maybeSet: "We couldn't confirm your last try, and your new password may already be saved. Go back to log in and try it; if it doesn't work, ask for a new code.",
     noAnswer: "No answer from Bastah. Check your connection and try again: the code you typed is kept.",
     back: "Back to log in",
-    fallback: "Can't get a code? Contact support",
-    call: "Call",
+    noCode: "Didn't get a code?",
+    contactSupport: "Contact support",
     whatsapp: "WhatsApp",
   },
   ar: {
@@ -114,8 +115,8 @@ const words = {
     maybeSet: "لم نتمكن من تأكيد محاولتك الأخيرة، وقد تكون كلمة المرور الجديدة محفوظة بالفعل. عد إلى تسجيل الدخول وجرّبها، وإن لم تنجح فاطلب رمزًا جديدًا.",
     noAnswer: "لا يوجد رد من بسطة. تحقق من اتصالك وحاول مجددًا: الرمز الذي كتبته محفوظ.",
     back: "العودة إلى تسجيل الدخول",
-    fallback: "لم يصلك الرمز؟ تواصل مع الدعم",
-    call: "اتصال",
+    noCode: "لم يصلك الرمز؟",
+    contactSupport: "تواصل مع الدعم",
     whatsapp: "واتساب",
   },
 };
@@ -179,6 +180,11 @@ export function ForgotPassword({
   const w = words[lang];
   const c = content[lang].signup;
   const support = supportLinks(usePublicSettings());
+  const ways = [
+    { href: support.mailto, label: support.email, out: {} },
+    { href: support.whatsapp, label: w.whatsapp, out: { target: "_blank", rel: "noopener noreferrer" } },
+    { href: support.tel, label: support.phone, out: {} },
+  ].filter((x) => x.href);
 
   const [step, setStep] = useState<Step>("contact");
   const [contact, setContact] = useState(initial.trim());
@@ -514,34 +520,30 @@ export function ForgotPassword({
         {w.back}
       </button>
 
-      {/* For when no code comes (or none can be sent yet): Bastah support, reached the way staff set in Diwan > Platform
-          settings; each way left empty is left out */}
-      <div className={`mt-6 rounded-xl px-4 py-3 text-sm ${noSender ? "bg-primary/10" : "bg-soft"}`}>
-        {noSender ? (
-          <p role="alert" className="font-semibold leading-relaxed">{w.noSender}</p>
-        ) : (
-          <p className="leading-relaxed">{w.fallback}</p>
-        )}
-        {(support.tel || support.whatsapp || support.mailto) && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {support.tel && (
-              <a href={support.tel} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-sm font-semibold text-onink transition hover:bg-deep">
-                {w.call} <span dir="ltr">{support.phone}</span>
-              </a>
+      {/* For when no code comes (or none can be sent yet): Bastah support in one quiet line, reached the way staff set in
+          Diwan > Platform settings; each way left empty is left out (owner, 28 Dec 2026: an icon, no box) */}
+      <div className="mt-6 flex items-start gap-3 border-t border-fg/10 pt-5 text-sm">
+        <DkIcon name="headset" size={22} />
+        <div className="min-w-0">
+          <p role={noSender ? "alert" : undefined} className={`leading-relaxed ${noSender ? "font-semibold" : ""}`}>
+            {noSender ? (
+              w.noSender
+            ) : (
+              <>
+                {w.noCode} {ways.length ? <a href={ways[0].href} {...ways[0].out} className="font-semibold text-primary hover:underline">{w.contactSupport}</a> : w.contactSupport}
+              </>
             )}
-            {/* WhatsApp's own green #25D366 (a third-party colour, owner 16 Dec 2026) with Dark words: 8.5:1, where white would be 2:1 */}
-            {support.whatsapp && (
-              <a href={support.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-fg transition hover:brightness-95">
-                {w.whatsapp}
-              </a>
-            )}
-            {support.mailto && (
-              <a href={support.mailto} className="inline-flex h-10 items-center rounded-xl border border-fg/15 bg-card px-4 text-sm font-semibold transition hover:bg-page">
-                <span dir="ltr">{support.email}</span>
-              </a>
-            )}
-          </div>
-        )}
+          </p>
+          {ways.length > 0 && (
+            <p className="mt-0.5 flex flex-wrap gap-x-4 text-[13px]">
+              {ways.map((x) => (
+                <a key={x.href} href={x.href} {...x.out} className="inline-flex min-h-8 items-center break-all text-muted hover:text-fg hover:underline">
+                  <bdi>{x.label}</bdi>
+                </a>
+              ))}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

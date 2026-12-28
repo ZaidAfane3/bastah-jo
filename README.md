@@ -89,8 +89,8 @@ PostgreSQL.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. Orders the merchant adds
-  himself are not counted and not stopped. The merchant sees his plan, what he used and a ready ticket to ask for an
-  upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
+  himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
+  (where he picks one) and a ready ticket to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,

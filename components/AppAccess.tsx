@@ -2,9 +2,9 @@ import type { Lang } from "./content";
 import { DkIcon } from "./dash/Icon";
 
 /* What an AI app connected to a store can read and what it never gets (components/claudeConnect.ts): the same two lists on
-   the settings tab (ClaudeSettings.tsx) and on the page where he allows it (ConnectApp.tsx) */
+   the settings tab (ClaudeSettings.tsx) and, drawn in its own way, on the page where he allows it (ConnectApp.tsx) */
 
-const words = {
+export const ACCESS_WORDS = {
   en: {
     can: "What the AI app can see",
     sees: [
@@ -30,7 +30,7 @@ const words = {
 };
 
 export function AppAccess({ lang, className = "" }: { lang: Lang; className?: string }) {
-  const w = words[lang];
+  const w = ACCESS_WORDS[lang];
   const list = (title: string, lines: string[], icon: "check" | "close") => (
     <div className="min-w-0">
       <h3 className="text-[13.5px] font-semibold">{title}</h3>
