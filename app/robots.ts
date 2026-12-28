@@ -16,7 +16,7 @@ import { SITE_HOST } from "@/components/siteAddress";
    private page is added at the top of the site.
 
    AI crawlers (OpenAI, Perplexity, Anthropic, Google's AI training) get the same access as everyone, named on purpose so
-   a later change for them is one line. The sitemap lists the live stores (app/sitemap.ts). */
+   a later change for them is one line. The sitemap lists the live stores (server/sitemaps.ts). */
 const PAGES = [
   "/api",
   "/diwan",

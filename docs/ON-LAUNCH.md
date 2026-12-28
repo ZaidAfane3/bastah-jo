@@ -73,6 +73,9 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
 - [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
+- [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
+      while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
+      `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics: choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
