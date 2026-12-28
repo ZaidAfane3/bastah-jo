@@ -40,6 +40,15 @@ const WORDS = {
 };
 /* Saturday in Arabic (Jordan), Sunday in English */
 const weekStart = (lang: Lang) => (lang === "ar" ? 6 : 0);
+/** The months page's names, in the order of JavaScript's months (0 January) */
+export const monthCells = (lang: Lang): string[] => Array.from({ length: 12 }, (_, m) => monthName(m + 1, lang));
+/** How far below its field's top the calendar opens, chosen once as it opens (`h` its height, `vh` the window's): under the
+    field, above it when there is no room, and where neither has room as low as the window shows it whole */
+export function opensAt(field: { top: number; bottom: number }, h: number, vh: number): "top" | "bottom" | number {
+  if (vh - field.bottom >= h + 12) return "bottom";
+  if (field.top >= h + 12) return "top";
+  return Math.max(8, vh - h - 8) - field.top;
+}
 const title = (d: Date, lang: Lang) => `${monthName(d.getMonth() + 1, lang)} ${d.getFullYear()}`;
 const fmt = (d: Date, lang: Lang) => dayRangeText(iso(d), iso(d), lang);
 const fmtFull = (d: Date, lang: Lang) =>
@@ -195,7 +204,7 @@ function Calendar({ lang, range, birth, from, to, phase, min, max, clearable = t
   }, [focusTick]);
 
   /* ---------- placing: under the field, above it when there is no room; it follows scrolling while open ---------- */
-  const side = useRef<"top" | "bottom" | null>(null);
+  const side = useRef<ReturnType<typeof opensAt> | null>(null);
   const place = useCallback(() => {
     const a = anchor();
     const el = pop.current;
@@ -203,8 +212,8 @@ function Calendar({ lang, range, birth, from, to, phase, min, max, clearable = t
     if (!a || !a.isConnected || !a.offsetParent) return false;
     const r = a.getBoundingClientRect();
     const pw = el.offsetWidth, ph = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-    if (!side.current) side.current = vw >= 640 && vh - r.bottom < ph + 12 && r.top >= ph + 12 ? "top" : "bottom";
-    const top = side.current === "top" ? r.top - 8 - ph : r.bottom + 8;
+    side.current ??= opensAt(r, ph, vh);
+    const top = typeof side.current === "number" ? r.top + side.current : side.current === "top" ? r.top - 8 - ph : r.bottom + 8;
     let left = rtl ? r.right - pw : r.left;
     left = Math.max(8, Math.min(left, vw - pw - 8));
     el.style.left = `${Math.round(left)}px`;
@@ -516,7 +525,7 @@ function Calendar({ lang, range, birth, from, to, phase, min, max, clearable = t
             focusGrid();
           }}
         >
-          {monthName(m, lang)}
+          {monthCells(lang)[m]}
         </button>
       );
     });
