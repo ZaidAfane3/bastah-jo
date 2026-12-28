@@ -17,7 +17,6 @@ import { ConfirmBox } from "./LeaveAsk";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
 import { PlanLock } from "./PlanLock";
-import { usePublicSettings, useSettingsChecked } from "./platformPublic";
 import { FEATURE_NAMES } from "./plans";
 import { usePrefs } from "./Prefs";
 import { SettingsTop, TwoTone } from "./Settings";
@@ -27,8 +26,7 @@ import { whyRefused } from "./whyRefused";
 
 /* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026; claudeConnect.ts), a settings tab: the address a merchant
    pastes in Claude with its steps, what an AI app can read, and the apps connected to his store, each with Disconnect.
-   A plan without it sees the lock in place of the address and the steps, and still the apps connected before. The tab is
-   there while Diwan has it on; the page opened by its address says calmly that it isn't available yet.
+   A plan without it sees the lock in place of the address and the steps, and still the apps connected before. 
    In the tour the list is made up (tourConnections) and Disconnect changes only this page; a guest's is empty. */
 
 /* a button of Claude's, by its own English name in both languages */
@@ -80,10 +78,6 @@ const copy = {
     loading: "Loading your connected apps…",
     failed: "Couldn't load your connected apps. Check your connection and try again.",
     retry: "Try again",
-    soon: "Bastah in Claude isn't available yet",
-    soonHint: "You will find it here once it is ready.",
-    stopped: "Bastah in Claude is off for now",
-    stoppedHint: "Connected apps can't read your store while it is off. You can still disconnect them at any time.",
   },
   ar: {
     connect: "اربط Claude بمتجرك",
@@ -119,10 +113,6 @@ const copy = {
     loading: "جارٍ تحميل التطبيقات المتصلة…",
     failed: "تعذّر تحميل التطبيقات المتصلة. تحقق من اتصالك وحاول مجددًا.",
     retry: "حاول مجددًا",
-    soon: "بسطة في Claude غير متاحة بعد",
-    soonHint: "ستجدها هنا حين تصبح جاهزة.",
-    stopped: "بسطة في Claude متوقفة حاليًا",
-    stoppedHint: "لا تستطيع التطبيقات المتصلة قراءة متجرك أثناء توقفها، ويمكنك فصلها في أي وقت.",
   },
 };
 
@@ -135,11 +125,9 @@ export function ClaudeSettings() {
   const { lang } = usePrefs();
   const c = copy[lang];
   const [state, setState] = useState<ConnectionsState>({ is: "loading" });
-  /* the tour or a guest: nothing is asked or sent, and Diwan's switch is read from the public settings */
+  /* the tour or a guest: nothing is asked or sent */
   const [local, setLocal] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const on = usePublicSettings().claude_connect.on;
-  const checked = useSettingsChecked();
   const [ask, setAsk] = useState<AppConnection | null>(null);
   const [going, setGoing] = useState<string[]>([]);
   const list = useRef<HTMLHeadingElement>(null);
@@ -191,20 +179,17 @@ export function ClaudeSettings() {
       setGoing((g) => g.filter((id) => id !== a.id));
       if (r?.status !== 200 || r.data.result !== "ok") {
         if (r?.status === 401) void bounceIfSuspended();
-        if (connectionsState(r).is === "off") return setState({ is: "off" });
         toast({ key: "claude-off", tone: "bad", title: whyRefused(lang, r) || c.notDone, role: "alert" });
         return;
       }
     }
     from.current = ++turn.current;
     const left = (apps: AppConnection[]) => apps.filter((x) => x.id !== a.id);
-    setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: left(s.answer.apps) } } : s.is === "off" && s.apps ? { is: "off", apps: left(s.apps) } : s));
+    setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: left(s.answer.apps) } } : s));
     toast({ key: "claude-off", title: c.done(a.app) });
     /* its button is gone: the focus goes to the list's name, unless he moved on meanwhile */
     requestAnimationFrame(() => (!document.activeElement || document.activeElement === document.body) && list.current?.focus());
   };
-
-  const shown: ConnectionsState = !local ? state : !on ? { is: checked ? "off" : "loading" } : state;
 
   return (
     <div className="dash min-h-screen bg-page">
@@ -212,7 +197,7 @@ export function ClaudeSettings() {
       {/* as wide as the other settings pages, so the head and tabs stay put when he switches tab */}
       <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 md:px-10">
         <SettingsTop page="claude" />
-        <ClaudeBody lang={lang} state={shown} going={going} listRef={list} onDisconnect={setAsk} onRetry={() => setAttempt((n) => n + 1)} />
+        <ClaudeBody lang={lang} state={state} going={going} listRef={list} onDisconnect={setAsk} onRetry={() => setAttempt((n) => n + 1)} />
       </main>
       {ask && (
         <ConfirmBox
@@ -236,14 +221,6 @@ export function ClaudeBody({ lang, state, going = [], listRef, onDisconnect, onR
   lang: Lang; state: ConnectionsState; going?: string[]; listRef?: React.Ref<HTMLHeadingElement>; onDisconnect: (a: AppConnection) => void; onRetry: () => void;
 }) {
   const c = copy[lang];
-  if (state.is === "off" && state.apps?.length)
-    return (
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
-        <EmptyState icon="chat" title={c.stopped} hint={c.stoppedHint} />
-        <Apps lang={lang} apps={state.apps} going={going} listRef={listRef} onDisconnect={onDisconnect} />
-      </div>
-    );
-  if (state.is === "off") return <EmptyState icon="chat" title={c.soon} hint={c.soonHint} />;
   if (state.is === "failed")
     return (
       <section role="alert" className={`${card} flex flex-wrap items-center justify-between gap-3 text-sm`}>

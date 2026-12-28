@@ -10,24 +10,21 @@ const planOf = (v: unknown): PlanId | null => (isPlanId(v) ? v : null);
 const isApp = (v: unknown): v is AppConnection =>
   isObj(v) && typeof v.id === "string" && typeof v.app === "string" && typeof v.madeAt === "string" && (v.usedAt === null || typeof v.usedAt === "string");
 
-/* `off`: switched off in Diwan; `apps`: what he connected before, which he can still end */
-export type ConnectionsState = { is: "loading" } | { is: "off"; apps?: AppConnection[] } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
+export type ConnectionsState = { is: "loading" } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
 
 /** GET /api/connections, as the settings tab shows it */
 export function connectionsState(r: Said): ConnectionsState {
-  if (r?.status === 403 && r.data.result === "off") return Array.isArray(r.data.apps) ? { is: "off", apps: r.data.apps.filter(isApp) } : { is: "off" };
   if (r?.status !== 200 || r.data.result !== "ok" || !Array.isArray(r.data.apps)) return { is: "failed", said: r };
   return { is: "ready", answer: { allowed: r.data.allowed === true, from: planOf(r.data.from), apps: r.data.apps.filter(isApp) } };
 }
 
 /** `signin`: he has to sign in first */
-export type RequestState = { is: "loading" } | { is: "signin" } | { is: "expired" } | { is: "off" } | { is: "failed"; said: Said } | { is: "ready"; request: ConnectRequest };
+export type RequestState = { is: "loading" } | { is: "signin" } | { is: "expired" } | { is: "failed"; said: Said } | { is: "ready"; request: ConnectRequest };
 
 /** GET /api/connections/request, as the Allow page shows it */
 export function requestState(r: Said): RequestState {
   if (r?.status === 401) return { is: "signin" };
   if (r?.status === 404 && r.data.result === "expired") return { is: "expired" };
-  if (r?.status === 403 && r.data.result === "off") return { is: "off" };
   if (r?.status !== 200 || r.data.result !== "ok" || typeof r.data.app !== "string" || typeof r.data.host !== "string" || !r.data.host) return { is: "failed", said: r };
   const d = r.data;
   return { is: "ready", request: { app: d.app, host: d.host, store: typeof d.store === "string" ? d.store : "", allowed: d.allowed === true, from: planOf(d.from) } };

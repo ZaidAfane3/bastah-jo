@@ -239,20 +239,3 @@ export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
     />
   );
 }
-
-/* Whether merchants can connect Claude to their store (owner, 27 Dec 2026; server/connect). Which plans have it is in the
-   Plans card (features). */
-export function ClaudeConnect({ e }: { e: Entry<"claude_connect"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="claude_connect"
-      e={e}
-      name={t("Bastah in Claude", "بسطة في Claude")}
-      sub={t(
-        "On: a merchant whose plan has it can connect Claude to his store and ask about his orders, products and reports. Claude only reads, and never sees customers' names, mobiles, emails, addresses or notes. Off: nobody can connect, and apps already connected stop until it is on again.",
-        "عند التفعيل: يمكن للتاجر الذي تشمل باقته هذه الميزة أن يربط Claude بمتجره ويسأله عن طلباته ومنتجاته وتقاريره. Claude يقرأ فقط، ولا يرى أبدًا أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم. عند الإيقاف: لا يمكن لأحد الربط، وتتوقف التطبيقات المرتبطة حتى يُفعَّل مجددًا.",
-      )}
-    />
-  );
-}

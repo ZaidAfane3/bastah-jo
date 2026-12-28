@@ -1,6 +1,6 @@
 /* The guide an AI app reads first, https://bastah.co/SKILL.md (app/SKILL.md/route.ts): what the website's "Start with your
    agent" button points to (claudeConnect.ts AGENT_PROMPT). In English for the app, which answers in the person's own
-   language. While Diwan's "Bastah in Claude" is off it says that connecting opens soon and gives no address to add.
+   language.
    Facts: public/llms.txt (the setup), components/plans.ts (the plans), server/connect (what the tools give). */
 
 import { MCP_ADDRESS } from "./claudeConnect";
@@ -17,7 +17,7 @@ export const GUIDE_TOOLS = {
   sales_report: "sales, orders and best sellers of a month, a quarter or a year.",
 } as const;
 
-const EXISTING_ON = `Connecting lets you read the store's orders, products and reports. The store must be on Bastah's Growth or Pro plan (${SITE}/pricing).
+const EXISTING = `Connecting lets you read the store's orders, products and reports. The store must be on Bastah's Growth or Pro plan (${SITE}/pricing).
 
 In Claude (web, desktop or phone):
 
@@ -42,10 +42,8 @@ The person can disconnect at any time in Bastah: Settings, then "Bastah in Claud
 
 Bastah's page about it, for the person: ${SITE}/solutions/claude`;
 
-const EXISTING_OFF = `Connecting an existing store is not open yet. It opens soon. Tell the person so, and do not try to connect in another way. Until then they can sign in and run the store from their dashboard: ${SITE}/signup?tab=login`;
-
-/** The whole guide. `on`: Diwan's switch claude_connect */
-export const skillGuide = (on: boolean): string => `---
+/** The whole guide */
+export const SKILL_GUIDE = `---
 name: bastah
 description: Helps a merchant in Jordan start an online store on Bastah (بسطة), or connect the Bastah store they already have so their orders, products and sales can be read. Use when someone mentions Bastah, or bastah.co.
 ---
@@ -77,7 +75,7 @@ You can help them get ready: a store name, a product description in Arabic and E
 
 ## 3. A store they already have
 
-${on ? EXISTING_ON : EXISTING_OFF}
+${EXISTING}
 
 ## Rules
 

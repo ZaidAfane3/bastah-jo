@@ -154,13 +154,11 @@ export function SettingsTop({ page }: { page: "account" | "notif" | "claude" }) 
   const { lang } = usePrefs();
   const s = content[lang].settings;
   const [plain, accent] = heads[lang][page];
-  /* «بسطة في Claude» is there while Diwan has it on (platform setting claude_connect) */
-  const claude = usePublicSettings().claude_connect.on;
   /* the tour keeps its own copy of the notification switches (NotificationPrefs.tsx), so both tabs open there too */
   const tabs: [string, string, boolean][] = [
     [s.entries[0], "/settings", page === "account"],
     [s.entries[1], "/settings/notifications", page === "notif"],
-    ...(claude ? [[FEATURE_NAMES.claudeConnect[lang], "/settings/claude", page === "claude"] as [string, string, boolean]] : []),
+    [FEATURE_NAMES.claudeConnect[lang], "/settings/claude", page === "claude"],
   ];
   return (
     <>

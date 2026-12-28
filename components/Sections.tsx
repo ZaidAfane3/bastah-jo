@@ -5,7 +5,7 @@ import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
-import { useHomeLink, useOpenPages, useSite } from "./useSiteContent";
+import { useHomeLink, useSite } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
@@ -714,11 +714,10 @@ export function Footer() {
   const support = supportLinks({ support_contact: useSupportContact() });
   const homeLink = useHomeLink();
   const appLink = useAppLink();
-  const open = useOpenPages();
   const fix = (l: { label: string; href: string; soon?: boolean }) => ({ ...l, href: appLink(homeLink(withSupport(l.href, support.mailto))) });
   /* A link with no address is left out, and a column left with no links goes too. The industries column lists the
      industries of the section above and leads to it. */
-  const cols = c.columns.map((col) => ({ title: col.title, links: col.links.filter(open).map(fix).filter((l) => l.href && l.label) }));
+  const cols = c.columns.map((col) => ({ title: col.title, links: col.links.map(fix).filter((l) => l.href && l.label) }));
   cols.splice(c.industriesAt, 0, { title: c.industriesTitle, links: s.industries.items.map((i) => ({ label: i.name, href: homeLink(`/industries/${industrySlug(i.icon)}`) })) });
   /* the lines under the tagline: the place, then the ways to reach support that are set, then the registration */
   const lines = [

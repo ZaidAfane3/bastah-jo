@@ -7,8 +7,7 @@
 type Bi = { en: string; ar: string };
 const bi = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The page about Bastah in Claude: there only while Diwan's setting claude_connect is on. While it is off its address says
-    "not found", and the menus (Nav.tsx, Sections.tsx Footer) and the sitemap leave it out. */
+/** The page about Bastah in Claude, shown as new in the header (Nav.tsx) */
 export const CLAUDE_PAGE = "/solutions/claude";
 
 export type SitePage = { path: string; title: Bi; priority: number };

@@ -158,7 +158,7 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* shown only while Diwan's "Bastah in Claude" is on (useSiteContent.ts useOpenPages); its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
+/* its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
 const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in

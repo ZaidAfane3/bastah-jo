@@ -1,18 +1,14 @@
-/* The guide an AI app reads (/SKILL.md): its addresses, tools and links are the real ones, and it never says a store can
-   be connected while Diwan's switch is off. */
+/* The guide an AI app reads (/SKILL.md): its addresses, tools and links are the real ones. */
 import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const setting = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("@/server/settings", () => ({ readSetting: setting.read }));
+import { describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/SKILL.md/route";
 import { middleware } from "@/middleware";
 import { AGENT_PROMPT, MCP_ADDRESS, SKILL_ADDRESS } from "./claudeConnect";
 import { APP_PAGES } from "./safe";
 import { SITE_HOST } from "./siteAddress";
-import { GUIDE_TOOLS, skillGuide } from "./skillGuide";
+import { GUIDE_TOOLS, SKILL_GUIDE } from "./skillGuide";
 import { CLAUDE_PAGE } from "./site/sitePages";
 
 /* the names the server really has, read from its code */
@@ -20,11 +16,11 @@ const TOOLS = [...readFileSync("server/connect/tools.ts", "utf8").matchAll(/^ {4
 
 describe("the guide's words", () => {
   it("starts with its name and what it is for", () => {
-    for (const on of [true, false]) expect(skillGuide(on)).toMatch(/^---\nname: [a-z-]+\ndescription: [^\n]{40,1024}\n---\n\n# Bastah\n/);
+    expect(SKILL_GUIDE).toMatch(/^---\nname: [a-z-]+\ndescription: [^\n]{40,1024}\n---\n\n# Bastah\n/);
   });
 
-  it("on: gives the address, the command and the five tools", () => {
-    const g = skillGuide(true);
+  it("gives the address, the command and the five tools", () => {
+    const g = SKILL_GUIDE;
     expect(g).toContain(`Enter this address and press Continue, then Add: ${MCP_ADDRESS}\n`);
     expect(g).toContain(`claude mcp add --transport http bastah ${MCP_ADDRESS}\n`);
     expect(TOOLS).toHaveLength(5);
@@ -33,27 +29,16 @@ describe("the guide's words", () => {
     expect(g).not.toContain("opens soon");
   });
 
-  it("off: says connecting opens soon and gives nothing to connect with", () => {
-    const g = skillGuide(false);
-    expect(g).toContain("It opens soon");
-    expect(g).not.toContain(MCP_ADDRESS);
-    expect(g).not.toContain("mcp add");
-    for (const t of TOOLS) expect(g).not.toContain(t);
-  });
-
   it("links only to Bastah's own open pages and Claude's connectors page, with no long dash", () => {
-    for (const on of [true, false]) {
-      const g = skillGuide(on);
-      expect(g).not.toMatch(/[\u2013\u2014]/);
-      const links = [...g.matchAll(/https?:\/\/[^\s)`"]+/g)].map((m) => m[0].replace(/[.,:;]+$/, ""));
-      expect(links.length).toBeGreaterThan(6);
-      for (const l of links) {
-        if (l === "https://claude.ai/customize/connectors" || l === MCP_ADDRESS) continue;
-        const u = new URL(l);
-        expect(u.origin).toBe(`https://${SITE_HOST}`);
-        const name = u.pathname.slice(1);
-        expect(name === "" || name === "llms.txt" || APP_PAGES.has(name) || (on && u.pathname === CLAUDE_PAGE), l).toBe(true);
-      }
+    expect(SKILL_GUIDE).not.toMatch(/[\u2013\u2014]/);
+    const links = [...SKILL_GUIDE.matchAll(/https?:\/\/[^\s)`"]+/g)].map((m) => m[0].replace(/[.,:;]+$/, ""));
+    expect(links.length).toBeGreaterThan(6);
+    for (const l of links) {
+      if (l === "https://claude.ai/customize/connectors" || l === MCP_ADDRESS) continue;
+      const u = new URL(l);
+      expect(u.origin).toBe(`https://${SITE_HOST}`);
+      const name = u.pathname.slice(1);
+      expect(name === "" || name === "llms.txt" || APP_PAGES.has(name) || u.pathname === CLAUDE_PAGE, l).toBe(true);
     }
   });
 
@@ -65,25 +50,10 @@ describe("the guide's words", () => {
 });
 
 describe("the address", () => {
-  beforeEach(() => {
-    setting.read.mockReset();
-  });
-
-  it("answers as markdown, by the switch", async () => {
-    for (const on of [true, false]) {
-      setting.read.mockResolvedValue({ on });
-      const r = await GET();
-      expect([r.status, r.headers.get("content-type"), r.headers.get("cache-control")]).toEqual([200, "text/markdown; charset=utf-8", "public, max-age=300"]);
-      expect(await r.text()).toBe(skillGuide(on));
-    }
-    expect(setting.read).toHaveBeenCalledWith("claude_connect");
-  });
-
-  it("the switch can't be read: the guide as when it is off, kept by no cache", async () => {
-    setting.read.mockRejectedValue(new Error("no database"));
+  it("answers as markdown", async () => {
     const r = await GET();
-    expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(await r.text()).toBe(skillGuide(false));
+    expect([r.status, r.headers.get("content-type"), r.headers.get("cache-control")]).toEqual([200, "text/markdown; charset=utf-8", "public, max-age=300"]);
+    expect(await r.text()).toBe(SKILL_GUIDE);
   });
 
   it("goes past the store-link check as itself", async () => {

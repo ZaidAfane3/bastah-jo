@@ -169,9 +169,8 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
     ...(out.first ? { first: true } : {}),
   });
   /* the website's pages (/ and /en, and every page in components/site/sitePages.ts with its /en twin) are kept for up to
-     an hour and draw support's contact and what follows the "Bastah in Claude" switch from the start
-     (components/HomePage.tsx siteSeeds): rebuilt now. */
-  if (key === "support_contact" || key === "claude_connect") {
+     an hour and draw support's contact from the start (components/HomePage.tsx siteContact): rebuilt now. */
+  if (key === "support_contact") {
     try {
       for (const p of ["/", ...SITE_PAGES.map((x) => x.path)]) {
         revalidatePath(p);

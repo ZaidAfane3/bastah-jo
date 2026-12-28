@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { AGENT_PROMPT } from "./claudeConnect";
-import { useClaudeOn } from "./ClaudeSeed";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
 import { useSiteLang } from "./useSiteContent";
 
@@ -36,13 +35,10 @@ export function PromptByHand({ lang }: { lang: "en" | "ar" }) {
   );
 }
 
-/** Shown only while Diwan's "Bastah in Claude" is on */
 export function AgentButton() {
   const lang = useSiteLang();
-  const on = useClaudeOn();
   const { state, copy } = useCopyFeedback();
   const [byHand, setByHand] = useState(false);
-  if (!on) return null;
   const w = AGENT_WORDS[lang];
   return (
     <div className="agent-side">

@@ -22,7 +22,7 @@ export const FAQ_WORDS = {
   lead: bi("Everything merchants ask before they start.", "كل ما يسأل عنه التجّار قبل أن يبدؤوا."),
 };
 
-/** Asked last, only while Diwan's "Bastah in Claude" is on (faq.tsx) */
+/** Asked last (faq.tsx) */
 export const CLAUDE_Q: SiteQuestion = {
   q: bi("Can I ask Claude about my store?", "هل يمكنني أن أسأل Claude عن متجري؟"),
   a: bi(

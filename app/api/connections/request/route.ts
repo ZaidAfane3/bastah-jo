@@ -3,7 +3,6 @@ import { answer, readJson } from "@/server/auth";
 import { answerRequest, requestApp } from "@/server/connect/access";
 import { db } from "@/server/db";
 import { planHas, planOf, planRefusal } from "@/server/plans";
-import { readSetting } from "@/server/settings";
 import { merchantRoute } from "@/server/tickets";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +12,6 @@ export const dynamic = "force-dynamic";
 const expired = () => answer({ result: "expired" }, 404);
 
 export const GET = merchantRoute(async (req, me) => {
-  if (!(await readSetting("claude_connect")).on) return answer({ result: "off" }, 403);
   const asked = await requestApp(req.nextUrl.searchParams.get("id") ?? "");
   if (!asked) return expired();
   const [plan, { rows }] = await Promise.all([planOf(me.id), (await db()).query(`SELECT name FROM shops WHERE account_id = $1`, [me.id])]);
@@ -22,7 +20,6 @@ export const GET = merchantRoute(async (req, me) => {
 });
 
 export const POST = merchantRoute(async (req, me) => {
-  if (!(await readSetting("claude_connect")).on) return answer({ result: "off" }, 403);
   const b = await readJson(req, 1_000);
   if (typeof b?.id !== "string" || typeof b.allow !== "boolean") return answer({ result: "invalid" }, 400);
   if (b.allow) {
