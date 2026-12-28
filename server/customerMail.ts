@@ -19,8 +19,8 @@ import { langOr } from "@/components/langs";
 /* A merchant writing to one of his store's customers through Bastah (owner, 19 Dec 2026). The merchant sees his
    customers' emails masked ("sa***@gmail.com": components/safeEmail.ts), so his own mail app can't reach them, and must
    not: replying from it would show him the full address. Instead Bastah's server sends his words from its own address
-   (EMAIL_FROM) under the store's name, to the address it keeps; the address never reaches his browser, and the email
-   has no Reply-To (server/email.ts), so the customer never gets the merchant's address either.
+   (EMAIL_FROM) under the store's name, to the address it keeps; the address never reaches his browser, and a reply
+   to the email goes to Bastah (server/email.ts REPLY_TO), so the customer never gets the merchant's address either.
 
    Two ways in, both from his dashboard:
    - «راسل العميل» / "Message customer" on one of his store orders (POST /api/orders/<id>/email): a subject and a

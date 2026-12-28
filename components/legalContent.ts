@@ -62,7 +62,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-23",
+    updated: "2026-12-28",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -140,8 +140,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "بريدك الإلكتروني، إن اشتركت في النشرة البريدية لمتجر أو طلبت إشعارك عند توفّر منتج. لا يرى التاجر إلا عدد المشتركين دون عناوينهم، وتستخدمها بسطة فقط لإرسال رسائل المتجر، وفي كل رسالة رابط لإيقافها.",
             ),
             bi(
-              "When you ask to return products: which products, the reason you choose, and any note and photos you add. The store's merchant sees them to answer you. Bastah's staff see only the order's number and where the request stands.",
-              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وأي ملاحظة وصور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة إلا رقم الطلب وحالة طلب الإرجاع.",
+              "When you ask to return products: which products, the reason you choose, and any note and photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
+              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وأي ملاحظة وصور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة في ديوان إلا رقم الطلب وحالة طلب الإرجاع.",
             ),
             bi(
               "A report you send us about a store, with your contact details if you give them.",
@@ -198,6 +198,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Couriers: for Bastah Ship orders, the courier gets what is needed to pick the order up and deliver it. A merchant who uses their own courier shares the order with them.",
               "مندوبو التوصيل: في طلبات شحن بسطة، يحصل المندوب على ما يلزم لاستلام الطلب وتوصيله. والتاجر الذي يستخدم مندوبه الخاص هو من يشارك الطلب معه.",
+            ),
+            bi(
+              "Replies to our emails: if you reply to an email from Bastah, or to one sent for a store, your reply reaches Bastah's team, not the store. They see your name, your email address, what you wrote and the email you replied to.",
+              "الردود على رسائلنا: إذا رددت على رسالة بريدية من بسطة أو على رسالة أُرسلت باسم متجر، يصل ردّك إلى فريق بسطة لا إلى المتجر. ويرى الفريق اسمك وبريدك وما كتبته والرسالة التي رددت عليها.",
             ),
             bi(
               "Companies that help us run Bastah: Cloudflare, which carries traffic to Bastah and protects it from attacks, and Resend, which delivers Bastah's emails. They get only what they need for this.",
