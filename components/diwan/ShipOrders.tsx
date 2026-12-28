@@ -433,7 +433,11 @@ function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: s
   const undo = async () => {
     const yes = await askConfirm({
       title: t(`Undo the mark on order #${o.number}?`, `التراجع عن تعليم الطلب #${o.number}؟`),
-      body: t("It goes back to the orders to deliver.", "يعود إلى الطلبات بانتظار التوصيل."),
+      body:
+        o.ship.state === "delivered"
+          ? (o.ship.byStore ? t("The store marked it delivered, not Bastah. ", "علّمه المتجر «تم التوصيل»، لا بسطة. ") : "") +
+            t("It goes back to the orders to deliver. The store sees it as out for delivery again and gets a note in its bell.", "يعود إلى الطلبات بانتظار التوصيل. يراه المتجر «خرج للتوصيل» من جديد وتصله ملاحظة في جرس الإشعارات.")
+          : t("It goes back to the orders to deliver.", "يعود إلى الطلبات بانتظار التوصيل."),
       confirm: t("Undo", "تراجع"),
     });
     if (!yes) return;

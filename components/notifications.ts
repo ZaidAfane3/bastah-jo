@@ -23,7 +23,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
 /* supportViewed is no longer sent ("Log in as merchant" was removed on 2026-11-16); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planLate" | "planPaused" | "returnRequested";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -43,6 +43,7 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   orderPlaced: 2, /* a customer's order on the public store (Orders) */
   shipDelivered: 2, /* Bastah Ship delivered one of his orders */
   shipFailed: 2, /* Bastah Ship could not deliver it */
+  shipUndone: 2, /* staff put a delivered order back to out for delivery */
   askArrived: 2, /* orders out for delivery for days: did they arrive? */
   shipCityGone: 1, /* Bastah Ship no longer picks up from his city */
   payOff: 1, /* Bastah switched off the last way to pay his store had */
@@ -93,7 +94,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "contactMessage", "returnRequested"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -261,7 +262,7 @@ export function onNotificationsChange(callback: () => void): () => void {
 export function notificationLink(item: AppNotification): string | null {
   if ((item.kind === "ticketReplied" || item.kind === "ticketStatus") && /^\d+$/.test(item.params.number ?? "")) return `/support?ticket=${item.params.number}`;
   /* an order a customer placed on the public store: the Orders page opens it */
-  if ((item.kind === "orderPlaced" || item.kind === "shipDelivered" || item.kind === "shipFailed") && /^\d+$/.test(item.params.number ?? "")) return `/orders?open=${item.params.number}`;
+  if ((item.kind === "orderPlaced" || item.kind === "shipDelivered" || item.kind === "shipFailed" || item.kind === "shipUndone") && /^\d+$/.test(item.params.number ?? "")) return `/orders?open=${item.params.number}`;
   /* did it arrive? one order opens it, where he marks it; several: Orders */
   if (item.kind === "askArrived") return Number(item.params.count) > 1 || !/^\d+$/.test(item.params.number ?? "") ? "/orders" : `/orders?open=${item.params.number}`;
   /* his Bastah Ship pickup city was taken off the list: Delivery options, where he chooses another */
@@ -337,6 +338,8 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     }
     case "shipDelivered":
       return fill(w.shipDelivered);
+    case "shipUndone":
+      return fill(w.shipUndone);
     case "shipFailed":
       return fill(w.shipFailed, { note });
     case "askArrived": {

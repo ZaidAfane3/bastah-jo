@@ -367,6 +367,8 @@ export type Content = {
       /* Bastah Ship delivered one of his orders, or could not ({note}: why, with its separator) */
       shipDelivered: string;
       shipFailed: string;
+      /* staff put a delivered order back */
+      shipUndone: string;
       /* an order out for delivery for days (server/arrivedReminders.ts), or several at once ({n}, counted): did it arrive? */
       askArrived: string;
       askArrivedMany: { one: string; two: string; few: string; many: string };
@@ -953,6 +955,7 @@ export const content: Record<Lang, Content> = {
         orderPlaced: "New order #{number} from {name}: {total}{how}",
         shipDelivered: "Bastah Ship delivered order #{number}",
         shipFailed: "Bastah Ship couldn't deliver order #{number}{note}",
+        shipUndone: "Bastah's team moved order #{number} from Delivered back to Out for delivery",
         askArrived: "Did order #{number} arrive? If it did, mark it Delivered.",
         askArrivedMany: {
           one: "{n} order is still out for delivery. Did it arrive? If it did, mark it Delivered.",
@@ -1520,6 +1523,7 @@ export const content: Record<Lang, Content> = {
         orderPlaced: "طلب جديد رقم {number} من {name}: {total}{how}",
         shipDelivered: "سلّم شحن بسطة الطلب رقم {number}",
         shipFailed: "تعذّر على شحن بسطة تسليم الطلب رقم {number}{note}",
+        shipUndone: "أعاد فريق بسطة الطلب رقم {number} من «تم التوصيل» إلى «خرج للتوصيل»",
         askArrived: "هل وصل الطلب رقم {number}؟ إذا وصل، غيّر حالته إلى «تم التوصيل».",
         askArrivedMany: {
           one: "ما زال طلب واحد «خرج للتوصيل». هل وصل؟ إذا وصل، غيّر حالته إلى «تم التوصيل».",

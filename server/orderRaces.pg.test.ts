@@ -257,6 +257,12 @@ describe.skipIf(!ok)("orders changed at the same moment", () => {
     expect(await told()).toBe(3);
     await Promise.all([mark(a, { state: "delivered" }), mark(a, { state: "delivered" }, 1)]);
     expect(await bell(s, "shipDelivered")).toHaveLength(1);
+    /* only a delivered order put back tells him: the undo of a failed one above did not */
+    expect(await bell(s, "shipUndone")).toHaveLength(0);
+    await mark(a, { state: "waiting" });
+    await mark(a, { state: "waiting" }, 1);
+    expect(await bell(s, "shipUndone")).toHaveLength(1);
+    await mark(a, { state: "delivered" });
     expect((await pool.query(`SELECT 1 FROM store_next_codes WHERE account_id = $1`, [s.id])).rows).toHaveLength(1);
     expect(await sound(s, 5)).toMatchObject([{ status: "delivered", payment_status: "paid", ship_state: "delivered" }]);
     expect(await stock(s)).toBe(4);

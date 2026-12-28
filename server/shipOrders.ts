@@ -168,7 +168,8 @@ function shipRow(r: Record<string, any>): ShipOrder {
 /** Marks one Bastah Ship order: "delivered" (the merchant's order becomes delivered too), "failed" (not delivered:
     `note` says why, 1 to 300 letters) or "waiting" (undoes a mark: a delivered order goes back to shipping). An order
     the merchant cancelled or refunded is not marked. The
-    merchant's bell hears of a delivered or failed one, once. `was`: the mark the page showed; "changed" when another staff
+    merchant's bell hears of a delivered or failed one, once, and of a delivered one put back to shipping (he may have
+    marked it himself). `was`: the mark the page showed; "changed" when another staff
     member marked it since (the same mark sent again is ok). */
 export async function markShipOrder(req: NextRequest, me: Staff, id: string, body: Record<string, unknown>): Promise<"ok" | "none" | "invalid" | "cancelled" | "return-open" | "changed"> {
   if (!/^\d{1,18}$/.test(id)) return "none";
@@ -241,6 +242,7 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
        and its own email goes within the hour (server/nextCodeEmails.ts) */
     if (status === "delivered") await giveNextCode(c, String(o.account_id), id);
     if (state === "delivered" && o.ship_state !== "delivered") await notify(o.account_id, "shipDelivered", { number: o.number }, c);
+    if (state === "waiting" && status !== o.status) await notify(o.account_id, "shipUndone", { number: o.number }, c);
     if (failedNow) await notify(o.account_id, "shipFailed", { number: o.number, note }, c);
     /* his products changed: the number of it last (store/values.ts bumpRev) */
     if (items !== null) await bumpRev(c, String(o.account_id));

@@ -33,6 +33,10 @@ describe("did it arrive?", () => {
     expect(shipAfter(byStaff, "delivered", "shipping")).toMatchObject({ state: "waiting", at: undefined });
     expect(shipAfter(waiting, "processing", "shipping")).toBe(waiting);
     expect(shipAfter(waiting, "shipping", "cancelled")).toBe(waiting);
+    /* a cancel gives the stock back, and sending an unpaid order out again takes none */
+    const took = { ...byStaff, took: true as const };
+    expect(shipAfter(shipAfter(took, "delivered", "cancelled"), "cancelled", "shipping").took).toBeUndefined();
+    expect(shipAfter(took, "delivered", "shipping").took).toBe(true);
   });
 
   it("starts at 3 days and takes whole days from 1 to 30", () => {

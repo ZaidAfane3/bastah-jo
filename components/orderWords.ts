@@ -62,10 +62,11 @@ export const shipShown = (status: OrderStatus, ship: keyof typeof SHIP_STATE_WOR
 
 /** Bastah Ship's part of an order once the merchant changes its status, as the server sets it in the same save
     (server/storeOrders.ts shipFollows): delivered when he marks it delivered; waiting again, with no old mark, when it
-    comes back from delivered, cancelled or refunded; the same otherwise. */
-export function shipAfter<S extends { state: keyof typeof SHIP_STATE_WORDS; note?: string; at?: number }>(ship: S, from: OrderStatus, to: OrderStatus): S {
+    comes back from delivered, cancelled or refunded; the same otherwise. Cancelled or refunded gave its stock back (took). */
+export function shipAfter<S extends { state: keyof typeof SHIP_STATE_WORDS; note?: string; at?: number; took?: true }>(ship: S, from: OrderStatus, to: OrderStatus): S {
   const ended = (s: OrderStatus) => s === "delivered" || s === "cancelled" || s === "refunded";
   if (to === "delivered") return ship.state === "delivered" ? ship : { ...ship, state: "delivered", note: undefined, at: Date.now() };
+  if (ended(to)) return ship.took ? { ...ship, took: undefined } : ship;
   return ended(from) && !ended(to) ? { ...ship, state: "waiting", note: undefined, at: undefined } : ship;
 }
 
