@@ -153,6 +153,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
     const own = { customer: "Sara Secret", phone: "", items: [{ id: 1, name: "عود", qty: 1, price: 10 }], total: 10, channel: 0, status: "cancelled", created: at };
     await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-orders', $2)`, [s.id, JSON.stringify([{ ...own, id: 1001 }, { ...own, id: 1002, deletedWhy: "Private note" }])]);
     expect((await ask(s, "find_orders", { status: "cancelled" })).list.map((o) => [o.number, o.deleted])).toEqual([[1002, true], [1001, undefined]]);
+    expect(await ask(s, "store_summary")).toMatchObject({ orders_by_status: { cancelled: 2 }, of_the_cancelled_deleted_by_the_merchant: 1 });
   }, 60_000);
 
   it("a product is found by either of its names, its codes and either name of its category, folded as the dashboard folds", async () => {
@@ -174,7 +175,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
     const phone = newPhone();
     for (let i = 0; i < 2; i++) await order(s, [{ id: 1, qty: 1 }], DELIVERED, { phone });
     const { figures } = await ask(s, "sales_report");
-    expect(figures).toMatchObject({ customers: 1, new_customers: 1, customers_who_bought_more_than_once: 1 });
+    expect(figures).toMatchObject({ customers_who_bought: 1, new_customers_who_bought: 1, customers_who_bought_more_than_once: 1 });
     expect(figures).not.toHaveProperty("returning_customers");
   }, 60_000);
 });

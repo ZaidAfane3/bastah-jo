@@ -252,7 +252,12 @@ Built and off. Turning it on also shows the landing page's button, the page `/so
       2026). Until they say yes, the website's button and the settings tab keep a neutral icon.
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
-- [ ] **Turn on** Diwan > Settings > «بسطة في Claude» (`claude_connect`).
+- [ ] **Turn on** Diwan > Settings > «بسطة في Claude» (`claude_connect`), after `SEARCH_INDEXING=on` (section 1): until then
+      robots.txt keeps Claude from reading `/SKILL.md`, which the website's button sends it to.
+- [ ] **`public/llms.txt`, the same day:** it doesn't follow the switch. Add under "What a merchant gets", in English and
+      Arabic: "Bastah in Claude (Growth and Pro): the merchant connects Claude and asks about orders, products and reports.
+      It only reads, and never gets customers' names, mobile numbers, emails, addresses or notes." and take "whether
+      connecting an existing store is open yet" off the guide's line.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside

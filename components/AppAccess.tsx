@@ -10,10 +10,10 @@ const words = {
     sees: [
       "Orders: number, date, status, products, amounts, payment method and city",
       "Products: name, price, stock, category, product code, and whether each one is shown or hidden",
-      "Reports: sales, number of orders and best sellers",
+      "Reports: sales, refunds, number of orders and customers, visits and best sellers",
     ],
     never: "What it never sees",
-    hidden: ["Your customers' names, mobiles, emails, addresses and notes", "Passwords", "Your store's documents", "Your payment account details"],
+    hidden: ["Your customers' names, mobiles, emails, addresses and notes", "Your costs and profit", "Passwords", "Your store's documents", "Your payment account details"],
     reads: "It only reads. It can't change anything in your store.",
   },
   ar: {
@@ -21,10 +21,10 @@ const words = {
     sees: [
       "الطلبات: الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة",
       "المنتجات: الاسم والسعر والمخزون والتصنيف ورمز المنتج، وهل هو ظاهر أم مخفي",
-      "التقارير: المبيعات وعدد الطلبات والأكثر مبيعًا",
+      "التقارير: المبيعات والمبالغ المستردة وعدد الطلبات والعملاء والزيارات والأكثر مبيعًا",
     ],
     never: "ما لا يراه أبدًا",
-    hidden: ["أسماء عملائك وأرقام هواتفهم وبريدهم وعناوينهم وملاحظاتهم", "كلمات المرور", "مستندات متجرك", "بيانات حسابات الدفع"],
+    hidden: ["أسماء عملائك وأرقام هواتفهم وبريدهم وعناوينهم وملاحظاتهم", "تكاليفك وأرباحك", "كلمات المرور", "مستندات متجرك", "بيانات حسابات الدفع"],
     reads: "يقرأ فقط، ولا يستطيع تغيير أي شيء في متجرك.",
   },
 };

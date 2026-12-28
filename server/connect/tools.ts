@@ -152,8 +152,8 @@ export function figuresOut(f: PageFigures): Json {
     placed_orders_by_status: f.o.byStatus,
     card_or_cliq_orders_not_paid_yet: f.o.test,
     pieces_sold: f.inv.sold,
-    customers: f.c.customers,
-    new_customers: f.c.newCustomers,
+    customers_who_bought: f.c.customers,
+    new_customers_who_bought: f.c.newCustomers,
     customers_who_bought_more_than_once: f.c.repeat,
     ...(f.visits !== null ? { visits: f.visits } : {}),
   };
@@ -191,7 +191,7 @@ async function report(id: string, asked: string): Promise<Json> {
 /* ---------- the five questions ---------- */
 
 const ORDER_WORDS = "An order's total and quantities are as sold: refunded_amount is the money given back since, and returned the pieces of a product that came back. paid: the money is in (cash: once delivered). deleted: the merchant took out an order he had added himself, so it is not a customer's cancelled one.";
-const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought_more_than_once are those with two or more orders inside the period, new customers too, not customers from before it. placed_orders (by day and by status too) leaves out the store's card and CliQ orders until their payment is marked received: card_or_cliq_orders_not_paid_yet counts those, so say both when asked how many orders came in.";
+const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought and new_customers_who_bought are only those whose order became a sale in the period (a cash order once it is delivered), not everyone who placed an order; customers_who_bought_more_than_once are those with two or more sold orders inside it, new customers too, not customers from before it. placed_orders (by day and by status too) leaves out the store's card and CliQ orders until their payment is marked received: card_or_cliq_orders_not_paid_yet counts those, so say both when asked how many orders came in.";
 
 const object = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before. Something new since then moves the list down: count what comes twice once" };
@@ -207,6 +207,8 @@ export const TOOLS: readonly Tool[] = [
       const s = rows[0];
       const [{ orders, products, cutBefore }, month, plan] = [await inputs(id), await report(id, ""), await planOf(id)];
       const list = kept(products);
+      /* orders he added himself and took out: "Deleted" on his page, kept as cancelled */
+      const deleted = orders.filter((o) => (o as Placed).deletedWhy).length;
       const count = (w: StockWord) => list.filter((p) => stockWord(p) === w).length;
       return {
         store: s?.name || "",
@@ -216,6 +218,7 @@ export const TOOLS: readonly Tool[] = [
         today: storeToday(),
         this_month: month.figures,
         orders_by_status: Object.fromEntries(STATUS_KEYS.map((k: StatusKey) => [k, orders.filter((o) => o.status === k).length])),
+        ...(deleted ? { of_the_cancelled_deleted_by_the_merchant: deleted } : {}),
         products: { all: list.length, hidden: list.filter((p) => p.hidden).length, low_stock: count("low"), out_of_stock: count("out") },
         ...cutNote(cutBefore),
       };

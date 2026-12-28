@@ -20,7 +20,8 @@ export const AGENT_PROMPT = {
 
 /** One connection, as the settings page lists it: GET /api/connections */
 export type AppConnection = { id: string; app: string; madeAt: string; usedAt: string | null };
-/** GET /api/connections → { result: "ok" } with this; with Diwan's switch off: 403 { result: "off" }.
+/** GET /api/connections → { result: "ok" } with this; with Diwan's switch off: 403 { result: "off" },
+    with `apps` when he has any.
     POST /api/connections { disconnect: id } → { result: "ok" }: the app stops at once (one already gone: "ok" too) */
 export type ConnectionsAnswer = { allowed: boolean; from: PlanId | null; apps: AppConnection[] };
 

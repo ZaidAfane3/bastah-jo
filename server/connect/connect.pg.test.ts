@@ -138,7 +138,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     const products = await tool(t.access_token, "find_products", { stock: "low" });
     expect(products.said.list.map((p) => p.name)).toEqual([`Cup ${mine.slug}`]);
     const report = await tool(t.access_token, "sales_report");
-    expect(report.said).toMatchObject({ figures: { sold_orders: 1, net_sales: 18, customers: 1 }, best_sellers: [{ product: `Cup ${mine.slug}`, pieces: 2 }] });
+    expect(report.said).toMatchObject({ figures: { sold_orders: 1, net_sales: 18, customers_who_bought: 1 }, best_sellers: [{ product: `Cup ${mine.slug}`, pieces: 2 }] });
     expect((await tool(t.access_token, "sales_report", { period: "2099-01" })).bad).toBe(true);
     all.push(sum.text, orders.text, one.text, products.text, report.text);
     for (const secret of ["Secret Person", "Hidden Buyer", "0790000001", "Street 9", "ring twice", "3.217", other.slug, "@example.test"]) for (const x of all) expect(x, secret).not.toContain(secret);
@@ -307,7 +307,8 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
       expect((await ask()).href).toBe(`${BASE}/connect?error=off`);
       expect((await page(s, id)).body).toEqual({ result: "off" });
       expect((await press(s, id)).status).toBe(403);
-      expect((await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }))).status).toBe(403);
+      const list = await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }));
+      expect([list.status, await list.json()]).toEqual([403, { result: "off", apps: [expect.objectContaining({ app: expect.any(String) })] }]);
       for (const p of ["protected-resource", "authorization-server"] as const) {
         const { GET } = p === "protected-resource" ? await import("@/app/.well-known/oauth-protected-resource/[[...path]]/route") : await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route");
         expect((await GET(req(`/.well-known/oauth-${p}`))).status).toBe(404);

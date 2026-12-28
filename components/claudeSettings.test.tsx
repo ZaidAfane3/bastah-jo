@@ -63,6 +63,9 @@ describe("the settings tab", () => {
   });
   it("switched off, or not read, it says so", () => {
     expect(body("ar", { is: "off" })).toContain("بسطة في Claude غير متاحة بعد");
+    /* what he connected before it was switched off can still be ended */
+    const off = connectionsState(said(403, { result: "off", apps: [{ id: "1", app: "Claude", madeAt: "2026-12-01T10:00:00Z", usedAt: null }] }));
+    for (const [lang, words] of [["ar", ["متوقفة حاليًا", "Claude", "فصل"]], ["en", ["off for now", "Claude", "Disconnect"]]] as const) for (const word of words) expect(body(lang, off), word).toContain(word);
     expect(body("en", { is: "failed", said: null })).toContain("Try again");
     expect(body("en", { is: "loading" })).toContain('role="status"');
   });

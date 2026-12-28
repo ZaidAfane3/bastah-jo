@@ -10,7 +10,11 @@ export const dynamic = "force-dynamic";
 
 /* The apps connected to the signed-in merchant's store (components/ClaudeSettings.tsx): the list, and ending one */
 export const GET = merchantRoute(async (_req, me) => {
-  if (!(await readSetting("claude_connect")).on) return answer({ result: "off" }, 403);
+  /* off: what he connected before still waits there, so he can end it */
+  if (!(await readSetting("claude_connect")).on) {
+    const apps = await connectionsOf(me.id);
+    return answer({ result: "off", ...(apps.length ? { apps } : {}) }, 403);
+  }
   const plan = await planOf(me.id);
   const said: ConnectionsAnswer = { allowed: planHas(plan, "claudeConnect"), from: planRefusal(plan, "claudeConnect").plan, apps: await connectionsOf(me.id) };
   return answer({ result: "ok", ...said });
