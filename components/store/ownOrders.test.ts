@@ -286,6 +286,17 @@ describe("deleted, undone, put back", () => {
     expect([gone.stock, ownUndelete(gone.next)]).toEqual(["give", { next: older, stock: "take", uses: 1 }]);
   });
 
+  it("a CliQ order delivered with fewer pieces than it asks for: its Undo right after the delete brings it back as it was", async () => {
+    write([{ ...preview, pay: "cliq", items: [{ id: 1, name: "P1", qty: 12, price: 10 }] }]);
+    await done(() => move(1002, "pending", "delivered"));
+    const was = order(1002);
+    expect([pieces(), was.items?.[0].took]).toEqual([0, 10]);
+    await done(() => remove(1002, "delivered"));
+    expect(pieces()).toBe(10);
+    expect(await undo(1002)).toEqual({});
+    expect([order(1002), pieces()]).toEqual([was, 0]);
+  });
+
   it("an Undo waits for the stock", async () => {
     await move(1002, "pending", "processing");
     await remove(1002, "processing");
