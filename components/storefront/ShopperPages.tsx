@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useBoxErrors } from "../useSending";
 import { CLIQ_SENT, isOrderStatus, statusWord, payWord } from "../orderWords";
-import { DatePicker } from "../dash/DatePicker";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { dateText } from "../jordanTime";
 import { localMobile, phoneError, typedAnyPhone } from "../phone";
-import { latestBirthday } from "../records";
 import { payNote, storePayKey, usePublicSettings } from "../platformPublic";
 import { PaymentMark } from "../PaymentMethodIcon";
 import { lineName } from "../productWords";
@@ -18,7 +16,6 @@ import { RATING_TEXT_MAX, ratingAfter, type RatingForm } from "./ratingRules";
 import type { ReturnPolicy, ReturnRequest as ReturnPage } from "./ReturnRequest";
 import type { ShopperOrder as Order } from "@/server/shoppers";
 import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, setOut, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
-import { useStoreTone } from "./storeTone";
 import { useWindowFocus } from "./useWindowFocus";
 import { forgetCheckouts } from "./checkoutAttempt";
 import { Jod } from "../Jod";
@@ -577,7 +574,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
 
 /* ---------------- «حسابي» ---------------- */
 
-type Profile = { name: string; firstName: string; lastName: string; phone: string; email: string; birthday: string; gender: "m" | "f" | ""; promo: boolean };
+type Profile = { name: string; firstName: string; lastName: string; phone: string; email: string; promo: boolean };
 
 /* the mobile with its 0, as he writes it and as the box's own error tells him to */
 const asWritten = (p: Profile): Profile => ({ ...p, phone: localMobile(p.phone) });
@@ -625,10 +622,8 @@ function ProfilePage({ lang }: { lang: Lang }) {
   /* the form as it is now, for a save's answer: what he typed while it was saving stays */
   const pNow = useRef<Profile | null>(null);
   pNow.current = p;
-  const [errors, setErrors] = useBoxErrors<{ firstName?: string; phone?: string; birthday?: string }>({ firstName: p?.firstName, phone: p?.phone, birthday: p?.birthday });
+  const [errors, setErrors] = useBoxErrors<{ firstName?: string; phone?: string }>({ firstName: p?.firstName, phone: p?.phone });
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const box = useRef<HTMLFormElement>(null);
-  const tone = useStoreTone(box, !!p);
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const edit = (k: keyof Profile, v: string) => {
     setP({ ...p, [k]: v });
@@ -638,7 +633,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
     setState("saving");
     const sent = p;
     try {
-      const r = await post("/api/shopper/profile", { account, firstName: p.firstName, lastName: p.lastName, phone: p.phone, birthday: p.birthday, gender: p.gender });
+      const r = await post("/api/shopper/profile", { account, firstName: p.firstName, lastName: p.lastName, phone: p.phone });
       if (r.json?.result === "ok") {
         /* a change typed while it was saving stays, and the button offers Save again; otherwise the saved values show */
         const changed = JSON.stringify(pNow.current) !== JSON.stringify(sent);
@@ -650,7 +645,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
       else if (r.json?.result === "invalid" && Array.isArray(r.json.fields)) {
         /* (a box he corrected while it was saving is not the one refused) */
         const bad = (r.json.fields as (keyof Profile)[]).filter((k) => pNow.current?.[k] === sent[k]);
-        setErrors({ ...(bad.includes("firstName") ? { firstName: w.errFirst } : {}), ...(bad.includes("phone") ? { phone: phoneError[lang] } : {}), ...(bad.includes("birthday") ? { birthday: w.errBirthday } : {}) });
+        setErrors({ ...(bad.includes("firstName") ? { firstName: w.errFirst } : {}), ...(bad.includes("phone") ? { phone: phoneError[lang] } : {}) });
         setState("idle");
       } else {
         /* another shopper is signed in now: nothing was saved, and the page opens again as that person's */
@@ -667,7 +662,6 @@ function ProfilePage({ lang }: { lang: Lang }) {
     <section aria-labelledby="shopper-profile-h">
       <h1 id="shopper-profile-h" className="mb-3 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{w.account}</h1>
       <form
-        ref={box}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -697,43 +691,6 @@ function ProfilePage({ lang }: { lang: Lang }) {
           <input id="sh-phone" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={p.phone} onChange={(e) => edit("phone", typedAnyPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} className={`${field} text-start`} style={fieldRadius} />
           {err("phone")}
         </div>
-        {/* the tone here too: the field's open / focus ring reads --primary */}
-        <div style={tone}>
-          <label htmlFor="sh-birthday" className={label}>{w.birthday}</label>
-          <DatePicker
-            id="sh-birthday"
-            value={p.birthday}
-            onChange={(v) => edit("birthday", v)}
-            mode="birth"
-            lang={lang}
-            min="1900-01-01"
-            max={latestBirthday()}
-            aria-invalid={!!errors.birthday || undefined}
-            tone={tone}
-            className="!h-12 !rounded-[var(--sf-ri)] !border-black/20 !text-[15px] !text-[var(--sf-text)] [font-family:inherit] focus-visible:!border-[var(--sf-primary)] focus-visible:!shadow-[0_0_0_3px_color-mix(in_srgb,var(--sf-primary)_30%,transparent)]"
-          />
-          {err("birthday")}
-        </div>
-        <fieldset>
-          <legend className={label}>{w.gender}</legend>
-          <div className="flex gap-3">
-            {(["m", "f"] as const).map((g) => {
-              const on = p.gender === g;
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => edit("gender", on ? "" : g)}
-                  className="h-11 min-w-[96px] px-5 text-[15px] font-semibold transition"
-                  style={{ borderRadius: "var(--sf-ri)", border: `1.5px solid ${on ? "var(--sf-primary)" : "rgba(0,0,0,0.2)"}`, background: on ? TINT : "white", fontWeight: on ? 700 : 500 }}
-                >
-                  {g === "m" ? w.male : w.female}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
         <div className="flex flex-wrap items-center gap-4 pt-1">
           {/* (aria-disabled, not disabled: that would drop the keyboard's place; onSubmit lets one save run at a time) */}
           <button type="submit" aria-disabled={state === "saving"} className={`${primaryBtn} min-w-[160px] aria-disabled:opacity-60`} style={primaryStyle}>

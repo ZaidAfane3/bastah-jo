@@ -7,7 +7,7 @@
    browser APIs in this file, so the server can import it as it is. */
 
 import { jordanNumber, savedMobile, typedPhone } from "./phone";
-import { cleanDate, cleanLine, cleanLines, cleanMoney, emailOf, isSlug, safeColor, safeImage, safeStoredImage } from "./safe";
+import { cleanLine, cleanLines, cleanMoney, emailOf, isSlug, safeColor, safeImage, safeStoredImage } from "./safe";
 import type { SavedSetup } from "./setup";
 import { PRODUCT_MAX } from "./records";
 import { PRODUCT_KINDS, productKind, productSizes, savedCities, savedFreeOwn, savedOwnSpeeds, savedPays, type ProductKind } from "./safeOrder";
@@ -51,11 +51,7 @@ export const passwordError = {
 
 /* ---------------- profile (the settings page) ---------------- */
 
-export type Profile = { name: string; email: string; phone: string; dob: string; gender: "male" | "female" | ""; city: string };
-
-/** The earliest date of birth accepted, and what to say for one before it (or one that does not exist). */
-export const DOB_MIN = "1900-01-01";
-export const dobError = { en: "Enter a real date of birth.", ar: "أدخل تاريخ ميلاد صحيحًا." };
+export type Profile = { name: string; email: string; phone: string; city: string };
 
 export function cleanProfile(v: unknown): Profile {
   const p = objOf(v) ?? {};
@@ -64,13 +60,11 @@ export function cleanProfile(v: unknown): Profile {
     /* kept as typed (but cleaned) so a wrong saved email can still be seen and corrected */
     email: emailOf(p.email) || cleanLine(p.email, 254),
     phone: savedPhone(p.phone),
-    dob: cleanDate(p.dob, DOB_MIN),
-    gender: p.gender === "male" || p.gender === "female" ? p.gender : "",
     city: cleanLine(p.city, ACCOUNT_LIMITS.city),
   };
 }
 
-const PROFILE_FIELDS = ["name", "email", "phone", "dob", "gender", "city"] as const;
+const PROFILE_FIELDS = ["name", "email", "phone", "city"] as const;
 /** What he changed since the profile was loaded (`was`): the only fields a save sends, so one that never loaded is never
     sent empty (app/api/account keeps a field that is left out). `clean`: `now` as it is saved. */
 export const profileChanges = (now: Profile, was: Profile, clean: Profile = now): Partial<Profile> =>

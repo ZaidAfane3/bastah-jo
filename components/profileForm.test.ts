@@ -3,8 +3,8 @@ import { expect, it } from "vitest";
 import { profileChanges, profileFollows, type Profile } from "./safeAccount";
 
 /* a tab just signed in: only the name, email and mobile are known */
-const tab: Profile = { name: "Sara", email: "sara@example.test", phone: "790000000", dob: "", gender: "", city: "" };
-const saved: Profile = { ...tab, dob: "1990-01-02", gender: "female", city: "Amman" };
+const tab: Profile = { name: "Sara", email: "sara@example.test", phone: "790000000", city: "" };
+const saved: Profile = { ...tab, city: "Amman" };
 
 it("sends only what he changed, so details that never loaded are not sent empty", () => {
   expect(profileChanges({ ...tab, name: "Sara Omar" }, tab)).toEqual({ name: "Sara Omar" });

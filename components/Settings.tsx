@@ -12,8 +12,8 @@ import { FlagJO } from "./Flag";
 import { usePrefs } from "./Prefs";
 import { shipWords, usePublicSettings } from "./platformPublic";
 import { isJordanMobile, phoneError, savedMobile, shownMobile, typedPhone } from "./phone";
-import { cleanDate, cleanLine, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
-import { ACCOUNT_LIMITS, cleanProfile, DOB_MIN, dobError, passwordError, profileChanges, profileFollows, type Profile } from "./safeAccount";
+import { cleanLine, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
+import { ACCOUNT_LIMITS, cleanProfile, passwordError, profileChanges, profileFollows, type Profile } from "./safeAccount";
 import { lineLength, nameTooLong } from "./LengthCounter";
 import { signedInAs, signInAs } from "./demoSandbox";
 import { merchantCall, onServer, type Said } from "./merchantApi";
@@ -24,7 +24,6 @@ import { changesDone, reload } from "./store/memory";
 import { useSaveState } from "./saveState";
 import { StatefulButton } from "./StatefulButton";
 import { TwoStepSettings } from "./TwoStepSettings";
-import { DatePicker } from "./dash/DatePicker";
 import { PageHead } from "./dash/PageHead";
 import { CloseAccount } from "./CloseAccount";
 import { EmailCodeStep, type StepAnswer } from "./EmailCodeStep";
@@ -32,7 +31,6 @@ import type { CodeAnswer } from "./accounts";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { StackToast } from "./dash/Toast";
-import { storeToday } from "./jordanTime";
 import { EMAIL_MAX } from "./limits";
 
 const PROFILE_KEY = "seen-account-profile";
@@ -240,7 +238,7 @@ const bad = "!border-rose-600 focus:!ring-rose-600/20";
 /* a new email waiting for its code (see emailWait in Settings) */
 type EmailWait = { step: "old" | "new"; email: string; to: string; sent: boolean };
 
-const EMPTY: Profile = { name: "", email: "", phone: "", dob: "", gender: "", city: "" };
+const EMPTY: Profile = { name: "", email: "", phone: "", city: "" };
 
 function loadProfile(): Profile {
   try {
@@ -346,7 +344,6 @@ export function Settings() {
   const forFields = (x: Profile): Profile => ({ ...x, phone: shownMobile(x.phone) });
   /* the city is kept as it was saved, and only shown in the language of the page */
   const cityShown = inLang(p.city, { en: content.en.onboarding.shipping.allCities, ar: content.ar.onboarding.shipping.allCities }, lang);
-  const today = storeToday();
   const dirty = JSON.stringify(p) !== kept || current !== "" || next !== "" || confirm !== "" || contactPw !== "";
   /* a new email or mobile (what the account signs in with): the server keeps it only with his password, so the box for it
      slides open under the two fields. Signed out or in the tour nothing is checked. */
@@ -414,8 +411,6 @@ export function Settings() {
     else if (lineLength(p.name) > ACCOUNT_LIMITS.name) e.name = nameTooLong(ACCOUNT_LIMITS.name)[lang];
     if (!emailOf(p.email)) e.email = s.errors.email;
     if (!isJordanMobile(p.phone)) e.phone = phoneError[lang];
-    if (p.dob && p.dob > today) e.dob = s.errors.dob;
-    else if (p.dob && !cleanDate(p.dob, DOB_MIN, today)) e.dob = dobError[lang];
 
     /* Signed out or in the tour, passwords are only checked, never stored. Signed in, the server changes it. */
     /* a new email or mobile (what the account signs in with) is kept by the server only with the current password */
@@ -437,7 +432,7 @@ export function Settings() {
     /* the first field with a mistake comes into view with the cursor in it */
     const showErrors = (found: Record<string, string>) => {
       setErrors(found);
-      const first = (["name", "phone", "email", "contactPw", "dob", "current", "next", "confirm"] as const).find((k) => found[k]);
+      const first = (["name", "phone", "email", "contactPw", "current", "next", "confirm"] as const).find((k) => found[k]);
       if (!first) return false;
       const el = document.getElementById(`set-${first}`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -694,30 +689,6 @@ export function Settings() {
                         <PasswordInput id="set-contactPw" value={contactPw} onChange={(v) => { setContactPw(v); clearError("contactPw"); }} placeholder={s.password.ph} autoComplete="current-password" invalid={!!errors.contactPw} lang={lang} />
                       </Field>
                       <p className="text-xs leading-normal text-muted">{l.contactPwHint}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                  <Field label={s.account.dob} error={err("dob")} id="set-dob">
-                    {/* the shared easyui-style date picker (components/dash/DatePicker.tsx); "birth" opens on the years */}
-                    <DatePicker id="set-dob" mode="birth" aria-invalid={!!errors.dob} aria-describedby={errors.dob ? "set-dob-err" : undefined} value={p.dob} min={DOB_MIN} max={today} onChange={(v) => set("dob", v)} className={`${field} ${errors.dob ? bad : ""}`} />
-                  </Field>
-                  <div className="grid min-w-0 grid-cols-1 gap-[7px]">
-                    <span id="set-gender" className="text-[13px] font-semibold">{s.account.gender}</span>
-                    {/* two buttons on a soft track, the chosen one a raised white chip */}
-                    <div role="radiogroup" aria-labelledby="set-gender" className="grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
-                      {(["male", "female"] as const).map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          role="radio"
-                          aria-checked={p.gender === g}
-                          onClick={() => set("gender", g)}
-                          className={`h-[38px] rounded-[10px] text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-300 ${p.gender === g ? "bg-card text-fg shadow-[0_1px_3px_rgb(var(--dark)/.12)]" : "text-muted"}`}
-                        >
-                          {s.account[g]}
-                        </button>
-                      ))}
                     </div>
                   </div>
                 </div>

@@ -231,11 +231,6 @@ export type PlatformSettings = {
      متجرك», or the account menu's switch); server/store/rules/live.ts keeps it closed on that save. On: it
      opens with that save, as it did before. */
   setup_auto_open: { on: boolean };
-  /* whether a store's customer may leave his phone out at checkout, for an order nobody delivers: pickup, or a basket of
-     products that are not delivered (codes, services). Every order needs his email (owner, 27 Dec 2026), and a delivered
-     one a phone too, whatever this says (the courier calls him). Off: every order needs both.
-     server/storeOrders.ts reads it for every order (components/safeOrder.ts checkCheckout phoneOptional) */
-  email_checkout: { on: boolean };
   /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once, right after he is signed
      in (owner, 15 Dec 2026; components/HeardAbout.tsx). `on`: whether it is asked at all (off: nobody is asked, and the
      server refuses answers: app/api/account/heard-about). `choices`: the answers he can tap, in order, each with a fixed
@@ -308,7 +303,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "email_checkout", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "sales_tax", "plans", "plan_cliq"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "sales_tax", "plans", "plan_cliq"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -318,7 +313,7 @@ export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "st
 /* The order archive's switch and starting time are no secret: the merchant pages read them (a store's own time comes with
    its orders, GET /api/orders). Nor is the custom domains switch: the Store link page hides its card with it, nor the
    stores' English switch (the designer shows it or the header's language button by it). */
-export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "reports_features", "order_archive", "order_returns", "discount_features", "setup_auto_open", "email_checkout", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "sales_tax"] as const satisfies readonly SettingKey[];
+export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "reports_features", "order_archive", "order_returns", "discount_features", "setup_auto_open", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "sales_tax"] as const satisfies readonly SettingKey[];
 type PublicKey = (typeof PUBLIC_KEYS)[number];
 export type PublicSettings = Pick<PlatformSettings, PublicKey>;
 
@@ -420,8 +415,6 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   merchant_campaign_opens: { on: true },
   /* off (owner, 15 Dec 2026): a store stays closed after its setup until its merchant opens it */
   setup_auto_open: { on: false },
-  /* on (owner, 15 Dec 2026): a pickup or not-delivered order can be placed with no phone */
-  email_checkout: { on: true },
   /* on (owner, 15 Dec 2026); the choices are a SAMPLE starting list for Jordan, not decided */
   heard_about: {
     on: true,
@@ -871,7 +864,6 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "product_alerts":
     case "store_qr":
     case "setup_auto_open":
-    case "email_checkout":
     case "two_step_phone":
     case "custom_domains":
     case "store_english":

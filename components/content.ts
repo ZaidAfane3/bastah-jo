@@ -488,10 +488,6 @@ export type Content = {
       name: string;
       phone: string;
       email: string;
-      dob: string;
-      gender: string;
-      male: string;
-      female: string;
       country: string;
       countries: string[];
       city: string;
@@ -508,7 +504,6 @@ export type Content = {
     errors: {
       name: string;
       email: string;
-      dob: string;
       current: string;
       short: string;
       mismatch: string;
@@ -1058,10 +1053,6 @@ export const content: Record<Lang, Content> = {
         name: "Name",
         phone: "Phone number",
         email: "Email",
-        dob: "Date of birth",
-        gender: "Gender",
-        male: "Male",
-        female: "Female",
         country: "Country",
         countries: ["Jordan"],
         city: "City",
@@ -1078,7 +1069,6 @@ export const content: Record<Lang, Content> = {
       errors: {
         name: "Enter your name.",
         email: "Enter a valid email address.",
-        dob: "The date of birth can't be in the future.",
         current: "Enter your current password to change it.",
         short: "The new password must be at least 8 characters.",
         mismatch: "The two passwords don't match.",
@@ -1624,10 +1614,6 @@ export const content: Record<Lang, Content> = {
         name: "الاسم",
         phone: "رقم جوالك",
         email: "البريد الإلكتروني",
-        dob: "تاريخ ميلادك",
-        gender: "الجنس",
-        male: "ذكر",
-        female: "أنثى",
         country: "الدولة",
         countries: ["الأردن"],
         city: "المدينة",
@@ -1644,7 +1630,6 @@ export const content: Record<Lang, Content> = {
       errors: {
         name: "أدخل اسمك.",
         email: "أدخل بريدًا إلكترونيًا صحيحًا.",
-        dob: "لا يمكن أن يكون تاريخ الميلاد في المستقبل.",
         current: "أدخل كلمة المرور الحالية لتغييرها.",
         short: "يجب ألا تقل كلمة المرور الجديدة عن 8 أحرف.",
         mismatch: "كلمتا المرور غير متطابقتين.",

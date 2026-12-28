@@ -64,21 +64,6 @@ export function SetupAutoOpen({ e }: { e: Entry<"setup_auto_open"> }) {
   );
 }
 
-/* Whether a store's customer may leave his phone out at checkout for an order nobody delivers (pickup, codes, services).
-   On (owner, 15 Dec 2026). Every order needs his email (owner, 27 Dec 2026), and a delivered one a phone for the courier;
-   the server checks both (server/storeOrders.ts, components/safeOrder.ts checkCheckout). */
-export function EmailCheckout({ e }: { e: Entry<"email_checkout"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="email_checkout"
-      e={e}
-      name={t("Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل")}
-      sub={t("Every order needs the customer's email. On: for pickup and for orders with nothing to deliver, the phone number is optional. Off: they need a phone number too. Delivered orders always need a phone, for the courier.", "كل طلب يحتاج بريد العميل الإلكتروني. عند التفعيل: رقم الهاتف اختياري في الاستلام من المتجر والطلبات التي لا تحتاج توصيلًا. عند الإيقاف: تحتاج هذه الطلبات رقم الهاتف أيضًا. طلبات التوصيل تحتاج رقم الهاتف دائمًا لشركة التوصيل.")}
-    />
-  );
-}
-
 /* Whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified, besides email (owner,
    15 Dec 2026). Off, greyed and "Coming soon" (`soon`) until WhatsApp is set up on the server; without it, the phone is not offered whatever this says
    (server/whatsapp.ts). Off: accounts that chose the phone get their codes by email (server/twoStep.ts). */

@@ -20,7 +20,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       bulk senders, and DKIM must sign them. Needs Zaid (server and DNS).
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co answers `Disallow: /`. It must also be added to docker-compose.yml's app `environment` first
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). It must also be added to docker-compose.yml's app `environment` first
       (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
 - [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked 24 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
@@ -86,7 +86,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
       - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
-        made with the first order that has it (name, mobile, birthday, gender), and its sign-in cookie (bastah-shopper).
+        made with the first order that has it (name, mobile; accounts saved before 28 Dec 2026 may also hold a birthday and gender, no longer asked for), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
@@ -180,7 +180,6 @@ www.example.com open the store: **the root is served and www.example.com is sent
 - [ ] **Decide: ownership proof.** Today a domain is the store's once its record (a root's A record, a sub-name's CNAME) points at Bastah's shared address and it is
       checked first. Someone could type another merchant's domain between that merchant adding the record and checking
       it. A per-store TXT record (`_bastah.<domain>` = a token) or Cloudflare's own hostname validation would close that.
-- [ ] Later: buy a domain inside Bastah through Name.com (reseller account; owner, 15 Dec 2026).
 
 ## 4. Later improvements (not needed for launch)
 
@@ -254,8 +253,6 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       `components/claudeConnect.ts`: both then show Bastah's own icons. The settings tab keeps a neutral icon.
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
-- [ ] **`SEARCH_INDEXING=on` (section 1):** until then robots.txt keeps Claude from reading `/SKILL.md`, which the
-      website's button sends it to. Connecting from Settings works without it.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
