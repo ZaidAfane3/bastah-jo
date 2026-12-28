@@ -93,13 +93,13 @@ export const videoT = {
 /* «نموذج تواصل» / "Contact form": its settings' words */
 export const contactT = {
   en: {
-    hint: "Customers write their name, email or phone, and a message. Each message comes to your notifications (the bell) and your email, with their details so you can reply.",
+    hint: "Customers write their name, email and message. Each message comes to your notifications (the bell) and your email. To answer, press Reply there: your answer goes out through Bastah under your store's name.",
     text: "Text under the title",
     phone: "Ask for a phone number too",
     thanks: "Message after sending",
   },
   ar: {
-    hint: "يكتب العميل اسمه وبريده أو هاتفه ورسالته. تصلك كل رسالة في الإشعارات (الجرس) وعلى بريدك، مع بياناته لترد عليه.",
+    hint: "يكتب العميل اسمه وبريده ورسالته. تصلك كل رسالة في الإشعارات (الجرس) وعلى بريدك. للرد عليه اضغط زر الرد فيها، فيصله ردّك عبر بسطة باسم متجرك.",
     text: "النص تحت العنوان",
     phone: "اطلب رقم الهاتف أيضًا",
     thanks: "الرسالة بعد الإرسال",
