@@ -8,7 +8,7 @@ vi.hoisted(() => {
   process.env.DUKKAN_DATA_KEY ??= Buffer.alloc(32, 7).toString("base64");
 });
 const updates: { sql: string; params: unknown[] }[] = [];
-const row = { name: "Sara Ali", email: "sara@example.test", phone: "+962790000000", dob: "1990-01-02", gender: "female", city: "Amman" };
+const row = { name: "Sara Ali", email: "sara@example.test", phone: "+962790000000", city: "Amman" };
 const hashes = { email_hash: "", phone_hash: "", password_hash: "x" };
 vi.mock("@/server/db", () => ({
   db: async () => ({
@@ -41,13 +41,13 @@ it("writes only the fields that were sent", async () => {
   expect((await put({ name: "Sara Omar" })).status).toBe(200);
   expect(columns()).toEqual(["name", "name_keys", "name_keys_v"]);
 });
-it("an old page's whole profile still saves, with the same email and mobile and no password", async () => {
-  expect((await put(row)).status).toBe(200);
-  expect(columns()).toEqual(["name", "name_keys", "name_keys_v", "phone", "phone_hash", "dob", "gender", "city"]);
+it("an old page's whole profile still saves, with the same email and mobile and no password, and its birth date and gender are not kept", async () => {
+  expect((await put({ ...row, dob: "1990-01-02", gender: "female" })).status).toBe(200);
+  expect(columns()).toEqual(["name", "name_keys", "name_keys_v", "phone", "phone_hash", "city"]);
 });
 it("a field sent empty is cleared", async () => {
-  expect((await put({ dob: "", gender: "", city: "" })).status).toBe(200);
-  expect(columns()).toEqual(["dob", "gender", "city"]);
+  expect((await put({ city: "" })).status).toBe(200);
+  expect(columns()).toEqual(["city"]);
 });
 it("nothing sent: nothing written, and the saved profile comes back", async () => {
   const r = await put({ lang: "en" });
@@ -56,7 +56,7 @@ it("nothing sent: nothing written, and the saved profile comes back", async () =
   expect(updates).toEqual([]);
 });
 it("a wrong or empty name, email or mobile is still refused, and a new one still needs the password", async () => {
-  for (const bad of [{ name: "" }, { name: null }, { email: "" }, { phone: "12" }, { dob: "x" }, { gender: "x" }]) expect((await put(bad)).status).toBe(400);
+  for (const bad of [{ name: "" }, { name: null }, { email: "" }, { phone: "12" }]) expect((await put(bad)).status).toBe(400);
   expect((await put({ email: "new@example.test" })).status).toBe(403);
   expect((await put({ phone: "+962791111111" })).status).toBe(403);
   expect(updates).toEqual([]);

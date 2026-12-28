@@ -10,7 +10,7 @@ describe("the calendar", () => {
   });
 
   it("opens where all of it is seen, on a phone too", () => {
-    /* the birthday, last on the account page: 390 by 664, and 320 by 640 */
+    /* a field low on a phone: 390 by 664, and 320 by 640 */
     expect(opensAt({ top: 422, bottom: 470 }, 350, 664)).toBe("top");
     expect(opensAt({ top: 398, bottom: 446 }, 350, 640)).toBe("top");
     expect(opensAt({ top: 100, bottom: 148 }, 350, 844)).toBe("bottom");

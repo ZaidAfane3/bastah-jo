@@ -51,7 +51,7 @@ const settle = () => new Promise((r) => setTimeout(r, 5));
 
 /* (only now: demoSandbox.ts takes the storage above as it loads) */
 const { installAccounts, signInAs } = await import("./demoSandbox");
-const { TWO_STEP_ASK, TWO_STEP_BACK } = await import("./accounts");
+const { TWO_STEP_ASK } = await import("./accounts");
 const { forgetAccount, forgetOtherAccounts } = await import("./forgetAccount");
 const { menuEntries } = await import("./dashMenu");
 const { GUIDE_PAGES, stepAt } = await import("./welcomeGuidePages");
@@ -343,19 +343,6 @@ describe("opening by itself on Home", () => {
     over();
     changed();
     await settle();
-    expect(guide.guideNow()?.step).toBe(1);
-  });
-
-  it("on his way to turn the 2-step on: not on this visit, but on the next", async () => {
-    tab.setItem(TWO_STEP_ASK, "1");
-    const leave = await start();
-    tab.setItem(TWO_STEP_BACK, "/dashboard");
-    tab.removeItem(TWO_STEP_ASK);
-    changed();
-    await settle();
-    expect(guide.guideNow()).toBeNull();
-    leave();
-    await start();
     expect(guide.guideNow()?.step).toBe(1);
   });
 

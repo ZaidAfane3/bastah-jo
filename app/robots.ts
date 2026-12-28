@@ -63,13 +63,15 @@ const PRIVATE = [
 const AI_CRAWLERS = ["GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended"];
 
 /* Only the real, launched site may be crawled. Any other copy (the pre-launch demo at bastah.co today, a test server,
-   a preview) answers "Disallow: /" for every crawler, so search engines never list a site that will move or close. The
+   a preview) closes everything but the guide for AI apps (/SKILL.md), so search engines never list a site that will move or close,
+   while "Start with your agent" on the landing page works: Claude reads robots.txt before it opens the guide (owner, 29 Dec
+   2026). The
    launched server sets SEARCH_INDEXING=on in its environment (docs/ON-LAUNCH.md). Read when asked, not when the app is
    built, so turning it on needs only that setting and a restart. */
 export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  if (process.env.SEARCH_INDEXING !== "on") return { rules: [{ userAgent: "*", disallow: "/" }] };
+  if (process.env.SEARCH_INDEXING !== "on") return { rules: [{ userAgent: "*", allow: "/SKILL.md", disallow: "/" }] };
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: PRIVATE },

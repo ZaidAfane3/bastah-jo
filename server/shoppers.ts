@@ -5,7 +5,6 @@ import { feeIsOpen } from "@/components/feeOpen";
 import { jordanMobile, savedMobile } from "@/components/phone";
 import { cleanLine, cleanLines, safeStoredImage } from "@/components/safe";
 import { lineNames } from "@/components/productWords";
-import { latestBirthday } from "@/components/records";
 import { RATING_TEXT_MAX } from "@/components/storefront/ratingRules";
 import { cleanSetup } from "@/components/safeAccount";
 import { visitorEmail } from "@/components/safeOrder";
@@ -31,7 +30,7 @@ import type { OrderReturn } from "./returns";
    his email and a code Bastah sends to it (server/emailVerify.ts, purpose "shopper-login", ref "sh:<email fingerprint>"),
    every time: no password.
 
-   Privacy: his email, mobile, names, birthday and gender are sealed (crypto.ts seal); the account and his orders are found
+   Privacy: his email, mobile and names are sealed (crypto.ts seal); the account and his orders are found
    by a keyed fingerprint of the email (shopperKey), never by the email itself. Merchants never read these tables: a
    merchant still sees only his own store's orders, as before. The account reads only the orders whose shopper_hash is
    his, and gives back only what a shopper needs to see of them (never another customer's details, never the store's
@@ -308,16 +307,13 @@ export type ShopperProfile = {
   phone: string;
   /** his sign-in, not changed here */
   email: string;
-  /** YYYY-MM-DD or "" */
-  birthday: string;
-  gender: "m" | "f" | "";
   promo: boolean;
   saved: boolean;
 };
 
 export async function shopperProfile(id: string): Promise<ShopperProfile | null> {
   const { rows } = await (await db()).query(
-    `SELECT phone, name, first_name, last_name, email, birthday, gender, profile_saved_at, promo_off_at FROM shopper_accounts WHERE id = $1`,
+    `SELECT phone, name, first_name, last_name, email, profile_saved_at, promo_off_at FROM shopper_accounts WHERE id = $1`,
     [id],
   );
   const r = rows[0];
@@ -332,47 +328,30 @@ export async function shopperProfile(id: string): Promise<ShopperProfile | null>
     lastName: saved ? String(r.last_name ?? "") : words.slice(1).join(" "),
     phone: jordanMobile(String(r.phone ?? "")),
     email: String(r.email ?? ""),
-    birthday: String(r.birthday ?? ""),
-    gender: r.gender === "m" || r.gender === "f" ? r.gender : "",
     promo: !r.promo_off_at,
     saved,
   };
 }
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-/** A birthday he may give: a real day, after 1900 and at least 10 years ago (or "" for none) */
-export function cleanBirthday(v: unknown): string | null {
-  if (v === "" || v == null) return "";
-  if (typeof v !== "string") return null;
-  const m = DAY.exec(v);
-  if (!m) return null;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  if (d.getUTCMonth() !== +m[2] - 1 || +m[1] < 1900) return null;
-  return v <= latestBirthday() ? v : null;
-}
-
-/** Saves «حسابي»: his first and last name, mobile, birthday and gender (his email is his sign-in: never changed here).
+/** Saves «حسابي»: his first and last name and mobile (his email is his sign-in: never changed here). Stores ask for no
+    birthday and no gender (owner, 29 Dec 2026): what an older page still sends of them is ignored.
     Answers the fields that were refused. */
 export async function saveShopperProfile(id: string, body: Record<string, unknown>): Promise<{ ok: true } | { ok: false; fields: string[] }> {
   const firstName = cleanLine(body.firstName, SHOPPER_NAME_MAX);
   const lastName = cleanLine(body.lastName, SHOPPER_NAME_MAX);
   const phoneIn = typeof body.phone === "string" ? body.phone.trim().slice(0, 30) : "";
   const phone = phoneIn ? savedMobile(phoneIn) : "";
-  const birthday = cleanBirthday(body.birthday);
-  const gender = body.gender === "m" || body.gender === "f" ? body.gender : body.gender === "" || body.gender == null ? "" : null;
   const fields: string[] = [];
   if (firstName.length < 2) fields.push("firstName");
   if (phoneIn && !phone) fields.push("phone");
-  if (birthday === null) fields.push("birthday");
-  if (gender === null) fields.push("gender");
   if (fields.length) return { ok: false, fields };
   const pool = await db();
   /* the mobile he had before, so a replaced one doesn't stay on the "no" list in his name (below) */
   const before = await pool.query(`SELECT phone, email_hash FROM shopper_accounts WHERE id = $1`, [id]);
   const old = savedMobile(String(before.rows[0]?.phone ?? ""));
   await pool.query(
-    `UPDATE shopper_accounts SET first_name = $2, last_name = $3, phone = $4, birthday = $5, gender = $6, profile_saved_at = now(), updated_at = now() WHERE id = $1`,
-    [id, seal(firstName), lastName ? seal(lastName) : null, phone ? seal(phone) : null, birthday ? seal(birthday) : null, gender ? seal(gender) : null],
+    `UPDATE shopper_accounts SET first_name = $2, last_name = $3, phone = $4, profile_saved_at = now(), updated_at = now() WHERE id = $1`,
+    [id, seal(firstName), lastName ? seal(lastName) : null, phone ? seal(phone) : null],
   );
   /* with promotional messages off, his new mobile is kept out of the campaigns too */
   if (phone) {

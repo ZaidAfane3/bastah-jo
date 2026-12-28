@@ -333,7 +333,7 @@ describe("the return form", () => {
 
 describe("his mobile", () => {
   it("shows with its 0, and the 0 he types stays, as the box's own error tells him to write it", async () => {
-    Object.assign(w.answers, { "/me": [200, { signedIn: true, name: "Sara", account: "a" }], "/profile": [200, { result: "ok", account: "a", profile: { name: "Sara", firstName: "Sara", lastName: "", phone: "795550100", email: "s@example.test", birthday: "", gender: "", promo: true } }] });
+    Object.assign(w.answers, { "/me": [200, { signedIn: true, name: "Sara", account: "a" }], "/profile": [200, { result: "ok", account: "a", profile: { name: "Sara", firstName: "Sara", lastName: "", phone: "795550100", email: "s@example.test", promo: true } }] });
     await open("/rose?account=profile");
     const box = () => one((x) => x.props.id === "sh-phone") as { value: string; onChange: (e: object) => void };
     expect(box().value).toBe("0795550100");

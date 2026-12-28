@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AGENT_PROMPT, CLAUDE_ICON, SHOW_CLAUDE_ICON } from "./claudeConnect";
+import { AGENT_PROMPT, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
 import { useSiteLang } from "./useSiteContent";
 
@@ -9,8 +9,8 @@ import { useSiteLang } from "./useSiteContent";
    the side, in the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
    "Copy prompt" under the mouse or with keyboard focus, copies the sentence a merchant gives his AI app
    (claudeConnect.ts AGENT_PROMPT) and says "Prompt copied" for a moment. On a phone one tap copies. The three texts lie on
-   top of each other, so the pill keeps the width of the longest. The icon is Claude's own (owner, 28 Dec
-   2026), or Bastah's spark while SHOW_CLAUDE_ICON is off. Styles: home.css .agent. */
+   top of each other, so the pill keeps the width of the longest. The icon is Claude's star, with no square behind it (owner,
+   29 Dec 2026), or Bastah's spark while SHOW_CLAUDE_ICON is off. Styles: home.css .agent. */
 
 export const AGENT_WORDS = {
   en: {
@@ -46,8 +46,8 @@ export function AgentButton() {
       {/* one steady name for a screen reader, with both texts seen on it; CopyStatus says the result */}
       <button type="button" className="agent" aria-label={`${w.rest}: ${w.go}`} data-copy-state={state} onClick={() => void copy(AGENT_PROMPT[lang]).then((ok) => setByHand(!ok))}>
         {SHOW_CLAUDE_ICON ? (
-          /* eslint-disable-next-line @next/next/no-img-element -- Anthropic's file, shown exactly as it is */
-          <img className="agent__logo" src={CLAUDE_ICON} alt="" width={30} height={30} />
+          /* eslint-disable-next-line @next/next/no-img-element -- a small fixed logo */
+          <img className="agent__logo" src={CLAUDE_STAR} alt="" width={30} height={30} />
         ) : (
           <span className="agent__ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">

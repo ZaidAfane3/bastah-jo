@@ -58,8 +58,6 @@ export type PreviewSettings = {
   pays: readonly Payment[];
   ship: Pick<BastahShip, "price" | "cities" | "levels" | "rules">;
   features: DiscountFeatures;
-  /** an order nobody delivers may have no mobile */
-  phoneOptional: boolean;
   /** the proof of his own courier; false: it doesn't deliver yet. Left out: not known, it counts. */
   courierApproved?: boolean;
 };
@@ -350,7 +348,7 @@ export const previewOrder = {
     const catalog = previewCatalog(products, form.lines, ctx.facts.coloursOff);
     const ships = previewShips(form.lines, catalog);
     const terms = previewTerms(setup, s, { ships, city: form.city, fulfil: form.fulfil, speed: form.speed }, ctx.now);
-    const checked = checkCheckout(form, { pickup: terms.pickup, delivery: terms.delivers, pays: terms.pays, cities: terms.cities, ships, phoneOptional: s.phoneOptional });
+    const checked = checkCheckout(form, { pickup: terms.pickup, delivery: terms.delivers, pays: terms.pays, cities: terms.cities, ships });
     if (!checked.ok) return { no: "invalid", more: { fields: checked.errors } };
     const categories = cleanCategoryList((await held.rows("categories")).filter((r) => typeof r.removed !== "number"));
     const invoice = await held.value("invoice");

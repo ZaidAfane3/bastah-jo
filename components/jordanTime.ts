@@ -290,12 +290,6 @@ export function fromJordanBox(v: string): string | null {
   return new Date(at.find((t) => toJordanBox(t) === m[0]) ?? at[0]).toISOString();
 }
 
-/** The same day `n` years before a YYYY-MM-DD day (29 February: the 28th in a year without one) */
-export function yearsBefore(day: string, n: number): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return isoOf(y - n, m, Math.min(d, new Date(Date.UTC(y - n, m, 0)).getUTCDate()));
-}
-
 /** The last day of the year that starts on a YYYY-MM-DD day: 1 January to 31 December, 4 March to 3 March */
 export function yearEnd(day: string): string {
   const [y, m, d] = day.split("-").map(Number);

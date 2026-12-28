@@ -64,7 +64,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -99,8 +99,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "عند إنشاء الحساب: اسمك وبريدك الإلكتروني ورقم هاتفك الأردني وكلمة مرور. نؤكّد بريدك برمز نرسله إليه. لا نحفظ كلمة المرور كما كتبتها أبدًا، بل نحفظ بصمة مشفّرة باتجاه واحد (scrypt) لا يمكن إرجاعها إلى كلمة المرور.",
             ),
             bi(
-              "Details you choose to add in Settings: your date of birth, gender and city.",
-              "بيانات تختار إضافتها في الإعدادات: تاريخ ميلادك وجنسك ومدينتك.",
+              "A detail you choose to add in Settings: your city.",
+              "معلومة تختار إضافتها في الإعدادات: مدينتك.",
             ),
             bi(
               "Your store: its name and link, design, products and prices, the pictures and files you upload, its pages, its delivery and payment choices, and the other settings you save.",

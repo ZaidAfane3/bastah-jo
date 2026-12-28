@@ -11,7 +11,7 @@
      dips to .9 while pressed, and the popover closes 160 ms later, handing focus back to the field.
    Bastah's additions (as the mock-up): the purple palette, Arabic (right to left, the week starts on Saturday, Jordan's week)
    and English (from Sunday), a range mode for start / end pairs (two months side by side, the band between the days, a
-   preview band while choosing the end), and a year / month grid (date of birth). Styles: components/dash/date-picker.css. */
+   preview band while choosing the end), and a year / month grid. Styles: components/dash/date-picker.css. */
 
 import "./date-picker.css";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition } from "framer-motion";
@@ -113,8 +113,6 @@ type Phase = "start" | "end";
 type CalendarProps = {
   lang: Lang;
   range: boolean;
-  /** open on the years (date of birth) when nothing is picked yet */
-  birth: boolean;
   from: Date | null;
   to: Date | null;
   phase: Phase;
@@ -136,7 +134,7 @@ type CalendarProps = {
 
 type Layer = "days" | "years" | "months";
 
-function Calendar({ lang, range, birth, from, to, phase, min, max, clearable = true, anchor, onSingle, onRange, onClose, tone }: CalendarProps) {
+function Calendar({ lang, range, from, to, phase, min, max, clearable = true, anchor, onSingle, onRange, onClose, tone }: CalendarProps) {
   const w = WORDS[lang];
   const rtl = lang === "ar";
   const reduce = !!useReducedMotion();
@@ -161,10 +159,10 @@ function Calendar({ lang, range, birth, from, to, phase, min, max, clearable = t
     const base = (phase === "end" && to) || from || clampD(t);
     let view = first(base);
     if (months === 2 && phase === "end" && to && !sameMonth(to, from || to)) view = first(addMonths(to, -1));
-    /* date of birth: nothing picked yet, only past days allowed → the years first, about 25 years back */
-    const birthStart = !range && !from && (birth || (!!max && max <= t && !min));
+    /* nothing picked yet, only past days allowed → the years first, about 25 years back */
+    const yearsFirst = !range && !from && !!max && max <= t && !min;
     const top = max ?? t;
-    return { view, focus: base, layer: (birthStart ? "years" : "days") as Layer, yearBase: top.getFullYear() - 30, focusY: top.getFullYear() - 25 };
+    return { view, focus: base, layer: (yearsFirst ? "years" : "days") as Layer, yearBase: top.getFullYear() - 30, focusY: top.getFullYear() - 25 };
   });
   const [view, setView] = useState(init.view);
   const [layer, setLayer] = useState<Layer>(init.layer);
@@ -694,8 +692,6 @@ export type DatePickerProps = {
   required?: boolean;
   placeholder?: string;
   lang?: Lang;
-  /** "birth": opens on the years (about 25 years back) while nothing is picked */
-  mode?: "date" | "birth";
   /** false: the date cannot be emptied (no «مسح» / Clear, Delete does nothing), for a date that must stay set */
   clearable?: boolean;
   /** classes for the field (a page's usual input look applies over the default one) */
@@ -709,7 +705,7 @@ export type DatePickerProps = {
 };
 
 export function DatePicker({
-  value, onChange, min, max, name, id, disabled, required, placeholder, lang: langProp, mode = "date", clearable = true, className = "",
+  value, onChange, min, max, name, id, disabled, required, placeholder, lang: langProp, clearable = true, className = "",
   "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, tone,
 }: DatePickerProps) {
   const prefs = usePrefs();
@@ -766,12 +762,11 @@ export function DatePicker({
                 key="cal"
                 lang={lang}
                 range={false}
-                birth={mode === "birth"}
                 from={d}
                 to={null}
                 phase="start"
                 min={parse(min)}
-                max={parse(max) ?? (mode === "birth" ? todayD() : null)}
+                max={parse(max)}
                 clearable={clearable}
                 anchor={anchor}
                 onSingle={(x) => onChange(iso(x))}
@@ -889,7 +884,6 @@ export function DateRangePicker({ start, end, onChange, min, max, names, ids, la
                 key="cal"
                 lang={lang}
                 range
-                birth={false}
                 from={from}
                 to={to}
                 phase={phase}
