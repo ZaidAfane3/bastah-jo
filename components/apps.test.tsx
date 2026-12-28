@@ -1,10 +1,14 @@
 import { existsSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let lang: "en" | "ar" = "en";
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang }) }));
+type Conn = import("./claudeConnections").ConnectionsState;
+let claude: Conn;
+const made = (n: number): Conn => ({ is: "ready", answer: { allowed: true, from: null, apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
+vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
@@ -19,6 +23,8 @@ describe("the Apps page", () => {
     return renderToStaticMarkup(el).replaceAll("&#x27;", "'");
   };
   const soon = { en: "Coming soon", ar: "قريبًا" };
+
+  beforeEach(() => void (claude = made(0)));
 
   it("every card opens its app's page and says whether it can be connected yet", () => {
     for (const l of ["en", "ar"] as const) {
@@ -42,6 +48,26 @@ describe("the Apps page", () => {
         if (a.href) expect(top.includes(`href="${a.href}"`) && existsSync(`app/(merchant)${a.href}/page.tsx`)).toBe(true);
       }
     expect(appOf("nothing")).toBeUndefined();
+  });
+
+  it("Claude connected: the card says so, and its page has Disconnect in place of Connect", () => {
+    const [c] = APPS;
+    const top = () => {
+      const page = html("en", createElement(AppPage, { app: c }));
+      return page.slice(0, page.indexOf("</section>"));
+    };
+    const card = () => html("en", createElement(Apps)).split("<li ")[1];
+    claude = made(1);
+    expect(card()).toContain(">Connected<");
+    expect([top().includes(">Connected<"), top().includes(">Disconnect<"), top().includes(">Connect<")]).toEqual([true, true, false]);
+    /* several: each is ended on its settings page */
+    claude = made(2);
+    expect([top().includes(">Disconnect<"), top().includes(">Manage connections<")]).toEqual([false, true]);
+    /* being read, or not read: nothing is said that may be wrong */
+    for (const s of [{ is: "loading" }, { is: "failed", said: null }] as Conn[]) {
+      claude = s;
+      for (const x of [card(), top()]) expect(/>(Connected|Ready to connect|Connect|Disconnect)</.test(x)).toBe(false);
+    }
   });
 
   it("is in the Store menu, for signed-in merchants only, and no store can take its address", () => {

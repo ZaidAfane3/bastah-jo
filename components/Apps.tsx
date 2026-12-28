@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppAccess } from "./AppAccess";
 import { APPS, appPath, type AppId, type StoreApp } from "./appsList";
 import { CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
+import type { ConnectionsState } from "./claudeConnections";
 import { brandName, type Lang } from "./content";
 import { dkBtn, TextLink } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
@@ -11,6 +12,8 @@ import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
 import { usePageTitle } from "./pageTitle";
 import { usePrefs } from "./Prefs";
+import { Skeleton } from "./Skeleton";
+import { connectionWords, useConnections } from "./useConnections";
 
 /* Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
    (/apps/<id>) with what it does and the button that connects it. These are the pages only: Claude is connected on its
@@ -19,12 +22,12 @@ import { usePrefs } from "./Prefs";
 const words = {
   en: {
     page: "Connect Apps", title: "Your store's ", accent: "apps", note: "Connect the apps you use to your store.",
-    ready: "Ready to connect", soon: "Coming soon", back: "All apps", connect: "Connect", about: "Overview", gets: "What you get",
+    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", open: "Open", manage: "Manage connections", about: "Overview", gets: "What you get",
     access: "What it can see", help: "Need help?", helpLine: "Bastah's team answers your questions about any app.", ask: "Contact support", others: "Other apps",
   },
   ar: {
     page: "ربط التطبيقات", title: "تطبيقات ", accent: "متجرك", note: "اربط متجرك بالتطبيقات التي تستخدمها.",
-    ready: "جاهز للربط", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", about: "نبذة", gets: "ما الذي تحصل عليه",
+    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", open: "فتح", manage: "إدارة الاتصالات", about: "نبذة", gets: "ما الذي تحصل عليه",
     access: "ما الذي يراه", help: "تحتاج مساعدة؟", helpLine: "يجيب فريق بسطة عن أسئلتك حول أي تطبيق.", ask: "تواصل مع الدعم", others: "تطبيقات أخرى",
   },
 };
@@ -55,13 +58,21 @@ const main = "mx-auto max-w-[1280px] px-5 pb-[60px] pt-[26px] md:px-7";
 
 const Logo = ({ id, size }: { id: AppId; size: string }) => <span className={`grid flex-none place-items-center rounded-2xl border border-fg/10 bg-white ${size}`}>{LOGOS[id]}</span>;
 
-function State({ app, lang }: { app: StoreApp; lang: Lang }) {
-  return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${app.href ? "bg-lavender/25 text-primary" : "bg-silver text-fg/70"}`}>{words[lang][app.href ? "ready" : "soon"]}</span>;
+/** Where an app stands: `null` while it isn't known (being read, or not read) */
+type Stands = "ready" | "on" | "soon" | null;
+export function standsOf(app: StoreApp, claude: ConnectionsState): Stands {
+  if (!app.href) return "soon";
+  return claude.is === "ready" ? (claude.answer.apps.length ? "on" : "ready") : null;
 }
 
 /* the owner's picture of a card (29 Dec 2026): the logo, the name, a short line under it, a thin line, then what it does.
    His had stars and a price there: whether it can be connected stands in their place, as Bastah has no ratings of apps. */
-function Cards({ apps, lang }: { apps: StoreApp[]; lang: Lang }) {
+function Cards({ apps, lang, claude }: { apps: StoreApp[]; lang: Lang; claude: ConnectionsState }) {
+  const said = (a: StoreApp) => {
+    const s = standsOf(a, claude);
+    /* not known: the line stays empty, at its height */
+    return s ? words[lang][s] : "\u00a0";
+  };
   return (
     <ul className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
       {apps.map((a, i) => (
@@ -71,7 +82,7 @@ function Cards({ apps, lang }: { apps: StoreApp[]; lang: Lang }) {
             <span className="mt-4 block text-[17px] font-bold">
               <bdi>{a.name[lang]}</bdi>
             </span>
-            <span className="mt-2 block text-sm">{words[lang][a.href ? "ready" : "soon"]}</span>
+            <span className="mt-2 block text-sm">{said(a)}</span>
             <span className="mt-3.5 block border-t border-fg/10 pt-3.5 text-sm leading-relaxed text-fg/80">{a.line[lang]}</span>
           </Link>
         </li>
@@ -83,13 +94,14 @@ function Cards({ apps, lang }: { apps: StoreApp[]; lang: Lang }) {
 export function Apps() {
   const { lang } = usePrefs();
   const w = words[lang];
+  const { state } = useConnections(lang);
   usePageTitle(`${brandName(lang)} | ${w.page}`);
   return (
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="store" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
         <PageHead icon="grid" eyebrow={w.page} title={w.title} accent={w.accent} note={w.note} />
-        <Cards apps={APPS} lang={lang} />
+        <Cards apps={APPS} lang={lang} claude={state} />
       </main>
     </div>
   );
@@ -100,6 +112,10 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { lang } = usePrefs();
   const w = words[lang];
   const { id } = app;
+  const { state, going, home, askOff, box: question } = useConnections(lang);
+  const stands = standsOf(app, state);
+  const made = state.is === "ready" ? state.answer.apps : [];
+  const busy = made.length === 1 && going.includes(made[0].id);
   usePageTitle(`${brandName(lang)} | ${app.name[lang]}`);
   return (
     <div className="dash min-h-screen bg-page">
@@ -114,18 +130,29 @@ export function AppPage({ app }: { app: StoreApp }) {
           <div>
             <div className="flex items-center gap-4">
               <Logo id={id} size="h-16 w-16" />
-              <h1 className="text-[28px] font-bold leading-tight">
+              <h1 ref={home} tabIndex={-1} className="rounded-md text-[28px] font-bold leading-tight outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <bdi>{app.name[lang]}</bdi>
               </h1>
             </div>
-            <div className="mt-4 flex">
-              <State app={app} lang={lang} />
+            <div className="mt-4 flex h-6">
+              {stands && <span className={`rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{w[stands]}</span>}
             </div>
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
-            {app.href && (
-              <Link href={app.href} className={dkBtn("ink", "md", "mt-5 min-w-[160px] justify-center")}>
-                {w.connect}
-              </Link>
+            {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
+            {app.href && state.is !== "loading" && (
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                {/* one connection is ended here; several are listed, each with its own Disconnect, on its settings page */}
+                {made.length === 1 && (
+                  <button type="button" onClick={() => !busy && askOff(made[0])} aria-disabled={busy || undefined} className={dkBtn("bad", "md", "min-w-[160px] justify-center aria-disabled:cursor-wait aria-disabled:opacity-60")}>
+                    {connectionWords[lang][busy ? "offing" : "off"]}
+                  </button>
+                )}
+                {made.length !== 1 && (
+                  <Link href={app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands ? w.connect : w.open}
+                  </Link>
+                )}
+              </div>
             )}
           </div>
           {/* the app joined to Bastah */}
@@ -168,8 +195,9 @@ export function AppPage({ app }: { app: StoreApp }) {
         </div>
 
         <h2 className="mb-4 mt-9 text-xl !font-bold">{w.others}</h2>
-        <Cards apps={APPS.filter((a) => a.id !== id)} lang={lang} />
+        <Cards apps={APPS.filter((a) => a.id !== id)} lang={lang} claude={state} />
       </main>
+      {question}
     </div>
   );
 }
