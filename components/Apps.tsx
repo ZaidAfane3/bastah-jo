@@ -11,6 +11,8 @@ import { DkIcon } from "./dash/Icon";
 import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
 import { usePageTitle } from "./pageTitle";
+import { planLockWords } from "./PlanLock";
+import { askPlanHref } from "./plans";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
@@ -22,12 +24,12 @@ import { connectionWords, useConnections } from "./useConnections";
 const words = {
   en: {
     page: "Connect Apps", title: "Your store's ", accent: "apps", note: "Connect the apps you use to your store.",
-    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", open: "Open", manage: "Manage connections", about: "Overview", gets: "What you get",
+    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", open: "Open", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
     access: "What it can see", help: "Need help?", helpLine: "Bastah's team answers your questions about any app.", ask: "Contact support", others: "Other apps",
   },
   ar: {
     page: "ربط التطبيقات", title: "تطبيقات ", accent: "متجرك", note: "اربط متجرك بالتطبيقات التي تستخدمها.",
-    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", open: "فتح", manage: "إدارة الاتصالات", about: "نبذة", gets: "ما الذي تحصل عليه",
+    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", open: "فتح", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
     access: "ما الذي يراه", help: "تحتاج مساعدة؟", helpLine: "يجيب فريق بسطة عن أسئلتك حول أي تطبيق.", ask: "تواصل مع الدعم", others: "تطبيقات أخرى",
   },
 };
@@ -59,11 +61,14 @@ const main = "mx-auto max-w-[1280px] px-5 pb-[60px] pt-[26px] md:px-7";
 const Logo = ({ id, size }: { id: AppId; size: string }) => <span className={`grid flex-none place-items-center rounded-2xl border border-fg/10 bg-white ${size}`}>{LOGOS[id]}</span>;
 
 /** Where an app stands: `null` while it isn't known (being read, or not read) */
-type Stands = "ready" | "on" | "soon" | null;
-export function standsOf(app: StoreApp, claude: ConnectionsState): Stands {
+type Stands = "ready" | "on" | "soon" | "plan" | null;
+function standsOf(app: StoreApp, claude: ConnectionsState): Stands {
   if (!app.href) return "soon";
-  return claude.is === "ready" ? (claude.answer.apps.length ? "on" : "ready") : null;
+  if (claude.is !== "ready") return null;
+  return claude.answer.apps.length ? "on" : claude.answer.allowed ? "ready" : "plan";
 }
+/** The same in words: a plan without it names the plan that has it */
+const sayStands = (s: Exclude<Stands, null>, claude: ConnectionsState, lang: Lang) => (s === "plan" ? planLockWords[lang].chip(claude.is === "ready" ? claude.answer.from : null) : words[lang][s]);
 
 /* the owner's picture of a card (29 Dec 2026): the logo, the name, a short line under it, a thin line, then what it does.
    His had stars and a price there: whether it can be connected stands in their place, as Bastah has no ratings of apps. */
@@ -71,7 +76,7 @@ function Cards({ apps, lang, claude }: { apps: StoreApp[]; lang: Lang; claude: C
   const said = (a: StoreApp) => {
     const s = standsOf(a, claude);
     /* not known: the line stays empty, at its height */
-    return s ? words[lang][s] : "\u00a0";
+    return s ? sayStands(s, claude, lang) : "\u00a0";
   };
   return (
     <ul className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
@@ -135,9 +140,10 @@ export function AppPage({ app }: { app: StoreApp }) {
               </h1>
             </div>
             <div className="mt-4 flex h-6">
-              {stands && <span className={`rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{w[stands]}</span>}
+              {stands && <span className={`rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, state, lang)}</span>}
             </div>
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
+            {stands === "on" && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
             {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
             {app.href && state.is !== "loading" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
@@ -148,8 +154,8 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
-                    {made.length ? w.manage : stands ? w.connect : w.open}
+                  <Link href={stands === "plan" && state.is === "ready" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands === "plan" ? planLockWords[lang].ask : stands ? w.connect : w.open}
                   </Link>
                 )}
               </div>

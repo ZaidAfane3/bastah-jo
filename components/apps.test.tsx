@@ -7,7 +7,7 @@ let lang: "en" | "ar" = "en";
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang }) }));
 type Conn = import("./claudeConnections").ConnectionsState;
 let claude: Conn;
-const made = (n: number): Conn => ({ is: "ready", answer: { allowed: true, from: null, apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
+const made = (n: number, allowed = true): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
 vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 const { Apps, AppPage } = await import("./Apps");
@@ -63,6 +63,12 @@ describe("the Apps page", () => {
     /* several: each is ended on its settings page */
     claude = made(2);
     expect([top().includes(">Disconnect<"), top().includes(">Manage connections<")]).toEqual([false, true]);
+    /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
+    claude = made(0, false);
+    for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
+    expect(top()).toContain(">Ask to upgrade<");
+    claude = made(1, false);
+    expect([top().includes(">Disconnect<"), top().includes("until your plan has this feature")]).toEqual([true, true]);
     /* being read, or not read: nothing is said that may be wrong */
     for (const s of [{ is: "loading" }, { is: "failed", said: null }] as Conn[]) {
       claude = s;
