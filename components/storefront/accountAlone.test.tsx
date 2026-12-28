@@ -144,7 +144,6 @@ vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReduce
 vi.mock("./headerFit", async (real) => ({ ...(await real<object>()), fitHeader: () => void w.fits++ }));
 vi.mock("./Cart", async (real) => ({ ...(await real<object>()), CartPanel: () => null }));
 vi.mock("./Footer", () => ({ Footer: () => null }));
-vi.mock("../dash/DatePicker", () => ({ DatePicker: () => null }));
 vi.mock("../FileDrop", () => ({ FileDrop: () => null }));
 /* a picture is read while the page goes on being drawn */
 vi.mock("../designer/image", async (real) => ({ ...(await real<object>()), pickPicture: async (f: { name: string }) => (draw(), f.name.startsWith("bad") ? { problem: "damaged" } : { url: `data:image/jpeg;base64,${f.name}` }) }));
@@ -333,7 +332,7 @@ describe("the return form", () => {
 
 describe("his mobile", () => {
   it("shows with its 0, and the 0 he types stays, as the box's own error tells him to write it", async () => {
-    Object.assign(w.answers, { "/me": [200, { signedIn: true, name: "Sara", account: "a" }], "/profile": [200, { result: "ok", account: "a", profile: { name: "Sara", firstName: "Sara", lastName: "", phone: "795550100", email: "s@example.test", birthday: "", gender: "", promo: true } }] });
+    Object.assign(w.answers, { "/me": [200, { signedIn: true, name: "Sara", account: "a" }], "/profile": [200, { result: "ok", account: "a", profile: { name: "Sara", firstName: "Sara", lastName: "", phone: "795550100", email: "s@example.test", promo: true } }] });
     await open("/rose?account=profile");
     const box = () => one((x) => x.props.id === "sh-phone") as { value: string; onChange: (e: object) => void };
     expect(box().value).toBe("0795550100");

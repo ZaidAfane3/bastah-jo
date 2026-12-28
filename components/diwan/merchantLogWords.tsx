@@ -86,6 +86,7 @@ export function MerchantLineText({ row, t, lang }: { row: MerchantLine; t: T; la
       detail = fromTo(str(m.from), str(m.to));
       break;
     case "profile.change": {
+      /* birthday and gender: only in rows from before 28 Dec 2026, when they were still asked for */
       const names: Record<string, [string, string]> = { name: ["name", "الاسم"], birthday: ["birthday", "تاريخ الميلاد"], gender: ["gender", "الجنس"], city: ["city", "المدينة"] };
       detail = str(m.fields)
         .split(",")

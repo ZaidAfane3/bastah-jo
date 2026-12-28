@@ -109,7 +109,7 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 /* the picked day's Lavender pill, which glides from the old day to the new one */
 .dk-dp-pill { position: absolute; inset: 0; border-radius: 9px; background: var(--dp-sel); }
 
-/* years / months (date of birth) */
+/* years / months */
 .dk-dp-page.dk-dp-ym { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 4px; inset: 4px; }
 .dk-dp-ymb {
   border: 0; border-radius: 9px; background: none; color: rgb(var(--dk-ink)); font: 500 13px/1 var(--font-plex), var(--font-sans), system-ui, sans-serif;
