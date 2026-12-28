@@ -13,6 +13,7 @@ vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
 const { menuEntries } = await import("./dashMenu");
+const { GROUPS } = await import("./DashSkeleton");
 const { APP_PAGES, isPlatformPage, pageAccess } = await import("./safe");
 const robots = (await import("@/app/robots")).default;
 
@@ -74,6 +75,11 @@ describe("the Apps page", () => {
       claude = s;
       for (const x of [card(), top()]) expect(/>(Connected|Ready to connect|Connect|Disconnect)</.test(x)).toBe(false);
     }
+  });
+
+  it("the loading screens draw the menu with its real rows, so it does not jump", () => {
+    const rows = menuEntries("ar");
+    for (const [key, [at, subs]] of Object.entries(GROUPS)) expect([key, rows[at].key, rows[at].sub?.length]).toEqual([key, key, subs]);
   });
 
   it("is in the Store menu, for signed-in merchants only, and no store can take its address", () => {
