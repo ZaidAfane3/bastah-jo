@@ -20,7 +20,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       bulk senders, and DKIM must sign them. Needs Zaid (server and DNS).
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). It must also be added to docker-compose.yml's app `environment` first
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`), and the sitemap names no store. It must also be added to docker-compose.yml's app `environment` first
       (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
 - [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked 24 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
@@ -73,6 +73,9 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
 - [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
+- [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
+      while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
+      `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics: choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
@@ -86,7 +89,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
       - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
-        made with the first order that has it (name, mobile; accounts saved before 28 Dec 2026 may also hold a birthday and gender, no longer asked for), and its sign-in cookie (bastah-shopper).
+        made with the first order that has it (name, mobile), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.

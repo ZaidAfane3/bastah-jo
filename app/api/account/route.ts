@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
    before changing the password in the same save, so a refused email never leaves a changed password behind.
    A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
    Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
-   what was saved before stays in its columns, untouched and unread.
+   what was saved before is erased (server/schema.ts).
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
 /* all stored encrypted (server/crypto.ts) and opened by db() */

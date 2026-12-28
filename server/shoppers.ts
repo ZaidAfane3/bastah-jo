@@ -335,7 +335,7 @@ export async function shopperProfile(id: string): Promise<ShopperProfile | null>
 
 /** Saves «حسابي»: his first and last name and mobile (his email is his sign-in: never changed here).
     Birthday and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and what
-    was saved before stays in its columns, untouched and unread, until he deletes his account.
+    was saved before is erased (server/shopperSchema.ts).
     Answers the fields that were refused. */
 export async function saveShopperProfile(id: string, body: Record<string, unknown>): Promise<{ ok: true } | { ok: false; fields: string[] }> {
   const firstName = cleanLine(body.firstName, SHOPPER_NAME_MAX);
@@ -450,8 +450,7 @@ async function dropAccount(c: PoolClient, me: { id: string; hash: string }): Pro
   await c.query(`DELETE FROM email_codes WHERE ref = ANY($1)`, [[`sh:${me.hash}`, `sl:${me.hash}`]]);
 }
 
-/** «حذف الحساب». His account and everything it kept about him go (names, mobile, email, any birthday or gender saved
-    before 28 Dec 2026, sessions, sign-in codes). His orders stay with the stores he bought from: they are the merchants' records (delivery, payment,
+/** «حذف الحساب». His account and everything it kept about him go (names, mobile, email, sessions, sign-in codes). His orders stay with the stores he bought from: they are the merchants' records (delivery, payment,
     returns), so they are not deleted or changed, and neither are the return requests on them (his note and photos:
     server/returns.ts), which go only with the order. The orders only stop being his account's (shopper_hash ''), so an
     account made later with the same email never shows them. His "no promotional messages" stays on the list (fingerprints only), so deleting the account never starts them again. */

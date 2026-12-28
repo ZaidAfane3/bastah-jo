@@ -69,4 +69,4 @@
 - [Your store / متجرك](https://bastah.co/your-store): the page at the example store address.
 - [Privacy policy / سياسة الخصوصية](https://bastah.co/privacy) and [Terms / الشروط والأحكام](https://bastah.co/terms), in Arabic and English at the same address.
 - Home, Questions and answers, Pricing, Payments, Shipping, Store design, Marketing, Bastah in Claude, Themes, Industries, About and Contact each have an English version under /en (for example https://bastah.co/en/solutions/payments).
-- [Sitemap](https://bastah.co/sitemap.xml): the website's pages and every live store.
+- [Sitemap](https://bastah.co/sitemap.xml): the website's pages.
