@@ -12,6 +12,7 @@ vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./u
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
+const { agoText } = await import("./jordanTime");
 const { menuEntries } = await import("./dashMenu");
 const { GROUPS } = await import("./DashSkeleton");
 const { APP_PAGES, isPlatformPage, pageAccess } = await import("./safe");
@@ -61,6 +62,12 @@ describe("the Apps page", () => {
     claude = made(1);
     expect(card()).toContain(">Connected<");
     expect([top().includes(">Connected<"), top().includes(">Disconnect<"), top().includes(">Connect<")]).toEqual([true, true, false]);
+    /* when it was last used: the newest of them */
+    expect(top()).toContain("Not used yet");
+    claude = made(2);
+    const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    if (claude.is === "ready") claude.answer.apps.forEach((a, i) => (a.usedAt = hours(i ? 2 : 50)));
+    expect(top()).toContain(`Last used: ${agoText(Date.now() - 2 * 3_600_000, "en")}`);
     /* several: each is ended on its settings page */
     claude = made(2);
     expect([top().includes(">Disconnect<"), top().includes(">Manage connections<")]).toEqual([false, true]);

@@ -16,6 +16,8 @@ import { whyRefused } from "./whyRefused";
 
 export const connectionWords = {
   en: {
+    used: (d: string) => `Last used: ${d}`,
+    unused: "Not used yet",
     off: "Disconnect",
     offing: "Disconnecting…",
     ask: (app: string) => `Disconnect ${app}?`,
@@ -25,6 +27,8 @@ export const connectionWords = {
     notDone: "Couldn't disconnect it. Try again.",
   },
   ar: {
+    used: (d: string) => `آخر استخدام: ${d}`,
+    unused: "لم يُستخدم بعد",
     off: "فصل",
     offing: "جارٍ الفصل…",
     ask: (app: string) => `هل تريد فصل «${app}»؟`,

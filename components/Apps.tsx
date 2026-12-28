@@ -10,6 +10,7 @@ import { dkBtn, TextLink } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
 import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
+import { agoText } from "./jordanTime";
 import { usePageTitle } from "./pageTitle";
 import { planLockWords } from "./PlanLock";
 import { askPlanHref } from "./plans";
@@ -120,6 +121,8 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { state, going, home, askOff, box: question } = useConnections(lang);
   const stands = standsOf(app, state);
   const made = state.is === "ready" ? state.answer.apps : [];
+  /* of several, the newest use; 0: none was used */
+  const lastUsed = Math.max(0, ...made.map((a) => (a.usedAt ? Date.parse(a.usedAt) : 0)));
   const busy = made.length === 1 && going.includes(made[0].id);
   usePageTitle(`${brandName(lang)} | ${app.name[lang]}`);
   return (
@@ -142,6 +145,8 @@ export function AppPage({ app }: { app: StoreApp }) {
             <div className="mt-4 flex h-6">
               {stands && <span className={`rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, state, lang)}</span>}
             </div>
+            {/* so one he removed inside Claude is easy to notice: an app may not tell Bastah it was removed */}
+            {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
             {stands === "on" && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
             {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
