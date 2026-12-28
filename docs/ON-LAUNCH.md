@@ -203,7 +203,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **The server must refuse a save that drops an order that was ever a sale** (even one cancelled later), so a store's
       sales records and closed periods stay complete. Today only the Orders page checks it
       (components/orderDeleteRule.ts everSale).
-- [ ] **Erase customers' personal details 3 years after the order** (name, phone, address), and sooner when a customer
+- [ ] **Erase customers' personal details 3 years after the order** (name, email, phone, address), and sooner when a customer
       asks. Keep the order's items, amounts and date so reports still add up.
 - [ ] **Closing a store:** the merchant can download all their orders in one file first. We keep the data 90 days in case
       they come back, then delete it, except what the law requires us to keep. Tell them this before they close.

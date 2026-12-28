@@ -192,8 +192,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التاجر: يرى طلبات متجره وعملاءه فقط.",
             ),
             bi(
-              "Bastah's staff: a small team works in Bastah's staff console (Diwan), each with their own sign-in, an emailed code at every sign-in, and access limited by role. Their actions are logged. Staff see merchants' accounts and stores, and mostly counts about orders; they see a customer's name, phone and address only for orders delivered by Bastah Ship, so the order can be delivered.",
-              "فريق بسطة: فريق صغير يعمل في لوحة موظفي بسطة (ديوان)، لكلٍّ منهم دخوله الخاص، مع رمز يصله بالبريد عند كل دخول، وصلاحيات محدودة بحسب دوره. تُسجَّل أعمالهم. يرى الفريق حسابات التجّار ومتاجرهم، وأعدادًا عن الطلبات في الغالب، ولا يرى اسم العميل وهاتفه وعنوانه إلا في الطلبات التي يوصلها شحن بسطة، كي يتمكن من توصيلها.",
+              "Bastah's staff: a small team works in Bastah's staff console (Diwan), each with their own sign-in, an emailed code at every sign-in, and access limited by role. Their actions are logged. Staff see merchants' accounts and stores, and mostly counts about orders; they see a customer's name, email, phone and address only for orders delivered by Bastah Ship, so the order can be delivered.",
+              "فريق بسطة: فريق صغير يعمل في لوحة موظفي بسطة (ديوان)، لكلٍّ منهم دخوله الخاص، مع رمز يصله بالبريد عند كل دخول، وصلاحيات محدودة بحسب دوره. تُسجَّل أعمالهم. يرى الفريق حسابات التجّار ومتاجرهم، وأعدادًا عن الطلبات في الغالب، ولا يرى اسم العميل وبريده الإلكتروني وهاتفه وعنوانه إلا في الطلبات التي يوصلها شحن بسطة، كي يتمكن من توصيلها.",
             ),
             bi(
               "Couriers: for Bastah Ship orders, the courier gets what is needed to pick the order up and deliver it. A merchant who uses their own courier shares the order with them.",
@@ -257,8 +257,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "الطلبات: ما دام حسابك مفتوحًا. أرشفة الطلب تُخفيه من لوحة الطلبات فقط، ولا يُحذف أيّ طلب تلقائيًا.",
             ),
             bi(
-              "Customers' names, phone numbers and addresses on orders: 3 years from the order, then they are erased. The order's items, amounts and date stay, so the store's records and reports still add up.",
-              "أسماء العملاء وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
+              "Customers' names, emails, phone numbers and addresses on orders: 3 years from the order, then they are erased. The order's items, amounts and date stay, so the store's records and reports still add up.",
+              "أسماء العملاء وبريدهم الإلكتروني وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
             ),
             bi("Baskets left without an order: 30 days.", "السلال المتروكة دون طلب: 30 يومًا."),
             bi("Detailed visit records: 2 days; after that only daily totals.", "سجلات الزيارة التفصيلية: يومان، ثم المجاميع اليومية فقط."),

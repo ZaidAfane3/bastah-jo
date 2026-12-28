@@ -72,8 +72,8 @@ export function baytiPages(): InfoPage[] {
       "terms",
       bi("Terms of use", "سياسة الاستخدام"),
       bi(
-        "Prices are in Jordanian dinars and include tax.\nWe confirm an order by message before we send it.\nIf a piece runs out after you order it, we tell you and return what you paid.\nColors can differ a little from one screen to another.\nWe use your number and address for your order only.",
-        "الأسعار بالدينار الأردني وتشمل الضريبة.\nنؤكد الطلب برسالة قبل إرساله.\nإن نفدت قطعة بعد طلبها نخبرك ونعيد لك ما دفعته.\nقد تختلف الألوان قليلًا من شاشة إلى أخرى.\nنستعمل رقمك وعنوانك لطلبك فقط.",
+        "Prices are in Jordanian dinars and include tax.\nWe confirm an order by message before we send it.\nIf a piece runs out after you order it, we tell you and return what you paid.\nColors can differ a little from one screen to another.\nWe use your name, email, phone and address for your order only.",
+        "الأسعار بالدينار الأردني وتشمل الضريبة.\nنؤكد الطلب برسالة قبل إرساله.\nإن نفدت قطعة بعد طلبها نخبرك ونعيد لك ما دفعته.\nقد تختلف الألوان قليلًا من شاشة إلى أخرى.\nنستعمل اسمك وبريدك الإلكتروني ورقمك وعنوانك لطلبك فقط.",
       ),
     ),
     page("delivery", bi("Delivery", "التوصيل"), bi("We prepare your order within one working day. It reaches Amman in 1 to 2 working days, and the other cities in 2 to 4. Large pieces take 5 to 7 days, and we call you before we come.", "نجهّز طلبك خلال يوم عمل واحد. يصل إلى عمّان خلال يوم إلى يومي عمل، وإلى باقي المدن خلال يومين إلى أربعة. القطع الكبيرة من خمسة إلى سبعة أيام، ونتصل بك قبل الوصول."), [
