@@ -82,6 +82,8 @@ const copy = {
     retry: "Try again",
     soon: "Bastah in Claude isn't available yet",
     soonHint: "You will find it here once it is ready.",
+    stopped: "Bastah in Claude is off for now",
+    stoppedHint: "Connected apps can't read your store while it is off. You can still disconnect them at any time.",
   },
   ar: {
     connect: "اربط Claude بمتجرك",
@@ -119,6 +121,8 @@ const copy = {
     retry: "حاول مجددًا",
     soon: "بسطة في Claude غير متاحة بعد",
     soonHint: "ستجدها هنا حين تصبح جاهزة.",
+    stopped: "بسطة في Claude متوقفة حاليًا",
+    stoppedHint: "لا تستطيع التطبيقات المتصلة قراءة متجرك أثناء توقفها، ويمكنك فصلها في أي وقت.",
   },
 };
 
@@ -193,7 +197,8 @@ export function ClaudeSettings() {
       }
     }
     from.current = ++turn.current;
-    setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: s.answer.apps.filter((x) => x.id !== a.id) } } : s));
+    const left = (apps: AppConnection[]) => apps.filter((x) => x.id !== a.id);
+    setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: left(s.answer.apps) } } : s.is === "off" && s.apps ? { is: "off", apps: left(s.apps) } : s));
     toast({ key: "claude-off", title: c.done(a.app) });
     /* its button is gone: the focus goes to the list's name, unless he moved on meanwhile */
     requestAnimationFrame(() => (!document.activeElement || document.activeElement === document.body) && list.current?.focus());
@@ -231,6 +236,13 @@ export function ClaudeBody({ lang, state, going = [], listRef, onDisconnect, onR
   lang: Lang; state: ConnectionsState; going?: string[]; listRef?: React.Ref<HTMLHeadingElement>; onDisconnect: (a: AppConnection) => void; onRetry: () => void;
 }) {
   const c = copy[lang];
+  if (state.is === "off" && state.apps?.length)
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
+        <EmptyState icon="chat" title={c.stopped} hint={c.stoppedHint} />
+        <Apps lang={lang} apps={state.apps} going={going} listRef={listRef} onDisconnect={onDisconnect} />
+      </div>
+    );
   if (state.is === "off") return <EmptyState icon="chat" title={c.soon} hint={c.soonHint} />;
   if (state.is === "failed")
     return (

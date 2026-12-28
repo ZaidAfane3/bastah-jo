@@ -10,11 +10,12 @@ const planOf = (v: unknown): PlanId | null => (isPlanId(v) ? v : null);
 const isApp = (v: unknown): v is AppConnection =>
   isObj(v) && typeof v.id === "string" && typeof v.app === "string" && typeof v.madeAt === "string" && (v.usedAt === null || typeof v.usedAt === "string");
 
-export type ConnectionsState = { is: "loading" } | { is: "off" } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
+/* `off`: switched off in Diwan; `apps`: what he connected before, which he can still end */
+export type ConnectionsState = { is: "loading" } | { is: "off"; apps?: AppConnection[] } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
 
 /** GET /api/connections, as the settings tab shows it */
 export function connectionsState(r: Said): ConnectionsState {
-  if (r?.status === 403 && r.data.result === "off") return { is: "off" };
+  if (r?.status === 403 && r.data.result === "off") return Array.isArray(r.data.apps) ? { is: "off", apps: r.data.apps.filter(isApp) } : { is: "off" };
   if (r?.status !== 200 || r.data.result !== "ok" || !Array.isArray(r.data.apps)) return { is: "failed", said: r };
   return { is: "ready", answer: { allowed: r.data.allowed === true, from: planOf(r.data.from), apps: r.data.apps.filter(isApp) } };
 }

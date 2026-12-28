@@ -307,7 +307,8 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
       expect((await ask()).href).toBe(`${BASE}/connect?error=off`);
       expect((await page(s, id)).body).toEqual({ result: "off" });
       expect((await press(s, id)).status).toBe(403);
-      expect((await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }))).status).toBe(403);
+      const list = await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }));
+      expect([list.status, await list.json()]).toEqual([403, { result: "off", apps: [expect.objectContaining({ app: expect.any(String) })] }]);
       for (const p of ["protected-resource", "authorization-server"] as const) {
         const { GET } = p === "protected-resource" ? await import("@/app/.well-known/oauth-protected-resource/[[...path]]/route") : await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route");
         expect((await GET(req(`/.well-known/oauth-${p}`))).status).toBe(404);
