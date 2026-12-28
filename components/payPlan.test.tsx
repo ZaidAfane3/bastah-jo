@@ -86,6 +86,14 @@ describe("the page", () => {
     for (const x of ["TESTNAME", "Test Holder", "39.99", "1042", "9 days", "I&#x27;ve paid"]) expect(html).toContain(x);
     expect(draw("ar", ready(info()), "pro")).toContain("دفعت");
   });
+  it("shows a card and Apple Pay beside CliQ, off and coming soon", () => {
+    for (const [lang, soon] of [["en", "Coming soon"], ["ar", "قريبًا"]] as const) {
+      const html = draw(lang, ready(info()), "pro");
+      for (const logo of ["cliq-tight.png", "visa.png", "mastercard.svg", "applepay.png"]) expect(html).toContain(`/logos/${logo}`);
+      expect(html.split(soon)).toHaveLength(3);
+      expect(html.match(/role="radio"[^>]*aria-disabled="true"/g)).toHaveLength(2);
+    }
+  });
   it("asks for nothing until a plan is picked", () => {
     const html = draw("en", ready(info({ plan: null, paidUntil: null })));
     expect(html).not.toContain("TESTNAME");

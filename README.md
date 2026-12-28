@@ -94,7 +94,7 @@ PostgreSQL.
   (`components/PlanLock.tsx`).
   **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
   "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
-  CliQ name and types the transfer's number; the request (`plan_requests`) waits until staff confirm it in Diwan, which
+  CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan, which
   records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
   days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and leads to a support ticket instead. One transfer is never recorded twice
@@ -281,6 +281,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
 | <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the one-line lockup in Diwan's side menu, the symbol alone when the menu is folded, the stacked lockup on the sign-in page, the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
+| <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |

@@ -19,7 +19,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { jodText, moneyText } from "./moneyText";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
-import { PaymentMark } from "./PaymentMethodIcon";
+import { PaymentMark, PaymentMethodIcon } from "./PaymentMethodIcon";
 import { PLAN_ICON } from "./PlanCard";
 import { refreshPlan } from "./planClient";
 import { cleanReference, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
@@ -54,6 +54,9 @@ const copy = {
     paidUntil: (day: string) => `Paid until ${day}`,
     until: "With this payment, paid until",
     ifToday: "if confirmed today",
+    ways: "Way to pay",
+    card: "Visa or Mastercard",
+    soon: "Coming soon",
     pay: "Send it by CliQ",
     payLead: "Send the amount from your bank's app, then come back and type the transfer number.",
     cliq: "Bastah's CliQ name",
@@ -110,6 +113,9 @@ const copy = {
     paidUntil: (day: string) => `مدفوعة حتى ${day}`,
     until: "بهذه الدفعة تصبح مدفوعة حتى",
     ifToday: "إن تأكد التحويل اليوم",
+    ways: "طريقة الدفع",
+    card: "فيزا أو ماستركارد",
+    soon: "قريبًا",
     pay: "حوّل عبر كليك",
     payLead: "حوّل المبلغ من تطبيق بنكك، ثم عد إلى هنا واكتب رقم التحويل.",
     cliq: "اسم بسطة على كليك",
@@ -426,6 +432,37 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
   );
 }
 
+/** The ways to pay: CliQ, the one open now, and a card and Apple Pay, off until Bastah can charge them (owner, 29 Dec 2026) */
+function Ways({ lang }: { lang: Lang }) {
+  const c = copy[lang];
+  const id = useId();
+  const tile = "flex min-h-[72px] flex-col items-start justify-between gap-2 rounded-[14px] border px-4 py-3";
+  return (
+    <div role="radiogroup" aria-labelledby={id}>
+      <h2 id={id} className="mb-3 text-[13px] !font-semibold">{c.ways}</h2>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div role="radio" aria-checked tabIndex={0} className={`${tile} col-span-2 border-dk-ink bg-dk-tint outline-none focus-visible:ring-2 focus-visible:ring-primary sm:col-span-1`}>
+          <PaymentMark method="cliq" name="CliQ" size={26} />
+          <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-dk-ink">
+            <span className="h-2 w-2 rounded-full bg-dk-ink" />
+          </span>
+        </div>
+        <div role="radio" aria-checked={false} aria-disabled className={`${tile} cursor-not-allowed border-dashed border-control`}>
+          <span className="flex items-center gap-2.5 opacity-60">
+            <PaymentMark method="card" name={c.card} size={26} />
+            <PaymentMethodIcon method="mastercard" size={26} className="!w-auto" />
+          </span>
+          <span className="text-[12px] text-muted">{c.soon}</span>
+        </div>
+        <div role="radio" aria-checked={false} aria-disabled className={`${tile} cursor-not-allowed border-dashed border-control`}>
+          <span className="opacity-60"><PaymentMark method="apple" name="Apple Pay" size={26} /></span>
+          <span className="text-[12px] text-muted">{c.soon}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** One line of what the transfer needs, with its copy button */
 function Line({ label, hint, value, copyLabel, children }: { label: string; hint?: string; value?: string; copyLabel?: string; children: React.ReactNode }) {
   return (
@@ -483,10 +520,8 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
 
   return (
     <section aria-labelledby={`${id}-t`} className={`${card} [animation-delay:60ms]`}>
-      <h2 id={`${id}-t`} className={head}>
-        <PaymentMark method="cliq" name="CliQ" size={24} />
-        {c.pay}
-      </h2>
+      <Ways lang={lang} />
+      <h2 id={`${id}-t`} className={`${head} mt-6`}>{c.pay}</h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.payLead}</p>
       <dl className="mt-4 divide-y divide-dk-line rounded-[14px] border border-dk-line">
         <Line label={c.cliq} value={local ? undefined : info.cliq.cliq} copyLabel={c.copy.cliq}>
