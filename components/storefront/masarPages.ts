@@ -85,7 +85,7 @@ export function masarPages(): InfoPage[] {
     ]),
     page("faq", bi("Questions", "الأسئلة الشائعة"), bi("Orders, delivery and sizes.", "الطلبات والتوصيل والمقاسات."), [questions("faq-rows", NONE)]),
     page("returns", bi("Return policy", "سياسة الإرجاع"), bi("You can exchange or return an unworn piece within 14 days of receiving it, with its tags on.\nContact us with your order number and we arrange the pick-up.", "يمكنك استبدال القطعة غير الملبوسة أو إرجاعها خلال ١٤ يومًا من استلامها وعليها بطاقتها.\nتواصل معنا برقم الطلب ونرتّب الاستلام.")),
-    page("privacy", bi("Privacy policy", "سياسة الخصوصية"), bi("We use your name, phone and address to deliver your order.\nWe do not sell your details to anyone.", "نستخدم اسمك ورقمك وعنوانك لتوصيل طلبك.\nولا نبيع بياناتك لأي جهة.")),
+    page("privacy", bi("Privacy policy", "سياسة الخصوصية"), bi("We use your name, email, phone and address for your order.\nWe do not sell your details to anyone.", "نستخدم اسمك وبريدك الإلكتروني ورقمك وعنوانك من أجل طلبك.\nولا نبيع بياناتك لأي جهة.")),
     page("terms", bi("Terms of service", "الشروط والأحكام"), bi("The price you see at checkout is the price you pay.\nAn order is confirmed once we contact you or send it out.", "السعر الذي تراه عند إتمام الطلب هو ما تدفعه.\nيُؤكَّد الطلب عند تواصلنا معك أو عند إرساله.")),
   ];
 }

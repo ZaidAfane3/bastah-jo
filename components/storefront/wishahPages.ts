@@ -76,7 +76,7 @@ export function wishahPages(): InfoPage[] {
         [bi("3. We cut and finish it by hand", "٣. نقصّها ونُنهيها يدويًا"), bi("One extra day, then it is on its way.", "يوم إضافي واحد، ثم تخرج إليك.")],
       ], true),
     ]),
-    page("privacy", 2, bi("Privacy policy", "سياسة الخصوصية"), bi("We keep your name, phone number and address to deliver your order, and nothing more than we need.\nWe do not sell your details or share them with anyone except the driver.\nWrite to us and we delete them.", "نحتفظ باسمك ورقم هاتفك وعنوانك لتوصيل طلبك، ولا نطلب أكثر مما نحتاج.\nلا نبيع بياناتك ولا نشاركها مع أحد غير السائق.\nراسلينا ونحذفها.")),
+    page("privacy", 2, bi("Privacy policy", "سياسة الخصوصية"), bi("We keep your name, email, phone number and address for your order, and nothing more than we need.\nWe do not sell your details or share them with anyone except the driver.\nWrite to us and we delete them.", "نحتفظ باسمك وبريدك الإلكتروني ورقم هاتفك وعنوانك من أجل طلبك، ولا نطلب أكثر مما نحتاج.\nلا نبيع بياناتك ولا نشاركها مع أحد غير السائق.\nراسلينا ونحذفها.")),
     page("terms", 2, bi("Terms of sale", "شروط البيع"), bi("Prices are in Jordanian dinars. An order is confirmed once we message you.\nIf a price or a stock count was wrong, we tell you before anything is sent, and you can cancel.\nColors may differ a little on your screen.", "الأسعار بالدينار الأردني. يتأكد الطلب عندما نراسلك.\nإذا كان السعر أو الكمية خطأ أخبرناك قبل إرسال أي شيء، ويمكنك الإلغاء.\nقد تختلف الألوان قليلًا على شاشتك.")),
   ];
 }

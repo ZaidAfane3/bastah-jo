@@ -6,8 +6,8 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 ## 1. Domain and server (whoever runs the server / Cloudflare)
 
-- [ ] **A working mailbox** on bastah.co (hello@bastah.co, already shown on the site; checked 24 Dec 2026: no mail records yet) with SPF, DKIM and DMARC records, so Bastah's emails (Amazon SES, see below) aren't marked
-      as spam and the support address really receives mail.
+- [ ] **Sending from bastah.co:** hello@bastah.co receives email since 27 Dec 2026 (tested), but the app can't send from it yet.
+      Add SPF, DKIM and DMARC records, so Bastah's emails (Amazon SES, see below) aren't marked as spam.
 - [ ] **Send emails with Amazon SES instead of Resend** (owner, 18 Dec 2026). Today every email (codes, orders, receipts,
       campaigns, reminders) goes out through Resend (`RESEND_API_KEY`, server/email.ts). Before launch: open Amazon SES
       in a region near Jordan (for example eu-central-1), verify the sending domain there (its DKIM, SPF/MAIL FROM and
