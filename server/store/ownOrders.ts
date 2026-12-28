@@ -22,7 +22,7 @@ async function ordersAhead(): Promise<Partial<Facts>> {
   return {
     coloursOff: !s.product_colours.on,
     tax: s.sales_tax,
-    preview: { pays: storePaysFrom(s.payment_methods), ship: s.dukkan_ship, features: s.discount_features, emailOnly: s.email_checkout.on },
+    preview: { pays: storePaysFrom(s.payment_methods), ship: s.dukkan_ship, features: s.discount_features, phoneOptional: s.email_checkout.on },
   };
 }
 

@@ -60,6 +60,25 @@ describe.skipIf(!ok)("a checkout sent again after a lost answer", () => {
   });
   afterAll(async () => void (await settled(), await pool?.end()));
 
+  it("an order with no right email is refused, delivered or picked up, and nothing is kept (owner, 27 Dec 2026)", async () => {
+    await store(2);
+    for (const fulfil of ["delivery", "pickup"])
+      for (const email of [undefined, "", "sara@"]) expect(await send({ fulfil, email })).toMatchObject({ status: 400, body: { result: "invalid", fields: ["email"] } });
+    expect((await pool.query(`SELECT 1 FROM store_orders WHERE account_id = $1`, [id])).rows).toEqual([]);
+    expect(await send({})).toMatchObject({ status: 200, body: { result: "ok" } });
+    await settled();
+  }, 30_000);
+
+  it("one placed with no email before that rule is still answered, and takes his email when he sends it", async () => {
+    await store(2);
+    await lost();
+    await pool.query(`UPDATE store_orders SET customer_email = NULL, customer_email_hash = NULL, shopper_hash = NULL WHERE account_id = $1`, [id]);
+    expect(await send({ email: "" }, { attempt: key })).toMatchObject({ status: 200, body: { result: "ok", order: { number: 1001 } } });
+    expect(await again({})).toMatchObject({ status: 200, body: { result: "ok", order: { number: 1001 } } });
+    expect((await order()).email).toBe(first.email);
+    await settled();
+  }, 30_000);
+
   it("the order takes them; its email goes to the right address and the bell says the new total", async () => {
     await store(2);
     await lost({ expect: 12 });

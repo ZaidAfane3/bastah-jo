@@ -56,7 +56,7 @@ describe.skipIf(!ok)("Buy it now and the kept carts", () => {
   };
   const sell = (s: Shop, product: object) => pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-products'`, [s.id, JSON.stringify([{ id: 1, name: "P1", price: 10, quantity: 50, kind: "standard", ...product }])]);
   const buy = async (s: Shop, lines: Line[], more: Record<string, unknown> = {}) => {
-    const r = await (await import("./storeOrders")).placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone: s.phone, pay: "cash", fulfil: "pickup" }, lang: "en", ...more });
+    const r = await (await import("./storeOrders")).placeStoreOrder(s.slug, { lines, customer: { name: "Sara Test", phone: s.phone, email: `${s.phone}@example.test`, pay: "cash", fulfil: "pickup" }, lang: "en", ...more });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
   };
   const open = async (s: Shop) => Number((await pool.query(`SELECT count(*) AS n FROM store_carts WHERE account_id = $1 AND recovered_at IS NULL`, [s.id])).rows[0].n);

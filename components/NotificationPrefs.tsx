@@ -8,6 +8,7 @@ import { pageLocal } from "./pageStorage";
 import { whyRefused } from "./whyRefused";
 import { NOTIFY_CHANNELS, NOTIFY_EVENTS, LOCAL_KEY, fromLocal, fullNotifyPrefs, defaultNotifyPrefs, notifyLive, type NotifyChannel, type NotifyEvent, type NotifyPrefs } from "./notifyPrefs";
 import { usePrefs } from "./Prefs";
+import { WHATSAPP_MESSAGES } from "./whatsappSending";
 import { bounceIfSuspended } from "./suspended";
 import { usePageTitle } from "./pageTitle";
 import { SET_ICONS, SettingsTop, TwoTone } from "./Settings";
@@ -86,6 +87,7 @@ const copy = {
     loadFailed: "Couldn't load your choices. Check your connection and try again.",
     retry: "Try again",
     hint: "Choose which events reach you, by WhatsApp, by email, or both.",
+    hintEmail: "Choose which events reach you by email. WhatsApp is coming soon.",
     soon: "Coming soon",
   },
   ar: {
@@ -100,6 +102,7 @@ const copy = {
     loadFailed: "تعذّر تحميل اختياراتك. تحقق من اتصالك وحاول مجددًا.",
     retry: "حاول مجددًا",
     hint: "اختر الأحداث التي تصلك، عبر واتساب أو البريد الإلكتروني أو الاثنين.",
+    hintEmail: "اختر الأحداث التي تصلك عبر البريد الإلكتروني. واتساب قريبًا.",
     soon: "قريبًا",
   },
 };
@@ -232,7 +235,7 @@ export function NotificationPrefs() {
         {/* the mock-up's table card: 28px corners, a thin line, rising in as the page opens */}
         <section className="overflow-hidden rounded-[28px] border border-fg/10 bg-card animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]">
           <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-4 sm:px-[22px] sm:py-5">
-            <p className="text-[13px] text-muted">{c.hint}</p>
+            <p className="text-[13px] text-muted">{WHATSAPP_MESSAGES ? c.hint : c.hintEmail}</p>
             {status === "failed" && <p role="alert" className="text-sm font-semibold text-rose-600">{whyRefused(lang, refused) || c.failed}</p>}
           </div>
 
@@ -252,7 +255,7 @@ export function NotificationPrefs() {
             </span>
             {NOTIFY_CHANNELS.map((ch) => (
               <span key={ch} className={`${colW[ch]} flex flex-col items-center text-center`}>
-                <span className="flex items-center justify-center gap-1.5" title={c[ch]}>
+                <span className={`flex items-center justify-center gap-1.5 ${NOTIFY_EVENTS.some((e) => notifyLive(e, ch)) ? "" : "opacity-60"}`} title={c[ch]}>
                   {channelIcons[ch]}
                   {/* on a phone only the icons show */}
                   <span className="hidden sm:inline">{c[ch]}</span>

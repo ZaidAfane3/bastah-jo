@@ -80,7 +80,7 @@ describe("sign out", () => {
 
 describe("an order of his", () => {
   const order = (x: Partial<ShopperOrder> = {}): ShopperOrder => ({ key: "rose-1009", number: 1009, store: { name: "Rose", slug: "rose" }, created: Date.now(), status: "delivered", items: [{ name: "Oud", qty: 3, price: 44.2 }], subtotal: 132.6, discount: 0, delivery: 0, total: 132.6, fulfil: "delivery", city: "Amman", pay: "cash", paid: true, awaitingPayment: false, ...x });
-  const text = (x: Partial<ShopperOrder>, lang: "ar" | "en") => renderToStaticMarkup(<OrderDetails id="o" o={order(x)} lang={lang} money={(n) => `${n.toFixed(2)} JOD`} onRated={() => {}} />);
+  const text = (x: Partial<ShopperOrder>, lang: "ar" | "en") => renderToStaticMarkup(<OrderDetails o={order(x)} lang={lang} money={(n) => `${n.toFixed(2)} JOD`} onRated={() => {}} />);
   it.each([
     [{ status: "refunded", amount: 80.5 }, "Return request: Money returned 80.50 JOD", "طلب الإرجاع: أُعيد المبلغ 80.50 JOD"],
     [{ status: "accepted" }, "Return request: Accepted", "طلب الإرجاع: مقبول"],
@@ -99,6 +99,24 @@ describe("an order of his", () => {
     expect(text({ returns: "ask" }, "en")).toContain(">Request a return</a>");
     expect(text({ returns: "ask" }, "ar")).toContain(">طلب إرجاع</a>");
     for (const x of [{}, { returns: "ask", status: "cancelled" }] as const) expect(text(x, "en")).not.toContain("account=returns");
+  });
+  it("the rating shows its stars alone until one is pressed; a kept one opens, and once no longer delivered can only be deleted", () => {
+    const rating = { stars: 4, text: "Good", show: true };
+    const form = (html: string) => /class="sho-fold( is-open)?"/.exec(html)?.[1] ?? "";
+    expect(form(text({}, "ar"))).toBe("");
+    expect(text({}, "en").match(/type="radio"/g)).toHaveLength(5);
+    const kept = text({ rating }, "en");
+    expect(form(kept)).toBe(" is-open");
+    expect(kept).toMatch(/<input[^>]*checked=""[^>]*value="4"|<input[^>]*value="4"[^>]*checked=""/);
+    expect(kept).not.toContain('<fieldset disabled=""');
+    expect(kept).toContain("Update the rating");
+    const over = text({ rating, status: "refunded" }, "en");
+    expect(over).toContain('<fieldset disabled=""');
+    expect(over).not.toContain("Update the rating");
+    expect(over).toContain("Delete my rating");
+  });
+  it("whether the store's page may show a rating is not asked", () => {
+    for (const lang of ["ar", "en"] as const) expect(text({ rating: { stars: 4, text: "Good", show: true } }, lang)).not.toContain('role="switch"');
   });
   it("how to pay: its box is inside the card, with space under it", () => {
     const html = renderToStaticMarkup(<HowToPay o={order({ pay: "cliq", status: "pending", awaitingPayment: true })} lang="en" />);

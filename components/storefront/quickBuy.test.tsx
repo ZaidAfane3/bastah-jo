@@ -1,5 +1,6 @@
-/* "Buy it now" of one product, its answer lost, then of another: two purchases, so the first one's key never goes with
-   the second (the server would answer with the first order, and the second would never be placed) */
+/* The checkout, drawn by hand. "Buy it now" of one product, its answer lost, then of another: two purchases, so the first
+   one's key never goes with the second (the server would answer with the first order, and the second would never be
+   placed). And what every checkout asks: the email always, the mobile when something is delivered. */
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +35,15 @@ const hand = vi.hoisted(() => {
 });
 vi.mock("react", async (real) => ({ ...(await real<object>()), ...hand.hooks }));
 vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true }));
-vi.mock("./visitorCart", async (real) => ({ ...(await real<object>()), useServerCart: () => ({ restart() {} }) }));
+/* Diwan's email_checkout: the mobile is optional where nothing is delivered */
+const diwan = vi.hoisted(() => ({ optional: true }));
+vi.mock("../platformPublic", async (real) => {
+  const m = await real<typeof import("../platformPublic")>();
+  return { ...m, usePublicSettings: () => ({ ...m.usePublicSettings(), email_checkout: { on: diwan.optional } }) };
+});
+/* who the basket kept on the server is of, as the page last said it */
+const basketOf = vi.hoisted(() => ({ who: {} as { email?: string; phone?: string; unsaid?: boolean } }));
+vi.mock("./visitorCart", async (real) => ({ ...(await real<object>()), useServerCart: (_s: unknown, _l: unknown, who: object) => (Object.assign(basketOf, { who }), { restart() {} }) }));
 
 const storage = () => {
   const m = new Map<string, string>();
@@ -59,7 +68,11 @@ let lost: boolean;
 let contact: { phone: string; email: string } | undefined;
 /* a 409 "changed" it answers with, instead of taking the order */
 let refused: object | undefined;
+/* the shopper signed in to his account, and his email there */
+let shopper: { account: string; email: string } | undefined;
 vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
+  if (url === "/api/shopper/me") return new Response(JSON.stringify(shopper ? { signedIn: true, name: "Sara", account: shopper.account } : { signedIn: false }));
+  if (url === "/api/shopper/profile" && shopper) return new Response(JSON.stringify({ result: "ok", account: shopper.account, profile: { name: "Sara", email: shopper.email } }));
   if (!url.endsWith("/orders")) return new Response("{}", { status: 404 });
   const b = JSON.parse(o?.body ?? "{}") as Sent;
   sent.push(b);
@@ -73,6 +86,9 @@ vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
 });
 
 const { CartPanel } = await import("./Cart");
+const { refreshShopper } = await import("./ShopperAccount");
+/* (loaded here, so no test's own time goes on it) */
+await import("./ThanksMotion");
 
 type El = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
 const all = (x: unknown): El[] => (Array.isArray(x) ? x.flatMap(all) : x && typeof x === "object" && "props" in x ? [x as El, ...all((x as El).props.children)] : []);
@@ -81,11 +97,13 @@ const product = (id: number, more: object = {}) => ({ id, name: `P${id}`, price:
 /* the store's products as the page has them, and what the basket was told to keep of a line */
 let shop: ReturnType<typeof product>[];
 let kept: unknown[][];
+/* how the store delivers */
+let store: object;
 /* the store's one panel: "Buy it now" of a product, or the basket (null) */
-const draw = (quick: number | null, line: object = {}): El => {
+const draw = (quick: number | null, line: object = {}, basket: number[] = []): El => {
   for (let i = 0; i < 20; i++) {
     Object.assign(hand, { at: 0, late: [], stale: false });
-    const out = CartPanel({ open: true, onClose() {}, lang: "en", lines: quick ? [{ p: shop.find((p) => p.id === quick), qty: 1, ...line }] : [], products: shop, setQty: (...a: unknown[]) => void kept.push(a), fd: { on: false, min: 20 }, priceLanguage: "en", onCleared() {}, shipMode: "own", orderTo: "s", quick: !!quick } as never) as El;
+    const out = CartPanel({ open: true, onClose() {}, lang: "en", lines: quick ? [{ p: shop.find((p) => p.id === quick), qty: 1, ...line }] : basket.map((id) => ({ p: shop.find((p) => p.id === id), qty: 1 })), products: shop, setQty: (...a: unknown[]) => void kept.push(a), fd: { on: false, min: 20 }, priceLanguage: "en", onCleared() {}, shipMode: "own", orderTo: "s", quick: !!quick, ...store } as never) as El;
     hand.late.forEach((f) => f());
     if (!hand.stale) return out;
   }
@@ -106,9 +124,136 @@ beforeEach(() => {
   reload();
   local.clear();
   tab.clear();
-  local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567" }));
+  local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567", email: "sara@example.com" }));
   [sent, placed, lost, contact, refused] = [[], new Map(), true, undefined, undefined];
-  [shop, kept] = [[product(1), product(2)], []];
+  [shop, kept, store, shopper, diwan.optional] = [[product(1), product(2)], [], {}, undefined, true];
+});
+
+describe("what the checkout asks", () => {
+  const field = (id: string) => all(draw(1)).find((e) => e.props.id === id);
+  const asked = () => ["phone", "email"].map((k) => [words(all(draw(1)).find((e) => e.props.htmlFor === `co-${k}`)), field(`co-${k}`)?.props["aria-required"]]);
+  const him = (o: object) => local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", ...o }));
+  const type = (id: string, value: string) => (field(id)?.props.onChange as (e: object) => void)({ target: { value } });
+
+  it("nothing delivered: the email is needed, the mobile optional", async () => {
+    lost = false;
+    him({ phone: "0791234567" });
+    expect(asked()).toEqual([["Phone number (optional)", false], ["Email *", true]]);
+    expect(await buy(1)).toContain("Enter a valid email");
+    expect(sent).toEqual([]);
+    type("co-phone", "");
+    type("co-email", "sara@example.com");
+    expect(await buy(1)).toMatch(/Thank you.*sara@example.com/);
+    expect(sent.map((b) => b.customer)).toEqual([expect.objectContaining({ email: "sara@example.com", phone: "" })]);
+  });
+
+  it("the mobile is needed too when it is delivered, or while Diwan has it so", async () => {
+    him({ email: "sara@example.com" });
+    for (const delivered of [true, false]) {
+      reload();
+      [shop, store, diwan.optional] = [[product(1, { noShip: !delivered })], { ownFee: 2 }, delivered];
+      expect(asked()).toEqual([["Phone number *", true], ["Email *", true]]);
+      expect(await buy(1)).toContain("Enter a mobile number");
+    }
+    expect(sent).toEqual([]);
+  });
+
+  it("a checkout half filled when he chose phone or email opens with what he typed", () => {
+    him({ phone: "", email: "sara@example.com", city: "Amman" });
+    const key = "checkout-key-0123456789";
+    tab.setItem("bastah-checkout:s", JSON.stringify({ key, of: "", fp: JSON.stringify({ customer: { contact: "email", email: "sara@example.com", phone: "" } }), prev: [], now: { contact: "email", note: "Gift", fulfil: "pickup" } }));
+    expect(asked()).toEqual([["Phone number (optional)", false], ["Email *", true]]);
+    expect([field("co-email")?.props.value, field("co-note")?.props.value]).toEqual(["sara@example.com", "Gift"]);
+  });
+
+  it("signed in: his account's email is filled in and can be changed, never over one he wrote, and is not kept in the browser", async () => {
+    him({ phone: "0791234567" });
+    shopper = { account: "a1", email: "of.account@example.com" };
+    await refreshShopper();
+    draw(1);
+    await settle();
+    expect(field("co-email")?.props.value).toBe("of.account@example.com");
+    expect(local.getItem("bastah-details:s")).not.toContain("of.account");
+    type("co-email", "other@example.com");
+    expect(field("co-email")?.props.value).toBe("other@example.com");
+    expect(local.getItem("bastah-details:s")).toContain("other@example.com");
+    /* the page opened again: the one he wrote stays */
+    reload();
+    draw(1);
+    await settle();
+    expect(field("co-email")?.props.value).toBe("other@example.com");
+    /* another account now: never the last one's email */
+    him({});
+    reload();
+    draw(1);
+    await settle();
+    shopper = { account: "a2", email: "second@example.com" };
+    await refreshShopper();
+    draw(1);
+    await settle();
+    expect(field("co-email")?.props.value).toBe("second@example.com");
+    shopper = undefined;
+    await refreshShopper();
+  });
+
+  it("signed in: the basket is not kept for a reminder by the filled-in email until he goes on past it", async () => {
+    const cart = () => draw(null, {}, [1]);
+    const at = (id: string) => all(cart()).find((e) => e.props.id === id);
+    const write = (id: string, value: string) => (at(id)?.props.onChange as (e: object) => void)({ target: { value } });
+    const checkout = () => {
+      (all(cart()).find((e) => typeof e.props.onClick === "function" && /^Checkout/.test(words(e)))?.props.onClick as () => void)();
+      cart();
+    };
+    him({});
+    shopper = { account: "a3", email: "third@example.com" };
+    await refreshShopper();
+    checkout();
+    await settle();
+    expect(at("co-email")?.props.value).toBe("third@example.com");
+    expect(basketOf.who).toMatchObject({ email: "", phone: "", unsaid: true });
+    /* before it on the page: still nothing said of his email */
+    write("co-name", "Sara Ali");
+    cart();
+    expect(basketOf.who).toMatchObject({ email: "", unsaid: true });
+    write("co-note", "Gift");
+    cart();
+    expect(basketOf.who).toMatchObject({ email: "third@example.com" });
+    expect(basketOf.who).not.toHaveProperty("unsaid");
+    /* the page opened again: untouched, so the basket already kept is left as it is; emptied by him, it isn't */
+    reload();
+    checkout();
+    expect(basketOf.who).toMatchObject({ unsaid: true });
+    await settle();
+    write("co-email", "");
+    cart();
+    expect(basketOf.who).toMatchObject({ email: "" });
+    expect(basketOf.who).not.toHaveProperty("unsaid");
+    shopper = undefined;
+    await refreshShopper();
+  });
+});
+
+describe("signed in: a basket left after an order", () => {
+  /* his account's email filled in, and the order is in: of the basket, or of "Buy it now" */
+  it.each([["the basket", null], ["Buy it now", 1]] as const)("%s: the next basket is not kept by the filled-in email until he goes on past it", async (_, quick) => {
+    lost = false;
+    local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali" }));
+    shopper = { account: `b${quick}`, email: "fourth@example.com" };
+    await refreshShopper();
+    const page = () => draw(quick, {}, [1]);
+    const press = (what: RegExp) => (all(page()).find((e) => typeof e.props.onClick === "function" && what.test(words(e)))?.props.onClick as () => void)();
+    if (!quick) press(/^Checkout/);
+    page();
+    await settle();
+    press(/^Place the order/);
+    await settle();
+    expect(words(page())).toMatch(/Thank you/);
+    expect(sent.map((b) => b.customer?.email)).toEqual(["fourth@example.com"]);
+    draw(null, {}, [2]);
+    expect(basketOf.who).toMatchObject({ email: "", unsaid: true });
+    shopper = undefined;
+    await refreshShopper();
+  });
 });
 
 describe("who the thank-you says the order reaches", () => {

@@ -108,6 +108,21 @@ describe("what an answer holds", () => {
     expect(productOut({ ...p, quantity: 0, unlimited: true })).toMatchObject({ stock: "unlimited", stock_level: "in" });
   });
 
+  it("a colour: how many of it are left, in each size too", () => {
+    const colours = [{ id: "red1", ar: "أحمر", en: "Red", hex: "#ff0000", quantity: 0, sizes: { M: 0, L: 0 } }, { id: "blue1", ar: "أزرق", en: "", hex: "#0000ff", quantity: 6, sizes: { M: 2, L: 4 } }];
+    const p = { id: 1, kind: "clothing", name: "Shirt", price: 5, sale: null, quantity: 6, lowAt: 3, categories: [], hidden: false, images: [], colours } as unknown as Product;
+    expect(productOut(p).colours).toEqual([{ name: "Red", stock: 0 }, { name: "أزرق", stock: 6 }]);
+    expect(productOut({ ...p, sizes: [{ name: "M", quantity: 2 }, { name: "L", quantity: 4 }] }).colours).toEqual([{ name: "Red", stock: 0, stock_by_size: { M: 0, L: 0 } }, { name: "أزرق", stock: 6, stock_by_size: { M: 2, L: 4 } }]);
+    expect(productOut({ ...p, unlimited: true }).colours).toEqual([{ name: "Red" }, { name: "أزرق" }]);
+  });
+
+  it("an order he deleted is told apart from a cancelled one, without his reason", () => {
+    const gone = orderOut({ ...order, channel: 0, status: "cancelled", deletedWhy: "Private reason" } as unknown as Order);
+    expect(gone).toMatchObject({ status: "cancelled", deleted: true });
+    expect(JSON.stringify(gone)).not.toContain("Private reason");
+    expect(orderOut({ ...order, status: "cancelled" })).not.toHaveProperty("deleted");
+  });
+
   it("a period: a month, a quarter or a year that began", () => {
     const now = Date.UTC(2026, 11, 27);
     expect(periodArg("", now)).toEqual({ kind: "month", year: 2026, month: 12 });

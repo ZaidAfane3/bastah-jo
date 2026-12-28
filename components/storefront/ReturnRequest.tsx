@@ -6,12 +6,13 @@
    - from the private link in the order's "delivered" email (app/return sends it on here): "#r=<token>" (after the "#", so no server or other site sees it);
    - with neither: he types the order's number and a code goes to the email saved on that order. What the page says is the
      same whether that order exists or not.
-   He picks the products and how many, says why, adds a note and photos, reads the store's return policy and sends. The page
-   then follows the request. All in the store's own colours, fonts and corners (--sf-*). */
+   He picks the products and how many, says why, tells the store more, may add photos, reads the store's return policy and
+   sends. The page then follows the request. The form (owner's RN3 design, 27 Dec 2026: returnForm.css) is a glass card on a
+   green sheet with the days left, in Bastah's colours and the store's fonts; the rest is in the store's own (--sf-*). */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { sendChange } from "../sendChange";
-import { useSaid, useSending } from "../useSending";
+import { useBoxErrors, useSaid, useSending } from "../useSending";
 import { FileDrop } from "../FileDrop";
 import { pickPicture } from "../designer/image";
 import { codeDigits } from "../digits";
@@ -20,13 +21,15 @@ import { longCode, LongCodeInput, longReady } from "../LongCode";
 import { imageRules } from "../safe";
 import { colourName } from "../safeOrder";
 import { lineName } from "../productWords";
-import { dateText } from "../jordanTime";
-import { RETURN_NOTE_MAX, RETURN_PHOTOS, RETURN_REASONS, returnHad, type ReturnReason, type ReturnState } from "../returnRules";
+import { dateText, weekdayName } from "../jordanTime";
+import { DkIcon, type DkIconName } from "../dash/Icon";
+import { fromFils, toFils } from "../storeNumbers";
+import { piecesPaid, RETURN_NOTE_MAX, RETURN_PHOTOS, RETURN_REASONS, returnDaysLeft, returnHad, returnNoteOk, type ReturnReason, type ReturnState } from "../returnRules";
 import { daysWords, RETURN_REASON_WORDS, RETURN_STATE_CUSTOMER } from "../returnsContent";
 import type { CustomerOrder } from "@/server/returns";
-import { useStoreTone } from "./storeTone";
 import { dropWords, useKeptWords } from "./keptWords";
 import { Jod } from "../Jod";
+import "./returnForm.css";
 
 type Lang = "ar" | "en";
 export type ReturnPolicy = { title: string; text: string } | null;
@@ -35,7 +38,7 @@ const W = {
   ar: {
     title: "طلب إرجاع",
     yours: "حالة الإرجاع",
-    back: "العودة إلى المتجر",
+    back: "العودة إلى حسابي",
     loading: "جارٍ التحميل…",
     find: "اكتب رقم طلبك، ويصل رمز إلى البريد الذي طلبت به.",
     number: "رقم الطلب",
@@ -70,7 +73,7 @@ const W = {
     less: "أقل",
     more: "أكثر",
     why: "ما السبب؟",
-    note: "أخبر المتجر بالتفاصيل (اختياري)",
+    note: "أخبر المتجر بالتفاصيل",
     photos: "صور (اختياري)",
     photosHint: "تساعد المتجر على الرد أسرع",
     addPhotos: "أضف صورًا للمنتج",
@@ -82,6 +85,9 @@ const W = {
     submitting: "جارٍ الإرسال",
     pick: "اختر منتجًا واحدًا على الأقل.",
     pickWhy: "اختر السبب.",
+    noteBad: "اكتب للمتجر تفاصيل المشكلة.",
+    total: "المجموع",
+    totalAfter: "المجموع بعد الخصم",
     done: "وصل طلبك إلى المتجر",
     doneText: "سيراجعه المتجر، ونرسل لك بريدًا عند الرد.",
     doneNoMail: "سيراجعه المتجر، ويظهر الرد في هذه الصفحة.",
@@ -105,7 +111,7 @@ const W = {
   en: {
     title: "Request a return",
     yours: "Your return",
-    back: "Back to the store",
+    back: "Back to my account",
     loading: "Loading…",
     find: "Type your order number, and a code goes to the email you ordered with.",
     number: "Order number",
@@ -140,7 +146,7 @@ const W = {
     less: "Fewer",
     more: "More",
     why: "Why?",
-    note: "Tell the store more (optional)",
+    note: "Tell the store more",
     photos: "Photos (optional)",
     photosHint: "They help the store answer sooner",
     addPhotos: "Add photos of the product",
@@ -152,6 +158,9 @@ const W = {
     submitting: "Sending",
     pick: "Choose at least one product.",
     pickWhy: "Choose why.",
+    noteBad: "Tell the store what the problem is.",
+    total: "Total",
+    totalAfter: "Total after the discount",
     done: "Your request reached the store",
     doneText: "The store will look at it, and you'll get an email with its answer.",
     doneNoMail: "The store will look at it, and its answer shows on this page.",
@@ -183,6 +192,8 @@ const ri: CSSProperties = { borderRadius: "var(--sf-ri)" };
 const primaryBtn = "inline-flex min-h-12 items-center justify-center gap-2 px-6 py-3 text-[15px] font-bold transition hover:brightness-95 disabled:opacity-60";
 const primaryStyle: CSSProperties = { background: "var(--sf-primary)", color: "var(--sf-on)", borderRadius: "var(--sf-pill)" };
 const linkCls = "font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline disabled:no-underline disabled:opacity-50";
+/* the site's own icon for a reason; a reason none of them fits has none */
+const REASON_ICON: Partial<Record<ReturnReason, DkIconName>> = { damaged: "alert", wrong: "orders", different: "image", changed: "back" };
 const STEP_AT: Record<ReturnState, number> = { requested: 0, accepted: 1, received: 2, refunded: 3, refused: 0, closed: 0 };
 
 /** What he picked, wrote and attached for one order of one store: kept while a new code opens that order again */
@@ -203,7 +214,7 @@ const digits = (v: string) => v.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥�
 export type Key = { token: string } | { number: number };
 /** Sends the request. `order`: as it is now (sent, or why it can't be asked any more); `lost`: this page may not open the
     order any more (its link ended, or he signed out), so a new code has to; `error`: the words to say, the form stays */
-export async function sendReturn(slug: string, who: Key, d: Draft): Promise<{ order: CustomerOrder } | { lost: true } | { error: "net" | "slow" | "full" | "photoBad" | "failed" }> {
+export async function sendReturn(slug: string, who: Key, d: Draft): Promise<{ order: CustomerOrder } | { lost: true } | { error: "net" | "slow" | "full" | "photoBad" | "noteBad" | "failed" }> {
   const lines = Object.entries(d.picked).flatMap(([i, q]) => (q > 0 ? [{ i: Number(i), q }] : []));
   const r = await ask(slug, "", { ...who, lines, reason: d.reason, note: d.note, ...(d.photos.length ? { photos: d.photos } : {}) });
   if (r.json?.result === "ok" && r.json.order) return { order: r.json.order };
@@ -213,7 +224,7 @@ export async function sendReturn(slug: string, who: Key, d: Draft): Promise<{ or
     const now = await ask(slug, "/open", who);
     return now.json?.order ? { order: now.json.order } : now.status === 404 ? { lost: true } : { error: now.status === 429 ? "slow" : "net" };
   }
-  return { error: r.status === 0 ? "net" : r.status === 429 ? "slow" : r.json?.result === "full" ? "full" : r.json?.result === "photos" ? "photoBad" : "failed" };
+  return { error: r.status === 0 ? "net" : r.status === 429 ? "slow" : r.json?.result === "full" ? "full" : r.json?.result === "photos" ? "photoBad" : r.json?.result === "note" ? "noteBad" : "failed" };
 }
 /* what the address says after its "#" */
 function keyInAddress(): Key | null {
@@ -224,7 +235,23 @@ function keyInAddress(): Key | null {
   return Number.isSafeInteger(n) && n > 0 ? { number: n } : null;
 }
 
-export function ReturnRequest({ slug, lang, prices, compact, policy, onClose }: { slug: string; lang: Lang; prices: Lang; compact: boolean; policy: ReturnPolicy; /* left out: no way back (a paused store has nothing else to open) */ onClose?: () => void }) {
+/* what the pieces he chose were sold for, each less its share of the order's discount: what the server offers the merchant
+   for them (returnNets), never more. `off`: a discount is in it, and the words beside it say so. */
+function totalOf(order: CustomerOrder, chosen: [string, number][]) {
+  let [paid, listed] = [0, 0];
+  for (const [i, q] of chosen) {
+    const l = order.lines[Number(i)];
+    if (!l) continue;
+    paid += piecesPaid(l.paid, q);
+    listed += toFils(l.price) * q;
+  }
+  return { n: fromFils(paid), off: paid < listed };
+}
+
+/** The return page's width: wider while the form is open. What stands above it (PausedReturns.tsx) takes the same. */
+export const returnWidth = "mx-auto max-w-xl has-[.rqf-box]:max-w-[740px]";
+
+export function ReturnRequest({ slug, lang, prices, policy, langSwitch, onClose }: { slug: string; lang: Lang; prices: Lang; policy: ReturnPolicy; /* the store's language button (LangSwitch.tsx), beside the way back */ langSwitch?: ReactNode; /* back to his account; left out: no way back (a paused store has nothing else to open) */ onClose?: () => void }) {
   const w = W[lang];
   const [key, setKey] = useState<Key | null>(null);
   const [order, setOrder] = useState<CustomerOrder | null>(null);
@@ -278,15 +305,23 @@ export function ReturnRequest({ slug, lang, prices, compact, policy, onClose }: 
     }
   };
 
+  const asking = state === "order" && order?.state === "ok";
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className={returnWidth}>
+      <div aria-hidden className="rqf-scene" />
       {onClose && (
-        <button type="button" onClick={onClose} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
-          <span aria-hidden>{lang === "ar" ? "→" : "←"}</span>
-          {w.back}
-        </button>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+            <span aria-hidden>{lang === "ar" ? "→" : "←"}</span>
+            {w.back}
+          </button>
+          {langSwitch}
+        </div>
       )}
-      <h1 className="mb-5 text-3xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{state === "order" && order && returnHad(order.returns) ? w.yours : w.title}</h1>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{state === "order" && order && returnHad(order.returns) ? w.yours : w.title}</h1>
+        {asking && <p className="font-bold">{w.order.split("{n}")[0]}<bdi dir="ltr">#{order.number}</bdi></p>}
+      </div>
       {state === "loading" ? (
         <p role="status" className="py-12 text-center text-sm opacity-60">{w.loading}</p>
       ) : state === "net" || state === "slow" ? (
@@ -300,7 +335,7 @@ export function ReturnRequest({ slug, lang, prices, compact, policy, onClose }: 
         order &&
         key && (
           <OrderView
-            key={order.returns.length} slug={slug} lang={lang} prices={prices} compact={compact} order={order} who={key} policy={policy} just={just} draft={draft}
+            key={order.returns.length} slug={slug} lang={lang} prices={prices} order={order} who={key} policy={policy} just={just} draft={draft}
             onLost={(d) => {
               setDraft(d);
               setNumber(String(d.number));
@@ -428,7 +463,7 @@ function Picture({ src, className = "h-16 w-16" }: { src?: string; className?: s
   );
 }
 
-export function OrderView({ slug, lang, prices, compact, order, who, policy, just, draft, onOrder, onLost }: { slug: string; lang: Lang; prices: Lang; compact: boolean; order: CustomerOrder; who: Key; policy: ReturnPolicy; just: boolean; /* what he had in the form before a new code opened this order again */ draft: Draft | null; onOrder: (o: CustomerOrder) => void; onLost: (d: Draft) => void }) {
+export function OrderView({ slug, lang, prices, order, who, policy, just, draft, onOrder, onLost }: { slug: string; lang: Lang; prices: Lang; order: CustomerOrder; who: Key; policy: ReturnPolicy; just: boolean; /* what he had in the form before a new code opened this order again */ draft: Draft | null; onOrder: (o: CustomerOrder) => void; onLost: (d: Draft) => void }) {
   const w = W[lang];
   const money = (n: number): ReactNode => <Jod n={n} lang={prices} curAs="span" />;
   const day = (t: number) => dateText(t, lang, "dayMonth");
@@ -437,10 +472,11 @@ export function OrderView({ slug, lang, prices, compact, order, who, policy, jus
   const [note, setNote] = useState(draft?.note ?? "");
   const [photos, setPhotos] = useState<string[]>(draft?.photos ?? []);
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState("");
+  /* what is missing or went wrong, each beside its own question; it goes once that changes */
+  const [errors, setErrors] = useBoxErrors<{ why?: string; note?: string; photos?: string; send?: string }>({ why: reason, note, photos, send: [picked, reason, note, photos] });
+  const id = useId();
   /* (nothing in the form changes while it is sent: what the store got is what he sees) */
   const form = useSending();
-  const tone = useStoreTone(form.hold, true);
   const chosen = Object.entries(picked).filter(([, q]) => q > 0);
   /* what he chose and wrote comes back after a reload (keptWords.ts); his pictures don't */
   const words = `return:${slug}:${order.number}`;
@@ -457,30 +493,52 @@ export function OrderView({ slug, lang, prices, compact, order, who, policy, jus
 
   const add = async (files: File[]) => {
     setReading(true);
-    setError("");
+    setErrors({});
+    let bad = false;
     for (const f of files.slice(0, RETURN_PHOTOS - photos.length)) {
       const p = await pickPicture(f, imageRules.ticket, 1600, "image/jpeg", 0.82).catch(() => null);
       if (p && "url" in p) setPhotos((l) => [...l, p.url].slice(0, RETURN_PHOTOS));
-      else setError(w.photoBad);
+      else bad = true;
     }
+    /* once every photo is in: a photo added after the error would take it away (useBoxErrors) */
+    if (bad) setErrors({ photos: w.photoBad });
     setReading(false);
   };
+  /* why it was not sent, with its question on the screen: left to the browser, the focus alone puts the first answer at the
+     top of a phone's screen, and the question and the message are above it */
+  const tell = (next: typeof errors) => {
+    setErrors(next);
+    const k = (["why", "note", "photos", "send"] as const).find((x) => next[x]);
+    if (!k) return;
+    /* (once the message is drawn) */
+    requestAnimationFrame(() => {
+      const part = document.getElementById(`${id}-${k}`);
+      if (!part) return;
+      if (k === "why" || k === "note") part.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+      part.scrollIntoView({ block: part.offsetHeight < window.innerHeight ? "nearest" : "start" });
+    });
+  };
   const send = async () => {
-    if (!chosen.length) return setError(w.pick);
-    if (!reason) return setError(w.pickWhy);
-    setError("");
+    if (!chosen.length) return;
+    const missing = { ...(reason ? {} : { why: w.pickWhy }), ...(returnNoteOk(note) ? {} : { note: w.noteBad }) };
+    tell(missing);
+    if (Object.keys(missing).length) return;
     const d: Draft = { slug, number: order.number, picked, reason, note, photos };
     const r = await form.send(() => sendReturn(slug, who, d));
     if (!r) return;
     if ("lost" in r) return onLost(d);
-    if ("error" in r) return setError(w[r.error]);
+    if ("error" in r) return tell(r.error === "noteBad" ? { note: w.noteBad } : r.error === "photoBad" ? { photos: w.photoBad } : { send: w[r.error] });
     if (r.order.state === "ok") {
       setPicked((p) => stillThere(p, r.order));
-      setError(w.changed);
+      tell({ send: w.changed });
     }
     onOrder(r.order);
   };
 
+  const days = order.until ? returnDaysLeft(order.today, order.until) : [];
+  const total = totalOf(order, chosen);
+  const said = (k: keyof typeof errors) => errors[k] && <p id={`${id}-${k}-e`} role="alert" className="rqf-error">{errors[k]}</p>;
+  const told = (k: keyof typeof errors) => (errors[k] ? `${id}-${k}-e` : undefined);
   const nameOf = (i: number) => {
     const l = order.lines[i];
     return l ? lineName(l, lang) : "";
@@ -540,96 +598,152 @@ export function OrderView({ slug, lang, prices, compact, order, who, policy, jus
       )}
 
       {order.state === "ok" && (
-        <div ref={form.hold} className={`${card} grid gap-7 ${compact ? "p-5" : "p-8"}`} style={{ ...cardStyle, ...tone }}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-extrabold">{w.order.split("{n}")[0]}<bdi dir="ltr">#{order.number}</bdi></h2>
-            {order.until && <p className="text-sm opacity-75">{w.until.replace("{d}", day(order.until - 1))}</p>}
-          </div>
-
-          <fieldset>
-            <legend className="mb-3 font-bold">{w.which}</legend>
-            <ul className="grid gap-2.5">
-              {order.lines.map((l) => {
-                const q = picked[l.i] ?? 0;
-                const set = (n: number) => {
-                  setPicked((p) => ({ ...p, [l.i]: Math.max(0, Math.min(l.left, n)) }));
-                  setError("");
-                };
-                const more = [l.size, l.colour && colourName(l.colour as Parameters<typeof colourName>[0], lang)].filter(Boolean).join(" · ");
-                return (
-                  <li key={l.i} className={`flex items-center gap-3 p-3 ring-1 transition ${q ? "ring-2 ring-[var(--sf-primary)]" : "ring-black/10"} ${l.ok ? "" : "opacity-60"}`} style={{ ...ri, ...(q ? { background: TINT } : {}) }}>
-                    <Picture src={l.image} />
-                    <span className="min-w-0 flex-1 text-sm">
-                      <b className="line-clamp-2"><bdi>{lineName(l, lang)}</bdi></b>
-                      {more && <span className="block text-xs opacity-70">{more}</span>}
-                      <span className="block text-xs opacity-70">{money(l.price)}{l.left > 1 && l.ok ? ` · ${w.of.replace("{q}", String(q)).replace("{n}", String(l.left))}` : ""}</span>
-                    </span>
-                    {!l.ok ? (
-                      <span className="shrink-0 text-xs font-semibold">{l.left ? w.notThis : w.gone}</span>
-                    ) : l.left === 1 ? (
-                      <input type="checkbox" checked={q > 0} onChange={(e) => set(e.target.checked ? 1 : 0)} aria-label={lineName(l, lang)} className="h-6 w-6 shrink-0" style={{ accentColor: "var(--sf-primary)" }} />
-                    ) : (
-                      <span role="group" aria-label={lineName(l, lang)} className="inline-flex shrink-0 items-center gap-1">
-                        <button type="button" onClick={() => set(q - 1)} disabled={!q} aria-label={w.less} className="h-9 w-9 rounded-full border border-black/35 bg-white text-lg leading-none disabled:opacity-35">−</button>
-                        <span aria-live="polite" className="min-w-6 text-center text-sm font-bold">{q}</span>
-                        <button type="button" onClick={() => set(q + 1)} disabled={q >= l.left} aria-label={w.more} className="h-9 w-9 rounded-full border border-black/35 bg-white text-lg leading-none disabled:opacity-35">+</button>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-
-          <fieldset>
-            <legend className="mb-3 font-bold">{w.why}</legend>
-            <div role="radiogroup" className="flex flex-wrap gap-2">
-              {RETURN_REASONS.map((r) => (
-                <button key={r} type="button" role="radio" aria-checked={reason === r} onClick={() => { setReason(r); setError(""); }} className="min-h-10 border px-4 py-2 text-sm font-semibold transition" style={{ borderRadius: "var(--sf-pill)", ...(reason === r ? primaryStyle : {}), borderColor: reason === r ? "var(--sf-primary)" : "rgb(0 0 0 / 0.3)" }}>
-                  {RETURN_REASON_WORDS[r][lang]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <label className="block">
-            <span className="mb-2 block font-bold">{w.note}</span>
-            <textarea dir="auto" rows={3} maxLength={RETURN_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} !h-auto py-3 leading-relaxed`} style={ri} />
-          </label>
-
-          <div>
-            <p className="mb-2 font-bold">{w.photos}</p>
-            <FileDrop
-              lang={lang} accept="image/jpeg,image/png,image/webp" multiple compact busy={reading} onFiles={(f) => void add(f)} label={w.addPhotos} hint={w.photosHint} note={`${photos.length}/${RETURN_PHOTOS}`} full={photos.length >= RETURN_PHOTOS}
-              tiles={
-                photos.length
-                  ? photos.map((p, i) => (
-                      <span key={i} className="relative block aspect-square overflow-hidden" style={ri}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p} alt="" className="h-full w-full object-cover" />
-                        <button type="button" onClick={() => { setPhotos((l) => l.filter((_, k) => k !== i)); setError(""); }} aria-label={w.remove} className="absolute end-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-sm text-white">×</button>
-                      </span>
-                    ))
-                  : undefined
-              }
-            />
-          </div>
-
-          {policy?.text.trim() ? (
-            <section className="p-4 text-sm" style={{ background: TINT, ...ri }}>
-              <h3 className="font-bold">{w.policy}</h3>
-              <div className="mt-2 max-h-52 space-y-2 overflow-y-auto leading-relaxed" tabIndex={0} role="region" aria-label={policy.title}>
-                {policy.text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <p key={i} dir="auto">{l}</p>)}
+        <div className="rqf-box">
+          <section className="rqf">
+            <div className="rqf-sheet">
+              <div className="rqf-deadline">
+                {order.until && <p>{w.until.replace("{d}", `${dateText(order.until - 1, lang, "weekday")} ${day(order.until - 1)}`)}</p>}
+                {days.length > 0 && <ol className="rqf-days" aria-hidden>{days.map((d, k) => <li key={k} style={{ "--i": k } as CSSProperties}><small>{weekdayName((order.today + k + 4) % 7, lang, true)}</small>{d}</li>)}</ol>}
               </div>
-            </section>
-          ) : (
-            <p className="p-4 text-sm" style={{ background: TINT, ...ri }}>{w.noPolicy}</p>
-          )}
+            </div>
+            <form
+              ref={form.hold}
+              noValidate
+              className="rqf-card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!form.busy && !reading) void send();
+              }}
+            >
+              <fieldset>
+                <legend>{w.which}</legend>
+                <div className="rqf-products">
+                  {order.lines.map((l) => {
+                    const q = picked[l.i] ?? 0;
+                    const set = (n: number) => setPicked((p) => ({ ...p, [l.i]: Math.max(0, Math.min(l.left, n)) }));
+                    const more = [l.size, l.colour && colourName(l.colour as Parameters<typeof colourName>[0], lang)].filter(Boolean).join(" · ");
+                    const face = (
+                      <>
+                        {l.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.image} alt="" className="rqf-photo" />
+                        ) : (
+                          <span aria-hidden className="rqf-photo"><DkIcon name="orders" size={26} plain /></span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <b className="line-clamp-2"><bdi>{lineName(l, lang)}</bdi></b>
+                          {more && <small>{more}</small>}
+                          <small>{money(l.price)}{l.left > 1 && l.ok && <> · <span className="whitespace-nowrap">{w.of.replace("{q}", String(q)).replace("{n}", String(l.left))}</span></>}</small>
+                        </span>
+                      </>
+                    );
+                    if (!l.ok) return <div key={l.i} className="rqf-piece is-off">{face}<span className="shrink-0 text-xs font-semibold">{l.left ? w.notThis : w.gone}</span></div>;
+                    if (l.left === 1)
+                      return (
+                        <label key={l.i} className={`rqf-piece${q ? " is-chosen" : ""}`}>
+                          <input type="checkbox" checked={q > 0} onChange={(e) => set(e.target.checked ? 1 : 0)} />
+                          {face}
+                          <span aria-hidden className="rqf-check"><DkIcon name="check" size={18} plain /></span>
+                        </label>
+                      );
+                    return (
+                      <div key={l.i} role="group" aria-label={lineName(l, lang)} className={`rqf-piece has-counter${q ? " is-chosen" : ""}`}>
+                        {face}
+                        <span className="rqf-counter">
+                          <button type="button" onClick={() => set(q + 1)} disabled={q >= l.left} aria-label={w.more}>+</button>
+                          <output aria-live="polite">{q}</output>
+                          <button type="button" onClick={() => set(q - 1)} disabled={!q} aria-label={w.less}>−</button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
-          <div>
-            {error && <p role="alert" className="mb-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}
-            <button type="button" disabled={form.busy || reading} data-save-state="" onClick={() => void send()} className={`${primaryBtn} w-full`} style={primaryStyle}>{form.busy ? w.submitting : w.submit}</button>
-          </div>
+              <fieldset id={`${id}-why`} className="rqf-part" aria-describedby={told("why")}>
+                <legend>{w.why}</legend>
+                {said("why")}
+                <div className="rqf-reasons">
+                  {RETURN_REASONS.map((x) => {
+                    const icon = REASON_ICON[x];
+                    return (
+                      <label key={x} className={reason === x ? "is-chosen" : undefined}>
+                        <input type="radio" name={`${id}-reason`} value={x} checked={reason === x} onChange={() => setReason(x)} />
+                        {icon && <DkIcon name={icon} size={22} plain />}
+                        {RETURN_REASON_WORDS[x][lang]}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="rqf-more">
+                <div id={`${id}-note`} className="rqf-part">
+                  <label htmlFor={`${id}-text`} className="rqf-label">{w.note}</label>
+                  <textarea id={`${id}-text`} dir="auto" required maxLength={RETURN_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!errors.note || undefined} aria-describedby={told("note")} />
+                  {said("note")}
+                </div>
+                <div id={`${id}-photos`} className="rqf-part" role="group" aria-labelledby={`${id}-photos-l`}>
+                  <p id={`${id}-photos-l`} className="rqf-label">{w.photos}</p>
+                  {/* the app's upload box (drop, paste or choose), drawn as three squares */}
+                  <FileDrop
+                    lang={lang} accept="image/jpeg,image/png,image/webp" multiple busy={reading} onFiles={(f) => void add(f)} full={photos.length >= RETURN_PHOTOS}
+                    filled={(pick) => (
+                      <div className="rqf-photos">
+                        {Array.from({ length: RETURN_PHOTOS }, (_, i) =>
+                          photos[i] ? (
+                            <span key={i} className="rqf-slot is-full">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={photos[i]} alt="" />
+                              <button
+                                type="button"
+                                aria-label={`${w.remove} ${i + 1}`}
+                                onClick={(e) => {
+                                  const box = e.currentTarget.closest(".rqf-photos");
+                                  setPhotos((l) => l.filter((_, k) => k !== i));
+                                  /* the button goes with its photo: on to the empty square */
+                                  requestAnimationFrame(() => box?.querySelector<HTMLElement>(".is-next")?.focus());
+                                }}
+                              >
+                                <DkIcon name="close" size={15} plain />
+                              </button>
+                            </span>
+                          ) : i === photos.length ? (
+                            <button key={i} type="button" className="rqf-slot is-next" onClick={pick} disabled={reading} aria-busy={reading || undefined} aria-label={w.addPhotos}><DkIcon name="image" size={25} plain /></button>
+                          ) : (
+                            <span key={i} aria-hidden className="rqf-slot">+</span>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  />
+                  {said("photos")}
+                  <div className="rqf-hint"><b>{w.addPhotos}</b><bdi dir="ltr">{photos.length}/{RETURN_PHOTOS}</bdi><span>{w.photosHint}</span></div>
+                </div>
+              </div>
+
+              {policy?.text.trim() && (
+                <section className="rqf-policy">
+                  <h2>{w.policy}</h2>
+                  <div tabIndex={0} role="region" aria-label={policy.title}>
+                    {policy.text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <p key={i} dir="auto">{l}</p>)}
+                  </div>
+                </section>
+              )}
+              <div className="rqf-end">
+                {policy?.text.trim() ? <span /> : <p className="rqf-note"><DkIcon name="info" size={20} plain /><span>{w.noPolicy}</span></p>}
+                {/* (why it was not sent is above the button: under it, it can be below a phone's screen) */}
+                <div id={`${id}-send`} className="rqf-part">
+                {said("send")}
+                <div className="rqf-send">
+                  <p className="rqf-total" aria-live="polite"><span>{total.off ? w.totalAfter : w.total}</span><Jod n={total.n} lang={prices} /></p>
+                  {/* nothing chosen: grey, and it can't be pressed (owner, 27 Dec 2026) */}
+                  <button type="submit" disabled={!chosen.length || form.busy || reading} title={chosen.length ? undefined : w.pick} className={chosen.length ? undefined : "is-off"} data-save-state="">{form.busy ? w.submitting : w.submit}</button>
+                </div>
+                </div>
+              </div>
+            </form>
+          </section>
         </div>
       )}
     </div>

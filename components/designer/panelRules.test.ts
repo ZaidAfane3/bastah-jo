@@ -3,7 +3,9 @@ import { defaultConfig, swapNavHidden } from "../storefront/config";
 import { readFileSync } from "node:fs";
 import { themes } from "../themes";
 import { cutFor, themeSetting, themeTextColor, withNumbers } from "./panelParts";
-import { bgBefore } from "./panels";
+import { bgBefore, defaultSection } from "./panels";
+import { designFrom } from "../storefront/designFrom";
+import { dc } from "./copy";
 import { tilesWithout } from "./sectionForms";
 
 const drawer = (hidden: string[]) => ({ ...defaultConfig.drawer, items: [{ kind: "pages" as const, visible: true, hidden: ["1"] }, { kind: "links" as const, visible: true, hidden }] });
@@ -70,4 +72,16 @@ describe("a choice list offers what the theme gave the block", () => {
 
 it("a picture is cut to the shape of the frame it is shown in", () => {
   expect([4 / 5, 1, 1.29, 2].map(cutFor)).toEqual(["tall", "square", "original", "original"]);
+});
+
+it("a new Reviews block starts on the reviews he types; one saved before keeps its own choice", () => {
+  const sourceOf = (settings: object) => {
+    const saved = designFrom({ ...defaultConfig, sections: [{ id: "r", type: "reviews", visible: true, settings: { title: { en: "R", ar: "ر" }, items: [], ...settings } }] } as never);
+    return (saved.sections.find((s) => s.id === "r")?.settings as { source?: string }).source;
+  };
+  expect((defaultSection("reviews", "ar").settings as { source?: string }).source).toBe("typed");
+  expect([sourceOf({}), sourceOf({ source: "ratings" }), sourceOf({ source: "typed" })]).toEqual([undefined, "ratings", "typed"]);
+  /* customers' new ratings are private: he is told so, never that they can allow them */
+  expect(dc.en.form.reviewsRatingsHint).toContain("private and don't show here");
+  expect(dc.ar.form.reviewsRatingsHint).toContain("خاصة ولا تظهر هنا");
 });

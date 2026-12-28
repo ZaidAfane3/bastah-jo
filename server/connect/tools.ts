@@ -7,7 +7,7 @@ import { feeIsOpen } from "@/components/feeOpen";
 import { noticeWay } from "@/components/orderNoticeRules";
 import { payWord } from "@/components/orderWords";
 import type { Order, OrderItem, Product } from "@/components/records";
-import { inBin, inLang, isUnlimited, KNOWN_CITIES } from "@/components/safeOrder";
+import { colourStock, inBin, inLang, isUnlimited, KNOWN_CITIES, productColours } from "@/components/safeOrder";
 import { storeAddress } from "@/components/siteAddress";
 import { savedCategories } from "@/components/store/categories";
 import { categorySearchNames } from "@/components/storefront/categories";
@@ -16,6 +16,7 @@ import { storeInputs } from "../closedMonths";
 import { db } from "../db";
 import { monthSource } from "../periodSource";
 import { ordersPaused, planOf, reportsStart } from "../plans";
+import { readSetting } from "../settings";
 import { savedValue } from "../store/values";
 import type { Q } from "../wallet";
 
@@ -79,8 +80,15 @@ const placedAt = (o: Placed) => o.placed ?? o.created;
 const givenBack = (o: Placed): number =>
   fromFils(o.status === "refunded" ? backEntries(o).reduce((n, b) => n + b.k * b.total, 0) : partsOf(o).reduce((n, p) => n + toFils(p.amount), 0));
 
+/* the cities by both their names: the known ones, then those Diwan added for Bastah Ship */
+type Cities = { en: string[]; ar: string[] };
+async function cityList(): Promise<Cities> {
+  const added = (await readSetting("dukkan_ship")).cities.filter((c) => !KNOWN_CITIES.en.includes(c.en));
+  return { en: [...KNOWN_CITIES.en, ...added.map((c) => c.en)], ar: [...KNOWN_CITIES.ar, ...added.map((c) => c.ar)] };
+}
+
 /** One order as an app sees it */
-export function orderOut(o: Placed): Json {
+export function orderOut(o: Placed, cities: Cities = KNOWN_CITIES): Json {
   const cameBack = (line: number) => partsOf(o).flatMap((p) => p.lines).reduce((n, x) => n + (x.i === line ? x.q : 0), 0);
   const back = givenBack(o);
   /* how it reaches him, as the Orders page says it ("none": only codes or services) */
@@ -89,6 +97,8 @@ export function orderOut(o: Placed): Json {
     number: o.id,
     day: jordanDayKey(placedAt(o)),
     status: o.status,
+    /* (that it was, never his reason: free text) */
+    ...(o.deletedWhy ? { deleted: true } : {}),
     from: o.channel === 1 ? "online store" : "added by the merchant",
     products: (o.items ?? []).map((i, at) => ({ name: i.name, quantity: i.qty, ...(cameBack(at) ? { returned: cameBack(at) } : {}), price: i.price, ...(i.size ? { size: i.size } : {}), ...(i.colour ? { colour: i.colour.en || i.colour.ar } : {}) })),
     ...(o.discount ? { discount: o.discount } : {}),
@@ -100,7 +110,7 @@ export function orderOut(o: Placed): Json {
     ...(o.pay ? { payment_method: payWord(o.pay, way, "en") } : {}),
     ...(o.channel === 1 ? { paid: isPaid(o.pay, o.status, o.payment) } : {}),
     ...(way === "none" ? { receiving: "nothing to deliver" } : o.fulfil ? { receiving: o.fulfil } : {}),
-    ...(way === "delivery" && o.city ? { city: inLang(o.city, KNOWN_CITIES, "en") } : {}),
+    ...(way === "delivery" && o.city ? { city: inLang(o.city, cities, "en") } : {}),
   };
 }
 
@@ -108,6 +118,8 @@ type StockWord = "in" | "low" | "out";
 const stockWord = (p: Product): StockWord => (isUnlimited(p) ? "in" : p.quantity <= 0 ? "out" : p.quantity <= p.lowAt ? "low" : "in");
 /** One product as an app sees it (never what it cost him) */
 export function productOut(p: Product): Json {
+  const colours = productColours(p);
+  const left = (id: string, size?: string) => colourStock({ quantity: p.quantity, sizes: p.sizes, colours }, id, size);
   return {
     id: p.id,
     name: p.name,
@@ -116,7 +128,7 @@ export function productOut(p: Product): Json {
     stock: isUnlimited(p) ? "unlimited" : p.quantity,
     stock_level: stockWord(p),
     ...(p.sizes?.length ? { sizes: p.sizes.map((s) => ({ name: s.name, ...(isUnlimited(p) ? {} : { stock: s.quantity }) })) } : {}),
-    ...(p.colours?.length ? { colours: p.colours.map((c) => c.en || c.ar) } : {}),
+    ...(colours.length ? { colours: colours.map((c) => ({ name: c.en || c.ar, ...(isUnlimited(p) ? {} : { stock: left(c.id), ...(p.sizes?.length ? { stock_by_size: Object.fromEntries(p.sizes.map((s) => [s.name, left(c.id, s.name)])) } : {}) }) })) } : {}),
     categories: p.categories,
     ...(p.sku ? { sku: p.sku } : {}),
     shown_in_store: !p.hidden,
@@ -152,8 +164,8 @@ const kept = (products: Product[]) => products.filter((p) => !inBin(p));
 /* newest first, then by number: the same order on every page */
 const newest = (orders: Placed[]) => [...orders].sort((a, b) => placedAt(b) - placedAt(a) || b.id - a.id);
 /* a saved city is in the language of the checkout it came from: found by either name */
-const inCity = (o: Placed, q: string) => o.fulfil !== "pickup" && !!o.city && searchMatches([inLang(o.city, KNOWN_CITIES, "en"), inLang(o.city, KNOWN_CITIES, "ar")], q);
-const page = <T>(all: T[], from: number, out: (x: T) => Json) => ({ total: all.length, ...(from + PAGE < all.length ? { next_start: from + PAGE } : {}), list: all.slice(from, from + PAGE).map(out) });
+const inCity = (o: Placed, q: string, cities: Cities) => o.fulfil !== "pickup" && !!o.city && searchMatches([inLang(o.city, cities, "en"), inLang(o.city, cities, "ar")], q);
+const page = <T>(all: T[], from: number, out: (x: T) => Json) => ({ total: all.length, ...(from + PAGE < all.length ? { next_start: from + PAGE } : {}), list: all.slice(from, from + PAGE).map((x) => out(x)) });
 /* not every order could be read (components/orderCut.ts) */
 const cutNote = (before: number | null) => (before === null ? {} : { note: `Orders before ${jordanDayKey(before)} are not included.` });
 
@@ -178,11 +190,11 @@ async function report(id: string, asked: string): Promise<Json> {
 
 /* ---------- the five questions ---------- */
 
-const ORDER_WORDS = "An order's total and quantities are as sold: refunded_amount is the money given back since, and returned the pieces of a product that came back. paid: the money is in (cash: once delivered).";
+const ORDER_WORDS = "An order's total and quantities are as sold: refunded_amount is the money given back since, and returned the pieces of a product that came back. paid: the money is in (cash: once delivered). deleted: the merchant took out an order he had added himself, so it is not a customer's cancelled one.";
 const FIGURE_WORDS = "Sales, pieces and paid_by_customers are as sold, on the day of the sale; refunds are the net sales of what was refunded, returned or cancelled after its sale, on the day it was, and are already taken off in net_sales_after_refunds. customers_who_bought_more_than_once are those with two or more orders inside the period, new customers too, not customers from before it. placed_orders (by day and by status too) leaves out the store's card and CliQ orders until their payment is marked received: card_or_cliq_orders_not_paid_yet counts those, so say both when asked how many orders came in.";
 
 const object = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
-const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before" };
+const start = { type: "integer", minimum: 0, description: "Where to start in the list, from next_start of the answer before. Something new since then moves the list down: count what comes twice once" };
 
 export const TOOLS: readonly Tool[] = [
   {
@@ -223,15 +235,15 @@ export const TOOLS: readonly Tool[] = [
     }),
     run: async (id, a) => {
       const [status, from, to, product, city, at] = [oneOfArg(a, "status", STATUS_KEYS), dayArg(a, "from"), dayArg(a, "to"), textArg(a, "product"), textArg(a, "city"), numberArg(a, "start", 0, 1_000_000, 0)];
-      const { orders, products, cutBefore } = await inputs(id);
+      const [{ orders, products, cutBefore }, cities] = [await inputs(id), await cityList()];
       /* an order line keeps one name: its product has both */
       const names = new Map(products.map((p) => [p.id, [p.name, p.nameAr, p.nameEn]]));
       const isOf = (i: OrderItem) => searchMatches([i.name, ...(i.id === undefined ? [] : names.get(i.id) ?? [])], product);
       const found = newest(orders as Placed[]).filter((o) => {
         const day = jordanDayKey(placedAt(o));
-        return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some(isOf)) && (!city || inCity(o, city));
+        return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some(isOf)) && (!city || inCity(o, city, cities));
       });
-      return { ...page(found, at, orderOut), ...cutNote(cutBefore) };
+      return { ...page(found, at, (o) => orderOut(o, cities)), ...cutNote(cutBefore) };
     },
   },
   {
@@ -243,7 +255,7 @@ export const TOOLS: readonly Tool[] = [
       const n = numberArg(a, "number", 1, 999_999_999, 0);
       const o = (await inputs(id)).orders.find((x) => x.id === n);
       if (!o) throw new AskAgain(n ? `This store has no order ${n}.` : `"number" is needed.`);
-      return orderOut(o as Placed);
+      return orderOut(o as Placed, await cityList());
     },
   },
   {

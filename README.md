@@ -13,11 +13,14 @@ PostgreSQL.
   the default) and English (`/en/...`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
-  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link), or with a code sent to the email saved on the order. An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
+  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
   product received (back in stock, unless he switches a damaged one off) and records the money he returned by CliQ or cash; Bastah never
   holds it. Part refunds go in `order_refunds`: reports subtract only what came back, and the wallet keeps the sale whole and
   says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`; Diwan > Settings can
   switch it off and sets what a store starts with.
+- **Checkout:** every order needs the customer's email (his account and the order's updates go by it), and one delivered
+  to an address a Jordan mobile too. Diwan > Settings says whether the mobile is optional where nothing is delivered. The
+  rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
 - **Merchant dashboard:** orders (board, archive, invoices, return requests), products, wallet (what customers paid by way to pay, and the Bastah Card),
   marketing (abandoned carts, discounts, campaigns, repurchase reminders, customer notifications), info pages, reports
@@ -55,7 +58,8 @@ PostgreSQL.
   ended but is not closed is worked out from its own days, stock at its end and the closed-carts line; a
   month before the store opened says so («قبل افتتاح متجرك»). The tour keeps its status changes in its own copy
   (`components/tourMoves.ts`) so its months follow the same rule. Report files and the Reports page cover this
-  month (live, «الشهر الحالي · لم ينتهِ بعد») or any month, quarter or year: its closed months as saved («شهر مُقفل ·
+  month (live, with the day it ends: «الشهر الحالي · ينتهي في 31 ديسمبر 2026»; in the half hour after its end, before it closes,
+  «انتهى ديسمبر · يُقفل قريبًا») or any month, quarter or year: its closed months as saved («شهر مُقفل ·
   الأرقام محفوظة كما أُقفلت في …») added up, with the open month live when it is inside. A closed month's abandoned
   carts file says carts are kept 30 days only. What is read at a period's end (still on the way, still to collect,
   orders by their status at the end, an order line's state, lost orders, the stock: `end` in
@@ -68,7 +72,7 @@ PostgreSQL.
   whatever the tax settings say later. An order he added himself that was ever a sale can't be deleted, only cancelled. A customer's email always reaches the merchant masked (`sa***@gmail.com`,
   `components/safeEmail.ts`); the emails to customers go from the server. The merchant writes to one customer through
   Bastah too: «راسل العميل» / "Message customer" on an order, and a reply to a contact-form message from the bell
-  (`server/customerMail.ts`), sent under the store's name with no Reply-To, so neither side sees the other's address.
+  (`server/customerMail.ts`), sent under the store's name with replies going to Bastah, so neither side sees the other's address.
 - **Store designer** (`/design`) and the **theme store** (`/themes`, `/themes/mine`).
 - **Public stores** at `/<store-address>`, with cart, checkout, order lookup and reviews.
 - **Plans:** Basic, Growth and Pro (`components/plans.ts`: prices, limits and the first plan with each feature, the
@@ -144,7 +148,7 @@ Put them in `.env.local` for local work. The main ones:
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
 | `CUSTOM_DOMAIN_IP`, `CLOUDFLARE_*` | Merchants' own domains (not live yet, see `docs/ON-LAUNCH.md`) |

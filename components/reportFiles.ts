@@ -12,7 +12,7 @@ import { merchantCall } from "./merchantApi";
 import type { Product } from "./records";
 import { reportsCopy } from "./reportsContent";
 import { periodSpans, RANGE_PERIODS, type Period } from "./storeNumbers";
-import { jordanDayKey, dateText } from "./jordanTime";
+import { jordanDayKey, dateText, jordanMonthEnd } from "./jordanTime";
 import { cutNote } from "./orderCut";
 import { buildFile, formatFile, pickedColumns, PROFIT_COLUMNS, STOCK_AT_END_COLUMNS, withoutProfitColumns, type FrozenFile, type ReportCart, type ReportOrder } from "./reportColumns";
 import { shownColumns } from "./reportPicker";
@@ -92,10 +92,10 @@ export async function reportTable(r: SavedReport, input: ReportInputs): Promise<
   /* a month, quarter or year (closed months, owner 20 Dec 2026): each month that ended as it was saved when it closed,
      never worked out again, and the open one live, added up (components/closedMonths.ts periodFile); the server's for
      a signed-in store, this browser's for the tour (and a store kept only here) */
+  const day = (t: number) => dateText(t, input.lang, "day");
   if (r.range >= PICKED_RANGE) {
     const got = input.signedIn && !input.tour ? await serverFile(period, r.section, input.lang) : await periodFile(period, r.section, input.lang, input.now.getTime(), browserSource({ orders: input.orders, products: input.products, visits: input.visits, now: input.now.getTime(), tour: input.tour }));
     if (!got) return null;
-    const day = (t: number) => dateText(t, input.lang, "day");
     const state = monthsStatus(got.months, input.now.getTime(), words, day);
     if (state) meta.push([words.monthsLabel, state]);
     /* not every store order could be read for the months worked out now: the note, once */
@@ -107,7 +107,7 @@ export async function reportTable(r: SavedReport, input: ReportInputs): Promise<
     const built = formatFile(noProfit ? withoutProfitColumns(got.file) : got.file, shownColumns(r.section, pickedColumns(r.section, r.columns), noProfit));
     return { meta, rows: built.rows, ...(built.top.length ? { top: built.top } : {}) };
   }
-  meta.push([words.monthsLabel, words.openMonth]);
+  meta.push([words.monthsLabel, words.openMonth(day(jordanMonthEnd(input.now.getTime())))]);
   /* a signed-in store whose visits could not be read now: no Visitors file (it would say visits aren't kept for it) */
   if (r.section === 3 && input.signedIn && !input.tour && !input.visits) return null;
   let carts: ReportCart[] | null = null;

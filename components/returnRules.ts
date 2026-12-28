@@ -7,10 +7,11 @@
    never holds money). The order stays delivered while some of it is still the customer's, and becomes refunded once every
    piece came back. */
 
-import { jordanDayNumber, dayNumberStart } from "./jordanTime";
+import { jordanDayNumber, dayNumberStart, keyOfDayNumber } from "./jordanTime";
 import type { PartBack, PartLine } from "./orderFacts";
 import { PLAN_NUMBER_MAX } from "./plans";
 import type { Order } from "./records";
+import { cleanLines, visibleLength } from "./safe";
 import { productId, productKind } from "./safeOrder";
 import { fromFils, lineShares, orderLeft, orderSplit, splitFils, takeReturn, toFils } from "./storeNumbers";
 
@@ -28,6 +29,9 @@ export type ReturnPay = "cash" | "cliq";
 export const returnPay = (v: unknown): ReturnPay | null => (v === "cash" || v === "cliq" ? v : null);
 
 export const RETURN_NOTE_MAX = 500;
+/** What a customer must tell the store with his request (owner, 27 Dec 2026: "that's not optional"): real words, not
+    spaces. The merchant's own note on a return he opens himself stays optional. */
+export const returnNoteOk = (note: unknown): boolean => visibleLength(cleanLines(note, RETURN_NOTE_MAX)) >= 2;
 export const RETURN_PHOTOS = 3;
 /** An order has one return, whoever opened it, with as many of its products as he likes (owner, 23 Dec 2026: "one nothing
     more"). After a refusal the customer can't ask again, but the merchant can still open the return himself. A closed one
@@ -59,6 +63,15 @@ export function cleanStoreReturns(v: unknown): StoreReturns | null {
 
 /** The moment a customer can no longer ask: the end of the last day (Jordan), `days` after the day it was delivered */
 export const returnUntil = (delivered: number, days: number): number => dayNumberStart(jordanDayNumber(delivered) + days + 1);
+
+/** The days still left to ask, today and the last one included, as the days of their months («26 27 … 1 2»): drawn while
+    they are few (RETURN_DAYS_DRAWN at most), none otherwise. `today`: the server's Jordan day (never the phone's clock),
+    so they always agree with `until`. */
+export const RETURN_DAYS_DRAWN = 8;
+export function returnDaysLeft(today: number, until: number): number[] {
+  const n = jordanDayNumber(until - 1) - today + 1;
+  return n >= 1 && n <= RETURN_DAYS_DRAWN ? Array.from({ length: n }, (_, k) => Number(keyOfDayNumber(today + k).slice(8))) : [];
+}
 
 /** Whether a line's product can be returned by the store's choices. `kind`: the product's kind now (deleted: a product) */
 export const lineReturnable = (s: Pick<StoreReturns, "except" | "digital">, line: { id?: unknown }, kind: unknown): boolean => {
@@ -98,19 +111,26 @@ type Money = Pick<Order, "total" | "items" | "delivery" | "discount" | "coupon">
     discount and its share of the order's), by piece, so returning a line piece by piece adds up to the line exactly.
     `parts`: what already came back; never more than is left of the line after them. Delivery is not in it. */
 export function returnNets(o: Money, parts: readonly PartBack[], lines: readonly { i: number; q: number }[]): number[] {
+  const paid = linesPaid(o, parts);
+  return lines.map(({ i, q }) => (paid[i] ? piecesPaid(paid[i], q) : 0));
+}
+
+/** What one line was really sold for, in whole fils: `net` for all its `qty` pieces, and how many of them (`left`) and how
+    much of it (`netLeft`) the returns before left. The customer's return page has it too, so its total is returnNets'. */
+export type LinePaid = { qty: number; left: number; net: number; netLeft: number };
+export function linesPaid(o: Money, parts: readonly PartBack[]): LinePaid[] {
   const shares = lineShares(o) ?? [];
-  const items = o.items ?? [];
   const left = orderLeft(o);
   for (const p of parts) takeReturn(left, p);
-  return lines.map(({ i, q }) => {
-    const line = items[i];
-    if (!line) return 0;
-    const back = line.qty - left.q[i];
-    /* the line's first n pieces' share, always rounded the same way: each piece's own share is fixed, so a return paid back
-       lower (or not at all) never makes the next one's offer higher */
-    const first = (n: number) => splitFils(shares[i], [Math.min(n, line.qty), Math.max(0, line.qty - n)])[0];
-    return Math.max(0, Math.min(left.net[i], first(back + q) - first(back)));
-  });
+  return (o.items ?? []).map((line, i) => ({ qty: line.qty, left: left.q[i], net: shares[i] ?? 0, netLeft: left.net[i] }));
+}
+/** What `q` more pieces of a line were sold for, in whole fils */
+export function piecesPaid(l: LinePaid, q: number): number {
+  const back = l.qty - l.left;
+  /* the line's first n pieces' share, always rounded the same way: each piece's own share is fixed, so a return paid back
+     lower (or not at all) never makes the next one's offer higher */
+  const first = (n: number) => splitFils(l.net, [Math.min(n, l.qty), Math.max(0, l.qty - n)])[0];
+  return Math.max(0, Math.min(l.netLeft, first(back + q) - first(back)));
 }
 
 /** The amount offered for a request (JOD): what its pieces were sold for */

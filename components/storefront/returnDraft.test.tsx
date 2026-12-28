@@ -2,11 +2,12 @@
    the same order only */
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { jordanDayNumber } from "../jordanTime";
 import type { CustomerOrder } from "@/server/returns";
 import { draftFor, Find, OrderView, sendReturn, type Draft } from "./ReturnRequest";
 
-const line = (i: number, left = 3, ok = true) => ({ i, name: `Oud ${i}`, qty: 3, left, price: 10, ok });
-const order = (x: Partial<CustomerOrder> = {}): CustomerOrder => ({ number: 1042, until: Date.now() + 86_400_000, days: 7, mail: true, state: "ok", lines: [line(0), line(1)], returns: [], ...x });
+const line = (i: number, left = 3, ok = true) => ({ i, name: `Oud ${i}`, qty: 3, left, price: 10, paid: { qty: 3, left, net: 30_000, netLeft: left * 10_000 }, ok });
+const order = (x: Partial<CustomerOrder> = {}): CustomerOrder => ({ number: 1042, until: Date.now() + 86_400_000, today: jordanDayNumber(Date.now()), days: 7, mail: true, state: "ok", lines: [line(0), line(1)], returns: [], ...x });
 const photo = "data:image/jpeg;base64,AAAA";
 const draft: Draft = { slug: "rose", number: 1042, picked: { 0: 2, 1: 1 }, reason: "size", note: "Too small for me", photos: [photo] };
 const answers = (...list: [number, unknown][]) => {
@@ -40,6 +41,8 @@ describe("sending the form", () => {
     /* no answer at all: said as no connection, never thrown at the page */
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
     expect(await sendReturn("rose", { number: 1042 }, draft)).toEqual({ error: "net" });
+    answers([400, { result: "note" }]);
+    expect(await sendReturn("rose", { number: 1042 }, { ...draft, note: "" })).toEqual({ error: "noteBad" });
     answers([409, { result: "late" }], [429, {}]);
     expect(await sendReturn("rose", { number: 1042 }, draft)).toEqual({ error: "slow" });
   });
@@ -53,15 +56,29 @@ describe("the kept form", () => {
     expect(draftFor(draft, "rose", order({ lines: [line(0, 1), line(1, 3, false)] }))?.picked).toEqual({ 0: 1 });
   });
   const view = (d: Draft | null) =>
-    renderToStaticMarkup(<OrderView slug="rose" lang="en" prices="en" compact order={order()} who={{ number: 1042 }} policy={null} just={false} draft={d} onOrder={() => {}} onLost={() => {}} />);
+    renderToStaticMarkup(<OrderView slug="rose" lang="en" prices="en" order={order()} who={{ number: 1042 }} policy={null} just={false} draft={d} onOrder={() => {}} onLost={() => {}} />);
   it("is drawn with the picks, the reason, the note and the photos; none without it", () => {
     const html = view(draft);
     expect(html).toContain("2 of 3");
     expect(html).toContain("Too small for me");
     expect(html).toContain(photo);
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(html.match(/checked=""/g)).toHaveLength(1);
     const empty = view(null);
-    for (const x of ["2 of 3", "Too small for me", photo, 'aria-checked="true"']) expect(empty).not.toContain(x);
+    for (const x of ["2 of 3", "Too small for me", photo, 'checked=""']) expect(empty).not.toContain(x);
+  });
+  const sendBtn = (html: string) => /<button type="submit"[^>]*>/.exec(html)?.[0] ?? "";
+  it("nothing chosen: the send button is off; a product chosen turns it on, and the total is of what he chose", () => {
+    for (const d of [null, { ...draft, picked: {} }, { ...draft, picked: { 0: 0 } }] as (Draft | null)[]) expect(sendBtn(view(d))).toContain("disabled");
+    expect(sendBtn(view(draft))).not.toContain("disabled");
+    expect(view(draft).replace(/<[^>]*>/g, "")).toContain("Total30 JOD");
+  });
+  it("the details are asked for, not optional, in both languages; the photos still are", () => {
+    for (const lang of ["ar", "en"] as const) {
+      const html = renderToStaticMarkup(<OrderView slug="rose" lang={lang} prices={lang} order={order()} who={{ number: 1042 }} policy={null} just={false} draft={null} onOrder={() => {}} onLost={() => {}} />);
+      expect(html).toMatch(/<textarea[^>]* required=""/);
+      expect(html).toContain(lang === "ar" ? ">أخبر المتجر بالتفاصيل</label>" : ">Tell the store more</label>");
+      expect(html).toContain(lang === "ar" ? "صور (اختياري)" : "Photos (optional)");
+    }
   });
   it("the code step says why, with the number filled in, in both languages", () => {
     const find = (lang: "ar" | "en") => renderToStaticMarkup(<Find slug="rose" lang={lang} ended="lost" number="1042" setNumber={() => {}} onFound={() => {}} />);

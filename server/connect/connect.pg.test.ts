@@ -304,7 +304,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     await turn(false);
     try {
       expect((await mcp(t.access_token, "ping")).status).toBe(403);
-      expect((await ask()).href).toBe(`${BASE}/connect?error=1`);
+      expect((await ask()).href).toBe(`${BASE}/connect?error=off`);
       expect((await page(s, id)).body).toEqual({ result: "off" });
       expect((await press(s, id)).status).toBe(403);
       expect((await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }))).status).toBe(403);

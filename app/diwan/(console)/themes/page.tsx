@@ -20,6 +20,7 @@ import { latin } from "@/components/digits";
 import { typedMoney } from "@/components/records";
 import { visibleLength } from "@/components/safe";
 import { defaultConfig } from "@/components/storefront/config";
+import { holdScroll } from "@/components/scrollLock";
 import { designFrom } from "@/components/storefront/storage";
 import { defaultTheme, designTheme, madaTheme, themeAddress, themes, withListing, type ThemeInfo } from "@/components/themes";
 import { LISTING_LIMITS, listingProblem, listingProblemText, NEXT_STATUS, orderWith, themeIdOk, type Bi, type ListingRow, type ThemeStatus } from "@/components/themeListing";
@@ -246,11 +247,10 @@ function Modal({ label, onClose, children, wide = true }: { label: string; onClo
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", key);
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const freeScroll = holdScroll();
     return () => {
       window.removeEventListener("keydown", key);
-      document.body.style.overflow = before;
+      freeScroll();
     };
   }, [onClose]);
   /* on the page's root: the entrance animation around it would keep the dark behind it to the content only */

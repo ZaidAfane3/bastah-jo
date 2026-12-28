@@ -97,6 +97,7 @@ export function ConnectApp() {
     sending.current = false;
     setBusy(null);
     setUnsent(null);
+    if (q.get("error") === "off") return setState({ is: "off" });
     if (q.has("error") || !id.current) return setState({ is: "expired" });
     setState({ is: "loading" });
     /* the tour runs in this tab: it ends, and the page opens again as his own */

@@ -72,6 +72,12 @@ export const typedAnyPhone = (value: string) => latin(value).replace(/[^\d+ ]/g,
     jordanMobile then removes. */
 export const typedPhone = (value: string) => latin(value).replace(/[^\d\s]/g, "").replace(/^[\s0]+/, "").slice(0, 20);
 
+/** A Jordan mobile as it is written and dialled in Jordan (07X XXX XXXX), for a box with no +962 beside it; anything else as it is */
+export const localMobile = (value: string) => {
+  const d = jordanMobile(value);
+  return d ? `0${d}` : value;
+};
+
 /** The message shown when the number is not a Jordan mobile. */
 export const phoneError = {
   en: "Enter a valid Jordan mobile number, e.g. 0791234567",

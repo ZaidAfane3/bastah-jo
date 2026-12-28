@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 
 /* The dashboard's own colour names set to the store's, for what is drawn in a store with them: the date picker's popover
-   (drawn outside the store's elements, so it can't read their variables) and the upload box (ReturnRequest.tsx): the store's colour for the picked day, its text colour for the words */
+   (drawn outside the store's elements, so it can't read their variables): the store's colour for the picked day, its text colour for the words */
 const triple = (c: string) => {
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
   if (!m) return "";

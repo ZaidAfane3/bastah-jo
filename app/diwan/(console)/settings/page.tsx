@@ -31,6 +31,8 @@ type Data = {
   template: { updatedAt: string; by: string | null; version: string } | null;
   /* whether the signed-in staff member could unlock the legal pages: an owner, with a password of his own */
   legal: { owner: boolean; hasPassword: boolean };
+  /* WhatsApp is set up on the server (server/whatsapp.ts) */
+  whatsapp: boolean;
 };
 
 export default function SettingsPage() {
@@ -62,8 +64,8 @@ export default function SettingsPage() {
               <ProductAlerts e={d.settings.product_alerts} />
               <StoreQr e={d.settings.store_qr} />
               <SetupAutoOpen e={d.settings.setup_auto_open} />
-              <TwoStepPhone e={d.settings.two_step_phone} />
-              <SmsDailyCap e={d.settings.sms_daily_cap} />
+              <TwoStepPhone e={d.settings.two_step_phone} soon={!d.whatsapp} />
+              <SmsDailyCap e={d.settings.sms_daily_cap} soon={!d.whatsapp} />
               <InstagramImport e={d.settings.instagram_import} />
               <CustomDomains e={d.settings.custom_domains} />
               <StoreEnglish e={d.settings.store_english} />
@@ -293,7 +295,7 @@ function SalesTaxCard({ e }: { e: Entry<"sales_tax"> }) {
    one), so nobody can spend the WhatsApp credit by asking for code after code. Its setting keeps its first key,
    sms_daily_cap. Past it, a 2-step code goes to the account's email
    instead (server/twoStep.ts). A sample number, not decided. */
-function SmsDailyCap({ e }: { e: Entry<"sms_daily_cap"> }) {
+function SmsDailyCap({ e, soon }: { e: Entry<"sms_daily_cap">; soon: boolean }) {
   const t = useT();
   const s = useSaver("sms_daily_cap", e);
   /* the box keeps what is typed; the saved value changes only on Save */
@@ -309,6 +311,7 @@ function SmsDailyCap({ e }: { e: Entry<"sms_daily_cap"> }) {
         "أكثر عدد من رسائل واتساب ترسله بسطة في اليوم لكل المتاجر معًا، حتى لا يستطيع أحد رفع تكلفة واتساب بطلب رمز بعد رمز. بعده لا تُرسل أي رسالة واتساب في ذلك اليوم: يصل رمز التحقق بخطوتين إلى البريد الإلكتروني للتاجر بدلها.",
       )}
       s={s}
+      soon={soon}
       /* a number that fails the rules is still sent (NaN goes as null), so the server refuses it and the card says so */
       onSave={() => void s.save({ perDay: ok ? n : NaN })}
     >
@@ -320,7 +323,8 @@ function SmsDailyCap({ e }: { e: Entry<"sms_daily_cap"> }) {
           type="text"
           inputMode="numeric"
           maxLength={6}
-          className={`${field} w-32`}
+          className={`${field} w-32 disabled:cursor-not-allowed disabled:opacity-50`}
+          disabled={soon}
           value={text}
           aria-invalid={!ok}
           aria-describedby={ok ? undefined : "sms-per-day-bad"}

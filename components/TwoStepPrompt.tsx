@@ -13,6 +13,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { BastahLogo } from "./BastahLogo";
+import { holdScroll } from "./scrollLock";
 import { guideOn } from "./welcomeGuideState";
 import "./twoStep.css";
 
@@ -370,11 +371,10 @@ export function TwoStepPrompt() {
       }
     };
     window.addEventListener("keydown", key);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const freeScroll = holdScroll();
     return () => {
       window.removeEventListener("keydown", key);
-      document.body.style.overflow = overflow;
+      freeScroll();
       before?.focus?.({ preventScroll: true });
     };
   }, [show]);

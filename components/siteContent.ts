@@ -325,7 +325,7 @@ export const SITE_DEFAULTS: SiteContent = {
       title: head(bi("Delight your customers with an", "أسعد عملاءك بتجربة شراء"), bi("easy", "سهلة"), bi("buying experience.", ".")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
-        bi("Sign in with a mobile number or email.", "تسجيل دخول برقم الجوال أو بالبريد الإلكتروني."),
+        bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
         bi("Visa, Apple Pay, CliQ and cash on delivery.", "فيزا وآبل باي وكليك والدفع عند الاستلام."),
       ],
       link: link("Explore payments", "تعرّف على المدفوعات", "#payments"),

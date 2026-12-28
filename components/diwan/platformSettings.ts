@@ -230,10 +230,10 @@ export type PlatformSettings = {
      متجرك», or the account menu's switch); server/store/rules/live.ts keeps it closed on that save. On: it
      opens with that save, as it did before. */
   setup_auto_open: { on: boolean };
-  /* whether a store's customer may give only an email at checkout, no phone (owner, 15 Dec 2026), for an order nobody
-     delivers: pickup, or a basket of products that are not delivered (codes, services). A delivered order always needs a
-     phone, whatever this says (the courier calls him). Off: every order needs a phone, the email stays optional.
-     server/storeOrders.ts reads it for every order (components/safeOrder.ts checkCheckout emailOnly) */
+  /* whether a store's customer may leave his phone out at checkout, for an order nobody delivers: pickup, or a basket of
+     products that are not delivered (codes, services). Every order needs his email (owner, 27 Dec 2026), and a delivered
+     one a phone too, whatever this says (the courier calls him). Off: every order needs both.
+     server/storeOrders.ts reads it for every order (components/safeOrder.ts checkCheckout phoneOptional) */
   email_checkout: { on: boolean };
   /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once, right after he is signed
      in (owner, 15 Dec 2026; components/HeardAbout.tsx). `on`: whether it is asked at all (off: nobody is asked, and the
@@ -420,7 +420,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   merchant_campaign_opens: { on: true },
   /* off (owner, 15 Dec 2026): a store stays closed after its setup until its merchant opens it */
   setup_auto_open: { on: false },
-  /* on (owner, 15 Dec 2026): a pickup or not-delivered order can be placed with an email alone */
+  /* on (owner, 15 Dec 2026): a pickup or not-delivered order can be placed with no phone */
   email_checkout: { on: true },
   /* on (owner, 15 Dec 2026); the choices are a SAMPLE starting list for Jordan, not decided */
   heard_about: {

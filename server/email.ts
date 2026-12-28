@@ -1,10 +1,11 @@
+import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { countTry, forgetTries, limitReached } from "./auth";
 import { emailKey } from "./crypto";
 import { type Email, htmlOf, textOf } from "./emailLayout";
 
 /* Bastah's emails, sent through Resend (https://resend.com). Two settings in the server's environment turn it on:
    - RESEND_API_KEY: an API key from Resend (Sending access is enough);
-   - EMAIL_FROM: who the email is from, on a domain verified in Resend, e.g. "Bastah <no-reply@mail.afaneh.dev>".
+   - EMAIL_FROM: who the email is from, on a domain verified in Resend, "Bastah <noreply@bastah.co>".
    Without both, nothing is sent: emailOn() is false and each feature says so (password reset answers "no-sender" in
    production, the console shows the code in development).
 
@@ -14,10 +15,11 @@ import { type Email, htmlOf, textOf } from "./emailLayout";
    same code: node scripts/email-samples.mjs. A store's campaign while Diwan counts opens (server/campaigns.ts) also
    carries one invisible 1×1 picture (`pixel`).
 
-   No email carries a Reply-To: a reply goes to EMAIL_FROM's no-reply address, so neither a merchant's nor a customer's
-   address ever shows to the other (a merchant writes to his customers through Bastah: server/customerMail.ts).
+   Every email carries a Reply-To, Bastah's own contact address (REPLY_TO; owner, 27 Dec 2026): EMAIL_FROM's mailbox takes
+   no replies. A store's emails too: a reply never goes to the store, so neither a merchant's nor a customer's address ever
+   shows to the other (a merchant writes to his customers through Bastah: server/customerMail.ts).
 
-   What is sent never goes to the log:a failure is logged with Resend's status only, never the address or the text. */
+   What is sent never goes to the log: a failure is logged with Resend's status only, never the address or the text. */
 
 const RESEND_URL = "https://api.resend.com/emails";
 const TIMEOUT_MS = 10_000;
@@ -26,8 +28,11 @@ export const emailOn = (): boolean => !!process.env.RESEND_API_KEY?.trim() && !!
 
 export type { Email } from "./emailLayout";
 
+/* where a reply to any email goes: Bastah's contact address, the one the website starts with */
+const REPLY_TO = SETTING_DEFAULTS.support_contact.email;
+
 /* Who the email is from: EMAIL_FROM, or with `sender` the same address under the store's name ("Store name"
-   <no-reply@…>). The name loses the characters that would break the line (quotes, brackets, line breaks). */
+   <noreply@…>). The name loses the characters that would break the line (quotes, brackets, line breaks). */
 function fromOf(e: Pick<Email, "sender">, from: string): string {
   if (!e.sender) return from;
   const address = /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from;
@@ -39,6 +44,7 @@ function fromOf(e: Pick<Email, "sender">, from: string): string {
 /* what Resend is sent for one email */
 const payloadOf = (e: Email, from: string) => ({
   from: fromOf(e, from),
+  reply_to: REPLY_TO,
   to: (Array.isArray(e.to) ? e.to : [e.to]).filter(Boolean),
   subject: e.subject,
   text: textOf(e),
@@ -121,9 +127,9 @@ const CODE_LIMITS: Record<CodeKind, { visitorHour: number; visitorDay: number; h
   "staff-change": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
   /* a staff member's new email, approved first from the current address (as "change-old") */
   "staff-change-old": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
-  /* a shopper signing in to his account on the stores (server/shoppers.ts), by WhatsApp to his mobile. Counted per mobile
+  /* a shopper signing in to his account on the stores (server/shoppers.ts). Counted per email
      AND connection, all three (server/emailVerify.ts shopperCaps): codes asked for from other connections never use up
-     the shopper's own. What one mobile gets from everyone is held by each connection's own caps and the shoppers' share of the WhatsApp day (server/whatsapp.ts). */
+     the shopper's own. What one mailbox gets from everyone is held by app/api/shopper/code. */
   "shopper-login": { visitorHour: 8, visitorDay: 20, hour: 8, day: 20 },
   /* a customer opening the return page of an order without an account (the code route also caps each order's day) */
   "order-return": { visitorHour: 6, visitorDay: 12, hour: 6, day: 12 },

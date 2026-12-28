@@ -39,12 +39,10 @@ export const words = {
     back: "Back to the cart",
     details: "Your details",
     name: "Full name",
-    /* a phone number or an email (owner, 15 Dec 2026); a delivered order always has the phone, its email optional
-       (safeOrder checkCheckout) */
+    /* the email always, the phone optional only where nothing is delivered (owner, 27 Dec 2026; safeOrder checkCheckout) */
     phone: "Phone number",
     email: "Email",
-    contactBy: "How should the store contact you?",
-    emailOptional: "Email (optional)",
+    phoneOptional: "Phone number (optional)",
     phoneWhy: "The delivery company needs your number to reach you.",
     /* the public store keeps the basket once an email or mobile is typed (visitorCart.ts), so the store can remind him */
     cartHint: "If you leave without ordering, the store may email you a reminder of your cart.",
@@ -224,8 +222,7 @@ export const words = {
     name: "الاسم الكامل",
     phone: "رقم الهاتف",
     email: "البريد الإلكتروني",
-    contactBy: "كيف يتواصل معك المتجر؟",
-    emailOptional: "البريد الإلكتروني (اختياري)",
+    phoneOptional: "رقم الهاتف (اختياري)",
     phoneWhy: "شركة التوصيل تحتاج رقمك للتواصل معك.",
     cartHint: "إذا غادرت دون إتمام الطلب، فقد يرسل لك المتجر تذكيرًا بسلتك على بريدك.",
     errMobile: "اكتب رقم جوال (07X XXX XXXX).",

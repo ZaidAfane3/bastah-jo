@@ -1,9 +1,14 @@
 /* What the categories window warns about before a delete (a rename or a delete itself reaches everything on the server:
    store/categories.test.ts, store/lists.test.ts, store/design.test.ts), and which
    categories may go without it. */
-import { beforeEach, describe, expect, it } from "vitest";
-import { cleanCoupon, type Coupon } from "./records";
-import { CATEGORY_LIST_MAX, type CategoryItem } from "./storefront/categories";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanCoupon, type Coupon, type Product } from "./records";
+import { CATEGORY_LIST_MAX, categoryRenames, type CategoryItem } from "./storefront/categories";
+
+/* drawn without a browser, the window still sees the list as it is now (React gives the server's empty one) */
+vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useSyncExternalStore: (_: unknown, get: () => unknown) => get() }));
 
 /* a stand-in for the browser's storage */
 const store = new Map<string, string>();
@@ -16,8 +21,9 @@ Object.assign(globalThis, {
   },
 });
 
-const { discountsLosing, listOnlyCategories, oneNameField, typedCategory } = await import("./ProductCategories");
+const { discountsLosing, listOfRows, listOnlyCategories, oneNameField, ProductCategories, typedCategory } = await import("./ProductCategories");
 const { clearSlots, putSlot } = await import("./store/now");
+const { PrefsProvider } = await import("./Prefs");
 
 const before: CategoryItem[] = [{ id: "w", ar: "نسائي", en: "Women", made: true }, { id: "k", ar: "", en: "Kids", made: true }];
 
@@ -27,6 +33,22 @@ const discounts = (list: object[]) => putSlot("discounts", { state: "ready", val
 beforeEach(() => {
   store.clear();
   clearSlots();
+});
+
+describe("listOfRows", () => {
+  it("a name saved before the 30-letter box stays whole when something else is saved", () => {
+    const long = "Handmade ceramic plates and bowls set"; /* 37 letters */
+    const list: CategoryItem[] = [{ id: "l", ar: "", en: long, made: true }, ...before];
+    const saved = listOfRows(list.map((c) => (c.id === "k" ? { ...c, en: "Children" } : c)));
+    expect(saved[0]).toEqual(list[0]);
+    expect([...categoryRenames(list, saved)]).toEqual([["kids", "Children"]]);
+  });
+  it("a deleted row goes, and what was under it is under none", () => {
+    expect(listOfRows([{ id: "a", ar: "", en: "A", gone: true }, { id: "b", ar: "", en: " B ", main: "a" }, { id: "c", ar: "", en: "C", main: "b" }])).toEqual([
+      { id: "b", ar: "", en: "B" },
+      { id: "c", ar: "", en: "C" },
+    ]);
+  });
 });
 
 describe("discountsLosing (the warning before a delete)", () => {
@@ -111,5 +133,53 @@ describe("typedCategory (the «Add» box, and Save with a name still in it)", ()
   });
   it("no room is said", () => {
     expect(typedCategory("One more", Array.from({ length: CATEGORY_LIST_MAX }, (_, i) => row(`c${i}`, "", `C${i}`)))).toBe("full");
+  });
+});
+
+/* each category closes to one line (owner, 27 Dec 2026): a view only, remembered on this device */
+describe("a closed category", () => {
+  const list = (all: CategoryItem[]) => putSlot("categories", { state: "ready", value: all, shown: all });
+  const products = [{ id: 1, name: "Shirt", categories: ["Shirts"] }] as unknown as Product[];
+  const draw = (lang: "ar" | "en" = "en", languages: "both" | "en" | "ar" = "both") =>
+    renderToStaticMarkup(createElement(PrefsProvider, null, createElement(ProductCategories, { lang, languages, products, onClose: () => {}, onSave: () => {}, state: "idle" })));
+  const close = (...ids: string[]) => store.set("bastah-category-folds:", JSON.stringify(ids));
+  const isOpen = (html: string, id: string) => {
+    const open = html.includes(`aria-expanded="true" aria-controls="pp-cat-${id}"`);
+    /* what the arrow says is what shows, and a closed one's boxes stay in the page */
+    expect(html.includes(`<div id="pp-cat-${id}" hidden=""`)).toBe(!open);
+    return open;
+  };
+  beforeEach(() => list([{ id: "m", ar: "رجالي", en: "Men", made: true }, { id: "s", ar: "", en: "Shirts", main: "m" }]));
+
+  it("all are open at first; the ones he closed come back closed, saying what is under them", () => {
+    expect([isOpen(draw(), "m"), isOpen(draw(), "s")]).toEqual([true, true]);
+    expect(draw()).toContain("Close all");
+    close("m");
+    expect([isOpen(draw(), "m"), isOpen(draw(), "s")]).toEqual([false, true]);
+    expect(draw()).toContain("1 category under it");
+    expect(draw()).toContain('value="رجالي"');
+    close("m", "s");
+    expect(draw()).toContain("Under <bdi>Men</bdi>");
+    expect(draw()).toContain("Open all");
+    expect(draw("ar")).toContain("فتح الكل");
+  });
+  it("one with a mistake is open even when he had closed it", () => {
+    list([{ id: "a", ar: "", en: "Hats" }, { id: "b", ar: "", en: "hats" }, { id: "c", ar: "", en: "Bags" }]);
+    close("a", "b", "c");
+    expect(["a", "b", "c"].map((id) => isOpen(draw(), id))).toEqual([true, true, false]);
+  });
+  it("a store in one language: it is called by the name in its box, whatever the dashboard's language", () => {
+    const titles = (html: string) => [...html.matchAll(/<b [^>]*><bdi>(.*?)<\/bdi>/g)].map((m) => m[1]);
+    list([{ id: "m", ar: "رجالي", en: "Men", made: true }, { id: "s", ar: "قمصان", en: "Shirts", main: "m" }, { id: "o", ar: "أخرى", en: "", made: true }]);
+    close("s");
+    expect(titles(draw("ar", "en"))).toEqual(["Men", "Shirts", "أخرى"]);
+    expect(draw("ar", "en")).toContain("تحت <bdi>Men</bdi>");
+    expect(draw("ar", "en")).toContain('<option value="m" selected="">Men</option>');
+    expect(titles(draw("en", "ar"))).toEqual(["رجالي", "قمصان", "أخرى"]);
+    expect(titles(draw("ar"))).toEqual(["رجالي", "قمصان", "أخرى"]);
+  });
+  it("a broken note on this device closes nothing", () => {
+    store.set("bastah-category-folds:", "{oops");
+    expect(draw()).not.toContain('aria-expanded="false"');
   });
 });

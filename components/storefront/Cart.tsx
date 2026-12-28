@@ -24,6 +24,7 @@ import { categoriesOf, type StoreProduct } from "./useStoreData";
 import { anyCategoryOf, type CategoryItem } from "./categories";
 import { lineStock } from "./basketKeys";
 import { attemptRefused, DETAILS, keepAttempt, keepNow, keptAttempt, onForgotten, orderAnswered, refusedChoice, type Attempt, type Checkout, type SentKey } from "./checkoutAttempt";
+import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
@@ -409,9 +410,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         ...(kept ? { name: str(c.name, ORDER_LIMITS.name), phone: str(c.phone, 20), email: str(c.email, ORDER_LIMITS.email), city: str(c.city, 60), address: str(c.address, ORDER_LIMITS.address), note: str(c.note, ORDER_LIMITS.note), deliveryNote: str(c.deliveryNote, ORDER_LIMITS.deliveryNote) } : {}),
         ...d,
       }));
-    if (c.contact === "email" || c.contact === "phone") setContact(c.contact);
-    /* he gave only his email last time: the email stays his choice */
-    else if (d && !d.phone?.trim() && d.email?.trim()) setContact("email");
     if (c.fulfil === "pickup" || c.fulfil === "delivery") setFulfil(c.fulfil);
     if (c.pay === "cliq" || c.pay === "cash" || c.pay === "card") setPay(c.pay);
     if (typeof c.speed === "string" && (SHIP_LEVELS.includes(c.speed as ShipLevel) || OWN_SPEED_ID.test(c.speed))) setSpeedPicked(c.speed);
@@ -463,13 +461,34 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     setQuickWhy(null);
   }, [quick]);
   const [form, setForm] = useState(NO_DETAILS);
-  /* how the store reaches him (owner, 15 Dec 2026): his phone or his email. A delivered order always needs the phone
-     (the courier calls him), and so does every order while Diwan has email-only checkout off (email_checkout); then the
-     email is an optional field under it. Worked out below, once the delivery choice is known (contact, sent). */
-  const [contactRaw, setContact] = useState<"phone" | "email">("phone");
-  /* what he types is kept for this store in this browser as he types it (not the note, which is for one order) */
+  /* signed in to his account: its email is filled in when he wrote none, or in place of the last account's, and he can
+     change it */
+  const asksDetails = !!orderTo && open && step === "details";
+  const shopper = useShopper(asksDetails);
+  const filled = useRef("");
+  /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
+  const emailTyped = useRef(false);
+  const [wentOn, setWentOn] = useState(false);
+  /* ("Buy it now" says nothing of the basket, which waits behind it) */
+  const goesOn = () => void (quick || setWentOn(true));
+  const emailNow = useRef("");
+  emailNow.current = form.email;
   useEffect(() => {
-    if (orderTo && form !== NO_DETAILS) keepDetails(orderTo, form);
+    if (!asksDetails || shopper.status !== "in") return;
+    let here = true;
+    void accountEmail().then((email) => {
+      if (!here || !email || (emailNow.current.trim() && emailNow.current !== filled.current)) return;
+      if (email !== filled.current) setWentOn(false);
+      filled.current = email;
+      setForm((f) => ({ ...f, email }));
+      setErrors((e) => ({ ...e, email: undefined }));
+    });
+    return () => void (here = false);
+  }, [asksDetails, shopper.status, shopper.account]);
+  /* what he types is kept for this store in this browser as he types it (not the note, which is for one order, nor his
+     account's email, which is read again) */
+  useEffect(() => {
+    if (orderTo && form !== NO_DETAILS) keepDetails(orderTo, form.email === filled.current ? { ...form, email: "" } : form);
   }, [orderTo, form]);
   /* What Bastah's staff set in Diwan (platform settings): the ways to pay that are on, and the flat delivery price of Bastah
      Ship. A merchant with his own courier charges his own fee instead (set on the Delivery page). Orders reaching the
@@ -533,24 +552,25 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* his own courier and no fee ever set: no fee is charged and the cart says the store confirms it (never a false "Free") */
   const feeAsk = feeTerms ? feeTerms.fee === null : !fast && !!offer && offer.fee === null;
   const DELIVERY_FEE = feeAsk ? 0 : feeTerms?.fee ?? fast?.fee ?? offer?.fee ?? 0;
-  /* the phone is a must: something is delivered to him, or Diwan has email-only checkout off. Otherwise he chooses
-     phone or email, and only the one he chose is sent */
+  /* the phone is a must: something is delivered to him (the courier calls him), or Diwan's email_checkout is off. The
+     email always is (owner, 27 Dec 2026) */
   const phoneMust = (ships && fulfil === "delivery") || !platform.email_checkout.on;
-  const contact: "phone" | "email" = phoneMust ? "phone" : contactRaw;
   /* (a kept city the store no longer delivers to is no city: the list shows its prompt and he is asked to choose) */
-  const given = cityOk || !form.city ? form : { ...form, city: "" };
-  const sent = phoneMust ? given : contact === "phone" ? { ...given, email: "" } : { ...given, phone: "" };
+  const sent = cityOk || !form.city ? form : { ...form, city: "" };
   /* the public store: the basket is kept on the server too once he typed a valid email or mobile, so the store can
      remind him of it if he leaves (visitorCart.ts); not while an order is on its way or just placed */
-  const serverCart = useServerCart(orderTo, lines.map((l) => ({ id: l.p.id, qty: l.qty, ...(l.size ? { size: l.size } : {}), ...(l.colour ? { colour: l.colour } : {}) })), sent, lang, sending || step === "done" || quick);
+  /* his account's email, filled in for him, is his for this basket only once he went on past it (owner, 27 Dec 2026) */
+  const emailSaid = sent.email ? sent.email !== filled.current || wentOn : emailTyped.current;
+  const keptFor = emailSaid ? sent : { ...sent, email: "", unsaid: true };
+  const serverCart = useServerCart(orderTo, lines.map((l) => ({ id: l.p.id, qty: l.qty, ...(l.size ? { size: l.size } : {}), ...(l.colour ? { colour: l.colour } : {}) })), keptFor, lang, sending || step === "done" || quick);
   const [payPicked, setPay] = useState<Pay>("cliq");
   /* from the first press of Place until an order is in, his choices for it are kept in this tab as he changes them, so a
      reload brings back the newest (checkoutAttempt.ts; before it nothing is kept) */
-  const choicesNow = { note: form.note, deliveryNote: form.deliveryNote, fulfil: fulfilRaw, contact: contactRaw, pay: payPicked, speed: speedPicked };
+  const choicesNow = { note: form.note, deliveryNote: form.deliveryNote, fulfil: fulfilRaw, pay: payPicked, speed: speedPicked };
   useEffect(() => {
     if (orderTo && form !== NO_DETAILS) keepNow(orderTo, "basket", choicesNow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderTo, form, fulfilRaw, contactRaw, payPicked, speedPicked]);
+  }, [orderTo, form, fulfilRaw, payPicked, speedPicked]);
   /* a way to pay switched off in Diwan while the page is open is never kept: the first one still on is chosen */
   const pay: Pay | null = pays.includes(payPicked) ? payPicked : pays[0] ?? null;
   const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "email" | "city" | "address", string>>>({});
@@ -563,6 +583,9 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     return onForgotten(() => {
       memory.current = { basket: { attempt: null, previous: [] }, quick: { attempt: null, previous: [] } };
       restart();
+      filled.current = "";
+      emailTyped.current = false;
+      setWentOn(false);
       setForm(NO_DETAILS);
       setErrors({});
     });
@@ -857,7 +880,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     memory.current[done] = { attempt: m.attempt && sameOf(m.attempt.of, of) ? null : m.attempt, previous: m.previous.filter((k) => !sameOf(k.of, of)) };
     keepAttempt(orderTo ?? "", done, memory.current[done].attempt, memory.current[done].previous);
     /* the order ended this basket's cart on the server: the next basket is a new one ("Buy it now" leaves the basket's) */
-    if (done === "basket") serverCart.restart();
+    if (done === "basket") {
+      serverCart.restart();
+      setWentOn(false);
+    }
     setTermsFix(null);
     settleBasketCode(done, got.coupon);
     /* its note was for that order: the next one starts without it */
@@ -886,7 +912,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       lines: lines.map((l) => ({ id: l.p.id, qty: l.qty, ...(l.size ? { size: l.size } : {}), ...(l.colour ? { colour: l.colour } : {}) })),
       /* the Bastah Ship speed only when Bastah Ship takes it to him (the server prices it and checks it is his to have) */
       /* (or his own courier's option, by its id, when his courier takes it) */
-      customer: { ...sent, contact, fulfil, pay, ...((bastahDelivers || ownDelivers) && speed ? { speed: speedKey(speed) } : {}) },
+      customer: { ...sent, fulfil, pay, ...((bastahDelivers || ownDelivers) && speed ? { speed: speedKey(speed) } : {}) },
       ...(cp?.ok ? { coupon: cp.coupon.code } : {}),
     };
     const fp = JSON.stringify(order);
@@ -1073,11 +1099,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         setChoicesFix(storeNow);
         if (!storeNow.cities || !(storeNow.cities.en.includes(form.city) || storeNow.cities.ar.includes(form.city))) setForm((x) => ({ ...x, city: "" }));
       }
-      /* the phone was asked while he chose email: Diwan turned email-only checkout off since this page read it */
-      if (f.has("phone") && contact === "email") {
-        setContact("phone");
-        void refreshPublicSettings(true);
-      }
+      /* the phone was optional here: Diwan turned email_checkout off since this page read it */
+      if (f.has("phone") && !phoneMust) void refreshPublicSettings(true);
       const next: typeof errors = {};
       if (f.has("name")) next.name = w.errName;
       if (f.has("phone")) next.phone = w.errMobile;
@@ -1155,6 +1178,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const [sumsOpen, setSumsOpen] = useState(false);
   const field = (bad?: string) => { const k = skins[look] ?? skins.drawer; return `${k.field} ${bad ? k.fieldBad : k.fieldOk}`; };
   const set = (k: keyof typeof form, v: string) => {
+    if (k === "email") emailTyped.current = true;
+    else if (k !== "name" && k !== "phone") goesOn();
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k as keyof typeof errors]) setErrors((e) => ({ ...e, [k]: undefined }));
   };
@@ -1173,7 +1198,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       previewIds.current[mine] = { run, id };
       const form = {
         ...sent,
-        contact,
         fulfil,
         pay: payNow ?? "",
         ...(speed ? { speed: speedKey(speed) } : {}),
@@ -1263,6 +1287,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
 
   const place = () => {
     if (placing.current) return;
+    goesOn();
     /* a press never does nothing: whatever stops the order is said next to the button or under its field */
     setSendErr("");
     if (noDelivery) return setSendErr(w.noDelivery);
@@ -1270,7 +1295,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     /* the terms' message shows together with the missing fields, so one press says everything that is left */
     const mustAgree = !!terms && !agreed;
     if (mustAgree) setSendErr(lang === "ar" ? "حدّد مربع الموافقة على الشروط لإرسال طلبك." : "Tick the box to agree to the terms before placing your order.");
-    const checked = checkCheckout({ ...sent, contact, pay, fulfil }, { pickup, delivery: canDeliver, pays, cities, ships, emailOnly: platform.email_checkout.on });
+    const checked = checkCheckout({ ...sent, pay, fulfil }, { pickup, delivery: canDeliver, pays, cities, ships, phoneOptional: platform.email_checkout.on });
     const bad = new Set<CheckoutField>(checked.ok ? [] : checked.errors);
     const next: typeof errors = {};
     if (bad.has("name")) next.name = w.errName;
@@ -1660,7 +1685,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           <p className={s.label}>{w.fulfil}</p>
           <div className={`grid gap-2 ${fulfils.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {fulfils.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={fulfil === k} onClick={() => { setFulfil(k); setErrors((e) => ({ ...e, city: undefined, address: undefined, phone: undefined, email: undefined })); }} className={choice(fulfil === k)}>
+              <button key={k} type="button" role="radio" aria-checked={fulfil === k} onClick={() => { setFulfil(k); setErrors((e) => ({ ...e, city: undefined, address: undefined, phone: undefined })); }} className={choice(fulfil === k)}>
                 {k === "delivery" ? w.fulfilDelivery : w.fulfilPickup}
               </button>
             ))}
@@ -1668,31 +1693,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           {fulfil === "pickup" && <p className="mt-2 text-xs opacity-70">{w.pickupNote}</p>}
         </div>
       )}
-      {/* how the store reaches him (owner, 15 Dec 2026): his phone or his email, the one he picks; a delivered order (or
-          every order while Diwan has email-only checkout off) asks the phone, with the email optional under it. The same
-          rule on the server: safeOrder checkCheckout */}
-      <div className="space-y-3">
-        {!phoneMust && (
-          <fieldset>
-            <legend className={s.label}>{w.contactBy}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {(["phone", "email"] as const).map((k) => (
-                <label key={k} className={`${choice(contact === k)} flex cursor-pointer items-center justify-center gap-2 ${focusRing}`}>
-                  <input type="radio" name="co-contact" value={k} checked={contact === k} onChange={() => { setContact(k); setErrors((e) => ({ ...e, phone: undefined, email: undefined })); }} className="sr-only" />
-                  {k === "phone" ? phoneGlyph : mailGlyph}
-                  {w[k]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        <div className={luxe && phoneMust ? "grid gap-3 sm:grid-cols-2" : "space-y-3"}>
-          {contact === "phone" && detail("phone", w.phone, true, phoneMust && ships && fulfil === "delivery" && platform.email_checkout.on ? w.phoneWhy : undefined)}
-          {/* (the line that the store uses it to reach him is gone: owner, 15 Dec 2026) */}
-          {phoneMust
-            ? detail("email", w.emailOptional, false, orderTo ? w.cartHint : undefined)
-            : contact === "email" && detail("email", w.email, true, orderTo ? w.cartHint : undefined)}
-        </div>
+      {/* how the store reaches him: the same rule on the server (safeOrder checkCheckout) */}
+      <div className={luxe ? "grid gap-3 sm:grid-cols-2" : "space-y-3"}>
+        {detail("phone", phoneMust ? w.phone : w.phoneOptional, phoneMust, ships && fulfil === "delivery" ? w.phoneWhy : undefined)}
+        {detail("email", w.email, true, orderTo ? w.cartHint : undefined)}
       </div>
       {fulfil === "delivery" && ships && !noDelivery && (
         <div className={luxe ? "grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "space-y-3"}>
@@ -1730,7 +1734,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             store
             options={speeds}
             value={speed ? speedKey(speed) : "standard"}
-            onChange={setSpeedPicked}
+            onChange={(v) => (goesOn(), setSpeedPicked(v))}
             lang={lang}
             label={w.speed}
             /* free when his offer or a coupon covers that speed (the speeds he chose for it); else its price */
@@ -1761,7 +1765,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             const on = pay === k;
             return (
               <label key={k} className={`flex min-h-[60px] cursor-pointer items-center gap-3 rounded-[var(--sf-ri,14px)] border px-3.5 py-3 transition-colors ${on ? "border-[var(--sf-primary)] bg-[color-mix(in_srgb,var(--sf-primary)_7%,transparent)]" : "border-sf-text/15 hover:border-sf-text/30"} ${focusRing}`}>
-                <input type="radio" name="co-pay" value={k} checked={on} onChange={() => setPay(k)} className="sr-only" />
+                <input type="radio" name="co-pay" value={k} checked={on} onChange={() => (goesOn(), setPay(k))} className="sr-only" />
                 <span aria-hidden className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${on ? "border-[var(--sf-primary)]" : "border-sf-text/30"}`}>
                   <span className={`h-2 w-2 rounded-full bg-[var(--sf-primary)] transition-transform ${on ? "scale-100" : "scale-0"}`} />
                 </span>
@@ -1811,7 +1815,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* the designer's thank-you page: a sample order made of the lines shown (never sent anywhere) */
   /* the designer's sample thank-you: the order the cart preview shows (its discount, delivery and total), placed */
   /* (it says a code comes on delivery while a next-order coupon runs: components/discounts.ts runningNextCoupon, the server's rule) */
-  const placedNow = placed ?? (contained && showStep === "done" ? { nextLater: runningNextCoupon(storeCoupons(), platform.discount_features) !== null, number: 1024, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) }) as PricedLine), subtotal, discount, coupon: null, named: namedOf(dz.applied), delivery, fulfil, feeOpen, total, speed: fast ? fast.level : (null as ShipLevel | null), speedName: fast ? speedName(fast, lang) : "", speedTime: fast ? fast.time[lang] : "", phone: "0790000000", email: "", pay: "cash" as Pay, ships: ships && !noDelivery } : null);
+  const placedNow = placed ?? (contained && showStep === "done" ? { nextLater: runningNextCoupon(storeCoupons(), platform.discount_features) !== null, number: 1024, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) }) as PricedLine), subtotal, discount, coupon: null, named: namedOf(dz.applied), delivery, fulfil, feeOpen, total, speed: fast ? fast.level : (null as ShipLevel | null), speedName: fast ? speedName(fast, lang) : "", speedTime: fast ? fast.time[lang] : "", phone: "0790000000", email: "name@example.com", pay: "cash" as Pay, ships: ships && !noDelivery } : null);
   const returnsPolicy = policies.find((x) => x.key === "returns");
   const doneView = placedNow ? (
     <div className="py-6" style={iconColours}>
@@ -1824,7 +1828,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         {doneWords?.text && <p dir="auto" className="mx-auto mt-3 max-w-sm whitespace-pre-line text-sm leading-relaxed opacity-80 [overflow-wrap:anywhere]">{doneWords.text}</p>}
       </div>
       <div className="mt-5 space-y-2.5">
-        {/* how the store will reach him: the phone and/or the email he gave */}
+        {/* how the store will reach him: his email, and his phone when he gave it */}
         {(placedNow.phone || placedNow.email) && (
           <div className="rounded-[var(--sf-ri,12px)] border border-sf-text/10 p-3 text-start">
             <p className="text-xs opacity-60">{w.placedContact}</p>

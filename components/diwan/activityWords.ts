@@ -137,7 +137,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
-  email_checkout: ["Checkout with email only", "إتمام الطلب بالبريد الإلكتروني فقط"],
+  email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],
   order_notices: ["Customer notifications", "إشعارات العملاء"],
   campaign_tracking: ["Campaign opens and clicks", "فتح الحملات والنقر عليها"],

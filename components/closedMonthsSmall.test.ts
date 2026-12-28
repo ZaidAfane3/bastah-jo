@@ -130,7 +130,7 @@ describe("C5 a month before the store opened", () => {
     expect(y.months[0]).toEqual({ month: "2026-01", closedAt: null, before: true });
     expect(y.months[1]).toEqual({ month: "2026-02", closedAt: null, before: true });
     /* months before the store are neither "not closed" nor closed on the day looked at: closed months and this one */
-    expect(monthsStatus(y.months, NOW, EN, day)).toBe(EN.someOpen);
+    expect(monthsStatus(y.months, NOW, EN, day)).toBe(EN.someOpen(day(t("2026-12-31"))));
     const vf = (await periodFile(year, 3, "en", NOW, src)).file;
     const direct = buildFile(3, columnsOf(3).map((c) => c.id), year, { lang: "en", orders: [], products: [], visits, carts: null, now: new Date(NOW) });
     expect(vf.top).toEqual(direct.top);
@@ -149,14 +149,14 @@ describe("C5 a month before the store opened", () => {
     const before = (month: MonthKey) => ({ month, closedAt: null, before: true as const });
     const open = { month: "2026-12", closedAt: null };
     /* made on 3 Dec, Q4 2026: October and November before it, December open, nothing closed */
-    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, EN, day)).toBe("Before your store opened; this month not over yet");
-    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, AR, day)).toBe("قبل افتتاح متجرك، والشهر الحالي لم ينتهِ بعد");
-    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, EN, day)).not.toBe(EN.someOpen);
+    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, EN, day)).toBe(`Before your store opened; this month ends on ${day(t("2026-12-31"))}`);
+    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, AR, day)).toBe(`قبل افتتاح متجرك، والشهر الحالي ينتهي في ${day(t("2026-12-31"))}`);
+    expect(monthsStatus([before("2026-10"), before("2026-11"), open], NOW, EN, day)).not.toBe(EN.someOpen(day(t("2026-12-31"))));
     /* Q4 seen on 5 Oct: October open, November and December still to come, none closed */
     const OCT = t("2026-10-05");
-    expect(monthsStatus([{ month: "2026-10", closedAt: null }, { month: "2026-11", closedAt: null }, open], OCT, EN, day)).toBe(EN.openMonth);
+    expect(monthsStatus([{ month: "2026-10", closedAt: null }, { month: "2026-11", closedAt: null }, open], OCT, EN, day)).toBe(EN.openMonth(day(t("2026-10-31"))));
     /* one month really closed: closed months saved */
-    expect(monthsStatus([before("2026-10"), { month: "2026-11", closedAt: t("2026-12-01") }, open], NOW, EN, day)).toBe(EN.someOpen);
+    expect(monthsStatus([before("2026-10"), { month: "2026-11", closedAt: t("2026-12-01") }, open], NOW, EN, day)).toBe(EN.someOpen(day(t("2026-12-31"))));
   });
 
   it("the tour (and a store kept only in this browser): a month before its first order is 'before your store opened', never closed today", async () => {
@@ -320,7 +320,16 @@ describe("C8 a picked month left open past its end", () => {
     expect(k3).toBe("2027-01|2027-01");
     /* the answer read at 23:50 (December open), shown at 00:01: not "not all data could be read" */
     const dec = [{ month: "2026-12", closedAt: null }];
-    expect(monthsStatus(dec, t("2027-01-01", "00:01"), EN, day)).not.toBe(EN.notClosed);
+    const at = t("2027-01-01", "00:10");
+    expect(monthsStatus(dec, at, EN, day)).toBe("December ended · closing soon");
+    expect(monthsStatus(dec, at, AR, day)).toBe("انتهى ديسمبر · يُقفل قريبًا");
+    /* its quarter doesn't end with January either */
+    const q4 = [{ month: "2026-10", closedAt: t("2026-11-01") }, { month: "2026-11", closedAt: t("2026-12-01") }, ...dec];
+    expect(monthsStatus(q4, at, EN, day)).toBe("Closed months saved; December ended, closing soon");
+    expect(monthsStatus(q4, at, AR, day)).toBe("أشهر مُقفلة محفوظة، وانتهى ديسمبر ويُقفل قريبًا");
+    expect(monthsStatus([{ month: "2026-10", closedAt: null, before: true }, { month: "2026-11", closedAt: null, before: true }, ...dec], at, EN, day)).toBe(EN.endedMonth(12));
+    /* the month before it still settling: the open one is named with its own end */
+    expect(monthsStatus([{ month: "2026-10", closedAt: t("2026-11-01") }, { month: "2026-11", closedAt: null }, ...dec], t("2026-12-01", "00:10"), EN, day)).toBe(EN.someOpen(day(t("2026-12-31"))));
     /* after it settled the period is read again; still not closed then is the real "could not be read" */
     expect(monthsStatus(dec, t("2027-01-01", "00:31"), EN, day)).toBe(EN.notClosed);
   });

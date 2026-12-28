@@ -6,8 +6,8 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 ## 1. Domain and server (whoever runs the server / Cloudflare)
 
-- [ ] **A working mailbox** on bastah.co (hello@bastah.co, already shown on the site; checked 24 Dec 2026: no mail records yet) with SPF, DKIM and DMARC records, so Bastah's emails (Amazon SES, see below) aren't marked
-      as spam and the support address really receives mail.
+- [ ] **Sending from bastah.co:** hello@bastah.co receives email since 27 Dec 2026 (tested), but the app can't send from it yet.
+      Add SPF, DKIM and DMARC records, so Bastah's emails (Amazon SES, see below) aren't marked as spam.
 - [ ] **Send emails with Amazon SES instead of Resend** (owner, 18 Dec 2026). Today every email (codes, orders, receipts,
       campaigns, reminders) goes out through Resend (`RESEND_API_KEY`, server/email.ts). Before launch: open Amazon SES
       in a region near Jordan (for example eu-central-1), verify the sending domain there (its DKIM, SPF/MAIL FROM and
@@ -45,9 +45,11 @@ Values are never written in this file, in chat or in git: the owner or Zaid type
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
 None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 24 Dec 2026).
 
-- [ ] **Already there, keep as they are:** `DATABASE_URL`, `DUKKAN_DATA_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
+- [ ] **Already there, keep as they are:** `DATABASE_URL`, `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
       saved, and a new name or value locks them for good.
-      `EMAIL_FROM` keeps its address until the move to Amazon SES; its name part is what every inbox shows as the sender.
+- [ ] **Emails from bastah.co** (owner, 27 Dec 2026): `RESEND_API_KEY`, a new key from the Resend account where bastah.co is
+      verified, and `EMAIL_FROM="Bastah <noreply@bastah.co>"`. Change both together: with a key from another account Resend
+      refuses every email, sign-in codes too. Its name part is what every inbox shows as the sender.
 - [ ] **`DIWAN_SETUP_KEY`: take it out** once the first Diwan owner has signed in. It is only for making that owner, and on
       an empty database it would let whoever has it make one again.
 - [ ] **`DATABASE_MUST_HAVE_DATA=on`** once the first real store exists: a server whose database comes up empty then
@@ -62,8 +64,9 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Authentication template's name, in `ar` and `en`). All three, or WhatsApp stays off and codes go by email. Then
       turn on Diwan > Settings > "2-step codes by WhatsApp". Full steps under section 1, "2-step codes by WhatsApp".
 - [ ] **Never on the real server:** `DIWAN_DEV_LOGIN` (a shortcut for testing on a PC only).
-- [ ] After changing the `.env`, run `docker compose up -d` (it makes the app's container again): a plain restart keeps
-      the old values.
+- [ ] After changing the `.env`, make the app's container again on the version that is running (a plain restart keeps the
+      old values, and `docker compose up -d` alone may start another version, the server's own copy of `latest`):
+      `IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://') docker compose up -d --no-build app`
 
 ## 2. Search engines (the owner's accounts)
 
@@ -82,8 +85,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
-      - It does not mention the shopper account: one account for each mobile number, shared by all stores on Bastah,
-        made with the first order (name, email, birthday, gender), and its sign-in cookie (bastah-shopper).
+      - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
+        made with the first order that has it (name, mobile, birthday, gender), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
@@ -203,7 +206,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **The server must refuse a save that drops an order that was ever a sale** (even one cancelled later), so a store's
       sales records and closed periods stay complete. Today only the Orders page checks it
       (components/orderDeleteRule.ts everSale).
-- [ ] **Erase customers' personal details 3 years after the order** (name, phone, address), and sooner when a customer
+- [ ] **Erase customers' personal details 3 years after the order** (name, email, phone, address), and sooner when a customer
       asks. Keep the order's items, amounts and date so reports still add up.
 - [ ] **Closing a store:** the merchant can download all their orders in one file first. We keep the data 90 days in case
       they come back, then delete it, except what the law requires us to keep. Tell them this before they close.
@@ -233,9 +236,6 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, the loyalty programme, instant
       digital delivery, serial number tracking, ad management, "within a day" (all in `components/siteContent.ts`) and
       "Expected by 6 PM" (`components/LiveCards.tsx`).
-- [ ] **Customer sign-in:** the FAQ says "mobile number or email" (`components/site/questions.ts`,
-      `components/siteContent.ts`), but the code goes only to
-      the mobile.
 - [ ] **Exporting coupons:** the Marketing page shows an "Export coupons" button (`components/site/marketingContent.ts`), but the
       Discounts page has no export.
 - [ ] **"Payments and inventory in one report"** (`components/site/marketingContent.ts`): they are two separate reports and two
@@ -271,7 +271,7 @@ Built and off. Turning it on also shows the landing page's button, the page `/so
       after delivery, until a merchant chooses his own (platform setting `order_returns`).
 - [ ] **Customers' emails must really go out:** a customer without an account opens his return from the link in the
       "delivered" email or with a code sent to his order's email.
-- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for orders without an email.
+- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
 - [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** Diwan > Settings > «نسب ضريبة المبيعات» holds the
