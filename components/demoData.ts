@@ -332,6 +332,8 @@ export function demoSeed(lang: Lang): { values: Record<string, string>; local: R
     const city = cities[homeOf[who]];
     const street = streets[who % streets.length];
     const pay: "cash" | "cliq" = channel === 1 ? "cash" : rnd() < 0.55 ? "cliq" : "cash";
+    /* (the draw that once said whether he wrote his email: every order now has it, and the days after keep their numbers) */
+    if (channel === 1 && !pickup) rnd();
     const note = rnd() < 0.12 ? L("It's a gift, please don't put the price inside.", "هدية، يرجى عدم وضع السعر داخل الطلب.") : "";
     return {
       id: 0,

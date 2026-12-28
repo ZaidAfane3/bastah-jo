@@ -469,6 +469,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
   const emailTyped = useRef(false);
   const [wentOn, setWentOn] = useState(false);
+  /* ("Buy it now" says nothing of the basket, which waits behind it) */
+  const goesOn = () => void (quick || setWentOn(true));
   const emailNow = useRef("");
   emailNow.current = form.email;
   useEffect(() => {
@@ -878,7 +880,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     memory.current[done] = { attempt: m.attempt && sameOf(m.attempt.of, of) ? null : m.attempt, previous: m.previous.filter((k) => !sameOf(k.of, of)) };
     keepAttempt(orderTo ?? "", done, memory.current[done].attempt, memory.current[done].previous);
     /* the order ended this basket's cart on the server: the next basket is a new one ("Buy it now" leaves the basket's) */
-    if (done === "basket") serverCart.restart();
+    if (done === "basket") {
+      serverCart.restart();
+      setWentOn(false);
+    }
     setTermsFix(null);
     settleBasketCode(done, got.coupon);
     /* its note was for that order: the next one starts without it */
@@ -1174,7 +1179,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const field = (bad?: string) => { const k = skins[look] ?? skins.drawer; return `${k.field} ${bad ? k.fieldBad : k.fieldOk}`; };
   const set = (k: keyof typeof form, v: string) => {
     if (k === "email") emailTyped.current = true;
-    else if (k !== "name" && k !== "phone") setWentOn(true);
+    else if (k !== "name" && k !== "phone") goesOn();
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k as keyof typeof errors]) setErrors((e) => ({ ...e, [k]: undefined }));
   };
@@ -1282,7 +1287,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
 
   const place = () => {
     if (placing.current) return;
-    setWentOn(true);
+    goesOn();
     /* a press never does nothing: whatever stops the order is said next to the button or under its field */
     setSendErr("");
     if (noDelivery) return setSendErr(w.noDelivery);
@@ -1729,7 +1734,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             store
             options={speeds}
             value={speed ? speedKey(speed) : "standard"}
-            onChange={(v) => (setWentOn(true), setSpeedPicked(v))}
+            onChange={(v) => (goesOn(), setSpeedPicked(v))}
             lang={lang}
             label={w.speed}
             /* free when his offer or a coupon covers that speed (the speeds he chose for it); else its price */
@@ -1760,7 +1765,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             const on = pay === k;
             return (
               <label key={k} className={`flex min-h-[60px] cursor-pointer items-center gap-3 rounded-[var(--sf-ri,14px)] border px-3.5 py-3 transition-colors ${on ? "border-[var(--sf-primary)] bg-[color-mix(in_srgb,var(--sf-primary)_7%,transparent)]" : "border-sf-text/15 hover:border-sf-text/30"} ${focusRing}`}>
-                <input type="radio" name="co-pay" value={k} checked={on} onChange={() => (setWentOn(true), setPay(k))} className="sr-only" />
+                <input type="radio" name="co-pay" value={k} checked={on} onChange={() => (goesOn(), setPay(k))} className="sr-only" />
                 <span aria-hidden className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${on ? "border-[var(--sf-primary)]" : "border-sf-text/30"}`}>
                   <span className={`h-2 w-2 rounded-full bg-[var(--sf-primary)] transition-transform ${on ? "scale-100" : "scale-0"}`} />
                 </span>

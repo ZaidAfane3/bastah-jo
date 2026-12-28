@@ -236,9 +236,6 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, the loyalty programme, instant
       digital delivery, serial number tracking, ad management, "within a day" (all in `components/siteContent.ts`) and
       "Expected by 6 PM" (`components/LiveCards.tsx`).
-- [ ] **Customer sign-in:** the FAQ says "mobile number or email" (`components/site/questions.ts`,
-      `components/siteContent.ts`), but the code goes only to
-      the mobile.
 - [ ] **Exporting coupons:** the Marketing page shows an "Export coupons" button (`components/site/marketingContent.ts`), but the
       Discounts page has no export.
 - [ ] **"Payments and inventory in one report"** (`components/site/marketingContent.ts`): they are two separate reports and two
@@ -253,7 +250,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       after delivery, until a merchant chooses his own (platform setting `order_returns`).
 - [ ] **Customers' emails must really go out:** a customer without an account opens his return from the link in the
       "delivered" email or with a code sent to his order's email.
-- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for orders without an email.
+- [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
 - [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** Diwan > Settings > «نسب ضريبة المبيعات» holds the

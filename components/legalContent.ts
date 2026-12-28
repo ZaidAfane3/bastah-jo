@@ -140,8 +140,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "بريدك الإلكتروني، إن اشتركت في النشرة البريدية لمتجر أو طلبت إشعارك عند توفّر منتج. لا يرى التاجر إلا عدد المشتركين دون عناوينهم، وتستخدمها بسطة فقط لإرسال رسائل المتجر، وفي كل رسالة رابط لإيقافها.",
             ),
             bi(
-              "When you ask to return products: which products, the reason you choose, and any note and photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
-              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وأي ملاحظة وصور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة في ديوان إلا رقم الطلب وحالة طلب الإرجاع.",
+              "When you ask to return products: which products, the reason you choose, your note, and any photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
+              "عند طلب إرجاع: المنتجات التي تريد إرجاعها، والسبب الذي تختاره، وملاحظتك، وأي صور تضيفها. يراها تاجر المتجر ليرد عليك، ولا يرى فريق بسطة في ديوان إلا رقم الطلب وحالة طلب الإرجاع.",
             ),
             bi(
               "A report you send us about a store, with your contact details if you give them.",

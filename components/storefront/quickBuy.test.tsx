@@ -100,10 +100,10 @@ let kept: unknown[][];
 /* how the store delivers */
 let store: object;
 /* the store's one panel: "Buy it now" of a product, or the basket (null) */
-const draw = (quick: number | null, line: object = {}): El => {
+const draw = (quick: number | null, line: object = {}, basket: number[] = []): El => {
   for (let i = 0; i < 20; i++) {
     Object.assign(hand, { at: 0, late: [], stale: false });
-    const out = CartPanel({ open: true, onClose() {}, lang: "en", lines: quick ? [{ p: shop.find((p) => p.id === quick), qty: 1, ...line }] : [], products: shop, setQty: (...a: unknown[]) => void kept.push(a), fd: { on: false, min: 20 }, priceLanguage: "en", onCleared() {}, shipMode: "own", orderTo: "s", quick: !!quick, ...store } as never) as El;
+    const out = CartPanel({ open: true, onClose() {}, lang: "en", lines: quick ? [{ p: shop.find((p) => p.id === quick), qty: 1, ...line }] : basket.map((id) => ({ p: shop.find((p) => p.id === id), qty: 1 })), products: shop, setQty: (...a: unknown[]) => void kept.push(a), fd: { on: false, min: 20 }, priceLanguage: "en", onCleared() {}, shipMode: "own", orderTo: "s", quick: !!quick, ...store } as never) as El;
     hand.late.forEach((f) => f());
     if (!hand.stale) return out;
   }
@@ -197,30 +197,60 @@ describe("what the checkout asks", () => {
   });
 
   it("signed in: the basket is not kept for a reminder by the filled-in email until he goes on past it", async () => {
+    const cart = () => draw(null, {}, [1]);
+    const at = (id: string) => all(cart()).find((e) => e.props.id === id);
+    const write = (id: string, value: string) => (at(id)?.props.onChange as (e: object) => void)({ target: { value } });
+    const checkout = () => {
+      (all(cart()).find((e) => typeof e.props.onClick === "function" && /^Checkout/.test(words(e)))?.props.onClick as () => void)();
+      cart();
+    };
     him({});
     shopper = { account: "a3", email: "third@example.com" };
     await refreshShopper();
-    draw(1);
+    checkout();
     await settle();
-    expect(field("co-email")?.props.value).toBe("third@example.com");
+    expect(at("co-email")?.props.value).toBe("third@example.com");
     expect(basketOf.who).toMatchObject({ email: "", phone: "", unsaid: true });
     /* before it on the page: still nothing said of his email */
-    type("co-name", "Sara Ali");
-    draw(1);
+    write("co-name", "Sara Ali");
+    cart();
     expect(basketOf.who).toMatchObject({ email: "", unsaid: true });
-    type("co-note", "Gift");
-    draw(1);
+    write("co-note", "Gift");
+    cart();
     expect(basketOf.who).toMatchObject({ email: "third@example.com" });
     expect(basketOf.who).not.toHaveProperty("unsaid");
     /* the page opened again: untouched, so the basket already kept is left as it is; emptied by him, it isn't */
     reload();
-    draw(1);
+    checkout();
     expect(basketOf.who).toMatchObject({ unsaid: true });
     await settle();
-    type("co-email", "");
-    draw(1);
+    write("co-email", "");
+    cart();
     expect(basketOf.who).toMatchObject({ email: "" });
     expect(basketOf.who).not.toHaveProperty("unsaid");
+    shopper = undefined;
+    await refreshShopper();
+  });
+});
+
+describe("signed in: a basket left after an order", () => {
+  /* his account's email filled in, and the order is in: of the basket, or of "Buy it now" */
+  it.each([["the basket", null], ["Buy it now", 1]] as const)("%s: the next basket is not kept by the filled-in email until he goes on past it", async (_, quick) => {
+    lost = false;
+    local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali" }));
+    shopper = { account: `b${quick}`, email: "fourth@example.com" };
+    await refreshShopper();
+    const page = () => draw(quick, {}, [1]);
+    const press = (what: RegExp) => (all(page()).find((e) => typeof e.props.onClick === "function" && what.test(words(e)))?.props.onClick as () => void)();
+    if (!quick) press(/^Checkout/);
+    page();
+    await settle();
+    press(/^Place the order/);
+    await settle();
+    expect(words(page())).toMatch(/Thank you/);
+    expect(sent.map((b) => b.customer?.email)).toEqual(["fourth@example.com"]);
+    draw(null, {}, [2]);
+    expect(basketOf.who).toMatchObject({ email: "", unsaid: true });
     shopper = undefined;
     await refreshShopper();
   });

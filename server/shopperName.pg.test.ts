@@ -213,6 +213,21 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     expect(await m.shopperProfile(id)).toMatchObject({ name: "Rami Known", phone: "791112224" });
   });
 
+  it("... one signed in to with no mobile of its own, its details never saved, doesn't keep the other's mobile", async () => {
+    const m = await import("./shoppers");
+    const [known, saved] = [mail(), mail()];
+    for (const email of [known, saved]) {
+      await order(email, "Rami Known", "", "");
+      await signIn(email);
+    }
+    await corrected(known, mail(), "Lina Fix", mobile());
+    expect(await m.shopperProfile(await idOf(known))).toMatchObject({ name: "Rami Known", phone: "" });
+    /* the mobile he saved himself stays his */
+    await pool.query(`UPDATE shopper_accounts SET phone = '791112225', profile_saved_at = now() WHERE id = $1`, [await idOf(saved)]);
+    await corrected(saved, mail(), "Lina Fix", mobile());
+    expect(await m.shopperProfile(await idOf(saved))).toMatchObject({ phone: "791112225" });
+  });
+
   it("one inbox written many ways gets one inbox's codes, and one long code an hour; an address signed in to before keeps its own", async () => {
     const { POST } = await import("@/app/api/shopper/code/route");
     vi.stubEnv("NODE_ENV", "development");

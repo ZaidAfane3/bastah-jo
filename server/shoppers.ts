@@ -194,21 +194,25 @@ export async function noteShopperOrder(c: PoolClient, orderId: unknown, phone: s
 /** An order whose email was corrected (storeOrders.ts putRight, in its transaction): the account of the email it had
     (`was`) keeps nothing of it, as that address may be a stranger's. Never signed in to and with no other order: it goes.
     With orders of its own: its name and mobile are its latest orders' again, as before this one. One somebody signed in
-    to is left alone. Under a savepoint: it never stops the order. */
-export async function leaveOldEmail(c: PoolClient, orderId: unknown, was: string | null): Promise<void> {
+    to is left alone, but for a mobile it took from this order (`mobile`, as the order had it), when «حسابي» was never
+    saved. Under a savepoint: it never stops the order. */
+export async function leaveOldEmail(c: PoolClient, orderId: unknown, was: string | null, mobile: string): Promise<void> {
   if (!was) return;
   await c.query("SAVEPOINT shopper_left");
   try {
     /* locked first: an order placed for that email at the same moment is counted below, or makes its account again */
-    const a = (await c.query(`SELECT id FROM shopper_accounts WHERE email_hash = $1 AND last_login_at IS NULL FOR UPDATE`, [was])).rows[0];
+    const a = (await c.query(`SELECT id, phone, last_login_at FROM shopper_accounts WHERE email_hash = $1 AND (last_login_at IS NULL OR profile_saved_at IS NULL) FOR UPDATE`, [was])).rows[0];
     const now = (await c.query(`SELECT shopper_hash FROM store_orders WHERE id = $1`, [orderId])).rows[0];
     if (a && now?.shopper_hash !== was) {
       const { rows } = await c.query(`SELECT customer_name, customer_phone FROM store_orders WHERE shopper_hash = $1 ORDER BY id DESC LIMIT 500`, [was]);
-      if (!rows.length) await dropAccount(c, { id: String(a.id), hash: was });
+      const phones = rows.map((r) => savedMobile(String(r.customer_phone ?? ""))).filter(Boolean);
+      if (a.last_login_at) {
+        const his = savedMobile(String(a.phone ?? ""));
+        if (his && his === savedMobile(mobile) && !phones.includes(his)) await c.query(`UPDATE shopper_accounts SET phone = $2, updated_at = now() WHERE id = $1`, [a.id, phones[0] ? seal(phones[0]) : null]);
+      } else if (!rows.length) await dropAccount(c, { id: String(a.id), hash: was });
       else {
         const name = cleanLine(rows[0].customer_name ?? "", 80);
-        const phone = rows.map((r) => savedMobile(String(r.customer_phone ?? ""))).find(Boolean);
-        await c.query(`UPDATE shopper_accounts SET name = $2, phone = $3, updated_at = now() WHERE id = $1`, [a.id, name ? seal(name) : null, phone ? seal(phone) : null]);
+        await c.query(`UPDATE shopper_accounts SET name = $2, phone = $3, updated_at = now() WHERE id = $1`, [a.id, name ? seal(name) : null, phones[0] ? seal(phones[0]) : null]);
       }
     }
     await c.query("RELEASE SAVEPOINT shopper_left");

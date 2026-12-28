@@ -658,7 +658,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      says who it reaches (PlacedOrder contact). */
   const putRight = async (c: PoolClient, shop: Shop, o: PlacedOrder): Promise<PlaceResult | null> => {
     const id = shop.account_id;
-    const waiting = await c.query(`SELECT id, shopper_hash FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
+    const waiting = await c.query(`SELECT id, shopper_hash, customer_phone FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
     if (!waiting.rows.length) return null;
     const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")), { colours: settings.product_colours.on });
     if (!sameLines(o.items, lines.filter(isObj), catalog)) return null;
@@ -672,7 +672,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     await c.query(r.status === 200 ? "RELEASE SAVEPOINT put_right" : "ROLLBACK TO SAVEPOINT put_right");
     if (r.status === 200) {
       /* another email now: the account of the one it had keeps nothing of his (server/shoppers.ts) */
-      await leaveOldEmail(c, waiting.rows[0].id, waiting.rows[0].shopper_hash);
+      await leaveOldEmail(c, waiting.rows[0].id, waiting.rows[0].shopper_hash, String(waiting.rows[0].customer_phone ?? ""));
       /* corrected: that email goes once more, as the order is now and to the address it has now */
       if ((await mail()) !== told) await c.query(`DELETE FROM store_order_notices_sent n USING store_orders o WHERE o.account_id = $1 AND o.number = $2 AND n.order_id = o.id AND n.step = 'received'`, [id, o.number]);
       return r;
