@@ -86,6 +86,8 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
         { label: ar ? "رابط المتجر" : "Store link", href: "/store-link" },
         { label: ar ? "ثيماتي" : "My themes", href: "/themes/mine" },
         { label: ar ? "متجر الثيمات" : "Theme store", href: "/themes" },
+        /* the apps he can connect to his store (components/Apps.tsx; owner, 29 Dec 2026) */
+        { label: ar ? "التطبيقات" : "Apps", href: "/apps" },
         ...(tour ? [] : [{ label: ar ? "خيارات التوصيل" : "Delivery options", href: "/delivery" }]),
       ],
     },

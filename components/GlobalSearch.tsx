@@ -42,6 +42,7 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/store-link", en: "Store link", ar: "رابط المتجر", kw: "link address url domain رابط عنوان المتجر", icon: "storeLink" },
   { href: "/themes/mine", en: "My themes", ar: "ثيماتي", kw: "my themes bought owned ثيماتي ثيمات مشتريات", icon: "mythemes" },
   { href: "/themes", en: "Theme store", ar: "متجر الثيمات", kw: "themes templates buy store design ثيمات قوالب شراء تصميم", icon: "themestore" },
+  { href: "/apps", en: "Apps", ar: "التطبيقات", kw: "apps app integrations connect claude meta pixel facebook google analytics تطبيقات تطبيق ربط كلود بكسل ميتا فيسبوك جوجل", icon: "grid" },
   { href: "/delivery", en: "Delivery options", ar: "خيارات التوصيل", kw: "delivery shipping courier cities pickup توصيل شحن مندوب مدن استلام", icon: "delivery" },
   { href: "/pages", en: "Policies", ar: "السياسات", kw: "info pages policy privacy terms return الصفحات التعريفية سياسة الخصوصية الشروط والأحكام الاسترجاع", icon: "policies" },
   { href: "/pages/mine", en: "Pages", ar: "الصفحات", kw: "info pages about contact صفحات الصفحات التعريفية من نحن", icon: "mypages" },

@@ -31,7 +31,7 @@ const site = (file, more = {}) => ({ file, at: `/${file}`, en: `en/${file}`, who
 const his = (file) => `(merchant)/${file}`;
 const tour = (file, press = 40, more = {}) => ({ file: his(file), at: `/${file}`, who: "tour", press, ...more });
 const diwan = (file, press = 30, more = {}) => ({ file: `diwan/(console)${file ? `/${file}` : ""}`, at: `/diwan${file ? `/${file}` : ""}`, who: "staff", press, ...more });
-const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
+const DASHBOARD = ["apps", "dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
 
 export const PAGES = [
   /* the website */

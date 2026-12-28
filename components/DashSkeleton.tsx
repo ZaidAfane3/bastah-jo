@@ -31,6 +31,7 @@ export type DashVariant =
   | "claude"
   | "design"
   | "link"
+  | "apps"
   | "policies"
   | "pages"
   | "fromBastah"
@@ -1113,6 +1114,25 @@ function StoreLinkBody() {
   );
 }
 
+/* Apps (components/Apps.tsx): the head and a card for each app */
+function AppsBody() {
+  return (
+    <>
+      <StoreHead chip="w-[84px]" />
+      <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={`${box} h-[229px] p-5 sm:p-6`}>
+            <Skeleton className="h-14 w-14 !rounded-2xl" />
+            <Skeleton className="mt-5 h-4 w-32 !rounded-md" />
+            <Skeleton className="mt-3 h-3 w-full !rounded-md" />
+            <Skeleton className="mt-8 h-9 w-20 !rounded-full" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* Info pages, Policies and Pages (components/InfoPages.tsx): the head with its + button, then the policies' rows with the
    note under them, or the pages' box with its search and filter */
 function InfoHead({ th, button }: { th: number; button: string }) {
@@ -1249,6 +1269,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   claude: { body: Claude, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
+  apps: { body: AppsBody, main: MID, group: "store", crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },
   fromBastah: { body: FromBastah, main: `${NARROW} space-y-6`, crumb: "w-24" },

@@ -31,6 +31,7 @@ const PAGES = [
   "/design",
   "/store-design",
   "/themes",
+  "/apps",
   "/pages",
   "/marketing",
   "/delivery",
