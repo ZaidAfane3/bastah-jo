@@ -1940,6 +1940,26 @@ export const DIWAN_SCHEMA = `
     rev        BIGINT NOT NULL
   );
 
+  /* ---------- a plan paid by CliQ, waiting for staff (owner, 28 Dec 2026; components/planPay.ts) ----------
+     What the merchant said he sent: one month of `plan` for `amount` JOD, with the transfer's number. "waiting" until
+     staff see the money: "received" (payment_id: the payment it became, and the plan started) or "refused" (reason).
+     One waiting request a store at a time. */
+  CREATE TABLE IF NOT EXISTS plan_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    plan        TEXT NOT NULL CHECK (plan IN ('basic', 'growth', 'pro')),
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS plan_requests_waiting ON plan_requests (account_id) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS plan_requests_account ON plan_requests (account_id, id DESC);
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */
