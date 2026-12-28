@@ -45,7 +45,7 @@ const words = {
     backToSignIn: "Back to sign in",
     /* no time is promised: an hour's cap or a day's cap may be the one that was reached */
     emailSlow: "Too many codes were sent to this email. Try again later.",
-    sendFailed: "We couldn't send a code to this email. Check it's typed right.",
+    sendFailed: "We couldn't send the code. Check your email is typed right, or try again in a moment.",
     locked: "Too many wrong tries. For your safety, wait an hour and try again.",
     gone: "That took too long. Please send the form again.",
     made: "Your account is ready. Sign in with your email and password.",
@@ -60,7 +60,7 @@ const words = {
     signInCodeTitle: "أدخل رمز تسجيل الدخول",
     backToSignIn: "العودة إلى تسجيل الدخول",
     emailSlow: "أُرسلت رموز كثيرة إلى هذا البريد. حاول مرة أخرى لاحقًا.",
-    sendFailed: "لم نتمكّن من إرسال رمز إلى هذا البريد. تأكّد من كتابته بشكل صحيح.",
+    sendFailed: "لم نتمكّن من إرسال الرمز. تأكّد من كتابة بريدك بشكل صحيح، أو حاول مرة أخرى بعد قليل.",
     locked: "محاولات خاطئة كثيرة. حفاظًا على أمانك، انتظر ساعة ثم حاول مرة أخرى.",
     gone: "استغرق الأمر وقتًا طويلًا. أرسل النموذج مرة أخرى.",
     made: "حسابك جاهز. سجّل الدخول ببريدك وكلمة المرور.",

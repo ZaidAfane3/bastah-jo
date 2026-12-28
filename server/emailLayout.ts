@@ -161,11 +161,11 @@ const cornerUrl = (where: "top" | "bottom", lang: EmailLang) => `${EMAIL_BRAND_U
 const NAME = { ar: "بسطة", en: "Bastah" };
 const FOOT = {
   ar: {
-    sent: "أُرسلت هذه الرسالة من بسطة، ولا يُستقبل الرد عليها.",
+    sent: "أُرسلت هذه الرسالة من بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة.",
     why: "وصلتك لأن لديك متجرًا على بسطة.",
   },
   en: {
-    sent: "Sent by Bastah. Replies to this email aren't read.",
+    sent: "Sent by Bastah. Replies go to Bastah's team.",
     why: "You got it because you have a store on Bastah.",
   },
 };

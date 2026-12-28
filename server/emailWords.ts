@@ -832,7 +832,7 @@ export function cartReminderEmail(
         note: "اضغط الزر لتعود إلى سلتك وتكمل طلبك. قد تتغير الأسعار أو الكميات المتوفرة قبل أن تطلب.",
       }),
       button,
-      foot: `وصلتك هذه الرسالة لأنك كتبت بريدك الإلكتروني عند الطلب في هذا المتجر ولم تكمله. لن تصلك أكثر من ${most} عن هذه السلة، وتتوقف إذا أكملت طلبك أو أفرغت سلتك. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها.`,
+      foot: `وصلتك هذه الرسالة لأنك كتبت بريدك الإلكتروني عند الطلب في هذا المتجر ولم تكمله. لن تصلك أكثر من ${most} عن هذه السلة، وتتوقف إذا أكملت طلبك أو أفرغت سلتك. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
     };
   }
   const names = shown.length ? `: ${shown.join(", ")}${more ? "…" : ""}` : "";
@@ -846,7 +846,7 @@ export function cartReminderEmail(
       note: "Press the button to go back to your cart and finish your order. Prices and stock may change before you order.",
     }),
     button,
-    foot: `You got this email because you typed it at checkout on this store and didn't finish your order. You'll get at most ${max === 1 ? "1 email" : `${max} emails`} about this cart, and they stop once you order or empty your cart. Sent through Bastah; replies aren't read.`,
+    foot: `You got this email because you typed it at checkout on this store and didn't finish your order. You'll get at most ${max === 1 ? "1 email" : `${max} emails`} about this cart, and they stop once you order or empty your cart. Sent through Bastah; replies go to Bastah's team, not to the store.`,
   };
 }
 
@@ -869,7 +869,7 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
         `${product}${size || colour ? ` (${[size ? `المقاس ${size}` : "", colour ? `اللون ${colour}` : ""].filter(Boolean).join("، ")})` : ""} متوفّر الآن في ${arStore(store)}.\n` +
         "اضغط الزر لتفتح صفحته وتطلبه. الكمية محدودة وقد تنفد مرة أخرى.",
       button,
-      foot: `وصلتك هذه الرسالة من ${arStore(store)} لأنك طلبت أن نخبرك عند توفّر هذا المنتج. هي رسالة واحدة ولن تصلك غيرها عنه. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها.`,
+      foot: `وصلتك هذه الرسالة من ${arStore(store)} لأنك طلبت أن نخبرك عند توفّر هذا المنتج. هي رسالة واحدة ولن تصلك غيرها عنه. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
     };
   }
   return {
@@ -879,7 +879,7 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
       `${product}${size || colour ? ` (${[size ? `size ${size}` : "", colour ? `colour ${colour}` : ""].filter(Boolean).join(", ")})` : ""} is available again at ${store}.\n` +
       "Press the button to open its page and order it. Stock is limited and may run out again.",
     button,
-    foot: `You got this email from ${store} because you asked to be told when this product is back. It's the only one you'll get about it. Sent through Bastah; replies aren't read.`,
+    foot: `You got this email from ${store} because you asked to be told when this product is back. It's the only one you'll get about it. Sent through Bastah; replies go to Bastah's team, not to the store.`,
   };
 }
 
@@ -889,11 +889,11 @@ export function campaignFoot(lang: EmailLang, store: string): { text: string; un
   const s = line(store, 80);
   return lang === "ar"
     ? {
-        text: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه أو اشتركت في نشرته البريدية. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها.`,
+        text: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه أو اشتركت في نشرته البريدية. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
         unsubscribe: "إلغاء الاشتراك في رسائل هذا المتجر",
       }
     : {
-        text: `You got this email from ${s} because you ordered from it or joined its newsletter. Sent with Bastah; replies to it aren't read.`,
+        text: `You got this email from ${s} because you ordered from it or joined its newsletter. Sent with Bastah; replies go to Bastah's team, not to the store.`,
         unsubscribe: "Unsubscribe from this store's emails",
       };
 }
@@ -901,7 +901,7 @@ export function campaignFoot(lang: EmailLang, store: string): { text: string; un
 /** The parts around a merchant's own message to one customer, sent by Bastah from its address under the store's name
     (server/customerMail.ts; owner, 19 Dec 2026: the customer's email stays hidden from the merchant): «راسل العميل» on an
     order (`order`: its number, shown in the details box) or his reply to a message from the store's contact form. The
-    subject of a reply, the button to the store and the line under the email (why it came; replies to it aren't read,
+    subject of a reply, the button to the store and the line under the email (why it came; replies go to Bastah,
     so the customer writes again from the store's page). The merchant's message is the email's text. */
 export function customerMailFrame(lang: EmailLang, store: string, o: { order?: number | string } = {}): { replySubject: string; details?: EmailDetail[]; button: string; foot: string } {
   const s = line(store, 80);
@@ -913,8 +913,8 @@ export function customerMailFrame(lang: EmailLang, store: string, o: { order?: n
         button: "زيارة المتجر",
         foot:
           o.order != null
-            ? `وصلتك هذه الرسالة من ${arStore(s)} بخصوص طلبك ${orderNo(o.order)}. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها؛ للتواصل مع المتجر استخدم صفحته.`
-            : `وصلتك هذه الرسالة من ${arStore(s)} ردًّا على رسالتك من نموذج التواصل في متجره. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها؛ لتكتب له مجددًا استخدم نموذج التواصل في متجره.`,
+            ? `وصلتك هذه الرسالة من ${arStore(s)} بخصوص طلبك ${orderNo(o.order)}. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر؛ للتواصل مع المتجر استخدم صفحته.`
+            : `وصلتك هذه الرسالة من ${arStore(s)} ردًّا على رسالتك من نموذج التواصل في متجره. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر؛ لتكتب له مجددًا استخدم نموذج التواصل في متجره.`,
       }
     : {
         replySubject: `Reply from ${s}`,
@@ -922,8 +922,8 @@ export function customerMailFrame(lang: EmailLang, store: string, o: { order?: n
         button: "Visit the store",
         foot:
           o.order != null
-            ? `You got this email from ${s} about your order ${orderNo(o.order)}. Sent with Bastah; replies to it aren't read. To reach the store, use its page.`
-            : `You got this email from ${s} in reply to your message from its contact form. Sent with Bastah; replies to it aren't read. To write again, use the store's contact form.`,
+            ? `You got this email from ${s} about your order ${orderNo(o.order)}. Sent with Bastah; replies go to Bastah's team, not to the store. To reach the store, use its page.`
+            : `You got this email from ${s} in reply to your message from its contact form. Sent with Bastah; replies go to Bastah's team, not to the store. To write again, use the store's contact form.`,
       };
 }
 
@@ -949,13 +949,13 @@ export function orderNoticeFrame(lang: EmailLang, step: string, o: ReceiptOrder)
         ...(thanks ? { heading: thanks } : {}),
         receipt,
         button: "زيارة المتجر",
-        foot: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه. أُرسلت عبر بسطة، ولا يُستقبل الرد عليها.`,
+        foot: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
       }
     : {
         ...(thanks ? { heading: thanks } : {}),
         receipt,
         button: "Visit the store",
-        foot: `You got this email from ${s} because you ordered from it. Sent with Bastah; replies to it aren't read.`,
+        foot: `You got this email from ${s} because you ordered from it. Sent with Bastah; replies go to Bastah's team, not to the store.`,
       };
 }
 
@@ -1130,8 +1130,8 @@ If it wasn't you, change your password right away and contact Bastah support.`,
     emails. The rest of the email is what Bastah's team wrote in Diwan. */
 export const bastahCampaignFoot = (lang: EmailLang): { text: string; link: string } =>
   lang === "ar"
-    ? { text: "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. لا يُستقبل الرد عليها.", link: "إيقاف رسائل بسطة التسويقية" }
-    : { text: "You got this email because you have a store on Bastah. Replies to it aren't read.", link: "Stop Bastah's marketing emails" };
+    ? { text: "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة.", link: "إيقاف رسائل بسطة التسويقية" }
+    : { text: "You got this email because you have a store on Bastah. Replies go to Bastah's team.", link: "Stop Bastah's marketing emails" };
 
 /* ---------------- not sent yet: sample only (scripts/email-samples.mjs) ----------------
    The owner asked for a sample of every email (2026-12-14). This one reaches the merchant's bell today but not his
