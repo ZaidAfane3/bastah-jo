@@ -71,13 +71,16 @@ function standsOf(app: StoreApp, claude: ConnectionsState): Stands {
 /** The same in words: a plan without it names the plan that has it */
 const sayStands = (s: Exclude<Stands, null>, claude: ConnectionsState, lang: Lang) => (s === "plan" ? planLockWords[lang].chip(claude.is === "ready" ? claude.answer.from : null) : words[lang][s]);
 
+/* connected is the green box a merchant's list says "Active" with (Reminders.tsx, InfoPages.tsx), for every app (owner, 29 Dec 2026) */
+const onBox = "inline-block rounded-[7px] bg-success-fill px-[9px] py-0.5 text-xs font-semibold leading-[18px] text-fg";
+
 /* the owner's picture of a card (29 Dec 2026): the logo, the name, a short line under it, a thin line, then what it does.
    His had stars and a price there: whether it can be connected stands in their place, as Bastah has no ratings of apps. */
 function Cards({ apps, lang, claude }: { apps: StoreApp[]; lang: Lang; claude: ConnectionsState }) {
   const said = (a: StoreApp) => {
     const s = standsOf(a, claude);
     /* not known: the line stays empty, at its height */
-    return s ? sayStands(s, claude, lang) : "\u00a0";
+    return !s ? "\u00a0" : s === "on" ? <span className={onBox}>{sayStands(s, claude, lang)}</span> : sayStands(s, claude, lang);
   };
   return (
     <ul className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
@@ -88,7 +91,7 @@ function Cards({ apps, lang, claude }: { apps: StoreApp[]; lang: Lang; claude: C
             <span className="mt-4 block text-[17px] font-bold">
               <bdi>{a.name[lang]}</bdi>
             </span>
-            <span className="mt-2 block text-sm">{said(a)}</span>
+            <span className="mt-2 flex h-[22px] items-center text-sm">{said(a)}</span>
             <span className="mt-3.5 block border-t border-fg/10 pt-3.5 text-sm leading-relaxed text-fg/80">{a.line[lang]}</span>
           </Link>
         </li>
@@ -143,7 +146,7 @@ export function AppPage({ app }: { app: StoreApp }) {
               </h1>
             </div>
             <div className="mt-4 flex h-6">
-              {stands && <span className={`rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, state, lang)}</span>}
+              {stands && <span className={stands === "on" ? onBox : `rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, state, lang)}</span>}
             </div>
             {/* so one he removed inside Claude is easy to notice: an app may not tell Bastah it was removed */}
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}

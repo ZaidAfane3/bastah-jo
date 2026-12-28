@@ -61,6 +61,8 @@ describe("the Apps page", () => {
     const card = () => html("en", createElement(Apps)).split("<li ")[1];
     claude = made(1);
     expect(card()).toContain(">Connected<");
+    /* in the green box, on the card and on the page */
+    for (const x of [card(), top()]) expect(x).toMatch(/bg-success-fill[^>]*>Connected</);
     expect([top().includes(">Connected<"), top().includes(">Disconnect<"), top().includes(">Connect<")]).toEqual([true, true, false]);
     /* when it was last used: the newest of them */
     expect(top()).toContain("Not used yet");
