@@ -1,5 +1,5 @@
 /* Bastah's own public website pages beside the landing page (/ and /en): every address the site's menus, footer,
-   sitemap (app/sitemap.ts) and llms.txt lead to. Each page has an Arabic address and an English twin under /en
+   sitemap (server/sitemaps.ts) and llms.txt lead to. Each page has an Arabic address and an English twin under /en
    (/solutions/payments and /en/solutions/payments), like the landing page, so search engines see each language at an
    address of its own. A new page is added here (and its folders in app/ and app/en/); its first part ("solutions",
    "industries"...) must be in components/safe.ts (PAGES_ADDED_LATER and APP_PAGES) so no store can take that name. */
@@ -10,7 +10,7 @@ const bi = (en: string, ar: string): Bi => ({ en, ar });
 /** The page about Bastah in Claude, shown as new in the header (Nav.tsx) */
 export const CLAUDE_PAGE = "/solutions/claude";
 
-export type SitePage = { path: string; title: Bi; priority: number };
+export type SitePage = { path: string; title: Bi };
 
 export const INDUSTRY_SLUGS = ["fashion", "perfumes", "jewelry", "beauty", "electronics", "home", "digital-products"] as const;
 export type IndustrySlug = (typeof INDUSTRY_SLUGS)[number];
@@ -36,20 +36,20 @@ const BLOG_TITLES: Record<BlogSlug, Bi> = {
 };
 
 export const SITE_PAGES: SitePage[] = [
-  { path: "/solutions/payments", title: bi("Payments", "المدفوعات"), priority: 0.8 },
-  { path: "/solutions/shipping", title: bi("Shipping", "الشحن"), priority: 0.8 },
-  { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر"), priority: 0.8 },
-  { path: "/solutions/marketing", title: bi("Marketing", "التسويق"), priority: 0.8 },
-  { path: CLAUDE_PAGE, title: bi("Bastah in Claude", "بسطة في كلود"), priority: 0.7 },
-  { path: "/solutions/themes", title: bi("Themes", "الثيمات"), priority: 0.7 },
-  { path: "/industries", title: bi("Industries", "القطاعات"), priority: 0.7 },
-  ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s], priority: 0.6 })),
-  { path: "/pricing", title: bi("Pricing", "الأسعار"), priority: 0.8 },
-  { path: "/blog", title: bi("Blog", "المدونة"), priority: 0.7 },
-  ...BLOG_SLUGS.map((s) => ({ path: `/blog/${s}`, title: BLOG_TITLES[s], priority: 0.6 })),
-  { path: "/faq", title: bi("FAQ", "الأسئلة الشائعة"), priority: 0.7 },
-  { path: "/about", title: bi("About", "من نحن"), priority: 0.5 },
-  { path: "/contact", title: bi("Contact", "تواصل معنا"), priority: 0.5 },
+  { path: "/solutions/payments", title: bi("Payments", "المدفوعات") },
+  { path: "/solutions/shipping", title: bi("Shipping", "الشحن") },
+  { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر") },
+  { path: "/solutions/marketing", title: bi("Marketing", "التسويق") },
+  { path: CLAUDE_PAGE, title: bi("Bastah in Claude", "بسطة في كلود") },
+  { path: "/solutions/themes", title: bi("Themes", "الثيمات") },
+  { path: "/industries", title: bi("Industries", "القطاعات") },
+  ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s] })),
+  { path: "/pricing", title: bi("Pricing", "الأسعار") },
+  { path: "/blog", title: bi("Blog", "المدونة") },
+  ...BLOG_SLUGS.map((s) => ({ path: `/blog/${s}`, title: BLOG_TITLES[s] })),
+  { path: "/faq", title: bi("FAQ", "الأسئلة الشائعة") },
+  { path: "/about", title: bi("About", "من نحن") },
+  { path: "/contact", title: bi("Contact", "تواصل معنا") },
 ];
 
 const PATHS = new Set(SITE_PAGES.map((p) => p.path));

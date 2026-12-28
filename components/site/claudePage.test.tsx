@@ -14,7 +14,7 @@ vi.mock("@/server/db", () => ({ db: async () => ({ query: async () => ({ rows: [
 
 import ArPage from "@/app/solutions/claude/page";
 import EnPage from "@/app/en/solutions/claude/page";
-import sitemap from "@/app/sitemap";
+import { arabicPages, englishPages } from "@/server/sitemaps";
 import { Footer } from "@/components/Sections";
 import { CLAUDE_PAGE_WORDS } from "./claudeContent";
 
@@ -26,8 +26,9 @@ describe("the page about Bastah in Claude", () => {
     expect(EnPage()).toBeTruthy();
   });
 
-  it("the sitemap lists it in both languages", async () => {
-    expect((await sitemap()).map((x) => x.url).filter((u) => u.endsWith("/solutions/claude"))).toEqual(["https://bastah.co/solutions/claude", "https://bastah.co/en/solutions/claude"]);
+  it("the sitemap lists it in both languages", () => {
+    expect(arabicPages()).toContain("https://bastah.co/solutions/claude");
+    expect(englishPages()).toContain("https://bastah.co/en/solutions/claude");
   });
 
   it.each([["en", "/en/solutions/claude"], ["ar", "/solutions/claude"]] as const)("%s: the footer leads to it", (lang, href) => {
