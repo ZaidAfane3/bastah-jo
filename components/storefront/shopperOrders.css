@@ -1,0 +1,134 @@
+/* The orders in a shopper's account (ShopperPages.tsx OrdersPage), the owner's OS1 design (27 Dec 2026): a white card on a
+   sheet that says where the order is now. Purple on its way, green once finished, silver when cancelled or refunded.
+   One-time movements only, none with reduced motion. */
+.sho-box { container: sho / inline-size; }
+.sho {
+  --accent: rgb(var(--purple-text));
+  --accent-soft: rgb(var(--lavender-wash));
+  --ink: rgb(var(--dark));
+  --quiet: rgb(var(--muted-text));
+  --edge: rgb(var(--control));
+  --line: #ECE7F0;
+  --peek: 46px;
+  --sheet: linear-gradient(95deg, #A86BFF, #D3B4FF); /* Lavender, one step each way */
+  --sheet-ink: #26064A;
+  --sheet-tile: #3A1263;
+  --card-top: #F1E6FF;
+  position: relative; margin-bottom: 12px; border-radius: 22px; box-shadow: 0 18px 32px -24px rgba(74, 30, 150, .45); color: var(--ink);
+}
+.sho.is-done { --sheet: linear-gradient(95deg, #7FE07A, #B6F5A6); --sheet-ink: #0F4A26; --sheet-tile: #0F4A26; --card-top: #EAFBE6; }
+.sho.is-off { --sheet: rgb(var(--silver)); --sheet-ink: var(--ink); --sheet-tile: rgb(var(--royal)); --card-top: rgb(var(--neutral)); }
+
+.sho-sheet { display: flex; align-items: center; gap: 10px; height: calc(var(--peek) + 26px); margin-bottom: -26px; padding: 0 18px 26px; border-radius: 22px 22px 0 0; background: var(--sheet); color: var(--sheet-ink); font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+.sho-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--sheet-tile); color: #fff; }
+.sho-icon svg { width: 17px; height: 17px; }
+.sho-tag { padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 24px; white-space: nowrap; }
+.sho-tag.is-unpaid { margin-inline-start: auto; background: var(--ink); color: #fff; }
+.sho-tag.is-paid { background: rgb(var(--emerald)); color: #0F4A26; }
+
+.sho-card { position: relative; border-radius: 22px; background: linear-gradient(var(--card-top), #fff 74px); }
+.sho h2 { position: relative; }
+.sho-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 18px; border-radius: 22px; text-align: start; }
+/* the sheet is pressable too */
+.sho-row::after { content: ""; position: absolute; inset: calc(var(--peek) * -1) 0 0; }
+.sho-row:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; }
+.sho-photos { flex: none; display: flex; }
+.sho-photo { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; object-fit: cover; background: var(--accent-soft); color: var(--accent); }
+.sho-photos .sho-photo { box-shadow: 0 0 0 3px #fff; }
+.sho-photos .sho-photo + .sho-photo { margin-inline-start: -14px; }
+.sho-photo.is-more { font-size: 14px; font-weight: 700; }
+.sho-what { min-width: 0; flex: 1; }
+.sho-number { display: block; width: fit-content; font-size: 15.5px; font-weight: 700; }
+.sho-meta { display: block; font-size: 13px; line-height: 1.6; color: var(--quiet); overflow-wrap: anywhere; }
+.sho-total { font-size: 19px; font-weight: 700; }
+.sho-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sho-money small { font-size: .72em; font-weight: 400; color: var(--quiet); }
+.sho-row[aria-expanded="true"] .sho-arrow { transform: rotate(180deg); }
+
+/* opening and closing with no heights measured; closed, nothing in it can be reached */
+.sho-fold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; visibility: hidden; }
+.sho-fold.is-open { grid-template-rows: 1fr; visibility: visible; }
+/* (an order closed over its open rating form hides that too) */
+.sho-fold:not(.is-open) .sho-fold { visibility: hidden; }
+.sho-fold > div { min-height: 0; overflow: hidden; }
+
+.sho-body { margin: 0 18px; padding: 8px 0 18px; border-top: 1px solid var(--line); font-size: 14px; }
+.sho h3 { font-size: 15px; font-weight: 700; }
+.sho-quiet { font-size: 13px; line-height: 1.6; color: var(--quiet); }
+.sho-accent { color: var(--accent); }
+.sho-soft { padding: 12px 16px; border-radius: 18px; background: rgb(var(--lavender-wash)); }
+.sho-visit { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--accent); }
+.sho-visit:hover { text-decoration: underline; }
+.sho-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; margin-top: 2px; }
+.sho-products li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px; border-radius: 17px; box-shadow: inset 0 0 0 1.5px #E3DCEB; }
+.sho-products .sho-photo { width: 54px; height: 54px; border-radius: 13px; }
+.sho-products b { font-size: 14px; font-weight: 700; }
+.sho-products small { display: block; font-size: 13px; color: var(--quiet); }
+.sho-products .sho-money small { display: inline; font-size: .8em; }
+
+.sho-sums { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; padding: 13px 4px; }
+.sho-sums dt { font-size: 13px; color: var(--quiet); }
+.sho-sums dd { font-size: 14px; font-weight: 600; }
+.sho-sums .is-total { margin-inline-start: auto; }
+.sho-sums .is-total dt { font-weight: 700; color: var(--ink); }
+.sho-sums .is-total dd { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.sho-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sho-line-btn { display: inline-flex; min-height: 44px; align-items: center; margin-inline-start: auto; padding: 0 20px; border: 1.5px solid var(--edge); border-radius: 999px; background: #fff; font-weight: 700; }
+.sho-line-btn:hover { background: var(--accent-soft); }
+
+/* the rating: its stars first, the form once one is pressed */
+.sho-review { padding: 11px 16px; border-radius: 17px; background: var(--accent-soft); }
+.sho-review-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.sho-stars { display: flex; gap: 2px; min-width: 0; }
+.sho-stars label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; }
+.sho-stars:disabled label { cursor: default; }
+.sho-stars input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.sho-stars svg { width: 26px; height: 26px; fill: #fff; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
+.sho-stars .is-on svg { fill: rgb(var(--lavender)); stroke: var(--accent); }
+.sho-stars label:has(input:focus-visible) { outline: 3px solid var(--accent); }
+/* (room for the focus rings, which the fold would cut) */
+.sho-review-form { margin-inline: 0; padding: 14px 4px 4px; }
+.sho-review textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 16px; border: 1.5px solid var(--edge); border-radius: 18px; background: #fff; color: inherit; font-size: 16px; line-height: 1.6; resize: none; }
+.sho-review textarea:read-only { opacity: .7; }
+.sho-main-btn { min-height: 44px; min-width: 140px; padding: 0 24px; border-radius: 999px; background: rgb(var(--lavender)); color: var(--ink); font-size: 15px; font-weight: 700; }
+.sho-main-btn:hover:not(:disabled) { background: rgb(var(--lavender-hover)); }
+.sho-main-btn:disabled { opacity: .6; }
+.sho :is(a, .sho-review button, textarea):focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sho-sheet { animation: sho-sheet .7s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .sho-fold { transition: grid-template-rows .38s cubic-bezier(.22, 1, .36, 1), visibility 0s .38s; }
+  .sho-fold.is-open { transition: grid-template-rows .38s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+  .sho-arrow { transition: transform .3s ease; }
+  .sho-stars svg { transition: fill .15s ease, stroke .15s ease, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .sho-stars .is-picked svg { transform: scale(1.18); }
+}
+@keyframes sho-sheet { from { transform: translateY(var(--peek)); } }
+
+@container sho (max-width: 560px) {
+  .sho-sheet { padding-inline: 14px; }
+  .sho-row { gap: 12px; padding: 12px 14px; }
+  .sho-photos .sho-photo { width: 44px; height: 44px; }
+  .sho-photos .sho-photo + .sho-photo { margin-inline-start: -24px; }
+  .sho-photo.is-more { padding-inline-start: 16px; font-size: 13px; }
+  .sho-meta > span { display: block; }
+  .sho-meta > .sho-dot { display: none; }
+  .sho-total { font-size: 17px; }
+  .sho-body { margin-inline: 14px; }
+  .sho-review { padding: 12px; }
+}
+/* no room beside three squares: the total goes under the date */
+@container sho (max-width: 400px) {
+  .sho-row.has-more { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .has-more .sho-photos, .has-more .sho-arrow { grid-row: 1 / 3; }
+  .has-more .sho-arrow { grid-column: 3; }
+  .has-more .sho-total { grid-area: 2 / 2; }
+}
+@container sho (max-width: 330px) {
+  .sho-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .sho-photos, .sho-arrow { grid-row: 1 / 3; }
+  .sho-arrow { grid-column: 3; }
+  .sho-total { grid-area: 2 / 2; }
+  .sho-review { padding-inline: 10px; }
+  .sho-stars { gap: 0; }
+}

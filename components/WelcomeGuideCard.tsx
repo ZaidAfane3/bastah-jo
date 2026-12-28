@@ -6,6 +6,7 @@ import { dkBtn } from "./dash/Button";
 import { toast } from "./dash/Toast";
 import { menuEntries, menuFoot } from "./dashMenu";
 import { usePrefs } from "./Prefs";
+import { holdScroll } from "./scrollLock";
 import { endGuide, guideTo, type Guide } from "./welcomeGuideState";
 import { GUIDE_PAGES } from "./welcomeGuidePages";
 import { guideWords } from "./welcomeGuideWords";
@@ -89,8 +90,7 @@ export function WelcomeGuideCard({ guide: { step, ask } }: { guide: Guide }) {
   live.current = skip;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const freeScroll = holdScroll();
     /* a screen over the whole page (another tab, another device) has its own */
     const elsewhere = (t: EventTarget | null) => t instanceof Element && !box.current?.contains(t) && !!t.closest('[aria-modal="true"]');
     const onKey = (e: KeyboardEvent) => {
@@ -114,7 +114,7 @@ export function WelcomeGuideCard({ guide: { step, ask } }: { guide: Guide }) {
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", onFocus);
-      document.body.style.overflow = overflow;
+      freeScroll();
       if (before?.isConnected) before.focus({ preventScroll: true });
     };
   }, []);

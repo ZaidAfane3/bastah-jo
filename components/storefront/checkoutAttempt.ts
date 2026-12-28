@@ -9,8 +9,8 @@ import { forgetCartKeys } from "./visitorCart";
 export type Checkout = "basket" | "quick";
 
 /** What he chose and wrote for this order only (his name, mobile, city… are kept by keepDetails) */
-export type CheckoutNow = { note: string; deliveryNote: string; fulfil: string; contact: string; pay: string; speed: string };
-const NOW_KEYS = ["note", "deliveryNote", "fulfil", "contact", "pay", "speed"] as const;
+export type CheckoutNow = { note: string; deliveryNote: string; fulfil: string; pay: string; speed: string };
+const NOW_KEYS = ["note", "deliveryNote", "fulfil", "pay", "speed"] as const;
 
 /** The key of an order as it was sent. `of`: what a "Buy it now" is of (its product, size and colour), as one of another
     product is another purchase; "" for the basket, which is one checkout however it changes. */

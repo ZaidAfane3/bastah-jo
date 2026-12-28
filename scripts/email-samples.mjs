@@ -191,6 +191,7 @@ const EMAILS = [
       return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: w.button, url: site(`/${S.slug}`) }, foot: { lang: l, text: w.foot } };
     },
   ]),
+  [CUSTOMERS, "Customer account code", "A customer signs in to their account in a store.", coded((l) => W.shopperCodeEmail(l, S.minutes))],
   [CUSTOMERS, "Return page code", "A customer without an account opens an order's return page.", coded((l) => W.returnCodeEmail(l, { store: S.store[l], number: S.order, minutes: S.minutes }))],
   /* server/invoiceEmails.ts sendInvoiceEmail: the button opens the invoice's page (a private link, app/invoice) */
   [

@@ -61,7 +61,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
   /* a customer's order, moved on to the statuses given; its number and its id on the server */
   async function order(s: Store, lines: { id: number; qty: number }[], to: string[] = [], customer: Json = {}, lang = "en") {
     const { placeStoreOrder, setStoreOrderStatus } = await import("../storeOrders");
-    const r = await placeStoreOrder(s.slug, { lines, customer: { name: "Sara Secret", phone: newPhone(), fulfil: "pickup", pay: "cash", ...customer }, lang });
+    const r = await placeStoreOrder(s.slug, { lines, customer: { name: "Sara Secret", phone: newPhone(), email: `private${++n}@example.test`, fulfil: "pickup", pay: "cash", ...customer }, lang });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const { rows } = await pool.query(`SELECT id, number FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [s.id]);
     for (const st of to) expect(await setStoreOrderStatus(s.id, String(rows[0].id), st)).toMatchObject({ result: "ok" });
@@ -71,7 +71,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
 
   const ask = async (s: Store, name: string, args: Json = {}) => {
     const said = await TOOLS.find((t) => t.name === name)?.run(s.id, args);
-    for (const secret of ["Sara Secret", "079", "Street 9"]) expect(JSON.stringify(said), secret).not.toContain(secret);
+    for (const secret of ["Sara Secret", "079", "Street 9", "private", "example.test", "Private note"]) expect(JSON.stringify(said), secret).not.toContain(secret);
     return said as Json & { total: number; list: Json[]; figures: Json };
   };
   const numbers = async (s: Store, args: Json) => (await ask(s, "find_orders", args)).list.map((o) => o.number);
@@ -98,7 +98,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
     const part = await order(s, [{ id: 1, qty: 4 }, { id: 2, qty: 1 }], DELIVERED);
     const whole = await order(s, [{ id: 1, qty: 1 }], [...DELIVERED, "refunded"]);
     const never = await order(s, [{ id: 2, qty: 1 }], ["processing", "refunded"]);
-    const a = await (await import("../returns")).askReturn({ accountId: s.id, source: "store", number: part.number }, { lines: [{ i: 0, q: 2 }], reason: "damaged" }, "customer");
+    const a = await (await import("../returns")).askReturn({ accountId: s.id, source: "store", number: part.number }, { lines: [{ i: 0, q: 2 }], reason: "damaged", note: "Private note" }, "customer");
     if (a.result !== "ok") throw new Error(a.result);
     const { POST } = await import("@/app/api/returns/[id]/route");
     for (const body of [{ step: "accept" }, { step: "receive", stock: [true] }, { step: "refund", amount: 20, pay: "cash" }]) expect((await POST(req(`/api/returns/${a.id}`, body, s.cookie), { params: Promise.resolve({ id: a.id }) })).status, body.step).toBe(200);

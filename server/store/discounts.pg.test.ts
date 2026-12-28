@@ -74,7 +74,7 @@ describe.skipIf(!ok)("the discounts of a store on a local Postgres", () => {
   const list = async (s: Store): Promise<Body[]> => (await (await (await import("@/app/api/store/kinds/route")).GET(req(s, "/api/store/kinds?of=discounts", "GET"))).json()).values.discounts;
   const one = async (s: Store, rid: string) => (await list(s)).find((c) => c.id === rid);
   const rev = async (s: Store) => (await import("./values")).revNow(pool, s.id);
-  const place = async (s: Store, coupon = "", phone = `079${1_000_000 + ((++n * 7919) % 8_999_999)}`) => (await import("../storeOrders")).placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], coupon, customer: { name: "Sara Test", phone, fulfil: "pickup", pay: "cash" }, lang: "en" });
+  const place = async (s: Store, coupon = "", phone = `079${1_000_000 + ((++n * 7919) % 8_999_999)}`) => (await import("../storeOrders")).placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], coupon, customer: { name: "Sara Test", phone, email: `${phone}@example.test`, fulfil: "pickup", pay: "cash" }, lang: "en" });
   const orderIds = async (s: Store) => (await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 ORDER BY id`, [s.id])).rows.map((r) => String(r.id));
   const move = async (s: Store, oid: string, to: string) => (await import("../storeOrders")).setStoreOrderStatus(s.id, oid, to);
   const plan = (s: Store, to: string) => pool.query(`UPDATE shops SET plan = $2 WHERE account_id = $1`, [s.id, to]);

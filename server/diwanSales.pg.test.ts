@@ -75,7 +75,7 @@ describe.skipIf(!ok)("Diwan's sales and Bastah Ship beside the merchant's figure
   }
   async function place(s: Shop, lines = [{ id: 1, qty: 3 }], pay = "cash", fulfil = "delivery"): Promise<Order> {
     const { placeStoreOrder } = await import("./storeOrders");
-    const customer = { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, email: "", fulfil, pay, ...(fulfil === "delivery" ? { city: "Amman", address: "Street 9" } : {}) };
+    const customer = { name: "Sara Test", phone: `079${1_000_000 + (++n % 8_999_999)}`, email: `c${n}@example.test`, fulfil, pay, ...(fulfil === "delivery" ? { city: "Amman", address: "Street 9" } : {}) };
     const r = await placeStoreOrder(s.slug, { lines, customer, lang: "en" });
     expect(r, JSON.stringify(r)).toMatchObject({ status: 200 });
     const { rows } = await pool.query(`SELECT id, number FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [s.id]);

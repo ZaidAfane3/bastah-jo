@@ -19,8 +19,8 @@ export const TECHNICAL_Q = {
 export const NO_ACCOUNT_Q = {
   q: bi("Can my customers buy without creating an account?", "هل يستطيع عملائي الشراء بدون إنشاء حساب؟"),
   a: bi(
-    "Yes. Customers buy directly, with no account needed, and can sign in with their mobile number or email.",
-    "نعم. الشراء مباشر دون تعقيد أو إنشاء حساب، ويمكن للعميل تسجيل الدخول برقم جواله أو ببريده الإلكتروني.",
+    "Yes. Customers buy directly, with no account needed, and can sign in with their email.",
+    "نعم. الشراء مباشر دون تعقيد أو إنشاء حساب، ويمكن للعميل تسجيل الدخول ببريده الإلكتروني.",
   ),
 };
 export const TRY_Q = {

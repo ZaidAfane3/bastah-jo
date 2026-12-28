@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PlatformSettings, SettingKey } from "@/components/diwan/platformSettings";
 import { askConfirm } from "@/components/diwan/dialogs";
 import { arCount } from "@/components/arCount";
-import { SaveBtn, card, send, useFmt, useT } from "@/components/diwan/ui";
+import { Badge, SaveBtn, card, send, useFmt, useT } from "@/components/diwan/ui";
 import { useSaveState, type SaveState } from "@/components/saveState";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved, saveFail, type SaveFail } from "@/components/diwan/saveFail";
@@ -148,19 +148,19 @@ export function useBox<V, T>(s: { was: { current: V }; fill: { value: V; after: 
   return [box, setBox] as const;
 }
 
-/* `s`: the card's useSaver */
-export function Section({ title, sub, s: { info, state, button, unsaved, load }, onSave, children }: {
-  title: string; sub?: string; s: { info: { updatedAt: string | null; by: string | null }; state: string; button: SaveState; unsaved: boolean; load: () => void }; onSave: () => void; children: React.ReactNode;
+/* `s`: the card's useSaver; `soon`: what it sets can't work yet, so the card is greyed, says "Coming soon" and has no Save */
+export function Section({ title, sub, s: { info, state, button, unsaved, load }, onSave, soon = false, children }: {
+  title: string; soon?: boolean; sub?: string; s: { info: { updatedAt: string | null; by: string | null }; state: string; button: SaveState; unsaved: boolean; load: () => void }; onSave: () => void; children: React.ReactNode;
 }) {
   const t = useT();
   const f = useFmt();
   return (
     <section className={card}>
-      <h2 className="text-base font-bold">{title}</h2>
+      <h2 className={`text-base font-bold ${soon ? "flex flex-wrap items-center gap-2 text-muted" : ""}`}>{title}{soon && <Badge>{t("Coming soon", "قريبًا")}</Badge>}</h2>
       {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
-      <div className="mt-4 space-y-3">{children}</div>
+      <div className={`mt-4 space-y-3 ${soon ? "opacity-60" : ""}`}>{children}</div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <SaveBtn onClick={onSave} state={button}>{t("Save", "حفظ")}</SaveBtn>
+        {!soon && <SaveBtn onClick={onSave} state={button}>{t("Save", "حفظ")}</SaveBtn>}
         <NotSaved state={state} />
         {unsaved && <span role="status" className="text-sm font-semibold text-amber-800">{t("What you typed during the save isn't saved yet.", "ما كتبته أثناء الحفظ لم يُحفظ بعد.")}</span>}
         {state === "changed" && <ChangedMeanwhile onLoad={load} />}
@@ -192,28 +192,30 @@ export function Switch({ on, label, labelledBy, disabled, onFlip }: { on: boolea
 }
 
 /* a card's own switch with "On" or "Off" beside it; `feminine`: how Arabic says it of this card's name */
-export function OnOffLine({ on, name, feminine = false, onFlip }: { on: boolean; name: string; feminine?: boolean; onFlip: () => void }) {
+export function OnOffLine({ on, name, feminine = false, disabled, onFlip }: { on: boolean; name: string; feminine?: boolean; disabled?: boolean; onFlip: () => void }) {
   const t = useT();
   return (
     <div className="flex items-center gap-3">
       <p className="flex-1 text-sm font-semibold">{on ? t("On", feminine ? "مفعّلة" : "مفعّل") : t("Off", feminine ? "متوقفة" : "متوقف")}</p>
-      <Switch on={on} label={name} onFlip={onFlip} />
+      <Switch on={on} label={name} disabled={disabled} onFlip={onFlip} />
     </div>
   );
 }
 
 /* One platform switch with its own save button and audit line (the same save pattern as the other settings) */
-export function OnOffSetting<K extends "invoice_printing" | "invoice_marks" | "new_order_popup" | "setup_auto_open" | "email_checkout" | "two_step_phone" | "custom_domains" | "store_english" | "product_colours" | "mega_menu" | "best_selling" | "claude_connect" | "product_alerts" | "store_qr" | "merchant_campaign_opens">({ k, e, name, sub, feminine = true }: { k: K; e: Entry<K>; name: string; sub: string; feminine?: boolean }) {
+export function OnOffSetting<K extends "invoice_printing" | "invoice_marks" | "new_order_popup" | "setup_auto_open" | "email_checkout" | "two_step_phone" | "custom_domains" | "store_english" | "product_colours" | "mega_menu" | "best_selling" | "claude_connect" | "product_alerts" | "store_qr" | "merchant_campaign_opens">({ k, e, name, sub, feminine = true, soon = false }: { k: K; e: Entry<K>; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
   const s = useSaver(k, e);
-  const on = s.value.on;
+  /* what can't work yet shows off, whatever was saved */
+  const on = s.value.on && !soon;
   return (
     <Section
       title={name}
       sub={sub}
       s={s}
+      soon={soon}
       onSave={() => void s.save()}
     >
-      <OnOffLine on={on} name={name} feminine={feminine} onFlip={() => s.setValue({ on: !on } as PlatformSettings[K])} />
+      <OnOffLine on={on} name={name} feminine={feminine} disabled={soon} onFlip={() => s.setValue({ on: !on } as PlatformSettings[K])} />
     </Section>
   );
 }

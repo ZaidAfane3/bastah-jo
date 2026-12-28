@@ -2,6 +2,7 @@ import { cleanLine, cleanLines } from "./safe";
 import { SITE_HOST } from "./siteAddress";
 import { textLang } from "./storeEnglish";
 import { isObj } from "./isObj";
+import { WHATSAPP_MESSAGES } from "./whatsappSending";
 
 /* The rules of a marketing campaign (Marketing > Campaigns), shared by the page (components/Campaigns.tsx) and the server
    (server/campaigns.ts), so what the form accepts is exactly what the server keeps.
@@ -9,12 +10,13 @@ import { isObj } from "./isObj";
    A campaign is one message the merchant writes once and Bastah sends to his own store's customers:
    - "email": a subject, an optional heading inside the email, the message, and an optional button to a page of his store;
    - "mobile": a short plain-text message (SMS or WhatsApp) with an optional link written at its end. There is no SMS or
-     WhatsApp provider yet: such a campaign can be written, counted and saved as a draft, never sent (MOBILE_SENDING).
+     WhatsApp provider yet: the type is greyed and can't be chosen; a draft of it from before can still be opened and
+     saved, never sent (MOBILE_SENDING).
    Every text is plain: no HTML, no formatting. A text over its limit is refused, never cut. */
 
 export type CampaignChannel = "email" | "mobile";
-/** Whether campaigns by SMS / WhatsApp can be sent (no provider yet: false) */
-export const MOBILE_SENDING = false;
+/** Whether campaigns by SMS / WhatsApp can be sent (whatsappSending.ts: not yet) */
+export const MOBILE_SENDING: boolean = WHATSAPP_MESSAGES;
 
 export const CAMPAIGN_MAX = {
   subject: 150,

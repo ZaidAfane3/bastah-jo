@@ -78,7 +78,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
   const order = async (slug: string) => {
     const { placeStoreOrder } = await import("./storeOrders");
     const p = String(1_000_000 + (++who % 8_999_999));
-    return placeStoreOrder(slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Test Person", phone: `079${p}`, fulfil: "pickup", pay: "cash" }, lang: "en" });
+    return placeStoreOrder(slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Test Person", phone: `079${p}`, email: `c${p}@example.test`, fulfil: "pickup", pay: "cash" }, lang: "en" });
   };
   const free = async (id: string) => (await pool.query(`SELECT free_used_at, free_used_of, free_paused_told FROM shops WHERE account_id = $1`, [id])).rows[0];
   const bell = async (id: string) => (await pool.query(`SELECT kind FROM notifications WHERE account_id = $1 AND kind LIKE 'free%' ORDER BY id`, [id])).rows.map((r) => r.kind);

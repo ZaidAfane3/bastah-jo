@@ -263,7 +263,7 @@ function Reviews({ s, ctx }: { s: Extract<SectionConfig, { type: "reviews" }>["s
           ctx={ctx}
           quote
           hint={real
-            ? ctx.lang === "ar" ? "لا تقييمات لعرضها بعد. تظهر هنا حين يقيّم عملاؤك طلبًا وصلهم ويسمحون بعرض تقييمهم" : "No ratings to show yet. They show here once your customers rate a delivered order and allow it"
+            ? ctx.lang === "ar" ? "لا تقييمات لعرضها. تقييمات عملائك الجديدة خاصة، ويمكنك أن تكتب الآراء بنفسك من إعدادات هذا القسم" : "No ratings to show. New ratings from your customers are private, and you can type reviews yourself in this section's settings"
             : ctx.lang === "ar" ? "أضف آراء عملائك من إعدادات هذا القسم" : "Add your customers' reviews in this section's settings"}
         />
       </section>

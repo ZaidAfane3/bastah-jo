@@ -74,7 +74,7 @@ const showOnMenu = {
 
 /* New coloured buttons start with no link (owner, 19 Dec 2026): a chip with none is hidden from customers until he picks
    where each goes (its card says so). A banner button with none already leads to the products, so a new banner has none. */
-function defaultSection(type: SectionType, lang: Lang): SectionConfig {
+export function defaultSection(type: SectionType, lang: Lang): SectionConfig {
   if (type === "text") return newTextSection(newId("text"));
   if (type === "collection") return newCollection(newId("collection"));
   if (type === "slides") return newSlides(newId("slides"));
@@ -91,6 +91,9 @@ function defaultSection(type: SectionType, lang: Lang): SectionConfig {
   const copy = base ? (JSON.parse(JSON.stringify(base)) as SectionConfig) : (null as never);
   copy.id = newId(type);
   copy.visible = true;
+  /* customers' new ratings are private (owner, 27 Dec 2026), so a new block starts on the reviews he types. Not in
+     defaultConfig: a saved block with no choice takes what it misses from there, and it keeps showing what it shows */
+  if (copy.type === "reviews") copy.settings.source = "typed";
   void lang;
   return copy;
 }

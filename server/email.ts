@@ -127,9 +127,9 @@ const CODE_LIMITS: Record<CodeKind, { visitorHour: number; visitorDay: number; h
   "staff-change": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
   /* a staff member's new email, approved first from the current address (as "change-old") */
   "staff-change-old": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
-  /* a shopper signing in to his account on the stores (server/shoppers.ts), by WhatsApp to his mobile. Counted per mobile
+  /* a shopper signing in to his account on the stores (server/shoppers.ts). Counted per email
      AND connection, all three (server/emailVerify.ts shopperCaps): codes asked for from other connections never use up
-     the shopper's own. What one mobile gets from everyone is held by each connection's own caps and the shoppers' share of the WhatsApp day (server/whatsapp.ts). */
+     the shopper's own. What one mailbox gets from everyone is held by app/api/shopper/code. */
   "shopper-login": { visitorHour: 8, visitorDay: 20, hour: 8, day: 20 },
   /* a customer opening the return page of an order without an account (the code route also caps each order's day) */
   "order-return": { visitorHour: 6, visitorDay: 12, hour: 6, day: 12 },

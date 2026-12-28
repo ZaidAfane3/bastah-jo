@@ -12,7 +12,7 @@
 
    No React and no browser APIs: plain functions over plain data, the same on the server and in the browser. */
 
-import { jordanDayKey, jordanDayStart } from "./jordanTime";
+import { jordanDayKey, jordanDayStart, jordanMonthEnd } from "./jordanTime";
 import type { Product } from "./records";
 import {
   allPayRows,
@@ -964,20 +964,28 @@ const stateOf = (month: MonthKey, d: ClosedMonthData | undefined): MonthState =>
     open, ended but not closed yet (its data could not be read whole), or before the store was made; a quarter or a
     year, all of them closed (a month before the store counts as closed), or the open month among them, or some not
     closed yet; with no month really closed it never says closed months were saved: the open month (with months still to
-    come), or months before the store and the open month (a store made this month: `beforeOpen`) */
+    come), or months before the store and the open month (a store made this month: `beforeOpen`). A month that ended and
+    has not settled yet (SETTLE_MS) is no longer the open one: with no open month beside it, the line names it as ended
+    (`endedMonth`, `someEnded`), never with the end of the month now */
 export function monthsStatus(
   months: readonly MonthState[],
   now: number,
-  w: { closedMonth: (date: string) => string; openMonth: string; closedMonths: string; someOpen: string; notClosed: string; someNotClosed: string; beforeStore: string; beforeOpen: string },
+  w: { closedMonth: (date: string) => string; openMonth: (ends: string) => string; endedMonth: (month: number) => string; closedMonths: string; someOpen: (ends: string) => string; someEnded: (month: number) => string; notClosed: string; someNotClosed: string; beforeStore: string; beforeOpen: (ends: string) => string },
   day: (t: number) => string,
 ): string | null {
   if (!months.length) return null;
   const stuck = months.some((m) => m.closedAt === null && !m.before && closable(m.month, now));
-  if (months.length === 1) return months[0].before ? w.beforeStore : months[0].closedAt !== null ? w.closedMonth(day(months[0].closedAt)) : stuck ? w.notClosed : w.openMonth;
+  const ends = day(jordanMonthEnd(now));
+  const waiting = months.filter((m) => m.closedAt === null && !m.before);
+  if (!stuck && waiting.length && waiting.every((m) => monthEnded(m.month, now))) {
+    const { month } = monthParts(waiting[waiting.length - 1].month);
+    return months.some((m) => m.closedAt !== null) ? w.someEnded(month) : w.endedMonth(month);
+  }
+  if (months.length === 1) return months[0].before ? w.beforeStore : months[0].closedAt !== null ? w.closedMonth(day(months[0].closedAt)) : stuck ? w.notClosed : w.openMonth(ends);
   if (stuck) return w.someNotClosed;
   if (months.every((m) => m.before)) return w.beforeStore;
-  if (!months.some((m) => m.closedAt !== null)) return months.some((m) => m.before) ? w.beforeOpen : w.openMonth;
-  return months.every((m) => m.closedAt !== null || m.before) ? w.closedMonths : w.someOpen;
+  if (!months.some((m) => m.closedAt !== null)) return months.some((m) => m.before) ? w.beforeOpen(ends) : w.openMonth(ends);
+  return months.every((m) => m.closedAt !== null || m.before) ? w.closedMonths : w.someOpen(ends);
 }
 
 /** The period kinds made of whole months: a month, a quarter, a year (this month is the open month alone) */

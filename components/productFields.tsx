@@ -39,6 +39,8 @@ export const IC = {
   up: { d: "M12 14V3M8 7L12 3L16 7M4 18V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V18", tint: "M4 18H20V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19Z" },
 };
 export const XIcon = () => <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 7L17 17M17 7L7 17" /></svg>;
+/** The arrow of a part that opens and closes (products.css .pp-fold turns it) */
+export const Chev = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9L12 15L18 9" /></svg>;
 
 /** A field's label, with the purple * when it must be filled */
 export function Lbl({ id, children, required = false, opt }: { id?: string; children: React.ReactNode; required?: boolean; opt?: string }) {
@@ -73,6 +75,16 @@ export function categoryOver(value: string[], typed: string, list: CategoryItem[
   if (!v || value.length < PRODUCT_MAX.categories) return false;
   const c = categoryItemOf(v, list);
   return !(c ? value.some((x) => !!categoryItemOf(x, [c])) : value.includes(v));
+}
+
+/** Under a category's name box, once the name in it is as long as a new one can be: the box takes no more letters
+    (and cuts a longer pasted name), so it says why. `name`: what is in the box. */
+export function CategoryNameFull({ lang, name }: { lang: Lang; name: string }) {
+  return (
+    <span role="status" className="block text-[12px] leading-relaxed text-dk-muted">
+      {name.length >= NEW_CATEGORY_MAX ? (lang === "ar" ? `الاسم حتى ${NEW_CATEGORY_MAX} حرفًا.` : `A name can be up to ${NEW_CATEGORY_MAX} characters.`) : null}
+    </span>
+  );
 }
 
 /** The categories of a product: his categories as chips to pick (as many as he wants; a picked one is tinted with ✓), a
@@ -191,6 +203,7 @@ export function CategoryPicker({ lang, value, onChange, onTyped, products, words
         />
         <button type="button" onClick={add} className="pp-btn pp-btn--ghost pp-btn--sm">{words.catAdd}</button>
       </div>
+      <CategoryNameFull lang={lang} name={typed} />
       {over && <p id="p-category-full" role="alert" className="pp-err">{productsCopy[lang].catFull(PRODUCT_MAX.categories)}</p>}
     </div>
   );

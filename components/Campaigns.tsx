@@ -31,7 +31,7 @@ import { DkIcon } from "./dash/Icon";
    (server/campaigns.ts; GET/POST /api/campaigns, /api/campaigns/<id>, .../send, /api/campaigns/test,
    /api/campaigns/audience). His numbers on top, every campaign in a list (newest first; one that is sending shows its
    progress, read again every few seconds), and one form for a new campaign or a draft: by email (subject, heading,
-   message, an optional button to a page of his store) or by SMS / WhatsApp (written and saved only: no provider yet),
+   message, an optional button to a page of his store) or by SMS / WhatsApp (coming soon: whatsappSending.ts),
    the extra filters for who gets it, and how many customers that is now, counted by the server as he changes them.
    "Send now" saves the draft, asks once with the number, and starts it. In the tour (or signed out) the page shows
    sample campaigns and nothing can be saved or sent. */

@@ -94,6 +94,13 @@ describe("the collections beside a big picture", () => {
   });
 });
 
+it.each(["ar", "en"] as const)("a block of customers' ratings with none to show says new ones are private, and never waits for customers to allow them (%s)", (lang) => {
+  const c = ctx(lang, { design: true });
+  const html = draw({ id: "r", type: "reviews", visible: true, settings: { title: bi("R", "ر"), source: "ratings", items: [] } } as SectionConfig, { ...c, data: { ...c.data, ratings: [] } } as Ctx);
+  expect(html).toContain(lang === "ar" ? "تقييمات عملائك الجديدة خاصة" : "New ratings from your customers are private");
+  expect(html).not.toMatch(/allow it|يسمحون/);
+});
+
 it("the one-at-a-time reviews have a button for each of twelve", () => {
   const items = Array.from({ length: 12 }, (_, i) => ({ name: `N${i}`, text: `review ${i}`, stars: 5 }));
   const html = draw({ id: "r", type: "reviews", visible: true, settings: { title: bi("R", "ر"), source: "typed", look: "quote", items } } as SectionConfig, ctx("en"));

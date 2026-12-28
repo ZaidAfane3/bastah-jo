@@ -16,12 +16,14 @@ import { storePaysFrom } from "@/server/storeOrders";
 import { plainParams } from "@/server/crypto";
 import { sameFields } from "@/server/sameSetting";
 import { publishedPayState } from "@/server/wallet";
+import { whatsappOn } from "@/server/whatsapp";
 import { isObj } from "@/components/isObj";
 
 export const dynamic = "force-dynamic";
 
 /** Every platform setting Diwan edits: its saved value (or the starting one), when and by whom it was last changed. "legal":
-    whether the signed-in staff member could unlock the legal pages (an owner with a password; see ./unlock). */
+    whether the signed-in staff member could unlock the legal pages (an owner with a password; see ./unlock). "whatsapp":
+    whether WhatsApp is set up on the server (its two cards wait, greyed, until then). */
 export const GET = staffRoute("settings", async (_req, me) => {
   const { rows } = await (await db()).query(
     `SELECT p.key, p.value, p.updated_at, s.name AS by FROM platform_settings p LEFT JOIN staff s ON s.id = p.updated_by WHERE p.key = ANY($1)`,
@@ -39,7 +41,7 @@ export const GET = staffRoute("settings", async (_req, me) => {
     }),
   );
   const legal = { owner: me.role === "owner", hasPassword: await hasRealPassword(me.id) };
-  return answer({ settings, template: tpl.rows[0] ? { updatedAt: tpl.rows[0].updated_at, by: tpl.rows[0].by, version: tpl.rows[0].version } : null, legal });
+  return answer({ settings, template: tpl.rows[0] ? { updatedAt: tpl.rows[0].updated_at, by: tpl.rows[0].by, version: tpl.rows[0].version } : null, legal, whatsapp: whatsappOn() });
 });
 
 /** Saves one setting: { key, value, reason? }, or only some fields of it: { key, part, reason? }. Checked against its rules; the log keeps what it was and what it became.

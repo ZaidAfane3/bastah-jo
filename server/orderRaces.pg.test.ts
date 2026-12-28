@@ -55,10 +55,10 @@ describe.skipIf(!ok)("orders changed at the same moment", () => {
   }
   type Placing = { qty?: number; line?: Record<string, unknown>; pay?: string; coupon?: string; attempt?: string; phone?: string; deliver?: boolean };
   const newPhone = () => `079${1_000_000 + (++n * 7919) % 8_999_999}`;
-  const place = (s: Shop, o: Placing = {}) =>
+  const place = (s: Shop, { phone = newPhone(), ...o }: Placing = {}) =>
     so.placeStoreOrder(s.slug, {
       lines: [{ id: 1, qty: o.qty ?? 1, ...o.line }],
-      customer: { name: "Sara Test", phone: o.phone ?? newPhone(), pay: o.pay ?? "cash", ...(o.deliver ? { fulfil: "delivery", city: "Amman", address: "Street 5" } : { fulfil: "pickup" }) },
+      customer: { name: "Sara Test", phone, email: `${phone}@example.test`, pay: o.pay ?? "cash", ...(o.deliver ? { fulfil: "delivery", city: "Amman", address: "Street 5" } : { fulfil: "pickup" }) },
       lang: "en",
       ...(o.coupon ? { coupon: o.coupon } : {}),
       ...(o.attempt ? { attempt: o.attempt } : {}),

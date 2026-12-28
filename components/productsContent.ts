@@ -142,6 +142,7 @@ type Copy = {
   byWhatsapp: string;
   byEmail: string;
   byBoth: string;
+  bySoon: string;
   lowAtHint: string;
   restockMin: string;
   save: string;
@@ -313,6 +314,7 @@ export const productsCopy: Record<Lang, Copy> = {
     byWhatsapp: "WhatsApp",
     byEmail: "Email",
     byBoth: "Both",
+    bySoon: "Coming soon",
     lowAtHint: "You get a notification before the product runs out.",
     restockMin: "Notify subscribed customers when quantity is above",
     save: "Save",
@@ -471,6 +473,7 @@ export const productsCopy: Record<Lang, Copy> = {
     byWhatsapp: "واتساب",
     byEmail: "البريد الإلكتروني",
     byBoth: "الاثنان",
+    bySoon: "قريبًا",
     lowAtHint: "سيصلك إشعار قبل نفاد كمية المنتج.",
     restockMin: "إشعار العملاء المشتركين عند توفر كمية أكبر من",
     save: "حفظ",

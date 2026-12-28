@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { sendByNow } from "@/components/whatsappSending";
 import { stockMoves } from "@/components/reportFacts";
 import { noteStockMoves } from "./reportData";
 import { fallbackName, productFromCaption } from "@/components/instagramCaption";
@@ -655,7 +656,7 @@ function productOf(id: number, post: IgPost, images: string[], o: { lang: "ar" |
     lowAt: 3,
     restockMin: 15,
     restockPct: 100,
-    lowBy: "whatsapp",
+    lowBy: sendByNow("whatsapp"),
     restockBy: "email",
     created: o.created(post.id),
     instagram: post.id,

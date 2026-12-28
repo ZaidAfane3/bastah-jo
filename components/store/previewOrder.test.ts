@@ -16,9 +16,9 @@ const settings: PreviewSettings = {
   pays: ["cash", "cliq"],
   ship: { ...SHIP, price: 3, cities: [{ en: "Irbid", ar: "إربد" }, { en: "Amman", ar: "عمان" }], levels: { ...SHIP.levels, on: true, express: { ...SHIP.levels.express, on: true, price: 5, cities: null }, sameDay: { ...SHIP.levels.sameDay, on: false } } },
   features: SETTING_DEFAULTS.discount_features,
-  emailOnly: true,
+  phoneOptional: true,
 };
-const form: PreviewForm = { name: "Sara Ali", phone: "0791234567", email: "", fulfil: "delivery", city: "Amman", address: "Gardens street", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2 }] };
+const form: PreviewForm = { name: "Sara Ali", phone: "0791234567", email: "sara@example.com", fulfil: "delivery", city: "Amman", address: "Gardens street", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2 }] };
 const place = (part: Partial<PreviewForm>, expect: number, facts: OrderFacts = {}, id = FORM, more: object = {}) => ask("preview", id, { value: { ...form, ...part }, expect, ...more }, { preview: settings, ...facts });
 const placed = (r: Awaited<ReturnType<typeof ask>>) => ("data" in r ? r.data?.placed : r) as PlacedPreview;
 const setup = (shipping: object | null, more: object = {}) => (saved["seen-setup"] = JSON.stringify({ shipping, ...more }));
@@ -40,7 +40,7 @@ describe("the order that is kept", () => {
   it("has the saved prices, cost and SKU and Bastah Ship's fee, and takes no stock before he confirms it", async () => {
     const r = placed(await place({ note: " hi " }, 23));
     expect(order(1001)).toEqual({
-      id: 1001, customer: "Sara Ali", phone: "+962791234567", total: 23, status: "pending", channel: 1, held: false, created: NOW, form: FORM,
+      id: 1001, customer: "Sara Ali", phone: "+962791234567", email: "sara@example.com", total: 23, status: "pending", channel: 1, held: false, created: NOW, form: FORM,
       fulfil: "delivery", city: "Amman", address: "Gardens street", note: "hi", pay: "cash", delivery: 3, feeOpen: false, shipBy: "dukkan", taxNumber: "",
       items: [{ id: 1, name: "P1", qty: 2, price: 10, image: "/demo/1.jpg", cost: 4, sku: "AB-1" }],
     });
@@ -90,6 +90,14 @@ describe("the order that is kept", () => {
     const r = placed(await place({ lines: [{ id: 2, qty: 1 }], fulfil: "pickup", phone: "", email: "A@b.co", city: "", address: "" }, 5));
     expect(r).toMatchObject({ ships: false, delivery: 0, total: 5, fulfil: "delivery" });
     expect(order(1001)).toMatchObject({ shipBy: "none", fulfil: "delivery", email: "a@b.co", phone: "" });
+  });
+
+  it("needs his email, and the mobile where it is delivered or Diwan asks it everywhere", async () => {
+    setup({ mode: "seen" }, { pickup: true });
+    for (const part of [{}, { fulfil: "pickup" as const }, { lines: [{ id: 2, qty: 1 }] }]) expect(await place({ ...part, email: "" }, 23)).toMatchObject({ no: "invalid", more: { fields: ["email"] } });
+    expect(await place({ phone: "" }, 23)).toMatchObject({ no: "invalid", more: { fields: ["phone"] } });
+    expect(await place({ fulfil: "pickup", phone: "" }, 20, { preview: { ...settings, phoneOptional: false } })).toMatchObject({ no: "invalid", more: { fields: ["phone"] } });
+    expect(orders()).toEqual([]);
   });
 
   it("a pickup", async () => {

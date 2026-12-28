@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
+import { holdScroll } from "./scrollLock";
 
 /* What the pop-ups over a merchant's page share (MerchantPopup.tsx, DocumentRejected.tsx, HeardAbout.tsx) */
 
@@ -27,11 +28,10 @@ export function usePopupKeys(box: RefObject<HTMLElement | null>, open: unknown, 
       }
     };
     window.addEventListener("keydown", key);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const freeScroll = holdScroll();
     return () => {
       window.removeEventListener("keydown", key);
-      document.body.style.overflow = overflow;
+      freeScroll();
       before?.focus?.({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

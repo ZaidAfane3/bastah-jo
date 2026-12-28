@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WHATSAPP_MESSAGES } from "./whatsappSending";
 import type { Lang } from "./content";
 import { TruckArt } from "./TruckArt";
 import "./orderTracking.css";
@@ -479,12 +480,14 @@ const BUY = {
     side: [["eye", "زائر الآن في متجرك", "جاء من إنستغرام"], ["bag", "طقم بلوزة وتنورة", "المقاس M · 20 د.أ"], ["cart", "في السلة: منتج واحد", "المجموع 20 د.أ"], ["cash", "طلب بضغطة واحدة", "الدفع عند الاستلام"]],
     alert: { app: "بسطة", now: "الآن", t: "طلب جديد #1024", d: "طقم بلوزة وتنورة · عند الاستلام", plus: "+20 د.أ" },
     wa: "وصلتك الفاتورة على واتساب",
+    soon: "(قريبًا)",
   },
   en: {
     steps: ["Pick a product", "Add to cart", "Open the cart", "Place the order"],
     side: [["eye", "A visitor in your store", "Came from Instagram"], ["bag", "Top and skirt set", "Size M · 20 JOD"], ["cart", "In the cart: 1 item", "Total 20 JOD"], ["cash", "One tap to order", "Cash on delivery"]],
     alert: { app: "Bastah", now: "now", t: "New order #1024", d: "Top and skirt set · cash on delivery", plus: "+20 JOD" },
     wa: "Your receipt is on WhatsApp",
+    soon: "(soon)",
   },
 };
 const SIDE_ICONS: Record<string, string> = {
@@ -901,9 +904,10 @@ export function BuyingPhone({ lang, alt }: { lang: Lang; alt: string }) {
                 <div className="buy__rpw" style={{ "--k": thanks.k.toFixed(4) } as React.CSSProperties}>
                   <ReceiptPrinter lang={lang} start="now" />
                 </div>
-                <span className="buy__wa">
+                {/* Bastah sends nothing by WhatsApp yet: greyed, with the pricing page's "(soon)" */}
+                <span className={`buy__wa${WHATSAPP_MESSAGES ? "" : " buy__wa--soon"}`}>
                   {WA_ICON}
-                  {t.wa}
+                  {t.wa}{!WHATSAPP_MESSAGES && ` ${t.soon}`}
                 </span>
               </div>
             )}

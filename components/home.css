@@ -628,6 +628,7 @@ html[lang=en] .lp .h2{line-height:1.12}
 .lp .buy__dim{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,10,10,.5);animation:buyDim .5s ease both}
 @keyframes buyDim{from{background:rgba(10,10,10,0)}}
 .lp .buy__wa{display:flex;align-items:center;gap:1.6cqw;margin-top:1cqw;padding:1.6cqw 3.4cqw;border-radius:99px;background:#e9f9ef;color:#15803d;font-size:3.7cqw;font-weight:600;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+.lp .buy__wa--soon{background:rgb(var(--silver));color:rgb(var(--muted-text))}
 .lp .buy__wa svg{width:4.4cqw;height:4.4cqw}
 .lp .buy__dim.wa .buy__wa{opacity:1;transform:none}
 .lp .dd__panel{clip-path:inset(0 0 100% 0 round var(--r));transition:opacity .3s var(--ease),transform .45s cubic-bezier(.2,.9,.3,1),visibility .45s,clip-path .5s cubic-bezier(.2,.8,.2,1)}

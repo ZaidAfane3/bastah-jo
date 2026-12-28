@@ -70,6 +70,6 @@ export function hadiyaPages(): InfoPage[] {
       beside("hadiya-journal-well", "day-well", "end", bi("Flowers for someone unwell", "ورد لمن يتعافى"), bi("Something small and cheerful that fits beside the bed. A plant is a good choice where cut flowers are not allowed.", "شيء صغير ومبهج يتسع له المكان بجانب السرير. والنبتة خيار جيد حيث لا يُسمح بالورد المقطوف."), { button: bi("See the plants", "شاهد النباتات"), link: "products" }),
     ]),
     page("terms", bi("Terms", "الشروط والأحكام"), bi("An order is confirmed once we message you. Prices are shown before you pay, and delivery is added in the cart.\nFlowers follow the seasons, so we may change one for a similar flower of the same value.", "يُعتمد الطلب بعد أن نراسلك. تظهر الأسعار قبل الدفع، ويُضاف التوصيل في السلة.\nالورد يتبع المواسم، وقد نبدّل زهرة بأخرى قريبة منها وبالقيمة نفسها.")),
-    page("privacy", bi("Privacy", "سياسة الخصوصية"), bi("We use your name, email, phone and address for your order, and the recipient's details for that delivery only.\nWe do not sell your details to anyone.", "نستخدم اسمك وبريدك الإلكتروني وهاتفك وعنوانك من أجل طلبك، وبيانات المستلم لهذا التوصيل فقط.\nولا نبيع بياناتك لأحد.")),
+    page("privacy", bi("Privacy", "سياسة الخصوصية"), bi("We use your name, email, phone and address for your order, and the recipient's details only to deliver it.\nWe do not sell your details to anyone.", "نستخدم اسمك وبريدك الإلكتروني وهاتفك وعنوانك من أجل طلبك، وبيانات المستلم لتوصيل الطلب إليه فقط.\nولا نبيع بياناتك لأحد.")),
   ];
 }

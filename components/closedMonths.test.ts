@@ -1,6 +1,7 @@
 /* Closed months (owner, 20 Dec 2026): a month that has ended is worked out ONCE (components/closedMonths.ts closeMonth),
    saved, and read as saved forever; a quarter or a year is its saved months added up, with the open month live. Orders
    go through the real pipeline (status history → factsOf → JSON → the facts the pages read). */
+import { jordanDayKey } from "./jordanTime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("./merchantApi", () => ({ onServer: () => false, merchantCall: async () => null }));
 
@@ -400,12 +401,13 @@ describe("a month is never closed from data that is not whole", () => {
     expect(got.cutBefore).toBe(t("2026-08-01"));
     const fig = await periodFigures(monthPeriod("2026-11"), T, src);
     expect(fig.cutBefore).toBe(t("2026-08-01"));
-    const words = { closedMonth: (d: string) => `closed ${d}`, openMonth: "open", closedMonths: "all closed", someOpen: "some open", notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: "before, open" };
+    const words = { closedMonth: (d: string) => `closed ${d}`, openMonth: (d: string) => `open to ${d}`, endedMonth: (m: number) => `${m} ended`, someEnded: (m: number) => `some closed, ${m} ended`, closedMonths: "all closed", someOpen: (d: string) => `some open to ${d}`, notClosed: "not closed", someNotClosed: "some not closed", beforeStore: "before", beforeOpen: (d: string) => `before, open to ${d}` };
+    const date = (at: number) => jordanDayKey(at);
     expect(monthsStatus(got.months, T, words, String)).toBe("not closed");
-    expect(monthsStatus([{ month: "2026-12", closedAt: null }], T, words, String)).toBe("open");
+    expect(monthsStatus([{ month: "2026-12", closedAt: null }], T, words, date)).toBe("open to 2026-12-31");
     expect(monthsStatus([{ month: "2026-11", closedAt: 5 }], T, words, String)).toBe("closed 5");
     expect(monthsStatus([{ month: "2026-10", closedAt: 5 }, { month: "2026-11", closedAt: null }, { month: "2026-12", closedAt: null }], T, words, String)).toBe("some not closed");
-    expect(monthsStatus([{ month: "2026-10", closedAt: 5 }, { month: "2026-11", closedAt: 6 }, { month: "2026-12", closedAt: null }], T, words, String)).toBe("some open");
+    expect(monthsStatus([{ month: "2026-10", closedAt: 5 }, { month: "2026-11", closedAt: 6 }, { month: "2026-12", closedAt: null }], T, words, date)).toBe("some open to 2026-12-31");
   });
 });
 

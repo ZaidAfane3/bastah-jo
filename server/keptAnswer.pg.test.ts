@@ -154,7 +154,7 @@ describe.skipIf(!local)("sent again after it was undone", () => {
     const setup = { name: slug, slug, pickup: true, pickupAddress: { city: "Amman", address: "Street 1" }, pays: { cash: true } };
     for (const [key, value] of [["seen-setup", setup], ["seen-products", products], ["seen-storefront", {}]] as const) await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, $2, $3)`, [me.id, key, JSON.stringify(value)]);
     const { placeStoreOrder, setStoreOrderStatus } = await import("./storeOrders");
-    const placed = await placeStoreOrder(slug, { lines: [{ id: 1, qty: 3 }], customer: { name: "Sara Test", phone: "0791112223", fulfil: "pickup", pay: "cash" }, lang: "en" });
+    const placed = await placeStoreOrder(slug, { lines: [{ id: 1, qty: 3 }], customer: { name: "Sara Test", phone: "0791112223", email: "sara@example.test", fulfil: "pickup", pay: "cash" }, lang: "en" });
     expect(placed.status).toBe(200);
     const o = await row(`SELECT id, number FROM store_orders WHERE account_id = $1`, me.id);
     for (const st of ["processing", "delivered"]) expect(await setStoreOrderStatus(me.id, String(o.id), st)).toMatchObject({ result: "ok" });
