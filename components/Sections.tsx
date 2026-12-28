@@ -2,18 +2,18 @@
 
 import { useEffect, useId, useRef } from "react";
 import { landingPicture } from "./landingPicture";
-import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
+import { Arrow, Icon, SiteLogo, useAppLink, useMagnetic } from "./Nav";
 import { supportLinks, useSupportContact } from "./platformPublic";
-import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
+import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
-import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
+import { BuyingPhone, OrderTracking } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
-   features grid, the buying / delivery / dashboard rows, the themes, the industries, the registration, the questions,
+   buying / delivery / dashboard rows, the themes, the industries, the registration, the questions,
    the last banner and the footer. Words from components/siteContent.ts, styles from components/home.css. */
 
 /* ---------- what the sections share ---------- */
@@ -126,85 +126,6 @@ export function Payments() {
           </Icon>
           {p.cod}
         </span>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- the features grid ---------- */
-
-const featureIcons: Record<FeatureKind, React.ReactNode> = {
-  launch: <><path d="M6.8103 13.5269L10.4731 17.1897L10.4731 18.5061C10.4731 19.0584 10.9208 19.5061 11.4731 19.5061C11.5903 19.5061 11.7066 19.4855 11.8167 19.4452L16.0739 17.8877C16.4681 17.7434 16.7303 17.3683 16.7303 16.9486L16.7303 12.7638C19.9046 10.5186 21.8524 6.9232 21.9992 3.0378C21.9997 3.0252 21.9999 3.0126 21.9999 3.0001C21.9999 2.4478 21.5522 2.0001 20.9999 2.0001C20.9874 2.0001 20.9748 2.0003 20.9622 2.0008C17.0768 2.1476 13.4814 4.0954 11.2362 7.2697L7.0514 7.2697C6.6317 7.2697 6.2566 7.5319 6.1123 7.9261L4.5548 12.1833C4.5145 12.2934 4.4939 12.4097 4.4939 12.5269C4.4939 13.0792 4.9416 13.5269 5.4939 13.5269L6.8103 13.5269ZM10.4731 17.1897L16.7303 12.7638M6.8103 13.5269L11.2362 7.2697M6.7324 20.096L4.8284 22.0001M3.1969 17.9747L1.9999 19.1716" /></>,
-  design: menuIcons.brush,
-  payments: menuIcons.card,
-  shipping: menuIcons.truck,
-  marketing: menuIcons.megaphone,
-  reports: <><path d="M4 9V22M12 2V22M20 16V22" /></>,
-  invoices: <><path d="M8 9H12M8 13H16M4 5C4 3.34315 5.34315 2 7 2H17C18.6569 2 20 3.34315 20 5V20L16 22L12 20L8 22L4 20V5Z" /></>,
-};
-
-/** «منصة واحدة»: seven tiles, the wide ones with a picture of the app (or, for invoices, the live receipt printer) and
-    the small ones with a link to their part of the page. The wide tiles come in from alternate sides. */
-export function Features() {
-  const { s, lang } = useSite();
-  const homeLink = useHomeLink();
-  const f = s.features;
-  let wide = 0;
-  return (
-    <section className="sec" style={{ paddingTop: "clamp(48px,6vw,88px)" }} id="features">
-      <div className="wrap">
-        <div className="head head--c" data-rv="">
-          <span className="eyebrow">{f.eyebrow}</span>
-          <h2 className="h2">
-            <Headline h={f.title} />
-          </h2>
-          <p className="lead">{f.sub}</p>
-        </div>
-        <div className="bento">
-          {f.items.map((t) => {
-            const rv = t.wide ? (wide++ % 2 ? "l" : "r") : "";
-            const cls = `tile${t.wide ? " tile--wide" : ""}${t.tone ? ` tile--${t.tone}` : ""}`;
-            const media =
-              t.kind === "launch" || t.kind === "reports" ? (
-                <div className="tile__img">
-                  <Shot name={t.kind === "launch" ? "dash-orders" : "dash-reports"} widths={[480, 800, 1200, 1600, 2000]} fallback={1200} sizes="(max-width: 980px) 100vw, 600px" alt={t.alt} width={2880} height={1800} />
-                </div>
-              ) : t.kind === "design" ? (
-                <div className="tile__img">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...landingPicture(`/landing/themes/mada-designer/designer-${lang}`, [800, 1200, 2160], "(max-width: 980px) 100vw, 600px")} alt={t.alt} loading="lazy" decoding="async" width={2160} height={1350} />
-                </div>
-              ) : t.kind === "invoices" ? (
-                <ReceiptPrinter key={lang} lang={lang} />
-              ) : null;
-            const body = (
-              <>
-                <span className="tile__ic">
-                  <Icon>{featureIcons[t.kind]}</Icon>
-                </span>
-                <h3>{t.title}</h3>
-                <p>{t.body}</p>
-                {media}
-                {t.more && (
-                  <span className="tile__more">
-                    {t.more}
-                    <Arrow flip={false} />
-                  </span>
-                )}
-              </>
-            );
-            /* a tile with buttons inside (the printer) is no link */
-            return t.href ? (
-              <a key={t.kind} className={cls} {...linkAttrs(homeLink(t.href))} data-rv={rv}>
-                {body}
-              </a>
-            ) : (
-              <div key={t.kind} className={cls} data-rv={rv}>
-                {body}
-              </div>
-            );
-          })}
-        </div>
       </div>
     </section>
   );

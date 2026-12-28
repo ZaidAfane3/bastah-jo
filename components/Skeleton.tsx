@@ -73,9 +73,8 @@ function SiteBar() {
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
 /** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines, the
-    short text (two lines in Arabic, three in English), the two text links, the registered-company line, and the dashboard
-    screenshot in its browser frame (the Arabic dashboard in both languages, its menu on the right) with the phone at the
-    start side. Also the loading screen of /your-store, whose top is the same. */
+    short text (two lines), the two text links, the registered-company line, and the glass cards on their arc
+    (components/StepArc.tsx). Also the loading screen of /your-store. */
 function PageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="relative min-h-screen overflow-hidden bg-card">
@@ -96,13 +95,10 @@ function PageSkeleton() {
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
           <div className="mt-[30px] flex w-full max-w-[640px] flex-col items-center text-[clamp(18px,1.6vw,21px)]">
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
-              <Bar className="h-[0.75em] w-[29.6em] max-w-full ltr:w-[27em]" />
+              <Bar className="h-[0.75em] w-[17.6em] max-w-full ltr:w-[20em]" />
             </div>
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
-              <Bar className="h-[0.75em] w-[15.3em] max-w-full ltr:w-[29.8em]" />
-            </div>
-            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:flex">
-              <Bar className="h-[0.75em] w-[5.1em]" />
+              <Bar className="h-[0.75em] w-[17em] max-w-full ltr:w-[19em]" />
             </div>
           </div>
           {/* the two text links (home.css .actions, .btn--lg) */}
@@ -125,41 +121,16 @@ function PageSkeleton() {
             </div>
           </div>
         </div>
-        <div className="relative mx-auto mt-[clamp(44px,6vw,72px)] max-w-[1192px] pb-[clamp(24px,4vw,56px)]">
-          <div className="mx-auto max-w-[1080px] overflow-hidden rounded-[18px] border border-silver bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)]">
-            <div dir="ltr" className="flex h-[38px] items-center gap-2 border-b border-silver bg-page px-3.5">
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <Bone className="mx-auto h-[25px] w-40 !rounded-full" />
-            </div>
-            {/* the dashboard inside (the Arabic one in both languages): its side menu, the four numbers, the chart, a list */}
-            <div dir="rtl" className="flex aspect-[1.6] gap-[2.5%] p-[2.5%]">
-              <div className="hidden w-[18%] flex-col gap-3 sm:flex">
-                <Bone className="h-8 w-2/3" />
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <Bone key={i} className="h-5 w-full !rounded-lg" />
-                ))}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-[3%]">
-                <Bone className="h-[6%] w-1/3" />
-                <div className="grid h-[18%] grid-cols-2 gap-[2%] sm:grid-cols-4">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Bone key={i} className="h-full" />
-                  ))}
-                </div>
-                <Bone className="flex-1" />
-                <Bone className="h-[16%]" />
-              </div>
-            </div>
+        {/* the sentence, the front card with one at each side, and the step's words (home.css .arc) */}
+        <div className="mt-[clamp(84px,10.4vw,144px)] flex flex-col items-center">
+          <Bar className="h-[clamp(28px,3.9vw,54px)] w-[11em] max-w-full text-[clamp(28px,3.9vw,54px)]" />
+          <div className="relative mt-[clamp(28px,3vw,44px)] h-[56vw] w-[70vw] min-[701px]:h-[37vw] min-[701px]:w-[58vw] min-[1000px]:h-[max(33svh,16.5vw)] min-[1000px]:w-[calc(max(33svh,16.5vw)*1.55)]">
+            <Bone className="absolute start-full top-[24%] ms-[4%] h-[86%] w-[56%] rotate-[18deg] !rounded-[28px] rtl:-rotate-[18deg]" />
+            <Bone className="absolute end-full top-[24%] me-[4%] h-[86%] w-[56%] -rotate-[18deg] !rounded-[28px] rtl:rotate-[18deg]" />
+            <Bone className="relative h-full w-full !rounded-[28px]" />
           </div>
-          <div className="absolute bottom-0 start-0 hidden aspect-[390/844] w-[clamp(150px,19vw,250px)] rounded-[34px] border-[9px] border-silver bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)] md:block">
-            <div className="flex h-full flex-col gap-3 p-3">
-              <Bone className="aspect-square w-full" />
-              <Bone className="h-3 w-3/4" />
-              <Bone className="h-3 w-1/2" />
-            </div>
-          </div>
+          <Bar className="mt-9 h-7 w-[140px]" />
+          <Bar className="mt-5 h-4 w-[380px] max-w-full" />
         </div>
       </div>
     </div>
