@@ -64,6 +64,7 @@ export type SiteContent = {
     solutions: Bi;
     solutionLinks: MenuLink[];
     links: SiteLink[];
+    /** the pages that were under «الموارد»: in no menu, their words are the contact page's */
     resourceLinks: MenuLink[];
     /** the phone menu's second group */
     more: Bi;
@@ -146,6 +147,8 @@ const SOLUTIONS = [
   menu("Store design", "تصميم المتجر", "/solutions/store-design", bi("Click any element and edit it live.", "اضغط على أي عنصر وعدّله مباشرة."), "brush"),
   menu("Marketing", "التسويق", "/solutions/marketing", bi("Coupons, offers and abandoned cart recovery.", "كوبونات وعروض واسترجاع السلات المتروكة."), "megaphone"),
 ];
+/* in no menu and not in the footer (owner, 28 Dec 2026: «الموارد» is gone); the pages are open, and the contact page takes
+   its words from here */
 const RESOURCES = [
   menu("Blog", "المدونة", "/blog", bi("Practical articles for merchants in Jordan.", "مقالات عملية للتجّار في الأردن."), "book"),
   menu("FAQ", "الأسئلة الشائعة", "/faq", bi("Straight answers about Bastah.", "إجابات مباشرة عن بسطة."), "help"),
@@ -424,7 +427,6 @@ export const SITE_DEFAULTS: SiteContent = {
     tagline: bi("Smart commerce for Jordan and beyond.", "تجارة ذكية للأردن وما بعده."),
     columns: [
       { title: bi("Solutions", "الحلول"), links: [...SOLUTIONS.map(({ label, href }) => ({ label, href })), CLAUDE, THEMES] },
-      { title: bi("Resources", "الموارد"), links: RESOURCES.map(({ label, href }) => ({ label, href })) },
       {
         title: bi("Your account", "حسابك"),
         links: [START, LOGIN, DEMO, link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],

@@ -74,12 +74,16 @@ describe("the Allow page", () => {
   const ask = (allowed: boolean, host = "claude.ai") => ({ is: "ready" as const, request: { app: "Claude", host, store: "Rose", allowed, from: allowed ? null : ("growth" as const) } });
 
   it("asks for the app and the store by name, with Allow and Cancel", () => {
-    expect(body("en", { state: ask(true) })).toContain("<bdi>Claude</bdi> wants to read your store “<bdi>Rose</bdi>”");
+    const en = body("en", { state: ask(true) });
+    /* Claude by its icon, its name read out; its other apps by their name too */
+    expect(en).toMatch(/<h1[^>]*><img [^>]*alt="Claude"[^>]*\/> wants to read your store<\/h1>/);
+    expect(en).toContain("Rose</bdi>");
+    expect(body("en", { state: { is: "ready", request: { ...ask(true).request, app: "Claude Code" } } })).toContain("<bdi>Claude Code</bdi> wants to read your store");
     const ar = body("ar", { state: ask(true) });
     for (const w of ["السماح", "إلغاء", "ما لا يراه أبدًا"]) expect(ar).toContain(w);
   });
   it("an app's name is only words, never a page's code", () => {
-    expect(body("en", { state: { is: "ready", request: { ...ask(true).request, app: "<img src=x>" } } })).not.toContain("<img");
+    expect(body("en", { state: { is: "ready", request: { ...ask(true).request, app: "<img src=x>" } } })).not.toContain("<img src=x>");
   });
   it("says where the access goes, and warns when that is a program on this computer", () => {
     const warns = { en: "Allow only if you just started connecting from Claude Code.", ar: "اسمح له فقط إذا بدأت الربط للتو من Claude Code." };

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signedOutHere } from "./accounts";
-import { AppAccess } from "./AppAccess";
+import { ACCESS_WORDS } from "./AppAccess";
 import { BastahLogo } from "./BastahLogo";
+import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import { answerState, onThisComputer, requestState, type RequestState } from "./claudeConnections";
 import { brandName, type Lang } from "./content";
 import { DkIcon } from "./dash/Icon";
+import type { DkIconName } from "./dash/iconData";
 import { demoActive, endDemo, signedInAs } from "./demoSandbox";
 import { merchantCall, type Said } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
@@ -19,12 +21,15 @@ import { whyRefused } from "./whyRefused";
 /* The page an AI app opens to ask a merchant for his store (app/connect, /connect?request=<id>; the routes:
    claudeConnect.ts): which app and which store, what it can and can't see, Allow and Cancel. His answer goes to the
    server, which gives the app's address to go on to. Signed out (a guest too), he signs in first and comes back here.
+   It looks like Google's own "wants access to your account" page (owner, 28 Dec 2026): who asks, by its icon, the store,
+   what it will see line by line, what it never sees, then Cancel and Allow.
    It is a page of its own, beside the dashboard's one tab (oneTab.ts), since Settings is often still open. */
 
 const words = {
   en: {
     title: "Connect an AI app",
-    ask: (app: React.ReactNode, store: React.ReactNode) => (store ? <>{app} wants to read your store “{store}”</> : <>{app} wants to read your store</>),
+    ask: (app: React.ReactNode) => <>{app} wants to read your store</>,
+    can: "If you allow it, it will be able to see:",
     goes: (host: React.ReactNode) => <>Access goes to {host}</>,
     here: "This is a program on this computer. Allow only if you just started connecting from Claude Code.",
     allow: "Allow",
@@ -42,7 +47,8 @@ const words = {
   },
   ar: {
     title: "ربط تطبيق ذكاء اصطناعي",
-    ask: (app: React.ReactNode, store: React.ReactNode) => (store ? <>يطلب {app} قراءة متجرك «{store}»</> : <>يطلب {app} قراءة متجرك</>),
+    ask: (app: React.ReactNode) => <>{app} يطلب قراءة متجرك</>,
+    can: "إذا سمحت له، يستطيع أن يرى:",
     goes: (host: React.ReactNode) => <>يذهب إذن القراءة إلى {host}</>,
     here: "هذا برنامج على هذا الكمبيوتر. اسمح له فقط إذا بدأت الربط للتو من Claude Code.",
     allow: "السماح",
@@ -140,14 +146,31 @@ export function ConnectApp() {
 
   return (
     <main className="dash grid min-h-screen grid-cols-[minmax(0,1fr)] place-items-center bg-page px-4 py-10 text-fg">
-      <div data-lang-fade className="w-full max-w-[640px] rounded-3xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7">
-        <header className="mb-6 flex items-center justify-between gap-3">
-          <BastahLogo height={56} />
+      <div data-lang-fade className="w-full max-w-[500px] rounded-[28px] bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-8">
+        <header className="-mx-5 mb-7 flex items-center justify-between gap-3 border-b border-fg/10 px-5 pb-4 sm:-mx-8 sm:px-8">
+          <BastahLogo height={44} />
           <LangSwitch />
         </header>
         <ConnectBody lang={lang} state={state} busy={busy} unsent={unsent} onAnswer={(allow) => void answer(allow)} onRetry={() => void read()} />
       </div>
     </main>
+  );
+}
+
+/* what it will see, each with the dashboard's own icon for it, in the order of ACCESS_WORDS.sees */
+const SEES: DkIconName[] = ["orders", "products", "reports"];
+
+/** Who asks: Claude by its icon alone (its name is read out); another of Claude's apps ("Claude Code") by the icon and its
+    name, since that one runs on his own computer. Only Claude's own apps can ask (server/connect/clients.ts). */
+function Who({ app }: { app: string }) {
+  if (!SHOW_CLAUDE_ICON) return <bdi>{app}</bdi>;
+  const alone = app === "Claude";
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Anthropic's file, shown exactly as it is */}
+      <img src={CLAUDE_ICON} alt={alone ? app : ""} width={44} height={44} className="h-11 w-11 flex-none object-contain" />
+      {!alone && <bdi>{app}</bdi>}
+    </>
   );
 }
 
@@ -187,27 +210,67 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
   const { app, host, store, allowed, from } = state.request;
   return (
     <div>
-      <div className="flex items-start gap-3">
-        <DkIcon name="chat" size={28} className="mt-0.5" />
-        <h1 className="min-w-0 break-words text-xl font-bold leading-snug">{w.ask(<bdi>{app}</bdi>, store && <bdi>{store}</bdi>)}</h1>
-      </div>
-      <div id="connect-goes" className="mt-3 grid gap-3">
-        <p className="text-sm leading-relaxed text-muted">{w.goes(<bdi dir="ltr" className="break-all font-semibold text-fg">{host}</bdi>)}</p>
+      <h1 className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 break-words text-center text-[22px] font-bold leading-snug">{w.ask(<Who app={app} />)}</h1>
+      {store && (
+        <p className="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-fg/15 px-4 py-2 text-sm font-semibold">
+          <DkIcon name="store" size={18} />
+          <bdi className="min-w-0 truncate">{store}</bdi>
+        </p>
+      )}
+      {allowed ? <Access lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} className="mt-6" />}
+      <div id="connect-goes" className="mt-5 grid gap-3">
         {allowed && onThisComputer(host) && <p className="rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-medium leading-relaxed text-amber-900">{w.here}</p>}
+        <p className="text-[13px] leading-relaxed text-muted">
+          {w.goes(<bdi dir="ltr" className="break-all font-semibold text-fg">{host}</bdi>)}. {allowed && w.later}
+        </p>
       </div>
-      {allowed ? <AppAccess lang={lang} className="mt-5" /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} className="mt-5" />}
       {unsent && <p role="alert" className="mt-4 text-sm font-semibold text-rose-600">{whyRefused(lang, unsent.said) || w.unsent}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" onClick={() => onAnswer(false)} aria-disabled={!!busy || undefined} aria-busy={busy === "cancel"} className={plain}>
+          {busy === "cancel" ? w.cancelling : w.cancel}
+        </button>
         {allowed && (
           <button type="button" onClick={() => onAnswer(true)} aria-describedby="connect-goes" aria-disabled={!!busy || undefined} aria-busy={busy === "allow"} className="inline-flex min-h-11 flex-1 basis-[130px] items-center justify-center rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-onink transition hover:bg-deep aria-disabled:cursor-wait aria-disabled:opacity-60">
             {busy === "allow" ? w.allowing : w.allow}
           </button>
         )}
-        <button type="button" onClick={() => onAnswer(false)} aria-disabled={!!busy || undefined} aria-busy={busy === "cancel"} className={plain}>
-          {busy === "cancel" ? w.cancelling : w.cancel}
-        </button>
       </div>
-      {allowed && <p className="mt-4 text-[13px] leading-relaxed text-muted">{w.later}</p>}
     </div>
+  );
+}
+
+/** What it will see, one line for each part of the store, then what it never gets */
+function Access({ lang }: { lang: Lang }) {
+  const w = ACCESS_WORDS[lang];
+  return (
+    <section className="mt-7">
+      <h2 className="text-sm font-semibold">{words[lang].can}</h2>
+      <ul className="mt-2 divide-y divide-fg/10">
+        {w.sees.map((line, i) => {
+          const cut = line.indexOf(": ");
+          return (
+            <li key={line} className="flex items-start gap-3.5 py-3.5">
+              <DkIcon name={SEES[i]} size={22} className="mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{line.slice(0, cut)}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{line.slice(cut + 2)}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-2 rounded-2xl bg-soft px-4 py-3.5">
+        <h2 className="text-sm font-semibold">{w.never}</h2>
+        <ul className="mt-2 grid gap-1.5">
+          {w.hidden.map((line) => (
+            <li key={line} className="flex items-start gap-2 text-[13px] leading-relaxed text-fg/80">
+              <DkIcon name="close" size={14} className="mt-1" />
+              {line}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="mt-4 text-[13px] font-semibold leading-relaxed">{w.reads}</p>
+    </section>
   );
 }
