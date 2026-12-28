@@ -14,7 +14,8 @@ import type { Bi } from "./siteContent";
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
-   - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts)
+   - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts);
+     a campaign's code on the visit and on an order of the same day, never the visitor's key (server/campaignResults.ts)
    - sign-in places: a keyed code of the address, 90 days (server/auth.ts noteSigninPlace)
    - Diwan: own sign-in with an emailed code every time, roles, an activity log (server/staff.ts); customers' details
      only on Bastah Ship orders (server/shipOrders.ts)
@@ -150,8 +151,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "البلاغ الذي ترسله إلينا عن متجر، مع بيانات التواصل إن أدخلتها.",
             ),
             bi(
-              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals.",
-              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط.",
+              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals. If you opened the store from a link its merchant made for a campaign, such as an ad, we count the visit for that campaign, and an order you place there the same day keeps the campaign it came from.",
+              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط. وإذا فتحت المتجر من رابط أنشأه تاجره لحملة، مثل إعلان، نحسب الزيارة لتلك الحملة، ويحتفظ الطلب الذي تقدّمه فيه في اليوم نفسه بالحملة التي جاء منها.",
             ),
           ),
         ],

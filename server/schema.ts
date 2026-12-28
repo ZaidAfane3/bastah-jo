@@ -1940,6 +1940,31 @@ export const DIWAN_SCHEMA = `
     rev        BIGINT NOT NULL
   );
 
+  /* ---------- campaign results (server/campaignResults.ts, Marketing > Campaign results; 28 Dec 2026) ----------
+     ad_campaigns: a name the merchant gives to a group of ads or posts, with the code its links carry and the page of
+     his store they open (without the store's link name; '' is the home page). Deleting one stops counting it. */
+  CREATE TABLE IF NOT EXISTS ad_campaigns (
+    id         BIGSERIAL PRIMARY KEY,
+    account_id BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    code       TEXT NOT NULL UNIQUE,
+    name       TEXT NOT NULL,
+    page       TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS ad_campaigns_account ON ad_campaigns (account_id, id DESC);
+  /* store_visits.campaign: the code of the campaign whose link this view opened, only on the view that starts a visit
+     from it (NULL on the others). store_visit_days.campaigns: that day's visits by "code|source". New columns only. */
+  ALTER TABLE store_visits ADD COLUMN IF NOT EXISTS campaign TEXT;
+  ALTER TABLE store_visit_days ADD COLUMN IF NOT EXISTS campaigns JSONB NOT NULL DEFAULT '{}';
+  /* store_orders.campaign: the campaign whose link the customer opened last in the store on the day of the order, and
+     the source word of that visit. The code of a campaign only: nothing that ties the order to a visitor's key. */
+  ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign TEXT;
+  ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign_source TEXT;
+  CREATE INDEX IF NOT EXISTS store_orders_campaign ON store_orders (account_id, created_at) WHERE campaign IS NOT NULL;
+  /* a campaign email whose button carries its code, decided once when it starts (its clicks are counted and it has a
+     button). Those from before: false, so they never show in the results with no visits. */
+  ALTER TABLE store_campaigns ADD COLUMN IF NOT EXISTS labelled BOOLEAN NOT NULL DEFAULT false;
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

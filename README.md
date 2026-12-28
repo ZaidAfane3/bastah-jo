@@ -23,7 +23,7 @@ PostgreSQL.
   rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
 - **Merchant dashboard:** orders (board, archive, invoices, return requests), products, wallet (what customers paid by way to pay, and the Bastah Card),
-  marketing (abandoned carts, discounts, campaigns, repurchase reminders, customer notifications), info pages, reports
+  marketing (abandoned carts, discounts, campaigns, campaign results, repurchase reminders, customer notifications), info pages, reports
   (the overview, «أقسام التقارير» / report sections: summary, sales and orders at `/reports?view=sections`, and report
   files: eight types as CSV or PDF, each with the columns the merchant picks, from one column list in
   `components/reportColumns.ts`, including the order lines: a new report starts on
@@ -73,6 +73,14 @@ PostgreSQL.
   `components/safeEmail.ts`); the emails to customers go from the server. The merchant writes to one customer through
   Bastah too: «راسل العميل» / "Message customer" on an order, and a reply to a contact-form message from the bell
   (`server/customerMail.ts`), sent under the store's name with replies going to Bastah, so neither side sees the other's address.
+- **Campaign results** («نتائج الحملات», `/marketing/results`, every plan): the merchant names a campaign, copies its link for
+  each place he advertises in (`utm_source` the place, `utm_campaign` the campaign's code), and sees the visits, orders and
+  sales it brought over 7 or 30 days, this month or 12 months (as far back as his plan's reports go). A campaign email
+  whose clicks are counted puts its code on its button's link and shows there by itself. An order counts for the last
+  campaign link the same visitor key opened in the store that day (`server/storeVisits.ts` noteOrderCampaign): no cookie,
+  and nothing on the order that says who the visitor was, so an order on a later day or from another phone or network is
+  not counted, which the page says. Sales follow the reports' own rules. Rules in `components/campaignLinks.ts`, server in
+  `server/campaignResults.ts`.
 - **Store designer** (`/design`) and the **theme store** (`/themes`, `/themes/mine`).
 - **Public stores** at `/<store-address>`, with cart, checkout, order lookup and reviews.
 - **Plans:** Basic, Growth and Pro (`components/plans.ts`: prices, limits and the first plan with each feature, the

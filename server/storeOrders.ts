@@ -1023,6 +1023,20 @@ export async function allStoreOrders(
   };
 }
 
+/** The store orders placed from `from` (ms) that a campaign's link brought (server/storeVisits.ts noteOrderCampaign), as
+    the reports count them, each with its campaign's code and source. Nothing of the customer is read. */
+export async function campaignOrders(accountId: string, from: number): Promise<{ order: MerchantStoreOrder; code: string; source: string }[]> {
+  const pool = await db();
+  const { rows } = await pool.query(
+    `SELECT id, number, created_at, status, items, discount, discounts, delivery_fee, total, coupon, fulfil, payment_method, payment_status, ship_by, fee_open, campaign, campaign_source
+       FROM store_orders WHERE account_id = $1 AND campaign IS NOT NULL AND created_at >= to_timestamp($2::float8 / 1000) ORDER BY id DESC`,
+    [accountId, from],
+  );
+  const orders = rows.map(merchantRow);
+  const facts = await orderFactsFor(pool, accountId, orders, false);
+  return orders.map((o, i) => ({ order: facts.store.has(o.serverId) ? { ...o, facts: facts.store.get(o.serverId) } : o, code: String(rows[i].campaign), source: String(rows[i].campaign_source ?? "other") }));
+}
+
 /** How many store orders the shop has in each status (the Orders page counts every order, not only the pages loaded).
     `view` "board": only the orders on the board (an archived one is not counted in its column) */
 export async function storeOrderCounts(accountId: string, q?: { query: PoolClient["query"] }, view: OrderView = "all"): Promise<Record<string, number>> {

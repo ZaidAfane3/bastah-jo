@@ -22,6 +22,7 @@
 - Delivery: Bastah Ship (Bastah's own delivery), the merchant's own courier (turned on after Bastah approves a proof of the arrangement), or pickup.
 - Plans: start free, and the first 5 orders are free. Then a monthly plan: Basic 9.99, Growth 19.99 or Pro 39.99 JOD, with no commission on sales.
 - Marketing: discount coupons, free delivery offers, automatic abandoned-cart reminders by email (the merchant picks when they go and what they include).
+- Campaign results (every plan): the merchant makes a link for each campaign, puts it in an ad or post, and sees the visits, orders and sales it brings. An order counts when the visitor buys on the same day; no tracking cookies are used.
 - Reports on sales, products and customers.
 - Bastah in Claude (Growth and Pro): the merchant connects Claude to the store and asks about orders, products and reports. It only reads, and never gets customers' names, mobile numbers, emails, addresses or notes.
 - Arabic and English: the dashboard in both languages; the store in Arabic only, English only, or both with a language button.
@@ -45,6 +46,7 @@
 - التوصيل: شحن بسطة (توصيل بسطة الخاص)، أو شركة توصيل التاجر (تُفعَّل بعد موافقة بسطة على إثبات الاتفاق)، أو الاستلام من المتجر.
 - الباقات: ابدأ مجانًا، وأول 5 طلبات مجانية. بعدها باقة شهرية: الأساسية 9.99 أو النمو 19.99 أو الاحترافية 39.99 د.أ، دون عمولة على المبيعات.
 - التسويق: كوبونات خصم، وعروض توصيل مجاني، وتذكيرات تلقائية بالبريد للسلات المتروكة (يختار التاجر موعدها ومحتواها).
+- نتائج الحملات (في كل الباقات): ينشئ التاجر رابطًا لكل حملة ويضعه في إعلان أو منشور، ويرى زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر في اليوم نفسه، ودون ملفات تتبّع.
 - تقارير عن المبيعات والمنتجات والعملاء.
 - بسطة في كلود (باقتا النمو والاحترافية): يربط التاجر Claude بمتجره ويسأله عن الطلبات والمنتجات والتقارير. يقرأ فقط، ولا يصل أبدًا إلى أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم.
 - العربية والإنجليزية: لوحة التحكم باللغتين، والمتجر بالعربية فقط أو بالإنجليزية فقط أو باللغتين مع زر للغة.
@@ -60,7 +62,7 @@
 - [Payments / المدفوعات](https://bastah.co/solutions/payments): the ways customers pay a Bastah store.
 - [Shipping / الشحن](https://bastah.co/solutions/shipping): Bastah Ship, the merchant's own courier, or pickup.
 - [Store design / تصميم المتجر](https://bastah.co/solutions/store-design): the store designer.
-- [Marketing / التسويق](https://bastah.co/solutions/marketing): coupons, free delivery offers, abandoned carts, email campaigns.
+- [Marketing / التسويق](https://bastah.co/solutions/marketing): coupons, free delivery offers, abandoned carts, email campaigns, campaign results.
 - [Bastah in Claude / بسطة في كلود](https://bastah.co/solutions/claude): how a merchant asks Claude about the store.
 - [Themes / الثيمات](https://bastah.co/solutions/themes): the ready-made store themes.
 - [Industries / القطاعات](https://bastah.co/industries): Bastah for fashion, perfumes, jewelry, beauty, electronics, home goods and digital products (one page each under /industries/).

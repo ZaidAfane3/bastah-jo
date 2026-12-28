@@ -7,6 +7,7 @@ import { STORE_ORDERS_HOUR, storeBusy } from "@/server/storeBusy";
 import { findStoreAttempt, placeStoreOrder, previousAttempts, type PlacedOrder, type PlaceResult } from "@/server/storeOrders";
 import { couponTry } from "@/server/couponGuesses";
 import { nameFromOwnOrder } from "@/server/shoppers";
+import { noteOrderCampaign } from "@/server/storeVisits";
 
 export const dynamic = "force-dynamic";
 
@@ -111,7 +112,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     let r: PlaceResult | null = null;
     try {
       r = await placeStoreOrder(p.slug, body, undefined, shop);
-      if (r.status === 200) await nameFromOwnOrder(req, shop, r.body.order.number);
+      if (r.status === 200) {
+        await nameFromOwnOrder(req, shop, r.body.order.number);
+        await noteOrderCampaign(req, shop, r.body.order.number);
+      }
       return answer(r.body, r.status);
     } finally {
       if (r?.status !== 200) {

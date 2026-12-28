@@ -63,13 +63,14 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
       label: nav[4],
       icon: tt("marketing"),
       section: "marketing",
-      /* the mock-up's five (13 Dec): Discounts takes the place of Coupons and Free delivery, and Customer notifications
+      /* the mock-up's five (13 Dec) and Campaign results (28 Dec 2026): Discounts takes the place of Coupons and Free delivery, and Customer notifications
          the place of Customer emails. Discounts lives at /marketing/discounts; the old Coupons and Free
          delivery addresses forward there and show Discounts chosen. */
       sub: [
         { label: ar ? "السلات المتروكة" : "Abandoned carts", href: "/marketing/abandoned-carts", also: ["/marketing/reminders"] },
         { label: ar ? "الخصومات" : "Discounts", href: "/marketing/discounts", also: ["/marketing/coupons", "/marketing/free-delivery"] },
         { label: ar ? "حملات تسويقية" : "Campaigns", href: "/marketing/campaigns" },
+        { label: ar ? "نتائج الحملات" : "Campaign results", href: "/marketing/results" },
         { label: ar ? "تذكيرات إعادة الشراء" : "Repurchase reminders", href: "/marketing/repurchase" },
         { label: ar ? "إشعارات العملاء" : "Customer notifications", href: "/marketing/emails" },
       ],

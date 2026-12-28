@@ -26,6 +26,8 @@ import { campaignEmailsUsed, ordersPaused, planHas, planOf, planRefusal } from "
 import { planWithMore, type PlanId } from "@/components/plans";
 import { joinSaved } from "./store/read";
 import { langOr } from "@/components/langs";
+import { emailCode } from "@/components/campaignCode";
+import { labelledUrl } from "@/components/campaignLinks";
 
 /* Marketing campaigns (Marketing > Campaigns; tables store_campaigns, store_campaign_recipients, store_unsubscribes in
    server/schema.ts; the rules of the texts and the audience in components/campaignRules.ts).
@@ -146,7 +148,7 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
   const k = readTrackToken(t);
   if (!k) return { url: null };
   const pool = await db();
-  const { rows } = await pool.query(`SELECT button_url, tracked FROM store_campaigns WHERE id = $1`, [k.campaignId]);
+  const { rows } = await pool.query(`SELECT button_url, tracked, labelled FROM store_campaigns WHERE id = $1`, [k.campaignId]);
   if (!rows[0]) return { url: null };
   const url = text(rows[0].button_url) || null;
   if (rows[0].tracked !== true || !(await readSetting("campaign_tracking")).on) return { url };
@@ -166,7 +168,9 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
       WHERE c.id = $1 AND EXISTS (SELECT 1 FROM r)`,
     [k.campaignId, k.hash, click],
   );
-  return { url };
+  /* its code on the store's address, so the visit and an order that day count for it (server/campaignResults.ts): it
+     says which campaign, never which reader */
+  return { url: url && click && rows[0].labelled === true ? labelledUrl(url, emailCode(k.campaignId)) : url };
 }
 
 /* the rows of store_unsubscribes that still keep someone out: an unsubscribe for good (no paused_until), or a pause
@@ -585,9 +589,9 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
       );
     }
     const up = await c.query(
-      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5
+      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5, labelled = $6
         WHERE id = $1 AND account_id = $2 RETURNING ${COLUMNS}`,
-      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on],
+      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on, cur.channel === "email" && tracking.on && !!cur.buttonUrl],
     );
     await c.query("COMMIT");
     started = listed(rowOf(up.rows[0]));
