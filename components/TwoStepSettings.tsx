@@ -1,10 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { TWO_STEP_BACK } from "./accounts";
 import { CopyButton } from "./CopyButton";
-import { pageTab } from "./pageStorage";
 import { Select } from "./dash/Select";
 import { codeDigits } from "./digits";
 import { codeEnds, secondsText } from "./EmailCodeStep";
@@ -29,9 +26,8 @@ import { PASSWORD } from "./safe";
      the email was confirmed with a code when the account was made or its email changed; by phone first a code sent to
      the number by WhatsApp, then that code and the password) or off (a code sent the way it is on, or a recovery code, and the
      password);
-   - the full page asking to turn it on after signing up or in without it is its own piece (TwoStepPrompt.tsx), which
-     leads here and starts it at once (/settings#two-step-start, #two-step-start-phone with the phone picked), and is
-     taken back to the page it was asked on once it is on (TWO_STEP_BACK).
+   - the full page asking to turn it on after signing up or in without it is its own piece (TwoStepPrompt.tsx). It draws
+     this same setup in its own place and look (`inAsk`), so he never leaves that page (owner, 29 Dec 2026).
    The sign-in's own code page is EmailCodeStep.tsx. None of this runs in the platform tour or signed out: the server
    holds everything (app/api/auth/totp). */
 
@@ -45,6 +41,12 @@ const link = "text-sm font-semibold text-primary underline-offset-4 hover:underl
 const words = {
   en: {
     title: "2-step sign-in",
+    askPassword: "Confirm with your password",
+    askNumber: "Your WhatsApp number",
+    askCode: "Type the code",
+    askOn: "2-step sign-in is on",
+    back: "Back",
+    goOn: "Continue",
     offHint: "Optional, and strongly suggested. After your password, Bastah also asks for a 6-digit code it sends you, so a stolen password alone can't open your store.",
     onHint: "On. Every sign-in asks for your password and a code we email you.",
     onHintPhone: "On. Every sign-in asks for your password and a code we send to your phone on WhatsApp.",
@@ -113,6 +115,12 @@ const words = {
   },
   ar: {
     title: "التحقق بخطوتين",
+    askPassword: "أكّد بكلمة المرور",
+    askNumber: "رقمك على واتساب",
+    askCode: "اكتب الرمز",
+    askOn: "فُعّل التحقق بخطوتين",
+    back: "رجوع",
+    goOn: "متابعة",
     offHint: "اختياري، وننصح به بشدة. بعد كلمة المرور تطلب بسطة أيضًا رمزًا من 6 أرقام ترسله إليك، فلا تكفي كلمة مرور مسروقة وحدها لفتح متجرك.",
     onHint: "مفعّل. يطلب كل تسجيل دخول كلمة المرور ورمزًا نرسله إلى بريدك.",
     onHintPhone: "مفعّل. يطلب كل تسجيل دخول كلمة المرور ورمزًا نرسله إلى جوالك عبر واتساب.",
@@ -268,15 +276,21 @@ export function useMinuteWait() {
   return { wait, startWait, endWait: () => setUntil(0) };
 }
 
-/** The settings page section. email: the account's address, named when a code is sent to it. */
-export function TwoStepSettings({ email }: { email?: string }) {
+/** The setup inside the page that asks to turn it on (TwoStepPrompt.tsx): `by` the way he picked there; `onBack` back to
+    that choice, `onDone` it is on and his recovery codes are saved; `onWay` he took the email way instead of the phone;
+    `onHold` whether leaving now would lose his recovery codes (on their way, or on screen). */
+export type InAsk = { by: "email" | "phone"; onBack: () => void; onDone: () => void; onWay: (by: "email" | "phone") => void; onHold: (held: boolean) => void };
+
+/** The settings page section, or (`inAsk`) the same setup inside the page that asks. email: the account's address, named
+    when a code is sent to it. */
+export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAsk }) {
   const { lang } = usePrefs();
   const w = words[lang];
-  const router = useRouter();
-  const [state, setState] = useState<"hidden" | "loading" | "failed" | "off" | "on">("loading");
+  /* the page that asks knows it is off, so its form shows at once */
+  const [state, setState] = useState<"hidden" | "loading" | "failed" | "off" | "on">(inAsk ? "off" : "loading");
   /* the form that is open: turning it on (the password; by phone first the number and its code), or off (a code and
      the password) */
-  const [step, setStep] = useState<"on" | "off" | null>(null);
+  const [step, setStep] = useState<"on" | "off" | null>(inAsk ? "on" : null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -305,6 +319,10 @@ export function TwoStepSettings({ email }: { email?: string }) {
   /* the codes on screen, until he copied them (or said he saved them): leaving asks, as they are never shown again */
   const [copied, setCopied] = useState(false);
   useLeaveGuard(!!codes && !copied, turning, leaveCodes);
+  const held = turning || !!codes;
+  const holdAsk = useRef(inAsk?.onHold);
+  holdAsk.current = inAsk?.onHold;
+  useEffect(() => void holdAsk.current?.(held), [held]);
   /* a press on "Turn on" got no answer: it may be on, with recovery codes nobody saw (turnOnUnsure) */
   const unsure = useRef(false);
   const [left, setLeft] = useState<number | null>(null);
@@ -313,7 +331,7 @@ export function TwoStepSettings({ email }: { email?: string }) {
   const [phoneOk, setPhoneOk] = useState(false);
   const [mobile, setMobile] = useState("");
   const [method, setMethod] = useState<"email" | "phone">("email");
-  const [by, setBy] = useState<"email" | "phone">("email");
+  const [by, setBy] = useState<"email" | "phone">(inAsk?.by ?? "email");
   /* turning it on by phone: the number typed (the 9 digits after +962), and where its code went once sent (partly
      hidden; "" while the number is still being typed) */
   const [number, setNumber] = useState("");
@@ -325,6 +343,7 @@ export function TwoStepSettings({ email }: { email?: string }) {
   const passwordBox = useRef<HTMLInputElement>(null);
   const numberBox = useRef<HTMLInputElement>(null);
   const codeBox = useRef<HTMLDivElement>(null);
+  const codesBox = useRef<HTMLDivElement>(null);
 
   /* the codes go (or would go) by phone: the words say "WhatsApp" instead of "email" */
   const phoneOn = state === "on" && method === "phone";
@@ -333,6 +352,17 @@ export function TwoStepSettings({ email }: { email?: string }) {
   const load = async () => {
     const r = await ask(() => merchantCall("/api/auth/totp/setup", "GET"));
     if (r === undefined) return;
+    /* the page that asks: only what changes its form (an answer that never came is said when he presses the button) */
+    if (inAsk) {
+      if (r?.status !== 200) return;
+      if (r.data.on) return foundOn();
+      if (typeof r.data.mobile === "string") {
+        const own = r.data.mobile;
+        setMobile(own);
+        setNumber((n) => n || shownMobile(own));
+      }
+      return;
+    }
     setState(twoStepShown(r));
     if (r?.status !== 200) return;
     if (typeof r.data.recoveryLeft === "number") setLeft(r.data.recoveryLeft);
@@ -341,8 +371,10 @@ export function TwoStepSettings({ email }: { email?: string }) {
     if (r.data.method === "phone" || r.data.method === "email") setMethod(r.data.method);
   };
   useEffect(() => {
-    if (!onServer()) return setState("hidden");
+    if (inAsk) requestAnimationFrame(() => (inAsk.by === "phone" ? numberBox : passwordBox).current?.focus({ preventScroll: true }));
+    else if (!onServer()) return setState("hidden");
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fail = (r: Answer, phone = false, recovery = false) => {
@@ -403,6 +435,7 @@ export function TwoStepSettings({ email }: { email?: string }) {
     reset();
     setNote("");
     setBy(way);
+    inAsk?.onWay(way);
     setStep("on");
     if (way === "phone") {
       setNumber((n) => n || shownMobile(mobile));
@@ -475,23 +508,14 @@ export function TwoStepSettings({ email }: { email?: string }) {
     if (again || byEmail) setNote(r.data.by === "phone" && !instead ? w.resentPhone : w.resent);
   };
 
-  /* opened with a link to it: #two-step scrolls to it; #two-step-start (the full page after signing in,
-     TwoStepPrompt.tsx) also opens the form to turn it on, with the cursor in the password, so one press there goes
-     straight into it; #two-step-start-phone the same with the phone picked (its number first) */
+  /* opened with a link to it (#two-step): scrolls to it */
   const ready = state === "on" || state === "off";
   const failed = state === "failed";
   useEffect(() => {
-    const hash = window.location.hash;
-    const start = hash === "#two-step-start" || hash === "#two-step-start-phone";
-    if ((!ready && !failed) || (hash !== "#two-step" && !start)) return;
+    if (inAsk || (!ready && !failed) || window.location.hash !== "#two-step") return;
     const el = document.getElementById("two-step");
     el?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const focusFirst = () => el?.querySelector<HTMLElement>("input, button, select")?.focus({ preventScroll: true });
-    /* it could not be read: the form opens after a "Try again" that works */
-    if (!start || state !== "off") return void focusFirst();
-    /* started once: a reload or the browser's back does not start it again */
-    history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}#two-step`);
-    openOn(hash === "#two-step-start-phone" && phoneOk ? "phone" : "email");
+    el?.querySelector<HTMLElement>("input, button, select")?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, failed]);
 
@@ -539,21 +563,16 @@ export function TwoStepSettings({ email }: { email?: string }) {
     if (turnedOn && Array.isArray(r.data.recoveryCodes)) {
       setCodes(r.data.recoveryCodes);
       setCopied(false);
+      /* the form he was in is gone: the focus goes to the codes */
+      requestAnimationFrame(() => codesBox.current?.focus({ preventScroll: true }));
       setLeft(r.data.recoveryCodes.length);
     }
   };
 
-  /* the codes are saved: back to the page the ask after signing in was answered from (the setup steps, say), if any */
+  /* the codes are saved: the page that asked closes, onto the page he was on */
   const savedCodes = () => {
     setCodes(null);
-    let back = "";
-    try {
-      back = pageTab.getItem(TWO_STEP_BACK) ?? "";
-      pageTab.removeItem(TWO_STEP_BACK);
-    } catch {
-      /* storage blocked: he stays here */
-    }
-    if (back.startsWith("/") && !back.startsWith("//") && !back.startsWith("/settings")) router.push(back);
+    inAsk?.onDone();
   };
 
   /* by phone the code box shows once the number's code was sent */
@@ -567,17 +586,33 @@ export function TwoStepSettings({ email }: { email?: string }) {
     phoneOk || phoneOn ? { value: "phone", label: w.phone } : { value: "whatsapp", label: w.whatsapp, disabled: true },
   ];
 
-  return (
-    <section id="two-step" className={`${card} scroll-mt-24`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{w.title}</h2>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${state === "on" ? "bg-success-tint text-success" : "bg-fg/10"}`}>
-          {state === "on" ? w.on : w.off}
-        </span>
-      </div>
-      <p className="mt-2 text-sm text-muted">{state === "on" ? (phoneOn ? w.onHintPhone : w.onHint) : w.offHint}</p>
+  /* in the page that asks: its own title, button and text button (twoStep.css), under each other */
+  const mainBtn = inAsk ? "tv-btn tv-wide" : primary;
+  const sideBtn = inAsk ? "tv-skip" : ghost;
+  const row = inAsk ? "flex flex-col items-start gap-3.5" : "flex flex-wrap gap-3";
+  const formBox = inAsk ? "mt-3 space-y-4" : "mt-5 max-w-md space-y-4";
+  const text = inAsk ? "tv-lead" : "text-sm";
+  const cancel = inAsk ? inAsk.onBack : reset;
+  /* what went wrong: under the field in the page that asks, at the end of the section in the settings */
+  const wrong = error && <p role="alert" className={`text-sm text-rose-600 ${inAsk ? "" : "mt-3"}`}>{error}</p>;
 
-      {!step && !codes && (
+  return (
+    <section id={inAsk ? undefined : "two-step"} className={inAsk ? "tv-form" : `${card} scroll-mt-24`}>
+      {inAsk ? (
+        <h1 id="two-step-prompt-title" className="tv-title">{state === "on" ? w.askOn : !turningOnByPhone ? w.askPassword : numberTo ? w.askCode : w.askNumber}</h1>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">{w.title}</h2>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${state === "on" ? "bg-success-tint text-success" : "bg-fg/10"}`}>
+              {state === "on" ? w.on : w.off}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-muted">{state === "on" ? (phoneOn ? w.onHintPhone : w.onHint) : w.offHint}</p>
+        </>
+      )}
+
+      {!inAsk && !step && !codes && (
         <div className="mt-5 flex flex-wrap items-end gap-3">
           <div className="block">
             <span id="two-step-how" className="mb-1.5 block text-xs font-semibold text-muted">{w.how}</span>
@@ -606,14 +641,14 @@ export function TwoStepSettings({ email }: { email?: string }) {
       {turningOnByPhone && !numberTo && (
         <form
           ref={form.hold}
-          className="mt-5 max-w-md space-y-4"
+          className={formBox}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void sendNumber();
           }}
         >
-          <p className="text-sm">{w.phoneIntro}</p>
+          <p className={text}>{w.phoneIntro}</p>
           <span dir="ltr" className={`flex h-12 items-center overflow-hidden rounded-xl border bg-card text-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 ${error ? "border-rose-600" : "border-control"}`}>
             <span className="flex h-full items-center gap-2 border-e border-fg/15 bg-soft px-3 font-semibold">
               <FlagJO />+962
@@ -632,12 +667,13 @@ export function TwoStepSettings({ email }: { email?: string }) {
               className="h-full min-w-0 flex-1 bg-transparent px-3.5 tracking-[.02em] outline-none placeholder:text-muted/70"
             />
           </span>
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy || !number} className={primary}>
+          {inAsk && wrong}
+          <div className={row}>
+            <button type="submit" disabled={busy || !number} className={mainBtn}>
               {w.sendCode}
             </button>
-            <button type="button" onClick={reset} className={ghost}>
-              {w.cancel}
+            <button type="button" onClick={cancel} className={sideBtn}>
+              {inAsk ? w.back : w.cancel}
             </button>
           </div>
         </form>
@@ -646,7 +682,7 @@ export function TwoStepSettings({ email }: { email?: string }) {
       {step && (!turningOnByPhone || numberTo) && (
         <form
           ref={form.hold}
-          className="mt-5 max-w-md space-y-4"
+          className={formBox}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -654,7 +690,7 @@ export function TwoStepSettings({ email }: { email?: string }) {
           }}
         >
           {step === "off" && <p className="text-sm font-semibold">{w.offTitle}</p>}
-          <p className="text-sm">
+          <p className={text}>
             {step === "on"
               ? turningOnByPhone
                 ? w.phoneSent(numberTo)
@@ -679,12 +715,13 @@ export function TwoStepSettings({ email }: { email?: string }) {
             </div>
           )}
           <input ref={passwordBox} id="two-step-password" type="password" autoComplete="current-password" aria-label={w.password} placeholder={w.password} value={password} maxLength={PASSWORD.max} onChange={(e) => (setPassword(e.target.value), setError(""))} className={field} />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy || !ready6 || !password} className={primary}>
+          {inAsk && wrong}
+          <div className={row}>
+            <button type="submit" disabled={busy || !ready6 || !password} className={mainBtn}>
               {step === "on" ? w.confirm : w.turnOff}
             </button>
-            <button type="button" onClick={reset} className={ghost}>
-              {w.cancel}
+            <button type="button" disabled={!!inAsk && turning} onClick={cancel} className={sideBtn}>
+              {inAsk ? w.back : w.cancel}
             </button>
           </div>
           {turningOnByPhone && (
@@ -724,12 +761,12 @@ export function TwoStepSettings({ email }: { email?: string }) {
       )}
 
       {state === "on" && codes && (
-        <div className="mt-5 space-y-3 rounded-xl bg-soft p-4">
+        <div ref={codesBox} tabIndex={-1} className={`mt-5 space-y-3 rounded-xl p-4 outline-none ${inAsk ? "bg-card ring-1 ring-fg/10" : "bg-soft"}`}>
           <p className="text-sm font-semibold">{w.codesTitle}</p>
           <p className="text-sm text-muted">{phoneOn ? w.codesHintPhone : w.codesHint}</p>
-          <ul dir="ltr" onCopy={() => setCopied(true)} className="grid select-all grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-5">
+          <ul dir="ltr" onCopy={() => setCopied(true)} className={`grid select-all grid-cols-2 gap-2 font-mono text-sm ${inAsk ? "" : "sm:grid-cols-5"}`}>
             {codes.map((c) => (
-              <li key={c} className="rounded-lg bg-card px-2 py-1.5 text-center">
+              <li key={c} className={`rounded-lg px-2 py-1.5 text-center ${inAsk ? "bg-soft" : "bg-card"}`}>
                 {c}
               </li>
             ))}
@@ -745,15 +782,22 @@ export function TwoStepSettings({ email }: { email?: string }) {
         </div>
       )}
 
-      {state === "on" && !codes && !step && (
+      {/* it was on already (another tab, or an answer that got lost): nothing more to do here but go on */}
+      {inAsk && state === "on" && !codes && (
+        <button type="button" onClick={inAsk.onDone} className="tv-btn tv-wide order-last">
+          {w.goOn}
+        </button>
+      )}
+
+      {!inAsk && state === "on" && !codes && !step && (
         <div className="mt-3 space-y-1">
           {left !== null && <p className="text-xs text-muted">{w.left(left)}</p>}
           <p className="text-xs text-muted">{phoneOn ? w.lostPhone : w.lost}</p>
         </div>
       )}
 
-      {error && <p role="alert" className="mt-3 text-sm text-rose-600">{error}</p>}
-      {note && <p role="status" className="mt-3 text-sm font-semibold text-primary">{note}</p>}
+      {!(inAsk && step) && wrong}
+      {note && !(inAsk && codes) && <p role="status" className="mt-3 text-sm font-semibold text-primary">{note}</p>}
     </section>
   );
 }

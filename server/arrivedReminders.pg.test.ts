@@ -4,6 +4,8 @@
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_arrived_test npx vitest run server/arrivedReminders.pg.test.ts */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sweepArrivedReminders } from "./arrivedReminders";
+import { listShipOrders } from "./shipOrders";
+import { storeOrderByNumber, setStoreOrderStatus } from "./storeOrders";
 
 const url = process.env.DATABASE_URL ?? "";
 const ok = (() => {
@@ -99,6 +101,40 @@ describe.skipIf(!ok)("the did-it-arrive reminder on a local Postgres", () => {
     await sentOut(a, 1, id, 3.5);
     await sweepArrivedReminders();
     expect(await asked(a)).toEqual([{ number: 1, count: 1 }]);
+  });
+
+  it("asks about an order sent out again after a failed delivery", async () => {
+    const a = await store();
+    const id = await order(a, 1, 9, { state: "failed" });
+    await pool.query(`UPDATE store_orders SET ship_at = now() - interval '7 days' WHERE id = $1`, [id]);
+    await sweepArrivedReminders();
+    expect(await asked(a)).toEqual([]);
+    await sentOut(a, 1, id, 4);
+    await sweepArrivedReminders();
+    expect(await asked(a)).toEqual([{ number: 1, count: 1 }]);
+  });
+
+  it("asks once about an order with no history, whatever changes it later", async () => {
+    const a = await store();
+    const id = await order(a, 1, 9);
+    await pool.query(`DELETE FROM order_status_history WHERE store_order_id = $1`, [id]);
+    await pool.query(`UPDATE store_orders SET updated_at = now() - interval '9 days' WHERE id = $1`, [id]);
+    await sweepArrivedReminders();
+    await pool.query(`UPDATE store_orders SET arrive_asked_at = now() - interval '8 days', updated_at = now() - interval '4 days' WHERE id = $1`, [id]);
+    await sweepArrivedReminders();
+    expect(await asked(a)).toEqual([{ number: 1, count: 1 }]);
+  });
+
+  it("Diwan says the store marked it, and the merchant's page that its pieces were not taken", async () => {
+    const a = await store();
+    const id = await order(a, 1, 1);
+    await pool.query(`UPDATE store_orders SET payment_method = 'cliq', stock_taken = false WHERE id = $1`, [id]);
+    expect((await setStoreOrderStatus(a, id, "delivered", "shipping")).result).toBe("ok");
+    const row = (await listShipOrders("delivered", `shop-${n}`, null)).rows.find((x) => x.id === id);
+    expect(row?.ship).toMatchObject({ state: "delivered", by: null, byStore: true });
+    const mine = await storeOrderByNumber(a, "1");
+    expect(mine?.ship).toMatchObject({ state: "delivered" });
+    expect(mine?.ship?.took).toBeUndefined();
   });
 
   it("goes by Diwan's number of days", async () => {

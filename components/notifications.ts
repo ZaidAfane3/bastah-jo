@@ -1,4 +1,4 @@
-import { countNum, spanText, arForm } from "./arCount";
+import { arManyAt, countNum, spanText, arForm } from "./arCount";
 import { merchantCall } from "./merchantApi";
 import { onAccountChange } from "./accountChange";
 import { content, type Lang } from "./content";
@@ -341,7 +341,10 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return fill(w.shipFailed, { note });
     case "askArrived": {
       const n = Math.floor(Number(p.count) || 1);
-      return n > 1 ? w.askArrivedMany[arForm(n)].split("{n}").join(countNum(n)) : fill(w.askArrived);
+      if (n <= 1) return fill(w.askArrived);
+      const many = w.askArrivedMany[arForm(n)];
+      /* «14 طلبًا» but «100 طلب» */
+      return (lang === "ar" && arForm(n) === "many" ? arManyAt(n, many) : many).split("{n}").join(countNum(n));
     }
     case "shipCityGone":
       return fill(w.shipCityGone);

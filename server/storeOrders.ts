@@ -377,7 +377,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      since (the stock it took makes the reloaded page cut it), so this send has a new key: if that earlier order got in,
      it is the answer, never a second order */
   const previous = previousAttempts(body.previous, attempt);
-  const settings = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "email_checkout", "product_colours", "sales_tax"] as const);
+  const settings = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "product_colours", "sales_tax"] as const);
   /* the shoppers' accounts' tables (server/shoppers.ts), on a server that started before they existed; an order never
      waits on a failure there (its account is linked at the next start) */
   await shopperReady().catch(() => {});
@@ -402,8 +402,8 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const keys = ["seen-setup", "seen-products", "seen-orders", ORDER_NUMBER_KEY, "seen-coupons", "seen-categories", INVOICE_KEY];
     const data = await savedValues(c, id, keys, "hold");
 
-    /* the customer's details, checked with the same rules as the cart: an email always, a Jordan mobile (left out only of
-       an order nobody delivers, while Diwan's email_checkout is on), a city the store delivers to (storeDelivery), pickup
+    /* the customer's details, checked with the same rules as the cart: an email and a Jordan mobile
+       always, a city the store delivers to (storeDelivery), pickup
        only when the store offers it, and a way to pay that Bastah has on and he chose (orderPays) */
     const setup = cleanSetup(parsed(data.get("seen-setup")));
     const languages = await storeLangOf(c, id);
@@ -432,7 +432,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
       return pid === null || !noShip.has(pid);
     });
     if (ships && !offer && !(pickup && customer.fulfil === "pickup")) return { status: 409, body: { result: "no-delivery", pickup, choices } };
-    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships, phoneOptional: settings.email_checkout.on });
+    const checked = checkCheckout(customer, { pickup, delivery: !!offer, pays, cities: offer?.cities, ships });
     if (!checked.ok) return { status: 400, body: { result: "invalid", fields: checked.errors, ...(checked.errors.some((f) => f === "city" || f === "pay" || f === "fulfil") ? { choices } : {}) } };
 
     /* Bastah Ship's speed: the one the customer picked (none sent, an older page: standard), only when it is one this city
@@ -782,7 +782,8 @@ export type MerchantStoreOrder = {
   payment: "test" | "unpaid" | "paid";
   /* only on an order Bastah Ship delivers: where its delivery is (staff mark it in Diwan), why not delivered, and when,
      and the speed it is delivered at (an order from before speeds: standard) */
-  ship?: { state: ShipState; note?: string; at?: number; level: ShipLevel };
+  /* took: it took its stock (a card or CliQ order staff marked delivered before its payment was marked received) */
+  ship?: { state: ShipState; note?: string; at?: number; level: ShipLevel; took?: true };
   /* who takes it to the customer, as kept when it was placed (the order panel's «الطريقة»); left out on older orders */
   shipBy?: "dukkan" | "own" | "pickup" | "none";
   /* his own courier's option it goes with, its name as he wrote it (left out: standard, or not his courier) */
@@ -847,7 +848,7 @@ export function merchantRow(r: QueryResultRow): MerchantStoreOrder {
     /* a card or CliQ order is paid once he marked its payment received (confirmStoreOrderPayment) */
     payment: isPaid(r.payment_method, r.status, r.payment_status) ? "paid" : r.payment_status === "unpaid" ? "unpaid" : "test",
     ...(r.ship_by === "dukkan"
-      ? { ship: { state: (SHIP_STATES.includes(r.ship_state) ? r.ship_state : "waiting") as ShipState, ...(r.ship_state === "failed" && r.ship_note ? { note: String(r.ship_note) } : {}), ...(r.ship_at ? { at: new Date(r.ship_at).getTime() } : {}), level: levelOf(r.ship_level) } }
+      ? { ship: { state: (SHIP_STATES.includes(r.ship_state) ? r.ship_state : "waiting") as ShipState, ...(r.ship_state === "failed" && r.ship_note ? { note: String(r.ship_note) } : {}), ...(r.ship_at ? { at: new Date(r.ship_at).getTime() } : {}), level: levelOf(r.ship_level), ...(r.stock_taken === true ? { took: true as const } : {}) } }
       : {}),
     ...(r.ship_by === "dukkan" || r.ship_by === "own" || r.ship_by === "pickup" || r.ship_by === "none" ? { shipBy: r.ship_by } : {}),
     /* his own courier's option it goes with (left out: standard, or not his courier) */
@@ -957,7 +958,7 @@ export async function setStoreArchiveHours(accountId: string, hours: number | nu
 }
 
 const ROW = `id, number, created_at, status, items, subtotal, discount, discounts, delivery_fee, total, coupon, fulfil, customer_name, customer_phone,
-             customer_email, customer_email_hash, city, address, notes, delivery_note, payment_method, payment_status, ship_by, ship_state, ship_note, ship_at, fee_open, ship_level, ship_speed, delivery_waived, tax_number,
+             customer_email, customer_email_hash, city, address, notes, delivery_note, payment_method, payment_status, ship_by, ship_state, ship_note, ship_at, fee_open, ship_level, ship_speed, delivery_waived, tax_number, stock_taken,
              board_at, CASE WHEN status = 'delivered' THEN COALESCE(delivered_at, ship_at, updated_at) END AS done_at`;
 /* what the closed months read of an order (server/closedMonths.ts storeInputs): only what a figure or a file is made of,
    so an address, a note or a full email is never opened for a sum. An email only where the order kept no fingerprint of

@@ -17,7 +17,7 @@ import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
 import { ArrivedReminderCard, InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
 import { type Entry, OnOffLine, Section, Switch, useBox, useSaver } from "./parts";
-import { BestSellingSetting, CampaignOpens, CustomDomains, EmailCheckout, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
+import { BestSellingSetting, CampaignOpens, CustomDomains, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the info pages editor's switches and the
    starter template (edited in the store designer). Each setting has its own form and its own Save, checked again by the
@@ -62,7 +62,6 @@ export default function SettingsPage() {
               <InvoiceMarks e={d.settings.invoice_marks} />
               <InvoiceEmails e={d.settings.invoice_emails} />
               <NewOrderPopup e={d.settings.new_order_popup} />
-              <EmailCheckout e={d.settings.email_checkout} />
               <ProductAlerts e={d.settings.product_alerts} />
               <StoreQr e={d.settings.store_qr} />
               <SetupAutoOpen e={d.settings.setup_auto_open} />

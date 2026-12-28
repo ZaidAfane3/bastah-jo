@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { countNum } from "./arCount";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
-import { shipShown } from "./orderWords";
+import { shipAfter, shipShown } from "./orderWords";
 import { BOARD_STAGES, archiveNote, STATUS_KEYS, boardCopy, ordersCopy, type Stage, type StatusKey, orderStatusName } from "./ordersContent";
 import { usePrefs } from "./Prefs";
 import { orderMatches, type Order } from "./records";
@@ -662,8 +662,8 @@ export function Orders() {
           : back
             ? back.whole
               ? back.row
-              : { ...x, status: st, statusAt: back.row.statusAt, archived: back.row.archived, boardAt: back.row.boardAt }
-            : { ...x, status: st, ...(x.status !== st ? { statusAt: Date.now(), archived: closes ? Date.now() : undefined, boardAt: undefined } : {}) };
+              : { ...x, status: st, statusAt: back.row.statusAt, archived: back.row.archived, boardAt: back.row.boardAt, ship: back.row.ship }
+            : { ...x, status: st, ...(x.status !== st ? { statusAt: Date.now(), archived: closes ? Date.now() : undefined, boardAt: undefined, ship: x.ship && shipAfter(x.ship, x.status, st) } : {}) };
       const after = moved(was);
       serverNow.current = placeMoved(serverNow.current, after);
       setServerOrders((list) => placeMoved(list, moved(list.find((x) => x.serverId === serverId) ?? was)));

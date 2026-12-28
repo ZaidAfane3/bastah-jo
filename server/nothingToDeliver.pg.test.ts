@@ -44,19 +44,9 @@ describe.skipIf(!ok)("an order with nothing to deliver", () => {
       expect(JSON.stringify(bell)).toContain(`"fulfil":"${told}"`);
     }
   }, 30_000);
-  it("needs an email whichever way was picked; the mobile too only while Diwan's email_checkout is off", async () => {
-    const diwan = (on: boolean) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ('email_checkout', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ on })]);
-    try {
-      for (const on of [true, false]) {
-        await diwan(on);
-        for (const [product, fulfil] of [[1, "pickup"], [1, "delivery"], [2, "pickup"]] as const) {
-          expect((await place(product, { fulfil, phone: "" })).body).toMatchObject(on ? { result: "ok" } : { result: "invalid", fields: ["phone"] });
-          expect((await place(product, { fulfil, email: "" })).body).toMatchObject({ result: "invalid", fields: ["email"] });
-        }
-      }
-    } finally {
-      await pool.query(`DELETE FROM platform_settings WHERE key = 'email_checkout'`);
-    }
+  it("needs an email and a mobile whichever way was picked", async () => {
+    for (const [product, fulfil] of [[1, "pickup"], [1, "delivery"], [2, "pickup"]] as const)
+      for (const k of ["email", "phone"]) expect((await place(product, { fulfil, [k]: "" })).body).toMatchObject({ result: "invalid", fields: [k] });
   });
   it("a changed answer brings the server's Jordan time", async () => {
     const { jordanWall } = await import("@/components/jordanTime");

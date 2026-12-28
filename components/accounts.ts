@@ -264,8 +264,6 @@ function signedIn(a: PublicAccount) {
 /* Just signed in or up without 2-step codes: the first page asks to turn them on, before the setup steps, once per
    sign-in (TwoStepPrompt.tsx) */
 export const TWO_STEP_ASK = "bastah-2fa-ask";
-/* the page the ask was answered "Turn on" from, to go back to once it is on (TwoStepSettings.tsx) */
-export const TWO_STEP_BACK = "bastah-2fa-back";
 function askTwoStep() {
   try {
     pageTab.setItem(TWO_STEP_ASK, "1");

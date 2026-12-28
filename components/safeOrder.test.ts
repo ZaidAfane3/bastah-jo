@@ -52,7 +52,7 @@ describe("checkCheckout", () => {
 
   it("every order needs an email, delivered or not, whatever else he gave (owner, 27 Dec 2026)", () => {
     const him = { name: "Sara", phone: "0791234567", city: "Amman", address: "street 1", pay: "cash" };
-    for (const opts of [{}, { phoneOptional: true }, { ships: false }, { ships: false, phoneOptional: true }, { pickup: true, phoneOptional: true }])
+    for (const opts of [{}, { ships: false }, { pickup: true }])
       for (const fulfil of ["delivery", "pickup"]) {
         if (fulfil === "pickup" && !("pickup" in opts)) continue;
         for (const email of [undefined, "", "  ", "sara@", "sara"]) expect(checkCheckout({ ...him, fulfil, email }, opts)).toEqual({ ok: false, errors: ["email"] });
@@ -60,16 +60,10 @@ describe("checkCheckout", () => {
       }
   });
 
-  it("the mobile: always when delivered; where nothing is, optional only while Diwan allows it", () => {
+  it("every order needs a mobile too, delivered or not (owner, 29 Dec 2026)", () => {
     const him = { name: "Sara", email: "s@x.co", city: "Amman", address: "street 1", pay: "cash" };
-    expect(checkCheckout(him, { phoneOptional: true })).toEqual({ ok: false, errors: ["phone"] });
-    for (const at of [{ ships: false }, { pickup: true }]) {
-      const f = { ...him, fulfil: "pickup" in at ? "pickup" : "delivery" };
-      expect(checkCheckout(f, { ...at, phoneOptional: true })).toMatchObject({ ok: true, value: { email: "s@x.co", phone: "" } });
-      expect(checkCheckout(f, at)).toEqual({ ok: false, errors: ["phone"] });
-      /* one he does write must be right */
-      expect(checkCheckout({ ...f, phone: "123" }, { ...at, phoneOptional: true })).toEqual({ ok: false, errors: ["phone"] });
-    }
+    for (const at of [{}, { ships: false }, { pickup: true }])
+      for (const phone of [undefined, "", "  ", "123"]) expect(checkCheckout({ ...him, fulfil: "pickup" in at ? "pickup" : "delivery", phone }, at)).toEqual({ ok: false, errors: ["phone"] });
   });
 
   it("no delivery choice yet: a delivered order is refused", () => {

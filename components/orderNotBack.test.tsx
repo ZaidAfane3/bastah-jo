@@ -48,6 +48,12 @@ describe("the archive", () => {
     expect(html({ pay: "cash" })).toBe("");
     for (const f of ["Orders.tsx", "OrdersArchive.tsx"]) expect(src(f), f).toMatch(/payAction=\{<PayReceived /);
   });
+  it("a CliQ order he marked delivered himself still says its pieces are in his stock; one staff delivered took them", () => {
+    const row = { id: 7, serverId: "7", customer: "Lina", phone: "", total: 5, status: "delivered", channel: 1, pay: "cliq", payment: "test", created: 0 } as unknown as Row;
+    const html = (ship: Row["ship"]) => renderToStaticMarkup(createElement(PayReceived, { row: { ...row, ship }, lang: "en", onPay: async () => {} }));
+    expect(html({ state: "delivered", level: "standard" })).toContain(ordersCopy.en.payNotYet);
+    expect(html({ state: "delivered", level: "standard", took: true })).not.toContain(ordersCopy.en.payNotYet);
+  });
   it("a list that did not load is neither empty nor on its way", () => {
     const s = src("Orders.tsx");
     expect(s).toMatch(/if \(!j \|\| !Array\.isArray\(j\.orders\)\) return setArchFailed\(archKey\)/);

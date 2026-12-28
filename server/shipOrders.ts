@@ -53,7 +53,7 @@ export type ShipOrder = {
   number: number;
   createdAt: string;
   status: string;
-  ship: { state: ShipState; note: string | null; at: string | null; by: string | null };
+  ship: { state: ShipState; note: string | null; at: string | null; by: string | null; /* the merchant marked it delivered himself */ byStore: boolean };
   /* courierNote: the merchant's standing note for the courier at pickup (Delivery options), "" when none */
   store: { id: string; name: string; slug: string | null; phone: string; pickupCity: string; pickupAddress: string; courierNote: string };
   /* note: the customer's note to the store; deliveryNote: his note for the courier, typed at checkout */
@@ -102,6 +102,7 @@ export async function listShipOrders(tab: ShipTab, q: string, before: string | n
       `SELECT o.id, o.number, o.created_at, o.status, o.items, o.delivery_fee, o.total, o.payment_method, o.payment_status,
               o.customer_name, o.customer_phone, o.customer_email, o.city, o.address, o.notes, o.delivery_note,
               o.ship_state, o.ship_note, o.ship_at, o.ship_level, ${RANK_SQL} AS rank, st.name AS ship_by_name,
+              (SELECT h.actor FROM order_status_history h WHERE h.store_order_id = o.id AND h.field = 'status' AND h.to_value = 'delivered' ORDER BY h.id DESC LIMIT 1) AS delivered_by,
               s.account_id AS shop_id, s.name AS shop_name, s.slug, s.phone AS shop_phone, s.pickup_city, s.pickup_address, s.courier_note
          ${from} LEFT JOIN staff st ON st.id = o.ship_staff ${where} AND ${TAB_SQL[tab]}${after}
         ORDER BY ${fastest ? `${RANK_SQL}, ` : ""}o.id DESC LIMIT ${PAGE + 1}`,
@@ -142,6 +143,7 @@ function shipRow(r: Record<string, any>): ShipOrder {
       note: r.ship_state === "failed" ? text(r.ship_note) : null,
       at: r.ship_at ? new Date(r.ship_at).toISOString() : null,
       by: text(r.ship_by_name),
+      byStore: r.ship_state === "delivered" && !r.ship_by_name && r.delivered_by === "merchant",
     },
     store: {
       id: String(r.shop_id),

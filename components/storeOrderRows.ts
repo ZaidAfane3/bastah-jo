@@ -23,12 +23,12 @@ export type StoreOrderRow = CountedOrder & { serverId?: string; ship?: Ship; pla
 
 /** Bastah Ship's delivery of a store order, when Bastah Ship delivers it (staff mark it in Diwan), and the speed it goes
     at (an older order, or an answer without it: standard) */
-type Ship = { state: "waiting" | "delivered" | "failed"; note?: string; at?: number; level: ShipLevel };
+type Ship = { state: "waiting" | "delivered" | "failed"; note?: string; at?: number; level: ShipLevel; /* it took its stock */ took?: true };
 function shipOf(v: unknown): { ship?: Ship } {
   if (!v || typeof v !== "object") return {};
   const s = v as Record<string, unknown>;
   if (s.state !== "waiting" && s.state !== "delivered" && s.state !== "failed") return {};
-  return { ship: { state: s.state, ...(typeof s.note === "string" && s.note ? { note: s.note.slice(0, 300) } : {}), ...(typeof s.at === "number" ? { at: s.at } : {}), level: SHIP_LEVELS.includes(s.level as ShipLevel) ? (s.level as ShipLevel) : "standard" } };
+  return { ship: { state: s.state, ...(typeof s.note === "string" && s.note ? { note: s.note.slice(0, 300) } : {}), ...(typeof s.at === "number" ? { at: s.at } : {}), level: SHIP_LEVELS.includes(s.level as ShipLevel) ? (s.level as ShipLevel) : "standard", ...(s.took === true ? { took: true as const } : {}) } };
 }
 
 const factsPart = (v: unknown): WithFacts => {

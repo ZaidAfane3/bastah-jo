@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect } from "react";
-import { TWO_STEP_ASK, TWO_STEP_BACK } from "./accounts";
+import { TWO_STEP_ASK } from "./accounts";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
 import { loadGuideCard } from "./WelcomeGuide";
@@ -30,10 +30,10 @@ export function waitToStart(): () => void {
   let over = false;
   let held = false;
   const watch = watchStarted();
-  const look = (later: boolean) => {
+  const look = () => {
     if (over || popupSlot.open || popupSlot.doc || heardAboutPending() || marked(TWO_STEP_ASK)) return;
-    /* opened from the account menu meanwhile; or "Turn on 2-step sign-in" was pressed, and he is on his way to Settings */
-    if (guideNow() || (later && marked(TWO_STEP_BACK))) return stop();
+    /* opened from the account menu meanwhile */
+    if (guideNow()) return stop();
     /* the other pop-ups wait while the server is asked and the card's code comes: it opens only when it can be seen */
     popupSlot.open = held = true;
     const asked = Date.now();
@@ -51,13 +51,13 @@ export function waitToStart(): () => void {
       popupSlotChanged();
     });
   };
-  const stops = [onHeardAboutChange(() => look(true)), onPopupSlot(() => look(true))];
+  const stops = [onHeardAboutChange(look), onPopupSlot(look)];
   const stop = () => {
     over = true;
     watch.stop();
     stops.forEach((f) => f());
   };
-  look(false);
+  look();
   return () => {
     stop();
     if (held) popupSlot.open = false;

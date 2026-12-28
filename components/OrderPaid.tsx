@@ -61,7 +61,7 @@ export function PayReceived({ row, lang, onPay }: { row: Row; lang: Lang; onPay:
           <button type="button" disabled={busy} onClick={() => setAsk(false)} className="rounded-lg border border-fg/20 px-4 py-2 text-sm font-semibold transition hover:bg-soft disabled:opacity-60">{o.payReceivedNo}</button>
         </div>
       )}
-      {CONFIRMED_STATUSES.includes(row.status) && row.ship?.state !== "delivered" && <p role="status" className="text-sm font-semibold text-amber-700">{o.payNotYet}</p>}
+      {CONFIRMED_STATUSES.includes(row.status) && !row.ship?.took && <p role="status" className="text-sm font-semibold text-amber-700">{o.payNotYet}</p>}
     </div>
   );
 }
