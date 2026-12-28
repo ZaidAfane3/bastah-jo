@@ -229,7 +229,7 @@ export const SITE_DEFAULTS: SiteContent = {
       items: [
         { kind: "ai", title: bi("AI Built In", "ذكاء اصطناعي مدمج"), body: bi("Connected to Claude AI to help you run and grow your store.", "متصل بـ Claude AI ليساعدك على إدارة متجرك وتنميته.") },
         { kind: "themes", title: bi("Ready-Made Themes", "ثيمات جاهزة"), body: bi("Launch with professionally designed themes, no design work needed.", "انطلق بثيمات مصممة باحتراف، دون أن تصمم شيئًا بنفسك.") },
-        { kind: "upkeep", title: bi("Zero Maintenance", "بدون صيانة"), body: bi("We handle hosting, updates and fixes — you never touch the tech.", "الاستضافة والتحديثات والإصلاحات علينا، ولا تنشغل بأي أمر تقني.") },
+        { kind: "upkeep", title: bi("Zero Maintenance", "بدون صيانة"), body: bi("We handle hosting, updates and fixes, so you never touch the tech.", "الاستضافة والتحديثات والإصلاحات علينا، ولا تنشغل بأي أمر تقني.") },
         { kind: "help", title: bi("Help From Our Team", "مساعدة من فريقنا"), body: bi("Need a change or help? Write to us and our team will help you.", "تحتاج إلى تعديل أو مساعدة؟ راسلنا ويساعدك فريقنا.") },
         { kind: "marketing", title: bi("Marketing & SEO", "التسويق وSEO"), body: bi("Built-in SEO, campaigns and discounts to bring customers in.", "تهيئة لمحركات البحث وحملات وخصومات تجلب لك العملاء.") },
         { kind: "reports", title: bi("Sales Reports", "تقارير المبيعات"), body: bi("Track your sales and view your numbers anytime, yourself.", "تابع مبيعاتك وأرقامك بنفسك في أي وقت.") },
