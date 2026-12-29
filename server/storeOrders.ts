@@ -1218,15 +1218,19 @@ export async function setStoreOrderStatus(accountId: string, serverId: string, s
   const alerts: StockAlert[] = [];
   /* the status the order had: a step's email goes to the customer only when the status really changed */
   const was: StatusWas = { status: "" };
+  let freeUsed: FreeNotice[] = [];
   const done = await inTransaction(undefined, accountId, async (c): Promise<StatusResult> => {
     await shopLock(c, accountId);
     const r = await changeStatusIn(c, accountId, serverId, status as StatusKey, { from, alerts, was });
+    /* a card or CliQ order counts from its delivery too, so it can be the one that used the last free order */
+    if (r.result === "ok" && status === "delivered" && was.status !== status) freeUsed = await noteFreeUsed(accountId, c);
     /* his products or his discounts' uses changed: the number of it last, as every other change of the store waits for it */
     if (was.uses || (r.result === "ok" && r.moved)) await bumpRev(c, accountId);
     return r;
   });
   if (done.result === "ok") {
     emailStockNotices(accountId, alerts);
+    freeUsedNotice(freeUsed);
     /* the customer's email for the step this status starts (server/orderNotices.ts), once it is committed (a next-order
        code made now goes in an email of its own: server/nextCodeEmails.ts) */
     if (was.status !== status) orderNoticeSoon(accountId, serverId, status as string);

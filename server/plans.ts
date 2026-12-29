@@ -6,7 +6,7 @@ import { readSetting, type Reader } from "./settings";
 import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
 import { jordanStart } from "./jordanSql";
-import { REAL_STORE_ORDER } from "./orderSql";
+import { FREE_START_ORDER } from "./orderSql";
 import { transferOnSql } from "./planEnd";
 import { isObj } from "@/components/isObj";
 
@@ -109,11 +109,11 @@ export async function campaignEmailsUsed(accountId: string, q: Reader): Promise<
   return Number(rows[0]?.used) || 0;
 }
 
-/** The orders that use up the free start: the ones customers placed on the store's page, counted as Diwan and the
-    merchant's Home count them (server/orderSql.ts REAL_STORE_ORDER): a cash order whatever its status, a cancelled one too;
-    a card or CliQ one once its payment was received. Never the orders the merchant added himself. */
+/** The orders that use up the free start: the ones customers placed on the store's page, counted by the
+    rule Diwan and the pause go by (server/orderSql.ts FREE_START_ORDER): a cash order whatever its status, a cancelled one
+    too; a card or CliQ one once its payment was received or it was delivered. Never the orders the merchant added himself. */
 async function customerOrders(accountId: string, q: Reader): Promise<number> {
-  const { rows } = await q.query(`SELECT count(*)::int AS n FROM store_orders o WHERE o.account_id = $1 AND ${REAL_STORE_ORDER()}`, [accountId]);
+  const { rows } = await q.query(`SELECT count(*)::int AS n FROM store_orders o WHERE o.account_id = $1 AND ${FREE_START_ORDER()}`, [accountId]);
   return Number(rows[0]?.n) || 0;
 }
 

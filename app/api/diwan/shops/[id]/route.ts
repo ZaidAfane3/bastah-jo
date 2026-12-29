@@ -247,7 +247,7 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
   const plan = shop[0] ? await planForMerchant(id) : null;
   /* where its free start would stand with no plan, said before staff take its plan away */
   const given = plan && !plan.free ? await planOf(id) : null;
-  const noPlan = given && freeStart(given.setting, { ...given.row, plan: null }, Number(shopRow.storefront_orders) || 0, Date.now());
+  const noPlan = given && freeStart(given.setting, { ...given.row, plan: null }, Number(shopRow.free_orders) || 0, Date.now());
   return answer({
     result: "ok",
     plan,

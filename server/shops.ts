@@ -375,8 +375,9 @@ export const ORDERS_SQL = `(s.order_count + so.n)`;
 export const SALES_SQL = `(s.total_sales + so.sales)::numeric(14, 3)`;
 /** The same apart, as Diwan shows them (two figures, each labelled): the orders and sales that came through the store's
     page, counted by the server from store_orders, and the ones the merchant added himself (his saved orders, by hand or
-    from his own preview: countShop), which the server cannot check. Platform figures go by the store page's only. */
-export const STORE_PAGE_SQL = `so.n AS store_orders, so.sales::numeric(14, 3) AS store_sales, s.order_count AS hand_orders, s.total_sales AS hand_sales`;
+    from his own preview: countShop), which the server cannot check. free_orders: the store page's that use up its free
+    start (orderSql.ts FREE_START_ORDER). Platform figures go by the store page's only. */
+export const STORE_PAGE_SQL = `so.n AS store_orders, so.free_used AS free_orders, so.sales::numeric(14, 3) AS store_sales, s.order_count AS hand_orders, s.total_sales AS hand_sales`;
 
 /** A shop that delivers with Bastah Ship: it chose it. Nothing delivers by default (owner, 16 Dec 2026: a store with no
     choice saved has no home delivery, safeOrder checkoutShipMode). Diwan's Bastah Ship list and count go by this. */
@@ -433,7 +434,7 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
      after it, or with none: free orders left, its days to choose a plan running, or its new orders paused after them */
   const plan = p.get("plan");
   /* its free orders are used: saved, or not saved yet (a suspended store is told nothing), as freeStart counts them */
-  const freeDone = `(COALESCE(${freeUsedSql(plans, "s")}, false) OR so.n >= ${Number(plans.freeOrders)})`;
+  const freeDone = `(COALESCE(${freeUsedSql(plans, "s")}, false) OR so.free_used >= ${Number(plans.freeOrders)})`;
   if (plan === "free") where.push(`s.plan IS NULL AND NOT ${freeDone}`);
   else if (plan === "choosing") where.push(`s.plan IS NULL AND ${freeDone} AND NOT COALESCE(${freePausedSql(plans, "s")}, false)`);
   else if (plan === "paused") where.push(freePausedSql(plans, "s"));
@@ -455,7 +456,7 @@ export const SHOP_LIST_COLUMNS = `s.account_id AS id, s.name, s.slug, s.store_nu
      store's name when it is a theme made in Diwan (Bastah's built-in ones are named by the page) */
   s.theme_id, (SELECT ct.name FROM catalog_themes ct WHERE ct.id = s.theme_id) AS theme_name`;
 /** Where a listed store is on its free start (components/plans.ts freeStart), or null with a plan */
-export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; store_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
-  freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of }, Number(r.store_orders), now);
+export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; free_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
+  freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of }, Number(r.free_orders), now);
 /** The same with the owner's email and mobile, for the password-protected CSV export only */
 export const SHOP_EXPORT_COLUMNS = `${SHOP_LIST_COLUMNS}, a.email, a.phone`;
