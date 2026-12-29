@@ -1,5 +1,5 @@
 /* Under a store's emails there is no line on why the email came, who sent it or where replies go (owner, 29 Dec 2026): only
-   a link, when there is one (a campaign's unsubscribe link). Bastah's own emails keep their line. */
+   a link, when there is one (the unsubscribe link of a campaign or a cart reminder). Bastah's own emails keep their line. */
 import { describe, expect, it } from "vitest";
 import { htmlOf, textOf } from "./emailLayout";
 import { backInStockEmail, campaignStop, customerMailFrame, invoiceEmail, orderNoticeFrame, reminderEmail, returnEmail, type ReceiptOrder } from "./emailWords";
@@ -29,7 +29,7 @@ const order = { store: "Rose Shop", number: 7, name: "Sara Ali", items: [{ id: 1
 
 describe.each(["ar", "en"] as const)("a store's other emails in %s", (lang) => {
   const url = "https://bastah.co/shop";
-  const cart = reminderEmail(lang, { store: "Rose Shop", slug: "shop", url, items: [{ name: "Cup", qty: 1, price: 2 }], total: 2, auto: { ...CART_AUTO_DEFAULT }, code: "" });
+  const cart = reminderEmail(lang, { store: "Rose Shop", slug: "shop", url, items: [{ name: "Cup", qty: 1, price: 2 }], total: 2, auto: { ...CART_AUTO_DEFAULT }, code: "", stop: url });
   const plain = { lang, subject: "S", text: "T", sender: "Rose Shop", contact: url };
   const back = backInStockEmail(lang, { store: "Rose Shop", product: "Cup", size: "", url });
   const ret = returnEmail(lang, { kind: "accepted", order, lines: [{ i: 0, q: 1 }], reason: "", amount: null, pay: null });

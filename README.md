@@ -112,6 +112,8 @@ PostgreSQL.
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
   store that last sent from it for a month, even when its link goes to another store, which sends from `EMAIL_FROM`
   meanwhile (`server/storeMailbox.ts`). Names like `info` or `postmaster` can't be chosen as a link (`components/safe.ts`).
+  Campaigns and cart reminders carry the same one-click unsubscribe link, one list per store: whoever unsubscribes gets
+  neither, and order emails still come (`server/campaigns.ts`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which

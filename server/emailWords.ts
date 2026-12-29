@@ -972,8 +972,9 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
   };
 }
 
-/** The link under a store's campaign email that stops the store's campaigns (server/campaigns.ts), in the reader's
-    language. The link alone: no line on why the email came or who sent it (owner, 29 Dec 2026). */
+/** The link under a store's marketing emails that stops them: its campaigns (server/campaigns.ts) and cart reminders
+    (reminderEmail), in the reader's language. The link alone: no line on why the email came or who sent it (owner, 29 Dec
+    2026). */
 export const campaignStop = (lang: EmailLang): string => (lang === "ar" ? "إلغاء الاشتراك في رسائل هذا المتجر" : "Unsubscribe from this store's emails");
 
 /** The parts around a merchant's own message to one customer, sent by Bastah from its address under the store's name
@@ -1256,7 +1257,7 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines
    and total, the code (or ""), and how many reminders this cart can get in all (`max`). Sent by server/storeCarts.ts;
    the platform tour draws its preview with it too (components/CartAutoReminders.tsx), as no server has its store. */
-export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; /* the store's own sender address (server/storeMailbox.ts) */ mailbox?: string }): Omit<Email, "to"> {
+export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; /* the page that stops the store's emails to this reader (server/campaigns.ts unsubOf; a preview: the page alone) */ stop: string; /* the store's own sender address (server/storeMailbox.ts) */ mailbox?: string }): Omit<Email, "to"> {
   const words = cartReminderEmail(lang, {
     store: o.store,
     count: o.items.reduce((n, it) => n + (Number(it.qty) || 0), 0),
@@ -1290,5 +1291,6 @@ export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: strin
     sender: o.store,
     ...(o.mailbox ? { mailbox: o.mailbox } : {}),
     contact: storeHome(o.slug),
+    foot: { lang, link: { label: campaignStop(lang), url: o.stop } },
   };
 }
