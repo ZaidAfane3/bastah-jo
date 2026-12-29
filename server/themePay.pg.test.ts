@@ -211,7 +211,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
 
   it("pressed twice, by two staff at once, or confirmed and refused together: one answer", async () => {
     const a = await ask();
-    const all = await Promise.all([one, two, one, two].map((who) => answerTo(a.request, { confirm: true, again: true }, who)));
+    const all = await Promise.all([one, two, one, two].map((who) => answerTo(a.request, { confirm: true }, who)));
     expect(all.map((r) => r.data.result).sort()).toEqual(["decided", "decided", "decided", "ok"]);
     expect([await paid(a.shop), await owned(a.shop), await bell(a.shop)].map((x) => x.length)).toEqual([1, 1, 1]);
     const b = await ask();
@@ -281,7 +281,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect((await answerTo(b.request, { confirm: true, same: true, payment: q.id })).data).toEqual({ result: "no-payment" });
     expect(await owned(b.shop)).toEqual([]);
     /* really two transfers */
-    expect((await answerTo(b.request, { confirm: true, again: true })).status).toBe(200);
+    expect((await answerTo(b.request, { confirm: true, others: [q.id] })).status).toBe(200);
     expect([await paid(b.shop), await owned(b.shop)].map((x) => x.length)).toEqual([2, 1]);
   });
 
@@ -351,7 +351,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect((await answerTo(a.request, { confirm: true })).status).toBe(200);
     expect(await owned(a.shop)).toEqual([{ theme_id: "lamma", price: 39, method: "cliq", payment_id: (await paid(a.shop))[0].id }]);
     const [r] = await rowsOf(`INSERT INTO theme_requests (account_id, theme_id, amount, reference) VALUES ($1, 'lamma', 39, $2) RETURNING id`, [a.shop, `TWICE-${n}`]);
-    expect((await answerTo(String(r.id), { confirm: true, again: true })).data).toEqual({ result: "owned" });
+    expect((await answerTo(String(r.id), { confirm: true, others: [(await paid(a.shop))[0].id] })).data).toEqual({ result: "owned" });
     expect(await paid(a.shop)).toHaveLength(1);
     expect((await requestNow(String(r.id))).status).toBe("waiting");
   });

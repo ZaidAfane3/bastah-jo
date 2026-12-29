@@ -1,12 +1,11 @@
-import { latin } from "@/components/digits";
 import { storeToday } from "@/components/jordanTime";
 import { answer } from "@/server/auth";
-import { plainText, seal } from "@/server/crypto";
+import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { jordanDate } from "@/server/jordanSql";
 import { logMerchant } from "@/server/merchantLog";
 import { emailNotice, notify } from "@/server/notify";
-import { closeTransfer, findTwins, foldReference, lockReference } from "@/server/planTransfers";
+import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney } from "@/server/planTransfers";
 import { body, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -18,7 +17,7 @@ export const dynamic = "force-dynamic";
    rules as one for a plan (app/api/diwan/plan-requests/[id]):
    - { confirm: true }: the money arrived. Records the payment, gives the theme and tells the merchant, together or not at
      all. 409 "same-payment" with `payments`, nothing saved, when this money seems recorded already, for a plan, a theme or
-     by hand (server/planTransfers.ts findTwins); recorded all the same when { again: true } is sent;
+     by hand (server/planTransfers.ts sameMoney), until each of them is in { others: [ids] };
    - { confirm: true, same: true, payment }: the payment just told (its id), of this same store, is this transfer: it buys
      the theme and no other is recorded. Only one that gave nothing yet: 409 "no-payment" when it paid for a plan or for
      another theme, or is no longer one it could be;
@@ -64,7 +63,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const name = await themeNames(c, r.theme_id);
     const about = { theme: r.theme_id, themeName: name, amount, method: "cliq", store };
     const said = { theme: r.theme_id, nameEn: name.en, nameAr: name.ar };
-    const money = { shop, amount, reference: r.reference, sentOn: r.sent_on };
+    const money = { shop, amount, reference: r.reference, from: r.sent_on, to: storeToday() };
 
     if (!confirm) {
       await c.query(`UPDATE theme_requests SET status = 'refused', reason = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, [id, seal(reason), staff.id]);
@@ -74,23 +73,17 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       tell = () => emailNotice(shop, "themePaymentRefused", why);
     } else {
       let payment: string;
+      await lockReference(c, foldReference(r.reference));
       if (same) {
-        const [twin] = await findTwins(c, money, samePayment);
+        const [twin] = await sameMoney(c, money, { only: samePayment });
         if (!twin || twin.other || twin.theme || twin.months !== 0) return await stop({ result: "no-payment" });
         payment = twin.id;
         await audit(req, staff.id, "shop.payment_linked", target, null, { request: id, payment, reference: r.reference, ...about }, c);
       } else {
-        await lockReference(c, foldReference(r.reference));
-        if (b?.again !== true) {
-          /* the same money marked by hand already, sent for a plan too, sent twice, or another store's transfer */
-          const payments = await findTwins(c, money);
-          if (payments.length) return await stop({ result: "same-payment", payments });
-        }
-        const { rows: paid } = await c.query(
-          `INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, months) VALUES ($1, $2, 'cliq', $3, $4::date, $5, '', 0) RETURNING id`,
-          [shop, amount, plainText(latin(r.reference)), storeToday(), staff.id],
-        );
-        payment = String(paid[0].id);
+        /* the same money marked by hand already, sent for a plan too, sent twice, or another store's transfer */
+        const payments = await sameMoney(c, money, { others: othersOf(b?.others) });
+        if (payments.length) return await stop({ result: "same-payment", payments });
+        payment = await recordPayment(c, { shop, amount, method: "cliq", reference: r.reference, paidOn: storeToday(), staff: String(staff.id), note: "", months: 0, plan: null });
         await audit(req, staff.id, "shop.payment", target, null, { payment, request: id, ...about }, c);
       }
       /* he has it with no payment already (it was free for a while as this waited): that row becomes the one he paid for */
@@ -101,7 +94,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
         [shop, r.theme_id, amount, payment],
       );
       if (!rowCount) return await stop({ result: "owned" });
-      await closeTransfer(c, id, payment, String(staff.id), "theme_requests");
+      await closeTransfer(c, { id, reference: r.reference }, payment, String(staff.id), "theme_requests");
       const news = { ...said, amount };
       await notify(shop, "themePaid", news, c);
       tell = () => {

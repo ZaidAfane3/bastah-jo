@@ -111,7 +111,7 @@ export function emailNotice(accountId: string | number, kind: NotifyKind, params
 /* The kinds that also go to the owner's email (their words: server/emailWords.ts). The others stay in the bell only.
    A new order's email goes only while the merchant has "New orders" on by email on Settings, Customize notifications
    (PREF_OF below). The stock notices (lowStock, outOfStock) are emailed together by emailStockNotices, not from here.
-   Each email is in the owner's saved language (accounts.lang, server/lang.ts), or in Arabic then English while none is saved.
+   Each email is in the owner's saved language (accounts.lang, server/lang.ts), or in Arabic while none is saved.
    Sent with sendEmailSoon: never waited for and never thrown, so an email can't slow down or undo what caused it. A
    sweep that tells many stores queues them instead (queueNoticeEmail below). */
 const EMAILED = new Set<NotifyKind>([

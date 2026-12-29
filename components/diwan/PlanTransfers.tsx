@@ -9,7 +9,7 @@ import { usePrefs } from "../Prefs";
 import { visibleLength } from "../safe";
 import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
-import { type FoundPayment, foundWords } from "./foundPayment";
+import { creditWords, dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
@@ -134,6 +134,8 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const [moved, setMoved] = useState(false);
   /* the payments that may be this same money (the server's "same-payment"): he says whether it is, or records another */
   const [found, setFound] = useState<FoundPayment[]>([]);
+  /* every payment he was shown here: confirming says this money is none of them, and only of them */
+  const [others, setOthers] = useState<string[]>([]);
   /* answered or taken back meanwhile: nothing left to do here */
   const [gone, setGone] = useState(false);
   const confirm = how === "confirm";
@@ -144,17 +146,16 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
 
   /* this store's own payment: it can be the same money. One that gave no plan gives it now, or he would have paid for a
      plan that never started. One that bought a theme is spent, and only one that gave nothing yet can buy this theme. */
-  const own = found.find((p) => !p.other && !p.theme && (!theme || p.months === 0));
+  const owns = found.filter((p) => !p.other && !p.theme && (!theme || p.months === 0));
+  const own = owns[0];
   const gives = own?.months === 0;
-  /* this store's payment that went to something else: Enter never records its money again as this transfer's */
-  const spent = !own && found.some((p) => !p.other);
 
   /* `same`: the payment found is this transfer, so no other is recorded */
   const answerIt = async (same = false) => {
     if (!ready) return;
     setBusy(true);
     setError("");
-    const r = await send(`/api/diwan/${theme ? "theme" : "plan"}-requests/${row.id}`, "POST", confirm ? (same && own ? { confirm: true, same: true, payment: own.id, ...(gives && !theme ? { until } : {}), myPassword } : { confirm: true, ...(theme ? {} : { until }), myPassword, ...(found.length ? { again: true } : {}) }) : { refuse: true, reason, myPassword });
+    const r = await send(`/api/diwan/${theme ? "theme" : "plan"}-requests/${row.id}`, "POST", confirm ? (same && own ? { confirm: true, same: true, payment: own.id, ...(gives && !theme ? { until } : {}), myPassword } : { confirm: true, ...(theme ? {} : { until }), myPassword, ...(others.length ? { others } : {}) }) : { refuse: true, reason, myPassword });
     setBusy(false);
     if (r.ok) return onDone();
     const d = r.data;
@@ -163,9 +164,14 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
       setMoved(true);
       return setError(t(`The date changed: the plan would now be paid until ${f.date(d.until)}. Confirm again if that is right.`, `تغيّر التاريخ: ستكون الباقة مدفوعة حتى ${f.date(d.until)}. أكّد مرة أخرى إذا كان ذلك صحيحًا.`));
     }
-    if (d?.result === "same-payment" && d.payments?.length) return setFound(d.payments);
+    if (d?.result === "same-payment" && d.payments?.length) {
+      setOthers(dismissed({ about: "", ids: others }, "", d.payments).ids);
+      return setFound(d.payments);
+    }
     if (d?.result === "no-payment") {
+      /* he said it is one of them, not that it is none: asked about them all again */
       setFound([]);
+      setOthers([]);
       return setError(t("That payment changed meanwhile. Press Confirm to check again.", "تغيّرت تلك الدفعة في هذه الأثناء. اضغط «تأكيد» للتحقق مجددًا."));
     }
     if (d?.result === "owned") return setError(t("This store bought this theme with another payment already. Refuse this transfer with the reason, and return the money if it arrived.", "سبق أن اشترى هذا المتجر الثيم بدفعة أخرى. ارفض هذا التحويل مع كتابة السبب، وأعد المبلغ إن كان قد وصل."));
@@ -183,7 +189,6 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const plan = forPlan ? PLAN_NAMES[forPlan.plan][lang] : "";
   const ownPlan = own && forPlan && isPlanId(own.plan) && own.plan !== forPlan.plan ? PLAN_NAMES[own.plan][lang] : null;
   /* he presses the button himself: Enter answers nothing */
-  const byHand = !!ownPlan || spent;
   const facts: [string, React.ReactNode][] = [
     [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" />{row.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}</span>],
     [t("Amount", "المبلغ"), f.jod(row.amount)],
@@ -205,9 +210,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
       }
       tone={confirm ? "normal" : "danger"}
       onClose={leave}
-      /* Enter takes the answer that records nothing twice, when there is one. A payment found for another plan leaves him
-         to choose: closed as it, the merchant stays without the plan he asked for. The same for one that went to something else. */
-      onSubmit={() => void (byHand || answerIt(!!own))}
+      /* once a payment is found he chooses with a button, never with Enter: recorded, the money may be counted twice; closed
+         as that payment, a merchant who paid twice stays without what he paid for */
+      onSubmit={() => void (found.length || answerIt())}
       busy={busy}
       footer={
         gone ? (
@@ -216,7 +221,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           <>
             <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
             {own && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
-            <Btn type={byHand ? "button" : "submit"} onClick={byHand ? () => answerIt(!!own) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
+            <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!own) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
               {busy ? t("Saving…", "جارٍ الحفظ…") : own ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>
@@ -234,8 +239,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         </dl>
         {confirm && !moved && forPlan && forPlan.gives.credit > 0 && (
           <p className="text-xs text-muted">
-            {t("This counts the paid days left of the old plan, turned into days of the new one: ", "يشمل ذلك الأيام المدفوعة الباقية من الباقة السابقة بعد تحويلها إلى أيام من الجديدة: ")}
-            {f.count(forPlan.gives.credit, ["day", "days"], { one: "يوم واحد", two: "يومان", few: "أيام", many: "يومًا" })}.
+            {creditWords(t, f, forPlan.gives.credit)}
           </p>
         )}
         {!confirm && (
@@ -247,13 +251,14 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         {found.length > 0 && !gone && (
           <div role="alert" className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-500/30">
             {found.map((p) => <p key={p.id} className="font-semibold">{foundWords(t, f, p)}</p>)}
+            {own && owns.length > 1 && <p>{t(`“It is this payment” is about this one only: ${whichPayment(t, f, own)}.`, `«هي الدفعة نفسها» تعني هذه الدفعة وحدها: ${whichPayment(t, f, own)}.`)}</p>}
             <p>
               {!own
                 ? t("Check the bank again. Confirm only if this is really another transfer.", "راجع البنك مرة أخرى. أكّد فقط إذا كان هذا تحويلًا مختلفًا فعلًا.")
                 : theme
                   ? t("This store's payment gave nothing yet. If it is the same money, nothing is recorded again, and the store gets the theme now. If the store paid twice, confirm this one too.", "دفعة هذا المتجر لم تُعطِه شيئًا بعد. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، ويحصل المتجر على الثيم الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")
                 : gives
-                  ? t(`This store's payment gave no plan. If it is the same money, nothing is recorded again, and ${plan} is given now, paid until ${f.date(until)}. If the store paid twice, confirm this one too.`, `دفعة هذا المتجر لم تفعّل أي باقة. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، وتُفعّل الآن باقة ${plan}، مدفوعة حتى ${f.date(until)}. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.`)
+                  ? t(`That payment gave no plan. If it is the same money, nothing is recorded again, and ${plan} is given now, paid until ${f.date(until)}. If the store paid twice, confirm this one too.`, `تلك الدفعة لم تفعّل أي باقة. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، وتُفعّل الآن باقة ${plan}، مدفوعة حتى ${f.date(until)}. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.`)
                   : t("If it is the same money, close the request: nothing is recorded again and the plan stays as it is now. If the store paid twice, confirm this one too.", "إذا كان المبلغ نفسه، فأغلق الطلب: لا تُسجّل دفعة ثانية وتبقى الباقة كما هي الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")}
               {ownPlan && ` ${t(`That payment was for ${ownPlan}, not ${plan}.`, `كانت تلك الدفعة عن باقة ${ownPlan}، لا ${plan}.`)}`}
             </p>

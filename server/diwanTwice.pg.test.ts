@@ -99,13 +99,15 @@ describe.skipIf(!ok)("an add in Diwan sent twice", () => {
     expect((await pool.query(`SELECT plan FROM shops WHERE account_id = $1`, [id])).rows[0].plan).toBeNull();
     expect(await count(`notifications WHERE account_id = $1 AND kind = 'paymentReceived'`, [id])).toBe(1);
     /* he says it is another one: recorded, once under its key too */
-    const more = { again: true, key: key() };
+    const shown = async (x: object) => (await pay(x)).body.payments.map((p: { id: string }) => p.id);
+    const more = { others: await shown({}), key: key() };
     for (let i = 0; i < 2; i++) expect((await pay(more)).body).toEqual({ result: "ok" });
     expect(await paid()).toBe(2);
     /* its number with another amount or way is asked about too */
     for (const x of [{ amount: "10" }, { method: "cash" }]) expect((await pay(x)).body.result).toBe("same-payment");
-    /* another reference is another payment, asked about never */
-    for (const x of [{ amount: "10", reference: `R3-${id}` }, { method: "cash", reference: `R4-${id}` }, { reference: `R2-${id}` }, { reference: "" }]) expect((await pay(x)).body).toEqual({ result: "ok" });
+    /* another number with another amount is other money; with the same amount in the same days it is asked about too */
+    expect((await pay({ amount: "10", reference: `R3-${id}` })).body).toEqual({ result: "ok" });
+    for (const x of [{ method: "cash", reference: `R4-${id}` }, { reference: `R2-${id}` }, { reference: "" }]) expect((await pay({ ...x, others: await shown(x) })).body).toEqual({ result: "ok" });
     expect(await paid()).toBe(6);
   }, 60_000);
 
