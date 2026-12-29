@@ -91,14 +91,12 @@ describe("coming back", () => {
 describe("the notice", () => {
   it("nothing to ask: nothing is drawn", () => expect(html("en", seat({ asking: [] }))).toBe(""));
 
-  it("one line with Accept and Modify alike, in both languages, with the policy beside them", () => {
+  it("a short line with Details, Decline and Accept, in both languages", () => {
     for (const lang of ["en", "ar"] as const) {
       const page = html(lang, seat());
       const w = consentWords[lang];
       const buttons = [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]]);
-      expect(buttons.map((b) => b[0])).toEqual([w.yes, w.modify]);
-      expect(buttons[0][1]).toBe(buttons[1][1]);
-      expect(page).toContain(`href="/privacy?lang=${lang}"`);
+      expect(buttons.map((b) => b[0])).toEqual([w.details, w.no, w.yes]);
       expect(page).toContain("Google Analytics");
       expect(page).not.toMatch(/[\u2013\u2014]/);
     }
@@ -111,6 +109,7 @@ describe("the notice", () => {
         expect(page).toContain(`role="switch" aria-checked="${on}"`);
         expect(page).toContain(consentWords[lang].tools.analytics.text);
         expect(page).toContain(`>${consentWords[lang].save}<`);
+        expect(page).toContain(`href="/privacy?lang=${lang}"`);
         expect(page).not.toMatch(/[\u2013\u2014]/);
       }
   });
