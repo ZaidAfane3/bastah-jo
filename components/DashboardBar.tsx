@@ -408,9 +408,10 @@ function NotificationBell({ seenAt }: { seenAt: number | null }) {
       return;
     }
     /* a notice about an item on the page already open (a stock notice while on Products): the page is not opened
-       again, so it is told to open the item, as the search does (GlobalSearch go); Orders follows its address itself */
+       again, so it is told to open the item, as the search does (GlobalSearch go); Orders follows its address itself.
+       My themes shows the theme a notice is about the same way (#theme-lamma) */
     const to = new URL(href, window.location.href);
-    if (to.pathname === window.location.pathname && to.searchParams.has("open") && to.pathname !== "/orders") {
+    if (to.pathname === window.location.pathname && ((to.searchParams.has("open") && to.pathname !== "/orders") || to.hash.startsWith("#theme-"))) {
       window.history.replaceState(window.history.state, "", to.pathname + to.search + to.hash);
       window.dispatchEvent(new Event(SEARCH_OPEN));
     } else leaveFirst(() => router.push(href));

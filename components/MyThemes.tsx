@@ -20,6 +20,7 @@ import { copyName, copyTheme, customizedCopy, loadThemeState, newThemeId, rename
 import { onServer } from "./merchantApi";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { newThemePaid } from "./themePay";
+import { SEARCH_OPEN } from "./searchSources";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { useSending } from "./useSending";
@@ -178,6 +179,16 @@ export function MyThemes() {
   /* opened from the theme store on one theme (/themes/mine#theme-wahj): its card glows */
   const ready = !!state;
   const glowed = useRef("");
+  /* or from the bell while this page is open (DashboardBar pick) */
+  const [shownAgain, setShownAgain] = useState(0);
+  useEffect(() => {
+    const again = () => {
+      glowed.current = "";
+      setShownAgain((n) => n + 1);
+    };
+    window.addEventListener(SEARCH_OPEN, again);
+    return () => window.removeEventListener(SEARCH_OPEN, again);
+  }, []);
   useEffect(() => {
     const id = /^#theme-(.+)$/.exec(window.location.hash)?.[1];
     /* once its card is there: a theme just confirmed joins the page a moment later */
@@ -185,7 +196,7 @@ export function MyThemes() {
     glowed.current = id;
     glow(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, all.length]);
+  }, [ready, all.length, shownAgain]);
 
   /* "Customize": the theme in use opens in the designer just as it is. Another one goes on the store first, so he is asked,
      as "Use this theme" does (themeUse.ts customizeOn). */
