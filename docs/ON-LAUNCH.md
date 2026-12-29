@@ -84,6 +84,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 
 ## 3. Content that waits for the owner
 
+- [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does on its website.** Its address is still
+      needed from the owner. Look at how Cidea lays them out and words them, then write Bastah's own text.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
@@ -299,8 +301,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and whether "Decline" and "Accept",
-      with what Meta gets shown under "Details", are enough
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and whether "Decline" and "Accept"
+      after "Meta Pixel cookies, for advertising", with what Meta gets shown only under "Details", are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it

@@ -5,8 +5,8 @@ import type { Lang } from "../content";
 import type { Choice, ConsentSeat, ConsentTool } from "./consent";
 
 /* The cookie bar of a store that has a tool turned on, for who is asked first or opened it from the footer (consent.ts; the
-   owner's design, 29 Dec 2026): a card in the store's own colours turned round (dark in a light store), floating at the foot
-   of the screen, with a short line, «التفاصيل» / "Details", «رفض» / "Decline" and «قبول» / "Accept". Details opens a switch for
+   owner's design, 29 Dec 2026): a small see-through glass pill at the foot of the screen, like the website's "Start with your
+   agent" (home.css .agent) in the store's own colours, with a few words, «التفاصيل» / "Details", «رفض» / "Decline" and «قبول» / "Accept". Details opens a switch for
    each tool with what the other company gets, and «حفظ» / "Save". From the footer it opens on the switches.
    Two tools to ask about: one line at a time, so allowing one is never allowing the other.
    A switch says how the tool is now, so for who is asked first it starts off: nothing is allowed before he says so.
@@ -23,13 +23,13 @@ export const consentWords = {
     tools: {
       analytics: {
         name: "Google Analytics",
-        ask: "We use Google Analytics cookies to see how many people visit and what they buy. Accept to help us improve, or decline and Google gets nothing.",
-        text: "Google gets the pages you open here, how you came, how long you stay, your cart and your orders, with your browser details and IP address. Never your name, phone, email or address.",
+        ask: "Google Analytics cookies, to count visits and orders.",
+        text: "Google gets the pages you open, how you came, how long you stay, your cart and orders, your browser details and IP address. Never your name, phone, email or address.",
       },
       advertising: {
         name: "Meta Pixel, for advertising",
-        ask: "We use Meta Pixel cookies for advertising: to measure our Facebook and Instagram ads and choose who sees them. Decline and Meta gets nothing.",
-        text: "Meta gets the pages you open here, your cart and your orders, with your browser details and IP address. It may link them to your account and use them to show you ads. Never your name, phone, email or address.",
+        ask: "Meta Pixel cookies, for advertising.",
+        text: "Meta gets the pages you open, your cart and orders, your browser details and IP address. It may link them to your account and show you ads. Never your name, phone, email or address.",
       },
     } satisfies Record<ConsentTool, { name: string; ask: string; text: string }>,
   },
@@ -43,30 +43,30 @@ export const consentWords = {
     tools: {
       analytics: {
         name: "Google Analytics",
-        ask: "نستخدم كوكيز Google Analytics لنعرف عدد الزوار وما يشترونه. اقبل لتساعدنا على التحسين، أو ارفض ولن يصل إلى Google أي شيء.",
-        text: "تصل إلى Google الصفحات التي تفتحها هنا وكيف وصلت ومدة بقائك وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
+        ask: "كوكيز Google Analytics لعدّ الزيارات والطلبات.",
+        text: "تصل إلى Google الصفحات التي تفتحها وكيف وصلت ومدة بقائك وسلتك وطلباتك وبيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
       },
       advertising: {
         name: "بكسل ميتا، لأغراض إعلانية",
-        ask: "نستخدم كوكيز بكسل ميتا لأغراض إعلانية: لنقيس إعلاناتنا على فيسبوك وإنستغرام ونختار من يراها. ارفض ولن يصل إلى ميتا أي شيء.",
-        text: "تصل إلى ميتا الصفحات التي تفتحها هنا وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. وقد تربطها بحسابك وتستخدمها لتعرض لك إعلانات. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
+        ask: "كوكيز بكسل ميتا، لأغراض إعلانية.",
+        text: "تصل إلى ميتا الصفحات التي تفتحها وسلتك وطلباتك وبيانات متصفحك وعنوان IP. وقد تربطها بحسابك وتعرض لك إعلانات. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
       },
     } satisfies Record<ConsentTool, { name: string; ask: string; text: string }>,
   },
 } satisfies Record<Lang, unknown>;
 
-/* on the card the store's two colours change places: its text's is the ground, its ground's the ink */
-const ring = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-bg)]";
-const pill = `inline-flex min-h-[46px] flex-1 items-center justify-center rounded-full border px-6 text-sm font-bold transition hover:opacity-80 sm:flex-none ${ring}`;
-const filled = `${pill} border-[var(--sf-bg)] bg-[var(--sf-bg)] text-[var(--sf-text)]`;
-const outlined = `${pill} border-[color-mix(in_srgb,var(--sf-bg)_50%,transparent)] text-[var(--sf-bg)]`;
-const link = `font-semibold underline underline-offset-4 ${ring}`;
+const ring = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-text)]";
+const pill = `inline-flex min-h-[36px] flex-none items-center justify-center rounded-full border border-[var(--sf-text)] px-3.5 text-[13px] font-bold transition hover:opacity-70 ${ring}`;
+const filled = `${pill} bg-[var(--sf-text)] text-[var(--sf-bg)]`;
+const link = `font-semibold underline underline-offset-2 ${ring}`;
+/* the see-through ground; under the longer texts of the switches it is thicker, so they read over a picture */
+const glass = (share: number) => ({ background: `color-mix(in srgb, var(--sf-bg) ${share}%, transparent)`, backdropFilter: "blur(10px) saturate(150%)", WebkitBackdropFilter: "blur(10px) saturate(150%)" });
 
 function Switch({ on, name, onFlip }: { on: boolean; name: string; onFlip: () => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={onFlip} className={`grid h-11 w-14 flex-none place-items-center ${ring}`}>
-      <span className={`flex h-7 w-12 items-center rounded-full border border-[var(--sf-bg)] p-[3px] transition-colors ${on ? "justify-end bg-[var(--sf-bg)]" : "justify-start"}`}>
-        <span className={`h-5 w-5 rounded-full ${on ? "bg-[var(--sf-text)]" : "bg-[var(--sf-bg)]"}`} />
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={onFlip} className={`grid h-11 w-11 flex-none place-items-center ${ring}`}>
+      <span className={`flex h-6 w-10 items-center rounded-full border border-[var(--sf-text)] p-[3px] transition-colors ${on ? "justify-end bg-[var(--sf-text)]" : "justify-start"}`}>
+        <span className={`h-4 w-4 rounded-full ${on ? "bg-[var(--sf-bg)]" : "bg-[var(--sf-text)]"}`} />
       </span>
     </button>
   );
@@ -110,16 +110,16 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
       onKeyDown={(e) => {
         if (e.key === "Escape") done();
       }}
-      className="pointer-events-none sticky z-[45] p-3 outline-none sm:p-6"
+      className="pointer-events-none sticky z-[45] p-3 outline-none sm:p-5"
       style={{ bottom: above ? "calc(56px + env(safe-area-inset-bottom))" : "env(safe-area-inset-bottom)" }}
     >
-      <div className="pointer-events-auto max-h-[70svh] max-w-[700px] overflow-y-auto rounded-[20px] bg-[var(--sf-text)] p-5 text-[var(--sf-bg)] shadow-[0_16px_40px_-12px_rgb(0_0_0/0.45)]">
+      <div style={glass(open ? 86 : 56)} className={`pointer-events-auto max-h-[70svh] w-fit max-w-full overflow-y-auto rounded-[24px] border-[1.5px] border-sf-text/55 text-[13px] leading-normal text-[var(--sf-text)] ${open ? "p-4 sm:max-w-[420px]" : "py-1.5 pe-1.5 ps-4"}`}>
         {open ? (
-          <div className="grid gap-4">
+          <div className="grid gap-2.5">
             {tools.map((t) => (
-              <div key={t} className="flex items-center gap-4">
-                <p className="min-w-0 flex-1 text-[13px] leading-relaxed">
-                  <strong className="block text-sm">
+              <div key={t} className="flex items-center gap-3">
+                <p className="min-w-0 flex-1 text-xs leading-relaxed">
+                  <strong className="block text-[13px]">
                     <bdi>{w.tools[t].name}</bdi>
                   </strong>
                   {w.tools[t].text}
@@ -127,7 +127,7 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
                 <Switch on={now(t)} name={w.tools[t].name} onFlip={() => setSet({ ...set, [t]: !now(t) })} />
               </div>
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-[13px]">
+            <div className="flex items-center justify-between gap-4">
               <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener" className={link}>
                 {w.more}
               </a>
@@ -144,15 +144,15 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 sm:flex-nowrap">
-            <p className="min-w-0 basis-full text-sm leading-relaxed sm:flex-1 sm:basis-0">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0">
               {w.tools[first].ask}{" "}
               <button type="button" onClick={() => setSet({})} className={link}>
                 {w.details}
               </button>
             </p>
-            <div className="flex w-full flex-none gap-2.5 sm:w-auto">
-              <button type="button" onClick={say("no")} className={outlined}>
+            <div className="flex flex-none gap-1.5">
+              <button type="button" onClick={say("no")} className={pill}>
                 {w.no}
               </button>
               <button type="button" onClick={say("yes")} className={filled}>
