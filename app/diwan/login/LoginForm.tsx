@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { sendChange, type Answer } from "@/components/sendChange";
 import { usePageTitle } from "@/components/pageTitle";
 import { LangSwitch } from "@/components/Prefs";
+import { DiwanLogo } from "@/components/diwan/DiwanLogo";
 import { PAPER } from "@/components/diwan/Shell";
 import { passwordWords, STAFF_PASSWORD_MIN } from "@/components/diwan/staffRules";
 import { nextPage } from "@/components/diwan/signInAgain";
@@ -51,7 +52,7 @@ export function LoginForm() {
   const [note, setNote] = useState("");
 
   /* the tab's title in the staff's language, again on a language switch and when Next's metadata title lands after it */
-  usePageTitle(t("Sign in · Diwan", "تسجيل الدخول · ديوان"));
+  usePageTitle(t("Sign in · Diwan", "تسجيل الدخول · Diwan"));
 
   useEffect(() => {
     fetch("/api/diwan/setup", { cache: "no-store" })
@@ -73,7 +74,7 @@ export function LoginForm() {
         : t("We couldn't send the code to your email. Try again later.", "تعذّر إرسال الرمز إلى بريدك. حاول مرة أخرى لاحقًا.");
 
   const common = (r: Answer) => {
-    if (r.status === 0 || r.status >= 500) return t("Diwan can't be reached right now. Try again in a moment.", "تعذر الوصول إلى الديوان الآن. حاول بعد قليل.");
+    if (r.status === 0 || r.status >= 500) return t("Diwan can't be reached right now. Try again in a moment.", "تعذر الوصول إلى Diwan الآن. حاول بعد قليل.");
     if (r.status === 429) return t("Too many tries. Wait 15 minutes and try again.", "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا.");
     if (r.status === 403 && r.data?.result === "forbidden") return t("Open this page from Bastah's own address.", "افتح هذه الصفحة من عنوان بسطة نفسه.");
     return "";
@@ -104,7 +105,7 @@ export function LoginForm() {
       return;
     }
     if (r.data?.result === "no-email")
-      return setError(t("Diwan can't send sign-in codes by email right now, so nobody can sign in. Try again later.", "لا يستطيع الديوان إرسال رموز الدخول بالبريد الآن، لذا لا يمكن لأحد الدخول. حاول مرة أخرى لاحقًا."));
+      return setError(t("Diwan can't send sign-in codes by email right now, so nobody can sign in. Try again later.", "لا يستطيع Diwan إرسال رموز الدخول بالبريد الآن، لذا لا يمكن لأحد الدخول. حاول مرة أخرى لاحقًا."));
     setError(common(r) || (r.data?.result === "invalid" ? t("Enter your email and password.", "أدخل بريدك وكلمة المرور.") : t("The email or the password is not right.", "البريد أو كلمة المرور غير صحيحة.")));
   };
 
@@ -131,7 +132,7 @@ export function LoginForm() {
     setError(
       why === "weak" && w ? t(w.en, w.ar)
         : why === "same" ? t("Choose a password different from the temporary one.", "اختر كلمة مرور غير المؤقتة.")
-          : why === "wrong" ? t("That code isn't right. Use the code in the newest email from Diwan.", "الرمز غير صحيح. استخدم الرمز الموجود في أحدث رسالة من الديوان.")
+          : why === "wrong" ? t("That code isn't right. Use the code in the newest email from Diwan.", "الرمز غير صحيح. استخدم الرمز الموجود في أحدث رسالة من Diwan.")
             : why === "expired" ? t("This code has expired. Send a new code.", "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.")
               : why === "too-many" ? t("Too many wrong tries for this code. Send a new code.", "محاولات خاطئة كثيرة لهذا الرمز. اطلب رمزًا جديدًا.")
                 : why === "locked" ? notSent("locked")
@@ -185,7 +186,7 @@ export function LoginForm() {
     setError(
       (why === "forbidden" ? common(r) : "") ||
         (why === "wrong-key" ? t("The setup key is not right.", "مفتاح الإعداد غير صحيح.")
-          : why === "closed" ? t("Diwan already has staff, or the server has no setup key. Ask an owner to add you.", "للديوان فريق بالفعل، أو لا يوجد مفتاح إعداد في الخادم. اطلب من المالك إضافتك.")
+          : why === "closed" ? t("Diwan already has staff, or the server has no setup key. Ask an owner to add you.", "لدى Diwan فريق بالفعل، أو لا يوجد مفتاح إعداد في الخادم. اطلب من المالك إضافتك.")
             : why === "weak" && w ? t(w.en, w.ar)
               : why === "invalid" ? t("Enter a name (2 letters or more) and a real email.", "أدخل اسمًا (حرفان أو أكثر) وبريدًا صحيحًا.")
                 : common(r)),
@@ -239,10 +240,10 @@ export function LoginForm() {
   const title =
     step === "setup" ? t("Create the first owner", "إنشاء المالك الأول")
       : step === "code" ? (codeSent ? t("Check your email", "تحقّق من بريدك") : t("The code wasn't sent", "لم يُرسل الرمز"))
-        : t("Sign in to Diwan", "تسجيل الدخول إلى الديوان");
+        : t("Sign in to Diwan", "تسجيل الدخول إلى Diwan");
   /* the setup step does not name the server setting that holds the key: this page's script is sent to every visitor */
   const sub: React.ReactNode =
-    step === "setup" ? t("Diwan has no staff yet. The setup key is in the server's settings.", "لا يوجد فريق في الديوان بعد. مفتاح الإعداد موجود في إعدادات الخادم.")
+    step === "setup" ? t("Diwan has no staff yet. The setup key is in the server's settings.", "لا يوجد فريق في Diwan بعد. مفتاح الإعداد موجود في إعدادات الخادم.")
       : step === "code" && !codeSent ? (
           <>
             {t("We couldn't send the code to", "تعذّر إرسال الرمز إلى")}{" "}
@@ -256,94 +257,95 @@ export function LoginForm() {
             {t(". It works for 10 minutes.", "، وهو صالح لمدة 10 دقائق.")}
           </>
         )
-        : t("Use the email and password of your Diwan account.", "استخدم البريد وكلمة المرور لحسابك في الديوان.");
+        : t("Use the email and password of your Diwan account.", "استخدم البريد وكلمة المرور لحسابك في Diwan.");
 
   return (
     <div className={`min-h-screen text-fg ${PAPER}`}>
       {/* the language, small, in the page's top corner */}
-      <div className="flex justify-end gap-2 px-4 pt-4">
+      <header className="flex justify-end gap-2 px-4 pt-4">
         <LangSwitch iconOnly />
-      </div>
+      </header>
 
-      <main className="mx-auto w-full max-w-sm px-4 pb-16 pt-6 sm:pt-12">
-        {/* Diwan's logo (the owner's file, public/diwan/svg: the symbol above «ديوان» and "Diwan", drawn as it is, never
-            retyped or mirrored), 180px high and centred, and who this page is for. The picture's words are its name. */}
+      <main data-lang-fade className="mx-auto w-full max-w-sm px-4 pb-16 pt-6 sm:pt-12">
+        {/* Diwan's logo (components/diwan/DiwanLogo.tsx), centred, and who this page is for */}
         <div className="mb-8 flex flex-col items-center text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/diwan/svg/diwan-lockup-stacked.svg" alt="ديوان Diwan" width={145} height={180} draggable={false} className="block h-[180px] w-auto max-w-none select-none" />
+          <DiwanLogo stacked />
           <p className="mt-9 text-sm text-muted">{t("Staff only", "للموظفين فقط")}</p>
         </div>
 
-        <div className="rounded-2xl bg-card p-6 shadow-[0_1px_2px_rgb(var(--dark)/0.04),0_12px_32px_-16px_rgb(var(--dark)/0.18)] ring-1 ring-fg/[0.08] sm:p-7">
-          <h1 className="text-xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted">{sub}</p>
+        {/* in a box of its own, so a language switch brings the card in whole, not empty first (Prefs.tsx) */}
+        <div>
+          <div className="rounded-2xl bg-card p-6 shadow-[0_1px_2px_rgb(var(--dark)/0.04),0_12px_32px_-16px_rgb(var(--dark)/0.18)] ring-1 ring-fg/[0.08] sm:p-7">
+            <h1 className="text-xl font-bold tracking-tight">{title}</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">{sub}</p>
 
-          {note && <p role="status" className="mt-5 rounded-xl bg-success-tint px-3.5 py-2.5 text-sm text-success">{note}</p>}
+            {note && <p role="status" className="mt-5 rounded-xl bg-success-tint px-3.5 py-2.5 text-sm text-success">{note}</p>}
 
-          {step === "password" && (
-            <form onSubmit={signIn} className="mt-6 space-y-5">
-              <div>
-                <label htmlFor="dw-email" className={label}>{t("Email", "البريد الإلكتروني")}</label>
-                <input id="dw-email" type="email" dir="ltr" autoComplete="username" className={input} required maxLength={EMAIL_MAX} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-              </div>
-              <div>
-                <label htmlFor="dw-password" className={label}>{t("Password", "كلمة المرور")}</label>
-                <PasswordInput id="dw-password" autoComplete="current-password" value={password} onChange={setPassword} />
-              </div>
-              {problem}
-              <Submit busy={busy} busyText={t("Signing in…", "جارٍ الدخول…")}>{t("Continue", "متابعة")}</Submit>
-              {setupOpen && (
-                <QuietLink primary onClick={() => { setStep("setup"); setError(""); setNote(""); }}>
-                  {t("Create the first owner", "إنشاء المالك الأول")}
-                </QuietLink>
-              )}
-            </form>
-          )}
+            {step === "password" && (
+              <form onSubmit={signIn} className="mt-6 space-y-5">
+                <div>
+                  <label htmlFor="dw-email" className={label}>{t("Email", "البريد الإلكتروني")}</label>
+                  <input id="dw-email" type="email" dir="ltr" autoComplete="username" className={input} required maxLength={EMAIL_MAX} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+                </div>
+                <div>
+                  <label htmlFor="dw-password" className={label}>{t("Password", "كلمة المرور")}</label>
+                  <PasswordInput id="dw-password" autoComplete="current-password" value={password} onChange={setPassword} />
+                </div>
+                {problem}
+                <Submit busy={busy} busyText={t("Signing in…", "جارٍ الدخول…")}>{t("Continue", "متابعة")}</Submit>
+                {setupOpen && (
+                  <QuietLink primary onClick={() => { setStep("setup"); setError(""); setNote(""); }}>
+                    {t("Create the first owner", "إنشاء المالك الأول")}
+                  </QuietLink>
+                )}
+              </form>
+            )}
 
-          {step === "code" && (
-            <form onSubmit={verify} className="mt-6 space-y-5">
-              {codeField}
-              <p className="-mt-2 text-xs leading-relaxed text-muted">{t("This browser will be remembered, so next time only your password is needed.", "سيتذكّر ديوان هذا المتصفح، فلن تحتاج في المرة القادمة إلا كلمة المرور.")}</p>
-              {newPasswordSection}
-              {problem}
-              <Submit busy={busy} busyText={t("Checking…", "جارٍ التحقق…")}>{t("Sign in", "دخول")}</Submit>
-              <button
-                type="button"
-                onClick={resend}
-                disabled={busy || wait > 0}
-                className="mx-auto block rounded-md px-2 py-1 text-sm font-semibold text-primary transition-colors hover:underline disabled:cursor-default disabled:font-normal disabled:text-muted disabled:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {wait > 0 ? t(`Send a new code in ${wait} s`, `إرسال رمز جديد بعد ${wait} ث`) : t("Send a new code", "إرسال رمز جديد")}
-              </button>
-              {codeSent && <p className="text-center text-xs leading-relaxed text-muted">{t("Can't find it? Check your spam or junk folder.", "لم تجده؟ تحقّق من مجلد الرسائل غير المرغوب فيها.")}</p>}
-              <QuietLink onClick={back}>{t("Back", "رجوع")}</QuietLink>
-            </form>
-          )}
+            {step === "code" && (
+              <form onSubmit={verify} className="mt-6 space-y-5">
+                {codeField}
+                <p className="-mt-2 text-xs leading-relaxed text-muted">{t("This browser will be remembered, so next time only your password is needed.", "سيتذكّر Diwan هذا المتصفح، فلن تحتاج في المرة القادمة إلا كلمة المرور.")}</p>
+                {newPasswordSection}
+                {problem}
+                <Submit busy={busy} busyText={t("Checking…", "جارٍ التحقق…")}>{t("Sign in", "دخول")}</Submit>
+                <button
+                  type="button"
+                  onClick={resend}
+                  disabled={busy || wait > 0}
+                  className="mx-auto block rounded-md px-2 py-1 text-sm font-semibold text-primary transition-colors hover:underline disabled:cursor-default disabled:font-normal disabled:text-muted disabled:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {wait > 0 ? t(`Send a new code in ${wait} s`, `إرسال رمز جديد بعد ${wait} ث`) : t("Send a new code", "إرسال رمز جديد")}
+                </button>
+                {codeSent && <p className="text-center text-xs leading-relaxed text-muted">{t("Can't find it? Check your spam or junk folder.", "لم تجده؟ تحقّق من مجلد الرسائل غير المرغوب فيها.")}</p>}
+                <QuietLink onClick={back}>{t("Back", "رجوع")}</QuietLink>
+              </form>
+            )}
 
-          {step === "setup" && (
-            <form onSubmit={makeOwner} className="mt-6 space-y-5">
-              <div>
-                <label htmlFor="dw-key" className={label}>{t("Setup key", "مفتاح الإعداد")}</label>
-                <PasswordInput id="dw-key" autoComplete="off" maxLength={200} value={setup.key} onChange={(v) => setSetup({ ...setup, key: v })} autoFocus />
-              </div>
-              <div>
-                <label htmlFor="dw-sname" className={label}>{t("Your name", "اسمك")}</label>
-                <input id="dw-sname" className={input} required maxLength={STAFF_NAME_MAX} value={setup.name} onChange={(e) => setSetup({ ...setup, name: e.target.value })} />
-              </div>
-              <div>
-                <label htmlFor="dw-semail" className={label}>{t("Email", "البريد الإلكتروني")}</label>
-                <input id="dw-semail" type="email" dir="ltr" autoComplete="username" className={input} required maxLength={EMAIL_MAX} value={setup.email} onChange={(e) => setSetup({ ...setup, email: e.target.value })} />
-              </div>
-              <div>
-                <label htmlFor="dw-spass" className={label}>{t("Password", "كلمة المرور")}</label>
-                <PasswordInput id="dw-spass" autoComplete="new-password" minLength={STAFF_PASSWORD_MIN} value={setup.password} onChange={(v) => setSetup({ ...setup, password: v })} describedBy="dw-spass-hint" />
-                <p id="dw-spass-hint" className={hint}>{t(passwordWords.short.en, passwordWords.short.ar)}</p>
-              </div>
-              {problem}
-              <Submit busy={busy} busyText={t("Creating…", "جارٍ الإنشاء…")}>{t("Create the owner", "إنشاء المالك")}</Submit>
-              <QuietLink onClick={back}>{t("Back", "رجوع")}</QuietLink>
-            </form>
-          )}
+            {step === "setup" && (
+              <form onSubmit={makeOwner} className="mt-6 space-y-5">
+                <div>
+                  <label htmlFor="dw-key" className={label}>{t("Setup key", "مفتاح الإعداد")}</label>
+                  <PasswordInput id="dw-key" autoComplete="off" maxLength={200} value={setup.key} onChange={(v) => setSetup({ ...setup, key: v })} autoFocus />
+                </div>
+                <div>
+                  <label htmlFor="dw-sname" className={label}>{t("Your name", "اسمك")}</label>
+                  <input id="dw-sname" className={input} required maxLength={STAFF_NAME_MAX} value={setup.name} onChange={(e) => setSetup({ ...setup, name: e.target.value })} />
+                </div>
+                <div>
+                  <label htmlFor="dw-semail" className={label}>{t("Email", "البريد الإلكتروني")}</label>
+                  <input id="dw-semail" type="email" dir="ltr" autoComplete="username" className={input} required maxLength={EMAIL_MAX} value={setup.email} onChange={(e) => setSetup({ ...setup, email: e.target.value })} />
+                </div>
+                <div>
+                  <label htmlFor="dw-spass" className={label}>{t("Password", "كلمة المرور")}</label>
+                  <PasswordInput id="dw-spass" autoComplete="new-password" minLength={STAFF_PASSWORD_MIN} value={setup.password} onChange={(v) => setSetup({ ...setup, password: v })} describedBy="dw-spass-hint" />
+                  <p id="dw-spass-hint" className={hint}>{t(passwordWords.short.en, passwordWords.short.ar)}</p>
+                </div>
+                {problem}
+                <Submit busy={busy} busyText={t("Creating…", "جارٍ الإنشاء…")}>{t("Create the owner", "إنشاء المالك")}</Submit>
+                <QuietLink onClick={back}>{t("Back", "رجوع")}</QuietLink>
+              </form>
+            )}
+          </div>
         </div>
       </main>
     </div>

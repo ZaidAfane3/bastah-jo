@@ -9,7 +9,6 @@ import { usePrefs } from "../Prefs";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { EmptyState } from "../dash/EmptyState";
 import { dkBtn } from "../dash/Button";
-import { ArchOutline } from "./icons";
 import { moreRows, rowKey } from "./moreRows";
 import { navItemFor } from "./nav";
 import type { Role } from "./perms";
@@ -320,12 +319,13 @@ export function Timeline({ rows, empty, className = "max-w-[820px]", compact = f
 }
 
 /** Nothing to show: the app's one empty state (components/dash/EmptyState.tsx, drawn as the merchant's Discounts page):
-    the big Silver card with Diwan's two-tone arch (or `icon`), the line, and the page's own action under it.
-    `compact`: the same card, smaller, inside a detail page's part or a narrow column. */
+    the big Silver card with the page's own icon from the menu (or `icon`), the line, and the page's own action under it.
+    `compact`: the same card, smaller, inside a detail page's part or a narrow column: the words alone. */
 export function Empty({ icon, title, sub, action, compact = false }: { icon?: DkIconName; title: string; sub?: string | false; action?: React.ReactNode; compact?: boolean }) {
+  const page = navItemFor(usePathname() ?? "");
   return (
     <EmptyState
-      icon={icon ?? <ArchOutline />}
+      icon={icon ?? (compact ? undefined : page?.icon)}
       title={title}
       hint={sub || undefined}
       action={action ? <>{action}</> : undefined}

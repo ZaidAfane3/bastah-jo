@@ -29,6 +29,7 @@ export default function ActivityPage() {
   return (
     <LogPage
       title={t("Staff log", "سجل الفريق")}
+      href="/diwan/activity"
       id="ac"
       log={log}
       buttons="sm:col-span-2"

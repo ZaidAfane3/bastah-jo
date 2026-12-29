@@ -24,6 +24,7 @@ export default function MerchantLogPage() {
   return (
     <LogPage
       title={t("Merchant log", "سجل التجار")}
+      href="/diwan/merchant-log"
       id="ml"
       log={log}
       choices={

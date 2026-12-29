@@ -4,7 +4,7 @@ import { ActivitySkeleton, SkelBar, SkelPage } from "@/components/diwan/skeleton
    shows while the data loads, so nothing jumps when it arrives. */
 export default function Loading() {
   return (
-    <SkelPage sub={false} bar={<SkelBar />}>
+    <SkelPage sub={false} bar={<><SkelBar tabs={[72, 88]} filters={false} /><SkelBar /></>}>
       <ActivitySkeleton />
     </SkelPage>
   );

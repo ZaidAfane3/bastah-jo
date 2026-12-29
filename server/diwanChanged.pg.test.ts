@@ -1,5 +1,5 @@
-/* Two staff with the same thing open in Diwan (a store report, an announcement, a draft campaign to merchants, a
-   marketplace item or developer), on a real Postgres: the second save is refused, not laid over the first. It writes rows,
+/* Two staff with the same thing open in Diwan (a store report, an announcement, a draft campaign to
+   merchants), on a real Postgres: the second save is refused, not laid over the first. It writes rows,
    so it runs only with LOCAL_PG=1 and a DATABASE_URL of a database on this computer whose name ends in _test:
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_changed_test npx vitest run server/diwanChanged.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
@@ -168,34 +168,5 @@ describe.skipIf(!ok)("two staff with the same thing open in Diwan", () => {
     await pool.query(`UPDATE merchant_campaigns SET status = 'sent' WHERE id = $1`, [id]);
     expect((await call(PUT, "PUT", id, { ...form, was: form })).body).toEqual({ result: "not-draft" });
     expect((await call(PUT, "PUT", "999999999", form)).status).toBe(404);
-  });
-
-  it("the marketplace: an item, its step, and a developer", async () => {
-    const item = (await import("@/app/api/diwan/marketplace/items/[id]/route")).PATCH;
-    const developer = (await import("@/app/api/diwan/marketplace/developers/[id]/route")).PATCH;
-    const { emailKey } = await import("./crypto");
-    const k = ++n;
-    const dev = { name: "Dev", email: `dev${k}@example.test`, company: "", status: "waiting", sharePct: 70 };
-    const devId = String((await pool.query(`INSERT INTO developers (name, email, email_hash) VALUES ('Dev', $1, $2) RETURNING id`, [dev.email, emailKey(dev.email)])).rows[0].id);
-    const b = { ...dev, sharePct: 62.5 };
-    expect((await call(developer, "PATCH", devId, { ...b, was: dev })).status).toBe(200);
-    expect(await call(developer, "PATCH", devId, { ...dev, status: "approved", was: dev })).toEqual({ status: 409, body: { result: "changed", now: b } });
-    expect((await call(developer, "PATCH", devId, { ...b, was: dev })).status).toBe(200);
-    expect((await call(developer, "PATCH", devId, dev)).status).toBe(200);
-    const other = `x${dev.email}`;
-    await pool.query(`INSERT INTO developers (name, email, email_hash) VALUES ('Other', $1, $2)`, [other, emailKey(other)]);
-    expect((await call(developer, "PATCH", devId, { ...dev, email: other, was: dev })).body).toEqual({ result: "taken" });
-
-    const words = { name: "Item", description: "", price: 0, version: "1.0", developerId: devId };
-    const id = String((await pool.query(`INSERT INTO marketplace_items (developer_id, kind, key, name) VALUES ($1, 'theme', $2, 'Item') RETURNING id`, [devId, `item-${k}`])).rows[0].id);
-    const c = { ...words, price: 12.5 };
-    expect((await call(item, "PATCH", id, { ...c, was: words })).status).toBe(200);
-    expect(await call(item, "PATCH", id, { ...words, name: "Mine", was: words })).toEqual({ status: 409, body: { result: "changed", now: c } });
-    expect((await call(item, "PATCH", id, { ...c, was: words })).status).toBe(200);
-    expect((await call(item, "PATCH", id, { ...words, name: "Old page" })).status).toBe(200);
-    /* approved meanwhile: "Reject" pressed on a page that shows it still being checked does nothing */
-    await pool.query(`UPDATE marketplace_items SET status = 'approved' WHERE id = $1`, [id]);
-    expect(await call(item, "PATCH", id, { status: "rejected", note: "", from: "checking" })).toEqual({ status: 409, body: { result: "step" } });
-    expect((await call(item, "PATCH", id, { status: "rejected", note: "", from: "approved" })).status).toBe(200);
   });
 });

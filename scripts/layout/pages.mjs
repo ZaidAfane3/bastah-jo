@@ -95,7 +95,7 @@ export const PAGES = [
 
   /* Diwan */
   { file: "diwan/login", at: "/diwan/login", who: "visitor", press: 5 },
-  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "marketplace", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "settings", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "settings", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
   diwan("feedback/[number]", 20, { at: "/diwan/feedback/{feedback}" }),
   diwan("tickets/[number]", 20, { at: "/diwan/tickets/{ticket}" }),
   diwan("shops/[id]", 40, { at: "/diwan/shops/{shop}" }),

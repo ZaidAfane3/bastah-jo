@@ -230,24 +230,6 @@ export const FunnelSkeleton = () => (
   </div>
 );
 
-/** The marketplace: each section's title with its "Add" button, then its table: the items', then the developers' */
-export const MarketplaceSkeleton = () => (
-  <div className="space-y-10">
-    {[4, 3].map((rows, i) => (
-      <section key={i}>
-        <div className="mb-3 flex items-end justify-between gap-2">
-          <SkelLine text="text-lg font-bold" bar="h-5 w-32" />
-          <SkelBtn w={i ? "w-36" : "w-28"} />
-        </div>
-        <SkelTable cols={6} rows={rows} />
-      </section>
-    ))}
-  </div>
-);
-
-/** The yellow notice above the marketplace (there is no developer portal yet), while the route loads */
-export const MarketplaceNoteSkeleton = () => <div aria-hidden className="mb-6 h-9 rounded-xl bg-fg/[0.07]" />;
-
 /** Payments: the ways stores paid as small tiles (laid out as the page lays them), then the payments' table under its
     totals line */
 export const PaymentsSkeleton = () => (

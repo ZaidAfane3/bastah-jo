@@ -53,12 +53,10 @@ describe.skipIf(!ok)("an add in Diwan sent twice", () => {
     two = await staff();
   }, 60_000);
 
-  it("a developer, an item, a theme and a staff member: made once, the same answer, one line in the log", async () => {
+  it("a theme and a staff member: made once, the same answer, one line in the log", async () => {
     const k = ++n;
     const theme = (await import("@/components/storefront/config")).defaultConfig;
     const adds = [
-      { route: await import("@/app/api/diwan/marketplace/developers/route"), action: "marketplace.developer_add", body: { name: "Dev", email: `dev${k}@people.test`, company: "", status: "waiting", sharePct: 70 }, other: { name: "Dev 2" } },
-      { route: await import("@/app/api/diwan/marketplace/items/route"), action: "marketplace.item_add", body: { kind: "app", key: `item-${k}`, name: "Item", description: "", price: 0, version: "1.0", developerId: null }, other: { name: "Item 2" } },
       { route: await import("@/app/api/diwan/themes/route"), action: "theme.create", body: { id: `theme-${k}`, name: { en: "Theme", ar: "ثيم" }, design: theme }, other: { name: { en: "Theme 2", ar: "ثيم" } } },
       { route: await import("@/app/api/diwan/staff/route"), action: "staff.add", body: { name: "Member", email: `member${k}@people.test`, password: "Temp-pass-99!", myPassword: PASSWORD }, other: { name: "Member 2" } },
     ];

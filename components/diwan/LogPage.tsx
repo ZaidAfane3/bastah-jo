@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilterBar } from "./Filters";
+import { DIWAN_NAV } from "./nav";
 import { ShopOnly, useUrlParam } from "./shopBits";
 import { ActivitySkeleton } from "./skeletons";
-import { Accent, Btn, field, Loaded, LoadMore, PageHead, Timeline, useMore, useT, type MoreState } from "./ui";
+import { Accent, Btn, chip, field, Loaded, LoadMore, PageHead, Timeline, useMore, useT, type MoreState } from "./ui";
 import { shaped, useListScroll, useListState, type ListField } from "./useListState";
 
 /* What Diwan's two logs share (Staff log, Merchant log): the filters, applied with "Show" and kept in the address so Back
    from a store brings the log back as it was, one store's lines only (?shop=), and the lines as a timeline, newest first,
-   with "Load more". Each page brings its own choices and its own line. */
+   with "Load more". Each page brings its own choices and its own line. The sidebar has one Logs icon for both: a tab for
+   each log stands under the heading, and one store's lines stay chosen from one log to the other. */
 
 type LogData = { rows: { id: string; at: string }[]; next: string | null; shopName: string | null };
 type Days = "from" | "to";
@@ -48,8 +51,8 @@ type Log<D extends LogData> = {
   s: MoreState<D>; draft: Record<Days, string>; pickDay: (k: Days, v: string) => void; apply: () => void; clear: () => void; on: number; shop: string; setShop: (v: string) => void;
 };
 
-/** `id`: starts the boxes' ids; `choices`: the page's own lists, before the days; `buttons`: the place of Show and Clear */
-export function LogPage<D extends LogData>({ title, id, log, choices, buttons = "", line }: { title: string; id: string; log: Log<D>; choices: React.ReactNode; buttons?: string; line: (row: D["rows"][number]) => Omit<Line, "id" | "at"> }) {
+/** `href`: the log's own page, its tab; `id`: starts the boxes' ids; `choices`: the page's own lists, before the days; `buttons`: the place of Show and Clear */
+export function LogPage<D extends LogData>({ title, href, id, log, choices, buttons = "", line }: { title: string; href: string; id: string; log: Log<D>; choices: React.ReactNode; buttons?: string; line: (row: D["rows"][number]) => Omit<Line, "id" | "at"> }) {
   const t = useT();
   const { s, draft } = log;
   const day = (k: Days, label: string) => (
@@ -69,6 +72,14 @@ export function LogPage<D extends LogData>({ title, id, log, choices, buttons = 
           </>
         }
       />
+
+      <nav aria-label={t("Logs", "السجلات")} className="mb-5 flex flex-wrap gap-2">
+        {DIWAN_NAV.filter((i) => i.group === "logs").map((i) => (
+          <Link key={i.href} href={log.shop ? `${i.href}?shop=${log.shop}` : i.href} aria-current={i.href === href ? "page" : undefined} className={chip(i.href === href)}>
+            {t(i.en, i.ar)}
+          </Link>
+        ))}
+      </nav>
 
       <ShopOnly id={log.shop} name={s.data?.shopName} onClear={() => log.setShop("")} />
 

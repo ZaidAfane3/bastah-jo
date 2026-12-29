@@ -210,7 +210,10 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
 
     switching.current = true;
     const centerX = window.innerWidth / 2;
+    /* a button alone in its bar has nothing to gather with: it fades where it is, and comes back on its new side */
+    const alone = items.length === 1;
     const offsetToCenter = (el: HTMLElement) => {
+      if (alone) return 0;
       const r = el.getBoundingClientRect();
       return centerX - (r.left + r.width / 2);
     };

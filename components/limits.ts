@@ -28,6 +28,4 @@ export const STAFF_TEXT = {
   complaintNotes: 2000,
   announceTitle: 120, announceBody: 2000,
   ticketReply: 5000, cannedTitle: 80, cannedBody: 3000,
-  itemKey: 40, itemName: 80, itemVersion: 20, itemText: 600,
-  developerName: 80, company: 80,
 } as const;

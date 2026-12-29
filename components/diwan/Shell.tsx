@@ -11,6 +11,7 @@ import { usePageTitle } from "../pageTitle";
 import { LangSwitch } from "../Prefs";
 import { NewBadge, useBadges, useNewWords } from "./badges";
 import { tell } from "./dialogs";
+import { DiwanLogo } from "./DiwanLogo";
 import { DIWAN_NAV, NAV_GROUPS, navItemFor, type NavGroup } from "./nav";
 import { can, type Role } from "./perms";
 import { DraftsBack, forgetDrafts } from "./signInAgain";
@@ -44,12 +45,12 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
   useEffect(() => setOpen(false), [path]);
-  /* the tab's title in the staff's language: the page's name (the menu's own words), then « · Diwan» / « · ديوان» (the
-     owner's Diwan logo spec, 18 Dec 2026); Overview, and pages that are not in the menu, keep Diwan's own line
+  /* the tab's title in the staff's language: the page's name (the menu's own words), then « · Diwan», the English word in
+     both languages (owner, 29 Dec 2026); Overview, and pages that are not in the menu, keep Diwan's own line
      (usePageTitle puts it back when Next's fixed metadata title lands after it) */
   const here = navItemFor(path);
   const pageName = here && here.href !== "/diwan" ? here : undefined;
-  usePageTitle(pageName ? t(`${pageName.en} · Diwan`, `${pageName.ar} · ديوان`) : t("Bastah staff · Diwan", "فريق بسطة · ديوان"));
+  usePageTitle(pageName ? t(`${pageName.en} · Diwan`, `${pageName.ar} · Diwan`) : t("Bastah staff · Diwan", "فريق بسطة · Diwan"));
 
   const signOut = async () => {
     const r = await send("/api/diwan/auth/logout", "POST");
@@ -84,7 +85,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
         aria-current={on ? "page" : undefined}
         aria-label={slim ? slimLabel : undefined}
         title={slim ? slimLabel : undefined}
-        className={`relative flex w-full items-center gap-2.5 rounded-[10px] py-2 text-[14px] transition-colors duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        className={`relative flex w-full items-center gap-2.5 rounded-[10px] py-1.5 text-[14px] transition-colors duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           slim ? "justify-center px-0" : "px-2.5"
         } ${
           on
@@ -100,16 +101,17 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
   };
 
   /* The menu: Overview alone at the top, then every section always open under its small grey name. Slim:
-     the section names go and only the icons stay. */
+     the section names go and only the icons stay. It scrolls on its own between the logo and the foot when the window is
+     short (the padding is the sidebar's, so the chosen page's bar on its edge is not cut off). */
   const nav = (slim: boolean) => (
-    <nav className="flex flex-col gap-[3px]" aria-label={t("Diwan menu", "قائمة الديوان")}>
+    <nav className={`flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto overflow-x-hidden pb-3 *:shrink-0 ${slim ? "-mx-3 px-3" : "-mx-3.5 px-3.5"}`} aria-label={t("Diwan menu", "قائمة Diwan")}>
       {items.filter((i) => !i.group).map((i) => link(i, slim))}
       {groups.map((g) => (
-        <div key={g} role="group" aria-label={t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)} className="flex flex-col gap-[3px]">
+        <div key={g} role="group" aria-label={t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)} className="flex flex-col gap-[2px]">
           {slim ? (
             <span aria-hidden className="mx-2 mb-1 mt-2.5 h-px bg-dk-line" />
           ) : (
-            <p className="px-2.5 pb-1 pt-3 text-[11px] tracking-[.02em] text-dk-muted">{t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)}</p>
+            <p className="px-2.5 pb-1 pt-2.5 text-[11px] tracking-[.02em] text-dk-muted">{t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)}</p>
           )}
           {items.filter((i) => i.group === g).map((i) => link(i, slim))}
         </div>
@@ -117,30 +119,63 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     </nav>
   );
 
-  /* the brand at the top of the sidebar, a link to Overview: Diwan's logo (the owner's files, public/diwan/svg, drawn as
-     they are: never retyped, recoloured or mirrored, so dir="rtl" can't reorder it). Open: the one-line lockup, 40px high,
-     for the white sidebar; slim: the symbol alone, 32px high. The picture's words are its name, read once; the space under
-     it keeps the logo's clear margin (half the symbol's height) from the menu. */
+  /* the brand at the top of the sidebar, a link to Overview: Diwan's logo (DiwanLogo.tsx), slim: the symbol alone */
   const brand = (slim: boolean) => (
     <Link
       href="/diwan"
       className={`flex shrink-0 items-center rounded-[10px] pb-[18px] pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${slim ? "justify-center px-0" : "px-2"}`}
     >
-      {slim ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src="/diwan/svg/diwan-symbol.svg" alt="ديوان Diwan" width={34} height={32} draggable={false} className="block h-8 w-auto max-w-none select-none" />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src="/diwan/svg/diwan-lockup-horizontal.svg" alt="ديوان Diwan" width={192} height={40} draggable={false} className="block h-10 w-auto max-w-none select-none" />
-      )}
+      <DiwanLogo symbol={slim} />
     </Link>
   );
 
-  /* the sidebar's foot: who is signed in, a round initial, the name and the email (no role: Diwan
-     has no roles, the owner's decision of 19 Nov), and the way out; under a line, the fold button */
+  const foldButton = (slim: boolean) => (
+    <button
+      type="button"
+      onClick={() => setRail((r) => !r)}
+      aria-label={railWord}
+      title={railWord}
+      aria-expanded={!rail}
+      aria-controls="diwan-sidebar"
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-dk-muted transition-colors hover:bg-dk-soft hover:text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${slim ? "" : "ms-auto"}`}
+    >
+      {/* a panel with its edge on the sidebar's side; it turns round when the sidebar is slim (mirrored in Arabic) */}
+      <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform duration-[350ms] [transition-timing-function:var(--dk-spring)] ${rail ? "ltr:scale-x-100 rtl:-scale-x-100" : "ltr:-scale-x-100"}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <path d="M15 3v18" />
+        <path d="m10 9-3 3 3 3" />
+      </svg>
+    </button>
+  );
+
+  /* the foot's icons: the platform's settings, the staff, and one for the logs (its page has a tab for each log). The
+     name is in the tooltip and for screen readers. */
+  const logs = items.filter((i) => i.group === "logs");
+  const tools = [
+    ...items.filter((i) => i.group === "foot").map((i) => ({ href: i.href, icon: i.icon, label: t(i.en, i.ar), on: active(i.href) })),
+    ...logs.slice(0, 1).map((i) => ({ href: i.href, icon: i.icon, label: t("Logs", "السجلات"), on: logs.some((l) => active(l.href)) })),
+  ];
+
+  /* the sidebar's foot, always in view: the icons above with the fold button, then under a line who is signed in, a
+     round initial, the name and the email (no role: Diwan has no roles, the owner's decision of 19 Nov), and the way out */
   const foot = (slim: boolean, fold: boolean) => (
-    <div className="mt-auto pt-3">
-      <div className={`flex items-center gap-2.5 border-t border-dk-line pt-3 text-[13px] ${slim ? "flex-col" : ""}`}>
+    <div className="shrink-0 border-t border-dk-line pt-2.5">
+      <div className={`flex items-center gap-1 ${slim ? "flex-col" : ""}`}>
+        {tools.map((x) => (
+          <Link
+            key={x.href}
+            href={x.href}
+            aria-current={x.on ? "page" : undefined}
+            aria-label={x.label}
+            title={x.label}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] transition-colors duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${x.on ? "bg-dk-tint text-dk-brand-ink" : "text-dk-ink-2 hover:bg-dk-soft"}`}
+          >
+            <DkIcon name={x.icon} size={20} />
+          </Link>
+        ))}
+        {fold && foldButton(slim)}
+      </div>
+      <div className={`mt-2.5 flex items-center gap-2.5 border-t border-dk-line pt-3 text-[13px] ${slim ? "flex-col" : ""}`}>
         <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-dk-soft font-bold">
           {(staff.name || staff.email || "?").trim().charAt(0).toUpperCase()}
         </span>
@@ -160,26 +195,6 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
           <DkIcon name="power" size={18} plain />
         </button>
       </div>
-      {fold && (
-        <div className={`mt-2 flex border-t border-dk-line pt-2.5 ${slim ? "justify-center" : "justify-end"}`}>
-          <button
-            type="button"
-            onClick={() => setRail((r) => !r)}
-            aria-label={railWord}
-            title={railWord}
-            aria-expanded={!rail}
-            aria-controls="diwan-sidebar"
-            className="grid h-8 w-8 place-items-center rounded-[9px] border border-transparent text-dk-muted transition-colors hover:bg-dk-soft hover:text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {/* a panel with its edge on the sidebar's side; it turns round when the sidebar is slim (mirrored in Arabic) */}
-            <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform duration-[350ms] [transition-timing-function:var(--dk-spring)] ${rail ? "ltr:scale-x-100 rtl:-scale-x-100" : "ltr:-scale-x-100"}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <path d="M15 3v18" />
-              <path d="m10 9-3 3 3 3" />
-            </svg>
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -187,10 +202,12 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     <StaffContext.Provider value={staff}>
       {/* .diwan-frame (app/globals.css) turns the words Dark and the fonts to the mock-up's (Plex text, Readex titles) */}
       <div className="diwan-frame flex min-h-screen bg-white text-fg">
-        {/* the sidebar: as tall as the window, it stays put while the page scrolls and scrolls on its own */}
+        {/* the sidebar: as tall as the window, it stays put while the page scrolls */}
+        {/* a language switch slides it out past its own edge and in from the other one (data-lang-slide, Prefs.tsx) */}
         <aside
           id="diwan-sidebar"
-          className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto overflow-x-hidden border-e border-dk-line bg-white py-[18px] transition-[width] duration-[350ms] [transition-timing-function:var(--dk-ease)] motion-reduce:transition-none lg:flex ${
+          data-lang-slide
+          className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-e border-dk-line bg-white py-[18px] transition-[width] duration-[350ms] [transition-timing-function:var(--dk-ease)] motion-reduce:transition-none lg:flex ${
             rail ? "w-[76px] px-3" : "w-[268px] px-3.5"
           }`}
         >
@@ -200,7 +217,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
         </aside>
         {open && (
           <div className="fixed inset-0 z-50 bg-fg/40 lg:hidden" onClick={() => setOpen(false)}>
-            <aside id="diwan-menu" className="flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-white px-3.5 py-[18px] shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <aside id="diwan-menu" className="flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white px-3.5 py-[18px] shadow-xl" onClick={(e) => e.stopPropagation()}>
               {brand(false)}
               {nav(false)}
               {foot(false, false)}
@@ -214,6 +231,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
               /* on a narrow screen the menu is behind this button: while it is closed, it carries the red number of
                  everything new */
               <button
+                data-nav-item
                 className="relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-ink lg:hidden"
                 onClick={() => setOpen((v) => !v)}
                 aria-label={allNew && !open ? t(`Menu, ${newWords(allNew)}`, `القائمة، ${newWords(allNew)}`) : t("Menu", "القائمة")}
@@ -230,7 +248,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
             canAnnounce={items.some((i) => i.href === "/diwan/announcements")}
           />
           {/* the page, keyed by its address so its blocks rise in again on every page (.diwan-page, app/globals.css) */}
-          <main key={path} className="diwan-page min-w-0 max-w-[1280px] px-4 pb-[60px] pt-[26px] sm:px-7">
+          <main key={path} data-lang-fade className="diwan-page min-w-0 max-w-[1280px] px-4 pb-[60px] pt-[26px] sm:px-7">
             {children}
           </main>
           {/* the text typed before the session ended, put back after signing in again */}
@@ -245,9 +263,10 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
 type News = { href: string; label: string; n: number; icon: import("../dash/Icon").DkIconName };
 
-/* The top bar: the trail «ديوان / <page>», the search pill with «Ctrl K», help, the bell (a red dot
+/* The top bar: the trail «Diwan / <page>», the search pill with «Ctrl K», help, the bell (a red dot
    when something is new, and it rings when the pointer comes over it) and «إعلان جديد». The language button stays at
-   the end (the mock-up has its own review bar for that). */
+   the end (the mock-up has its own review bar for that). Each part is a data-nav-item, so a language switch moves the
+   whole bar together, as the merchant dashboard's (Prefs.tsx). */
 function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string; menuButton: React.ReactNode; news: News[]; canAnnounce: boolean }) {
   const t = useT();
   const [pop, setPop] = useState<"help" | "bell" | null>(null);
@@ -271,17 +290,18 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
   return (
     <header data-dash-header className="sticky top-0 z-40 flex items-center gap-3 border-b border-dk-line bg-white/[.86] px-4 py-3 backdrop-blur-[14px] sm:px-7">
       {menuButton}
-      <div className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-dk-muted max-sm:hidden">
-        {t("Diwan", "ديوان")} <span aria-hidden>/</span> <b className="font-semibold text-dk-ink">{pageName}</b>
+      <div data-nav-item className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-dk-muted max-sm:hidden">
+        Diwan <span aria-hidden>/</span> <b className="font-semibold text-dk-ink">{pageName}</b>
       </div>
       <TopSearch />
       <div ref={box} className="relative flex items-center gap-3">
-        <button type="button" className={`${ibtn} max-sm:hidden`} aria-label={t("Help", "مساعدة")} aria-expanded={pop === "help"} onClick={() => setPop((p) => (p === "help" ? null : "help"))}>
+        <button type="button" data-nav-item className={`${ibtn} max-sm:hidden`} aria-label={t("Help", "مساعدة")} aria-expanded={pop === "help"} onClick={() => setPop((p) => (p === "help" ? null : "help"))}>
           <DkIcon name="help" size={20} />
         </button>
         <button
           type="button"
           id="diwan-bell"
+          data-nav-item
           className={`${ibtn} group`}
           aria-label={total ? t(`What's new, ${total}`, `الجديد، ${total}`) : t("What's new", "الجديد")}
           aria-expanded={pop === "bell"}
@@ -294,7 +314,7 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
         </button>
         {pop === "help" && (
           <div className={panel} role="dialog" aria-label={t("Help", "مساعدة")}>
-            <p className="font-display font-semibold">{t("Getting around Diwan", "التنقل في الديوان")}</p>
+            <p className="font-display font-semibold">{t("Getting around Diwan", "التنقل في Diwan")}</p>
             <ul className="mt-2 space-y-1.5 text-dk-muted">
               <li>
                 <kbd className="rounded-md border border-dk-line px-1.5 text-[11px]">Ctrl K</kbd> {t("search a store or ticket.", "ابحث عن متجر أو تذكرة.")}
@@ -325,7 +345,7 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
           </div>
         )}
         {canAnnounce && (
-          <Link href="/diwan/announcements?new=1" className="dk-btn dk-btn--ghost max-md:hidden">
+          <Link href="/diwan/announcements?new=1" data-nav-item className="dk-btn dk-btn--ghost max-md:hidden">
             {t("New announcement", "إعلان جديد")}
           </Link>
         )}
@@ -374,7 +394,7 @@ function TopSearch() {
     leaveFirst(() => router.push(href));
   };
   return (
-    <div className={`relative ms-auto min-w-0 transition-[width] duration-300 [transition-timing-function:var(--dk-ease)] max-sm:w-auto max-sm:flex-1 ${on || q ? "w-[min(420px,40vw)]" : "w-[260px]"}`}>
+    <div data-nav-item className={`relative ms-auto min-w-0 transition-[width] duration-300 [transition-timing-function:var(--dk-ease)] max-sm:w-auto max-sm:flex-1 ${on || q ? "w-[min(420px,40vw)]" : "w-[260px]"}`}>
       <div className={`flex h-10 items-center gap-2.5 rounded-full border bg-white px-3.5 transition-[border-color,box-shadow] ${on ? "border-primary shadow-[0_0_0_3px_rgb(var(--brand)/.18)]" : "border-control hover:border-dk-muted"}`}>
         <DkIcon name="search" size={20} />
         <input
