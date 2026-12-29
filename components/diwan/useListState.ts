@@ -108,13 +108,18 @@ export function useListState<S extends Record<string, ListField>>(
 
 /* ---------------- the scroll position, and how much of a growing list was loaded ---------------- */
 
-/* when the browser last went Back or Forward: a list opened right after it is put back where it was; a list opened
-   from a link or the menu starts at the top. Heard before Next's own listener ("capture"): that one draws the list at once,
-   and the list asks for this time as it is drawn. */
+/* A place is kept with the entry of the tab's history it belongs to (`entry`, the browser's own key for it): Back and
+   Forward, and a reload, open that same entry, so the list is put back where it was; a link or the menu makes a new entry,
+   and the list starts at the top. The "popstate" event can't tell it: the page is drawn again before it is heard. It is only
+   for a browser without the Navigation API. */
 let lastPop = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastPop = Date.now()), { capture: true });
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastPop = Date.now()));
+const entryNow = () => (window as unknown as { navigation?: { currentEntry?: { key?: string } | null } }).navigation?.currentEntry?.key;
 
-type Kept = { y: number; rows: number };
+type Kept = { y: number; rows: number; entry?: string };
+/** Whether a list that opens now is an earlier one come back to */
+export const comesBack = (kept: { entry?: string } | null, entry: string | undefined, sincePop: number) =>
+  entry ? kept?.entry === entry : sincePop < 3000;
 const keyOf = (path: string) => `diwan-list:${path}`;
 function readKept(path: string): Kept | null {
   try {
@@ -136,7 +141,7 @@ const rowsOf = (s: ListLike) => {
     address; Back to it loads that many rows again (a few batches at most) and scrolls there once they are in. */
 export function useListScroll(s: ListLike) {
   const path = usePathname() ?? "";
-  const [restore] = useState(() => (Date.now() - lastPop < 3000 ? 1 : 0));
+  const [restore] = useState(() => typeof window !== "undefined" && comesBack(readKept(path + window.location.search), entryNow(), Date.now() - lastPop));
   const done = useRef(!restore);
   const asked = useRef(0);
   const rows = rowsOf(s);
@@ -149,7 +154,7 @@ export function useListScroll(s: ListLike) {
       frame = requestAnimationFrame(() => {
         if (window.location.pathname !== path || !done.current) return;
         try {
-          sessionStorage.setItem(keyOf(path + window.location.search), JSON.stringify({ y: Math.round(window.scrollY), rows }));
+          sessionStorage.setItem(keyOf(path + window.location.search), JSON.stringify({ y: Math.round(window.scrollY), rows, entry: entryNow() } satisfies Kept));
         } catch {
           /* storage off: Back starts at the top */
         }
