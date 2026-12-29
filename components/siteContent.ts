@@ -252,13 +252,13 @@ export const SITE_DEFAULTS: SiteContent = {
       pull: bi("Pull", "اسحب"),
       open: bi("Open", "مفتوح"),
       label: bi("Pull the word to lay out the goods", "اسحب الكلمة لتبسط البضاعة"),
-      on: bi("On the stall and in the store: ", "على البسطة وفي المتجر: "),
-      empty: bi("The stall is empty", "البسطة فارغة"),
+      on: bi("On Bastah and in the store: ", "على البسطة وفي المتجر: "),
+      empty: bi("Your Bastah is empty", "البسطة فارغة"),
       store: bi("Your store", "متجرك"),
       address: "bastah.co/your-store",
       currency: bi("JOD", "د.أ"),
       root: bi(
-        "Bastah, بسطة: a market stall. From an Arabic verb that means to spread out.",
+        "Bastah, بسطة: from an Arabic verb that means to spread out.",
         "بسَطَ الشيء: مدَّه ونشره. ومنها البسطة، والبسيط، والمبسوط.",
       ),
     },
@@ -384,7 +384,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   themes: {
     word: bi("Bisat: the rug under the goods", ""),
-    title: bi("Every stall has its rug. Pick your theme.", "لكل بسطة بساطها. اختر ثيمك."),
+    title: bi("Every Bastah has its rug. Pick your theme.", "لكل بسطة بساطها. اختر ثيمك."),
     sub: bi(
       "Pick a theme and use it, then make it yours in the store designer: change every text, image and colour, and your existing products are imported automatically.",
       "اختر ثيمًا واستخدمه، ثم اجعله لك في مصمّم المتجر: غيّر كل نص وكل صورة وكل لون، وتُستورد منتجاتك الحالية فيه تلقائيًا.",
@@ -397,7 +397,7 @@ export const SITE_DEFAULTS: SiteContent = {
     all: link("All themes", "كل الثيمات", "/solutions/themes"),
   },
   industries: {
-    title: bi("Whatever you sell, there is room for it on the stall.", "مهما كانت بضاعتك، لها مكان على البسطة."),
+    title: bi("Whatever you sell, there is room for it on Bastah.", "مهما كانت بضاعتك، لها مكان على البسطة."),
     items: [
       { icon: "fashion", name: bi("Fashion", "أزياء"), blurb: bi("A clothing store that looks like you.", "متجر ملابس يشبه ذوقك.") },
       { icon: "perfume", name: bi("Perfumes", "العطور"), blurb: bi("Smart tools for selling your perfumes.", "حلول ذكية لبيع عطورك.") },
@@ -444,7 +444,7 @@ export const SITE_DEFAULTS: SiteContent = {
     all: link("All questions", "كل الأسئلة", "/faq"),
   },
   end: {
-    title: bi("The stall is ready. It only needs your goods.", "البسطة جاهزة. تنقصها بضاعتك."),
+    title: bi("Your Bastah is ready. It only needs your goods.", "البسطة جاهزة. تنقصها بضاعتك."),
     body: bi("Build your store in minutes, or explore a ready demo store before you start.", "أنشئ متجرك في دقائق، أو جرّب متجرًا تجريبيًا جاهزًا قبل أن تبدأ."),
     card: bi("Your goods here", "بضاعتك هنا"),
   },
