@@ -72,6 +72,11 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
+- [ ] **A sitemap for each store** (owner, 29 Dec 2026), as Shopify's stores have: `/<store>/sitemap.xml` with that store's
+      own address, products, pages and categories only, so its merchant can give it to Google and be found faster. Close to
+      the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
+      `/robots.txt` never lead to it (that would list the stores again). A store that is closed, paused or suspended
+      answers 404. To settle when building: how a merchant proves to Google that the store is his (his own tag in its pages).
 - [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
 - [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
       while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
