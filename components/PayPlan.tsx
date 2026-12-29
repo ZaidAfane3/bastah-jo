@@ -21,7 +21,7 @@ import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
 import { PaymentMark, PaymentMethodIcon } from "./PaymentMethodIcon";
 import { PLAN_ICON, PlansLink } from "./PlanCard";
-import { refreshPlan } from "./planClient";
+import { refreshPlan, usePlan } from "./planClient";
 import { cleanReference, cliqTimeNote, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, refusedAmount, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PLAN_NAMES, planPhrase, type PlanId } from "./plans";
@@ -85,6 +85,8 @@ const copy = {
     withdraw: "Withdraw the request",
     ask: "Withdraw this request?",
     askNote: "Withdraw it only if you didn't send the money or typed the wrong number. You can send another one right after.",
+    /* his last paid day has passed, and this transfer is what keeps his store open (server/planEnd.ts sentInTimeSql) */
+    askNoteHeld: "Your plan's last paid day has passed, and this request keeps your store open. If you withdraw it, your store closes to customers now and opens again only once a new transfer is confirmed.",
     yes: "Withdraw",
     cancel: "Keep it",
     withdrawn: "Request withdrawn",
@@ -145,6 +147,7 @@ const copy = {
     withdraw: "سحب الطلب",
     ask: "سحب هذا الطلب؟",
     askNote: "اسحبه فقط إن لم تحوّل المبلغ أو كتبت رقمًا خاطئًا. يمكنك إرسال طلب آخر بعده مباشرة.",
+    askNoteHeld: "انقضى آخر يوم مدفوع من باقتك، وهذا الطلب يبقي متجرك مفتوحًا. إن سحبته، يُغلق متجرك أمام العملاء الآن، ولا يُفتح من جديد إلا بعد تأكيد تحويل جديد.",
     yes: "سحب الطلب",
     cancel: "إبقاء",
     withdrawn: "سُحب الطلب",
@@ -249,6 +252,10 @@ export function PayPlan() {
     moved.current = true;
   };
 
+  /* by his last paid day, not only by the state read with it: the page may stay open past midnight */
+  const plan = usePlan();
+  const holdsOpen = !!plan?.paidUntil && storeToday() > plan.paidUntil && plan.renewal?.state !== "closed";
+
   const withdraw = async (r: PlanRequest) => {
     if (going) return;
     if (!local) {
@@ -290,7 +297,7 @@ export function PayPlan() {
       {asking && (
         <ConfirmBox
           text={c.ask}
-          note={c.askNote}
+          note={holdsOpen ? c.askNoteHeld : c.askNote}
           yes={c.yes}
           cancel={c.cancel}
           danger

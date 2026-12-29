@@ -541,7 +541,14 @@ export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reas
       };
 };
 
-export const shopReactivatedEmail = (lang: EmailLang): EmailWords => {
+/** Bastah lifted his store's suspension. `planEnded`: customers still can't open it, as its plan ended */
+export const shopReactivatedEmail = (lang: EmailLang, planEnded = false): EmailWords => {
+  if (planEnded) {
+    const pay = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link("/settings/plan") };
+    return lang === "ar"
+      ? { subject: "انتهى إيقاف متجرك على بسطة", heading: "انتهى إيقاف متجرك", text: "رفعت بسطة الإيقاف عن متجرك، ويمكنك الدخول من جديد.\nانتهت باقتك، فيبقى متجرك مغلقًا أمام العملاء حتى تأكيد دفعتها.", button: pay }
+      : { subject: "Your Bastah store is no longer suspended", heading: "Your store is no longer suspended", text: "Bastah lifted your store's suspension, and you can sign in again.\nYour plan ended, so your store stays closed to customers until its payment is confirmed.", button: pay };
+  }
   const button = { label: lang === "ar" ? "افتح بسطة" : "Open Bastah", url: link("/dashboard") };
   return lang === "ar"
     ? { subject: "عاد متجرك للعمل على بسطة", heading: "عاد متجرك للعمل", text: "أعادت بسطة فتح متجرك، ويمكن للزبائن الطلب منه من جديد.", button }

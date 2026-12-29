@@ -259,6 +259,11 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   ? t(`Suspended by Bastah on ${f.date(sh.suspended_at)}`, `أوقفته بسطة في ${f.date(sh.suspended_at)}`)
                   : key === "ready"
                     ? t(`Ready, not opened yet: set up on ${f.date(sh.published_at)}, waiting for its merchant to open it`, `جاهز، لم يُفتح بعد: أنهى التاجر إعداده في ${f.date(sh.published_at)} ولم يفتحه بعد`)
+                  : key === "ended" && !sh.published
+                    ? t(
+                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It was never published, so a payment alone doesn't open it`,
+                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. لم يُنشر بعد، فلا تفتحه الدفعة وحدها`,
+                      )
                   : key === "ended"
                     ? t(
                         `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once a payment is recorded`,
@@ -332,7 +337,11 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   <ActionCard
                     icon="unlock"
                     title={t("Reactivate the store", "إعادة تفعيل المتجر")}
-                    line={t("The merchant can sign in and sell again.", "يستطيع التاجر الدخول والبيع من جديد.")}
+                    line={
+                      d.plan?.renewal?.state === "closed"
+                        ? t("The merchant can sign in again. The store stays closed until its plan is paid.", "يستطيع التاجر الدخول من جديد. يبقى المتجر مغلقًا حتى تُدفع باقته.")
+                        : t("The merchant can sign in and sell again.", "يستطيع التاجر الدخول والبيع من جديد.")
+                    }
                     onClick={() => openPanel("reactivate")}
                   />
                 ) : (

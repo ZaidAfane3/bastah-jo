@@ -26,6 +26,8 @@ import { leaveFirst, useLeaveGuard } from "./leaveGuard";
 import { useSaveHold } from "./saveHold";
 import { SAVED_CLOSE_MS, useSaveState } from "./saveState";
 import { onServer } from "./merchantApi";
+import { endedText } from "./PlanCard";
+import { usePlan } from "./planClient";
 import type { ProofFile } from "./partnerProofs";
 import { storeIsLive } from "./storefront/storage";
 import type { DesignOp } from "./store/design";
@@ -110,8 +112,11 @@ function LiveMoment({ slug }: { slug: string }) {
   /* saved but closed: the setup's end leaves it closed until he opens it on his home page (Diwan's setup_auto_open off),
      so this takes him there; once he opened it, it opens the store itself */
   const pause = useKind("pause");
+  /* closed because its plan ended, whatever his own switch says */
+  const ended = endedText(usePlan(), lang);
   if (pause.state === "loading") return <Skeleton className="h-[390px] w-full !rounded-[22px]" />;
   if (pause.state === "failed") return <KindFailed lang={lang} className="py-10 text-center" />;
+  if (ended) return <StoreReadyCard slug={slug} href={href} closed closedHref={ended.href} words={{ ...t, title: ended.title, readySub: ended.text, readyGo: ended.button }} />;
   return <StoreReadyCard slug={slug} href={href} closed={pause.value.on} words={t} />;
 }
 

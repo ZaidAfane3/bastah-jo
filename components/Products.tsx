@@ -1311,7 +1311,7 @@ export function Products() {
             <LockIcon size={26} />
             <p className="min-w-0 flex-1 basis-[220px] text-[13px] leading-relaxed">
               <b className="font-semibold tabular-nums">{lang === "ar" ? `${countNum(inStore)} من ${arCount(plan.limits.products, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })} في باقتك.` : `${countNum(inStore)} of ${countNum(plan.limits.products ?? 0)} products in your plan.`}</b>{" "}
-              <span className="text-muted">{lang === "ar" ? "كل ما لديك يبقى ويُباع كالمعتاد. لإضافة المزيد، احذف منتجًا لا تحتاجه" : "Everything you have stays and keeps selling. To add more, delete one you don't need"}{plan.more.products && planLockWords[lang].orUpgrade}.</span>
+              <span className="text-muted">{lang === "ar" ? `كل ما لديك يبقى${plan.renewal?.state === "closed" ? "" : " ويُباع كالمعتاد"}. لإضافة المزيد، احذف منتجًا لا تحتاجه` : `Everything you have stays${plan.renewal?.state === "closed" ? "" : " and keeps selling"}. To add more, delete one you don't need`}{plan.more.products && planLockWords[lang].orUpgrade}.</span>
             </p>
             {plan.more.products && (
               <Link href={payPlanHref(plan.more.products)} className="pp-btn pp-btn--ink">

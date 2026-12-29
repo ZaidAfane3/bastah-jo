@@ -25,7 +25,8 @@ export const GET = staffRoute("billing", async (req) => {
   const p = req.nextUrl.searchParams;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(p.get("page") ?? "1", 10) || 1));
   const plans: PlansSetting = await readSetting("plans");
-  const asked = p.get("state") ?? "";
+  /* "overdue": what a page opened before the grace days were removed calls it */
+  const asked = p.get("state") === "overdue" ? "closed" : (p.get("state") ?? "");
   const state = PLAN_STATES.find((x) => x === asked);
   const only = new URLSearchParams();
   if (state) only.set("plan", state);

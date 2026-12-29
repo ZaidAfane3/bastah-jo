@@ -335,7 +335,7 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     case "shopSuspended":
       return fill(w.shopSuspended, { reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
     case "shopReactivated":
-      return w.shopReactivated;
+      return p.planEnded ? w.shopReactivatedEnded : w.shopReactivated;
     case "paymentReceived":
       return fill(w.paymentReceived, { amount: amount(p.amount), method: w.methods[p.method as keyof typeof w.methods] ?? p.method ?? "" });
     case "planPaymentRefused":

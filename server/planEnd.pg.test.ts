@@ -216,6 +216,34 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect(ended).toEqual(await seen());
   });
 
+  it("a suspension lifted: told it is open only when customers can open it", async () => {
+    const { POST } = await import("@/app/api/diwan/shops/[id]/status/route");
+    const { shopReactivatedEmail } = await import("./emailWords");
+    for (const [until, params] of [[day(-1), { planEnded: 1 }], [day(5), {}]] as const) {
+      const s = await store("growth", until);
+      await pool.query(`UPDATE shops SET status = 'suspended' WHERE account_id = $1`, [s.id]);
+      const res = await POST(req(`/api/diwan/shops/${s.id}/status`, "POST", { action: "reactivate", myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id: s.id }) });
+      expect(res.status).toBe(200);
+      const { rows } = await pool.query(`SELECT params FROM notifications WHERE account_id = $1 AND kind = 'shopReactivated'`, [s.id]);
+      expect(rows).toEqual([{ params }]);
+      expect(await state(s)).toBe("planEnded" in params ? "paused" : "open");
+    }
+    expect(shopReactivatedEmail("en", true).text).not.toMatch(/order/);
+    expect(shopReactivatedEmail("en", true).button?.url).toMatch(/\/settings\/plan$/);
+  }, 30_000);
+
+  it("a Diwan page from before the grace days went can still save the plans, and ask for the ended ones", async () => {
+    await pool.query(`DELETE FROM platform_settings WHERE key = 'plans'`);
+    const { PUT } = await import("@/app/api/diwan/settings/route");
+    const old = { overdue: "pause", graceDays: 7 };
+    const res = await PUT(req("/api/diwan/settings", "PUT", { key: "plans", was: { ...PLANS_DEFAULT, ...old }, value: { ...PLANS_DEFAULT, ...old, freeOrders: 6 } }, staffCookie), { params: Promise.resolve({}) });
+    expect([res.status, ((await res.json()) as Json).result]).toEqual([200, "ok"]);
+    const s = await store("growth", day(-1));
+    const { GET } = await import("@/app/api/diwan/plans/route");
+    const list = async (state: string) => (((await (await GET(req(`/api/diwan/plans?state=${state}&q=${s.slug}`, "GET", undefined, staffCookie), { params: Promise.resolve({}) })).json()) as Json).rows as Json[]).map((r) => r.id);
+    expect([await list("overdue"), await list("closed")]).toEqual([[s.id], [s.id]]);
+  }, 30_000);
+
   it("settings saved with the old choices follow the one rule; no date and the free start are as before", async () => {
     const [s, noDate, free] = [await store("pro", day(-1)), await store("pro", null), await store(null, null)];
     for (const was of [{ overdue: "notice", graceDays: 7 }, { overdue: "basic", graceDays: 7 }, { overdue: "pause", graceDays: 90 }]) {

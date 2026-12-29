@@ -19,7 +19,7 @@ import type { StockAlert } from "./stockAlerts";
      ticketStatus    { number, status }         a ticket was resolved or closed
      documentStatus  { name, status, note }     a paper was approved or rejected
      shopSuspended   { reason }                 the store was suspended
-     shopReactivated {}                         the store is back
+     shopReactivated { planEnded? }             the store is back; planEnded: still closed to customers, as its plan ended
      paymentReceived { amount, method }         Bastah marked a payment as received
      planPaymentRefused { plan, reason }        staff did not confirm the CliQ transfer he sent for a plan
                                                 (app/api/diwan/plan-requests); emailed too
@@ -139,7 +139,7 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
     case "shopSuspended":
       return (l) => shopSuspendedEmail(l, { reason: String(p.reason ?? "") });
     case "shopReactivated":
-      return (l) => shopReactivatedEmail(l);
+      return (l) => shopReactivatedEmail(l, !!p.planEnded);
     case "freeUsed":
       return (l) => freeUsedEmail(l, { orders: Number(p.orders) || 0, days: Number(p.days) || 0 });
     case "freePaused":
