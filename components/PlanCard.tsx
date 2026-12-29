@@ -52,6 +52,12 @@ const words = {
     of: (a: string, b: string) => `${a} of ${b}`,
     freeTitle: "Your free orders are used",
     lateTitle: "Time to renew your plan",
+    /* the words of the email that says it (server/emailWords.ts pausedCheckingEmail) */
+    checkingTitle: "We're checking your transfer",
+    checking: "We got the number of the transfer for your plan and are checking it now.",
+    checkingPaused: "New orders in your store are paused until it is confirmed, then they start again by themselves.",
+    noNeed: "There's no need to send the money again.",
+    openPay: "Open the payment page",
     failed: "Your plan couldn't be loaded. Check your connection and try again.",
     retry: "Try again",
   },
@@ -85,6 +91,11 @@ const words = {
     of: (a: string, b: string) => `${a} من ${b}`,
     freeTitle: "استخدمت طلباتك المجانية",
     lateTitle: "حان وقت تجديد باقتك",
+    checkingTitle: "نتحقق من تحويلك",
+    checking: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن.",
+    checkingPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها.",
+    noNeed: "لا داعي لإرسال المبلغ مرة أخرى.",
+    openPay: "افتح صفحة الدفع",
     failed: "تعذّر تحميل باقتك. تحقق من اتصالك وحاول مجددًا.",
     retry: "حاول مجددًا",
   },
@@ -106,6 +117,13 @@ function renewText(w: (typeof words)["en"], p: MerchantPlan, lang: Lang): { titl
   if (r.state === "paused") return { title: w.pausedTitle, text: w.paused };
   if (r.state === "ending") return { title: w.endingTitle(r.left), text: w.ending(stops) };
   return { title: w.lateTitle, text: stops ? w.lateStops(stops) : p.active !== p.plan ? w.lateBasic : w.late };
+}
+
+/* his transfer waits for staff: said in place of everything that asks him to pay, or he could pay twice */
+function checkingText(w: (typeof words)["en"], p: MerchantPlan): { title: string; text: string } | null {
+  if (!p.checking) return null;
+  const paused = p.free?.paused || p.renewal?.state === "paused";
+  return { title: w.checkingTitle, text: [w.checking, paused ? w.checkingPaused : "", w.noNeed].filter(Boolean).join(" ") };
 }
 
 /** A size in MB, or GB from a thousand up (1 MB is a million bytes, as components/mediaRules.ts counts) */
@@ -139,8 +157,10 @@ export const PLAN_ICON = (
   </svg>
 );
 
-/* what his button pays for: renewing, or the next plan up; nothing on the free start, where he picks one on the plans page */
+/* what his button pays for: renewing, or the next plan up; the transfer being checked, while one is; nothing on the free
+   start, where he picks one on the plans page */
 function mainPay(p: MerchantPlan, w: (typeof words)["en"]): { label: string; href: string } | null {
+  if (p.checking) return { label: w.openPay, href: payPlanHref() };
   if (p.free) return null;
   if (p.renewal) return { label: w.renew, href: payPlanHref(p.plan) };
   const more = p.more.products ?? p.more.pictureMb ?? p.more.campaignEmails;
@@ -176,6 +196,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
   if (!shown) return null;
   const date = (d: string) => dateText(d, lang, "day");
   const pay = p ? mainPay(p, w) : null;
+  const checking = p && checkingText(w, p);
   const renew = p ? renewText(w, p, lang) : null;
   const noteOf = (used: number, limit: number) => (used > limit ? w.over : used === limit ? w.full : undefined);
   return (
@@ -219,7 +240,12 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
               </dl>
             )}
           </div>
-          {p.free ? (
+          {checking ? (
+            <p role="status" className="rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
+              <b className="block">{checking.title}</b>
+              {checking.text}
+            </p>
+          ) : p.free ? (
             p.free.done ? (
               <p role="status" className="rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
                 {p.free.paused && <b className="block">{w.pausedTitle}</b>}
@@ -253,7 +279,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
                 {pay.label}
               </Link>
             )}
-            <SeePlans lang={lang} main={!!p.free} />
+            <SeePlans lang={lang} main={!!p.free && !p.checking} />
           </div>
         </div>
       )}
@@ -262,13 +288,15 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
 }
 
 /** The home page's line about his plan: how many free orders he used; then, calmly, how long he has to choose a plan, that
-    new orders are paused, or that his plan ends soon or has ended. It stays until a plan or a payment is recorded. */
+    new orders are paused, or that his plan ends soon or has ended. It stays until a plan or a payment is recorded. While a
+    transfer of his waits for staff it says only that: it is being checked. */
 export function PlanNotice({ lang }: { lang: Lang }) {
   const w = words[lang];
   const p = usePlan();
-  if (!p || (!p.free && !p.renewal)) return null;
-  const free = p.free;
-  const renew = renewText(w, p, lang);
+  if (!p || (!p.free && !p.renewal && !p.checking)) return null;
+  const checking = checkingText(w, p);
+  const free = checking ? null : p.free;
+  const renew = checking ?? renewText(w, p, lang);
   if (free && !free.done)
     return (
       <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
@@ -288,8 +316,8 @@ export function PlanNotice({ lang }: { lang: Lang }) {
       {free ? (
         <SeePlans lang={lang} main />
       ) : (
-        <Link href={payPlanHref(p.plan)} className={dkBtn("ink")}>
-          {w.renew}
+        <Link href={payPlanHref(checking ? null : p.plan)} className={dkBtn("ink")}>
+          {checking ? w.openPay : w.renew}
         </Link>
       )}
     </section>

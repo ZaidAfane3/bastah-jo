@@ -80,6 +80,11 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect(await kept(s.id)).toHaveLength(1);
     expect((await pool.query(`SELECT plan FROM shops WHERE account_id = $1`, [s.id])).rows[0].plan).toBeNull();
     expect((await call("GET", s)).data.request).toMatchObject({ reference: "REF 1", status: "waiting" });
+    /* Home and Settings say it is being checked, until staff answer */
+    const { planForMerchant } = await import("./plans");
+    expect([(await planForMerchant(s.id)).checking, (await planForMerchant((await store()).id)).checking]).toEqual([true, false]);
+    await pool.query(`UPDATE plan_requests SET status = 'refused', decided_at = now() WHERE account_id = $1`, [s.id]);
+    expect((await planForMerchant(s.id)).checking).toBe(false);
     /* as the bank writes it, whatever keyboard he has */
     const ar = await store();
     expect((await call("POST", ar, paid("٥٥٠ ١٢"))).data).toMatchObject({ request: { reference: "550 12" } });
