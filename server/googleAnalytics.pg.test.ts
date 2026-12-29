@@ -122,6 +122,38 @@ describe.skipIf(!ok)("Google Analytics on a local Postgres", { timeout: 30_000 }
     await expect.poll(s.logged).toEqual(["analytics.on", "analytics.off", "analytics.id", "analytics.id"]);
   });
 
+  it("what a visitor's browser keeps is the store's own: it stays when the link changes, and another store on the old link gets another", async () => {
+    const seatAt = async (slug: string) => ((await (await import("./publicStore")).publicStore(slug)) as { seat?: string }).seat;
+    const [a, b] = [await store("growth"), await store("growth")];
+    const first = await seatAt(a.slug);
+    expect(first).toMatch(/^[0-9a-f]{16}$/);
+    await pool.query(`UPDATE shops SET slug = $2 WHERE account_id = $1`, [a.id, `${a.slug}-new`]);
+    await pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-setup'`, [a.id, JSON.stringify({ name: a.slug, slug: `${a.slug}-new` })]);
+    expect(await seatAt(`${a.slug}-new`)).toBe(first);
+    await pool.query(`UPDATE shops SET slug = $2 WHERE account_id = $1`, [b.id, a.slug]);
+    await pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-setup'`, [b.id, JSON.stringify({ name: b.slug, slug: a.slug })]);
+    const other = await seatAt(a.slug);
+    expect(other).toMatch(/^[0-9a-f]{16}$/);
+    expect(other).not.toBe(first);
+  });
+
+  it("a campaign's counted button opens the store in the campaign's language, with its labels", async () => {
+    const s = await store("growth");
+    const { noteCampaignView } = await import("./campaigns");
+    const { blind } = await import("./crypto");
+    const pressed = async (subject: string, url: string) => {
+      const id = String((await pool.query(`INSERT INTO store_campaigns (account_id, channel, status, subject, body, button_label, button_url, tracked) VALUES ($1, 'email', 'sent', $2, $2, 'Open', $3, true) RETURNING id`, [s.id, subject, url])).rows[0].id);
+      const hash = "a".repeat(64);
+      const at = await noteCampaignView(`${id}-${hash}-${blind(`campaign-track:${id}:${hash}`).slice(0, 32)}`, true);
+      const p = new URL(String(at.url)).searchParams;
+      return [p.get("utm_campaign") === `e${id}`, p.get("p"), p.get("lang")];
+    };
+    const at = `https://bastah.co/${s.slug}?p=3`;
+    expect(await pressed("New tea is here", at)).toEqual([true, "3", "en"]);
+    expect(await pressed("New tea is here", `${at}&lang=ar`)).toEqual([true, "3", "ar"]);
+    expect(await pressed("وصل شاي جديد", at)).toEqual([true, "3", null]);
+  });
+
   it("a visit can be counted as coming from an email, on a table made before that too", async () => {
     const def = async () => String((await pool.query(`SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'store_visits_source_check' AND conrelid = 'store_visits'::regclass`)).rows[0].d);
     await pool.query(`DELETE FROM store_visits`);

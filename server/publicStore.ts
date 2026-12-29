@@ -14,6 +14,7 @@ import { safePicture, sanitizeDesign, sanitizePages } from "@/components/safeDes
 import { defaultConfig, type PageRef, type StorefrontConfig } from "@/components/storefront/config";
 import { shownBlocks, shownDesign } from "@/components/storefront/shownDesign";
 import { stripPaidLooks, withLookOf } from "@/components/themeLooks";
+import { blind } from "./crypto";
 import { db } from "./db";
 import { courierApproved } from "./courierProof";
 import { keepLegalPages } from "./legalPages";
@@ -191,6 +192,7 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
     /* it takes no new orders for now (server/freeStart.ts): said on the store and in its cart; never why */
     const plan = await planOf(shop.account_id).catch((e) => (console.error("[free start]", shop.account_id, e), null));
     if (plan && ordersPaused(plan)) shaped.ordersPaused = true;
+    shaped.seat = blind(`store-seat:${shop.account_id}`).slice(0, 16);
     /* his Google Analytics, while it is on, his plan has it and Diwan's switch is on; any doubt: none */
     const ga = gaIdOf(shop.ga);
     if (ga && plan && planHas(plan, "googleAnalytics") && (await readSetting("google_analytics").catch(() => null))?.on) shaped.analytics = ga;

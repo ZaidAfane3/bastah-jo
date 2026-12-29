@@ -45,8 +45,8 @@ export type ConsentSeat = {
   close: () => void;
 };
 
-/** `tools`: what this store has turned on (none in every place that is not the public store). `quiet`: not the moment to
-    ask (the store is still opening, or his cart or his own pages are open). */
+/** `slug`: the store's own mark (publicStore.ts seat). `tools`: what this store has turned on (none in every place that is
+    not the public store). `quiet`: not the moment to ask (the store is still opening, or his cart or his own pages are open). */
 export function useConsent(slug: string, tools: readonly ConsentTool[], quiet: boolean): ConsentSeat {
   const [choices, setChoices] = useState<Choices>({});
   const [again, setAgain] = useState(false);

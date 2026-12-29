@@ -110,7 +110,7 @@ PostgreSQL.
   store and per tool, changed later from «خيارات الخصوصية» / "Privacy choices" in the footer), and only after "Accept"
   runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
-  own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout and purchase (`components/storefront/analytics.ts`),
+  own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout, purchase and user_engagement (how long he stays) (`components/storefront/analytics.ts`),
   never a customer's details or a private address. Not in the dashboard, Diwan, the designer, previews, the tour, sign-in
   or the shopper's account pages. Another tool (Meta Pixel) adds its word to `consent.ts` and its own frame.
 - **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock

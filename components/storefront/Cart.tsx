@@ -28,7 +28,7 @@ import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
-import { checkoutOver, trackCheckout, trackPurchase } from "./analytics";
+import { checkoutOver, storeNames, trackCheckout, trackPurchase } from "./analytics";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -872,7 +872,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     };
     /* told once to the merchant's Google Analytics, when it runs (analytics.ts) */
     checkoutOver(done);
-    if (orderTo) trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: items });
+    if (orderTo) trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: storeNames(items, products) });
     /* its thank-you shows in the checkout it came from, which starts again (its notes go). A "Buy it now" no longer open
        shows its thank-you the next time the cart opens, over the basket, whose own notes and lines stay as they are */
     const shownIn: Checkout = done === "quick" && !live ? "basket" : done;

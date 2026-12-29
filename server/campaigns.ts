@@ -27,6 +27,7 @@ import { planWithMore, type PlanId } from "@/components/plans";
 import { joinSaved } from "./store/read";
 import { langOr } from "@/components/langs";
 import { emailLabelled } from "@/components/emailLabels";
+import { linkIn } from "./emailLayout";
 
 /* Marketing campaigns (Marketing > Campaigns; tables store_campaigns, store_campaign_recipients, store_unsubscribes in
    server/schema.ts; the rules of the texts and the audience in components/campaignRules.ts).
@@ -147,10 +148,13 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
   const k = readTrackToken(t);
   if (!k) return { url: null };
   const pool = await db();
-  const { rows } = await pool.query(`SELECT button_url, tracked FROM store_campaigns WHERE id = $1`, [k.campaignId]);
+  const { rows } = await pool.query(`SELECT button_url, tracked, subject, heading, body FROM store_campaigns WHERE id = $1`, [k.campaignId]);
   if (!rows[0]) return { url: null };
   const saved = text(rows[0].button_url);
-  const url = saved ? emailLabelled(saved, `e${k.campaignId}`) : null;
+  const labelled = saved ? emailLabelled(saved, `e${k.campaignId}`) : null;
+  /* in the campaign's language, as a button that isn't counted opens (emailLayout.ts linkIn) */
+  const words = { subject: text(rows[0].subject), heading: text(rows[0].heading), body: text(rows[0].body) };
+  const url = labelled ? linkIn(labelled, campaignLang(words)) ?? labelled : null;
   if (rows[0].tracked !== true || !(await readSetting("campaign_tracking")).on) return { url };
   /* one statement: the reader's row (locked, so two loads at once count once) marks the first open and the first click,
      and the campaign's totals grow by exactly what was marked. A reader whose email is still being handed over counts too. */
@@ -647,7 +651,7 @@ function emailOf(accountId: string, sender: string, slug: string, c: CampaignCon
     ...(c.heading ? { heading: c.heading } : {}),
     text: c.body,
     /* the help line's "Contact the store", as in the store's other emails */
-    ...(slug ? { contact: storeHome(slug) } : {}),
+    ...(slug ? { contact: campaign ? emailLabelled(storeHome(slug), `e${campaign}`) : storeHome(slug) } : {}),
     ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : campaign ? emailLabelled(c.buttonUrl, `e${campaign}`) : c.buttonUrl } } : {}),
     ...(counted ? { pixel: openUrl(counted) } : {}),
     foot: { lang, text: foot.text, link: { label: foot.unsubscribe, url: unsubPage(token, lang) } },

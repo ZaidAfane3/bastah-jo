@@ -230,7 +230,7 @@ export const safeUrl = (u: string) => {
 
 /** safeUrl, and a store's own page opens in the email's language: without ?lang= a store opens in Arabic for whoever has
     no choice saved in that browser (a mail app's own browser has none). A store in one language ignores it. */
-const linkIn = (u: string, lang: EmailLang): string | null => {
+export const linkIn = (u: string, lang: EmailLang): string | null => {
   const safe = safeUrl(u);
   if (!safe || lang !== "en") return safe;
   const url = new URL(safe);

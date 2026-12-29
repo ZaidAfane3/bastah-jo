@@ -89,6 +89,13 @@ export const pageView = (): ShopEvent => ({ event: "page_view", data: {} });
 export const viewItem = (l: Omit<Line, "qty">): ShopEvent => ({ event: "view_item", data: { ...money(l.price), items: items([{ ...l, qty: 1 }]) } });
 export const addToCart = (l: Line): ShopEvent => ({ event: "add_to_cart", data: { ...money(l.price === null ? null : l.price * l.qty), items: items([l]) } });
 /** `value`: the products after discounts. Google's rule: delivery is never in it. */
+/** An order's lines under the names the store's other events give its products: the main name, or, in a store with one
+    language, the only name its pages have (server/publicStore.ts). A product no longer there keeps the order's. */
+export const storeNames = <T extends { id: number; name: string }>(lines: readonly T[], products: readonly { id: number; name: string; mainName?: string }[]): T[] =>
+  lines.map((l) => {
+    const p = products.find((x) => x.id === l.id);
+    return p ? { ...l, name: p.mainName ?? p.name } : l;
+  });
 export const beginCheckout = (lines: readonly Line[], value: number): ShopEvent => ({ event: "begin_checkout", data: { ...money(value), items: itemsFor(lines, value) } });
 
 /* ---------- Google's script, in its frame ---------- */

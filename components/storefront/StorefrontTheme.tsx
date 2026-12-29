@@ -1022,14 +1022,16 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* the tools of other companies the merchant turned on, each asked about first (consent.ts): the public store only, and
      never on the shopper's own pages. A new one: its word here, and whoever runs it reads its own answer. */
   const gaId = visitSlug ? visitor?.analytics ?? "" : "";
+  /* what this browser keeps of them is the store's own, not its link's (publicStore.ts seat) */
+  const seat = visitSlug && (visitor?.seat ?? visitSlug);
   const consentTools = useMemo<ConsentTool[]>(() => (gaId ? ["analytics"] : []), [gaId]);
   /* (nor over the open cart: on a phone it would hide the order button) */
-  const consent = useConsent(visitSlug, consentTools, !settled || !!acct || cartOpen);
+  const consent = useConsent(seat, consentTools, !settled || !!acct || cartOpen);
   const seenProduct = ownProduct !== null ? shownProduct : undefined;
   const seenTitle = [seenProduct?.name ?? (ownPage !== null ? shownPage?.title : shownCat ?? ""), data.name].map((x) => x?.trim()).filter(Boolean).join(" · ");
   useAnalytics({
     id: gaId,
-    slug: visitSlug,
+    slug: seat,
     choice: consent.choices.analytics,
     /* (a link to something no longer there still has the search and the cart: it counts as the store's home) */
     path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,

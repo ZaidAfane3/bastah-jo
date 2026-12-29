@@ -9,8 +9,9 @@ import { atPlace, forgetAnalytics, pageHref, pageView, startAnalytics, stopAnaly
 export const mayRun = (x: { id: string; choice: Choice | null | undefined; path: string | null }): boolean => !!x.id && x.choice === "yes" && x.path !== null;
 
 /** When a public store tells its merchant's Google Analytics what (analytics.ts). `id`: "" for none, and in every place that
-    is not the public store. `path`: the open page's own address, null while none may be told (the store is still opening,
-    or the shopper's own pages are open). `product`: the product the page shows. */
+    is not the public store. `slug`: the store's own mark (publicStore.ts seat). `path`: the open page's own address, null
+    while none may be told (the store is still opening, or the shopper's own pages are open). `product`: the product the
+    page shows. */
 export function useAnalytics({ id, slug, choice, path, title, product }: { id: string; slug: string; choice: Choice | null | undefined; path: string | null; title: string; product: Omit<Line, "qty"> | null }): void {
   const on = mayRun({ id, choice, path });
   const now = useRef({ title, product });
