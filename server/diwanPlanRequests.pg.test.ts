@@ -234,6 +234,25 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     }
   });
 
+  it("marked by hand without its number: the number typed or sent later is still that money", async () => {
+    const [a, b] = [await ask("basic"), await ask("basic")];
+    expect((await byHand(a)).status).toBe(200);
+    const [p] = await paid(a.shop);
+    const it_ = { id: p.id, amount: "9.990", paidOn: today, months: 1, plan: "basic", why: "number" };
+    /* staff find the number at the bank, or another store sends it */
+    expect((await byHand(a, { reference: a.reference })).body).toEqual({ result: "same-payment", payments: [{ ...it_, other: false }] });
+    await pool.query(`UPDATE plan_requests SET reference = $2 WHERE id = $1`, [b.id, a.reference]);
+    expect((await answerTo(b.id, { confirm: true, until: b.until })).body).toEqual({ result: "same-payment", payments: [{ ...it_, other: true }] });
+    expect(await paid(a.shop)).toHaveLength(1);
+    /* another number is other money: its transfer had one */
+    expect((await byHand(a, { reference: `OTHER-${++n}` })).status).toBe(200);
+    /* a CliQ payment of that day with no number at all is asked about */
+    const c = await ask("basic");
+    await pool.query(`DELETE FROM plan_requests WHERE id = $1`, [c.id]);
+    expect((await byHand(c)).status).toBe(200);
+    expect((await byHand(c, { reference: `BANK-${++n}` })).body).toMatchObject({ result: "same-payment", payments: [{ other: false, why: "no-number" }] });
+  });
+
   it("marked as paid by hand: a transfer that may be other money keeps waiting", async () => {
     for (const o of [{ reference: `OTHER-${++n}` }, { method: "bank" }, { amount: 9 }, { paidOn: at(-4) }, { months: 0, plan: null, was: undefined }]) {
       const a = await ask("basic");

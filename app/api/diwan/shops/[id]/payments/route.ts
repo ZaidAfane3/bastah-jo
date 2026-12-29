@@ -22,8 +22,8 @@ const METHODS = ["bank", "cliq", "cash", "card"];
    and { plan } gives it that plan (needed for a store with none); without months the payment stands on its own (a paid
    theme, say). With months it sends { was: { plan, paidUntil }, until }, what the form showed (`until`: the date after
    this payment): 409 "changed", nothing saved, when that changed since or the date would be another. This money recorded
-   before (server/planTransfers.ts findRecorded: its transfer number on any payment, of this store or another; the same
-   amount, method, day and reference; or a transfer of this amount confirmed in those days): 409 "same-payment" with
+   before (server/planTransfers.ts findRecorded: its transfer number on any payment, or on the transfer a payment closed,
+   of this store or another; a CliQ payment of this amount and day with no number; the same amount, method, day and reference; or a transfer of this amount confirmed in those days): 409 "same-payment" with
    `payments` (which ones), nothing saved, unless { again: true } is sent. The merchant gets a message in their bell, and by email when the payment gave a plan.
    With months it also closes the store's waiting CliQ transfer when this is clearly its money (transferOf), so nobody
    confirms it a second time, and gives exactly what confirming that transfer gives (components/planPay.ts payMonths: the
