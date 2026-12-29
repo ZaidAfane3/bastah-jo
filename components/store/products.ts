@@ -436,9 +436,9 @@ export const orderLines = (items: readonly OrderItem[]): OrderLine[] =>
 const isRemoved = (p: unknown) => isObj(p) && typeof p.removed === "number";
 
 /** An own order's pieces taken out of the saved products (`take`), or exactly what each line took given back. Taking is all
-    or nothing: `short` names the lines with too little left. `lines`: with what each took now. `notBack`: the ones whose
+    or nothing: `short` names the lines with too little left (`atMost`: each line takes what there is instead). `lines`: with what each took now. `notBack`: the ones whose
     size or colour is there no more. `coloursOff`: a product in colours is left alone (it takes 0). */
-export function orderStock<P>(products: readonly P[], lines: readonly OrderLine[], take: boolean, coloursOff = false): { ok: true; products: readonly P[]; lines: OrderLine[]; notBack: StockLine[] } | { ok: false; short: StockLine[] } {
+export function orderStock<P>(products: readonly P[], lines: readonly OrderLine[], take: boolean, coloursOff = false, atMost = false): { ok: true; products: readonly P[]; lines: OrderLine[]; notBack: StockLine[] } | { ok: false; short: StockLine[] } {
   const told = (it: OrderLine & { gone?: true }, qty: number): StockLine => ({ name: it.name, qty, ...(it.gone ? { gone: true } : {}), ...(it.size ? { size: it.size } : {}), ...(it.colour ? { colour: { ar: it.colour.ar, en: it.colour.en } } : {}) });
   /* one deleted for good has nothing to take, and gets its pieces back in case he brings it back */
   const live = products.filter((p) => !isRemoved(p));
@@ -448,7 +448,7 @@ export function orderStock<P>(products: readonly P[], lines: readonly OrderLine[
   }
   const inColours = (id: number) => live.some((p) => isObj(p) && p.id === id && Array.isArray(p.colours) && p.colours.length > 0);
   const t = stockTaken(live, lines.map(({ tookColours: _was, ...it }) => (coloursOff && inColours(it.id) ? { ...it, qty: 0 } : it)));
-  if (t.short.length) return { ok: false, short: t.short.map((it) => told(it, it.qty)) };
+  if (t.short.length && !atMost) return { ok: false, short: t.short.map((it) => told(it, it.qty)) };
   const after = takeStock(live, t.lines.map((it) => ({ ...it, qty: it.took }))) as P[];
   let k = 0;
   return { ok: true, products: products.map((p) => (isRemoved(p) ? p : after[k++])), lines: t.lines.map((it, i) => ({ ...it, qty: lines[i].qty })), notBack: [] };

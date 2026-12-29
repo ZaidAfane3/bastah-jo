@@ -1521,6 +1521,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS board_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS archive_hours INTEGER CHECK (archive_hours IS NULL OR archive_hours BETWEEN 0 AND 8760);
 
+  /* The "did it arrive?" reminder (29 Dec 2026, server/arrivedReminders.ts): when the merchant was last asked about an
+     order out for delivery; NULL: never. Only a new column: no existing row is changed. */
+  ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS arrive_asked_at TIMESTAMPTZ;
+  CREATE INDEX IF NOT EXISTS store_orders_shipping ON store_orders (account_id) WHERE status = 'shipping';
+
   /* The Discounts page (13 Dec 2026): the discounts an order got, [{ id, code, name, dtype, amount }] (its code, if any,
      is also in "coupon" as before), so a cancel gives each one's use back; and fingerprints of the customer's mobile and
      email (server/crypto.ts blind), so a discount for new or returning customers, or once per customer, can find his

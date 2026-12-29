@@ -25,7 +25,8 @@ type ShipOrder = {
   number: number;
   createdAt: string;
   status: "pending" | "processing" | "shipping" | "delivered" | "cancelled" | "refunded";
-  ship: { state: ShipState; note: string | null; at: string | null; by: string | null };
+  /* byStore: the merchant marked it delivered himself (missing from a server from before it was sent) */
+  ship: { state: ShipState; note: string | null; at: string | null; by: string | null; byStore?: boolean };
   /* courierNote: the merchant's standing note for the courier at pickup (his Delivery options), "" when none */
   store: { id: string; name: string; slug: string | null; phone: string; pickupCity: string; pickupAddress: string; courierNote?: string };
   /* note: the customer's note to the store; deliveryNote: his note for the courier, typed at checkout */
@@ -359,7 +360,7 @@ function Details({ o }: { o: ShipOrder }) {
             <Row label={t("Marked", "عُلِّم")}>
               {f.dateTime(o.ship.at)}
               {t(" by ", " بواسطة ")}
-              {o.ship.by ?? t("someone removed", "عضو محذوف")}
+              {o.ship.by ?? (o.ship.byStore ? t("the store", "المتجر") : t("someone removed", "عضو محذوف"))}
             </Row>
           )}
           {o.ship.state === "failed" && o.ship.note && <Row label={t("Reason", "السبب")}><span dir="auto">{o.ship.note}</span></Row>}
@@ -378,7 +379,7 @@ function useWhy() {
     if (r.ok) return null;
     const res = r.data?.result;
     if (res === "return-open") return t("Not saved: the customer returned products of this order and the store hasn't finished the return yet.", "لم يُحفظ: أرجع العميل منتجات من هذا الطلب ولم ينهِ المتجر الإرجاع بعد.");
-    if (res === "changed") return t("Not saved: another staff member marked this order meanwhile. The list shows it as it is now.", "لم يُحفظ: علّم عضو آخر هذا الطلب في هذه الأثناء. تعرضه القائمة الآن كما هو.");
+    if (res === "changed") return t("Not saved: the store or another staff member marked this order meanwhile. The list shows it as it is now.", "لم يُحفظ: علّم المتجر أو عضو آخر هذا الطلب في هذه الأثناء. تعرضه القائمة الآن كما هو.");
     if (res === "cancelled" || r.status === 409) return t("Not saved: the store cancelled or refunded this order.", "لم يُحفظ: ألغى المتجر هذا الطلب أو استرجعه.");
     if (res === "none" || r.status === 404) return t("Not saved: this order is no longer there.", "لم يُحفظ: هذا الطلب لم يعد موجودًا.");
     const refused = refusedWords(t, r);
@@ -432,7 +433,11 @@ function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: s
   const undo = async () => {
     const yes = await askConfirm({
       title: t(`Undo the mark on order #${o.number}?`, `التراجع عن تعليم الطلب #${o.number}؟`),
-      body: t("It goes back to the orders to deliver.", "يعود إلى الطلبات بانتظار التوصيل."),
+      body:
+        o.ship.state === "delivered"
+          ? (o.ship.byStore ? t("The store marked it delivered, not Bastah. ", "علّمه المتجر «تم التوصيل»، لا بسطة. ") : "") +
+            t("It goes back to the orders to deliver. The store sees it as out for delivery again and gets a note in its bell.", "يعود إلى الطلبات بانتظار التوصيل. يراه المتجر «خرج للتوصيل» من جديد وتصله ملاحظة في جرس الإشعارات.")
+          : t("It goes back to the orders to deliver.", "يعود إلى الطلبات بانتظار التوصيل."),
       confirm: t("Undo", "تراجع"),
     });
     if (!yes) return;
