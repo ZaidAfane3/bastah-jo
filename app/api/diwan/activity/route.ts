@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { SHOWN_SQL, SIGN_IN_ACTIONS } from "@/components/diwan/activityWords";
+import { LOGGED_ACTIONS, SHOWN_SQL } from "@/components/diwan/activityWords";
+import { groupOf, shownGroups, STAFF_GROUPS } from "@/components/diwan/logGroups";
 import { cleanLine } from "@/components/safe";
 import { answer } from "@/server/auth";
 import { aboutShopSql, describeActivity } from "@/server/activityDetail";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 /* The activity log (Diwan's staff only: their sign-ins and what they changed), newest first, 50 at a time. "Load more"
    asks for the lines before the last id shown (?before=), so lines written meanwhile never show twice. Filters: ?staff=
-   (an id), ?shop= (one store's lines), ?kind=signin (sign-ins only) or ?action=, ?from= and ?to= (days, both included). Every value is a parameter of
+   (an id), ?shop= (one store's lines), ?show= (groups of lines, "signin,team") or ?action= (one kind), ?from= and ?to= (days, both included). Every value is a parameter of
    the query. The old "opened a page" lines are left out (HIDDEN_ACTIONS), and only who, what, on what and why is sent:
    no addresses or inner details. The log can't be changed or deleted (a database trigger refuses it), here or anywhere. */
 export const GET = staffRoute("audit.read", async (req: NextRequest) => {
@@ -25,8 +26,9 @@ export const GET = staffRoute("audit.read", async (req: NextRequest) => {
   const staff = q.get("staff") ?? "";
   if (ID.test(staff)) add("a.staff_id = ?", staff);
   const action = cleanLine(q.get("action") ?? "", 80);
-  if (q.get("kind") === "signin") add("a.action = ANY(?)", SIGN_IN_ACTIONS);
-  else if (action) add("a.action = ?", action);
+  const groups = shownGroups(q.get("show") ?? "", STAFF_GROUPS);
+  if (action) add("a.action = ?", action);
+  else if (groups.length) add("a.action = ANY(?)", LOGGED_ACTIONS.filter((a) => groups.includes(groupOf(STAFF_GROUPS, a) ?? "")));
   if (!addDays(q, "a.at", add)) return answer({ result: "invalid" }, 400);
   /* one store's lines only: the store itself, its tickets, the reports about it and its documents (?shop=, its page's
      "See all") */

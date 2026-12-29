@@ -31,7 +31,7 @@ const site = (file, more = {}) => ({ file, at: `/${file}`, en: `en/${file}`, who
 const his = (file) => `(merchant)/${file}`;
 const tour = (file, press = 40, more = {}) => ({ file: his(file), at: `/${file}`, who: "tour", press, ...more });
 const diwan = (file, press = 30, more = {}) => ({ file: `diwan/(console)${file ? `/${file}` : ""}`, at: `/diwan${file ? `/${file}` : ""}`, who: "staff", press, ...more });
-const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "marketing/results", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
+const DASHBOARD = ["apps", "dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "marketing/results", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
 
 export const PAGES = [
   /* the website */
@@ -50,6 +50,8 @@ export const PAGES = [
 
   /* the merchant's dashboard: a full store (the tour), and one that just signed up (the empty pages) */
   ...DASHBOARD.map((f) => tour(f)),
+  { file: his("apps/[app]"), at: "/apps/claude", who: "tour" },
+  { file: his("apps/[app]"), at: "/apps/google-analytics", who: "tour" },
   { file: his("from-bastah"), at: "/from-bastah", who: "merchant" },
   { file: his("from-bastah/[slug]"), at: "/from-bastah/photos-0", who: "merchant" },
   { file: his("orders"), at: "/orders?tab=table", who: "tour", press: 40 },
@@ -95,7 +97,7 @@ export const PAGES = [
 
   /* Diwan */
   { file: "diwan/login", at: "/diwan/login", who: "visitor", press: 5 },
-  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "marketplace", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "settings", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "settings", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
   diwan("feedback/[number]", 20, { at: "/diwan/feedback/{feedback}" }),
   diwan("tickets/[number]", 20, { at: "/diwan/tickets/{ticket}" }),
   diwan("shops/[id]", 40, { at: "/diwan/shops/{shop}" }),
@@ -113,4 +115,4 @@ export const RIGHT_AS_IT_IS = [
 ];
 
 /** Buttons that leave the page or end the session: never pressed */
-export const NEVER_PRESS = "^(English|العربية|EN|ع|عربي)$|log ?out|sign out|تسجيل الخروج|end the tour|إنهاء الجولة|leave the tour|print|طباعة";
+export const NEVER_PRESS = "^(English|العربية|EN|ع|عربي)$|^switch language|^التبديل إلى اللغة|log ?out|sign out|تسجيل الخروج|end the tour|إنهاء الجولة|leave the tour|print|طباعة";

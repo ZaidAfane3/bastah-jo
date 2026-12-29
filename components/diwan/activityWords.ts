@@ -120,6 +120,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "plan.delete": ["Deleted a plan", "حذف باقة"],
 };
 
+/** Every kind of line that has words */
+export const LOGGED_ACTIONS: readonly string[] = Object.keys(W);
+
 /** What a log line says happened, in plain words (an action without words shows as written) */
 export const actionWords = (t: (en: string, ar: string) => string, action: string) => {
   const w = W[action];
@@ -137,6 +140,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
+  /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],
   order_notices: ["Customer notifications", "إشعارات العملاء"],
@@ -158,6 +162,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   sms_daily_cap: ["WhatsApp messages a day", "رسائل واتساب في اليوم"],
   coupon_guesses: ["Wrong discount codes limit", "حد أكواد الخصم الخاطئة"],
   campaign_limits: ["Store campaign limits", "حدود حملات المتاجر"],
+  arrived_reminder: ["“Did it arrive?” reminder", "تذكير «هل وصل الطلب؟»"],
   sales_tax: ["Sales tax rates", "نسب ضريبة المبيعات"],
   plans: ["Plans", "الباقات"],
   instagram_import: ["Import from Instagram", "الاستيراد من إنستغرام"],
@@ -216,6 +221,7 @@ const SETTING_PART: Record<string, Record<string, [en: string, ar: string]>> = {
     blockHours: ["hours without trying codes after that", "ساعات منع تجربة الأكواد بعد ذلك"], store: ["wrong codes in one store from all visitors", "الأكواد الخاطئة في متجر واحد من كل الزوار"],
   },
   campaign_limits: { gapDays: ["days between two campaigns", "الأيام بين حملتين"] },
+  arrived_reminder: { days: ["days out for delivery before asking", "أيام الخروج للتوصيل قبل السؤال"] },
   plans: {
     plans: ["prices and limits", "الأسعار والحدود"], fallback: ["features with no plan", "المزايا بلا باقة"], features: ["the plan each feature starts from", "الباقة التي تبدأ منها كل ميزة"],
     freeOrders: ["free orders for a new store", "الطلبات المجانية للمتجر الجديد"], chooseDays: ["days to choose a plan", "أيام اختيار باقة"], overdue: ["what happens when a plan ends", "ما يحدث عند انتهاء الباقة"],
@@ -247,6 +253,3 @@ export const documentKindWords = (t: (en: string, ar: string) => string, kind: s
 
 /** A document's number among its store's documents of its kind, as the cards show it ("#002") */
 export const documentNumber = (seq: number) => `#${String(seq).padStart(3, "0")}`;
-
-/** Sign-in lines, for the "Sign-ins only" filter */
-export const SIGN_IN_ACTIONS = ["staff.login", "staff.logout", "staff.login_failed", "staff.code_failed", "staff.email_confirmed", "staff.setup_wrong_key", "staff.devices_forgotten"];

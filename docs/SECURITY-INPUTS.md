@@ -118,11 +118,6 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/diwan/documents` | GET | staff (documents) | read only | staff ceiling | - | query | own |
 | `/api/diwan/feedback` | GET | staff (tickets) | read only | staff ceiling | - | query | own |
 | `/api/diwan/funnel` | GET | staff (shops.read) | read only | staff ceiling | - | query | own |
-| `/api/diwan/marketplace/developers/[id]` | PATCH | staff (marketplace) | yes | staff ceiling | JSON max 8_000 B | URL part | own |
-| `/api/diwan/marketplace/developers` | POST | staff (marketplace) | yes | staff ceiling | JSON max 4_000 B | - | own |
-| `/api/diwan/marketplace/items/[id]` | PATCH | staff (marketplace) | yes | staff ceiling | JSON max 12_000 B | URL part | own |
-| `/api/diwan/marketplace/items` | POST | staff (marketplace) | yes | staff ceiling | JSON max 6_000 B | - | own |
-| `/api/diwan/marketplace` | GET | staff (marketplace) | read only | staff ceiling | - | - | own |
 | `/api/diwan/media` | GET, DELETE | staff (shops.status) | yes | staff ceiling | JSON max 4_000 B, staff password again | query | own |
 | `/api/diwan/media` | POST | staff | yes | staff ceiling, own | bytes, capped | query | own |
 | `/api/diwan/merchant-campaigns/[id]` | GET, PUT, DELETE | staff (announce) | yes | staff ceiling | JSON max 200_000 B | URL part | own |

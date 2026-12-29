@@ -15,7 +15,8 @@ import type { Bi } from "./siteContent";
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
    - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts);
-     a campaign's code on the visit and on an order of the same day, never the visitor's key (server/campaignResults.ts)
+     a campaign's code on the visit, in the visitor's browser for 7 days (components/storefront/campaignNote.ts) and on an
+     order meanwhile, never the visitor's key (server/campaignResults.ts)
    - sign-in places: a keyed code of the address, 90 days (server/auth.ts noteSigninPlace)
    - Diwan: own sign-in with an emailed code every time, roles, an activity log (server/staff.ts); customers' details
      only on Bastah Ship orders (server/shipOrders.ts)
@@ -65,7 +66,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-28",
+    updated: "2026-12-29",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -100,8 +101,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "عند إنشاء الحساب: اسمك وبريدك الإلكتروني ورقم هاتفك الأردني وكلمة مرور. نؤكّد بريدك برمز نرسله إليه. لا نحفظ كلمة المرور كما كتبتها أبدًا، بل نحفظ بصمة مشفّرة باتجاه واحد (scrypt) لا يمكن إرجاعها إلى كلمة المرور.",
             ),
             bi(
-              "Details you choose to add in Settings: your date of birth, gender and city.",
-              "بيانات تختار إضافتها في الإعدادات: تاريخ ميلادك وجنسك ومدينتك.",
+              "Your city, if you choose to add it in Settings. We don't ask for your date of birth or gender, and we deleted the ones added before 28 December 2026.",
+              "مدينتك، إن اخترت إضافتها في الإعدادات. لا نطلب تاريخ ميلادك أو جنسك، وحذفنا ما أُضيف منهما قبل 28 ديسمبر 2026.",
             ),
             bi(
               "Your store: its name and link, design, products and prices, the pictures and files you upload, its pages, its delivery and payment choices, and the other settings you save.",
@@ -151,8 +152,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "البلاغ الذي ترسله إلينا عن متجر، مع بيانات التواصل إن أدخلتها.",
             ),
             bi(
-              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals. If you opened the store from a link its merchant made for a campaign, such as an ad, we count the visit for that campaign, and an order you place there the same day keeps the campaign it came from.",
-              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط. وإذا فتحت المتجر من رابط أنشأه تاجره لحملة، مثل إعلان، نحسب الزيارة لتلك الحملة، ويحتفظ الطلب الذي تقدّمه فيه في اليوم نفسه بالحملة التي جاء منها.",
+              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals. If you opened the store from a link its merchant made for a campaign, such as an ad, we count the visit for that campaign, and the store keeps the campaign's code in your browser for 7 days. An order you place there from that browser meanwhile keeps the campaign it came from. The code says nothing about you, and clearing your browser's data for the site removes it.",
+              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط. وإذا فتحت المتجر من رابط أنشأه تاجره لحملة، مثل إعلان، نحسب الزيارة لتلك الحملة، ويحفظ المتجر رمز الحملة في متصفحك 7 أيام، ويحتفظ الطلب الذي تقدّمه فيه من ذلك المتصفح خلالها بالحملة التي جاء منها. لا يدل الرمز على شيء عنك، ويُزال عند مسح بيانات الموقع من متصفحك.",
             ),
           ),
         ],
@@ -319,7 +320,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-23",
+    updated: "2026-12-29",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
@@ -406,8 +407,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         body: [
           list(
             bi(
-              "Bastah Ship is Bastah's delivery service in the cities it serves, at the price shown in your dashboard. Bastah's team marks each order delivered or not delivered, and you see it on the order.",
-              "شحن بسطة هو خدمة التوصيل التابعة لبسطة في المدن التي يخدمها، بالسعر الظاهر في لوحة تحكمك. يحدّد فريق بسطة لكل طلب ما إذا سُلّم أو لم يُسلَّم، وتظهر لك الحالة على الطلب.",
+              "Bastah Ship is Bastah's delivery service in the cities it serves, at the price shown in your dashboard. You arrange each delivery with Bastah Ship and mark the order delivered when it arrives. Bastah's team can also mark it delivered or not delivered, and you see it on the order.",
+              "شحن بسطة هو خدمة التوصيل التابعة لبسطة في المدن التي يخدمها، بالسعر الظاهر في لوحة تحكمك. تنسّق كل توصيلة مع شحن بسطة، وتغيّر حالة الطلب إلى «تم التوصيل» عند وصوله. ويستطيع فريق بسطة أيضًا تحديد ما إذا سُلّم الطلب أو لم يُسلَّم، وتظهر لك الحالة على الطلب.",
             ),
             bi(
               "To offer home delivery with your own courier, send us proof for that courier first: customers can choose it once Bastah's team approves it. You are responsible for your own courier.",

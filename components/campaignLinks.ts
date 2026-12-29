@@ -12,9 +12,9 @@ import type { VisitSource } from "./visitStats";
    in utm_campaign. A campaign email that started with its clicks counted (server/campaigns.ts) has a code too, put on
    its button's link.
 
-   What is counted: a visit that opened such a link, and an order placed the same day (Jordan time) by the same visitor
-   key (server/storeVisits.ts: no cookie, no IP address kept, a key that changes every day and in every store). The code
-   says which campaign, never who the visitor is. */
+   What is counted: a visit that opened such a link, and an order placed from the same browser within 7 days, by the note
+   the store keeps there (components/storefront/campaignNote.ts). The code says which campaign, never who the visitor
+   is. */
 
 export const CAMPAIGN_NAME_MAX = 60;
 export const CAMPAIGN_PAGE_MAX = 500;

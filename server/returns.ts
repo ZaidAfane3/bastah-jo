@@ -645,8 +645,12 @@ export async function receiveReturn(accountId: string, id: string, stock: unknow
         /* and what they counted as sold online (safeOrder soldOf: a product with no limit counts, with nothing taken) */
         const sold = !o.stockTaken ? 0 : soldKept(it, had, took);
         const unsold = Math.min(l.q, sold);
-        if (l.stock && (give > 0 || unsold > 0))
-          back.push({ id: it.id, name: String(it.name ?? ""), qty: -give, took: give, sold: -unsold, ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(colour ? { colour } : {}), ...(from ? { tookColours: from } : {}) });
+        /* delivered with more pieces than his stock said he had, it took fewer (storeOrders.ts changeStatusIn): the ones he
+           puts back are on his shelf now, so they all count. Not a product with no limit then (`sold` says so), nor a line
+           whose colours each get back their own. */
+        const put = o.stockTaken && typeof it.took === "number" && typeof it.sold !== "number" && !from ? l.q : give;
+        if (l.stock && (put > 0 || unsold > 0))
+          back.push({ id: it.id, name: String(it.name ?? ""), qty: -put, took: put, sold: -unsold, ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(colour ? { colour } : {}), ...(from ? { tookColours: from } : {}) });
         it.returned = was + l.q;
         it.took = took - give;
         if (typeof it.sold === "number") it.sold = sold - unsold;
@@ -738,7 +742,7 @@ async function returnMail(accountId: string, id: string, kind: ReturnMail["kind"
   const lines = cleanReturnLines(r.lines) ?? [];
   const w = returnEmail(lang, { kind, order: o, lines, reason: r.refuse_reason ? plainText(String(r.refuse_reason)) : "", amount: r.amount == null ? null : Number(r.amount), pay: returnPay(r.pay) });
   try {
-    await sendEmail({ to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) }, foot: { lang, text: w.foot } });
+    await sendEmail({ to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) } });
   } catch (e) {
     back();
     throw e;

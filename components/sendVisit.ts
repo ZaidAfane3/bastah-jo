@@ -1,5 +1,6 @@
 import { campaignCode } from "./campaignCode";
 import { sendChange } from "./sendChange";
+import { noteCampaign } from "./storefront/campaignNote";
 import type { VisitKind } from "./visitStats";
 
 /** Tells Bastah's server a visitor opened a page of the public store (POST /api/public/store/<slug>/visit). Sent after
@@ -16,8 +17,12 @@ export function sendVisit(slug: string, kind: VisitKind, productId?: number | nu
     const params = new URLSearchParams(window.location.search);
     const utm = (params.get("utm_source") ?? "").slice(0, 40);
     /* the merchant's own campaign, when the link that was opened is one of its links (components/campaignLinks.ts) */
-    const campaign = campaignCode(params.get("utm_campaign"));
-    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}), ...(campaign ? { campaign } : {}) });
+    const code = campaignCode(params.get("utm_campaign"));
+    /* this browser knows whether the link was just opened or its page only reloaded, so people behind one address are each
+       counted; one that keeps nothing leaves it to the server (server/storeVisits.ts) */
+    const opened = noteCampaign(slug, code, utm);
+    const campaign = opened === "same" ? null : code;
+    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}), ...(campaign ? { campaign, ...(opened === "new" ? { opened: true } : {}) } : {}) });
     const url = `/api/public/store/${encodeURIComponent(slug)}/visit`;
     const go = () => {
       const blob = new Blob([body], { type: "text/plain" });

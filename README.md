@@ -18,11 +18,10 @@ PostgreSQL.
   holds it. Part refunds go in `order_refunds`: reports subtract only what came back, and the wallet keeps the sale whole and
   says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`; Diwan > Settings can
   switch it off and sets what a store starts with.
-- **Checkout:** every order needs the customer's email (his account and the order's updates go by it), and one delivered
-  to an address a Jordan mobile too. Diwan > Settings says whether the mobile is optional where nothing is delivered. The
-  rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
+- **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
+  and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
-- **Merchant dashboard:** orders (board, archive, invoices, return requests), products, wallet (what customers paid by way to pay, and the Bastah Card),
+- **Merchant dashboard:** orders (board, archive, invoices, return requests, a bell reminder for orders out for delivery too long), products, wallet (what customers paid by way to pay, and the Bastah Card),
   marketing (abandoned carts, discounts, campaigns, campaign results, repurchase reminders, customer notifications), info pages, reports
   (the overview, «أقسام التقارير» / report sections: summary, sales and orders at `/reports?view=sections`, and report
   files: eight types as CSV or PDF, each with the columns the merchant picks, from one column list in
@@ -77,9 +76,10 @@ PostgreSQL.
   each place he advertises in (`utm_source` the place, `utm_campaign` the campaign's code), and sees the visits, orders and
   sales it brought over 7 or 30 days, this month or 12 months (as far back as his plan's reports go). A campaign email
   whose clicks are counted puts its code on its button's link and shows there by itself. An order counts for the last
-  campaign link the same visitor key opened in the store that day (`server/storeVisits.ts` noteOrderCampaign): no cookie,
-  and nothing on the order that says who the visitor was, so an order on a later day or from another phone or network is
-  not counted, which the page says. Sales follow the reports' own rules. Rules in `components/campaignLinks.ts`, server in
+  campaign link its browser opened in that store in the 7 days before: the store keeps the campaign's code there
+  (`components/storefront/campaignNote.ts`) and sends it with the order (`server/storeVisits.ts` noteOrderCampaign), with
+  nothing on the order that says who the visitor was. An order after 7 days, or from another phone or browser, is not
+  counted, which the page says. Sales follow the reports' own rules. Rules in `components/campaignLinks.ts`, server in
   `server/campaignResults.ts`.
 - **Store designer** (`/design`) and the **theme store** (`/themes`, `/themes/mine`).
 - **Public stores** at `/<store-address>`, with cart, checkout, order lookup and reviews.
@@ -100,6 +100,11 @@ PostgreSQL.
   himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
   (where he picks one) and a ready ticket to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
+- **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
+  link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
+  replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
+  store that last sent from it for a month, even when its link goes to another store, which sends from `EMAIL_FROM`
+  meanwhile (`server/storeMailbox.ts`). Names like `info` or `postmaster` can't be chosen as a link (`components/safe.ts`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
@@ -108,6 +113,10 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
+- **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
+  be connected to: Claude, Meta Pixel and Google Analytics. Claude's page says whether it is connected, when it was last
+  used, and has Connect or Disconnect; Meta Pixel and Google Analytics say "Coming soon". The list of apps:
+  `components/appsList.ts`; the pages: `components/Apps.tsx`.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it
@@ -115,7 +124,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, pages, themes, Bastah Ship, staff and platform settings. It has its own logo, tab icon and tab titles («… · ديوان» / "… · Diwan").
+  pop-ups, pages, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one icon in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography
@@ -279,8 +288,11 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Logo | What it is | File |
 | --- | --- | --- |
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the one-line lockup in Diwan's side menu, the symbol alone when the menu is folded, the stacked lockup on the sign-in page, the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
+| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
+| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
+| Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
+| Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |

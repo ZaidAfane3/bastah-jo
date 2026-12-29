@@ -34,8 +34,8 @@ const undoLink: Record<Lang, (s: string) => string> = { en: (s) => `Store link c
    the link card, always open for typing, says at each key whether the link can be his, and Save shows inside the box
    once it changed; the QR code card beside it (StoreQrCard.tsx) is the store's printable code.
    Under the free address, «اربط نطاقك الخاص» / "Connect your own domain" (owner, 16 Dec 2026; CustomDomainCard.tsx):
-   a domain the merchant already owns, pointed at Bastah with a CNAME record. Bastah does not sell domains (buying one
-   through Name.com comes later). Diwan's custom_domains switch hides that card. */
+   a domain the merchant already owns, pointed at Bastah with a CNAME record. He buys it himself: Bastah does not sell
+   domains (owner, 29 Dec 2026). Diwan's custom_domains switch hides that card. */
 
 const PREFIX = STORE_PREFIX;
 

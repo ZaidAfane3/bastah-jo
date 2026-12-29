@@ -646,6 +646,8 @@ const PAGES_ADDED_LATER = [
   "return",
   /* the page where a merchant allows Claude to read his store (app/connect), added 2026-12-27 */
   "connect",
+  /* the dashboard's Apps page (app/(merchant)/apps), added 2026-12-29 */
+  "apps",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -657,7 +659,7 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return", "connect",
+  "store-design", "invoice", "pricing", "return", "connect", "apps",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,
@@ -674,7 +676,7 @@ export const isSitePage = (pathname: string): boolean =>
    anyone: the website (isSitePage), sign-in and sign-up, the tour's start (/demo, which sends to sign-in itself), the
    stores at their links, Diwan, the suspended and unsubscribe pages. */
 const DASHBOARD_PAGES = new Set([
-  "dashboard", "delivery", "design", "from-bastah", "from-dukkan", "marketing", "onboarding", "orders", "pages", "preview", "products",
+  "apps", "dashboard", "delivery", "design", "from-bastah", "from-dukkan", "marketing", "onboarding", "orders", "pages", "preview", "products",
   "reports", "settings", "store", "store-design", "store-link", "support", "themes", "wallet",
 ]);
 
@@ -733,8 +735,16 @@ export function isStoreAddress(pathname: string): boolean {
 /* Names reserved later, for new choices only: a store that already took one keeps it (saved setups are read with isSlug,
    so its link never disappears), but nobody can choose it from now on: the later pages above (among them "your-store",
    the example address the site shows everywhere and the tour's sample store, so no real store may own it). */
+/* Mailboxes on Bastah's own domain (29 Dec 2026): a store's marketing emails come from <its link>@bastah.co (mailboxOf), so
+   no store may take a name Bastah or a mail server uses, or one a customer would read as Bastah's own. "billing",
+   "support", "admin", "mail", "contact" and "security" are refused already (above and isOfficialSlug). */
+const MAIL_NAMES = [
+  "hello", "noreply", "no-reply", "donotreply", "do-not-reply", "reply", "info", "care", "team", "sales", "legal", "press", "careers",
+  "jobs", "finance", "news", "newsletter", "notifications", "postmaster", "hostmaster", "webmaster", "abuse", "mailer-daemon",
+  "bounce", "bounces", "dmarc", "smtp", "imap", "autodiscover", "autoconfig",
+];
 /* the product's name since 16 Dec 2026 (Bastah): new stores can't take it, one that already has it keeps it */
-const RESERVED_FOR_NEW = new Set([...PAGES_ADDED_LATER, "bastah", "basta"]);
+const RESERVED_FOR_NEW = new Set([...PAGES_ADDED_LATER, "bastah", "basta", ...MAIL_NAMES]);
 /* Rude words a store link may not hold, in English and in Arabic written in Latin letters (Arabic letters can't be typed
    at all: a link is English letters, digits and dashes). Long words are found anywhere in a part between dashes, and
    across dashes where the parts spell the word ("my-fuck-shop", "sharmoota", "s-h-i-t": spelledIn); short ones only as
@@ -827,6 +837,10 @@ export const isOfficialSlug = (s: string): boolean => {
 /** A name the platform keeps, a rude one, or one that looks like Bastah's own, when a store chooses or changes its link. A
     store that already has such a link keeps it (app/api/store checks only a link that changes). */
 export const reservedForNew = (s: string) => RESERVED_SLUGS.has(s) || RESERVED_FOR_NEW.has(s) || isRudeSlug(s) || isOfficialSlug(s);
+/** The part before @ of a store's own sender address (server/email.ts): its link, or "" when it can't be one, so the email
+    goes from Bastah's normal address. Only a real link passes (never an @, a space or a line break), and none of the names
+    Bastah keeps: a store that took one before it was reserved keeps its link, not the address. */
+export const mailboxOf = (slug: unknown): string => (isSlug(slug) && !reservedForNew(slug) ? slug : "");
 /** Two dashes in a row ("a--b"): a new link can't have them (the Store link page's rule, mock-up 6 Dec 2026), since they
     are easy to misread and to mistype. A store that already has such a link keeps it (isSlug still accepts it). */
 export const hasDoubleDash = (s: string): boolean => s.includes("--");

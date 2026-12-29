@@ -551,7 +551,8 @@ export const DIWAN_SCHEMA = `
   /* "new stores" audiences count the accounts made since an announcement, pop-up or page went out (server/announce.ts) */
   CREATE INDEX IF NOT EXISTS accounts_created ON accounts (created_at);
 
-  /* agent D: the rest of the merchant's profile from the settings page (all optional; dob as YYYY-MM-DD) */
+  /* agent D: the rest of the merchant's profile from the settings page (all optional). dob, gender: no longer asked for,
+     written or read (28 Dec 2026), and what was saved before is erased below (owner, 29 Dec 2026) */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS city   TEXT NOT NULL DEFAULT '';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS dob    DATE;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '' CHECK (gender IN ('', 'male', 'female'));
@@ -568,6 +569,7 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE staff    ADD COLUMN IF NOT EXISTS email_hash TEXT;
   ALTER TABLE accounts ALTER COLUMN dob TYPE TEXT USING dob::text;
   ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_gender_check;
+  UPDATE accounts SET dob = NULL, gender = '' WHERE dob IS NOT NULL OR gender <> '';
   ALTER TABLE store_data ADD COLUMN IF NOT EXISTS plain_len INT;
   /* the theme the store's design is built on (seen-themes: the active one, or the theme a saved copy came from) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS theme_id TEXT NOT NULL DEFAULT 'dukkan';
@@ -1506,6 +1508,19 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_campaign_recipients ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ;
   ALTER TABLE store_campaign_recipients ADD COLUMN IF NOT EXISTS clicked_at TIMESTAMPTZ;
 
+  /* ---------- the stores' own sender addresses (server/storeMailbox.ts) ----------
+     Added 2026-12-29. store_campaigns.mailbox: the store's link a campaign's emails come from (<link>@bastah.co), fixed when
+     it starts; NULL: Bastah's normal address (also every campaign started before).
+     store_mailboxes: the store that last sent marketing emails from an address, and when. A link given up is another
+     store's after 2 days (slug_holds), but its address only a month after used_at. No reference to accounts, on purpose: an
+     address stays held when its account is deleted. */
+  ALTER TABLE store_campaigns ADD COLUMN IF NOT EXISTS mailbox TEXT;
+  CREATE TABLE IF NOT EXISTS store_mailboxes (
+    mailbox    TEXT PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    used_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
   /* ---------- the order archive (components/orderArchive.ts, server/storeOrders.ts) ----------
      Added 2026-12-13. Only new columns: no existing row is changed. Archiving only takes a delivered order off the
      merchant's board: it stays a delivered order everywhere else (the home page, Reports).
@@ -1518,6 +1533,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS board_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS archive_hours INTEGER CHECK (archive_hours IS NULL OR archive_hours BETWEEN 0 AND 8760);
+
+  /* The "did it arrive?" reminder (29 Dec 2026, server/arrivedReminders.ts): when the merchant was last asked about an
+     order out for delivery; NULL: never. Only a new column: no existing row is changed. */
+  ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS arrive_asked_at TIMESTAMPTZ;
+  CREATE INDEX IF NOT EXISTS store_orders_shipping ON store_orders (account_id) WHERE status = 'shipping';
 
   /* The Discounts page (13 Dec 2026): the discounts an order got, [{ id, code, name, dtype, amount }] (its code, if any,
      is also in "coupon" as before), so a cancel gives each one's use back; and fingerprints of the customer's mobile and
@@ -1956,8 +1976,8 @@ export const DIWAN_SCHEMA = `
      from it (NULL on the others). store_visit_days.campaigns: that day's visits by "code|source". New columns only. */
   ALTER TABLE store_visits ADD COLUMN IF NOT EXISTS campaign TEXT;
   ALTER TABLE store_visit_days ADD COLUMN IF NOT EXISTS campaigns JSONB NOT NULL DEFAULT '{}';
-  /* store_orders.campaign: the campaign whose link the customer opened last in the store on the day of the order, and
-     the source word of that visit. The code of a campaign only: nothing that ties the order to a visitor's key. */
+  /* store_orders.campaign: the campaign whose link was opened last in the customer's browser in the 7 days before the
+     order, and that link's source word. The code of a campaign only: nothing that ties the order to a visitor's key. */
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign TEXT;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign_source TEXT;
   CREATE INDEX IF NOT EXISTS store_orders_campaign ON store_orders (account_id, created_at) WHERE campaign IS NOT NULL;

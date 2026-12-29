@@ -25,6 +25,7 @@ import { anyCategoryOf, type CategoryItem } from "./categories";
 import { lineStock } from "./basketKeys";
 import { attemptRefused, DETAILS, keepAttempt, keepNow, keptAttempt, onForgotten, orderAnswered, refusedChoice, type Attempt, type Checkout, type SentKey } from "./checkoutAttempt";
 import { accountEmail, useShopper } from "./ShopperAccount";
+import { campaignNow } from "./campaignNote";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
@@ -552,9 +553,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* his own courier and no fee ever set: no fee is charged and the cart says the store confirms it (never a false "Free") */
   const feeAsk = feeTerms ? feeTerms.fee === null : !fast && !!offer && offer.fee === null;
   const DELIVERY_FEE = feeAsk ? 0 : feeTerms?.fee ?? fast?.fee ?? offer?.fee ?? 0;
-  /* the phone is a must: something is delivered to him (the courier calls him), or Diwan's email_checkout is off. The
-     email always is (owner, 27 Dec 2026) */
-  const phoneMust = (ships && fulfil === "delivery") || !platform.email_checkout.on;
   /* (a kept city the store no longer delivers to is no city: the list shows its prompt and he is asked to choose) */
   const sent = cityOk || !form.city ? form : { ...form, city: "" };
   /* the public store: the basket is kept on the server too once he typed a valid email or mobile, so the store can
@@ -943,8 +941,9 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
              `cartLink`: the reminder's link it was brought back with, so the cart that link names is recovered too; `lang`:
              the language he shops in, which his order emails come in (server/orderNotices.ts); `quick`: "Buy it now", so
              the order leaves the basket's cart open (server/storeCarts.ts cartsRecovered); `feeOpen`: he was told the
-             store confirms the delivery fee, never "free" (the total is the same either way) */
-          body: JSON.stringify({ ...order, expect: shown, feeOpen, attempt: attempt.key, ...(prev.length ? { previous: prev } : {}), ...(orderTo && !quick ? { cart: cartKey(orderTo), ...(cartLinkOf(orderTo) ? { cartLink: cartLinkOf(orderTo) } : {}) } : {}), ...(quick ? { quick: true } : {}), lang }),
+             store confirms the delivery fee, never "free" (the total is the same either way); `campaign`: the merchant's
+             campaign that brought this browser here in the last 7 days (campaignNote.ts) */
+          body: JSON.stringify({ ...order, expect: shown, feeOpen, attempt: attempt.key, ...(prev.length ? { previous: prev } : {}), ...(orderTo && !quick ? { cart: cartKey(orderTo), ...(cartLinkOf(orderTo) ? { cartLink: cartLinkOf(orderTo) } : {}) } : {}), ...(quick ? { quick: true } : {}), ...(orderTo && campaignNow(orderTo) ? { campaign: campaignNow(orderTo) } : {}), lang }),
           signal: stop.signal,
         });
         const body = (await r.json().catch(() => null)) as typeof j | null;
@@ -1099,8 +1098,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         setChoicesFix(storeNow);
         if (!storeNow.cities || !(storeNow.cities.en.includes(form.city) || storeNow.cities.ar.includes(form.city))) setForm((x) => ({ ...x, city: "" }));
       }
-      /* the phone was optional here: Diwan turned email_checkout off since this page read it */
-      if (f.has("phone") && !phoneMust) void refreshPublicSettings(true);
       const next: typeof errors = {};
       if (f.has("name")) next.name = w.errName;
       if (f.has("phone")) next.phone = w.errMobile;
@@ -1295,7 +1292,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     /* the terms' message shows together with the missing fields, so one press says everything that is left */
     const mustAgree = !!terms && !agreed;
     if (mustAgree) setSendErr(lang === "ar" ? "حدّد مربع الموافقة على الشروط لإرسال طلبك." : "Tick the box to agree to the terms before placing your order.");
-    const checked = checkCheckout({ ...sent, pay, fulfil }, { pickup, delivery: canDeliver, pays, cities, ships, phoneOptional: platform.email_checkout.on });
+    const checked = checkCheckout({ ...sent, pay, fulfil }, { pickup, delivery: canDeliver, pays, cities, ships });
     const bad = new Set<CheckoutField>(checked.ok ? [] : checked.errors);
     const next: typeof errors = {};
     if (bad.has("name")) next.name = w.errName;
@@ -1695,7 +1692,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       )}
       {/* how the store reaches him: the same rule on the server (safeOrder checkCheckout) */}
       <div className={luxe ? "grid gap-3 sm:grid-cols-2" : "space-y-3"}>
-        {detail("phone", phoneMust ? w.phone : w.phoneOptional, phoneMust, ships && fulfil === "delivery" ? w.phoneWhy : undefined)}
+        {detail("phone", w.phone, true, ships && fulfil === "delivery" ? w.phoneWhy : undefined)}
         {detail("email", w.email, true, orderTo ? w.cartHint : undefined)}
       </div>
       {fulfil === "delivery" && ships && !noDelivery && (

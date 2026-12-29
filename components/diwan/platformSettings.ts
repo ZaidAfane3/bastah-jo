@@ -162,6 +162,12 @@ export const COUPON_GUESS_DEFAULTS: CouponGuesses = { visitor: 10, visitorStore:
 export type CampaignLimits = { gapDays: number };
 export const CAMPAIGN_LIMIT_DEFAULTS: CampaignLimits = { gapDays: 3 };
 
+/* The "did it arrive?" reminder (server/arrivedReminders.ts; owner, 29 Dec 2026): delivery companies have no link to
+   Bastah, so the merchant marks each order delivered himself. An order out for delivery for this many days asks him in his
+   bell, once. */
+export type ArrivedReminder = { days: number };
+export const ARRIVED_REMINDER_DEFAULTS: ArrivedReminder = { days: 3 };
+
 /* Sales tax (VAT) on a store's products (owner, 19 Dec 2026: product prices are tax-included; components/reportFacts.ts):
    - rates: the rates a merchant can choose for a product, in hundredths of a percent (1600 = 16%), each once;
    - standard: the rate a product has while he has chosen none (one of `rates`).
@@ -193,6 +199,7 @@ export type PlatformSettings = {
   discount_features: DiscountFeatures;
   coupon_guesses: CouponGuesses;
   campaign_limits: CampaignLimits;
+  arrived_reminder: ArrivedReminder;
   sales_tax: SalesTax;
   /* whether merchants can open and print an order's A4 invoice («الفاتورة» on an order, components/InvoiceSheet.tsx
      OrderInvoice). Owner's rule (13 Dec 2026): every option can be switched on and off in Diwan. Starts on. */
@@ -230,11 +237,6 @@ export type PlatformSettings = {
      متجرك», or the account menu's switch); server/store/rules/live.ts keeps it closed on that save. On: it
      opens with that save, as it did before. */
   setup_auto_open: { on: boolean };
-  /* whether a store's customer may leave his phone out at checkout, for an order nobody delivers: pickup, or a basket of
-     products that are not delivered (codes, services). Every order needs his email (owner, 27 Dec 2026), and a delivered
-     one a phone too, whatever this says (the courier calls him). Off: every order needs both.
-     server/storeOrders.ts reads it for every order (components/safeOrder.ts checkCheckout phoneOptional) */
-  email_checkout: { on: boolean };
   /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once, right after he is signed
      in (owner, 15 Dec 2026; components/HeardAbout.tsx). `on`: whether it is asked at all (off: nobody is asked, and the
      server refuses answers: app/api/account/heard-about). `choices`: the answers he can tap, in order, each with a fixed
@@ -304,7 +306,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "email_checkout", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "sales_tax", "plans"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -314,7 +316,7 @@ export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "st
 /* The order archive's switch and starting time are no secret: the merchant pages read them (a store's own time comes with
    its orders, GET /api/orders). Nor is the custom domains switch: the Store link page hides its card with it, nor the
    stores' English switch (the designer shows it or the header's language button by it). */
-export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "reports_features", "order_archive", "order_returns", "discount_features", "setup_auto_open", "email_checkout", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "sales_tax"] as const satisfies readonly SettingKey[];
+export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "reports_features", "order_archive", "order_returns", "discount_features", "setup_auto_open", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "sales_tax"] as const satisfies readonly SettingKey[];
 type PublicKey = (typeof PUBLIC_KEYS)[number];
 export type PublicSettings = Pick<PlatformSettings, PublicKey>;
 
@@ -406,6 +408,8 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   coupon_guesses: COUPON_GUESS_DEFAULTS,
   /* one campaign a store every 3 days (owner, 22 Dec 2026) */
   campaign_limits: CAMPAIGN_LIMIT_DEFAULTS,
+  /* 3 days out for delivery (owner, 29 Dec 2026) */
+  arrived_reminder: ARRIVED_REMINDER_DEFAULTS,
   plans: PLANS_DEFAULT,
   /* SAMPLE rates (19 Dec 2026): Jordan's 16% general rate as the standard; the owner confirms the list with an accountant */
   sales_tax: SALES_TAX_DEFAULTS,
@@ -415,8 +419,6 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   merchant_campaign_opens: { on: true },
   /* off (owner, 15 Dec 2026): a store stays closed after its setup until its merchant opens it */
   setup_auto_open: { on: false },
-  /* on (owner, 15 Dec 2026): a pickup or not-delivered order can be placed with no phone */
-  email_checkout: { on: true },
   /* on (owner, 15 Dec 2026); the choices are a SAMPLE starting list for Jordan, not decided */
   heard_about: {
     on: true,
@@ -540,6 +542,8 @@ export const LIMITS = {
   couponWrongMax: 1_000, couponBlockHoursMax: 72, couponStoreMax: 100_000,
   /* store campaigns: 1 to 20 a day, and 0 (no gap) to 60 days between two to the same customer */
   campaignGapDaysMax: 60,
+  /* the "did it arrive?" reminder: 1 to 30 days out for delivery */
+  arrivedDaysMax: 30,
 };
 
 /** A whole number from `min` to `max`, typed or sent as a number (Arabic digits too), or null */
@@ -866,7 +870,6 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "product_alerts":
     case "store_qr":
     case "setup_auto_open":
-    case "email_checkout":
     case "two_step_phone":
     case "custom_domains":
     case "store_english":
@@ -925,6 +928,11 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       if (!isObj(v)) return null;
       const gapDays = v.gapDays === undefined ? CAMPAIGN_LIMIT_DEFAULTS.gapDays : wholeIn(v.gapDays, 1, LIMITS.campaignGapDaysMax);
       return gapDays === null ? null : { gapDays };
+    }
+    case "arrived_reminder": {
+      if (!isObj(v)) return null;
+      const days = v.days === undefined ? ARRIVED_REMINDER_DEFAULTS.days : wholeIn(v.days, 1, LIMITS.arrivedDaysMax);
+      return days === null ? null : { days };
     }
     case "cart_reminders": {
       if (!isObj(v) || typeof v.on !== "boolean") return null;

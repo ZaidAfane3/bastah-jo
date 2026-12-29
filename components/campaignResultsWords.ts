@@ -38,10 +38,10 @@ export const copy = {
       title: "How it's counted",
       list: [
         "A visit counts when someone opens your store from the campaign's link.",
-        "An order counts when the same visitor buys on the same day. With more than one campaign that day, the last one opened gets it.",
+        "An order counts when it comes from the same browser within 7 days of opening the link. With more than one campaign, the last one opened gets it.",
         "Sales are the products after discounts and refunds, without delivery. A cash order counts once it's delivered, and a CliQ order once you mark its payment received.",
-        "Not counted: someone who opens the ad today and buys tomorrow, or buys from another phone or network. We don't follow your customers, so the real result can be higher.",
-        "People who share a network and use the same kind of phone can look like one visitor, so an order can now and then count for the wrong campaign.",
+        "Not counted: an order after more than 7 days, or from another phone or browser, such as opening the ad inside Instagram and then buying from Safari. So the real result can be higher.",
+        "To know this, your store keeps the campaign's code in the visitor's browser for 7 days, and nothing about who they are.",
       ],
     },
     form: {
@@ -95,10 +95,10 @@ export const copy = {
       title: "كيف نحسبها",
       list: [
         "تُحسب الزيارة عندما يفتح شخص متجرك من رابط الحملة.",
-        "يُحسب الطلب عندما يشتري الزائر نفسه في اليوم نفسه. وإن فتح أكثر من حملة ذلك اليوم، يُحسب لآخر حملة فتحها.",
+        "يُحسب الطلب عندما يأتي من المتصفح نفسه خلال 7 أيام من فتح الرابط. وإن فتح الزائر أكثر من حملة، يُحسب لآخر حملة فتحها.",
         "المبيعات هي المنتجات بعد الخصومات والمبالغ المستردة، دون التوصيل. يُحسب الطلب النقدي عند تسليمه، وطلب كليك عندما تؤكد استلام دفعته.",
-        "لا يُحسب من فتح الإعلان اليوم واشترى غدًا، أو اشترى من جهاز أو شبكة أخرى. نحن لا نتتبّع عملاءك، لذلك قد تكون النتيجة الفعلية أعلى.",
-        "قد يظهر أشخاص على شبكة واحدة ونوع الهاتف نفسه كزائر واحد، فيُحسب طلب أحيانًا لحملة أخرى.",
+        "لا يُحسب الطلب بعد أكثر من 7 أيام، أو من هاتف أو متصفح آخر، مثل من فتح الإعلان داخل إنستغرام ثم اشترى من سفاري. لذلك قد تكون النتيجة الفعلية أعلى.",
+        "لمعرفة ذلك، يحفظ متجرك رمز الحملة في متصفح الزائر 7 أيام، دون أي شيء عن هويته.",
       ],
     },
     form: {

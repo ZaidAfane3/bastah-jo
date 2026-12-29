@@ -35,8 +35,8 @@ export const CLAUDE_Q: SiteQuestion = {
 const ADS_Q: SiteQuestion = {
   q: bi("Can I see which ad brings me sales?", "هل يمكنني معرفة أي إعلان يجلب لي المبيعات؟"),
   a: bi(
-    "Yes, on every plan. Make a link for each campaign and put it in your ad or post, and Bastah shows its visits, orders and sales. An order counts when the visitor buys on the same day: Bastah uses no tracking cookies and doesn't follow your customers.",
-    "نعم، في كل الباقات. أنشئ رابطًا لكل حملة وضعه في إعلانك أو منشورك، وتعرض لك بسطة زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر في اليوم نفسه، فبسطة لا تستخدم ملفات تتبّع ولا تتتبّع عملاءك.",
+    "Yes, on every plan. Make a link for each campaign and put it in your ad or post, and Bastah shows its visits, orders and sales. An order counts when the visitor buys from the same browser within 7 days of opening the link.",
+    "نعم، في كل الباقات. أنشئ رابطًا لكل حملة وضعه في إعلانك أو منشورك، وتعرض لك بسطة زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر من المتصفح نفسه خلال 7 أيام من فتح الرابط.",
   ),
 };
 

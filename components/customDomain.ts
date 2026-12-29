@@ -2,7 +2,7 @@ import { SITE_HOST } from "./siteAddress";
 
 /* «اربط نطاقك الخاص» / "Connect your own domain" (owner, 15-16 Dec 2026; components/CustomDomainCard.tsx,
    app/api/shop/domain, server/customDomains.ts). A merchant who already owns a domain connects it to Bastah, as on Salla,
-   Zid or Shopify; buying a domain inside Bastah (Name.com) comes later.
+   Zid or Shopify. He buys it himself, wherever he likes: Bastah sells none (owner, 29 Dec 2026).
 
    The main case is his root domain, example.com (owner, 16 Dec 2026): an A record (Name "@") naming Bastah's server
    address (CUSTOM_DOMAIN_IP, and AAAA for CUSTOM_DOMAIN_IPV6 when set) plus a CNAME record for www naming

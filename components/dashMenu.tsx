@@ -1,6 +1,7 @@
 import { content } from "./content";
 import { ordersCopy } from "./ordersContent";
 import { DkIcon, type DkIconName } from "./dash/Icon";
+import { APPS, appPath } from "./appsList";
 import { DESIGNER_PATH } from "./designerPath";
 
 /* The dashboard side menu's own list: its entries, their order, names and icons. Kept apart from DashboardBar.tsx so the
@@ -87,6 +88,8 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
         { label: ar ? "رابط المتجر" : "Store link", href: "/store-link" },
         { label: ar ? "ثيماتي" : "My themes", href: "/themes/mine" },
         { label: ar ? "متجر الثيمات" : "Theme store", href: "/themes" },
+        /* the apps he can connect to his store (components/Apps.tsx; owner, 29 Dec 2026) */
+        { label: ar ? "ربط التطبيقات" : "Connect Apps", href: "/apps", also: APPS.map((a) => appPath(a.id)) },
         ...(tour ? [] : [{ label: ar ? "خيارات التوصيل" : "Delivery options", href: "/delivery" }]),
       ],
     },

@@ -7,8 +7,9 @@ read, in the same change, without being asked. That is a public page added, remo
 landing page, `components/site/` pages, privacy/terms, any page anyone can open without signing in), and also a feature,
 a plan, a price, a limit or a setup step that changed. Before a pull request, go through this list:
 
-- `app/sitemap.ts`: the page's address (and its `/en` twin), with its language alternates. Website pages come from
-  `components/site/sitePages.ts` (`SITE_PAGES`): add the page there and the sitemap follows.
+- `server/sitemaps.ts`: the page's address in `/sitemap_ar.xml` and its `/en` twin in `/sitemap_en.xml` (`/sitemap.xml` lists
+  the lists). Website pages come from `components/site/sitePages.ts` (`SITE_PAGES`): add the page there and both follow. The
+  language alternates live in each page's own metadata, not in the sitemap.
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.
 - `public/llms.txt`: the "Key links" list, and the facts above it (features, plans, prices, steps).
@@ -60,7 +61,8 @@ Rules:
 - Inputs, checkboxes, radios and switch edges use `border-control`; Silver/Line are only for decorative lines.
 - Focus rings: 2px Purple text on light, Lavender on Dark/Royal.
 - Switches ON: Lavender track, white knob.
-- Two-tone icons: `var(--icon-line)` (Dark) stroke + one `var(--icon-tint)` (Lavender tint) shape, no tiles.
+- Two-tone icons: `var(--icon-line)` (Dark) stroke + one `var(--icon-tint)` (Lavender tint) shape, no tiles. In Diwan the
+  shape is Emerald (`body:has(.diwan-frame)` in `app/globals.css`), so staff can tell it from the merchant pages.
 - Error/warning reds and ambers are separate and stay as they are; an orange "pending" status pill is a status
   colour, not the brand.
 - Merchant store theme colours (`--sf-*`, sold themes, colours merchants pick) are theirs; only the default offered to a

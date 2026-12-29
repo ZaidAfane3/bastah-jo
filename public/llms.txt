@@ -19,10 +19,10 @@
 - Returns: a customer asks for a return from his account, or from the private link in his order email, or with his order number and a code sent to his email. The merchant accepts or refuses it, and chooses how many days returns stay open.
 - Customer accounts: one account across every Bastah store, made automatically by a customer's first order (checkout asks everyone for an email). He signs in with his email and a code sent to it to see his orders in every Bastah store, the ones awaiting payment, his details, and whether stores may send him promotional messages.
 - Payment methods the merchant chooses, such as cash on delivery and CliQ.
-- Delivery: Bastah Ship (Bastah's own delivery), the merchant's own courier (turned on after Bastah approves a proof of the arrangement), or pickup.
+- Delivery: Bastah Ship (the merchant arranges each delivery with it by phone or WhatsApp), the merchant's own courier (turned on after Bastah approves a proof of the arrangement), or pickup.
 - Plans: start free, and the first 5 orders are free. Then a monthly plan: Basic 9.99, Growth 19.99 or Pro 39.99 JOD, with no commission on sales.
-- Marketing: discount coupons, free delivery offers, automatic abandoned-cart reminders by email (the merchant picks when they go and what they include).
-- Campaign results (every plan): the merchant makes a link for each campaign, puts it in an ad or post, and sees the visits, orders and sales it brings. An order counts when the visitor buys on the same day; no tracking cookies are used.
+- Marketing: discount coupons, free delivery offers, automatic abandoned-cart reminders by email (the merchant picks when they go and what they include). These reminders and the store's email campaigns come from the store's own address, its link name on Bastah's domain, like sara-shop@bastah.co.
+- Campaign results (every plan): the merchant makes a link for each campaign, puts it in an ad or post, and sees the visits, orders and sales it brings. An order counts when the visitor buys from the same browser within 7 days: the store keeps the campaign's code in that browser, and nothing about who the visitor is.
 - Reports on sales, products and customers.
 - Bastah in Claude (Growth and Pro): the merchant connects Claude to the store and asks about orders, products and reports. It only reads, and never gets customers' names, mobile numbers, emails, addresses or notes.
 - Arabic and English: the dashboard in both languages; the store in Arabic only, English only, or both with a language button.
@@ -43,10 +43,10 @@
 - الإرجاع: يطلب العميل الإرجاع من حسابه، أو من الرابط الخاص في رسالة طلبه، أو برقم طلبه ورمز يصل إلى بريده. يقبله التاجر أو يرفضه، ويحدد كم يومًا يبقى الإرجاع متاحًا.
 - حسابات العملاء: حساب واحد عبر كل متاجر بسطة، يُنشأ تلقائيًا مع أول طلب للعميل فيه بريده الإلكتروني. يدخل ببريده ورمز يصل إليه ليرى طلباته في كل متاجر بسطة، والطلبات بانتظار الدفع، وبياناته، وهل تُرسل له المتاجر رسائل ترويجية.
 - طرق دفع يختارها التاجر، مثل الدفع عند الاستلام وكليك.
-- التوصيل: شحن بسطة (توصيل بسطة الخاص)، أو شركة توصيل التاجر (تُفعَّل بعد موافقة بسطة على إثبات الاتفاق)، أو الاستلام من المتجر.
+- التوصيل: شحن بسطة (ينسّق التاجر معه كل توصيلة بالهاتف أو واتساب)، أو شركة توصيل التاجر (تُفعَّل بعد موافقة بسطة على إثبات الاتفاق)، أو الاستلام من المتجر.
 - الباقات: ابدأ مجانًا، وأول 5 طلبات مجانية. بعدها باقة شهرية: الأساسية 9.99 أو النمو 19.99 أو الاحترافية 39.99 د.أ، دون عمولة على المبيعات.
-- التسويق: كوبونات خصم، وعروض توصيل مجاني، وتذكيرات تلقائية بالبريد للسلات المتروكة (يختار التاجر موعدها ومحتواها).
-- نتائج الحملات (في كل الباقات): ينشئ التاجر رابطًا لكل حملة ويضعه في إعلان أو منشور، ويرى زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر في اليوم نفسه، ودون ملفات تتبّع.
+- التسويق: كوبونات خصم، وعروض توصيل مجاني، وتذكيرات تلقائية بالبريد للسلات المتروكة (يختار التاجر موعدها ومحتواها). تصل هذه التذكيرات وحملات المتجر البريدية من عنوان المتجر نفسه، وهو اسم رابطه على نطاق بسطة، مثل sara-shop@bastah.co.
+- نتائج الحملات (في كل الباقات): ينشئ التاجر رابطًا لكل حملة ويضعه في إعلان أو منشور، ويرى زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر من المتصفح نفسه خلال 7 أيام: يحفظ المتجر رمز الحملة في ذلك المتصفح، دون أي شيء عن هوية الزائر.
 - تقارير عن المبيعات والمنتجات والعملاء.
 - بسطة في كلود (باقتا النمو والاحترافية): يربط التاجر Claude بمتجره ويسأله عن الطلبات والمنتجات والتقارير. يقرأ فقط، ولا يصل أبدًا إلى أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم.
 - العربية والإنجليزية: لوحة التحكم باللغتين، والمتجر بالعربية فقط أو بالإنجليزية فقط أو باللغتين مع زر للغة.
@@ -71,4 +71,4 @@
 - [Your store / متجرك](https://bastah.co/your-store): the page at the example store address.
 - [Privacy policy / سياسة الخصوصية](https://bastah.co/privacy) and [Terms / الشروط والأحكام](https://bastah.co/terms), in Arabic and English at the same address.
 - Home, Questions and answers, Pricing, Payments, Shipping, Store design, Marketing, Bastah in Claude, Themes, Industries, About and Contact each have an English version under /en (for example https://bastah.co/en/solutions/payments).
-- [Sitemap](https://bastah.co/sitemap.xml): the website's pages and every live store.
+- [Sitemap](https://bastah.co/sitemap.xml): the website's pages.

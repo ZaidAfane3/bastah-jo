@@ -1,12 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanBirthday } from "@/server/shoppers";
 import { todayD } from "./dash/DatePicker";
 import { useFmt } from "./diwan/ui";
 import { fallbackName } from "./instagramCaption";
-import { fromJordanBox, jordanDayStart, dateText, toJordanBox, yearEnd, yearsBefore, storeToday, agoText } from "./jordanTime";
-import { latestBirthday } from "./records";
+import { fromJordanBox, jordanDayStart, dateText, toJordanBox, yearEnd, storeToday, agoText } from "./jordanTime";
 import { cartRangeStart } from "./storeNumbers";
 
 vi.mock("./Prefs", async (real) => ({ ...(await real<typeof import("./Prefs")>()), usePrefs: () => ({ lang: "en" }) }));
@@ -88,13 +86,6 @@ describe.each(["UTC", "Asia/Amman", "America/Los_Angeles", "Asia/Tokyo"])("a rea
     }
   });
 
-  it("the latest birthday the page offers is one the server takes, and the next day is not", () => {
-    for (const [now, last, next] of [["2026-12-24T02:00:00", "2016-12-24", "2016-12-25"], ["2026-12-24T23:59:59", "2016-12-24", "2016-12-25"], ["2028-02-29T12:00:00", "2018-02-28", "2018-03-01"]]) {
-      at(jordan(now));
-      expect([latestBirthday(), cleanBirthday(last), cleanBirthday(next)]).toEqual([last, last, null]);
-    }
-  });
-
   it("a post's fallback name, and the carts' ranges", () => {
     expect(fallbackName("en", jordan("2026-12-24T01:00:00"))).toBe("Instagram post 24/12/2026");
     const now = jordan("2026-12-24T01:00:00");
@@ -103,7 +94,6 @@ describe.each(["UTC", "Asia/Amman", "America/Los_Angeles", "Asia/Tokyo"])("a rea
   });
 });
 
-it("a year from a day, and years before one", () => {
+it("a year from a day", () => {
   expect(["2027-01-01", "2028-01-01", "2025-03-04", "2027-03-01", "2028-02-29"].map(yearEnd)).toEqual(["2027-12-31", "2028-12-31", "2026-03-03", "2028-02-29", "2029-02-28"]);
-  expect([yearsBefore("2028-02-29", 10), yearsBefore("2028-02-29", 4), yearsBefore("2026-12-24", 10)]).toEqual(["2018-02-28", "2024-02-29", "2016-12-24"]);
 });

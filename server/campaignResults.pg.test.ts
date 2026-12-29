@@ -48,11 +48,12 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     const { recordVisit } = await import("./storeVisits");
     return recordVisit(req(`/api/public/store/${s.slug}/visit`, "POST", undefined, ip), s.slug, { kind: "home", ...body }, async () => null);
   };
-  async function order(s: Shop, ip: string, qty = 1): Promise<string> {
+  /* `campaign`: what the browser's note says (components/storefront/campaignNote.ts) */
+  async function order(s: Shop, ip: string, qty = 1, campaign?: unknown, cookie = ""): Promise<string> {
     const { POST } = await import("@/app/api/public/store/[slug]/orders/route");
     const k = ++n;
-    const body = { lines: [{ id: 1, qty }], customer: { name: "Sara Test", phone: `079${1_000_000 + (k % 8_999_999)}`, email: `c${k}@example.test`, fulfil: "pickup", pay: "cash" }, lang: "en" };
-    const r = await POST(req(`/api/public/store/${s.slug}/orders`, "POST", body, ip), { params: Promise.resolve({ slug: s.slug }) });
+    const body = { lines: [{ id: 1, qty }], customer: { name: "Sara Test", phone: `079${1_000_000 + (k % 8_999_999)}`, email: `c${k}@example.test`, fulfil: "pickup", pay: "cash" }, ...(campaign ? { campaign } : {}), lang: "en" };
+    const r = await POST(req(`/api/public/store/${s.slug}/orders`, "POST", body, ip, cookie), { params: Promise.resolve({ slug: s.slug }) });
     expect(r.status).toBe(200);
     return String((await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [s.id])).rows[0].id);
   }
@@ -88,8 +89,8 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     await visit(s, a, { utm: "instagram", campaign: code });
     await visit(s, b, { utm: "tiktok", campaign: code });
     await visit(s, direct);
-    await deliver(s, await order(s, a, 2));
-    await order(s, b);
+    await deliver(s, await order(s, a, 2, { code, utm: "instagram" }));
+    await order(s, b, 1, { code, utm: "tiktok" });
     await order(s, direct);
     const r = await report(s);
     expect(r.campaigns).toHaveLength(1);
@@ -102,21 +103,35 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     for (const k of keys) for (const o of rows) expect(o.o).not.toContain(k.visitor);
   });
 
-  it("gives the order to the last campaign opened, and none to a visit of another day", async () => {
+  it("counts each browser that opened the link, and an order from wherever its browser is by then", async () => {
     const s = await store();
-    const first = (await create(s, "First")).body.campaign.code as string;
-    const second = (await create(s, "Second")).body.campaign.code as string;
+    const code = (await create(s, "Ad")).body.campaign.code as string;
+    const shared = newIp();
+    /* five people behind one address with the same kind of phone, each browser saying it opened the link */
+    for (let i = 0; i < 5; i++) await visit(s, shared, { utm: "instagram", campaign: code, opened: true });
+    /* another one there who never opened it buys: not the campaign's */
+    await order(s, shared);
+    expect((await report(s)).campaigns[0]).toMatchObject({ visits: 5, orders: 0 });
+    /* one of the five, on mobile data by then */
+    await deliver(s, await order(s, newIp(), 1, { code, utm: "instagram" }));
+    expect((await report(s)).campaigns[0]).toMatchObject({ visits: 5, orders: 1, sales: 10 });
+    /* a browser that keeps nothing doesn't say so: the page reloaded is the same visit */
     const ip = newIp();
-    await visit(s, ip, { utm: "facebook", campaign: first });
-    await visit(s, ip, { utm: "instagram", campaign: second });
-    await order(s, ip);
-    /* opened yesterday: yesterday's key is another one */
-    const old = newIp();
-    await visit(s, old, { utm: "facebook", campaign: first });
-    await pool.query(`UPDATE store_visits SET visitor = 'yesterdays-key', at = now() - interval '1 day' WHERE account_id = $1 AND at = (SELECT max(at) FROM store_visits WHERE account_id = $1)`, [s.id]);
-    await order(s, old);
-    const by = Object.fromEntries((await report(s)).campaigns.map((c) => [c.name, [c.visits, c.orders]]));
-    expect(by).toEqual({ First: [2, 0], Second: [1, 1] });
+    for (let i = 0; i < 3; i++) await visit(s, ip, { utm: "tiktok", campaign: code });
+    expect((await report(s)).campaigns[0].visits).toBe(6);
+  });
+
+  it("leaves out the merchant's own try, a deleted campaign and a note that is not one", async () => {
+    const s = await store();
+    const made = (await create(s, "Ad")).body.campaign as { id: string; code: string };
+    await order(s, newIp(), 1, { code: made.code, utm: "instagram" }, s.cookie);
+    for (const bad of ["x", made.code, [made.code], { code: 5 }, { code: "campaign1" }, { code: { a: 1 }, utm: {} }]) await order(s, newIp(), 1, bad);
+    expect((await report(s)).campaigns[0].orders).toBe(0);
+    await order(s, newIp(), 1, { code: made.code, utm: { a: 1 } });
+    expect((await report(s)).campaigns[0].orders).toBe(1);
+    await pool.query(`DELETE FROM ad_campaigns WHERE id = $1`, [made.id]);
+    const id = await order(s, newIp(), 1, { code: made.code, utm: "instagram" });
+    expect((await pool.query(`SELECT campaign FROM store_orders WHERE id = $1`, [id])).rows[0].campaign).toBeNull();
   });
 
   it("keeps the numbers when older days are rolled up", async () => {
@@ -142,7 +157,7 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     const ip = newIp();
     expect(await visit(other, ip, { utm: "instagram", campaign: made.code })).toBe(true);
     await visit(other, newIp(), { utm: "instagram", campaign: "czzzzzzzz" });
-    await order(other, ip);
+    await order(other, ip, 1, { code: made.code, utm: "instagram" });
     expect((await pool.query(`SELECT count(*)::int AS n FROM store_visits WHERE account_id = $1 AND campaign IS NOT NULL`, [other.id])).rows[0].n).toBe(0);
     expect(await report(other)).toMatchObject({ campaigns: [], total: { visits: 0, orders: 0 } });
     const { DELETE } = await import("@/app/api/campaign-results/[id]/route");
@@ -174,8 +189,8 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     expect((await noteCampaignView(token(before), true)).url).toBe(url);
     expect((await noteCampaignView(token(now), true)).url).toBe(`${url}?utm_campaign=e${now}`);
     const ip = newIp();
-    await visit(s, ip, { campaign: `e${now}` });
-    await order(s, ip);
+    await visit(s, ip, { campaign: `e${now}`, opened: true });
+    await order(s, ip, 1, { code: `e${now}`, utm: "" });
     const r = await report(s);
     expect(r.campaigns.map((c) => [c.kind, c.name, c.visits, c.orders])).toEqual([["email", "Offers", 1, 1]]);
   });

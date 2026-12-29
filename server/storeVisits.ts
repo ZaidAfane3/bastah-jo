@@ -116,18 +116,18 @@ async function campaignOfStore(pool: Pool, accountId: string, v: unknown): Promi
   return rows.length ? code : null;
 }
 
-/** An order just placed from this browser (app/api/public/store/[slug]/orders): it counts for the campaign whose link the
-    same visitor key opened last in this store before it. The key lives one day, so an order on a later day has none. Only
-    the campaign's code and the visit's source word are kept on the order. Never stops the order: a failure is logged. */
-export async function noteOrderCampaign(req: NextRequest, accountId: string, number: number): Promise<void> {
+/** An order just placed (app/api/public/store/[slug]/orders): it counts for the campaign its browser remembers
+    (components/storefront/campaignNote.ts, `sent`: { code, utm }), when that is a campaign of this very store. Only the
+    campaign's code and the link's source word are kept on the order, nothing of the visitor. `own`: the merchant signed in
+    on this browser, trying his own link: not counted, as his visits are not. Never stops the order: a failure is logged. */
+export async function noteOrderCampaign(accountId: string, number: number, sent: unknown, own: () => Promise<boolean>): Promise<void> {
   try {
-    await (await db()).query(
-      `UPDATE store_orders o SET campaign = v.campaign, campaign_source = v.source
-         FROM (SELECT campaign, source, at FROM store_visits
-                WHERE account_id = $1 AND visitor = $3 AND campaign IS NOT NULL ORDER BY at DESC LIMIT 1) v
-        WHERE o.account_id = $1 AND o.number = $2 AND o.campaign IS NULL AND v.at <= o.created_at`,
-      [accountId, number, visitorKey(req, accountId)],
-    );
+    const v = sent && typeof sent === "object" ? (sent as Record<string, unknown>) : {};
+    if (!campaignCode(v.code) || (await own())) return;
+    const pool = await db();
+    const code = await campaignOfStore(pool, accountId, v.code);
+    if (!code) return;
+    await pool.query(`UPDATE store_orders SET campaign = $3, campaign_source = $4 WHERE account_id = $1 AND number = $2 AND campaign IS NULL`, [accountId, number, code, visitSource("", v.utm)]);
   } catch (e) {
     console.error("[store visit] an order could not take its campaign:", (e as Error)?.message ?? e);
   }
@@ -195,16 +195,17 @@ export async function recordVisit(
     await c.query("BEGIN");
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('visit:' || $1::text || ':' || $2::text))`, [String(shop.account_id), visitor]);
     await c.query(
-      /* a campaign's visit: its link opened, unless this visitor is still in a visit from that same campaign (the page
-         reloaded, or the link pressed twice) */
+      /* a campaign's visit: its link opened, which the visitor's browser says itself (body.opened, campaignNote.ts: people
+         behind one address with the same kind of phone share a key). From a browser that keeps nothing: unless this key
+         is still in a visit from that same campaign (the page reloaded, or the link pressed twice) */
       `INSERT INTO store_visits (account_id, visitor, kind, product_id, source, new_visit, campaign)
        SELECT $1::bigint, $2::text, $3::text, $4::bigint, $5::text, x.fresh,
-              CASE WHEN x.fresh OR x.last IS DISTINCT FROM $7::text THEN $7::text END
+              CASE WHEN $8::boolean OR x.fresh OR x.last IS DISTINCT FROM $7::text THEN $7::text END
          FROM (SELECT NOT EXISTS (SELECT 1 FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
                                    AND at > now() - make_interval(mins => $6::int)) AS fresh,
                       (SELECT campaign FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
                           AND campaign IS NOT NULL ORDER BY at DESC LIMIT 1) AS last) x`,
-      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm), VISIT_GAP_MINUTES, campaign],
+      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm), VISIT_GAP_MINUTES, campaign, body.opened === true],
     );
     await c.query("COMMIT");
   } catch (e) {

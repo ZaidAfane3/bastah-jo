@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { latin } from "@/components/digits";
 import { inboxKey } from "@/components/safeOrder";
-import { answer, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
+import { answer, currentAccount, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
 import { formProblems } from "@/server/forms";
 import { STORE_ORDERS_HOUR, storeBusy } from "@/server/storeBusy";
 import { findStoreAttempt, placeStoreOrder, previousAttempts, type PlacedOrder, type PlaceResult } from "@/server/storeOrders";
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       r = await placeStoreOrder(p.slug, body, undefined, shop);
       if (r.status === 200) {
         await nameFromOwnOrder(req, shop, r.body.order.number);
-        await noteOrderCampaign(req, shop, r.body.order.number);
+        await noteOrderCampaign(shop, r.body.order.number, body.campaign, async () => String((await currentAccount(req))?.id ?? "") === String(shop));
       }
       return answer(r.body, r.status);
     } finally {

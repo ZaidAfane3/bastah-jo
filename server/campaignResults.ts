@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { emailCode } from "@/components/campaignCode";
+import { CODE_LETTERS, emailCode } from "@/components/campaignCode";
 import { CAMPAIGNS_MAX, cleanCampaign, orderFigures, type CampaignFigures, type CampaignReport, type CampaignResult, type ResultPeriod } from "@/components/campaignLinks";
 import { dayNumberOfKey, dayNumberStart, jordanDayKey } from "@/components/jordanTime";
 import { fromFils, periodSpans, toFils, type CountedOrder } from "@/components/storeNumbers";
@@ -18,12 +18,13 @@ import { campaignVisits } from "./storeVisits";
 
    In every plan. How far back it goes follows the plan's reports (server/plans.ts reportsStart).
 
-   What it can't know, as nobody is followed from one day to the next: an order placed on a later day than the visit, from
-   another phone or browser, or after the phone changed networks (Wi-Fi to mobile data) has no campaign. */
+   The visitor's own browser remembers the campaign for 7 days (components/storefront/campaignNote.ts) and sends it with
+   the order; nobody is guessed from their network or kind of phone (owner, 29 Dec 2026). What it can't know: an order
+   placed later than that, or from another phone or browser (the ad opened inside Instagram, the order from Safari), has
+   no campaign. */
 
 /* letters and digits that are not mistaken for each other */
-const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
-const newCode = () => `c${Array.from(randomBytes(8), (b) => LETTERS[b % LETTERS.length]).join("")}`;
+const newCode = () => `c${Array.from(randomBytes(8), (b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("")}`;
 
 export type CreateResult =
   | { status: 200; body: { result: "ok"; campaign: { id: string; code: string } } }

@@ -10,6 +10,8 @@ const at = `https://${SITE_HOST}`;
 describe("a campaign's link", () => {
   it("only takes codes Bastah makes", () => {
     expect(campaignCode("cab23cd45")).toBe("cab23cd45");
+    /* the merchant's own words, not codes */
+    for (const w of ["campaign1", "christmas"]) expect(campaignCode(w)).toBeNull();
     expect(campaignCode(" E12 ")).toBe("e12");
     for (const v of ["", "summer-sale", "c123", "e0", "e", "cab23cd45|x", null, 5]) expect(campaignCode(v)).toBeNull();
   });
