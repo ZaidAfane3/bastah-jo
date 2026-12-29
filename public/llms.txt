@@ -21,7 +21,7 @@
 - Payment methods the merchant chooses, such as cash on delivery and CliQ.
 - Delivery: Bastah Ship (the merchant arranges each delivery with it by phone or WhatsApp), the merchant's own courier (turned on after Bastah approves a proof of the arrangement), or pickup.
 - Plans: start free, and the first 5 orders are free. Then a monthly plan: Basic 9.99, Growth 19.99 or Pro 39.99 JOD, with no commission on sales.
-- Marketing: discount coupons, free delivery offers, automatic abandoned-cart reminders by email (the merchant picks when they go and what they include).
+- Marketing: discount coupons, free delivery offers, automatic abandoned-cart reminders by email (the merchant picks when they go and what they include). These reminders and the store's email campaigns come from the store's own address, its link name on Bastah's domain, like sara-shop@bastah.co.
 - Reports on sales, products and customers.
 - Bastah in Claude (Growth and Pro): the merchant connects Claude to the store and asks about orders, products and reports. It only reads, and never gets customers' names, mobile numbers, emails, addresses or notes.
 - Arabic and English: the dashboard in both languages; the store in Arabic only, English only, or both with a language button.
@@ -44,7 +44,7 @@
 - طرق دفع يختارها التاجر، مثل الدفع عند الاستلام وكليك.
 - التوصيل: شحن بسطة (ينسّق التاجر معه كل توصيلة بالهاتف أو واتساب)، أو شركة توصيل التاجر (تُفعَّل بعد موافقة بسطة على إثبات الاتفاق)، أو الاستلام من المتجر.
 - الباقات: ابدأ مجانًا، وأول 5 طلبات مجانية. بعدها باقة شهرية: الأساسية 9.99 أو النمو 19.99 أو الاحترافية 39.99 د.أ، دون عمولة على المبيعات.
-- التسويق: كوبونات خصم، وعروض توصيل مجاني، وتذكيرات تلقائية بالبريد للسلات المتروكة (يختار التاجر موعدها ومحتواها).
+- التسويق: كوبونات خصم، وعروض توصيل مجاني، وتذكيرات تلقائية بالبريد للسلات المتروكة (يختار التاجر موعدها ومحتواها). تصل هذه التذكيرات وحملات المتجر البريدية من عنوان المتجر نفسه، وهو اسم رابطه على نطاق بسطة، مثل sara-shop@bastah.co.
 - تقارير عن المبيعات والمنتجات والعملاء.
 - بسطة في كلود (باقتا النمو والاحترافية): يربط التاجر Claude بمتجره ويسأله عن الطلبات والمنتجات والتقارير. يقرأ فقط، ولا يصل أبدًا إلى أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم.
 - العربية والإنجليزية: لوحة التحكم باللغتين، والمتجر بالعربية فقط أو بالإنجليزية فقط أو باللغتين مع زر للغة.

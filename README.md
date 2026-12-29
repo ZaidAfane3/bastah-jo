@@ -91,6 +91,11 @@ PostgreSQL.
   himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
   (where he picks one) and a ready ticket to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
+- **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
+  link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
+  replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
+  store that last sent from it for a month, even when its link goes to another store, which sends from `EMAIL_FROM`
+  meanwhile (`server/storeMailbox.ts`). Names like `info` or `postmaster` can't be chosen as a link (`components/safe.ts`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
@@ -147,6 +152,7 @@ Put them in `.env.local` for local work. The main ones:
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
+| `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
 | `CUSTOM_DOMAIN_IP`, `CLOUDFLARE_*` | Merchants' own domains (not live yet, see `docs/ON-LAUNCH.md`) |
