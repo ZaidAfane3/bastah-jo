@@ -2,11 +2,10 @@
 
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { BastahLogo } from "@/components/BastahLogo";
 import type { Lang } from "@/components/content";
 import { Icon } from "@/components/siteIcon";
 import { useSiteLang } from "@/components/useSiteContent";
-import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
+import { CLAUDE_ICON, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
 import { CHAT_PICTURES, CHAT_STORY, CHAT_WORDS as W, soldWords, leftWords, type ChatAnswer, type ChatBag, type ChatTurn, type ChatWords } from "./claudeChatStory";
 import "./claudeChat.css";
 
@@ -16,11 +15,10 @@ import "./claudeChat.css";
    pressed. It plays only while it is on screen; with less motion asked for, the first question and its answer stand still. */
 
 /* the website's line icons. Plus, arrow, check, pause and play are drawn elsewhere on the site with the same paths, the
-   bubble is the contact page's; the microphone and the plug were in no page yet, and are drawn here in the same line */
+   bubble is the contact page's; the microphone was in no page yet, and is drawn here in the same line */
 const ChatIcon = () => <Icon><path d="M12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C10.4 21 8.9 20.6 7.6 19.9L3 21L4.2 16.6C3.4 15.2 3 13.7 3 12C3 7.02944 7.02944 3 12 3Z" /></Icon>;
 const PlusIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;
 const MicIcon = () => <Icon><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></Icon>;
-const PlugIcon = () => <Icon><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4" /></Icon>;
 const SendIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>;
 const CheckIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>;
 const PauseIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>;
@@ -113,7 +111,8 @@ const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang
       <Who />
       <div className="chat__body">
         <div className={`chat__step${busy ? " is-busy" : ""}`}>
-          <span className="chat__b"><BastahLogo variant="mark" tone="one-colour" height={17} hidden /></span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */}
+          {SHOW_CLAUDE_ICON && <img className="chat__star" src={CLAUDE_STAR} alt="" width={22} height={22} />}
           <b>{turn.step[lang]}</b>
           <CheckIcon />
         </div>
@@ -342,10 +341,6 @@ function Chat({ lang, still, paused, setPaused }: { lang: Lang; still: boolean; 
           <span ref={field} className="chat__typed">{typed ?? W.ask[lang]}</span>
           <MicIcon />
           <span ref={send} className="chat__send"><SendIcon /></span>
-        </div>
-        <div className="chat__foot">
-          <PlugIcon />
-          {W.connected[lang]}
         </div>
       </div>
       {!still && (

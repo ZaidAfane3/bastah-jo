@@ -12,7 +12,7 @@ vi.mock("@/components/useSiteContent", () => ({ useSiteLang: () => page.lang }))
 import { ClaudeChat } from "./ClaudeChat";
 import { haqibaProducts } from "@/components/storefront/haqibaTheme";
 import { CHAT_BAGS, CHAT_PICTURES, CHAT_STORY, CHAT_WORDS } from "./claudeChatStory";
-import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
+import { CLAUDE_ICON, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
 
 const html = (lang: "en" | "ar") => {
   page.lang = lang;
@@ -25,7 +25,7 @@ describe("what the server sends", () => {
     expect(out).toContain(`class="chat" dir="${dir}"`);
     expect(out).toContain('class="chat__window is-empty" aria-hidden="true"');
     expect(out).toContain('class="chat__list"></div>');
-    for (const w of [CHAT_WORDS.hello, CHAT_WORDS.ask, CHAT_WORDS.connected]) expect(out).toContain(w[lang]);
+    for (const w of [CHAT_WORDS.hello, CHAT_WORDS.ask]) expect(out).toContain(w[lang]);
     expect(out).toContain('<p class="sr-only">');
     expect(out).not.toContain(CHAT_STORY[0].question[lang]);
   });
@@ -38,7 +38,7 @@ describe("what the server sends", () => {
 
   it("shows Claude's icon only while its setting is on, and the file is there", () => {
     expect(html("en").includes(CLAUDE_ICON)).toBe(SHOW_CLAUDE_ICON);
-    expect(existsSync(`public${CLAUDE_ICON}`)).toBe(true);
+    for (const file of [CLAUDE_ICON, CLAUDE_STAR]) expect(existsSync(`public${file}`), file).toBe(true);
   });
 });
 
