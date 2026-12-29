@@ -105,6 +105,11 @@ PostgreSQL.
   theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
   says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
   Diwan shows them as "Not charged", never as income.
+- **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
+  link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
+  replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
+  store that last sent from it for a month, even when its link goes to another store, which sends from `EMAIL_FROM`
+  meanwhile (`server/storeMailbox.ts`). Names like `info` or `postmaster` can't be chosen as a link (`components/safe.ts`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
