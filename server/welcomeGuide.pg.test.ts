@@ -57,7 +57,7 @@ describe.skipIf(!ok)("the welcome guide of an account", () => {
   it("the first end is the one kept, and nothing changes it", async () => {
     const m = await merchant();
     expect(await m.post({ step: 6, end: "skip" })).toBe(200);
-    expect(await m.post({ step: 9, end: "done" })).toBe(200);
+    expect(await m.post({ step: 10, end: "done" })).toBe(200);
     expect(await m.post({ step: 7 })).toBe(200);
     expect(await m.kept()).toEqual({ step: 6, end: "skip", ended: true });
     expect(await m.get()).toMatchObject({ ask: false });

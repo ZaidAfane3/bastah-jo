@@ -21,13 +21,11 @@ import { SITE_HOST } from "@/components/siteAddress";
      the text (a paragraph per line), a small details box when there are facts to read at a glance (an order's number,
      an amount), an order's paper receipt when the email is about an order (receiptBox: its number and date, each
      product with its picture, quantity and price, the totals and how it is paid), and at most one Lavender button;
-   - at the card's foot, beside the lower corner piece, a friendly help line ("Need any help? Don't hesitate to reach
-     out") with where to reach someone: Support for a signed-in merchant, Bastah's contact page for anyone else, and no
-     link for Diwan's team (they ask an owner). A store's own email has only its "Contact the store" link there, no
-     sentence (owner, 29 Dec 2026), when the sender gave the store's page (`contact`);
-   - under the card: who sent it and why the reader got it, a way to stop them only on campaigns (a store's, or Bastah's
-     own to merchants) and cart reminders: the caller passes `foot.link` (the site's address under it went, owner,
-     29 Dec 2026);
+   - at the card's foot, beside the lower corner piece, one link and no sentence (owner, 30 Dec 2026): "Contact support" to
+     Support for a signed-in merchant and to Bastah's contact page for anyone else, and nothing for Diwan's team. A store's
+     own email has "Contact the store" there, when the sender gave the store's page (`contact`);
+   - under the card: nothing on who sent it or why it came (owner, 30 Dec 2026), only the link that stops them on campaigns
+     (a store's, or Bastah's own to merchants) and cart reminders: the caller passes `foot.link`;
    - at the very bottom, centred: a small B mark and «مدعوم من بسطة» / "Powered by Bastah" in muted text, linking to Bastah's
      website (owner, 15 Dec 2026). On every email, a store's own emails and its cart reminders too.
 
@@ -92,12 +90,12 @@ export type Email = {
   cart?: EmailCart;
   /* one button, to where the email asks the reader to go (an https address on Bastah's site) */
   button?: Button;
-  /* who the reader can turn to for help (the help line at the card's foot): "dashboard" a signed-in merchant (Support),
-     "staff" Diwan's team (an owner on the team, no link); none: Bastah's contact page. A store's email (`sender`) always
+  /* where "Contact support" at the card's foot goes: "dashboard" a signed-in merchant (Support), "staff" Diwan's team (no
+     link); none: Bastah's contact page. A store's email (`sender`) always
      points to the store instead. */
   help?: "dashboard" | "staff";
-  /* a store's email: the store's own page on Bastah (its contact details are in its footer), linked from the help line.
-     Only when the sender has it at hand; without it the help line names the store and has no link. */
+  /* a store's email: the store's own page on Bastah (its contact details are in its footer), linked at the card's
+     foot. Only when the sender has it at hand; without it there is no link. */
   contact?: string;
   /* a store's own email to its customers (a campaign, server/campaigns.ts): the store's name as the sender's name and on
      top of the email instead of Bastah's, only the link that stops them under the email, and mail headers (List-Unsubscribe and List-Unsubscribe-Post, so mail apps offer their own one-click
@@ -107,8 +105,7 @@ export type Email = {
      cart reminders only; server/storeMailbox.ts says which store may use which). Not set, or not a link a store may use
      (components/safe.ts mailboxOf): Bastah's normal address. */
   mailbox?: string;
-  /* the line and link under the email. Not set: who sent it and where replies go, except on a store's email (`sender`),
-     which has no such line (owner, 29 Dec 2026) */
+  /* the line and link under the email. Not set: nothing there */
   foot?: { lang: EmailLang; text?: string; link?: Button };
   headers?: Record<string, string>;
   /* a store's campaign whose opens are counted: the address of its invisible 1×1 picture (an https address on Bastah's
@@ -132,7 +129,7 @@ const PALE = "#DCC6FF"; // Lavender tint
 const PALE_SOFT = "#F3ECFF"; // Lavender wash
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif";
-/* the headings, the button and the help line: Readex Pro where the mail app loads web fonts (Apple Mail, iOS), else
+/* the headings, the button and the link at the foot: Readex Pro where the mail app loads web fonts (Apple Mail, iOS), else
    Segoe UI (Windows) or Tahoma, both of which draw Arabic well */
 const DISPLAY = "'Readex Pro','Segoe UI',Tahoma,Arial,sans-serif";
 const DISPLAY_LINK = "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap";
@@ -165,55 +162,20 @@ const CORNER = 120;
 const cornerUrl = (where: "top" | "bottom", lang: EmailLang) => `${EMAIL_BRAND_URL}bastah-email-corner-${where}${lang === "ar" ? "-rtl" : ""}.png`;
 
 const NAME = { ar: "بسطة", en: "Bastah" };
-const FOOT = {
-  ar: {
-    sent: "أُرسلت هذه الرسالة من بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة.",
-    why: "وصلتك لأن لديك متجرًا على بسطة.",
-  },
-  en: {
-    sent: "Sent by Bastah. Replies go to Bastah's team.",
-    why: "You got it because you have a store on Bastah.",
-  },
-};
 /* the centred line at the very bottom of every email (owner, 15 Dec 2026), stores' own emails too */
 const POWERED = { ar: "مدعوم من بسطة", en: "Powered by Bastah" };
 /* Bastah's website in the email's language (the English pages are under /en) */
 const poweredUrl = (lang: EmailLang) => `https://${SITE_HOST}${lang === "en" ? "/en" : ""}`;
 
-/* a merchant's notice says why it came; a code says only who sent it (where to get help is the help line's job) */
-const footLine = (lang: EmailLang, help: Email["help"]) => (help === "dashboard" ? `${FOOT[lang].sent} ${FOOT[lang].why}` : FOOT[lang].sent);
-
-/* the help line at the card's foot (owner: "if you need any help don't hesitate"), the same promise in both languages */
-const HELP = {
-  ar: {
-    title: "تحتاج مساعدة؟",
-    us: "لا تتردد في التواصل معنا، فريق بسطة هنا ليساعدك.",
-    staff: "لا تتردد في سؤال أحد المالكين في فريق ديوان.",
-    support: "افتح صفحة الدعم",
-    contact: "تواصل معنا",
-    storeLink: "تواصل مع المتجر",
-  },
-  en: {
-    title: "Need any help?",
-    us: "Don't hesitate to reach out: Bastah's team is here to help.",
-    staff: "Don't hesitate to ask an owner on your Diwan team.",
-    support: "Open Support",
-    contact: "Contact us",
-    storeLink: "Contact the store",
-  },
-};
-/* the help line's words and link for this email in one language (see `help` and `contact` on Email); a store's email has
-   the link alone, no words. (Reporting a store to Bastah is on the store's own page: components/storefront/ReportStore.tsx.) */
-function helpOf(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender">): { title: string; text: string; link: Button | null } {
-  const w = HELP[lang];
-  const site = (p: string) => `https://${SITE_HOST}${p}`;
+/* the link at the card's foot (see `help` and `contact` on Email), alone. (Reporting a store to Bastah is on the store's own
+   page: components/storefront/ReportStore.tsx.) */
+const HELP = { ar: { us: "تواصل مع الدعم", store: "تواصل مع المتجر" }, en: { us: "Contact support", store: "Contact the store" } };
+function helpOf(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender">): Button | null {
   if (e.sender) {
     const url = e.contact ? linkIn(e.contact, lang) : null;
-    return { title: "", text: "", link: url ? { label: w.storeLink, url } : null };
+    return url ? { label: HELP[lang].store, url } : null;
   }
-  if (e.help === "staff") return { title: w.title, text: w.staff, link: null };
-  if (e.help === "dashboard") return { title: w.title, text: w.us, link: { label: w.support, url: site("/support") } };
-  return { title: w.title, text: w.us, link: { label: w.contact, url: site(inLang("/contact", lang)) } };
+  return e.help === "staff" ? null : { label: HELP[lang].us, url: `https://${SITE_HOST}${e.help === "dashboard" ? "/support" : inLang("/contact", lang)}` };
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -423,16 +385,12 @@ function headerOf(lang: EmailLang, sender: string | undefined, help?: Email["hel
 const cornerImg = (where: "top" | "bottom", lang: EmailLang) =>
   `<img class="dk-orn" src="${escapeHtml(cornerUrl(where, lang))}" width="${CORNER}" height="${CORNER}" alt="" style="display:block;width:${CORNER}px;height:${CORNER}px;border:0">`;
 
-/* the help line in one language: a bold question, the promise, and where to go (Purple text, underlined); a store's email
-   has only where to go */
+/* the link at the card's foot, in Purple text, underlined */
 function helpBlock(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender">): string {
-  const h = helpOf(lang, e);
-  const link = h.link
-    ? `<a href="${escapeHtml(h.link.url)}" target="_blank" style="color:${PURPLE};font-weight:700;text-decoration:underline;white-space:nowrap">${escapeHtml(h.link.label)}</a>`
+  const link = helpOf(lang, e);
+  return link
+    ? `<p dir="${dirOf(lang)}" lang="${lang}" style="margin:0 0 10px;font-family:${DISPLAY};font-size:14px;line-height:1.7;color:${INK};text-align:${startOf(lang)}"><a href="${escapeHtml(link.url)}" target="_blank" style="color:${PURPLE};font-weight:700;text-decoration:underline;white-space:nowrap">${escapeHtml(link.label)}</a></p>`
     : "";
-  const words = h.title ? `<b style="font-weight:700">${escapeHtml(h.title)}</b><br><span style="font-family:${FONT};color:${MUTED}">${escapeHtml(h.text)}</span>${link ? " " : ""}` : "";
-  if (!words && !link) return "";
-  return `<p dir="${dirOf(lang)}" lang="${lang}" style="margin:0 0 10px;font-family:${DISPLAY};font-size:14px;line-height:1.7;color:${INK};text-align:${startOf(lang)}">${words}${link}</p>`;
 }
 
 /* The cart reminder («سلتك بانتظارك»; the owner's spec and preview, 22 Dec 2026). Its own page, none of the frame above:
@@ -545,10 +503,10 @@ ${p(`font-size: 16px; line-height: 26px; font-weight: 500; color: ${INK};`, esca
 
   const h = helpOf(lang, e);
   /* only "Contact the store" (owner, 29 Dec 2026); nothing when the sender gave no page of the store's */
-  const help = h.link
+  const help = h
     ? row(
         `padding: 22px 40px 24px; border-top: 1px solid ${CART_LINE};`,
-        `<a href="${escapeHtml(h.link.url)}" target="_blank" style="font-size: 16px; line-height: 28px; font-weight: 600; color: ${PURPLE}; text-decoration: underline;">${escapeHtml(h.link.label)}</a>`,
+        `<a href="${escapeHtml(h.url)}" target="_blank" style="font-size: 16px; line-height: 28px; font-weight: 600; color: ${PURPLE}; text-decoration: underline;">${escapeHtml(h.label)}</a>`,
         ` align="center"`,
       )
     : "";
@@ -650,9 +608,7 @@ export function htmlOf(e: Omit<Email, "to">): string {
   const foot = own
     ? (own.text ? footP(own.lang, escapeHtml(own.text)) : "") +
       (own.link && ownUrl ? footP(own.lang, `<a href="${escapeHtml(ownUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline">${escapeHtml(own.link.label)}</a>`) : "")
-    : e.sender
-      ? ""
-      : footP(lang, escapeHtml(footLine(lang, e.help)));
+    : "";
   /* Bastah's B alone + "Powered by Bastah", centred under everything; the B is 42×42, drawn 14×14 */
   const powered = `<p dir="${dir}" style="margin:0;font-family:${FONT};font-size:12px;line-height:14px;color:${MUTED};text-align:center"><a href="${escapeHtml(poweredUrl(lang))}" target="_blank" style="color:${MUTED};text-decoration:none"><img src="${escapeHtml(EMAIL_MARK_URL)}" width="14" height="14" alt="" style="display:inline-block;width:14px;height:14px;border:0;vertical-align:middle;margin:0 0 2px">&nbsp;&nbsp;<span style="vertical-align:middle;color:${MUTED}">${escapeHtml(POWERED[lang])}</span></a></p>`;
 
@@ -661,7 +617,7 @@ export function htmlOf(e: Omit<Email, "to">): string {
   const pixelUrl = e.pixel ? safeUrl(e.pixel) : null;
   const pixel = pixelUrl ? `<img src="${escapeHtml(pixelUrl)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;margin:0;padding:0">` : "";
 
-  /* on a phone: narrower sides, and the corner pieces shrink so the heading and the help line keep their room */
+  /* on a phone: narrower sides, and the corner pieces shrink so the heading and the link at the foot keep their room */
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(e.subject)}</title>
@@ -680,8 +636,8 @@ ${top}${middle}${help}
 </table></td></tr></table>${pixel}</body></html>`;
 }
 
-/** The plain-text copy: the heading, the code, the text, the details and the button's address; then the help line and the
-    footer */
+/** The plain-text copy: the heading, the code, the text, the details and the button's address; then the link at
+    the foot and what is under the email */
 export function textOf(e: Omit<Email, "to">): string {
   const { lang } = e;
   const block = [
@@ -695,9 +651,9 @@ export function textOf(e: Omit<Email, "to">): string {
     .filter(Boolean)
     .join("\n\n");
   const h = helpOf(lang, e);
-  const help = [h.title ? `${h.title} ${h.text}` : null, h.link ? `${h.link.label}: ${h.link.url}` : null].filter(Boolean).join("\n");
+  const help = h ? `${h.label}: ${h.url}` : null;
   const own = e.foot;
   const ownUrl = own?.link ? safeUrl(own.link.url) : null;
-  const foot = own ? [own.text, own.link && ownUrl ? `${own.link.label}: ${ownUrl}` : null].filter(Boolean).join("\n") : e.sender ? "" : footLine(lang, e.help);
+  const foot = own ? [own.text, own.link && ownUrl ? `${own.link.label}: ${ownUrl}` : null].filter(Boolean).join("\n") : "";
   return [block, help, foot, `${POWERED[lang]}: ${poweredUrl(lang)}`].filter(Boolean).join("\n\n---\n\n");
 }

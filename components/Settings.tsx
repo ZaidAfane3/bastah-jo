@@ -7,7 +7,6 @@ import { pageTab } from "./pageStorage";
 import { inLang } from "./safeOrder";
 import { DashboardBar } from "./DashboardBar";
 import { PlanCard } from "./PlanCard";
-import { FEATURE_NAMES } from "./plans";
 import { FlagJO } from "./Flag";
 import { usePrefs } from "./Prefs";
 import { shipWords, usePublicSettings } from "./platformPublic";
@@ -109,9 +108,9 @@ const live = {
 
 /* The head the settings pages share: the chip «الإعدادات», a title whose last
    words are in the purple script, and the tabs. */
-const heads: Record<Lang, { account: [string, string]; notif: [string, string]; claude: [string, string]; plan: [string, string] }> = {
-  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], claude: ["Your store, ", "in Claude"], plan: ["Your plan, ", "month by month"] },
-  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], claude: ["متجرك ", "في Claude"], plan: ["باقتك ", "شهرًا بشهر"] },
+const heads: Record<Lang, { account: [string, string]; notif: [string, string]; plan: [string, string] }> = {
+  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], plan: ["Your plan, ", "month by month"] },
+  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], plan: ["باقتك ", "شهرًا بشهر"] },
 };
 
 /* ---------------- two-tone icons ----------------
@@ -149,7 +148,7 @@ export function TwoTone({ name, size = 22 }: { name: keyof typeof SET_ICONS; siz
 
 /* The head of the settings pages: the chip, the title with its script words, and the tab bar. The tab of the open page is
    the dark pill; paying for a plan ("plan") is part of the account's tab, where the plan is. */
-export function SettingsTop({ page }: { page: "account" | "notif" | "claude" | "plan" }) {
+export function SettingsTop({ page }: { page: "account" | "notif" | "plan" }) {
   const { lang } = usePrefs();
   const s = content[lang].settings;
   const [plain, accent] = heads[lang][page];
@@ -157,7 +156,6 @@ export function SettingsTop({ page }: { page: "account" | "notif" | "claude" | "
   const tabs: [string, string, boolean][] = [
     [s.entries[0], "/settings", page === "account" || page === "plan"],
     [s.entries[1], "/settings/notifications", page === "notif"],
-    [FEATURE_NAMES.claudeConnect[lang], "/settings/claude", page === "claude"],
   ];
   return (
     <>

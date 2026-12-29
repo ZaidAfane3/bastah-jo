@@ -28,7 +28,7 @@ export type DashVariant =
   | "abandoned"
   | "settings"
   | "notifications"
-  | "claude"
+  | "plan"
   | "design"
   | "link"
   | "apps"
@@ -42,13 +42,13 @@ export type DashVariant =
 
 /* ------------------------------------------------------------------ the frame */
 
-/* the menu holding the open page starts open (DashboardBar openKey): its place among the 8 rows and how many
+/* the menu holding the open page starts open (DashboardBar openKey): its place among the 9 rows and how many
    sub-pages it has (dashMenu.tsx; apps.test.tsx checks they agree) */
-export const GROUPS = { orders: [1, 3], products: [2, 2], marketing: [4, 6], store: [5, 6], pages: [6, 2] } as const;
+export const GROUPS = { orders: [1, 3], products: [2, 2], marketing: [4, 6], store: [5, 5], pages: [6, 2] } as const;
 type Group = keyof typeof GROUPS;
-/* the 8 rows: Home, Orders, Products, Wallet, Marketing, Store, Info pages, Reports (the 4 groups have a chevron) */
-const NAV_W = ["w-11", "w-12", "w-16", "w-12", "w-16", "w-10", "w-[4.5rem]", "w-14"];
-const HAS_SUB = [false, true, true, false, true, true, true, false];
+/* the 9 rows: Home, Orders, Products, Wallet, Marketing, Store, Info pages, Reports, Connect Apps (the 4 groups have a chevron) */
+const NAV_W = ["w-11", "w-12", "w-16", "w-12", "w-16", "w-10", "w-[4.5rem]", "w-14", "w-20"];
+const HAS_SUB = [false, true, true, false, true, true, true, false, false];
 const SUB_W = ["w-28", "w-20", "w-24", "w-28", "w-32", "w-28"];
 /* an empty character keeps each row at the real row's line height (14px x 1.55, 13px x 1.55 for sub-pages) */
 const Z = "​";
@@ -70,7 +70,7 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
   const open = group ? GROUPS[group] : null;
   return (
     <div role="status" aria-label="Loading" className="dash min-h-screen bg-page">
-      {/* Sidebar: the logo (40px tall in its 4/8/14 padding), the 8 rows 3px apart with the open menu's sub-pages under its
+      {/* Sidebar: the logo (40px tall in its 4/8/14 padding), the 9 rows 3px apart with the open menu's sub-pages under its
           row, then Help and Settings, a line and the fold button at the foot */}
       <aside aria-hidden className="dk-side fixed inset-y-0 start-0 z-40 hidden w-[var(--side-w)] flex-col lg:flex">
         <div className="dk-logo">
@@ -1039,8 +1039,8 @@ function Notifications() {
   );
 }
 
-/* «بسطة في Claude» (ClaudeSettings.tsx): the address and its steps, what the app sees, the connected apps */
-function Claude() {
+/* Paying for a plan (PayPlan.tsx) */
+function PayPlan() {
   return (
     <>
       <SettingsHead />
@@ -1292,11 +1292,11 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   abandoned: { body: Abandoned, main: WIDE, group: "marketing", crumb: "w-28" },
   settings: { body: Settings, main: NARROW, crumb: "w-28" },
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
-  claude: { body: Claude, main: NARROW, crumb: "w-28" },
+  plan: { body: PayPlan, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
-  apps: { body: AppsBody, main: MID, group: "store", crumb: "w-20" },
-  app: { body: AppBody, main: MID, group: "store", crumb: "w-20" },
+  apps: { body: AppsBody, main: MID, crumb: "w-20" },
+  app: { body: AppBody, main: MID, crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },
   fromBastah: { body: FromBastah, main: `${NARROW} space-y-6`, crumb: "w-24" },

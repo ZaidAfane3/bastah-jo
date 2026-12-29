@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +22,8 @@ const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
 const { agoText } = await import("./jordanTime");
 const { connectionWords } = await import("./useConnections");
+const { SettingsTop } = await import("./Settings");
+const { MCP_ADDRESS } = await import("./claudeConnect");
 const { whyRefused } = await import("./whyRefused");
 const { menuEntries } = await import("./dashMenu");
 const { GROUPS } = await import("./DashSkeleton");
@@ -54,15 +55,17 @@ describe("the Apps page", () => {
     }
   });
 
-  it("an app's page has its button only when it can be connected, and the button's page exists", () => {
+  it("Claude is connected on its own page (its button goes down to the steps there), never in Settings", () => {
     for (const l of ["en", "ar"] as const)
       for (const a of APPS) {
         const page = html(l, createElement(AppPage, { app: a }));
         for (const x of [a.name[l], a.about[l], ...a.gets[l]]) expect(page).toContain(x);
         const top = page.slice(0, page.indexOf("</section>"));
         expect(top).not.toContain(soon[l]);
-        expect(top.includes("dk-btn")).toBe(!!a.href);
-        if (a.href) expect(top.includes(`href="${a.href}"`) && existsSync(`app/(merchant)${a.href}/page.tsx`)).toBe(true);
+        expect(top.includes("dk-btn")).toBe(a.id === "claude");
+        for (const x of ['href="#connect-claude"', 'id="connect-claude"', MCP_ADDRESS]) expect(page.includes(x), `${a.id} ${x}`).toBe(a.id === "claude");
+        const settings = html(l, createElement(SettingsTop, { page: "account" }));
+        expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([2, false]);
       }
     expect(appOf("nothing")).toBeUndefined();
   });
@@ -132,9 +135,10 @@ describe("the Apps page", () => {
     const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
     if (claude.is === "ready") claude.answer.apps.forEach((a, i) => (a.usedAt = hours(i ? 2 : 50)));
     expect(top()).toContain(`Last used: ${agoText(Date.now() - 2 * 3_600_000, "en")}`);
-    /* several: each is ended on its settings page */
+    /* several: each is ended in the list under it */
     claude = made(2);
-    expect([top().includes(">Disconnect<"), top().includes(">Manage connections<")]).toEqual([false, true]);
+    expect([top().includes(">Disconnect<"), top().includes('href="#claude-apps"')]).toEqual([false, true]);
+    expect(html("en", createElement(AppPage, { app: c })).split('id="claude-apps"')[1].split("</section>")[0].match(/>Disconnect</g)).toHaveLength(2);
     /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
     claude = made(0, false);
     for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
@@ -153,7 +157,7 @@ describe("the Apps page", () => {
     claude = made(1);
     if (claude.is === "ready") claude.answer.apps[0].usedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
     for (const l of ["en", "ar"] as const)
-      for (const a of APPS.filter((x) => !x.href)) {
+      for (const a of APPS.filter((x) => x.id !== "claude")) {
         const page = html(l, createElement(AppPage, { app: a }));
         const top = page.slice(0, page.indexOf("</section>"));
         expect(top).not.toContain(soon[l]);
@@ -168,7 +172,7 @@ describe("the Apps page", () => {
       for (const l of ["en", "ar"] as const)
         for (const a of APPS) {
           const page = html(l, createElement(AppPage, { app: a }));
-          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(!!a.href);
+          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(a.id === "claude");
         }
     }
   });
@@ -178,8 +182,11 @@ describe("the Apps page", () => {
     for (const [key, [at, subs]] of Object.entries(GROUPS)) expect([key, rows[at].key, rows[at].sub?.length]).toEqual([key, key, subs]);
   });
 
-  it("is in the Store menu, for signed-in merchants only, and no store can take its address", () => {
-    for (const l of ["en", "ar"] as const) expect(menuEntries(l).find((e) => e.key === "store")?.sub?.some((s) => s.href === "/apps")).toBe(true);
+  it("is the last row of the menu, right after Reports, for signed-in merchants only, and no store can take its address", () => {
+    for (const l of ["en", "ar"] as const) {
+      expect(menuEntries(l).slice(-2).map((e) => e.href)).toEqual(["/reports", "/apps"]);
+      expect(menuEntries(l).flatMap((e) => e.sub ?? []).some((s) => s.href === "/apps")).toBe(false);
+    }
     expect([pageAccess("/apps", ""), pageAccess("/apps/claude", "")]).toEqual(["merchant", "merchant"]);
     expect(APP_PAGES.has("apps") && isPlatformPage("apps")).toBe(true);
     vi.stubEnv("SEARCH_INDEXING", "on");

@@ -7,7 +7,7 @@ import type { GuideKey } from "./welcomeGuidePages";
 type Step = { title: string; text: string };
 const steps: Record<Lang, Record<GuideKey, Step>> = {
   ar: {
-    home: { title: "الرئيسية: متجرك بنظرة واحدة", text: "أهلًا بك في بسطة! سنعرّفك على لوحة التحكم في 9 خطوات قصيرة. هنا ترى زوار متجرك وطلباتك ومبيعاتك، وتبدأ الأرقام بالظهور مع أول الزوار والطلبات." },
+    home: { title: "الرئيسية: متجرك بنظرة واحدة", text: "أهلًا بك في بسطة! سنعرّفك على لوحة التحكم في 10 خطوات قصيرة. هنا ترى زوار متجرك وطلباتك ومبيعاتك، وتبدأ الأرقام بالظهور مع أول الزوار والطلبات." },
     orders: { title: "الطلبات: من الطلب حتى باب العميل", text: "تصل طلبات متجرك إلى هنا. انقل كل طلب من مرحلة إلى التي بعدها حتى يصل إلى العميل. ويمكنك إضافة طلب بنفسك، مثل طلب جاءك على واتساب." },
     products: { title: "المنتجات: كل ما تبيعه", text: "أضف منتجاتك هنا مع الصور والسعر والكمية والمقاسات. تنقص الكمية تلقائيًا مع كل طلب من متجرك." },
     wallet: { title: "المحفظة: ما دفعه عملاؤك", text: "ترى هنا كم دفع عملاؤك وبأي طريقة. ومن هنا أيضًا تختار طرق الدفع التي تظهر لهم عند الطلب." },
@@ -15,10 +15,11 @@ const steps: Record<Lang, Record<GuideKey, Step>> = {
     store: { title: "المتجر: شكله ورابطه وتوصيله", text: "اختر ثيم متجرك من هنا، وغيّر ألوانه وخطوطه وصوره من مصمّم المتجر. وفي القائمة نفسها رابط متجرك وخيارات التوصيل." },
     pages: { title: "الصفحات التعريفية: ثقة العميل", text: "اكتب سياسة الإرجاع وسياسة الخصوصية والشروط، أو دع بسطة تملؤها من قوالبها. ويمكنك إضافة صفحات أخرى مثل «من نحن»." },
     reports: { title: "التقارير: اعرف ما ينجح", text: "تابع مبيعاتك وطلباتك، واعرف أكثر منتجاتك مبيعًا. اختر الفترة التي تريدها من أعلى الصفحة." },
+    apps: { title: "ربط التطبيقات: أدواتك مع متجرك", text: "اربط متجرك بتطبيقات تستخدمها، مثل Claude وGoogle Analytics وبكسل ميتا. تتاح هذه الأدوات في باقات معيّنة، وستجد ذلك مكتوبًا عندها." },
     settings: { title: "الإعدادات والمساعدة", text: "هنا بيانات حسابك وكلمة المرور وباقتك. وإذا احتجت إلينا، فاضغط «المساعدة» فوق الإعدادات واكتب لنا. يمكنك إعادة هذه الجولة في أي وقت من قائمة الحساب." },
   },
   en: {
-    home: { title: "Home: your store at a glance", text: "Welcome to Bastah! We'll show you around in 9 short steps. Here you see your visitors, orders and sales. The numbers fill in as your first visitors and orders come." },
+    home: { title: "Home: your store at a glance", text: "Welcome to Bastah! We'll show you around in 10 short steps. Here you see your visitors, orders and sales. The numbers fill in as your first visitors and orders come." },
     orders: { title: "Orders: from the order to the customer's door", text: "Your store's orders arrive here. Move each order from one stage to the next until it reaches the customer. You can also add an order yourself, like one you got on WhatsApp." },
     products: { title: "Products: everything you sell", text: "Add your products here with pictures, price, quantity and sizes. The quantity goes down by itself with every order from your store." },
     wallet: { title: "Wallet: what your customers paid", text: "See how much your customers paid and how they paid. This is also where you choose the payment methods they see at checkout." },
@@ -26,6 +27,7 @@ const steps: Record<Lang, Record<GuideKey, Step>> = {
     store: { title: "Store: its look, link and delivery", text: "Choose your store's theme here, and change its colors, fonts and pictures in the store designer. The same menu has your store link and delivery options." },
     pages: { title: "Info pages: help customers trust you", text: 'Write your return policy, privacy policy and terms, or let Bastah fill them from its templates. You can add other pages too, like "About us".' },
     reports: { title: "Reports: see what works", text: "Follow your sales and orders, and see your best sellers. Choose the period you want at the top of the page." },
+    apps: { title: "Connect Apps: the tools you use", text: "Connect your store to apps you use, like Claude, Google Analytics and Meta Pixel. They come with certain plans, and each one says so." },
     settings: { title: "Settings and Help", text: 'Your account details, password and plan are here. If you need us, press "Help" above Settings and write to us. You can take this tour again any time from the account menu.' },
   },
 };
