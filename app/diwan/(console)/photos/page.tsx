@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { countNum } from "@/components/arCount";
 import { FilterBar } from "@/components/diwan/Filters";
 import { PhotosSkeleton } from "@/components/diwan/skeletons";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
@@ -96,9 +97,8 @@ function useFateWords() {
   return (x: PhotoFate) => ({ used: t("Used", "استُخدمت"), unused: t("Not used", "لم تُستخدم"), failed: t("Failed", "فشلت"), running: t("Being made", "قيد الإنشاء") })[x];
 }
 
-/* about: a fraction of a dinar needs its fils */
-const jodAbout = (usd: number) => photoJod(usd).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const usdText = (usd: number) => `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+/* what the service charges is in dollars, about a cent a photo */
+const usdText = (usd: number) => `$${countNum(usd)}`;
 
 /* the month so far */
 function Overview() {
@@ -120,7 +120,7 @@ function Overview() {
             items={[
               { label: t("Photos made this month", "صور هذا الشهر"), value: f.num(d.made), note: t(`of ${f.num(d.total)} for all of Bastah`, `من ${f.num(d.total)} لكل بسطة`), attention: d.made >= d.total },
               { label: t("Failed", "فشلت"), value: f.num(d.failed), note: t("not counted for the merchant", "لا تُحسب على التاجر") },
-              { label: t("AI cost, about", "تكلفة الذكاء الاصطناعي تقريبًا"), value: <bdi dir="ltr">{jodAbout(d.costUsd)}</bdi>, note: t(`JOD this month (${usdText(d.costUsd)} plus the service's fee)`, `د.أ هذا الشهر (${usdText(d.costUsd)} إضافة إلى رسوم الخدمة)`) },
+              { label: t("AI cost, about", "تكلفة الذكاء الاصطناعي تقريبًا"), value: f.jod(photoJod(d.costUsd)), note: t(`this month (${usdText(d.costUsd)} plus the service's fee)`, `هذا الشهر (${usdText(d.costUsd)} إضافة إلى رسوم الخدمة)`) },
               { label: t("Unused photos are kept", "تُحفظ الصور غير المستخدمة"), value: f.num(d.keepDays), note: t("days, then only the record stays", "يومًا، ثم يبقى السجل فقط") },
             ]}
           />

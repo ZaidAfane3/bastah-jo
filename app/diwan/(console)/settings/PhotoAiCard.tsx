@@ -3,7 +3,7 @@
 import { countNum } from "@/components/arCount";
 import { latin } from "@/components/digits";
 import { field, useT } from "@/components/diwan/ui";
-import { okPhotoModel, PHOTO_KEEP_MAX, PHOTO_LIMIT_MAX, PHOTO_TOTAL_MAX, type PhotoAiSetting } from "@/components/photoAi";
+import { okPhotoModel, PHOTO_KEEP_MAX, PHOTO_LIMIT_MAX, PHOTO_MODEL_MAX, PHOTO_TOTAL_MAX, type PhotoAiSetting } from "@/components/photoAi";
 import { PLAN_IDS, PLAN_NAMES } from "@/components/plans";
 import { type Entry, onOffWord, Section, Switch, useBox, useSaver } from "./parts";
 
@@ -71,7 +71,7 @@ export function PhotoAiCard({ e, ready }: { e: Entry<"photo_ai">; ready: boolean
       </div>
       <div>
         <label htmlFor="photo-model" className="mb-1 block text-xs font-semibold text-muted">{t("AI model, as OpenRouter names it", "نموذج الذكاء الاصطناعي كما يسميه OpenRouter")}</label>
-        <input id="photo-model" dir="ltr" type="text" maxLength={100} autoComplete="off" spellCheck={false} className={field} value={box.model} aria-invalid={modelBad} aria-describedby={modelBad ? "photo-model-bad" : undefined} onChange={(x) => setBox({ ...box, model: x.target.value })} />
+        <input id="photo-model" dir="ltr" type="text" maxLength={PHOTO_MODEL_MAX} autoComplete="off" spellCheck={false} className={field} value={box.model} aria-invalid={modelBad} aria-describedby={modelBad ? "photo-model-bad" : undefined} onChange={(x) => setBox({ ...box, model: x.target.value })} />
         {modelBad && <p id="photo-model-bad" className="mt-1 text-xs text-red-600">{t("Write it as maker/model, like meta/muse-image-2.", "اكتبه هكذا: الشركة/النموذج، مثل meta/muse-image-2.")}</p>}
       </div>
     </Section>

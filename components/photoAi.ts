@@ -23,8 +23,10 @@ export const PHOTO_LIMIT_MAX = 10_000;
 export const PHOTO_TOTAL_MAX = 1_000_000;
 export const PHOTO_KEEP_MAX = 365;
 
+export const PHOTO_MODEL_MAX = 100;
+
 /** A model's name as OpenRouter writes it: maker/model, with an optional ":variant" */
-export const okPhotoModel = (v: unknown): v is string => typeof v === "string" && v.length <= 100 && /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$/i.test(v);
+export const okPhotoModel = (v: unknown): v is string => typeof v === "string" && v.length <= PHOTO_MODEL_MAX && /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$/i.test(v);
 
 const whole = (v: unknown, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
 
