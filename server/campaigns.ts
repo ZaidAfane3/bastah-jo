@@ -604,9 +604,9 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
     /* the address all of it comes from; none: Bastah's normal one */
     const mailbox = cur.channel === "email" ? await takeMailbox(c, accountId, shop.slug) : "";
     const up = await c.query(
-      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5, mailbox = $6
+      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5, labelled = $6, mailbox = $7
         WHERE id = $1 AND account_id = $2 RETURNING ${COLUMNS}`,
-      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on, mailbox || null],
+      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on, cur.channel === "email", mailbox || null],
     );
     await c.query("COMMIT");
     started = listed(rowOf(up.rows[0]));

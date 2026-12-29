@@ -119,7 +119,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
 
     /* what really arrived at the bank: once each */
     type Real = { id: number; shop: string; number: string; plan: PlanId; months: number; amount: string; paidOn: string; payment: string | null; given: number };
-    type Asked = { id: string; shop: string; plan: PlanId; real: Real | null };
+    type Asked = { id: string; shop: string; plan: PlanId; real: Real | null; /** sent with its own number, not a mistyped one */ right: boolean };
     const real: Real[] = [];
     /* which money a payment is, and which request is about what */
     const moneyOf = new Map<string, Real>();
@@ -299,7 +299,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
     const sendIt = async (r: Real, how: "right" | "wrong" = "right", shop = r.shop) => {
       if (await waiting(shop)) return null;
       const id = await send(shop, r.plan, how === "right" ? number(r.number).trim() : `${r.number.slice(0, -1)}X${++n}`);
-      const a = { id, shop, plan: r.plan, real: r };
+      const a = { id, shop, plan: r.plan, real: r, right: how === "right" };
       asked.push(a);
       say(`request ${id} sent for transfer ${r.id} (${how}) by store ${shop}`);
       return a;
@@ -348,6 +348,11 @@ describe.skipIf(!ok)("money is recorded once", () => {
       }
     };
 
+    /* his waiting request says this very transfer's number: only then is a plan picked wrong by hand asked about */
+    const asksFor = async (r: Real) => {
+      const a = await waiting(r.shop);
+      return a?.real === r && a.right;
+    };
     const some = (list: Real[]) => (list.length ? pick(list) : null);
     const step = async () => {
       const x = rnd();
@@ -367,7 +372,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
       if (x < 0.6) return w ? takeBack(w) : undefined;
       if (x < 0.8) {
         const how = pick(["right", "right", "none", "none", "wrong"] as const);
-        return mark(any, how, { months0: any.months === 1 && rnd() < 0.15, bank: rnd() < 0.2, dayOff: rnd() < 0.2, wrongPlan: how === "right" && rnd() < 0.15 && (await waiting(any.shop))?.real === any, twice: rnd() < 0.2 }, who);
+        return mark(any, how, { months0: any.months === 1 && rnd() < 0.15, bank: rnd() < 0.2, dayOff: rnd() < 0.2, wrongPlan: how === "right" && rnd() < 0.15 && (await asksFor(any)), twice: rnd() < 0.2 }, who);
       }
       const done = real.filter((r) => r.payment);
       if (x < 0.87) {
