@@ -19,7 +19,7 @@ export const GET = staffRoute("billing", async () => {
   const pool = await db();
   const from = (table: string, what: string, first = "") =>
     pool.query(
-      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
+      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner, a.lang,
               s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day, COALESCE(s.plan IS NOT NULL AND s.plan_paid_until < ${JORDAN_TODAY}, false) AS ended, ${sentInTimeSql("s")} AS sent_in_time
          FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
         WHERE r.status = 'waiting' ORDER BY ${first}r.created_at, r.id LIMIT 200`,
@@ -32,6 +32,7 @@ export const GET = staffRoute("billing", async () => {
     shop: r.shop as string | null,
     storeNumber: r.store_number == null ? null : Number(r.store_number),
     owner: r.owner as string,
+    lang: r.lang === "en" ? ("en" as const) : ("ar" as const),
     amount: String(r.amount),
     reference: r.reference as string,
     sentAt: new Date(r.created_at as string).toISOString(),

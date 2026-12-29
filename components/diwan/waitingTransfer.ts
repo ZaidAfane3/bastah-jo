@@ -1,6 +1,15 @@
 import type { PayKind } from "../planPay";
 import type { PlanId } from "../plans";
 
+/** Why a transfer is refused, ready to press (owner, 30 Dec 2026): written into the reason, where staff can change it. Each
+    long enough to be sent as it is (STAFF_TEXT.reasonMin). */
+export const REFUSE_REASONS = [
+  { en: "The transfer didn't arrive.", ar: "لم تصل الحوالة." },
+  { en: "The amount that arrived isn't the amount of the request.", ar: "المبلغ الذي وصل لا يساوي مبلغ الطلب." },
+  { en: "We found no transfer with this number.", ar: "لم نجد حوالة بهذا الرقم." },
+  { en: "This transfer was already used for an earlier request.", ar: "استُخدمت هذه الحوالة لطلب سابق." },
+] as const;
+
 /* What every waiting transfer has: who sent it, how much and its number */
 type Sent = {
   id: string;
@@ -8,6 +17,8 @@ type Sent = {
   shop: string | null;
   storeNumber: number | null;
   owner: string;
+  /** the language he uses Bastah in (Arabic until he chose one): a ready reason is written to him in it */
+  lang: "ar" | "en";
   /** staff suspended the store: said before its money is confirmed */
   suspended: boolean;
   amount: string;

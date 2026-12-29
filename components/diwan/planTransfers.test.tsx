@@ -10,6 +10,7 @@ import { storeToday } from "../jordanTime";
 import { STAFF_TEXT } from "../limits";
 import { payMonths, PLAN_CLIQ_DEFAULT } from "../planPay";
 import { PLANS_DEFAULT } from "../plans";
+import { REFUSE_REASONS } from "./waitingTransfer";
 
 /* ---------------- React, for components called by hand ---------------- */
 type Cell = { v?: unknown; deps?: unknown[]; stop?: unknown };
@@ -125,11 +126,11 @@ const { DIWAN_NAV } = await import("./nav");
 const { PlanCliqCard } = await import("@/app/diwan/(console)/settings/PlanCliqCard");
 
 const row = (id: string, o: object = {}) => ({
-  id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
+  id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", lang: "ar", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
   current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
 });
 const theme = (id: string, o: object = {}) => ({
-  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z",
+  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", lang: "en", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z",
   current: { plan: null, paidUntil: null }, suspended: false, ...o,
 });
 /* what the server has: the waiting transfers (null: it does not answer), the themes' too, and the red number */
@@ -273,6 +274,27 @@ describe("the transfers to confirm", () => {
     dialog()!.onClose();
     answerLeave(true);
     expect(dialog()).toBeUndefined();
+  });
+
+  it("a ready reason is one press, in the merchant's language, and can still be changed", async () => {
+    server.rows = [row("1")];
+    server.themes = [theme("1")];
+    await start(createElement(Console));
+    const reasonBox = () => draw().find((d) => d.type === "textarea")?.props.value;
+    await press("Refuse", 0);
+    await press("The transfer didn't arrive.");
+    expect(reasonBox()).toBe("لم تصل الحوالة.");
+    type((p) => p.maxLength === STAFF_TEXT.reason, "لم تصل الحوالة. أعد إرسالها.");
+    type(password, "pw");
+    await enter();
+    expect(net.sent.at(-1)).toMatchObject({ url: "/api/diwan/plan-requests/1", body: { refuse: true, reason: "لم تصل الحوالة. أعد إرسالها." } });
+    /* the theme's merchant uses Bastah in English */
+    await press("Refuse", 1);
+    await press("We found no transfer with this number.");
+    expect(reasonBox()).toBe("We found no transfer with this number.");
+  });
+  it("every ready reason is long enough to send, in both languages", () => {
+    for (const r of REFUSE_REASONS) for (const x of [r.en, r.ar]) expect(x.length).toBeGreaterThanOrEqual(STAFF_TEXT.reasonMin);
   });
 
   it("nothing typed closes at once", async () => {

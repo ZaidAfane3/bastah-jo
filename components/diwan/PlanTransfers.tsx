@@ -15,8 +15,8 @@ import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
-import type { WaitingTransfer, WaitingTransfers } from "./waitingTransfer";
-import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
+import { REFUSE_REASONS, type WaitingTransfer, type WaitingTransfers } from "./waitingTransfer";
+import { chip, area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
 
 /* The CliQ transfers merchants say they sent for a plan (components/planPay.ts) or a theme (components/themePay.ts), a
    plan that has ended first (its store stays open only for this answer, or is closed), then the oldest, at the top of Diwan's Payments page and only while some wait. Staff look for the money in Bastah's bank, then
@@ -254,6 +254,14 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         {!confirm && (
           <div>
             <label htmlFor={reasonId} className="mb-1.5 block text-sm font-medium">{t("Reason, shown to the merchant as you write it *", "السبب، ويظهر للتاجر كما تكتبه *")}</label>
+            {/* the ready ones: written in the merchant's own language, shown here in the staff member's */}
+            <div role="group" aria-label={t("Ready reasons", "أسباب جاهزة")} className="mb-2 flex flex-wrap gap-1.5">
+              {REFUSE_REASONS.map((r) => (
+                <button key={r.en} type="button" aria-pressed={reason === r[row.lang]} onClick={() => setReason(r[row.lang])} className={`${chip(reason === r[row.lang])} max-w-full !whitespace-normal text-start`}>
+                  {t(r.en, r.ar)}
+                </button>
+              ))}
+            </div>
             <textarea id={reasonId} data-autofocus rows={2} dir="auto" maxLength={STAFF_TEXT.reason} value={reason} onChange={(e) => setReason(e.target.value)} className={area} />
           </div>
         )}

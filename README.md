@@ -113,6 +113,7 @@ PostgreSQL.
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan or a theme, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
   plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
