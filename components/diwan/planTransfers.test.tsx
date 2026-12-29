@@ -409,7 +409,7 @@ describe("a payment recorded by hand on the store's page", () => {
     await press("Confirm");
     expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-04-19" });
     /* other months: another date, asked about again */
-    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")!.props.onChange as (v: string) => void)("2");
+    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")?.props.onChange as (v: string) => void)("2");
     await press("Confirm");
     expect(sentNow()).toMatchObject({ months: 2, until: "2027-03-18" });
     releaseLeave();

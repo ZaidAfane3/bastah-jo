@@ -114,7 +114,7 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
         <UnlockDialog
           what="plan_cliq"
           title={t("Unlock where merchants pay", "فتح قفل وجهة الدفع")}
-          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. It stays unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. يبقى مفتوحًا 10 دقائق أو حتى تحفظ.")}
+          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. It stays unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في Diwan. يبقى مفتوحًا 10 دقائق أو حتى تحفظ.")}
           hasPassword={legal.hasPassword}
           problemText={problemText}
           onClose={() => setAsking(false)}

@@ -156,7 +156,7 @@ export function UnlockDialog({ what, title, body, hasPassword, problemText, onCl
   return (
     <Dialog
       title={title}
-      body={hasPassword ? body : t("Unlocking needs your own Diwan password.", "فتح القفل يحتاج إلى كلمة مرورك في الديوان.")}
+      body={hasPassword ? body : t("Unlocking needs your own Diwan password.", "فتح القفل يحتاج إلى كلمة مرورك في Diwan.")}
       onClose={onClose}
       onSubmit={submit}
       busy={busy}
