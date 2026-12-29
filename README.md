@@ -96,9 +96,11 @@ PostgreSQL.
   CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
   records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
   days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
-  the page takes no payment and says it opens there soon. One transfer is never recorded twice
-  (`server/planTransfers.ts`): "Mark as paid" on a store's page closes the waiting request it matches and gives what confirming that request gives, and confirming a request
-  whose money is already recorded asks first, whichever store it was recorded for.
+  the page takes no payment and says it opens there soon. Bastah's money is recorded once:
+  confirming a request, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
+  days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
+  request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
   link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the

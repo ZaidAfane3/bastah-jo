@@ -6,6 +6,7 @@ import { saveFail, saveFailWords } from "./saveFail";
 import { useSaid, useSending } from "../useSending";
 import { typedMoney } from "@/components/records";
 import { Dialog } from "./dialogs";
+import { dismissed, type Dismissed, foundWords, moneyKey } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { MethodSelect, methodText } from "./shopBits";
 import { area, Btn, field, SaveBtn, send, useFmt, useT } from "./ui";
@@ -17,7 +18,7 @@ import { STAFF_TEXT } from "../limits";
    reference and note, with a reason and the staff member's own password (app/api/diwan/payments/[id]). The values before
    are kept in the activity log, and the dialog shows the payment's history under the form. Saved only from the version
    the form showed: when another staff member corrected it meanwhile, the form shows what is there now and asks to check
-   it and save again. A theme bought in the theme store is not a payment staff recorded, so it has no "Correct". */
+   it and save again. A number, amount or date that makes it look like another recorded payment is asked about first. A theme bought in the theme store is not a payment staff recorded, so it has no "Correct". */
 
 type Values = { amount: string; method: string; paidOn: string; reference: string; note: string };
 type Payment = Values & { id: string; version: number };
@@ -39,6 +40,8 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
   const [err, setErr] = useSaid([v, reason, myPassword]);
   /* what another staff member saved since this one was opened */
   const [newer, setNewer] = useState(false);
+  /* the payments he was shown as maybe the same money: saving these same values again says it is none of them */
+  const [told, setTold] = useState<Dismissed | null>(null);
   const [loadErr, setLoadErr] = useState(false);
 
   const fill = (x: Payment) => {
@@ -72,7 +75,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     if (!amountOk || !v.paidOn) return setErr(t("Check the amount and the date.", "تحقق من المبلغ والتاريخ."));
     if (reason.trim().length < 5) return setErr(t("Write why it is corrected (at least 5 characters).", "اكتب سبب التصحيح (5 أحرف على الأقل)."));
     if (!myPassword) return setErr(t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
-    const r = await saving.send(() => send(`/api/diwan/payments/${encodeURIComponent(id)}`, "PATCH", { ...v, version: p.version, reason, myPassword }));
+    const r = await saving.send(() => send(`/api/diwan/payments/${encodeURIComponent(id)}`, "PATCH", { ...v, version: p.version, reason, myPassword, ...(told?.about === moneyKey(v) ? { others: told.ids } : {}) }));
     if (!r) return;
     if (r.ok) {
       setMyPassword("");
@@ -82,6 +85,10 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     const res = r.data?.result;
     /* someone else saved first: nothing of this one was saved, and what is typed stays until the newer values are asked for */
     if (res === "changed") return setNewer(true);
+    if (res === "same-payment" && r.data.payments?.length) {
+      setTold(dismissed(told, moneyKey(v), r.data.payments));
+      return setErr(`${r.data.payments.map((x: Parameters<typeof foundWords>[2]) => foundWords(t, f, x)).join(" ")} ${t("If this is really another payment, save again.", "إذا كانت هذه دفعة أخرى فعلًا، فاحفظ مرة أخرى.")}`);
+    }
     setErr(
       passwordAgainWords(t, r.data) ??
         (res === "same"

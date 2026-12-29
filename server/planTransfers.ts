@@ -2,12 +2,20 @@ import type { PoolClient } from "pg";
 import type { FoundPayment } from "@/components/diwan/foundPayment";
 import { foldText } from "@/components/foldText";
 import type { PlanId } from "@/components/plans";
+import { latin } from "@/components/digits";
+import { plainText } from "./crypto";
 import { foldSql } from "./foldSql";
 import { jordanDate } from "./jordanSql";
 
-/* One transfer is never recorded as two payments: how a merchant's waiting CliQ transfer (plan_requests) and the payments
-   staff recorded are told to be the same money. Used by Diwan's answer to a transfer (app/api/diwan/plan-requests/[id])
-   and by "Mark as paid" (app/api/diwan/shops/[id]/payments). */
+/* Bastah's own money is recorded once. Every way a payment is saved or changed goes through here, with one question and one
+   lock, whatever page it comes from: "Mark as paid" (app/api/diwan/shops/[id]/payments), staff's answer to a merchant's
+   transfer (app/api/diwan/plan-requests/[id]) and a correction (app/api/diwan/payments/[id]):
+   1. the store's row FOR UPDATE, then lockReference: one payment of a store, and one of a number, at a time;
+   2. sameMoney: is it recorded already? Staff are asked, and pass over only the payments they were shown (`others`);
+   3. recordPayment (or renumber, for a correction): the only places that write a payment's number. The database refuses a
+      number twice (schema.ts payments_number) unless staff said it is other money (`repeats`);
+   4. closeTransfer: the merchant's transfer and its payment are one from then on, and the payment has the number.
+   How long the plan is then paid for is worked out in one place too: components/planPay.ts payMonths. */
 
 /* the same number is typed in Arabic or English digits, in groups, with dashes, or pasted with invisible marks: spaces,
    every dash and what foldText leaves of the invisible marks are dropped too */
@@ -30,82 +38,86 @@ export const transferWaitsSql = (shop: string): string => `EXISTS (SELECT 1 FROM
 /** A payment marked by hand is often dated a day or two before the merchant sends its number */
 export const TWIN_DAYS = 3;
 
-/* this store's best match and another store's: the ones with the same number first, this store's before the other's */
-const FOUND = `p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.months, p.plan`;
-const foundOf = (rows: Record<string, unknown>[]): FoundPayment[] =>
-  rows
-    .map((p): FoundPayment => ({ id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null }))
-    .sort((a, b) => Number(b.why === "number") - Number(a.why === "number") || Number(a.other) - Number(b.other));
+const NUMBER = foldReferenceSql("p.reference");
+/** Whether another payment holds this number (`v`: a column), as SQL: then this one is saved as one that `repeats` it */
+const takenSql = (v: string, not = "") => `(${foldReferenceSql(v)} <> '' AND EXISTS (SELECT 1 FROM payments p WHERE NOT p.repeats AND ${NUMBER} = ${foldReferenceSql(v)}${not}))`;
+/* at most this many are asked about at a time; passed over, the others are asked about next */
+const ASK_MAX = 5;
 
-/* the payment `p` has this number: typed with it, or sent by the merchant in the transfer it closed (staff often leave the
-   number out, and the transfer keeps it) */
-const itsRequest = (is: string): string => `EXISTS (SELECT 1 FROM plan_requests sent WHERE sent.payment_id = p.id AND ${foldReferenceSql("sent.reference")} ${is})`;
-const hasNumber = (arg: string): string => `(${arg} <> '' AND (${foldReferenceSql("p.reference")} = ${arg} OR ${itsRequest(`= ${arg}`)}))`;
+/** Money about to be recorded. `from`, `to`: the days it can have moved on (the same day when one is known) */
+export type Money = { shop: string; amount: string; reference: string; from: string; to: string };
 
-/** The payments that may be this transfer: one with its number, of this store and of another (another store's use of the
-    number is always told), or one of this store by CliQ, of the same amount, with no number, paid from TWIN_DAYS before
-    it was sent on and not another transfer's already. At most one of this store and one of another. `only`: just that
-    payment. */
-export async function findTwins(c: PoolClient, r: { shop: string; amount: string; reference: string; sentOn: string }, only: string | null = null): Promise<FoundPayment[]> {
-  const number = foldReferenceSql("p.reference");
+/** The payments that may be this money: every one with its number, of any store; and every one of this store with the same
+    amount in the same days (TWIN_DAYS either side), whatever its way or number, as numbers are mistyped or left out. A
+    payment that closed a merchant's transfer has that transfer's number and days too. `others`: payments staff were shown
+    and said are other money. `only`: just that payment. `not`: the payment being corrected. The number's come first. */
+export async function sameMoney(c: PoolClient, m: Money, { others = [], only = null, not = null }: { others?: string[]; only?: string | null; not?: string | null } = {}): Promise<FoundPayment[]> {
   const { rows } = await c.query(
-    `SELECT DISTINCT ON (other) x.* FROM (
-       SELECT ${FOUND}, CASE WHEN ${hasNumber("$2")} THEN 'number' ELSE 'no-number' END AS why
+    `SELECT * FROM (
+       SELECT p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.method, p.months, p.plan,
+              COALESCE(NULLIF(p.reference, ''), sent.reference, '') AS reference,
+              CASE WHEN $3 <> '' AND ($3 = ${NUMBER} OR $3 = ANY(sent.numbers)) THEN 'number'
+                   WHEN p.account_id = $1 AND p.amount = $2::numeric
+                    AND LEAST(p.paid_on, sent.first) <= $5::date + $6::int AND GREATEST(p.paid_on, sent.last) >= $4::date - $6::int THEN 'amount' END AS why
          FROM payments p
-        WHERE ($6::bigint IS NULL OR p.id = $6::bigint)
-          AND (${hasNumber("$2")}
-            OR (p.account_id = $1 AND p.method = 'cliq' AND p.amount = $3::numeric AND ${number} = '' AND p.paid_on >= $4::date - $5::int
-                AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id)))) x
-      ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
-    [r.shop, foldReference(r.reference), r.amount, r.sentOn, TWIN_DAYS, only],
+         LEFT JOIN LATERAL (SELECT array_agg(${foldReferenceSql("q.reference")}) AS numbers, min(q.reference) AS reference, min(${jordanDate("q.created_at")}) AS first,
+                                   max(${jordanDate("COALESCE(q.decided_at, q.created_at)")}) AS last FROM plan_requests q WHERE q.payment_id = p.id) sent ON true
+        WHERE NOT p.id = ANY($7::bigint[]) AND ($8::bigint IS NULL OR p.id = $8::bigint) AND ($9::bigint IS NULL OR p.id <> $9::bigint)) x
+      WHERE why IS NOT NULL
+      ORDER BY (why = 'number') DESC, other, paid_on DESC, id DESC LIMIT ${ASK_MAX}`,
+    [m.shop, m.amount, foldReference(m.reference), m.from, m.to, TWIN_DAYS, others, only, not],
   );
-  return foundOf(rows);
+  return rows.map((p): FoundPayment => ({
+    id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), method: String(p.method), reference: String(p.reference),
+    why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null,
+  }));
 }
 
-/** A payment staff record by hand */
-type ByHand = { shop: string; payment: string; amount: string; method: string; reference: string; paidOn: string };
+/** The payments staff were shown and said are other money, as a form sends them */
+export const othersOf = (v: unknown): string[] => (Array.isArray(v) ? v.slice(0, 100).map(String).filter((id) => /^\d{1,18}$/.test(id)) : []);
 
-/** The payments recorded already that may be the one just recorded by hand (`payment`, left out): one with its number,
-    whatever its date or store; with a number typed, a CliQ payment of the same amount and date that has none; one with
-    the same amount, method, date and reference; or, by CliQ with no number typed,
-    a merchant's transfer of the same amount that staff confirmed, when this one is dated from TWIN_DAYS before it was
-    sent to TWIN_DAYS after it was confirmed. At most one of this store and one of another. */
-export async function findRecorded(c: PoolClient, p: ByHand): Promise<FoundPayment[]> {
-  const number = foldReferenceSql("p.reference");
+/** Saves a payment, after sameMoney; its id. `note`: sealed */
+export async function recordPayment(
+  c: PoolClient,
+  p: { shop: string; amount: string; method: string; reference: string; paidOn: string; staff: string; note: string; key?: string | null; months: number; plan: PlanId | null },
+): Promise<string> {
   const { rows } = await c.query(
-    `SELECT DISTINCT ON (other) x.* FROM (
-       SELECT ${FOUND}, CASE WHEN ${hasNumber("$5")} THEN 'number' WHEN $5 <> '' THEN 'no-number' WHEN p.method = $4 AND p.paid_on = $6::date AND ${number} = '' THEN 'same' ELSE 'confirmed' END AS why
-         FROM payments p
-        WHERE p.id <> $2
-          AND (${hasNumber("$5")}
-            OR ($5 <> '' AND $4 = 'cliq' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4 AND p.paid_on = $6::date
-                AND ${number} = '' AND NOT ${itsRequest("<> ''")})
-            OR ($5 = '' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4
-                AND ((p.paid_on = $6::date AND ${number} = '')
-                  OR ($4 = 'cliq' AND EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id AND q.status = 'received'
-                        AND $6::date BETWEEN ${jordanDate("q.created_at")} - $7::int AND ${jordanDate("q.decided_at")} + $7::int))))) ) x
-      ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
-    [p.shop, p.payment, p.amount, p.method, foldReference(p.reference), p.paidOn, TWIN_DAYS],
+    `INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, request_key, months, plan, repeats)
+     SELECT $1::bigint, $2::numeric, $3::text, n.v, $5::date, $6::bigint, $7::text, $8::text, $9::int, $10::text, ${takenSql("n.v")} FROM (SELECT $4::text AS v) n RETURNING id`,
+    [p.shop, p.amount, p.method, plainText(latin(p.reference)), p.paidOn, p.staff, p.note, p.key ?? null, p.months, p.plan],
   );
-  return foundOf(rows);
+  return String(rows[0].id);
+}
+
+/** A payment's number, corrected or filled in after sameMoney */
+export async function renumber(c: PoolClient, payment: string, reference: string): Promise<void> {
+  await c.query(
+    `UPDATE payments pay SET reference = n.v, repeats = CASE WHEN ${foldReferenceSql("pay.reference")} = ${foldReferenceSql("n.v")} THEN pay.repeats ELSE ${takenSql("n.v", " AND p.id <> pay.id")} END
+       FROM (SELECT $2::text AS v) n WHERE pay.id = $1`,
+    [payment, plainText(latin(reference))],
+  );
 }
 
 /** The store's waiting transfer a payment recorded by hand is clearly the money of: the same number, or no number typed,
     by CliQ, the same amount and paid no earlier than TWIN_DAYS before it was sent. Null: none. The plan it asks for may
-    be another than the payment gives: the caller closes it (closeTransfer) only when they are the same. */
-export async function transferOf(c: PoolClient, p: ByHand): Promise<{ id: string; plan: PlanId } | null> {
+    be another than the payment gives: the caller closes it (closeTransfer) only when they are the same. One that is not
+    clearly its money keeps waiting, and confirming it asks (sameMoney). */
+export async function transferOf(c: PoolClient, p: { shop: string; amount: string; method: string; reference: string; paidOn: string }): Promise<{ id: string; plan: PlanId; reference: string } | null> {
   const { rows } = await c.query(
-    `SELECT id, plan FROM plan_requests
+    `SELECT id, plan, reference FROM plan_requests
       WHERE account_id = $1 AND status = 'waiting'
         AND (($2 <> '' AND ${foldReferenceSql("reference")} = $2)
           OR ($2 = '' AND $3 = 'cliq' AND amount = $4::numeric AND $5::date >= ${jordanDate("created_at")} - $6::int))
         FOR UPDATE`,
     [p.shop, foldReference(p.reference), p.method, p.amount, p.paidOn, TWIN_DAYS],
   );
-  return rows[0] ? { id: String(rows[0].id), plan: rows[0].plan as PlanId } : null;
+  return rows[0] ? { id: String(rows[0].id), plan: rows[0].plan as PlanId, reference: String(rows[0].reference) } : null;
 }
 
-/** Closes a transfer as received, with the payment that is its money */
-export async function closeTransfer(c: PoolClient, id: string, payment: string, staff: string): Promise<void> {
-  await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff, payment]);
+/** Closes a transfer as received, with the payment that is its money; a payment kept with no number gets the transfer's
+    (`version`: a correction open on it is told that it changed) */
+export async function closeTransfer(c: PoolClient, transfer: { id: string; reference: string }, payment: string, staff: string): Promise<void> {
+  await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [transfer.id, staff, payment]);
+  const { rowCount } = await c.query(`UPDATE payments p SET version = p.version + 1 WHERE p.id = $1 AND ${NUMBER} = ''`, [payment]);
+  if (rowCount) await renumber(c, payment, transfer.reference);
 }
