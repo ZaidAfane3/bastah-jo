@@ -107,7 +107,7 @@ function LiveMoment({ slug }: { slug: string }) {
   /* signed in, the store is at its own address; otherwise it opens as customers would see it (as the profile menu does) */
   const [href, setHref] = useState("/store");
   useEffect(() => setHref(onServer() && storeIsLive() ? storeUrl(slug) : "/store"), [slug]);
-  /* saved but closed: the setup's end leaves it closed until he opens it on his home page (Diwan's setup_auto_open off),
+  /* saved but closed: the setup's end leaves it closed until he opens it on his home page,
      so this takes him there; once he opened it, it opens the store itself */
   const pause = useKind("pause");
   if (pause.state === "loading") return <Skeleton className="h-[390px] w-full !rounded-[22px]" />;

@@ -49,10 +49,9 @@ describe("the days promised are the store's own", () => {
     expect([1, 2, 3, 10, 11, 14, 30, 60].map((n) => withinDays(n, "ar"))).toEqual(["خلال يوم واحد", "خلال يومين", "خلال 3 أيام", "خلال 10 أيام", "خلال 11 يومًا", "خلال 14 يومًا", "خلال 30 يومًا", "خلال 60 يومًا"]);
     expect([1, 2, 30].map((n) => withinDays(n, "en"))).toEqual(["within 1 day", "within 2 days", "within 30 days"]);
   });
-  it("no days when returns are off or customers can't ask", () => {
-    expect(returnDaysOf({ on: true, ask: true, days: 5 })).toBe(5);
-    expect(returnDaysOf({ on: false, ask: true, days: 5 })).toBeNull();
-    expect(returnDaysOf({ on: true, ask: false, days: 5 })).toBeNull();
+  it("no days when customers can't ask", () => {
+    expect(returnDaysOf({ ask: true, days: 5 })).toBe(5);
+    expect(returnDaysOf({ ask: false, days: 5 })).toBeNull();
   });
   it("a saved stock box follows them, never promises a free return, and goes when customers can't ask", () => {
     for (const p of [easy, free]) {
@@ -82,7 +81,7 @@ describe("the days promised are the store's own", () => {
   it("the automatic policy and the invoice's sample", () => {
     const t = SETTING_DEFAULTS.store_legal_templates;
     const page = (auto: boolean, content = { en: "", ar: "" }) => ({ ...starterLegalPages(t)[0], auto, content });
-    const show = (p: ReturnType<typeof page>, days: number | null) => pagesForShow([p], t, SETTING_DEFAULTS.info_pages, days)[0].content;
+    const show = (p: ReturnType<typeof page>, days: number | null) => pagesForShow([p], t, days)[0].content;
     expect(show(page(true), 14).en).toBe(t.returns.body.en.replace("7 days", "14 days"));
     expect(show(page(true), 2).ar).toBe(t.returns.body.ar.replace("7 أيام", "يومين"));
     expect(show(page(true), null).en).not.toMatch(/within|days/);

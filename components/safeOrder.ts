@@ -468,8 +468,7 @@ export function sizeOf(sizes: SizeStock[], size: unknown): SizeStock | undefined
    one number for a product without sizes, or one per size (a grid: colours × sizes) for clothing and shoes. The
    product's `quantity` (and each size's) is then all its colours together, kept so by every writer (the form,
    takeStock, the server's save: store/products.ts), so whatever reads only the totals stays right. A product
-   with no limit keeps its colours with no count of their own. Diwan can switch colours off (platform setting
-   product_colours): the store then treats every product as having none, without deleting them. */
+   with no limit keeps its colours with no count of their own. */
 
 /** One colour of a product as the stock reads it. `sizes`: size name -> its stock, only for a product in sizes. */
 export type ColourStock = { id: string; ar: string; en: string; hex: string; quantity: number; sizes?: Record<string, number> };

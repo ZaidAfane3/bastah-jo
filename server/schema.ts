@@ -499,6 +499,13 @@ export const DIWAN_SCHEMA = `
      has no free trial) and 'site_content' (the landing page's words, once saved from Diwan > Website; the website's copy
      lives in code, components/siteContent.ts). */
   DELETE FROM platform_settings WHERE key IN ('trial_days', 'site_content');
+  /* 2026-12-29: one switch counts opens and clicks for the stores' campaigns and Bastah's own (campaign_tracking), where
+     Bastah's had one of its own (merchant_campaign_opens). Off when either was saved off, so nothing starts counting that
+     staff had stopped; the old row then goes, so this happens once and staff can turn counting on again. */
+  INSERT INTO platform_settings (key, value, updated_by)
+    SELECT 'campaign_tracking', '{"on": false}'::jsonb, updated_by FROM platform_settings WHERE key = 'merchant_campaign_opens' AND value ->> 'on' = 'false'
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
+  DELETE FROM platform_settings WHERE key = 'merchant_campaign_opens';
 
   /* ---------- theme and app marketplace ---------- */
   /* name, email and company: sealed (server/crypto.ts). email_hash: the email's fingerprint, which keeps it unique (its
@@ -1360,7 +1367,7 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE merchant_campaign_recipients ADD COLUMN IF NOT EXISTS key_at TIMESTAMPTZ;
   /* Opens of Bastah's campaigns to merchants (Diwan's «فتح» column, the redesign mock-up html:1334; added 13 Dec 2026).
      opens_counted: the campaign's emails carry the 1×1 picture that reports an open, decided once when it starts (from the
-     platform setting merchant_campaign_opens), so a batch sent again is still the very same email. opened: this
+     platform setting campaign_tracking), so a batch sent again is still the very same email. opened: this
      merchant's email of it was opened at least once (a yes/no only, no time and no count, so nobody is followed). Diwan
      reads the number of yeses per campaign, never whose. Campaigns from before: not counted (Diwan shows «—»). */
   ALTER TABLE merchant_campaigns ADD COLUMN IF NOT EXISTS opens_counted BOOLEAN NOT NULL DEFAULT false;
@@ -1529,7 +1536,7 @@ export const DIWAN_SCHEMA = `
      order put back does not leave again at once. A delivered order with neither is archived once his chosen time has
      passed since it was delivered. Both are cleared when the order's status changes.
      shops.archive_hours: the time he chose on the Archive page (48, 72, 168, 336, 720, or 0: only when he moves them);
-     NULL takes Diwan's default (platform_settings 'order_archive'). */
+     NULL takes the time every store starts with (components/orderArchive.ts ARCHIVE_START_HOURS). */
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS board_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS archive_hours INTEGER CHECK (archive_hours IS NULL OR archive_hours BETWEEN 0 AND 8760);
@@ -1587,7 +1594,7 @@ export const DIWAN_SCHEMA = `
   SELECT give_store_number(account_id) FROM shops WHERE store_number IS NULL;
 
   /* ---------- a store closed after its setup until its merchant opens it (owner, 15 Dec 2026) ----------
-     Added 2026-12-15. Finishing the setup no longer opens the store (unless Diwan's setup_auto_open is on): it waits,
+     Added 2026-12-15. Finishing the setup no longer opens the store: it waits,
      "ready", until the merchant opens it himself (app/api/store PUT).
      opened_at: the first time the store was open to customers (published and not paused), set by server/shops.ts
      syncShop and never cleared. Published, paused and never opened is Diwan's «جاهز، لم يُفتح بعد» / "Ready, not
@@ -1875,7 +1882,7 @@ export const DIWAN_SCHEMA = `
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS order_return_links_order ON order_return_links (store_order_id);
-  /* The merchant's own choices (no row: Diwan's defaults, platform_settings 'order_returns'): whether customers may ask,
+  /* The merchant's own choices (no row: components/returnRules.ts RETURNS_START): whether customers may ask,
      the days after delivery, the products that can't be returned (their ids), and digital products and services. */
   CREATE TABLE IF NOT EXISTS store_returns (
     account_id BIGINT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,

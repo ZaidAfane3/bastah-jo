@@ -261,47 +261,22 @@ export const PaymentsSkeleton = () => (
   </div>
 );
 
-/** Platform settings: the ways to pay across the width (the period list, then three tall cards, each with its switch, its
-    numbers and its two notes, then Save), then the settings' cards in two columns */
+/** Platform settings: its groups of closed cards (components/diwan/Fold.tsx), each a name and one line */
 export const SettingsSkeleton = () => (
-  <div className="grid items-start gap-6 xl:grid-cols-2">
-    <div className={`${card} xl:col-span-2`}>
-      <SkelLine text="text-base font-bold" bar="h-4 w-40" />
-      <SkelLine text="mt-0.5 text-sm" bar="h-3 w-96 max-w-full" />
-      <div className="mt-4 space-y-3">
-        <div>
-          <SkelLine text="text-sm" bar="h-3.5 w-40" />
-          <div aria-hidden className="mt-2 h-9 rounded-xl bg-fg/10" />
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex min-h-[395px] flex-col gap-3 rounded-2xl p-4 ring-1 ring-fg/10">
-              <div className="flex items-center justify-between">
-                <Bone className="h-4 w-28" />
-                <Bone className="h-6 w-11" />
-              </div>
-              <Bone className="h-3 w-2/3" />
-              <div className="grid grid-cols-2 gap-2">
-                <div aria-hidden className="h-14 rounded-xl bg-fg/[0.06]" />
-                <div aria-hidden className="h-14 rounded-xl bg-fg/[0.06]" />
-              </div>
-              {[0, 1].map((n) => (
-                <div key={n} className="space-y-2">
-                  <Bone className="h-3 w-24" />
-                  <div aria-hidden className="h-[72px] rounded-xl bg-fg/10" />
-                </div>
-              ))}
+  <div className="grid gap-8">
+    {[3, 5, 3, 3, 2, 2].map((cards, g) => (
+      <div key={g}>
+        <SkelLine text="mb-3 text-lg font-bold" bar="h-4 w-36" />
+        <div className="grid gap-3">
+          {Array.from({ length: cards }, (_, i) => (
+            <div key={i} className={card}>
+              <SkelLine text="text-base font-bold" bar="h-4 w-44" />
+              <SkelLine text="mt-0.5 text-sm" bar="h-3 w-[30rem] max-w-full" />
             </div>
           ))}
         </div>
       </div>
-      <div className="mt-5 flex items-center gap-3">
-        <SkelBtn w="w-16" />
-        <Bone className="ms-auto h-3 w-44" />
-      </div>
-    </div>
-    <SkelForm cards={1} fields={1} className="contents" />
-    <SkelForm cards={1} fields={4} className="contents" />
+    ))}
   </div>
 );
 

@@ -6,7 +6,6 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { RETURNS_DEFAULT } from "@/components/returnRules";
 import { REQUEST_KEY } from "@/components/sendChange";
 
 vi.mock("./email", async (real) => ({
@@ -50,7 +49,6 @@ describe.skipIf(!local)("sent again after it was undone", () => {
   beforeAll(async () => {
     pool = await (await import("./db")).db();
     hash = await (await import("./auth")).hashPassword(PASSWORD);
-    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('order_returns', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ ...RETURNS_DEFAULT, on: true })]);
   }, 60_000);
   beforeEach(async () => {
     const k = ++n;

@@ -15,7 +15,6 @@ const SHIP = SETTING_DEFAULTS.dukkan_ship;
 const settings: PreviewSettings = {
   pays: ["cash", "cliq"],
   ship: { ...SHIP, price: 3, cities: [{ en: "Irbid", ar: "إربد" }, { en: "Amman", ar: "عمان" }], levels: { ...SHIP.levels, on: true, express: { ...SHIP.levels.express, on: true, price: 5, cities: null }, sameDay: { ...SHIP.levels.sameDay, on: false } } },
-  features: SETTING_DEFAULTS.discount_features,
 };
 const form: PreviewForm = { name: "Sara Ali", phone: "0791234567", email: "sara@example.com", fulfil: "delivery", city: "Amman", address: "Gardens street", note: "", deliveryNote: "", pay: "cash", lines: [{ id: 1, qty: 2 }] };
 const place = (part: Partial<PreviewForm>, expect: number, facts: OrderFacts = {}, id = FORM, more: object = {}) => ask("preview", id, { value: { ...form, ...part }, expect, ...more }, { preview: settings, ...facts });
@@ -206,12 +205,6 @@ describe("colours and sizes", () => {
     await place({ lines: [{ id: 1, qty: 2, colour: "a" }] }, 23);
     expect(order(1001).items).toMatchObject([{ id: 1, qty: 2, image: "/demo/7.jpg", colour: { id: "a", ar: "أحمر", en: "Red" } }]);
     expect(await place({ lines: [{ id: 1, qty: 1, colour: "b" }] }, 13, {}, "nabcdefgh2")).toMatchObject({ no: "lines", more: { items: [] } });
-  });
-
-  it("with colours off in Diwan it is ordered without one", async () => {
-    saved["seen-products"] = JSON.stringify([product(1, { colours, images: ["/demo/1.jpg"] } as never)]);
-    await place({}, 23, { coloursOff: true });
-    expect(order(1001).items?.[0]).toEqual({ id: 1, name: "P1", qty: 2, price: 10, image: "/demo/1.jpg" });
   });
 });
 

@@ -80,8 +80,8 @@ export type StoreProduct = {
   brand?: string;
   /* The part of the picture that must stay visible when it is cropped (percent from the left and from the top) */
   focus?: { x: number; y: number; zoom?: number };
-  /* «الأكثر مبيعًا» (decision #24): its place in the store's online sales, 1 = sold the most (none: not sold online yet, or
-     Diwan's switch off). Only the place, never how many sold (components/publicStore.ts salesRanks). */
+  /* «الأكثر مبيعًا» (decision #24): its place in the store's online sales, 1 = sold the most (none: not sold online
+     yet). Only the place, never how many sold (components/publicStore.ts salesRanks). */
   rank?: number;
 };
 
@@ -248,15 +248,13 @@ export function buildStoreData(lang: Lang, sample: boolean, visitor: PublicStore
   /* Only products with a real id, each id once (a damaged list must not break the store or sell twice) */
   const seen = new Set<number>();
   const list = visitor ? visitor.products.filter((p): p is Record<string, unknown> => !!p && typeof p === "object") : productsNow();
-  /* Diwan's product colours off: his own preview shows no colours either (the public store gets none from the server) */
-  const coloursOn = visitor ? true : publicSettings().product_colours?.on !== false;
-  /* his own preview: the places in his online sales worked out from his own products, as the server sends visitors them
-     (Diwan's «الأكثر مبيعًا» off: none); a visitor's come from the server */
-  const ranks = visitor || publicSettings().best_selling?.on === false ? null : salesRanks(list.filter((p) => !p.deletedAt && !p.hidden));
+  /* his own preview: the places in his online sales worked out from his own products, as the server sends visitors them;
+     a visitor's come from the server */
+  const ranks = visitor ? null : salesRanks(list.filter((p) => !p.deletedAt && !p.hidden));
   /* each product's name, description, short line and label in the language the store is shown in (a store in one
      language: that one, also while the designer is in the other) */
   const said = (p: Record<string, unknown>) => productInLang(p, shownIn);
-  const saved = list.filter((p) => !p.deletedAt && !p.hidden).map((p) => toStoreProduct({ ...said(coloursOn ? p : { ...p, colours: undefined }), ...(visitor ? {} : { rank: ranks?.get(p.id as number) }) })).filter((p) => !Number.isNaN(p.id) && !seen.has(p.id) && !!seen.add(p.id));
+  const saved = list.filter((p) => !p.deletedAt && !p.hidden).map((p) => toStoreProduct({ ...said(p), ...(visitor ? {} : { rank: ranks?.get(p.id as number) }) })).filter((p) => !Number.isNaN(p.id) && !seen.has(p.id) && !!seen.add(p.id));
 
   const isDemo = sample;
   /* his categories list (the Products page): its categories show even before a product is in them (none with samples),
@@ -270,12 +268,12 @@ export function buildStoreData(lang: Lang, sample: boolean, visitor: PublicStore
   const other = pageLang === "ar" ? "en" : "ar";
   /* the same list the Info pages dashboard and the designer's page menu show: a store that never saved its pages has the starting ones */
   /* his own preview shows the pages as the store will (the server does the same for visitors): an automated policy with
-     Diwan's template, plain text where Diwan switched the formatting off (platformSettings.ts pagesForShow) */
+     Diwan's template (platformSettings.ts pagesForShow) */
   const own = (): ShowPage[] => {
     const ps = publicSettings();
-    return pagesForShow(loadPages() as ShowPage[], ps.store_legal_templates, ps.info_pages, returnDays);
+    return pagesForShow(loadPages() as ShowPage[], ps.store_legal_templates, returnDays);
   };
-  const everyPage = ((visitor ? visitor.pages ?? (legal ? pagesForShow(starterLegalPages(legal), legal, { ...publicSettings().info_pages, auto: true }, returnDays) : starterPages()) : own()) as ShowPage[]).filter((p) => pagesScope() !== "seen-pages" || p.id < 9100 || p.id >= 9300);
+  const everyPage = ((visitor ? visitor.pages ?? (legal ? pagesForShow(starterLegalPages(legal), legal, returnDays) : starterPages()) : own()) as ShowPage[]).filter((p) => pagesScope() !== "seen-pages" || p.id < 9100 || p.id >= 9300);
   const allPages = everyPage.filter((p) => p.published);
   /* A page's title and text in the language shown only: his page with no title in this language has no link in the footer,
      and an emptied text shows nothing, never the other language's words (owner, 17 Dec 2026). A policy Bastah writes for
@@ -359,8 +357,6 @@ export function useStoreData(lang: Lang, sample = false): StoreData {
      browser's first one (usePublicSettings gives the starting values until the page is in the browser) */
   const platform = usePublicSettings();
   const legal = visitor && !visitor.pages ? platform.store_legal_templates : undefined;
-  /* Diwan's product colours switch: his own preview is built again when it changes (build reads it) */
-  const coloursOn = platform.product_colours?.on !== false;
   /* his return settings, for what his own preview promises */
   const returnDays = useReturnDays(!visitor);
   /* his setup: the store is built again when it comes or changes */
@@ -389,7 +385,7 @@ export function useStoreData(lang: Lang, sample = false): StoreData {
     const onStorage = () => setData(buildStoreData(lang, sample, null, undefined, shownIn, returnDays));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [lang, sample, visitor, legal, coloursOn, shownIn, returnDays, setup, lists]);
+  }, [lang, sample, visitor, legal, shownIn, returnDays, setup, lists]);
   /* His own courier is offered on the live store only once Bastah approved its proof (server/publicStore.ts): his own
      preview (the designer, the dashboard's view of the store) goes by the same rule, so it never promises a delivery
      the live store hides. Until the server answered, it shows what is saved. */

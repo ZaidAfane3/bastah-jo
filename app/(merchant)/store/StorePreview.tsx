@@ -21,7 +21,6 @@ import { OpenStoreButton } from "@/components/StoreStatus";
 import { Notice } from "@/components/StoreNotice";
 import { StoreOpenedGreeting } from "@/components/StoreOpenedPopup";
 import { demoActive } from "@/components/demoSandbox";
-import { usePublicSettings } from "@/components/platformPublic";
 import { storeOnlyLang } from "@/components/storeEnglish";
 import { DESIGN_NOW_CHANGED, designFromOpener, inDesignerFrame, type DesignNow } from "@/components/storefront/designNow";
 import { setDesignerPages } from "@/components/infoPagesStore";
@@ -128,10 +127,9 @@ export function StorePreview({ preview = false, address }: { preview?: boolean; 
   }, [preview]);
   /* he opened his store here («افتح متجرك الآن»): the congratulations, if it is the first time (StoreOpenedPopup.tsx) */
   const [opened, setOpened] = useState(false);
-  /* his own store in one language (its «لغة المتجر» / "Store language" while Diwan's store_english is on): in it, as his
+  /* his own store in one language (its «لغة المتجر» / "Store language"): in it, as his
      customers see it; never the sample designs (original, starter, demo), which follow the page's language */
-  const englishFeature = usePublicSettings().store_english.on;
-  const onlyLang = demo ? null : storeOnlyLang(config, englishFeature);
+  const onlyLang = demo ? null : storeOnlyLang(config);
   /* the designer's store as typed there, with its line in the language this preview shows (the designer sends both, so
      switching the language here never shows the other language's line) */
   const shownLang = onlyLang ?? lang;

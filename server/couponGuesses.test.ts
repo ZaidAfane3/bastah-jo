@@ -1,12 +1,10 @@
 /* The limit on guessing a store's discount codes (server/couponGuesses.ts, owner decision #36 and "count per stores"),
-   with a fake clock and Diwan's default numbers (10 wrong codes per visitor per store, blocked 2 hours, 300 wrong codes
-   per store in 15 minutes). No database: the setting is read from a stand-in. */
+   with a fake clock and its numbers (10 wrong codes per visitor per store, blocked 2 hours, 300 wrong codes
+   per store in 15 minutes). No database. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COUPON_GUESS_DEFAULTS } from "@/components/diwan/platformSettings";
 import type { FoundStore } from "./auth";
 
 vi.mock("./db", () => ({ db: async () => { throw new Error("no database in tests"); } }));
-vi.mock("./settings", () => ({ readSetting: async () => COUPON_GUESS_DEFAULTS }));
 
 const { couponTry } = await import("./couponGuesses");
 
@@ -17,7 +15,7 @@ const newStore = () => `store-${++n}` as FoundStore;
 
 /** One code tried and answered: true when it could be tried at all */
 async function guess(ip: string, shop: FoundStore, wrong = true): Promise<boolean> {
-  const done = await couponTry(req(ip), shop);
+  const done = couponTry(req(ip), shop);
   if (!done) return false;
   done(wrong);
   return true;
@@ -65,13 +63,13 @@ describe("couponTry", () => {
 
   it("codes sent at the same moment (double clicks, scripts) can't all pass before the answers come", async () => {
     const shop = newStore();
-    const waiting = await Promise.all(Array.from({ length: 15 }, () => couponTry(req("5.5.5.5"), shop)));
+    const waiting = Array.from({ length: 15 }, () => couponTry(req("5.5.5.5"), shop));
     expect(waiting.filter(Boolean)).toHaveLength(10);
   });
 
   it("answering the same try twice counts it once", async () => {
     const shop = newStore();
-    const done = await couponTry(req("6.6.6.6"), shop);
+    const done = couponTry(req("6.6.6.6"), shop);
     expect(done).not.toBeNull();
     for (let i = 0; i < 20; i++) done?.(true);
     for (let i = 0; i < 9; i++) expect(await guess("6.6.6.6", shop)).toBe(true);
@@ -99,7 +97,11 @@ describe("couponTry", () => {
 
   it("no address header at all counts as one visitor ('local'), never a crash", async () => {
     const shop = newStore();
-    for (let i = 0; i < 10; i++) expect(await couponTry({ headers: new Headers() }, shop).then((d) => (d?.(true), !!d))).toBe(true);
-    expect(await couponTry({ headers: new Headers() }, shop)).toBeNull();
+    for (let i = 0; i < 10; i++) {
+      const done = couponTry({ headers: new Headers() }, shop);
+      expect(done).not.toBeNull();
+      done?.(true);
+    }
+    expect(couponTry({ headers: new Headers() }, shop)).toBeNull();
   });
 });

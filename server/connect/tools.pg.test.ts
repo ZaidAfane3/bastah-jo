@@ -5,7 +5,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PLANS_DEFAULT } from "@/components/plans";
-import { RETURNS_DEFAULT } from "@/components/returnRules";
 import { TOOLS } from "./tools";
 
 /* no email leaves a test */
@@ -79,7 +78,7 @@ describe.skipIf(!ok)("the answers about a store with orders, on a local Postgres
 
   beforeAll(async () => {
     pool = await (await import("../db")).db();
-    for (const [key, value] of [["plans", PLANS_DEFAULT], ["order_returns", RETURNS_DEFAULT]] as const) await pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, ["plans", JSON.stringify(PLANS_DEFAULT)]);
   }, 60_000);
 
   it("a cash order is paid once it is delivered, a CliQ one once its payment is marked received", async () => {

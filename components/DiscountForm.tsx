@@ -24,7 +24,6 @@ import { notKept } from "./store/words";
 import { jod, usePublicSettings } from "./platformPublic";
 import { EmptyState } from "./dash/EmptyState";
 import { StackToast } from "./dash/Toast";
-import type { DiscountFeature, DiscountFeatures } from "./diwan/platformSettings";
 import { storeToday } from "./jordanTime";
 import { currencyWord, moneyText } from "./moneyText";
 import { Jod } from "./Jod";
@@ -251,7 +250,7 @@ function Select<V extends string>({ value, onChange, options, label }: { value: 
   );
 }
 
-export function DiscountForm({ initial, list, products, features, onSave, onDelete, onClose }: { initial: Draft; list: Coupon[]; products: Product[]; features: DiscountFeatures; onSave: (c: Coupon, was: Coupon | null, id: string) => Promise<Outcome>; onDelete: (c: Coupon) => Promise<Outcome>; onClose: () => void }) {
+export function DiscountForm({ initial, list, products, onSave, onDelete, onClose }: { initial: Draft; list: Coupon[]; products: Product[]; onSave: (c: Coupon, was: Coupon | null, id: string) => Promise<Outcome>; onDelete: (c: Coupon) => Promise<Outcome>; onClose: () => void }) {
   const { lang } = usePrefs();
   const w = discountWords[lang];
   const ship = usePublicSettings().dukkan_ship;
@@ -293,9 +292,6 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const inv = (k: string) => invOf(err, k);
-  /* a Bastah switch that is off hides its option, unless this discount already uses it (he can then take it out) */
-  const shows = (k: DiscountFeature, uses: boolean) => features[k] !== false || uses;
-
   /* his categories (the Products page's list, and any other a product has), each once, named in his language, read again
      whenever the list changes (another tab, his categories window), so a renamed or deleted one is never offered; a discount
      keeps a category by the name products keep (categoryKey) and finds it by either of its names (sameCategory) */
@@ -355,7 +351,7 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
   };
 
   const ty = w.types[d.type];
-  const showAuto = !d.next && shows("auto", d.method === "auto");
+  const showAuto = !d.next;
   const cityItems: [string, string][] = KNOWN_CITIES.en.map((c, i) => [c, lang === "ar" ? KNOWN_CITIES.ar[i] : c]);
   const combOn = (["prod", "order", "ship"] as const).filter((k) => d.comb[k]);
 
@@ -467,19 +463,13 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
           {d.type === "ship" && (
             <Panel title={w.cities}>
               <Radio k="cities" v="all" label={w.allCities} />
-              {shows("cities", d.cities === "some") && (
-                <Radio k="cities" v="some" label={w.someCities}>
-                  <Chips k="cityPicks" items={cityItems} />
-                </Radio>
-              )}
-              {shows("cap", d.capOn) && (
-                <>
-                  <L>{w.fees}</L>
-                  <Check on={d.capOn} onChange={(v) => set("capOn", v)} label={w.capOn}>
-                    <div className="max-w-[220px]"><Money k="cap" /></div>
-                  </Check>
-                </>
-              )}
+              <Radio k="cities" v="some" label={w.someCities}>
+                <Chips k="cityPicks" items={cityItems} />
+              </Radio>
+              <L>{w.fees}</L>
+              <Check on={d.capOn} onChange={(v) => set("capOn", v)} label={w.capOn}>
+                <div className="max-w-[220px]"><Money k="cap" /></div>
+              </Check>
               {/* OWNER DECIDES: the old Free delivery page's note on Bastah Ship's fee
                   stays until he answers */}
               <p className={`mt-3 rounded-xl border ${tone.line} bg-white px-4 py-3 text-xs leading-relaxed ${tone.muted}`}>{ship.price > 0 ? FD_NOTE[lang].paid(jod(ship.price, lang)) : FD_NOTE[lang].free}</p>
@@ -487,7 +477,7 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
           )}
 
           {/* (not for a next-order coupon: each code is made for the customer of one order, who has ordered already) */}
-          {!d.next && shows("who", d.who !== "all") && (
+          {!d.next && (
             <Panel title={w.who}>
               <Select<"all" | "new" | "back"> label={w.who} value={d.who} onChange={(v) => set("who", v)} options={[["all", w.whoAll], ["new", w.whoNew], ["back", w.whoBack]]} />
             </Panel>
@@ -502,11 +492,9 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
                 {/* a fixed amount bigger than the minimum: a warning, never a block (owner, decision #52) */}
                 {d.vKind === "fix" && num(d.value) > 0 && num(d.minAmt) > 0 && num(d.value) > num(d.minAmt) && <small role="status" className="mt-1.5 block text-xs text-amber-700">{w.overMin}</small>}
               </Radio>
-              {shows("minQty", d.min === "qty") && (
-                <Radio k="min" v="qty" label={w.minQty}>
-                  <Count k="minQty" />
-                </Radio>
-              )}
+              <Radio k="min" v="qty" label={w.minQty}>
+                <Count k="minQty" />
+              </Radio>
             </Panel>
           )}
 
@@ -515,17 +503,15 @@ export function DiscountForm({ initial, list, products, features, onSave, onDele
               <Count k="lim" />
             </Check>
             {/* (not for a next-order coupon: each code is made for one customer and works once, components/discounts.ts nextCodeTerms) */}
-            {!d.next && shows("oneEach", d.oneEach) && <Check on={d.oneEach} onChange={(v) => set("oneEach", v)} label={w.oneEach} hint={w.oneEachHint} />}
+            {!d.next && <Check on={d.oneEach} onChange={(v) => set("oneEach", v)} label={w.oneEach} hint={w.oneEachHint} />}
           </Panel>
 
-          {shows("combine", combOn.length > 0) && (
-            <Panel title={w.comb}>
-              <p className="mb-2 rounded-xl bg-white px-3.5 py-3 text-[13.5px]">{combOn.length ? `${w.combWith}${combOn.map((k) => w.combNames[k]).join(lang === "ar" ? "، " : ", ")}.` : w.combNone}</p>
-              {(["prod", "order", "ship"] as const).map((k) => (
-                <Check key={k} on={d.comb[k]} onChange={(v) => set("comb", { ...d.comb, [k]: v })} label={w.combRows[k][0]} hint={w.combRows[k][1]} />
-              ))}
-            </Panel>
-          )}
+          <Panel title={w.comb}>
+            <p className="mb-2 rounded-xl bg-white px-3.5 py-3 text-[13.5px]">{combOn.length ? `${w.combWith}${combOn.map((k) => w.combNames[k]).join(lang === "ar" ? "، " : ", ")}.` : w.combNone}</p>
+            {(["prod", "order", "ship"] as const).map((k) => (
+              <Check key={k} on={d.comb[k]} onChange={(v) => set("comb", { ...d.comb, [k]: v })} label={w.combRows[k][0]} hint={w.combRows[k][1]} />
+            ))}
+          </Panel>
 
           {/* the dates use the shared easyui-style date picker (components/dash/DatePicker.tsx) */}
           <Panel title={w.schedule}>

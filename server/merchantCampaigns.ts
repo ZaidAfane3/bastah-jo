@@ -217,7 +217,7 @@ export async function marketingUnsubReason(t: unknown, why: unknown): Promise<"o
 }
 
 /* ---------------- opens (Diwan's «فتح» column) ----------------
-   A campaign started while the platform setting merchant_campaign_opens is on (opens_counted) puts a 1×1 picture at the
+   A campaign started while the platform setting campaign_tracking is on (opens_counted) puts a 1×1 picture at the
    end of each email. Its address carries the campaign, the account and a keyed fingerprint of both, so an open can't be
    made up for another merchant or campaign. Loading it marks that merchant's row opened (a yes/no: no time, no count),
    once. Diwan only ever reads how many rows of a campaign are opened, never which. With the setting off, hits change
@@ -235,7 +235,7 @@ export async function recordMerchantOpen(t: unknown): Promise<void> {
   const want = Buffer.from(openSig(m[1], m[2]));
   const got = Buffer.from(m[3]);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return;
-  if (!(await readSetting("merchant_campaign_opens")).on) return;
+  if (!(await readSetting("campaign_tracking")).on) return;
   await (await db()).query(
     `UPDATE merchant_campaign_recipients r SET opened = true
        FROM merchant_campaigns c
@@ -501,7 +501,7 @@ export async function startMerchantCampaign(id: string, staffId: string, was?: u
       `UPDATE merchant_campaigns SET status = 'sending', recipients = $2, started_by = $3, started_at = now(), updated_at = now(), note = NULL,
               opens_counted = $4 WHERE id = $1`,
       /* whether its emails count opens is fixed now, so every batch (and one sent again) is the very same email */
-      [id, n, staffId, (await readSetting("merchant_campaign_opens", c)).on],
+      [id, n, staffId, (await readSetting("campaign_tracking", c)).on],
     );
     await c.query("COMMIT");
     started = true;

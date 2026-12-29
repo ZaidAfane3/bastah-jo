@@ -25,7 +25,6 @@ vi.mock("react", async (real) => {
 });
 vi.mock("@/components/Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("@/components/catalog", () => ({ useCatalog: () => [] }));
-vi.mock("@/components/platformPublic", async (real) => ({ ...(await real<object>()), usePublicSettings: () => ({ store_english: { on: true } }) }));
 vi.mock("@/components/store/memory", async (real) => ({ ...(await real<object>()), useKind: (k: "setup") => ((value) => ({ state: "ready", value, shown: value, going: null }))(readKind(k, null)) }));
 vi.mock("@/components/storefront/designNow", async (real) => ({ ...(await real<object>()), designFromOpener: () => hand.drawn, inDesignerFrame: () => false }));
 vi.mock("@/components/staffStore", () => ({ staffStorePage: () => hand.staff }));

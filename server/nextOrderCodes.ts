@@ -1,8 +1,6 @@
 import { randomInt } from "node:crypto";
 import { nextCodeTerms, nextCouponOn } from "@/components/discounts";
 import { cleanCoupon, parseList, type Coupon } from "@/components/records";
-import type { DiscountFeatures } from "@/components/diwan/platformSettings";
-import { readSettings } from "./settings";
 import { storeToday } from "@/components/jordanTime";
 import { savedOfStores } from "./store/read";
 import { REAL_STORE_ORDER } from "./orderSql";
@@ -94,26 +92,23 @@ export async function findNextCode(q: Q, accountId: string, typed: string, lock 
     its minimum (amount or pieces, which his cart can meet), its total limit (used up: "offerEnded" here, so his account
     and its email stop showing it too) and what it combines with. */
 export type NextCodeUse = { ok: true; coupon: Coupon } | { ok: false; why: "used" | "offerEnded" | "origin" };
-export function usableNextCode(row: NextCode, list: Coupon[], features: DiscountFeatures, today = storeToday()): NextCodeUse {
+export function usableNextCode(row: NextCode, list: Coupon[], today = storeToday()): NextCodeUse {
   if (row.usedOrder !== null) return { ok: false, why: "used" };
   const parent = list.find((c) => c.id === row.couponId);
-  if (!nextCouponOn(parent, features) || usedUp(parent) || row.ends < today) return { ok: false, why: "offerEnded" };
+  if (!nextCouponOn(parent) || usedUp(parent) || row.ends < today) return { ok: false, why: "offerEnded" };
   if (!row.live) return { ok: false, why: "origin" };
   const { startT: _s, endT: _e, from: _f, ...terms } = nextCodeTerms(parent);
   return { ok: true, coupon: { ...terms, type: 0, code: row.code, start: row.starts, end: row.ends, validDays: 0 } };
 }
 
-/** What usableNextCode needs besides the code: each store's coupons as saved (`accountIds`: the stores asked about) and
-    Bastah's discount switches */
-export async function nextCodeRules(q: Q, accountIds: string[]): Promise<{ lists: Map<string, Coupon[]>; features: DiscountFeatures }> {
+/** What usableNextCode needs besides the code: each store's coupons as saved (`accountIds`: the stores asked about) */
+export async function nextCodeRules(q: Q, accountIds: string[]): Promise<Map<string, Coupon[]>> {
   const ids = [...new Set(accountIds)];
   const lists = new Map<string, Coupon[]>(ids.map((id) => [id, []]));
   if (ids.length) {
     for (const r of await savedOfStores(q, ids, "seen-coupons")) lists.set(r.accountId, parseList(r.value ?? null, cleanCoupon));
   }
-  /* through the caller's connection (r3 PR #47: a read through the pool while it holds one, server/settings.ts Reader) */
-  const { discount_features } = await readSettings(["discount_features"] as const, q);
-  return { lists, features: discount_features };
+  return lists;
 }
 
 /* a coupon whose limit (its codes' uses, all customers together) is reached: its codes are refused until he raises it */
@@ -126,9 +121,9 @@ const usedUp = (c: Coupon) => c.limit > 0 && c.used >= c.limit;
     while this is true. */
 export async function nextCodeComes(q: Q, accountId: string, couponId: string | null): Promise<boolean> {
   if (!couponId) return false;
-  const { lists, features } = await nextCodeRules(q, [accountId]);
+  const lists = await nextCodeRules(q, [accountId]);
   const coupon = lists.get(accountId)?.find((c) => c.id === couponId);
-  return nextCouponOn(coupon, features) && !usedUp(coupon);
+  return nextCouponOn(coupon) && !usedUp(coupon);
 }
 
 /** Whether the customer placing the order is the one the code was made for (his mobile or email at the store) */
@@ -188,10 +183,10 @@ export async function giveNextCode(q: Q, accountId: string, orderId: string): Pr
   );
   const o = rows[0];
   if (!o) return false;
-  const { lists, features } = await nextCodeRules(q, [accountId]);
+  const lists = await nextCodeRules(q, [accountId]);
   const list = lists.get(accountId) ?? [];
   const coupon = list.find((c) => c.id === o.next_coupon);
-  if (!nextCouponOn(coupon, features)) return false;
+  if (!nextCouponOn(coupon)) return false;
   const hash = (v: unknown) => (typeof v === "string" && v ? v : null);
   return makeNextCode(q, accountId, coupon, { number: Number(o.number), phoneHash: hash(o.customer_phone_hash), emailHash: hash(o.customer_email_hash) }, list.map((d) => d.code));
 }
@@ -206,8 +201,8 @@ export async function nextCodeOfOrder(q: Q, accountId: string, number: number): 
   );
   if (!rows[0]) return null;
   const row = nextCodeRow(rows[0]);
-  const { lists, features } = await nextCodeRules(q, [accountId]);
-  return usableNextCode(row, lists.get(accountId) ?? [], features).ok ? { code: row.code, ends: row.ends } : null;
+  const lists = await nextCodeRules(q, [accountId]);
+  return usableNextCode(row, lists.get(accountId) ?? []).ok ? { code: row.code, ends: row.ends } : null;
 }
 
 /** The code was used by an order (`by` its number) */

@@ -10,7 +10,7 @@ import { accountChanged } from "./accountChange";
 import { ownRatings } from "./storefront/ratings";
 import { askReturnSettings, returnDaysNow, returnDaysSure, returnSettingsNow } from "./storeReturnsNow";
 
-const settings = (days: number, ask = true): Answer => ({ status: 200, data: { settings: { on: true, ask, days, except: [], digital: false } } });
+const settings = (days: number, ask = true): Answer => ({ status: 200, data: { settings: { ask, days, except: [], digital: false } } });
 
 beforeEach(() => {
   accountChanged();
@@ -52,13 +52,13 @@ describe("the return days of the merchant's own preview", () => {
     expect([returnDaysNow(), returnDaysSure()]).toEqual([14, 14]);
   });
   it("a save shows at once; none when customers can't ask", () => {
-    returnSettingsNow({ on: true, ask: true, days: 3 });
+    returnSettingsNow({ ask: true, days: 3 });
     expect(returnDaysNow()).toBe(3);
-    returnSettingsNow({ on: true, ask: false, days: 3 });
+    returnSettingsNow({ ask: false, days: 3 });
     expect(returnDaysNow()).toBeNull();
   });
   it("the first account's days, and its late answer, never reach the second", async () => {
-    returnSettingsNow({ on: true, ask: true, days: 30 });
+    returnSettingsNow({ ask: true, days: 30 });
     const p = askReturnSettings();
     accountChanged();
     expect(returnDaysNow()).toBe(7);

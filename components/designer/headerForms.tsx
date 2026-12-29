@@ -16,11 +16,9 @@ import { dc } from "./copy";
 import { LinkPicker, NameOpensCategory, pageLinkNote, pageLinkState, useCategoryList, useStoreLangs, useStoreCategories, useStoreProducts } from "./PageLink";
 import { inView, useTextLang } from "./translations";
 import { coverFirstAnywhere } from "../storefront/sections";
-import { usePublicSettings } from "../platformPublic";
-import { headerWithLanguage, storeOnlyLang } from "../storeEnglish";
+import { storeOnlyLang } from "../storeEnglish";
 import { load as loadInfoPages } from "../infoPagesStore";
 import { hex, legibleOn, readsOn } from "../storefront/footerColors";
-import { langOr } from "../langs";
 import { popT, itemWords, limitWords, englishT, megaWords } from "./panelWords";
 import { why, type SetCfg, Seg, FillPicker, ColorChip, ShopNow, usePartData, Part, CharCount, Bad, PhotoPicker } from "./panelParts";
 import { LinkAsk, ItemList, AddLimited, ItemCard, newKey, StackArrows } from "./listParts";
@@ -83,10 +81,6 @@ const scT = {
     iconAlone: "أيقونة فقط",
     pillCart: "زر دائري (شكل «لَمّة»)",
     language: "اللغة",
-    langBtn: "زر تغيير اللغة",
-    langOn: "يظهر زر في رأس الصفحة يبدّل المتجر بين العربية والإنجليزية للزائر، ويتذكّر اختياره في هذا المتجر.",
-    langOff: "يظهر المتجر بلغة الزائر دون زر لتغييرها.",
-    langWrite: "اكتب عناوينك ونصوصك باللغتين: النص المكتوب بلغة واحدة يظهر كما هو في اللغة الأخرى.",
   },
   en: {
     search: "Search",
@@ -114,10 +108,6 @@ const scT = {
     iconAlone: "Icon only",
     pillCart: "Round button (Lamma style)",
     language: "Language",
-    langBtn: "Language switch button",
-    langOn: "A button in the header switches the store between Arabic and English for the visitor, and remembers the choice for this store.",
-    langOff: "The store shows in the visitor's language, with no button to change it.",
-    langWrite: "Write your titles and texts in both languages: a text written in one language only shows as it is in the other.",
   },
 } as const;
 
@@ -138,7 +128,6 @@ export function SearchCartForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
   const bar = (nav.searchLook ?? (nav.style === "button" && !centered ? "bar" : "icon")) === "bar";
   const words = cfg.texts.search[lang] ?? "";
   const heading = "text-xs font-bold uppercase tracking-wide text-muted";
-  const englishFeature = usePublicSettings().store_english.on;
   return (
     <div className="space-y-5">
       <div className="space-y-3">
@@ -196,22 +185,11 @@ export function SearchCartForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
           <Toggle on={nav.showSaved !== false} onChange={(showSaved) => setNav({ showSaved })} label={w.saved} />
         </Blocked>}
       </div>
-      {/* the visitors' language button (header.showLanguage), in every header look; off unless he turns it on. With Diwan's
-          store_english switch on it follows the store's language, in Store identity (StoreLanguagePicker): only said here */}
+      {/* the visitors' language button (header.showLanguage) follows the store's language, in Store identity
+          (StoreLanguagePicker): only said here */}
       <div className="space-y-3 border-t border-fg/10 pt-4">
         <h3 className={heading}>{w.language}</h3>
-        {englishFeature ? (
-          <p className="text-[11px] leading-relaxed text-muted">{englishT[lang].header}</p>
-        ) : (
-        <div>
-          {/* Diwan's switch off: every store is in both languages and this is only the button. A store language chosen while
-              it was on follows it (on: both; off: the one it had, Arabic for both), so turning Diwan's switch on again keeps
-              what he sees now */}
-          <Toggle on={cfg.header.showLanguage} onChange={(showLanguage) => setCfg((c) => ({ ...c, header: c.header.storeLanguage ? headerWithLanguage(c.header, showLanguage ? "both" : langOr(c.header.storeLanguage)) : { ...c.header, showLanguage } }))} label={w.langBtn} />
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">{cfg.header.showLanguage ? w.langOn : w.langOff}</p>
-          {cfg.header.showLanguage && <p className="mt-1 text-[11px] leading-relaxed text-muted">{w.langWrite}</p>}
-        </div>
-        )}
+        <p className="text-[11px] leading-relaxed text-muted">{englishT[lang].header}</p>
       </div>
     </div>
   );
@@ -386,8 +364,6 @@ export function NavigationForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
   const textLang = useTextLang(lang);
   /* a link customers miss: to a block they don't see, with words that name no category (the store's one rule) */
   const linkUnseen = useLinkUnseen(lang);
-  /* dropdowns and links to categories (Diwan's mega_menu switch) */
-  const megaOn = usePublicSettings().mega_menu.on;
   /* a dropdown's "View all" with nowhere of his own (or one customers don't see) leads where the store's does: a dropdown
      of categories to all the products (the store's Shop now target, HomeShopNow: the same one as StorefrontTheme megaOf),
      and with no such products part customers see, nowhere: then the dropdown has no "View all" at all */
@@ -493,8 +469,8 @@ export function NavigationForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
                     );
                   /* everything set, but it leads to a part customers don't see (switched off or empty), and its words name
                      no category (one that does opens the category's page): nothing to fix on the link itself */
-                  /* (a dropdown while Diwan's switch is on shows with what is in it; only its "View all" goes: said by that picker) */
-                  if (!noName && !noTo && l.to && !(megaOn && l.menu) && linkUnseen(l.to, [l.en, l.ar]))
+                  /* (a dropdown shows with what is in it; only its "View all" goes: said by that picker) */
+                  if (!noName && !noTo && l.to && !l.menu && linkUnseen(l.to, [l.en, l.ar]))
                     return (
                       <p className="flex w-full items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-start text-[11px] font-semibold leading-relaxed text-amber-800">
                         <span aria-hidden>⚠</span>
@@ -518,11 +494,11 @@ export function NavigationForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
                   <CharCount value={l[lang] ?? ""} text={l} max={30} />
                   <RudeNote lang={lang} text={l[lang]} />
                 </Field>
-                {/* a dropdown instead of a plain link (while Diwan's switch is on) */}
-                {megaOn && <NavDropdownForm lang={lang} link={l} onChange={(menu) => setCfg((c) => ({ ...c, nav: { ...c.nav, links: c.nav.links.map((x, j) => { if (j !== i) return x; const { menu: _was, ...rest } = x; void _was; return menu ? { ...rest, menu } : rest; }) } }))} />}
-                <Part lang={lang} label={megaOn && l.menu ? megaWords[lang].viewAll : lx.navTarget} hint={megaOn && l.menu ? (viewAllNone(l.menu) ? megaWords[lang].viewAllHintLinks : megaWords[lang].viewAllHint) : undefined} force={added === i || (aim?.i === i && aim.to)}>
+                {/* a dropdown instead of a plain link */}
+                <NavDropdownForm lang={lang} link={l} onChange={(menu) => setCfg((c) => ({ ...c, nav: { ...c.nav, links: c.nav.links.map((x, j) => { if (j !== i) return x; const { menu: _was, ...rest } = x; void _was; return menu ? { ...rest, menu } : rest; }) } }))} />
+                <Part lang={lang} label={l.menu ? megaWords[lang].viewAll : lx.navTarget} hint={l.menu ? (viewAllNone(l.menu) ? megaWords[lang].viewAllHintLinks : megaWords[lang].viewAllHint) : undefined} force={added === i || (aim?.i === i && aim.to)}>
                   <div data-nav-to={i}>
-                    <LinkPicker lang={lang} value={l.to ?? ""} onChange={(to) => setCfg((c) => ({ ...c, nav: { ...c.nav, links: c.nav.links.map((x, j) => (j === i ? { ...x, to: to || undefined, /* he chose: the place it had before another theme is forgotten */ was: undefined, ...pageNames(x, to, lang, textLang) } : x)) } }))} label={megaOn && l.menu ? megaWords[lang].viewAll : lx.navTarget} {...(megaOn && l.menu ? { labels: [], hiddenSays: viewAllNone(l.menu) ? megaWords[lang].viewAllUnseenLinks : megaWords[lang].viewAllUnseen } : { labels: [l.en, l.ar] })} />
+                    <LinkPicker lang={lang} value={l.to ?? ""} onChange={(to) => setCfg((c) => ({ ...c, nav: { ...c.nav, links: c.nav.links.map((x, j) => (j === i ? { ...x, to: to || undefined, /* he chose: the place it had before another theme is forgotten */ was: undefined, ...pageNames(x, to, lang, textLang) } : x)) } }))} label={l.menu ? megaWords[lang].viewAll : lx.navTarget} {...(l.menu ? { labels: [], hiddenSays: viewAllNone(l.menu) ? megaWords[lang].viewAllUnseenLinks : megaWords[lang].viewAllUnseen } : { labels: [l.en, l.ar] })} />
                     {!l.menu && <NameOpensCategory lang={lang} labels={[l.en, l.ar]} link={l.to} onLink={(to) => setCfg((c) => ({ ...c, nav: { ...c.nav, links: c.nav.links.map((x, k) => (k === i ? { ...x, to } : x)) } }))} />}
                   </div>
                 </Part>
@@ -740,7 +716,7 @@ export function HeaderLookForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storefr
      boxes' language here (translations.ts TextLang: the designer in the other language writes it in its own places) */
   const { partData, sells } = usePartData(lang);
   const swappedHere = useTextLang(lang) !== lang;
-  const only = storeOnlyLang(cfg, usePublicSettings().store_english.on);
+  const only = storeOnlyLang(cfg);
   const storeLangs: Lang[] = only ? [swappedHere ? lang : only] : ["ar", "en"];
   const pp = popT[lang];
   const hd = cfg.header;

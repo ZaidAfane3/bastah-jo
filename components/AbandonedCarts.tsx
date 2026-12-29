@@ -17,7 +17,7 @@ import { initialOf } from "./safe";
 import { usePageTitle } from "./pageTitle";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePublicSettings } from "./platformPublic";
-import { CART_REMINDER_DEFAULTS } from "./diwan/platformSettings";
+import { CART_REMINDER_LIMITS } from "./diwan/platformSettings";
 import { PIC_SIZES, pictureProps } from "./picture";
 import { maskEmail } from "./safeEmail";
 import { merchantMoney } from "./moneyText";
@@ -552,8 +552,8 @@ export function AbandonedCarts() {
   const r = content[lang].reports;
   const t = words[lang];
   const ar = lang === "ar";
-  /* Diwan's switch and limits for reminders (an older copy without the limits: the starting ones) */
-  const rem = { ...CART_REMINDER_DEFAULTS, ...usePublicSettings().cart_reminders };
+  /* Diwan's switch for reminders, and every store's limits */
+  const rem = { ...CART_REMINDER_LIMITS, on: usePublicSettings().cart_reminders.on };
 
   /* In the platform tour the carts are the mock-up's samples */
   const [tour, setTour] = useState(false);

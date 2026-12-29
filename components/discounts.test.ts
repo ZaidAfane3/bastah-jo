@@ -2,7 +2,7 @@
    huge numbers, codes typed oddly (lower case, spaces, Arabic digits), dates and hours in Jordan time, who the customer
    is, categories named in either language, and empty / one / very many cart lines. */
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURES, countDiscountUses, freeDeliveryShown, priceDiscounts, runningNextCoupon, sentDiscounts, type DiscountInput } from "./discounts";
+import { countDiscountUses, freeDeliveryShown, priceDiscounts, runningNextCoupon, sentDiscounts, type DiscountInput } from "./discounts";
 import { publicDiscounts } from "@/server/storeOrders";
 import type { Coupon } from "./records";
 import { anyCategoryOf, type CategoryItem } from "./storefront/categories";
@@ -140,11 +140,6 @@ describe("priceDiscounts: the typed code", () => {
     expect(run({ list: [coupon({ method: "auto", name: "Eid", code: "EID" })], code: "EID", lines }).refusal).toBe("unknown");
   });
 
-  it("a kind Bastah switched off in Diwan is refused", () => {
-    const r = run({ list: [coupon()], code: "SAVE10", lines: [{ id: 1, qty: 1, price: 10 }], features: { ...ALL_FEATURES, order: false } });
-    expect(r.refusal).toBe("unknown");
-  });
-
   it("a free-delivery code is refused for its minimum, and kept for pickup only while the order is not being placed", () => {
     const fd = coupon({ kind: "shipping", value: 0, minOrder: 30 });
     const lines = [{ id: 1, qty: 1, price: 20 }];
@@ -257,7 +252,7 @@ describe("the automatic discounts sent to the cart, and the uses count", () => {
   it("sentDiscounts: the cart gives free delivery exactly as the server does", () => {
     const low = coupon({ id: "free", type: 1, method: "auto", name: "Free delivery", code: "", kind: "shipping", dtype: "ship", value: 0, minOrder: 30, comb: { prod: true, order: true } });
     const named: Coupon = { ...low, id: "b", name: "Ship", minOrder: 50 };
-    const server = publicDiscounts([low, named], ALL_FEATURES);
+    const server = publicDiscounts([low, named]);
     const cart = sentDiscounts(JSON.parse(JSON.stringify(server)));
     expect(cart.map((c) => c.id)).toEqual(["free", "b"]);
     for (const price of [29.999, 30, 40, 60]) {
@@ -283,17 +278,17 @@ describe("the automatic discounts sent to the cart, and the uses count", () => {
 
   it("freeDeliveryShown: the lowest running offer for everyone, or off", () => {
     const fd = (x: Partial<Coupon>) => coupon({ method: "auto", name: "F", code: "", kind: "shipping", value: 0, ...x });
-    expect(freeDeliveryShown([], ALL_FEATURES, TODAY, NOW)).toEqual({ on: false, min: 25 });
-    expect(freeDeliveryShown([fd({ id: "1", minOrder: 40 }), fd({ id: "2", minOrder: 20 }), fd({ id: "3", minOrder: 5, cities: ["Amman"] })], ALL_FEATURES, TODAY, NOW)).toEqual({ on: true, min: 20 });
-    expect(freeDeliveryShown([fd({ minOrder: 20, end: "2026-01-01" })], ALL_FEATURES, TODAY, NOW).on).toBe(false);
+    expect(freeDeliveryShown([], TODAY, NOW)).toEqual({ on: false, min: 25 });
+    expect(freeDeliveryShown([fd({ id: "1", minOrder: 40 }), fd({ id: "2", minOrder: 20 }), fd({ id: "3", minOrder: 5, cities: ["Amman"] })], TODAY, NOW)).toEqual({ on: true, min: 20 });
+    expect(freeDeliveryShown([fd({ minOrder: 20, end: "2026-01-01" })], TODAY, NOW).on).toBe(false);
   });
 
   it("runningNextCoupon: only a switched-on next-order coupon inside its dates and not used up", () => {
     const n = (x: Partial<Coupon>) => coupon({ type: 3, code: "THANKS", validDays: 30, ...x });
-    expect(runningNextCoupon([], ALL_FEATURES)).toBeNull();
-    expect(runningNextCoupon([n({ active: false })], ALL_FEATURES)).toBeNull();
-    expect(runningNextCoupon([n({ limit: 1, used: 1 })], ALL_FEATURES)).toBeNull();
-    expect(runningNextCoupon([n({ id: "z" })], ALL_FEATURES)?.id).toBe("z");
+    expect(runningNextCoupon([])).toBeNull();
+    expect(runningNextCoupon([n({ active: false })])).toBeNull();
+    expect(runningNextCoupon([n({ limit: 1, used: 1 })])).toBeNull();
+    expect(runningNextCoupon([n({ id: "z" })])?.id).toBe("z");
   });
 });
 

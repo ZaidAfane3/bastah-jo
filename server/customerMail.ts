@@ -11,7 +11,7 @@ import { customerMailFrame } from "./emailWords";
 import { logMerchant } from "./merchantLog";
 import { okKey, requestKey } from "./onceKey";
 import { orderForEmail } from "./orderEmailData";
-import { readSetting } from "./settings";
+import { ORDER_EMAILS_PER_DAY } from "@/components/diwan/platformSettings";
 import { mailLangOf } from "./storeEnglish";
 import type { Merchant } from "./tickets";
 import { langOr } from "@/components/langs";
@@ -31,8 +31,8 @@ import { langOr } from "@/components/langs";
      message (counted on the message: `replied`).
 
    Only his own order or message (any other id answers "none", as one that does not exist), only while his store isn't
-   suspended, and within the store's daily number of these emails: Diwan's daily number of order emails
-   (order_notices.perDay), counted apart from the automatic order emails so writing to customers never uses those up.
+   suspended, and within the store's daily number of these emails: the daily number of order emails
+   (ORDER_EMAILS_PER_DAY), counted apart from the automatic order emails so writing to customers never uses those up.
    An email Resend refused outright (a 4xx other than 409: nothing was sent) gives its place, and a reply its count on the
    message, back ("failed"). One whose fate isn't known (Resend's 10 s wait ran out, no connection, or Resend's own
    error, 5xx, after the request went: it may have been sent) keeps both taken and answers "unsure": giving them back
@@ -67,10 +67,7 @@ function readCustomerMail(body: Record<string, unknown>, o: { subject: boolean }
 }
 
 /* the store's share of these emails today: taken before sending, given back when it could not be sent */
-async function takeDaily(accountId: string): Promise<(() => void) | null> {
-  const { perDay } = await readSetting("order_notices");
-  return reserveTry(`customer-mail-shop:${accountId}`, perDay, 24 * 60);
-}
+const takeDaily = (accountId: string): (() => void) | null => reserveTry(`customer-mail-shop:${accountId}`, ORDER_EMAILS_PER_DAY, 24 * 60);
 
 /* Resend's Idempotency-Key for one message: the page's key (server/onceKey.ts okKey) with the account and what it is
    about, so the same key can never stand for another store's or another order's email; none without a key */
@@ -150,7 +147,7 @@ export async function emailOrderCustomer(accountId: string, orderId: string, wor
   const k = mailKey(accountId, `order:${orderId}`, key);
   /* sent again after "unsure": the place that try took */
   const was = heldFor(k);
-  const back = was ? was.back : await takeDaily(accountId);
+  const back = was ? was.back : takeDaily(accountId);
   if (!back) return { status: 429, body: { result: "daily-limit" } };
   const lang = langOr(o.lang);
   const f = customerMailFrame(lang, shop.store, { order: o.number });
@@ -207,7 +204,7 @@ export async function replyToContact(accountId: string, noticeId: string, words:
     pool
       .query(`UPDATE notifications SET params = params || jsonb_build_object('replied', GREATEST(COALESCE((params->>'replied')::int, 1) - 1, 0)) WHERE id = $1 AND account_id = $2`, [noticeId, accountId])
       .catch(() => {});
-  const back = await takeDaily(accountId);
+  const back = takeDaily(accountId);
   if (!back) {
     await unclaim();
     return { status: 429, body: { result: "daily-limit" } };

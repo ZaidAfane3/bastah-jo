@@ -3,7 +3,7 @@ import type { StoreReturns } from "./returnRules";
 import type { MerchantReturn } from "@/server/returns";
 
 /* the tour's return requests (components/OrderReturns.tsx) and their settings, kept in this tab */
-export type TourReturns = { settings: StoreReturns & { on: boolean }; list: MerchantReturn[] };
+export type TourReturns = { settings: StoreReturns; list: MerchantReturn[] };
 export const TOUR_RETURNS_KEY = "seen-tour-returns";
 
 /** The tour's return requests and settings, as kept in its storage */
@@ -14,7 +14,7 @@ export function readTourReturns(): TourReturns {
   } catch {
     /* none kept */
   }
-  return { settings: { on: true, ask: true, days: 7, except: [], digital: false }, list: [] };
+  return { settings: { ask: true, days: 7, except: [], digital: false }, list: [] };
 }
 /** (no room: it stays as it was) */
 export const saveTourReturns = (v: TourReturns): void => void setHereValues({ [TOUR_RETURNS_KEY]: JSON.stringify(v) });

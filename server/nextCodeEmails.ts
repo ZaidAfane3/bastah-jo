@@ -11,7 +11,7 @@ import { CODE_EMAIL_AFTER_MINUTES, liveOrderSql, nextCodeOfOrder } from "./nextO
 import { orderForEmail } from "./orderEmailData";
 import { ordersPaused, planOf } from "./plans";
 import { resendTurn } from "./resendPace";
-import { readSetting } from "./settings";
+import { ORDER_EMAILS_PER_DAY } from "@/components/diwan/platformSettings";
 import { storeToday } from "@/components/jordanTime";
 import { langOr } from "@/components/langs";
 
@@ -37,8 +37,8 @@ import { langOr } from "@/components/langs";
    and paid unless cash), whose store is not suspended, and whose email is due, oldest first, page after page until all
    are tried. Each is claimed (one UPDATE that only one sweep, on one server, can win) and checked again with the one
    rule (usableNextCode, through nextCodeOfOrder): a code whose coupon was switched off, deleted, used up or not allowed
-   by Bastah is not sent (looked at again later, while its days last). The store's daily number of order emails (Diwan's
-   order_notices perDay, shared with the step emails and invoices) still holds, and a code's email takes ONE of them
+   by Bastah is not sent (looked at again later, while its days last). The store's daily number of order emails
+   (ORDER_EMAILS_PER_DAY, shared with the step emails and invoices) still holds, and a code's email takes ONE of them
    however many tries it needs: the slot its first try took is held (`held`) while a try may have gone, so retries under
    the same key take none, and it is given back only when nothing went. Each email takes its turn on Bastah's bulk clock
    (server/resendPace.ts resendTurn), so sign-in codes always get through; Resend's "too many for now" (429) ends the
@@ -124,7 +124,6 @@ export async function sweepNextCodeEmails(q?: Q): Promise<number> {
   );
   if (ended.rows.length) console.warn(`[next-order codes] ${ended.rows.length} not emailed: past their last day before their email could go`);
   const tried = new Set<string>();
-  let perDay: number | null = null;
   let sent = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const now = Date.now();
@@ -143,12 +142,11 @@ export async function sweepNextCodeEmails(q?: Q): Promise<number> {
        broke off is not read twice in one sweep */
     const fresh = rows.filter((r) => !tried.has(`${r.account_id}:${r.code}`));
     if (!fresh.length) break;
-    perDay ??= (await readSetting("order_notices")).perDay;
     for (const r of fresh) {
       tried.add(`${r.account_id}:${r.code}`);
       let out: Outcome = "skip";
       try {
-        out = await sendCodeEmail(pool, { accountId: String(r.account_id), code: String(r.code), orderId: String(r.order_id), number: Number(r.order_number) }, perDay);
+        out = await sendCodeEmail(pool, { accountId: String(r.account_id), code: String(r.code), orderId: String(r.order_id), number: Number(r.order_number) });
       } catch (e) {
         console.error("[next-order codes] an email could not be sent:", (e as Error)?.message ?? e);
       }
@@ -166,7 +164,7 @@ const dueSql = (n: string, now: string, stale: string) =>
   `(${n}.email_state IS NULL AND (${n}.email_at IS NULL OR ${n}.email_at <= ${now}) OR ${n}.email_state = 'sending' AND ${n}.email_at <= ${stale})`;
 
 /* one code's email (see the top of this file) */
-async function sendCodeEmail(pool: Q, c: { accountId: string; code: string; orderId: string; number: number }, perDay: number): Promise<Outcome> {
+async function sendCodeEmail(pool: Q, c: { accountId: string; code: string; orderId: string; number: number }): Promise<Outcome> {
   const now = Date.now();
   /* the claim: only one sweep wins it; it gives the time of the first try that may have gone out, if any */
   const won = await pool.query(
@@ -210,9 +208,9 @@ async function sendCodeEmail(pool: Q, c: { accountId: string; code: string; orde
   /* one slot of the store's day per code, however many tries: a retry uses the slot its first try took (taken again only
      when this server restarted meanwhile and so no longer counts it) */
   if (!held.has(id)) {
-    const back = reserveTry(`order-notice-shop:${c.accountId}`, perDay, 24 * 60);
+    const back = reserveTry(`order-notice-shop:${c.accountId}`, ORDER_EMAILS_PER_DAY, 24 * 60);
     if (!back) {
-      console.warn(`[order notices] store ${c.accountId} reached its ${perDay} order emails for the day`);
+      console.warn(`[order notices] store ${c.accountId} reached its ${ORDER_EMAILS_PER_DAY} order emails for the day`);
       return (await rest(), "skip");
     }
     held.set(id, { back, at: now });

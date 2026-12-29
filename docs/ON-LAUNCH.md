@@ -271,8 +271,8 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
 ## Return requests (owner, 22 Dec 2026)
-- [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days
-      after delivery, until a merchant chooses his own (platform setting `order_returns`).
+- [ ] **Check the starting values:** customers can ask from every store, for 7 days after delivery, until a merchant
+      chooses his own (fixed in the code: `components/returnRules.ts` `RETURNS_START`).
 - [ ] **Customers' emails must really go out:** a customer without an account opens his return from the link in the
       "delivered" email or with a code sent to his order's email.
 - [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.

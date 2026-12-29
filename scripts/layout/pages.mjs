@@ -15,6 +15,10 @@ const click = (sel) => `(() => { const e = [...document.querySelectorAll(${JSON.
 const say = (re) => `(() => { const e = [...document.querySelectorAll("button")].filter((x) => x.checkVisibility() && !x.disabled && ${re}.test(x.textContent.trim())).at(-1); if (!e) throw new Error("no button says ${re}"); e.scrollIntoView({ block: "center" }); e.click(); })()`;
 const type = (values) => `(() => { for (const [id, v] of Object.entries(${JSON.stringify(values)})) { const e = document.getElementById(id); if (!e) continue; const set = Object.getOwnPropertyDescriptor(e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set; set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); } })()`;
 
+/* Diwan's settings: every card closed (as staff left them otherwise), then every one open */
+const folds = (open) => `document.querySelectorAll('[data-fold][aria-expanded="${!open}"]').forEach((e) => e.click())`;
+const FOLDS = [["every card closed", folds(false)], ["every card open", folds(true)]];
+
 const CART = [
   ["added to the basket", say("/^(أضف|Add)/")],
   ["the basket", click("[data-open-cart]")],
@@ -97,7 +101,8 @@ export const PAGES = [
 
   /* Diwan */
   { file: "diwan/login", at: "/diwan/login", who: "visitor", press: 5 },
-  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "settings", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "plans", "popups", "ship", "shops", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  diwan("settings", 30, { steps: FOLDS }),
   diwan("feedback/[number]", 20, { at: "/diwan/feedback/{feedback}" }),
   diwan("tickets/[number]", 20, { at: "/diwan/tickets/{ticket}" }),
   diwan("shops/[id]", 40, { at: "/diwan/shops/{shop}" }),

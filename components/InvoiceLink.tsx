@@ -15,10 +15,9 @@ import { langOr } from "./langs";
 
 const START_LOGO: LogoConfig = { kind: "auto", sample: "shop", image: "" };
 
-export function InvoiceLink({ settings, data, marks, store }: {
+export function InvoiceLink({ settings, data, store }: {
   settings: ShownInvoice;
   data: SheetData;
-  marks: boolean;
   store: { name: string; color: string; url: string; logo: LogoConfig | null; setupLogo: string };
 }) {
   const L = langOr(settings.invoiceLang);
@@ -40,14 +39,14 @@ export function InvoiceLink({ settings, data, marks, store }: {
           {c.print}
         </button>
       </div>
-      <InvoiceSheet s={settings} data={data} marks={marks} store={face} />
+      <InvoiceSheet s={settings} data={data} store={face} />
     </main>
   );
 }
 
-/** Why the page opens no invoice: a wrong link, invoice emails switched off in Diwan, an expired link, an order cancelled
+/** Why the page opens no invoice: a wrong link, an expired link, an order cancelled
     or deleted, too many opens in a short while, or the server couldn't look just now ("failed": "Try again") */
-export type GoneWhy = "missing" | "off" | "expired" | "gone" | "slow" | "failed";
+export type GoneWhy = "missing" | "expired" | "gone" | "slow" | "failed";
 
 /** What the page says when its link opens no invoice, in Arabic and English (the link doesn't say which the customer
     reads). For an expired link or an order no longer there: the store's name (to its page) and a way to reach it.

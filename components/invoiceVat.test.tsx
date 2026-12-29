@@ -10,7 +10,7 @@ import { orderVat, type CountedOrder } from "./storeNumbers";
 
 const order = { id: 1046, customer: "x", phone: "", status: "delivered", channel: 1, created: Date.UTC(2026, 11, 3), total: 14.6, delivery: 3, items: [{ id: 1, name: "Oud", qty: 1, price: 11.6, vatBp: 1600 }] } as CountedOrder;
 const store = { name: "S", logo: {} as never, color: "#000", url: "" };
-const text = (s: object, data: object) => renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, ...s } as never, data: data as never, marks: false, store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const text = (s: object, data: object) => renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, ...s } as never, data: data as never, store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("A4 invoice: the sales tax the reports count", () => {
   it("a taxed store prints «ضريبة المبيعات (مشمولة) 16%» 1.60, never «(0%) 0.00», for an order whose line kept 16%", () => {

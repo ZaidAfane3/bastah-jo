@@ -51,8 +51,9 @@ export function Payments({ e }: { e: Entry<"payment_methods"> }) {
   /* a checkout with every way to pay switched off takes no orders: said before saving, not discovered by a merchant */
   const storeOff = PAY_METHODS.every((m) => !PAY_LOOK[m].store || !s.value[m].on);
   const themesOff = PAY_METHODS.every((m) => !PAY_LOOK[m].themes || !s.value[m].on);
+  const onNow = PAY_METHODS.filter((m) => s.fill.value[m].on).length;
   return (
-    <Section title={t("Payment methods", "طرق الدفع")} sub={t("Switch a way to pay on or off; the checkouts offer only the ones on, with the note you write under each.", "شغّل طريقة دفع أو أوقفها؛ صفحات الدفع تعرض المفعّلة فقط، مع الملاحظة التي تكتبها لكل منها.")} s={s} onSave={() => s.save()}>
+    <Section id="payments" word={t(`${onNow} of ${PAY_METHODS.length} on`, `${onNow} من ${PAY_METHODS.length} مفعّلة`)} title={t("Payment methods", "طرق الدفع")} sub={t("Switch a way to pay on or off; the checkouts offer only the ones on, with the note you write under each.", "شغّل طريقة دفع أو أوقفها؛ صفحات الدفع تعرض المفعّلة فقط، مع الملاحظة التي تكتبها لكل منها.")} s={s} onSave={() => s.save()}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">{t("Use and money processed", "الاستخدام والمبالغ المدفوعة")}</p>
         <select aria-label={t("Period", "الفترة")} className={`${field} !h-9 w-auto`} value={days} onChange={(x) => setDays(x.target.value as typeof days)}>

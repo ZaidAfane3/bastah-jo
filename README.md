@@ -225,8 +225,7 @@ as it is added:
 **Store language** («لغة المتجر»): Arabic, English, or Arabic and English, chosen in the setup's Store identity step and
 in the designer's Store identity (kept in the design as `header.storeLanguage`, `components/storeEnglish.ts`; a new store
 is in Arabic). A store in one language shows only that language to every visitor, with no language button, and its
-checkout, order page, emails, closed page and (until the merchant picks a language for it) invoice follow it; the merchant's forms ask the store's texts in that language only. Diwan's
-`store_english` platform setting turns the choice on; with it off every store is in both languages. In a store in both,
+checkout, order page, emails, closed page and (until the merchant picks a language for it) invoice follow it; the merchant's forms ask the store's texts in that language only. In a store in both,
 a product can also have its name, description, short line and label in the other language (`components/productWords.ts`; a
 usual label such as "New" is translated by itself): customers reading
 that language see them in the store, the cart, their orders and their emails, and the main words where they are missing.

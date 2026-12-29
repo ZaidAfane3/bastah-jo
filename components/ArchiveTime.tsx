@@ -2,8 +2,7 @@
 
 /* When delivered orders leave the board by themselves (GET / PUT /api/orders/archive): a small button
    beside the archive box orders are sent to, on the orders board, that says the time now and opens a pop-up to change it
-   (owner, 23 Dec 2026). Not drawn while Diwan has the archive switched off (the box isn't
-   either). `onSaved` gets the store's setting as the server saved it. */
+   (owner, 23 Dec 2026). `onSaved` gets the store's setting as the server saved it. */
 
 import { useState } from "react";
 import { merchantCall } from "./merchantApi";
@@ -29,9 +28,9 @@ export function ArchiveTime({ lang, setting, onSaved, toast }: { lang: "en" | "a
     const r = await merchantCall("/api/orders/archive", "PUT", { hours });
     const j = r?.status === 200 ? (r.data as Partial<ArchiveSetting>) : null;
     setSaving(false);
-    if (!j || typeof j.on !== "boolean" || typeof j.hours !== "number") return toast((!j && whyRefused(lang, r)) || ordersCopy[lang].statusFailed, "", true);
+    if (!j || typeof j.hours !== "number") return toast((!j && whyRefused(lang, r)) || ordersCopy[lang].statusFailed, "", true);
     setOpen(false);
-    onSaved({ on: j.on, hours: j.hours });
+    onSaved({ hours: j.hours });
     toast(b.archiveSaved, hours > 0 ? b.savedRule(when(hours)) : b.archiveSavedOff);
   };
   return (

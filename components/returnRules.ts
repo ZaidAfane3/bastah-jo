@@ -43,9 +43,8 @@ export const returnHad = <T extends { status: ReturnState }>(had: readonly T[]):
 export const RETURN_EXCEPT_MAX = PLAN_NUMBER_MAX.products;
 export const RETURN_DAYS_MAX = 60;
 
-/** Diwan's setting: whether there are return requests at all, and what a store starts with until its merchant chooses */
-export type ReturnsSetting = { on: boolean; ask: boolean; days: number };
-export const RETURNS_DEFAULT: ReturnsSetting = { on: true, ask: true, days: 7 };
+/** What a store starts with until its merchant chooses: customers may ask, for 7 days */
+export const RETURNS_START = { ask: true, days: 7 };
 
 /** A store's own choices. `ask`: customers may ask; `except`: the products that can't be returned (ids); `digital`: digital
     products and services can be */

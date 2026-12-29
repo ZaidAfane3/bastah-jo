@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { sendChange } from "@/components/sendChange";
 import { LEGAL_PAGES, LIMITS, type Bi } from "@/components/diwan/platformSettings";
 import { Dialog } from "@/components/diwan/dialogs";
-import { Btn, SaveBtn, card, field, send, useFmt, useT } from "@/components/diwan/ui";
+import { Fold } from "@/components/diwan/Fold";
+import { Btn, SaveBtn, field, send, useFmt, useT } from "@/components/diwan/ui";
 import { useSaveState } from "@/components/saveState";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved, saveFail, type SaveFail } from "@/components/diwan/saveFail";
 import { PASSWORD } from "@/components/safe";
-import { type Entry, useSaver } from "./parts";
+import { type Entry, isProblem, useSaver } from "./parts";
 
 /* English and Arabic of one line, side by side */
 function BiInputs({ id, value, onChange, max, labels }: { id: string; value: Bi; onChange: (v: Bi) => void; max: number; labels: [string, string] }) {
@@ -126,29 +127,29 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
     })[p];
 
   return (
-    <section className={card}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>
-            {t("Store legal pages", "الصفحات القانونية للمتاجر")}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">{t("The text of the return, terms and privacy policies in a store that turns on «Use automated policy»: a change here reaches those stores' policies at once. A policy the merchant writes himself keeps his text, and a store that went live before 13 Dec 2026 keeps the copy it started with.", "نص سياسات الاسترجاع والأحكام والخصوصية في المتجر الذي يشغّل «استخدم السياسة التلقائية»: يصل التغيير هنا إلى سياسات هذه المتاجر فورًا. السياسة التي يكتبها التاجر بنفسه تحتفظ بنصه، والمتجر المنشور قبل 13 ديسمبر 2026 يحتفظ بالنسخة التي بدأ بها.")}</p>
-        </div>
-        {!unlocked && legal.owner && (
+    <Fold
+      id="legal-pages"
+      title={t("Store legal pages", "الصفحات القانونية للمتاجر")}
+      sub={t("The text of the return, terms and privacy policies in a store that turns on «Use automated policy»: a change here reaches those stores' policies at once. A policy the merchant writes himself keeps his text, and a store that went live before 13 Dec 2026 keeps the copy it started with.", "نص سياسات الاسترجاع والأحكام والخصوصية في المتجر الذي يشغّل «استخدم السياسة التلقائية»: يصل التغيير هنا إلى سياسات هذه المتاجر فورًا. السياسة التي يكتبها التاجر بنفسه تحتفظ بنصه، والمتجر المنشور قبل 13 ديسمبر 2026 يحتفظ بالنسخة التي بدأ بها.")}
+      word={unlocked ? t("Unlocked", "مفتوحة") : t("Locked", "مقفلة")}
+      typed={s.typed}
+      problem={!!problem || isProblem(state) || s.state === "changed"}
+      mark={<span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>}
+      aside={
+        !unlocked && legal.owner && (
           <Btn kind="ghost" onClick={() => { setProblem(null); setAsking(true); }}>
             <LockIcon open />
             {t("Unlock to edit", "فتح القفل للتعديل")}
           </Btn>
-        )}
-      </div>
-
+        )
+      }
+    >
       {unlocked ? (
-        <p role="status" className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-500/30">
+        <p role="status" className="rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-500/30">
           {t("Unlocked for 10 minutes. Saving changes the policies of every store that uses «Use automated policy» at once, live stores too (a policy the merchant writes himself, and a store that went live before 13 Dec 2026, keep theirs), and locks them again.", "مفتوحة لمدة 10 دقائق. الحفظ يغيّر فورًا سياسات كل متجر يشغّل «استخدم السياسة التلقائية»، والمتاجر المنشورة أيضًا (السياسة التي يكتبها التاجر بنفسه، والمتجر المنشور قبل 13 ديسمبر 2026، يحتفظان بنصّيهما)، ويعيد قفلها.")}
         </p>
       ) : (
-        <p className="mt-4 flex items-start gap-2 rounded-xl bg-soft px-3 py-2 text-sm ring-1 ring-fg/10">
+        <p className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2 text-sm ring-1 ring-fg/10">
           <span className="mt-0.5 shrink-0 text-muted"><LockIcon /></span>
           <span>
             {t("Locked: changing these changes the policies of every store that uses «Use automated policy» at once, live stores too.", "مقفلة: تغييرها يغيّر فورًا سياسات كل متجر يشغّل «استخدم السياسة التلقائية»، والمتاجر المنشورة أيضًا.")}
@@ -239,7 +240,7 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
           }}
         />
       )}
-    </section>
+    </Fold>
   );
 }
 

@@ -4,9 +4,8 @@
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_returns_test npx vitest run server/returns.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { refundsIn, type CountedOrder } from "@/components/storeNumbers";
-import { RETURNS_DEFAULT, type ReturnsSetting } from "@/components/returnRules";
 
 type Mail = { to: string; subject: string; text?: string; code?: string; foot?: { link?: { url: string } } };
 const mails = vi.hoisted(() => [] as unknown[]) as Mail[];
@@ -40,8 +39,6 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   let pool: import("pg").Pool;
   let n = Date.now() % 1_000_000_000;
   let ipN = 0;
-  const setReturns = async (s: Partial<ReturnsSetting> = {}) =>
-    void (await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('order_returns', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ ...RETURNS_DEFAULT, ...s })]));
   const req = (path: string, method = "GET", body?: unknown, cookie = "", ip = "") => {
     now.ip = ip || `10.2.${Math.floor(++ipN / 250)}.${ipN % 250}`;
     return new NextRequest(`http://${HOST}${path}`, {
@@ -136,8 +133,6 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
   beforeAll(async () => {
     pool = await (await import("./db")).db();
   }, 60_000);
-  beforeEach(() => setReturns());
-  afterAll(() => setReturns());
 
   /* ---------- who may ask ---------- */
 
@@ -260,10 +255,6 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(await see(open, "10.6.0.1")).toMatchObject({ state: "open", returns: [{ status: "requested" }] });
     expect(await see(refused, "10.6.0.2")).toMatchObject({ state: "off", returns: [{ status: "refused", refuse: "It was used" }] });
     expect(await codeOf(none, "10.6.0.3")).toBeUndefined();
-    /* returns off altogether: none, as before */
-    await setReturns({ on: false });
-    mails.length = 0;
-    expect(await codeOf(open, "10.6.0.4")).toBeUndefined();
   });
 
   it("two stores never see or change each other's requests, photos included", async () => {
@@ -363,32 +354,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
       expect(page.state === "ok", k).toBe(got[k] === "ask");
       expect(page.returns.find((r: { status: string }) => r.status !== "closed")?.status, k).toBe((got[k] as { status?: string } | undefined)?.status);
     }
-    await setReturns({ on: false });
-    expect(Object.values(await seen())).toEqual(Array(10).fill(undefined));
   }, 60_000);
-
-  it("Diwan's switch off refuses every request and step", async () => {
-    const s = await store();
-    const o = await order(s);
-    const a = await ask(s, o, [{ i: 0, q: 1 }]);
-    await setReturns({ on: false });
-    expect(await ask(s, await order(s), [{ i: 0, q: 1 }])).toEqual({ result: "off" });
-    expect(await ask(s, await order(s), [{ i: 0, q: 1 }], "merchant")).toEqual({ result: "off" });
-    if (a.result === "ok") expect((await step(s, a.id, { step: "accept" })).status).toBe(403);
-    expect(await list(s)).toMatchObject({ settings: { on: false }, list: [] });
-  });
-
-  it("switched off after the products came back: that return can still be finished, nothing else", async () => {
-    const s = await store();
-    const [o, o2] = [await order(s), await order(s)];
-    const a = (await ask(s, o, [{ i: 0, q: 1 }], "merchant")) as { id: string };
-    const b = (await ask(s, o2, [{ i: 0, q: 1 }], "merchant")) as { id: string };
-    await step(s, a.id, { step: "receive", stock: [true] });
-    await setReturns({ on: false });
-    expect((await list(s)).list.map((x: { id: string }) => x.id)).toEqual([a.id]);
-    expect((await step(s, b.id, { step: "receive", stock: [true] })).status).toBe(403);
-    expect((await step(s, a.id, { step: "refund", amount: 10, pay: "cash" })).status).toBe(200);
-  });
 
   it("Diwan can't undo a delivery while its products are back, and the merchant can always bring it back to delivered", async () => {
     const s = await store();
@@ -754,7 +720,6 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(refundsIn(list, { from: start - 1000, to: Date.now() + 1000 })).toMatchObject({ count: 1, amount: 18, net: 18, cogs: 8 });
   });
   it("the store's page promises the days it accepts, open or paused, and none when its customers can't ask", async () => {
-    await setReturns();
     const s = await store();
     const { publicStore, returnsWhilePaused, storeRows } = await import("./publicStore");
     const { saveStoreReturns } = await import("./returns");
@@ -774,9 +739,6 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect([none.returns, none.returnDays]).toEqual([undefined, undefined]);
     expect(none.pages[0].content.en).not.toMatch(/within \d+ days/);
     await saveStoreReturns(s.id, { ask: true, days: 14, except: [], digital: false });
-    await setReturns({ on: false });
-    expect((await open()).returnDays).toBeUndefined();
-    await setReturns();
   });
 
   it("best selling counts a product with no limit, and a cancel or a return takes off what was counted", async () => {

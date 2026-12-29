@@ -14,7 +14,6 @@ import { Field, input } from "./controls";
 import { dc } from "./copy";
 import { LinkPicker, LinkTargets, useCategoryList, useStoreCategories, useStorePages } from "./PageLink";
 import { useTextLang } from "./translations";
-import { usePublicSettings } from "../platformPublic";
 import { load as loadInfoPages } from "../infoPagesStore";
 import { popT, limitWords, listB } from "./panelWords";
 import { type SetCfg, gripIcon, CharCount } from "./panelParts";
@@ -37,8 +36,6 @@ export const okWeb = (v: string) => !v.trim() || (WEB.test(v.trim()) && !!safeUr
 
 export function DrawerItemsForm({ lang, cfg, setCfg }: { lang: Lang; cfg: StorefrontConfig; setCfg: SetCfg }) {
   const pp = popT[lang];
-  /* categories are a kind of link only while Diwan's switch offers them (the help names the kinds the picker has) */
-  const catsOn = usePublicSettings().mega_menu.on;
   const t = dc[lang];
   const items = cfg.drawer.items;
   const [handle, setHandle] = useState<number | null>(null);
@@ -124,7 +121,7 @@ export function DrawerItemsForm({ lang, cfg, setCfg }: { lang: Lang; cfg: Storef
       ))}
       </ItemList>
       <div className="pt-3">
-        <OwnLinksForm lang={lang} tabs={cfg.drawer.custom ?? []} update={(fn) => setCfg((c) => ({ ...c, drawer: { ...c.drawer, custom: fn(c.drawer.custom ?? []) } }))} title={pp.menuLinksTitle} hint={pp.menuLinksHint(catsOn)} add={pp.menuLinkAdd} others={otherLinks(cfg, lang, "menu")} />
+        <OwnLinksForm lang={lang} tabs={cfg.drawer.custom ?? []} update={(fn) => setCfg((c) => ({ ...c, drawer: { ...c.drawer, custom: fn(c.drawer.custom ?? []) } }))} title={pp.menuLinksTitle} hint={pp.menuLinksHint} add={pp.menuLinkAdd} others={otherLinks(cfg, lang, "menu")} />
       </div>
     </div>
   );

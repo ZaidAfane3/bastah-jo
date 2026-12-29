@@ -1,3 +1,4 @@
+import { INSTAGRAM_POSTS } from "@/components/diwan/platformSettings";
 import type { NextRequest } from "next/server";
 import { answer, guarded } from "@/server/auth";
 import { db } from "@/server/db";
@@ -24,7 +25,7 @@ export const GET = guarded(async (req: NextRequest) => {
   if (!("a" in g)) return g;
   const { rows } = await (await db()).query(`SELECT username FROM instagram_links WHERE account_id = $1`, [g.a.id]);
   const username = rows[0]?.username as string | undefined;
-  return answer({ result: "ok", on: g.set.on, maxPosts: g.set.maxPosts, connected: !!username, ...(username ? { username } : {}), login: g.set.on && loginReady() });
+  return answer({ result: "ok", on: g.set.on, maxPosts: INSTAGRAM_POSTS, connected: !!username, ...(username ? { username } : {}), login: g.set.on && loginReady() });
 });
 
 export const DELETE = guarded(async (req: NextRequest) => {

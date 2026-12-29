@@ -12,7 +12,6 @@ import { usePrefs } from "../Prefs";
 import { getNotifications, markRead, notificationLink, notificationsComplete, onNotificationsChange, refreshServerNotifications } from "../notifications";
 import { jodText, MERCHANT_MONEY } from "../moneyText";
 import { inLang, KNOWN_CITIES } from "../safeOrder";
-import { usePublicSettings } from "../platformPublic";
 import { choosePlace, mouseMoved, tookPlace, type Box, type Place } from "./toastPlace";
 import "./toastStack.css";
 
@@ -625,10 +624,6 @@ function useNewOrderPopup() {
   const known = useRef<Set<string> | null>(null);
   const langRef = useRef(lang);
   langRef.current = lang;
-  /* Diwan's switch (platform setting new_order_popup, saved and served by the server): off, a new order only reaches the
-     bell and the Orders page. Read through a ref so flipping it never re-runs the watcher below. */
-  const onRef = useRef(true);
-  onRef.current = usePublicSettings().new_order_popup.on;
   useEffect(() => {
     const openedAt = Date.now();
     const check = () => {
@@ -640,8 +635,7 @@ function useNewOrderPopup() {
       for (const n of list) {
         if (known.current.has(n.id)) continue;
         known.current.add(n.id);
-        /* still counted as seen while off, so switching it back on never pops up a pile of old orders */
-        if (n.read || POPPED.has(n.id) || !onRef.current) continue;
+        if (n.read || POPPED.has(n.id)) continue;
         /* an order from before the page opened is not new (the first answer failed offline and the bell filled later);
            a few minutes' grace for a clock here behind the server's */
         if (n.ts < openedAt - OLD_GRACE_MS) continue;

@@ -21,7 +21,6 @@ import { themeInUse, themeOwner } from "./themeOwnership";
 import { storeOnlyLang } from "@/components/storeEnglish";
 import { storeLangOf } from "./storeEnglish";
 import { wordsInOnly } from "@/components/productWords";
-import { withoutMegaMenu } from "@/components/storefront/categoryLinks";
 import { shownRatings } from "./storeRatings";
 import { returnDaysOf } from "@/components/returnsPromise";
 import { publicCategoryList } from "@/components/storefront/categories";
@@ -116,10 +115,6 @@ export async function storeRows(slug: string): Promise<StoreRows | null> {
   return { shop, data };
 }
 
-/* the platform settings the shaping below reads */
-const SHAPE_SETTINGS = ["product_colours", "discount_features", "store_english", "mega_menu", "store_legal_templates", "info_pages", "best_selling"] as const;
-type ShapeSettings = Awaited<ReturnType<typeof readSettings<(typeof SHAPE_SETTINGS)[number]>>>;
-
 /** What the store will look like, for its loading screen only (app/[slug]/page.tsx): shaped by the same code as publicStore
     from the store's own rows and Bastah's settings, read side by side, without the further questions publicStore asks one
     after the other (whether it bought its theme, its courier's proof, CliQ, the legal pages kept for it). Never sent as
@@ -128,7 +123,7 @@ type ShapeSettings = Awaited<ReturnType<typeof readSettings<(typeof SHAPE_SETTIN
 export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
   if (rows.shop.status === "suspended") return { status: "unavailable" };
   const pool = await db();
-  const s = await readSettings(SHAPE_SETTINGS);
+  const s = await readSettings(["store_legal_templates"]);
   const shaped = await shapePublicStore(
     rows.shop,
     rows.data,
@@ -136,10 +131,8 @@ export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
     async () => (await pool.query(`SELECT value FROM platform_settings WHERE key = 'starter_template'`)).rows[0]?.value ?? null,
     /* the same theme check as the real store: a paid theme the store did not buy is never drawn, not even while loading */
     () => themeOwner(pool, rows.shop.account_id),
-    undefined,
-    s,
   );
-  if (shaped.status === "open" && shaped.pages) shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates, s.info_pages);
+  if (shaped.status === "open" && shaped.pages) shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates);
   return shaped;
 }
 
@@ -177,11 +170,10 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
   }
   /* the days its customers can ask for a return in, null when they can't: what its pages promise. A failure promises none */
   const returnDays = shaped.status === "open" ? await storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null)) : null;
-  /* a policy with «استخدم السياسة التلقائية» on shows Diwan's template as it is now, and with the formatting switched
-     off in Diwan every page shows its plain text (platformSettings.ts pagesForShow) */
+  /* a policy with «استخدم السياسة التلقائية» on shows Diwan's template as it is now (platformSettings.ts pagesForShow) */
   if (shaped.status === "open" && shaped.pages) {
-    const s = await readSettings(["store_legal_templates", "info_pages"]);
-    shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates, s.info_pages, returnDays);
+    const s = await readSettings(["store_legal_templates"]);
+    shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates, returnDays);
   }
   /* the ratings its customers allowed on its page (its reviews block shows them): a failure here never stops the store */
   if (shaped.status === "open") {
@@ -208,7 +200,7 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
   const s = await storeLoadingLook({ shop: { ...shop, paused: false }, data });
   if (s.status !== "open") return null;
   /* its policy says the days it takes returns for, as while it is open */
-  const [days, t] = await Promise.all([storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null)), readSettings(["store_legal_templates", "info_pages"])]);
+  const [days, t] = await Promise.all([storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null)), readSettings(["store_legal_templates"])]);
   const pages = s.pages?.filter((p) => legalOf(p as Parameters<typeof legalOf>[0]) === "returns");
   const look = (d: unknown) => (isObj(d) ? { theme: d.theme, identity: d.identity } : null);
   const { name, description, color, slug, logo } = s.setup;
@@ -218,7 +210,7 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
     design: look(s.design),
     template: look(s.template),
     products: [],
-    pages: pages ? pagesForShow(pages as Parameters<typeof pagesForShow>[0], t.store_legal_templates, t.info_pages, days) : s.pages,
+    pages: pages ? pagesForShow(pages as Parameters<typeof pagesForShow>[0], t.store_legal_templates, days) : s.pages,
     freeDelivery: { on: false, min: 0 },
     ...(s.onlyLang ? { onlyLang: s.onlyLang } : {}),
   };
@@ -232,10 +224,7 @@ export async function shapePublicStore(
   starter: () => Promise<unknown>,
   owner?: () => Promise<(themeId: string) => boolean>,
   courierOk?: (phone: string) => Promise<boolean>,
-  /* Bastah's settings, when they were read already (storeLoadingLook); otherwise read here */
-  settings?: ShapeSettings,
 ): Promise<PublicStore> {
-  const setting = <K extends (typeof SHAPE_SETTINGS)[number]>(keys: readonly K[]): Promise<Pick<ShapeSettings, K>> => (settings ? Promise.resolve(settings) : readSettings(keys));
   if (shop.status === "suspended") return { status: "unavailable" };
   const setup = cleanSetup(parsed(data.get("seen-setup")));
   const storeName = setup?.name || shop.name || "";
@@ -307,22 +296,20 @@ export async function shapePublicStore(
     template = t ? sanitizeDesign(t) : null;
   }
 
-  /* the store's one language while Diwan has the switch on (its «لغة المتجر» / "Store language", Arabic for a design from
+  /* the store's one language (its «لغة المتجر» / "Store language", Arabic for a design from
      before it with English off or no design of his own: components/storeEnglish.ts); none for a store in both */
-  const onlyLang = storeOnlyLang(design, (await setting(["store_english"] as const)).store_english.on);
+  const onlyLang = storeOnlyLang(design);
 
   const rawProducts = parsed(data.get("seen-products"));
-  /* Diwan's product colours off: the store shows no colours (and the server sells as if there were none) */
-  const coloursOn = (await setting(["product_colours"] as const)).product_colours.on;
   const shown = Array.isArray(rawProducts) ? rawProducts.filter(isObj).filter((p) => !inBin(p) && !p.hidden).slice(0, PLAN_NUMBER_MAX.products) : [];
-  /* Diwan's «الأكثر مبيعًا» on: each product sold online gets only its place in the store's sales (`rank`, 1 = the most),
+  /* «الأكثر مبيعًا»: each product sold online gets only its place in the store's sales (`rank`, 1 = the most),
      never how many sold (components/publicStore.ts salesRanks); the sales are read from the products, no order is read */
-  const ranks = (await setting(["best_selling"] as const)).best_selling.on ? salesRanks(shown) : null;
+  const ranks = salesRanks(shown);
   const products = shown.map((p) => {
     /* a store in one language sends its products' words in that language only */
     const said = onlyLang ? wordsInOnly(p, onlyLang) : p;
-    const out = publicProduct(coloursOn ? said : { ...said, colours: undefined, colourPics: undefined });
-    const rank = ranks?.get(p.id as number);
+    const out = publicProduct(said);
+    const rank = ranks.get(p.id as number);
     return rank ? { ...out, rank } : out;
   });
 
@@ -332,16 +319,9 @@ export async function shapePublicStore(
     : null;
 
   /* the discounts (the Discounts page): the automatic ones the cart applies by itself, and the "free delivery above N" line the store's bar shows */
-  const { discount_features } = await setting(["discount_features"] as const);
   const all = parseList(data.get("seen-coupons") ?? null, cleanCoupon);
-  const freeDelivery = freeDeliveryShown(all, discount_features);
-  const discounts = publicDiscounts(all, discount_features);
-
-  /* Diwan's mega menu switch off: header dropdowns and links to categories are sent as plain links (categoryLinks.ts) */
-  if (!(await setting(["mega_menu"] as const)).mega_menu.on) {
-    if (design) design = withoutMegaMenu(design);
-    if (isObj(template)) template = withoutMegaMenu(template as Partial<StorefrontConfig>);
-  }
+  const freeDelivery = freeDeliveryShown(all);
+  const discounts = publicDiscounts(all);
 
   /* what he switched off (hidden blocks, links, footer parts, the bar) never leaves the server (shownDesign.ts) */
   if (design) design = shownDesign(design);

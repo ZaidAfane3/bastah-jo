@@ -4,12 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const fake = vi.hoisted(() => ({ invoice: {} as Record<string, unknown>, marks: true, taxNumber: null as string | null, shipBy: "dukkan" }));
+const fake = vi.hoisted(() => ({ invoice: {} as Record<string, unknown>, taxNumber: null as string | null, shipBy: "dukkan" }));
 vi.mock("@/server/crypto", () => ({ blind: (s: string) => "f".repeat(64) + s.length.toString(16).padStart(4, "0") }));
 vi.mock("@/server/settings", async () => {
   const { SETTING_DEFAULTS } = await import("@/components/diwan/platformSettings");
   return {
-    readSettings: async () => ({ ...SETTING_DEFAULTS, invoice_emails: { ...SETTING_DEFAULTS.invoice_emails, on: true, days: 30 }, invoice_marks: { on: fake.marks } }),
+    readSettings: async () => SETTING_DEFAULTS,
     readSetting: async (k: keyof typeof SETTING_DEFAULTS) => SETTING_DEFAULTS[k],
   };
 });
@@ -33,13 +33,13 @@ import { invoiceIn } from "./orderKeys";
 import { cleanInvoice } from "./records";
 
 const face = { name: "S", logo: { kind: "letter", sample: "shop", image: "" } as never, color: "#000000", url: "https://bastah.co/s" };
-const draw = (s: unknown, data: SheetData, marks: boolean) => renderToStaticMarkup(createElement(InvoiceSheet, { s: s as never, data, marks, store: face }));
+const draw = (s: unknown, data: SheetData) => renderToStaticMarkup(createElement(InvoiceSheet, { s: s as never, data, store: face }));
 const link = async (): Promise<InvoiceView> => {
   const v = await invoiceForLink(invoiceToken("7", "99"));
   if (!("data" in v)) throw new Error(v.why);
   return v;
 };
-beforeEach(() => Object.assign(fake, { invoice: {}, marks: true, taxNumber: null, shipBy: "dukkan" }));
+beforeEach(() => Object.assign(fake, { invoice: {}, taxNumber: null, shipBy: "dukkan" }));
 
 it("each switch that is off keeps its part out of the link, and on it is there", async () => {
   const parts: [string, string[]][] = [["address", ["HOME 7", "STREET"]], ["contact", ["791112223"]], ["notes", ["NOTEA", "NOTEB"]], ["image", ["/media/pic"]], ["description", ["SIZEXL"]]];
@@ -56,12 +56,11 @@ it("by default the pickup address stays on the server", async () => {
   expect(JSON.stringify(await link())).not.toContain("HOME 7");
 });
 
-it("a mark or a thank-you line switched off, by him or by Diwan, is not sent", async () => {
+it("a mark or a thank-you line switched off is not sent", async () => {
   const marks = { watermarkImage: "/media/AAAAAAAAAAAAAAAAAAAAAA", stampImage: "/media/BBBBBBBBBBBBBBBBBBBBBB", thanksText: "BYE" };
   const s = cleanInvoice({ ...marks, watermarkOn: true, stampOn: true, thanks: true });
-  expect(shownInvoiceSettings(s, true)).toMatchObject({ watermarkImage: s.watermarkImage, stampImage: s.stampImage, thanksText: "BYE" });
-  expect(shownInvoiceSettings(s, false)).toMatchObject({ watermarkImage: "", stampImage: "" });
-  expect(shownInvoiceSettings({ ...s, watermarkOn: false, stampOn: false, thanks: false }, true)).toMatchObject({ watermarkImage: "", stampImage: "", thanksText: "" });
+  expect(shownInvoiceSettings(s)).toMatchObject({ watermarkImage: s.watermarkImage, stampImage: s.stampImage, thanksText: "BYE" });
+  expect(shownInvoiceSettings({ ...s, watermarkOn: false, stampOn: false, thanks: false })).toMatchObject({ watermarkImage: "", stampImage: "", thanksText: "" });
 });
 
 it("the sheet is drawn the same from the cut facts as from the whole ones, whatever is on", () => {
@@ -73,10 +72,9 @@ it("the sheet is drawn the same from the cut facts as from the whole ones, whate
   const orders: SheetData[] = [whole, { ...whole, taxNumber: "111" }, { ...whole, taxNumber: "" }, { ...whole, vat: [{ bp: 0, amount: 0 }] }, { ...whole, vat: undefined }, { ...whole, noShip: true }, { ...whole, feeOpen: true }];
   const keys = ["address", "contact", "notes", "policy", "receiver", "image", "description", "summary", "zeroTax", "thanks", "taxOn", "watermarkOn", "stampOn", "qr", "logo"];
   const settings = [{}, Object.fromEntries(keys.map((k) => [k, true])), Object.fromEntries(keys.map((k) => [k, false])), ...keys.flatMap((k) => [{ [k]: true }, { [k]: false }])];
-  settings.forEach((x, i) => orders.forEach((data, j) => {
-    const marks = (i + j) % 2 === 0;
+  settings.forEach((x) => orders.forEach((data, j) => {
     const s = cleanInvoice({ qr: false, taxNumber: "999", thanksText: "T", watermarkImage: "data:image/png;base64,AAAA", stampImage: "data:image/png;base64,BBBB", ...x, invoiceLang: j % 2 ? "en" : "ar" });
-    expect(draw(shownInvoiceSettings(s, marks), shownSheet(s, data), marks)).toBe(draw(s, data, marks));
+    expect(draw(shownInvoiceSettings(s), shownSheet(s, data))).toBe(draw(s, data));
   }));
 }, 30_000);
 
@@ -84,7 +82,7 @@ it("a name that mixes Arabic, Latin letters and numbers keeps its own order on a
   const name = "متجر 5th Avenue";
   const s = invoiceIn(cleanInvoice({ invoiceLang: "en", contact: true, address: true, receiver: true, notes: true, policy: true, thanks: true, thanksText: name, customTitle: name }), "ar");
   const data: SheetData = { invoiceNo: "5", orderNo: "5", date: "d", customer: name, customerAddress: name, receiver: name, carrier: name, storeAddress: name, note: name, deliveryNote: name, policy: name, items: [{ name, qty: 1, price: 1, desc: name }], subtotal: 1, delivery: 0, total: 1 };
-  const html = renderToStaticMarkup(createElement(InvoiceSheet, { s, data, marks: false, store: { ...face, name } }));
+  const html = renderToStaticMarkup(createElement(InvoiceSheet, { s, data, store: { ...face, name } }));
   expect(html.split(name).length - 1).toBeGreaterThanOrEqual(12);
   expect(html.replaceAll(`<bdi>${name}</bdi>`, "")).not.toContain(name);
 });

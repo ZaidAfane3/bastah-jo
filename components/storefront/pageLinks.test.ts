@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { designLinksTo, designWithCategoryRenames, withoutMegaMenu } from "./categoryLinks";
+import { designLinksTo, designWithCategoryRenames } from "./categoryLinks";
 import { defaultConfig, dropPageLinks, hideDeadPageLinks, newChip, newChips, relinkPages, type StorefrontConfig } from "./config";
 import { pageMissingIn, pageNotIn, pageOpensIn, pagesOpenIn, shownLangs, storeLinkLang } from "./pageLanguage";
 import { keptOldAddresses, pageAtParam, pageIdOfParam } from "../pageAddress";
@@ -235,10 +235,9 @@ describe("the button on the picture beside products", () => {
   it("leads from a theme's sample page to the store's products", () => {
     expect(side(relinkPages(beside("page:9264"), [])).photoLink).toBe("grid");
   });
-  it("follows a renamed category, and is a plain link with Diwan's switch off", () => {
+  it("follows a renamed category", () => {
     const r = new Map([["أحذية", "Shoes"]]);
     expect(side(designWithCategoryRenames(beside("cat:أحذية"), r)).photoLink).toBe("cat:Shoes");
-    expect(side(withoutMegaMenu(beside("cat:أحذية"))).photoLink).toBe("grid");
     expect(designLinksTo(beside("cat:أحذية"), (l) => l === "cat:أحذية", "en")).toEqual({ names: ["View all"], count: 1 });
   });
 });

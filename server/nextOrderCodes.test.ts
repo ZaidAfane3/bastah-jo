@@ -1,15 +1,11 @@
 /* Next-order codes (server/nextOrderCodes.ts; made on delivery, owner decision): the ONE rule for whether a code works,
    how a typed code is looked up (never put into the SQL text), and the code made once an order is delivered. The
-   database is a small stand-in that records each query; Diwan's switches are all on. */
+   database is a small stand-in that records each query. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ALL_FEATURES, discountAllowed, priceDiscounts, runningNextCoupon } from "@/components/discounts";
+import { priceDiscounts, runningNextCoupon } from "@/components/discounts";
 import { checkCoupon, type Coupon } from "@/components/records";
-import type { DiscountFeatures } from "@/components/diwan/platformSettings";
 
-/* Diwan's switches as the server reads them (all on unless a test turns some off) */
-const diwan = vi.hoisted(() => ({ features: null as DiscountFeatures | null }));
 vi.mock("./db", () => ({ db: async () => { throw new Error("no database in tests"); } }));
-vi.mock("./settings", () => ({ readSettings: async () => ({ discount_features: diwan.features ?? ALL_FEATURES }) }));
 
 const { findNextCode, giveNextCode, nextCodeComes, nextCodeFor, nextCodesFollowOrder, usableNextCode } = await import("./nextOrderCodes");
 type NextCode = Parameters<typeof usableNextCode>[0];
@@ -36,7 +32,7 @@ function fakeDb(answers: Record<string, unknown>[][]) {
 
 describe("usableNextCode (whether a code works now)", () => {
   it("works: read as an ordinary code with its coupon's terms and its own days", () => {
-    const r = usableNextCode(row(), [parent({ who: "new", startT: "10:00" })], ALL_FEATURES, TODAY);
+    const r = usableNextCode(row(), [parent({ who: "new", startT: "10:00" })], TODAY);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.coupon).toMatchObject({ id: "n1", type: 0, code: "THANKSAB23CD", start: "2026-12-10", end: "2027-01-08", value: 15, validDays: 0 });
@@ -46,22 +42,21 @@ describe("usableNextCode (whether a code works now)", () => {
   });
 
   it("used once already", () => {
-    expect(usableNextCode(row({ usedOrder: 9 }), [parent()], ALL_FEATURES, TODAY)).toEqual({ ok: false, why: "used" });
+    expect(usableNextCode(row({ usedOrder: 9 }), [parent()], TODAY)).toEqual({ ok: false, why: "used" });
   });
 
-  it("its offer ended: past its last day, coupon deleted, switched off, used up or not allowed by Bastah", () => {
+  it("its offer ended: past its last day, coupon deleted, switched off, or used up", () => {
     const ended = { ok: false, why: "offerEnded" };
-    expect(usableNextCode(row({ ends: "2026-12-16" }), [parent()], ALL_FEATURES, TODAY)).toEqual(ended);
-    expect(usableNextCode(row(), [], ALL_FEATURES, TODAY)).toEqual(ended);
-    expect(usableNextCode(row(), [parent({ active: false })], ALL_FEATURES, TODAY)).toEqual(ended);
-    expect(usableNextCode(row(), [parent({ limit: 2, used: 2 })], ALL_FEATURES, TODAY)).toEqual(ended);
-    expect(usableNextCode(row(), [parent()], { ...ALL_FEATURES, order: false }, TODAY)).toEqual(ended);
+    expect(usableNextCode(row({ ends: "2026-12-16" }), [parent()], TODAY)).toEqual(ended);
+    expect(usableNextCode(row(), [], TODAY)).toEqual(ended);
+    expect(usableNextCode(row(), [parent({ active: false })], TODAY)).toEqual(ended);
+    expect(usableNextCode(row(), [parent({ limit: 2, used: 2 })], TODAY)).toEqual(ended);
     /* its last day still counts */
-    expect(usableNextCode(row({ ends: TODAY }), [parent()], ALL_FEATURES, TODAY).ok).toBe(true);
+    expect(usableNextCode(row({ ends: TODAY }), [parent()], TODAY).ok).toBe(true);
   });
 
   it("the order it came with is no longer delivered (or not paid): refused as 'origin'", () => {
-    expect(usableNextCode(row({ live: false }), [parent()], ALL_FEATURES, TODAY)).toEqual({ ok: false, why: "origin" });
+    expect(usableNextCode(row({ live: false }), [parent()], TODAY)).toEqual({ ok: false, why: "origin" });
   });
 
   it("nextCodeFor: only the customer it was made for; a missing mobile or email never matches another missing one", () => {
@@ -185,41 +180,31 @@ describe("nextCodesFollowOrder", () => {
    (components/discounts.ts nextCodeTerms). His second code (his first one, the same coupon, used on order 2) is
    promised, shown and taken alike. */
 describe("a next-order coupon saved with once per customer or new customers only", () => {
-  afterEach(() => {
-    diwan.features = null;
-  });
   const older = () => parent({ oneEach: true, who: "new" });
-  const off: DiscountFeatures = { ...ALL_FEATURES, oneEach: false, who: false };
   const lines = [{ id: 1, qty: 1, price: 20 }];
 
-  it("its codes work without them, also with Bastah's switches for them off", () => {
-    for (const f of [ALL_FEATURES, off]) {
-      const r = usableNextCode(row(), [older()], f, TODAY);
-      expect(r.ok).toBe(true);
-      if (r.ok) {
-        expect(r.coupon).not.toHaveProperty("oneEach");
-        expect(r.coupon).not.toHaveProperty("who");
-      }
+  it("its codes work without them", () => {
+    const r = usableNextCode(row(), [older()], TODAY);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.coupon).not.toHaveProperty("oneEach");
+      expect(r.coupon).not.toHaveProperty("who");
     }
   });
 
   it("checkout takes his second code although his first one (the same coupon) was used, as the cart's box does", () => {
-    for (const f of [ALL_FEATURES, off]) {
-      const r = usableNextCode(row(), [older()], f, TODAY);
-      if (!r.ok) throw new Error("refused");
-      /* placing the order (server/storeOrders.ts placeStoreOrder): the code joins the store's list */
-      const dz = priceDiscounts({ list: [older(), r.coupon], code: "thanksab23cd", lines, delivery: false, fee: 0, customer: { orders: 1, used: ["n1"] }, features: f, placing: true, today: TODAY, now: "12:00" });
-      expect(dz.refusal).toBeNull();
-      expect(dz.discount).toBe(3);
-      /* the cart's coupon box (checkStoreCoupon) */
-      const cp = checkCoupon(r.coupon.code, [r.coupon], Number.MAX_SAFE_INTEGER, TODAY);
-      expect(cp.ok && discountAllowed(cp.coupon, f)).toBe(true);
-    }
+    const r = usableNextCode(row(), [older()], TODAY);
+    if (!r.ok) throw new Error("refused");
+    /* placing the order (server/storeOrders.ts placeStoreOrder): the code joins the store's list */
+    const dz = priceDiscounts({ list: [older(), r.coupon], code: "thanksab23cd", lines, delivery: false, fee: 0, customer: { orders: 1, used: ["n1"] }, placing: true, today: TODAY, now: "12:00" });
+    expect(dz.refusal).toBeNull();
+    expect(dz.discount).toBe(3);
+    /* the cart's coupon box (checkStoreCoupon) */
+    expect(checkCoupon(r.coupon.code, [r.coupon], Number.MAX_SAFE_INTEGER, TODAY).ok).toBe(true);
   });
 
-  it("an order placed while it runs gets its code on delivery and is told it comes, also with those switches off", async () => {
-    diwan.features = off;
-    expect(runningNextCoupon([older()], off)?.id).toBe("n1");
+  it("an order placed while it runs gets its code on delivery and is told it comes", async () => {
+    expect(runningNextCoupon([older()])?.id).toBe("n1");
     const saved = [{ account_id: "1", value: JSON.stringify([older()]) }];
     expect(await nextCodeComes(fakeDb([saved]), "1", "n1")).toBe(true);
     const q = fakeDb([[{ number: 7, next_coupon: "n1", customer_phone_hash: "ph", customer_email_hash: null }], saved, [{ code: "x" }]]);
@@ -232,7 +217,7 @@ describe("nextCodeComes agrees with usableNextCode", () => {
   it("a code is promised only while one made now could be used: on, allowed and not used up", async () => {
     expect(await nextCodeComes(fakeDb([saved({})]), "1", "n1")).toBe(true);
     expect(await nextCodeComes(fakeDb([saved({ limit: 2, used: 2 })]), "1", "n1")).toBe(false);
-    expect(usableNextCode(row(), [parent({ limit: 2, used: 2 })], ALL_FEATURES, TODAY).ok).toBe(false);
+    expect(usableNextCode(row(), [parent({ limit: 2, used: 2 })], TODAY).ok).toBe(false);
     expect(await nextCodeComes(fakeDb([saved({ active: false })]), "1", "n1")).toBe(false);
     expect(await nextCodeComes(fakeDb([]), "1", null)).toBe(false);
   });

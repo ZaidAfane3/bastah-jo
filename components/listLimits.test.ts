@@ -2,7 +2,7 @@
    moved to the archive in batches, and a Diwan list whose rows move while it grows. */
 import { describe, expect, it } from "vitest";
 import { moreRows } from "./diwan/moreRows";
-import { ALL_FEATURES, priceDiscounts, sentDiscounts } from "./discounts";
+import { priceDiscounts, sentDiscounts } from "./discounts";
 import { blank, validate } from "./discountDraft";
 import { discountWords } from "./discountsContent";
 import { ARCHIVE_BATCH, archiveInBatches } from "./orderArchive";
@@ -20,7 +20,7 @@ describe("automatic discounts the cart hears of", () => {
   it.each([99, 100, 101, 300])("%i of them: the cart takes off what the server does", (n) => {
     const list = ids(n).map((i) => auto(i));
     const input = { lines: ids(n).map((id) => ({ id, qty: 1, price: 1 })), delivery: false, fee: null, customer: null };
-    const cart = priceDiscounts({ ...input, list: sentDiscounts(JSON.parse(JSON.stringify(publicDiscounts(list, ALL_FEATURES)))) });
+    const cart = priceDiscounts({ ...input, list: sentDiscounts(JSON.parse(JSON.stringify(publicDiscounts(list)))) });
     expect(cart.applied).toHaveLength(n);
     expect(cart).toEqual(priceDiscounts({ ...input, list }));
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeDesign } from "./safeDesign";
-import { designLanguage, draftLanguage, formLangs, storeDesignLanguage, headerWithLanguage, storeLanguage, storeOnlyLang } from "./storeEnglish";
+import { designLanguage, draftLanguage, formLangs, storeDesignLanguage, headerWithLanguage, storeOnlyLang } from "./storeEnglish";
 
 describe("store language (owner, 18 Dec 2026)", () => {
   it("reads a design from before the choice as it meant: the language button on is both, off or no design is Arabic", () => {
@@ -16,12 +16,11 @@ describe("store language (owner, 18 Dec 2026)", () => {
     expect(designLanguage({ header: { storeLanguage: "fr", showLanguage: true } })).toBe("both");
   });
 
-  it("with Diwan's switch off every store is in both languages", () => {
+  it("a store in one language names it; a new one is in Arabic", () => {
     const en = { header: { storeLanguage: "en" } };
-    expect(storeLanguage(en, false)).toBe("both");
-    expect(storeOnlyLang(en, false)).toBeNull();
-    expect(storeOnlyLang(en, true)).toBe("en");
-    expect(storeOnlyLang(null, true)).toBe("ar");
+    expect(storeOnlyLang(en)).toBe("en");
+    expect(storeOnlyLang(null)).toBe("ar");
+    expect(storeOnlyLang({ header: { storeLanguage: "both" } })).toBeNull();
   });
 
   it("setting it keeps the language button in step", () => {

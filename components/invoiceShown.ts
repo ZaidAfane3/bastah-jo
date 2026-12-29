@@ -34,14 +34,14 @@ export function shownSheet(s: InvoiceSettings, data: SheetData): SheetData {
   };
 }
 
-/** The invoice settings without the words and pictures that are switched off (`marks`: Diwan's invoice_marks) */
-export function shownInvoiceSettings<S extends InvoiceSettings>(s: S, marks: boolean): S {
+/** The invoice settings without the words and pictures that are switched off */
+export function shownInvoiceSettings<S extends InvoiceSettings>(s: S): S {
   return {
     ...s,
     /* already in the order's facts (shownSheet) */
     taxNumber: "",
     thanksText: s.thanks ? s.thanksText : "",
-    watermarkImage: marks && s.watermarkOn ? s.watermarkImage : "",
-    stampImage: marks && s.stampOn ? s.stampImage : "",
+    watermarkImage: s.watermarkOn ? s.watermarkImage : "",
+    stampImage: s.stampOn ? s.stampImage : "",
   };
 }

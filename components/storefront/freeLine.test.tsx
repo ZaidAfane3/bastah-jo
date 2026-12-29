@@ -2,7 +2,7 @@
    really gets free delivery (components/discounts.ts moreForFree) */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURES, moreForFree, priceDiscounts, type DiscountInput } from "../discounts";
+import { moreForFree, priceDiscounts, type DiscountInput } from "../discounts";
 import type { Coupon } from "../records";
 import { CartPanel } from "./Cart";
 import { cartStyles, defaultConfig } from "./config";
@@ -11,7 +11,7 @@ import { ProductPage, type Ctx, type Sells } from "./sections";
 const coupon = (x: Partial<Coupon>): Coupon => ({ id: "c", type: 0, name: "Sale", code: "", kind: "percent", value: 10, minOrder: 0, start: "", end: "", limit: 0, validDays: 0, used: 0, active: true, method: "auto", dtype: "order", ...x }) as Coupon;
 const free = (x: Partial<Coupon> = {}) => coupon({ id: "f", type: 1, name: "Free", kind: "shipping", dtype: "ship", value: 0, minOrder: 20, ...x });
 const both = { comb: { prod: true, order: true, ship: true } } as Partial<Coupon>;
-const input = (list: Coupon[], price: number, code?: string): DiscountInput => ({ list, code, lines: price ? [{ id: 1, qty: 1, price }] : [], delivery: true, city: "", fee: 3, customer: null, features: ALL_FEATURES, today: "2026-12-23", now: "12:00" });
+const input = (list: Coupon[], price: number, code?: string): DiscountInput => ({ list, code, lines: price ? [{ id: 1, qty: 1, price }] : [], delivery: true, city: "", fee: 3, customer: null, today: "2026-12-23", now: "12:00" });
 const more = (list: Coupon[], price: number) => moreForFree(input(list, price));
 
 describe("moreForFree", () => {

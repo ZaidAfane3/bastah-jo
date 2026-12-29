@@ -10,8 +10,8 @@ import { isObj } from "./isObj";
      switching on never sends to a pile of old carts at once.
    - first: the first reminder, this many hours after the customer last touched his cart (FIRST_HOURS).
    - second, third: each this many hours after the reminder before it (LATER_HOURS; 0: none). Never more steps than
-     Diwan's most reminders a cart (cart_reminders.max), and never closer than Diwan's least gap (gapHours): a step
-     saved before Diwan lowered the most or raised the gap is fitted to them (fitCartAuto), on his page and when he saves.
+     the most reminders a cart (platformSettings.ts CART_REMINDER_LIMITS, or his plan's when less), and never closer than
+     the least gap (gapHours): a step past them is fitted to them (fitCartAuto), on his page and when he saves.
    - items: the cart's products with their pictures and prices in the email.
    - message: his short message on top of the email, in Arabic and in English (`text`); the customer gets the one in the
      language he shopped in (an email is never in two languages), none when that box is empty.

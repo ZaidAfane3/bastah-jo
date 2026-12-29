@@ -7,7 +7,6 @@ import { DashModal } from "./DashModal";
 import { DkIcon } from "./dash/Icon";
 import { toast } from "./dash/Toast";
 import { demoOffText, useDemo } from "./demoSandbox";
-import { usePublicSettings } from "./platformPublic";
 import { notKept } from "./store/words";
 import type { StoreLanguage } from "./storeEnglish";
 import { saveMyStoreLanguage, useStoreLanguage } from "./storefront/storeLanguageNow";
@@ -52,12 +51,11 @@ const words = {
 /** The account menu's «تفعيل لغات المتجر» / "Store languages" row (owner, 22 Dec 2026): a switch that asks before it turns
     on the language his store does not have yet, English for an Arabic store and Arabic for an English one. On (both
     languages), it asks which one stays. The same choice as «لغة المتجر» in the setup and the designer (storeEnglish.ts).
-    `row` goes in the menu; `dialog` outside it, since the menu closes. No row while Diwan has the choice off. */
+    `row` goes in the menu; `dialog` outside it, since the menu closes. */
 export function useStoreLanguagesRow(lang: Lang, closeMenu: () => void): { row: React.ReactNode; dialog: React.ReactNode } {
   const w = words[lang];
   const id = useId();
   const tour = useDemo();
-  const allowed = usePublicSettings().store_english.on;
   const now = useStoreLanguage();
   const [asking, setAsking] = useState(false);
   const on = now === "both";
@@ -69,7 +67,7 @@ export function useStoreLanguagesRow(lang: Lang, closeMenu: () => void): { row: 
     toast(r.result === "ok" ? { title: w.done[l], key: "store-languages" } : { title: r.result === "refused" ? w.failed : notKept[lang][r.result], key: "store-languages", tone: "bad" });
   };
 
-  const row = allowed ? (
+  const row = (
     <button
       type="button"
       role="menuitemcheckbox"
@@ -90,7 +88,7 @@ export function useStoreLanguagesRow(lang: Lang, closeMenu: () => void): { row: 
         <i className="h-4 w-4 rounded-full bg-white shadow" />
       </i>
     </button>
-  ) : null;
+  );
 
   const main = "min-h-11 rounded-full bg-ink px-5 text-sm font-bold text-onink transition hover:bg-deep";
   const quiet = "min-h-11 rounded-full border border-fg/20 px-5 text-sm font-semibold transition hover:bg-soft";

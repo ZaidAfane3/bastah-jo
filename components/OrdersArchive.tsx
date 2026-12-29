@@ -3,8 +3,7 @@
 /* «الأرشيف»: the delivered orders the merchant is done with (/orders/archive). The owner's mock-up of 13 Dec 2026: a
    search and «تصفية» (OrderFilter.tsx), the archived orders as cards, each opening its panel or going back to the board.
    Archiving only hides an order from the board: it stays a delivered order for the home page and Reports. An order he
-   deleted is kept here too, with his reason on it (components/orderArchive.ts, server/storeOrders.ts). Diwan can switch
-   the archive off (platform setting order_archive): then the page says so and the server refuses every change. */
+   deleted is kept here too, with his reason on it (components/orderArchive.ts, server/storeOrders.ts). */
 
 import { useEffect, useMemo, useState } from "react";
 import { merchantCall } from "./merchantApi";
@@ -18,11 +17,10 @@ import { usePrefs } from "./Prefs";
 import { usePageTitle } from "./pageTitle";
 import { boardCopy, ordersCopy, piecesText, orderStatusName } from "./ordersContent";
 import { useOrderFilter } from "./OrderFilter";
-import { archiveHits, inArchive, type ArchiveSetting } from "./orderArchive";
+import { archiveHits, inArchive, ARCHIVE_START_HOURS, type ArchiveSetting } from "./orderArchive";
 import { orderMatches, type Order } from "./records";
 import { serverMode } from "./notifications";
 import { serverRows } from "./useStoreOrders";
-import { usePublicSettings } from "./platformPublic";
 import { OrderInvoice } from "./InvoiceSheet";
 import { Skeleton } from "./Skeleton";
 import { ConfirmMove, IC, Money, OrderPanel, StagePill, Toasts, TwoTone, keyOf, piecesOf, placeOf, useToasts, type ConfirmAsk, type Row } from "./OrderBoard";
@@ -37,17 +35,17 @@ import { ownArchive } from "./store/ownOrders";
 import { notKept } from "./store/words";
 
 type Setting = ArchiveSetting & { chosen?: number | null };
+const START: Setting = { hours: ARCHIVE_START_HOURS };
 
 export function OrdersArchive() {
   const { lang } = usePrefs();
   const o = ordersCopy[lang];
   const b = boardCopy[lang];
-  const platform = usePublicSettings();
   usePageTitle(`${brandName(lang)} | ${b.archiveTitle}`);
 
-  /* the store's archive as the server has it (GET /api/orders?view=archive); in the tour, Diwan's default */
+  /* the store's archive as the server has it (GET /api/orders?view=archive); in the tour, the time every store starts with */
   const [server, setServer] = useState<Setting | null>(null);
-  const setting: Setting = server ?? platform.order_archive;
+  const setting: Setting = server ?? START;
   const [rows, setRows] = useState<Row[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [listState, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -83,7 +81,7 @@ export function OrdersArchive() {
     const got = serverRows(j.orders);
     setRows((list) => (before ? [...list, ...got.filter((x) => !list.some((y) => y.serverId === x.serverId))] : got));
     setNext(typeof j.next === "string" ? j.next : null);
-    if (j.archive && typeof j.archive.on === "boolean") setServer(j.archive);
+    if (j.archive && typeof j.archive.hours === "number") setServer(j.archive);
     setState("ready");
     return true;
   };
@@ -291,18 +289,16 @@ export function OrdersArchive() {
                       </div>
                       {x.deletedWhy && <p dir="auto" className="ob-why" title={o.deletedWhy}>{x.deletedWhy}</p>}
                       <div className="row2">
-                        {setting.on && (
-                          <button
-                            type="button"
-                            className="ob-back"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              askBack(x);
-                            }}
-                          >
-                            {b.backBtn}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className="ob-back"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            askBack(x);
+                          }}
+                        >
+                          {b.backBtn}
+                        </button>
                         <Money n={x.total} lang={lang} />
                       </div>
                     </div>
@@ -349,7 +345,6 @@ export function OrdersArchive() {
             </>
           )}
 
-          {!setting.on && <p className="ob-archset mt-8 text-sm">{b.archiveOff}</p>}
         </div>
       </main>
 
@@ -361,11 +356,9 @@ export function OrdersArchive() {
           onClose={() => setSelected(null)}
           payAction={<PayReceived key={keyOf(current)} row={current} lang={lang} onPay={markPaid} />}
           invoice={
-            platform.invoice_printing.on && (
-              <button type="button" onClick={() => setInvoiceOpen(true)} aria-haspopup="dialog" className="ob-btn ob-btn--ghost">
-                {o.invoiceBtn}
-              </button>
-            )
+            <button type="button" onClick={() => setInvoiceOpen(true)} aria-haspopup="dialog" className="ob-btn ob-btn--ghost">
+              {o.invoiceBtn}
+            </button>
           }
         />
       )}

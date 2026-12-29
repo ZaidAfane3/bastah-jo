@@ -104,8 +104,7 @@ export function ownUndelete(o: OwnOrder): (OwnChange & { stock: "take" | null; u
 /** Into the archive (`on`), or back on the board. The same order when it is there already; null when it can't go: not
     delivered, or not in the archive. Its status stays. */
 export function ownArchive(o: OwnOrder, on: boolean, setting: ArchiveSetting, now: number): OwnOrder | null {
-  /* one in the archive can be put back while the archive is off too */
-  const there = inArchive(o, { ...setting, on: true }, now);
+  const there = inArchive(o, setting, now);
   if (on) {
     if (there) return o;
     const { boardAt: _b, ...rest } = o;
@@ -160,9 +159,7 @@ export type OrderHeld = {
 };
 /** The orders' lines of `Facts` (ops.ts) */
 export type OrderFacts = {
-  /** Diwan has product colours off */
-  coloursOff?: boolean;
-  /** Diwan's switch and the store's own hours. Not known: nothing is archived. */
+  /** The store's own hours. Not known: nothing is archived by itself. */
   archive?: ArchiveSetting;
   /** the tour's returns: why an order can't move now */
   hold?: (o: Order, to: StatusKey) => string | null;
@@ -235,7 +232,7 @@ export function notMoved(r: Outcome, id: number): { why?: string; short: StockLi
 }
 
 /* an order's change written with its stock and its uses; too little stock: nothing is */
-async function change(held: OrderHeld, was: OwnOrder, { next, stock, uses }: OwnChange, coloursOff?: boolean): Promise<{ notBack: StockLine[] } | { short: StockLine[] }> {
+async function change(held: OrderHeld, was: OwnOrder, { next, stock, uses }: OwnChange): Promise<{ notBack: StockLine[] } | { short: StockLine[] }> {
   const lines = stock ? orderLines(was.items ?? []) : [];
   let done = next;
   let notBack: StockLine[] = [];
@@ -243,7 +240,7 @@ async function change(held: OrderHeld, was: OwnOrder, { next, stock, uses }: Own
     /* a card or CliQ order moved to delivered: the pieces left, so it is never refused (as server/storeOrders.ts), nor is
        the undo of its deletion, which gave back only what it had */
     const left = (next.status === "delivered" || !!was.deletedWhy) && (next.pay === "card" || next.pay === "cliq");
-    const r = orderStock(await held.rows("products"), lines, stock === "take", coloursOff, left);
+    const r = orderStock(await held.rows("products"), lines, stock === "take", left);
     if (!r.ok) return { short: r.short };
     held.setRows("products", r.products);
     if (stock === "take") done = withTook(next, r.lines);
@@ -274,7 +271,7 @@ export const orderOps = {
           refused.push({ id, why: why || "changed" });
           continue;
         }
-        const r = await change(held, o, ownMove(o, to, now), facts.coloursOff);
+        const r = await change(held, o, ownMove(o, to, now));
         if ("short" in r) refused.push({ id, why: "no-stock", short: r.short });
         else notBack.push(...r.notBack);
       }
@@ -284,23 +281,23 @@ export const orderOps = {
   /** Never one that was a sale. The server asks its history too, before this. */
   delete: {
     read: (v: Row): DeleteOp | null => (hasExactly(v, ["op", "kind", "id", "from", "reason"]) && oneOrder(v.id) && isStatus(v.from) && typeof v.reason === "string" && deleteReasonOk(v.reason) ? (v as DeleteOp) : null),
-    async run(held: OrderHeld, op: DeleteOp, { now, facts }: OrderCtx): Promise<Did | Not> {
+    async run(held: OrderHeld, op: DeleteOp, { now }: OrderCtx): Promise<Did | Not> {
       const o = await findOrder(held, Number(op.id));
       if (o?.deletedWhy) return {};
       if (!o || o.status !== op.from) return { no: "changed" };
       if (everSale(o)) return { no: "sold" };
-      const r = await change(held, o, ownDelete(o, cleanDeleteReason(op.reason), now), facts.coloursOff);
+      const r = await change(held, o, ownDelete(o, cleanDeleteReason(op.reason), now));
       return answer(1, [], "notBack" in r ? r.notBack : []);
     },
   },
   /** The Undo of a delete, while it is still deleted and there is enough stock. Put back or moved since: "changed". */
   undelete: {
     read: (v: Row): UndeleteOp | null => (hasExactly(v, ["op", "kind", "id"]) && oneOrder(v.id) ? (v as UndeleteOp) : null),
-    async run(held: OrderHeld, op: UndeleteOp, { facts }: OrderCtx): Promise<Did | Not> {
+    async run(held: OrderHeld, op: UndeleteOp): Promise<Did | Not> {
       const o = await findOrder(held, Number(op.id));
       const back = o && ownUndelete(o);
       if (!back) return { no: "changed" };
-      const r = await change(held, o, back, facts.coloursOff);
+      const r = await change(held, o, back);
       return "short" in r ? { no: "no-stock", more: { short: r.short } } : {};
     },
   },
@@ -308,8 +305,7 @@ export const orderOps = {
   archive: {
     read: (v: Row): ArchiveOp | null => (hasExactly(v, ["op", "kind", "id", "ids", "on"]) && typeof v.on === "boolean" && Array.isArray(v.ids) && numbersOk(String(v.id), v.ids, ARCHIVE_BATCH) ? (v as ArchiveOp) : null),
     async run(held: OrderHeld, op: ArchiveOp, { now, facts }: OrderCtx): Promise<Did | Not> {
-      const setting = facts.archive ?? { on: false, hours: 0 };
-      if (op.on && !setting.on) return { no: "off" };
+      const setting = facts.archive ?? { hours: 0 };
       const refused: Refused[] = [];
       for (const id of op.ids) {
         const o = await findOrder(held, id);

@@ -18,5 +18,5 @@ export const POST = merchantRoute(async (req, me, ctx) => {
   else if (body?.step === "refuse") r = await answerReturn(me.id, id, false, body.reason);
   else if (body?.step === "receive") r = await receiveReturn(me.id, id, body.stock);
   else if (body?.step === "refund") r = await refundReturn(me.id, id, body);
-  return answer(r, r.result === "ok" ? 200 : r.result === "invalid" ? 400 : r.result === "none" ? 404 : r.result === "off" ? 403 : 409);
+  return answer(r, r.result === "ok" ? 200 : r.result === "invalid" ? 400 : r.result === "none" ? 404 : 409);
 });

@@ -24,7 +24,7 @@ import { DK_ICONS } from "./dash/iconData";
 /* «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" (owner, 15 Dec 2026): a small pop-up a new merchant gets once,
    the first time he is signed in, with a few big choices (one tap answers) and «تخطي» / "Skip". Answered or skipped, it
    is never asked again: the server keeps it on the account (app/api/account/heard-about, accounts.heard_about). Diwan
-   switches it on or off and sets the choices (platform setting heard_about); accounts made before it are never asked.
+   sets the choices (platform setting heard_about; «أخرى» / "Other" is always there); accounts made before it are never asked.
 
    The order after signing in: this one first, then the 2-step sign-in ask (TwoStepPrompt.tsx waits while
    heardAboutPending() says so, and tries again on onHeardAboutChange), then the store setup steps. Bastah's pop-ups and
@@ -68,7 +68,7 @@ const NOT_ON = ["/design", "/demo"];
 /* this browser knows the account answered, skipped or was never to be asked: the server is not asked again ("bastah-"
    keys are never synced) */
 const DONE = "bastah-heard-done:";
-/* this tab asks no more for this account: Diwan has it off, or the server could not be reached or keep a skip (asked
+/* this tab asks no more for this account: the server could not be reached or keep a skip (asked
    again in a new tab or sign-in; a log out forgets it, components/forgetAccount.ts) */
 const CHECKED = "bastah-heard-checked:";
 /* the same, for when the browser's storage is blocked */
@@ -90,7 +90,7 @@ const write = (store: PageStorage, key: string) => {
 };
 
 /* the server said to ask: its choices, kept for this tab so a later page shows it at once */
-type Ask = { choices: HeardChoice[]; other: boolean };
+type Ask = { choices: HeardChoice[] };
 let known: { who: string; ask: Ask } | null = null;
 
 const waiting = new Set<() => void>();
@@ -182,11 +182,11 @@ export function HeardAbout() {
       void merchantCall("/api/account/heard-about", "GET").then((r) => {
         if (gone) return;
         if (r?.status === 200 && r.data.ask === true && Array.isArray(r.data.choices)) {
-          known = { who, ask: { choices: r.data.choices as HeardChoice[], other: r.data.other === true } };
+          known = { who, ask: { choices: r.data.choices as HeardChoice[] } };
           return show(known.ask);
         }
         watch.stop();
-        /* nothing to ask: for good (answered, skipped, an older account), or for this tab (Diwan has it off, signed out,
+        /* nothing to ask: for good (answered, skipped, an older account), or for this tab (signed out,
            the server unreachable). As close() does: the place is freed first, then settled (the 2-step ask takes the
            place now, on this first page), then handed on to the others */
         const held = h.on;
@@ -231,7 +231,7 @@ export function HeardAbout() {
     });
     if (r === undefined) return;
     if (r?.status === 200) return close(true);
-    /* Diwan switched it off meanwhile, or signed out: nothing more to ask in this tab */
+    /* refused, or signed out: nothing more to ask in this tab */
     if (r && (r.status === 403 || r.status === 401)) return close(false);
     /* a skip the server could not keep (offline, busy, too many requests): it goes all the same, for this tab only, and
        is asked again at the next sign-in, so it never stays over the page. An answer stays open, to try again */
@@ -261,7 +261,7 @@ export function HeardAbout() {
     </button>
   );
   /* two to a row; with an odd number the last one takes the whole row */
-  const all = [...ask.choices.map((c) => ({ id: c.id, label: lang === "ar" ? c.ar : c.en })), ...(ask.other ? [{ id: "other", label: w.other }] : [])];
+  const all = [...ask.choices.map((c) => ({ id: c.id, label: lang === "ar" ? c.ar : c.en })), { id: "other", label: w.other }];
   return (
     /* the whole page, not a pop-up (owner, 16 Dec 2026), with a huge megaphone behind it; same questions and rules */
     <div data-bastah-popup data-heard-about className="fixed inset-0 z-[100] overflow-y-auto overflow-x-hidden bg-page">
@@ -288,7 +288,7 @@ export function HeardAbout() {
         <div className="mt-8 grid grid-cols-2 gap-3">
           {all.map((c, i) => choice(c.id, c.label, all.length % 2 === 1 && i === all.length - 1))}
         </div>
-        {ask.other && otherOpen && (
+        {otherOpen && (
           <form
             className="mt-4"
             onSubmit={(e) => {

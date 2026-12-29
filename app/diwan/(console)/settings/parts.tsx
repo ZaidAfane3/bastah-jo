@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PlatformSettings, SettingKey } from "@/components/diwan/platformSettings";
 import { askConfirm } from "@/components/diwan/dialogs";
 import { arCount } from "@/components/arCount";
-import { Badge, SaveBtn, card, send, useFmt, useT } from "@/components/diwan/ui";
+import { Fold, type FoldFrame } from "@/components/diwan/Fold";
+import { SaveBtn, send, useFmt, useT } from "@/components/diwan/ui";
 import { useSaveState, type SaveState } from "@/components/saveState";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved, saveFail, type SaveFail } from "@/components/diwan/saveFail";
@@ -28,7 +29,8 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
   const [saves, setSaves] = useState(0);
   const atSave = useRef(e.value);
   const shown = useRef(value);
-  useEffect(() => {
+  /* (as it is drawn: the card's frame asks right after whether something is typed, Fold.tsx) */
+  useLayoutEffect(() => {
     shown.current = value;
   }, [value]);
   /* saved, but something was typed while the save was running: it stays, and the card says it is not saved yet */
@@ -45,12 +47,13 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
     else setValue(v);
     setFill({ value: v, after });
   };
+  const typed = () => !same(shown.current, was.current) || [...boxes.current].some((x) => x());
   /* leaving the page asks while the card holds something not saved */
-  useLeaveCheck(() => !same(shown.current, was.current) || [...boxes.current].some((typed) => typed()), state === "busy");
+  useLeaveCheck(typed, state === "busy");
   /* the page loaded the settings again: nothing changes unless this one did, and what is typed is never replaced */
   useEffect(() => {
     if (same(e.value, was.current)) return;
-    if (!same(shown.current, was.current) || [...boxes.current].some((typed) => typed())) {
+    if (typed()) {
       setNewer({ value: e.value, updatedAt: e.updatedAt, by: e.by });
       return setState("changed");
     }
@@ -63,6 +66,15 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
     put(newer.value, false);
     setInfo({ updatedAt: newer.updatedAt, by: newer.by });
     setState("idle");
+  };
+  /* what was typed before the staff session ended (locked.tsx), from the saved value it started from then: another saved
+     since shows as changed meanwhile */
+  const putBack = (v: PlatformSettings[K], from: PlatformSettings[K]) => {
+    was.current = from;
+    setValue(v);
+    if (same(e.value, from)) return;
+    setNewer({ value: e.value, updatedAt: e.updatedAt, by: e.by });
+    setState("changed");
   };
   /* the server's answers to a save */
   const kept = (v: PlatformSettings[K]) => {
@@ -113,7 +125,7 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
       button.finish(false);
     }
   };
-  return { value, setValue, save, state, button: button.state, info, load, was, fill, saves, starts, kept, refused, unsaved, setUnsaved, boxes };
+  return { value, setValue, save, state, button: button.state, info, load, was, fill, saves, starts, kept, refused, putBack, unsaved, setUnsaved, boxes, typed };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -123,7 +135,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function useBox<V, T>(s: { was: { current: V }; fill: { value: V; after: boolean }; saves: number; setUnsaved: (v: boolean) => void; boxes: { current: Set<() => boolean> } }, make: (v: V) => T) {
   const [box, setBox] = useState<T>(() => make(s.fill.value));
   const shown = useRef(box);
-  useEffect(() => {
+  useLayoutEffect(() => {
     shown.current = box;
   }, [box]);
   const atSave = useRef(box);
@@ -148,17 +160,19 @@ export function useBox<V, T>(s: { was: { current: V }; fill: { value: V; after: 
   return [box, setBox] as const;
 }
 
-/* `s`: the card's useSaver; `soon`: what it sets can't work yet, so the card is greyed, says "Coming soon" and has no Save */
-export function Section({ title, sub, s: { info, state, button, unsaved, load }, onSave, soon = false, children }: {
-  title: string; soon?: boolean; sub?: string; s: { info: { updatedAt: string | null; by: string | null }; state: string; button: SaveState; unsaved: boolean; load: () => void }; onSave: () => void; children: React.ReactNode;
+/* the answers to a save that open a closed card: not saved, or changed by someone else meanwhile */
+export const isProblem = (state: string) => !["idle", "busy", "saved"].includes(state);
+
+/* `s`: the card's useSaver; `soon`: what it sets can't work yet, so the card is greyed, says "Coming soon" and has no Save;
+   `id`, `word` and `needs`: its frame's (Fold.tsx) */
+export function Section({ id, title, sub, word, needs, s: { info, state, button, unsaved, load, typed }, onSave, soon = false, children }: Omit<FoldFrame, "sub"> & {
+  soon?: boolean; sub?: string; s: { info: { updatedAt: string | null; by: string | null }; state: string; button: SaveState; unsaved: boolean; load: () => void; typed: () => boolean }; onSave: () => void; children: React.ReactNode;
 }) {
   const t = useT();
   const f = useFmt();
   return (
-    <section className={card}>
-      <h2 className={`text-base font-bold ${soon ? "flex flex-wrap items-center gap-2 text-muted" : ""}`}>{title}{soon && <Badge>{t("Coming soon", "قريبًا")}</Badge>}</h2>
-      {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
-      <div className={`mt-4 space-y-3 ${soon ? "opacity-60" : ""}`}>{children}</div>
+    <Fold id={id} title={title} sub={sub} word={word} needs={needs} soon={soon} typed={typed} problem={isProblem(state)}>
+      <div className={`space-y-3 ${soon ? "opacity-60" : ""}`}>{children}</div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {!soon && <SaveBtn onClick={onSave} state={button}>{t("Save", "حفظ")}</SaveBtn>}
         <NotSaved state={state} />
@@ -169,7 +183,7 @@ export function Section({ title, sub, s: { info, state, button, unsaved, load },
           {info.updatedAt ? t(`Changed ${f.dateTime(info.updatedAt)}${info.by ? ` by ${info.by}` : ""}`, `عُدّل ${f.dateTime(info.updatedAt)}${info.by ? ` بواسطة ${info.by}` : ""}`) : t("Never changed: the starting value", "لم يُعدّل: القيمة الأولى")}
         </span>
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -191,46 +205,21 @@ export function Switch({ on, label, labelledBy, disabled, onFlip }: { on: boolea
   );
 }
 
-/* a card's own switch with "On" or "Off" beside it; `feminine`: how Arabic says it of this card's name */
-export function OnOffLine({ on, name, feminine = false, disabled, onFlip }: { on: boolean; name: string; feminine?: boolean; disabled?: boolean; onFlip: () => void }) {
-  const t = useT();
-  return (
-    <div className="flex items-center gap-3">
-      <p className="flex-1 text-sm font-semibold">{on ? t("On", feminine ? "مفعّلة" : "مفعّل") : t("Off", feminine ? "متوقفة" : "متوقف")}</p>
-      <Switch on={on} label={name} disabled={disabled} onFlip={onFlip} />
-    </div>
-  );
-}
+/* "On" or "Off" of a card in its header, as it was last saved; `feminine`: how Arabic says it of this card's name */
+export const onOffWord = (t: ReturnType<typeof useT>, on: boolean, feminine = false) => (on ? t("On", feminine ? "مفعّلة" : "مفعّل") : t("Off", feminine ? "متوقفة" : "متوقف"));
 
 /* One platform switch with its own save button and audit line (the same save pattern as the other settings) */
-export function OnOffSetting<K extends "invoice_printing" | "invoice_marks" | "new_order_popup" | "setup_auto_open" | "two_step_phone" | "custom_domains" | "store_english" | "product_colours" | "mega_menu" | "best_selling" | "product_alerts" | "store_qr" | "merchant_campaign_opens">({ k, e, name, sub, feminine = true, soon = false }: { k: K; e: Entry<K>; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
+export function OnOffSetting<K extends "two_step_phone" | "custom_domains" | "instagram_import" | "cart_reminders" | "campaign_tracking">({ k, e, id, name, sub, feminine = false, soon = false }: { k: K; e: Entry<K>; id: string; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
+  const t = useT();
   const s = useSaver(k, e);
   /* what can't work yet shows off, whatever was saved */
   const on = s.value.on && !soon;
   return (
-    <Section
-      title={name}
-      sub={sub}
-      s={s}
-      soon={soon}
-      onSave={() => void s.save()}
-    >
-      <OnOffLine on={on} name={name} feminine={feminine} disabled={soon} onFlip={() => s.setValue({ on: !on } as PlatformSettings[K])} />
-    </Section>
-  );
-}
-
-/* one on/off switch with its name and a line under it, read by screen readers as a switch */
-export function SwitchRow({ id, on, onChange, title, sub }: { id: string; on: boolean; onChange: (v: boolean) => void; title: string; sub: string }) {
-  const t = useT();
-  return (
-    <div className="flex items-start gap-3 rounded-xl bg-soft/60 p-3">
-      <div className="min-w-0 flex-1">
-        <p id={`${id}-name`} className="text-sm font-semibold">{title}</p>
-        <p className="mt-0.5 text-xs text-muted">{sub}</p>
+    <Section id={id} title={name} sub={sub} word={onOffWord(t, s.fill.value.on, feminine)} s={s} soon={soon} onSave={() => void s.save()}>
+      <div className="flex items-center gap-3">
+        <p className="flex-1 text-sm font-semibold">{onOffWord(t, on, feminine)}</p>
+        <Switch on={on} label={name} disabled={soon} onFlip={() => s.setValue({ on: !on } as PlatformSettings[K])} />
       </div>
-      <span className={`mt-0.5 text-xs font-semibold ${on ? "text-success" : "text-muted"}`}>{on ? t("On", "مفعّل") : t("Off", "متوقف")}</span>
-      <Switch on={on} labelledBy={`${id}-name`} onFlip={() => onChange(!on)} />
-    </div>
+    </Section>
   );
 }

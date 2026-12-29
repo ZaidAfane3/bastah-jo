@@ -126,7 +126,7 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
       cats: has("category") ? keep(picked.cats, ch.cats) : [],
     };
   }, [offered.join(), minText, maxText, picked, ch]); // eslint-disable-line react-hooks/exhaustive-deps
-  /* «الأكثر مبيعًا» only while some of these products has a place in the store's sales (Diwan's switch on, something sold
+  /* «الأكثر مبيعًا» only while some of these products has a place in the store's sales (something sold
      online); otherwise it is not offered, and a choice kept from before falls back to the store's order */
   const sorts = SORT_KEYS.filter((k) => k !== "best" || items.some((p) => p.rank));
   const sortNow: SortKey = sorts.includes(sort) ? sort : "store";

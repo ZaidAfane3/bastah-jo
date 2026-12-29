@@ -212,8 +212,6 @@ export type DesignFacts = {
   right?: (config: StorefrontConfig, was: StorefrontConfig | null) => StorefrontConfig;
   /** the pages of a store that saved none of its own */
   starting?: InfoPage[];
-  /** Diwan opens a store by itself with its first design (setup_auto_open) */
-  opens?: boolean;
 };
 
 /** How an op is done. `now`: the time. `v`: the versions of the values as they are now; left out, none is compared.
@@ -521,7 +519,7 @@ const RULES: Readonly<Record<DesignOp["kind"], Readonly<Record<string, Rule>>>> 
           /* the footer's WhatsApp is the store's; the design is the setup's last step */
           setup: { ...setup, whatsapp, done: Array.from({ length: SETUP_STEPS }, (_, i) => i === SETUP_STEPS - 1 || now.setup.done[i] === true) },
           draft: { kept: null, work: null, language: null },
-          ...(!isLive(now, f) && !now.pause.on && !f.opens ? { pause: { on: true, ready: true } } : {}),
+          ...(!isLive(now, f) && !now.pause.on ? { pause: { on: true, ready: true } } : {}),
         };
       },
     }),

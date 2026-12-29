@@ -14,7 +14,6 @@ import { RudeNote } from "../RudeNote";
 import { Blocked, ColorPicker, input, Toggle } from "./controls";
 import { EnglishNotice } from "./EnglishNotice";
 import { dc } from "./copy";
-import { usePublicSettings } from "../platformPublic";
 import { MissingNote, missingCopy } from "../MissingWords";
 import { designLanguage, headerWithLanguage, STORE_LANGUAGE_WORDS, STORE_LANGUAGES, storeOnlyLang, type StoreLanguage } from "../storeEnglish";
 import { footerColors, hex, legibleOn, readsOn } from "../storefront/footerColors";
@@ -123,9 +122,8 @@ export function NameLogoForm({ lang, cfg, setCfg, draft, update }: { lang: Lang;
      two descriptions swapped, translations.ts arabicView) */
   const descNow = (lang === "en" ? draft.identity.descriptionEn : draft.identity.description) ?? "";
   /* a store in both languages with its description in one of them only: the one it is missing in */
-  const englishOn = usePublicSettings().store_english.on;
   const hasDesc = { en: !!draft.identity.descriptionEn?.trim(), ar: !!draft.identity.description?.trim() };
-  const descMissing: Lang | null = storeOnlyLang(cfg, englishOn) === null && hasDesc.en !== hasDesc.ar ? (hasDesc.en ? "ar" : "en") : null;
+  const descMissing: Lang | null = storeOnlyLang(cfg) === null && hasDesc.en !== hasDesc.ar ? (hasDesc.en ? "ar" : "en") : null;
   /* where the name sits: the header (the page's background), or in the pill style a pill of the text color; and the footer */
   const textNow = useContext(TextColorNow);
   const storeColor = useContext(StoreColorNow);
@@ -225,13 +223,10 @@ export function NameLogoForm({ lang, cfg, setCfg, draft, update }: { lang: Lang;
 }
 
 /** «لغة المتجر» / "Store language": Arabic, English, or both (components/storeEnglish.ts), the same drop-down as the setup's
-    Store identity step and the same value (the design's header.storeLanguage). Only while Diwan's store_english switch is
-    on; off there, it is not shown and the header's own language button switch is, as before. Choosing both tells him, for
+    Store identity step and the same value (the design's header.storeLanguage). Choosing both tells him, for
     4 seconds he can't skip, that he writes every text in both languages himself (EnglishNotice). */
 function StoreLanguagePicker({ lang, cfg, setCfg }: { lang: Lang; cfg: StorefrontConfig; setCfg: SetCfg }) {
-  const feature = usePublicSettings().store_english.on;
   const [notice, setNotice] = useState(false);
-  if (!feature) return null;
   const value = designLanguage(cfg);
   const w = STORE_LANGUAGE_WORDS[lang];
   return (

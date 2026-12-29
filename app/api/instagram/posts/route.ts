@@ -1,3 +1,4 @@
+import { INSTAGRAM_POSTS } from "@/components/diwan/platformSettings";
 import type { NextRequest } from "next/server";
 import { answer, guarded } from "@/server/auth";
 import { db } from "@/server/db";
@@ -8,7 +9,7 @@ import { langOr } from "@/components/langs";
 
 export const dynamic = "force-dynamic";
 
-/* GET ?lang=ar|en: his newest Instagram posts to pick from (components/InstagramImport.tsx), at most Diwan's maxPosts
+/* GET ?lang=ar|en: his newest Instagram posts to pick from (components/InstagramImport.tsx), at most INSTAGRAM_POSTS
    (platform setting instagram_import), newest first. Each: { id, thumb (the picture to show while he picks, on
    Instagram's picture servers), urls (each picture the product can get, on Instagram's picture servers: shown in the
    review, where he picks and orders them; they stop working after a while, so the import fetches the post again),
@@ -27,7 +28,7 @@ export const GET = guarded(async (req: NextRequest) => {
   const link = await readLink(pool, g.a.id);
   if (!link) return answer({ result: "not-connected" }, 409);
   try {
-    const { posts, more } = await listPosts(link.token, g.set.maxPosts, link.igUserId);
+    const { posts, more } = await listPosts(link.token, INSTAGRAM_POSTS, link.igUserId);
     rememberPosts(g.a.id, posts);
     /* a long-lived token is renewed now and then, after an answer showed it still works */
     if (link.renewDue) void renewToken(pool, g.a.id, link.token);

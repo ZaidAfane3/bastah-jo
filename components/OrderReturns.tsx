@@ -51,7 +51,7 @@ import type { MerchantReturn } from "@/server/returns";
 import "./orders.css";
 
 type Lang = "ar" | "en";
-type Settings = StoreReturns & { on: boolean };
+type Settings = StoreReturns;
 type Copy = (typeof returnsCopy)["en"];
 type Card = Row & { ret: MerchantReturn };
 
@@ -96,7 +96,7 @@ export function OrderReturns() {
   const load = async () => {
     if (demoActive() || !serverMode()) {
       const t = demoActive() ? readTourReturns() : null;
-      setSettings(t?.settings ?? { on: true, ask: true, days: 7, except: [], digital: false });
+      setSettings(t?.settings ?? { ask: true, days: 7, except: [], digital: false });
       setList(t?.list ?? []);
       setTotal(t?.list.length ?? 0);
       return setState("ready");
@@ -163,7 +163,7 @@ export function OrderReturns() {
             <p>{c.sub}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            {settings?.on && (
+            {settings && (
               <button type="button" className="ob-btn ob-btn--ghost" aria-haspopup="dialog" onClick={() => setSetting(true)}>
                 {c.settings}
               </button>
@@ -182,13 +182,10 @@ export function OrderReturns() {
               {c.failed}{" "}
               <button type="button" className="font-semibold underline" onClick={() => { setState("loading"); void load(); }}>{c.retry}</button>
             </p>
-          ) : !settings?.on && !list.length ? (
-            <EmptyState icon={<TwoTone {...RET_ICON} size={48} />} title={c.offTitle} hint={c.off} />
           ) : !list.length ? (
             <EmptyState icon={<TwoTone {...RET_ICON} size={48} />} title={c.emptyTitle} hint={settings?.ask ? c.empty : c.emptyOff} />
           ) : (
             <>
-              {!settings?.on && <p className="mb-4 text-sm text-[var(--o-muted)]">{c.offFinish}</p>}
               <div className="flex flex-wrap items-center gap-2.5">
                 <input className="ob-field ob-archq min-w-0 flex-1" type="search" placeholder={c.search} aria-label={c.search} value={q} onChange={(e) => setQ(e.target.value)} />
                 {filter.button}
@@ -511,9 +508,8 @@ function ReturnSettings({ lang, settings, onSaved, onClose }: { lang: Lang; sett
     const r = await save.send(
       async () => {
         if (!demoActive()) return merchantCall("/api/returns", "PUT", s);
-        const settings: Settings = { ...s, on: true };
-        saveTourReturns({ ...readTourReturns(), settings });
-        return { status: 200, data: { settings } };
+        saveTourReturns({ ...readTourReturns(), settings: s });
+        return { status: 200, data: { settings: s } };
       },
       (x) => x?.status === 200 && !!x.data.settings,
     );

@@ -322,8 +322,8 @@ export const popT = {
     dEmptyLinks: "No header links yet. Add them in Navigation links.",
     menuLinkAdd: "Add a sidebar link",
     menuLinksTitle: "Side-menu-only links",
-    /* the kinds of place the link picker offers (PageLink.tsx LinkPicker): a category only while Diwan's switch offers them */
-    menuLinksHint: (cats: boolean) => `Choose what else the sidebar has and where each link goes: a page of the store, a part of the page, ${cats ? "a category, " : ""}a product or a web address. Each one has its own switch.`,
+    /* the kinds of place the link picker offers (PageLink.tsx LinkPicker) */
+    menuLinksHint: "Choose what else the sidebar has and where each link goes: a page of the store, a part of the page, a category, a product or a web address. Each one has its own switch.",
     tabsTitle: "Your own footer links",
     tabsHint: "Add links like Contact us or Shipping. Each one leads where you choose and has its own switch. Use the arrows (or drag by the handle) to change its place.",
     tabLabel: "Link text",
@@ -610,7 +610,7 @@ export const popT = {
     dEmptyLinks: "لا روابط في الهيدر بعد. أضفها من «روابط التنقل».",
     menuLinkAdd: "إضافة رابط في القائمة الجانبية",
     menuLinksTitle: "روابط القائمة الجانبية فقط",
-    menuLinksHint: (cats: boolean) => `اختر ماذا تضم القائمة الجانبية أيضًا وإلى أين يذهب كل رابط: صفحة من المتجر أو جزء من الصفحة أو ${cats ? "تصنيف أو " : ""}منتج أو عنوان موقع. لكل واحد مفتاحه الخاص.`,
+    menuLinksHint: "اختر ماذا تضم القائمة الجانبية أيضًا وإلى أين يذهب كل رابط: صفحة من المتجر أو جزء من الصفحة أو تصنيف أو منتج أو عنوان موقع. لكل واحد مفتاحه الخاص.",
     tabsTitle: "روابطك الخاصة في التذييل",
     tabsHint: "أضف روابط مثل تواصل معنا أو الشحن. كل رابط يذهب إلى ما تختاره وله مفتاحه الخاص. غيّر مكانه بالأسهم (أو اسحبه من مقبضه).",
     tabLabel: "نص الرابط",
@@ -813,7 +813,7 @@ export const englishT = {
    header leaves it out too, though the preview still draws the part's dashed place */
 
 /* «قائمة منسدلة» / "Dropdown menu" (owner, 16 Dec 2026; storefront/MegaMenu.tsx): a header link can open a panel of all the
-   store's categories, or of links he picks. Shown while Diwan's mega_menu switch is on. */
+   store's categories, or of links he picks. */
 export const megaWords = {
   en: {
     type: "Link type", link: "Link", menu: "Dropdown menu", shows: "What it shows", all: "All categories", picked: "Links I pick",

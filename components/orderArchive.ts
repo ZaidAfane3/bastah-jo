@@ -10,10 +10,7 @@
    there is nothing left to do with it). Put back on the board, it follows the delivered orders' rule from then on (his
    time counts from when he put it back). Nothing is deleted: it stays a cancelled or refunded order everywhere.
 
-   Diwan decides whether there is an archive at all and the time a store starts with (platform setting
-   'order_archive', components/diwan/platformSettings.ts). Undecided (owner, 13 Dec 2026): two days is a sample default
-   staff change in Diwan. Switched off, nothing is hidden (every order shows on the board), the Archive page and the drop
-   box go away, and the server refuses to archive or put back. */
+   A store starts with two days until its merchant chooses (ARCHIVE_START_HOURS). */
 
 /** The times a merchant can choose, in hours, in the mock-up's order; 0: only when he moves them himself */
 export const ARCHIVE_HOURS = [48, 72, 168, 336, 720, 0] as const;
@@ -32,10 +29,10 @@ export async function archiveInBatches(ids: string[], send: (part: string[]) => 
   return left;
 }
 
-/** Diwan's setting: whether merchants have an archive, and the time a store starts with until its merchant chooses */
-export type ArchiveSetting = { on: boolean; hours: number };
-/** Sample values (owner, 13 Dec 2026: not decided yet) */
-export const ARCHIVE_DEFAULT: ArchiveSetting = { on: true, hours: 48 };
+/** The store's archive: the time after which a delivered order goes there by itself (0: only when he moves it) */
+export type ArchiveSetting = { hours: number };
+/** The time a store starts with until its merchant chooses */
+export const ARCHIVE_START_HOURS = 48;
 
 /** One of the times above (sent as a number or a numeric string), or null */
 export function archiveHoursOf(v: unknown): number | null {
@@ -61,9 +58,9 @@ export function archiveHits<T extends { serverId?: string; created: number }>(lo
   return [...loaded, ...server.filter((x) => !have.has(x.serverId))].sort((a, z) => z.created - a.created);
 }
 
-/** Whether an order is in the archive now, with the store's setting (`on`: Diwan's switch; `hours`: his chosen time) */
+/** Whether an order is in the archive now, with the store's setting (`hours`: his chosen time) */
 export function inArchive(o: ArchiveFacts, s: ArchiveSetting, now = Date.now()): boolean {
-  if (!s.on || !archivable(o.status)) return false;
+  if (!archivable(o.status)) return false;
   if (o.archived) return true;
   /* cancelled or refunded and not put back since: in the archive from the moment it got that status */
   if (archivedAtOnce(o.status) && !o.boardAt) return true;

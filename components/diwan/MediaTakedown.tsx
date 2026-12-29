@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Fold } from "./Fold";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { useUnsaved } from "./useUnsaved";
-import { area, Btn, card, field, refusedWords, send, useFmt, useT } from "./ui";
+import { area, Btn, field, refusedWords, send, useFmt, useT } from "./ui";
 import { STAFF_TEXT } from "../limits";
 import { useSaveHold } from "../saveHold";
 
@@ -78,15 +79,18 @@ export default function MediaTakedown() {
   };
 
   return (
-    <section ref={hold} className={card}>
-      <h2 className="text-base font-bold">{t("Take a store file down", "إزالة ملف من متجر")}</h2>
-      <p className="mt-0.5 text-sm text-muted">
-        {t(
-          "A picture or video that must not stay public (an ID card uploaded by mistake, something against the rules). It goes at once, for good; visitors who already opened it may still have a copy for a few days.",
-          "صورة أو فيديو يجب ألا يبقى متاحًا للجميع (صورة هوية رُفعت بالخطأ، أو ما يخالف القواعد). يُزال فورًا ونهائيًا؛ وقد تبقى نسخة لدى من فتحه من قبل لبضعة أيام.",
-        )}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+    <Fold
+      id="take-down"
+      title={t("Take a store file down", "إزالة ملف من متجر")}
+      sub={t(
+        "A picture or video that must not stay public (an ID card uploaded by mistake, something against the rules). It goes at once, for good; visitors who already opened it may still have a copy for a few days.",
+        "صورة أو فيديو يجب ألا يبقى متاحًا للجميع (صورة هوية رُفعت بالخطأ، أو ما يخالف القواعد). يُزال فورًا ونهائيًا؛ وقد تبقى نسخة لدى من فتحه من قبل لبضعة أيام.",
+      )}
+      typed={() => !!reason.trim()}
+      problem={note?.tone === "error"}
+      hold={hold}
+    >
+      <div className="flex flex-wrap gap-2">
         <input
           dir="ltr"
           value={address}
@@ -133,6 +137,6 @@ export default function MediaTakedown() {
           {note.text}
         </p>
       )}
-    </section>
+    </Fold>
   );
 }

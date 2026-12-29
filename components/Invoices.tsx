@@ -15,7 +15,6 @@ import { usePageTitle } from "./pageTitle";
 import { useLeaveGuard } from "./leaveGuard";
 import { keepNewPicture } from "./media";
 import { pictureLimitWords, type PictureLimit } from "./mediaRules";
-import { usePublicSettings } from "./platformPublic";
 import { StatefulButton } from "./StatefulButton";
 import { useSaid, useSending } from "./useSending";
 import { onTop } from "./store/apply";
@@ -204,12 +203,6 @@ export function Invoices() {
   /* the watermark or the stamp on its way to the server: Save waits for it */
   const [busy, setBusy] = useState({ watermark: false, stamp: false });
   const uploading = busy.watermark || busy.stamp;
-  /* Diwan's switch for the watermark and the stamp (platform setting invoice_marks): off, both boxes are gone */
-  const platform = usePublicSettings();
-  const marks = platform.invoice_marks.on;
-  /* Diwan's switch for invoice emails (platform setting invoice_emails): off, «متى تُرسل الفاتورة» is gone */
-  const emails = platform.invoice_emails.on;
-
   usePageTitle(`${brandName(lang)} | ${c.title}`);
 
   const dirty = ready && JSON.stringify(s) !== JSON.stringify(saved);
@@ -389,17 +382,13 @@ export function Invoices() {
               </div>
               <FontBox title={c.primaryFont} bold={s.primaryBold} color={s.primaryColor} onBold={(b) => set("primaryBold", b)} onColor={(x) => set("primaryColor", x)} c={c} />
               <FontBox title={c.secondaryFont} bold={s.secondaryBold} color={s.secondaryColor} onBold={(b) => set("secondaryBold", b)} onColor={(x) => set("secondaryColor", x)} c={c} />
-              {marks && (
-                <>
-                  <ImageBox id="iv-wmOpacity" title={c.watermark} choose={c.chooseWatermark} on={s.watermarkOn} onToggle={(v) => set("watermarkOn", v)} url={s.watermarkImage} onPick={(u) => set("watermarkImage", u)} onBusy={(b) => setBusy((x) => ({ ...x, watermark: b }))} opacity={s.watermarkOpacity} onOpacity={(v) => set("watermarkOpacity", v)} c={c} />
-                  <ImageBox id="iv-stampOpacity" title={c.stamp} choose={c.chooseStamp} on={s.stampOn} onToggle={(v) => set("stampOn", v)} url={s.stampImage} onPick={(u) => set("stampImage", u)} onBusy={(b) => setBusy((x) => ({ ...x, stamp: b }))} opacity={s.stampOpacity} onOpacity={(v) => set("stampOpacity", v)} c={c}>
-                    <div>
-                      <p className={label}>{c.stampPos}</p>
-                      <PosPicker name={c.stampPos} value={s.stampPos} onChange={(p) => set("stampPos", p)} labels={c.positions} />
-                    </div>
-                  </ImageBox>
-                </>
-              )}
+              <ImageBox id="iv-wmOpacity" title={c.watermark} choose={c.chooseWatermark} on={s.watermarkOn} onToggle={(v) => set("watermarkOn", v)} url={s.watermarkImage} onPick={(u) => set("watermarkImage", u)} onBusy={(b) => setBusy((x) => ({ ...x, watermark: b }))} opacity={s.watermarkOpacity} onOpacity={(v) => set("watermarkOpacity", v)} c={c} />
+              <ImageBox id="iv-stampOpacity" title={c.stamp} choose={c.chooseStamp} on={s.stampOn} onToggle={(v) => set("stampOn", v)} url={s.stampImage} onPick={(u) => set("stampImage", u)} onBusy={(b) => setBusy((x) => ({ ...x, stamp: b }))} opacity={s.stampOpacity} onOpacity={(v) => set("stampOpacity", v)} c={c}>
+                <div>
+                  <p className={label}>{c.stampPos}</p>
+                  <PosPicker name={c.stampPos} value={s.stampPos} onChange={(p) => set("stampPos", p)} labels={c.positions} />
+                </div>
+              </ImageBox>
             </section>
 
             <section className={card}>
@@ -416,31 +405,29 @@ export function Invoices() {
                   className={field}
                 />
               </div>
-              {emails && (
-                <div>
-                  <p className={label}>{c.sendWhen}</p>
-                  <p className={hint}>{c.sendWhenHint}</p>
-                  {/* one status: pressing one picks it, pressing the one picked keeps it */}
-                  <div role="radiogroup" aria-label={c.pickStatuses} className="flex flex-wrap gap-2">
-                    {INVOICE_SEND_AT.map((k: StatusKey) => {
-                      const on = sendAt === k;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => set("sendStatuses", [k])}
-                          className={`inline-flex h-9 items-center gap-[7px] rounded-full border px-[14px] text-[13px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "border-fg bg-fg text-white" : "border-fg/10 text-fg"}`}
-                        >
-                          <i className={`grid h-4 w-4 place-items-center rounded-full border-[1.5px] transition ${on ? "border-ink bg-ink text-onink" : "border-control text-transparent"}`}>{tick}</i>
-                          {o.statuses[k]}
-                        </button>
-                      );
-                    })}
-                  </div>
+              <div>
+                <p className={label}>{c.sendWhen}</p>
+                <p className={hint}>{c.sendWhenHint}</p>
+                {/* one status: pressing one picks it, pressing the one picked keeps it */}
+                <div role="radiogroup" aria-label={c.pickStatuses} className="flex flex-wrap gap-2">
+                  {INVOICE_SEND_AT.map((k: StatusKey) => {
+                    const on = sendAt === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => set("sendStatuses", [k])}
+                        className={`inline-flex h-9 items-center gap-[7px] rounded-full border px-[14px] text-[13px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "border-fg bg-fg text-white" : "border-fg/10 text-fg"}`}
+                      >
+                        <i className={`grid h-4 w-4 place-items-center rounded-full border-[1.5px] transition ${on ? "border-ink bg-ink text-onink" : "border-control text-transparent"}`}>{tick}</i>
+                        {o.statuses[k]}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
               {/* Save closes the page, under the last box */}
               <div className="flex items-center gap-3 pt-1.5">
                 {/* always dark, as in the mock-up: with nothing changed it does nothing */}
@@ -456,7 +443,7 @@ export function Invoices() {
             <h2 className="text-[16px] font-bold">{c.preview}</h2>
             <p className="text-[12px] text-muted">{c.sampleNote}</p>
             <div className="max-h-[calc(100vh-190px)] overflow-auto rounded-[18px] bg-[repeating-linear-gradient(135deg,transparent_0_10px,rgb(var(--fg)/0.06)_10px_11px)] p-4 [scrollbar-width:thin] max-[1100px]:max-h-none max-[620px]:p-2">
-              {sample && <InvoiceSheet s={shown} data={sample} marks={marks} />}
+              {sample && <InvoiceSheet s={shown} data={sample} />}
             </div>
           </aside>
         </div>

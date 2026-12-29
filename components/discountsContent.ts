@@ -26,7 +26,6 @@ const en = {
   turnedOn: "Discount on",
   turnedOff: "Discount off",
   /* (no mock-up words: a discount whose kind or option Bastah switched off for every store, Diwan > Platform settings) */
-  pausedByBastah: "Paused by Bastah",
 
   /* the type window */
   pickTitle: "Select discount type",
@@ -211,7 +210,6 @@ const ar: Words = {
   turnOn: "تشغيل الخصم",
   turnedOn: "شُغّل الخصم",
   turnedOff: "أُوقف الخصم",
-  pausedByBastah: "أوقفته بسطة",
 
   pickTitle: "اختر نوع الخصم",
   close: "إغلاق",

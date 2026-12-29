@@ -1,6 +1,6 @@
 /* A checkout (server/storeOrders.ts placeStoreOrder) and a campaign's "Send now" (server/campaigns.ts startCampaign) each
    hold one pool connection for their transaction. Every read inside must go through it: one that asks the pool for a
-   second (the store_english setting in storeLangOf, campaign_limits and campaign_tracking in startCampaign) waits for
+   second (campaign_limits and campaign_tracking in startCampaign) waits for
    good once every connection is held the same way, so ten checkouts or starts at once stalled the whole server (r3 PR
    #47, the same as closing months in r2: server/closedMonthsPool.test.ts). Here the pool has ONE connection and refuses
    a second while it is held, as pg-pool would after its wait. No database: every query is answered by a stand-in. */
@@ -14,7 +14,6 @@ const ACCOUNT = "990021";
    and one customer who bought by email; nothing else */
 const answer = async (sql: string): Promise<Rows> => {
   const s = sql.replace(/\s+/g, " ");
-  if (/FROM platform_settings/.test(s) && /store_english/.test(s)) return { rows: [{ value: { on: true } }] };
   /* its plan has campaigns (a store with no plan has Basic's features: none) */
   if (s.includes("SELECT plan, plan_since")) return { rows: [{ plan: "pro" }] };
   if (/FROM shops WHERE lower\(slug\)/.test(s)) return { rows: [{ account_id: ACCOUNT, slug: "held-shop", status: "active", paused: false, published: true }] };

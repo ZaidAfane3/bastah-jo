@@ -15,7 +15,7 @@ export async function igCall(
   limit: { name: string; max: number; minutes: number } | null,
   /* the page asking whether to show the import at all, and what is connected: answered with the switch off too */
   offOk = false,
-): Promise<{ a: SessionAccount; set: { on: boolean; maxPosts: number } } | NextResponse> {
+): Promise<{ a: SessionAccount; set: { on: boolean } } | NextResponse> {
   if (req.method !== "GET" && !sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   const a = await currentAccount(req);
   if (!a) return signedOut(req);
@@ -41,7 +41,7 @@ export async function igGuestCall(
   req: NextRequest,
   limit: { name: string; max: number; minutes: number } | null,
   offOk = false,
-): Promise<{ set: { on: boolean; maxPosts: number } } | NextResponse> {
+): Promise<{ set: { on: boolean } } | NextResponse> {
   if (req.method !== "GET" && !sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   if (req.cookies.get(GUEST_COOKIE)?.value !== "1") return answer({ result: "signed-out" }, 401);
   if (await currentAccount(req)) return answer({ result: "signed-in" }, 409);

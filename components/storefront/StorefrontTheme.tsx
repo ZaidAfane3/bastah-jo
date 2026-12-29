@@ -13,7 +13,7 @@ import { basketKey, basketParts, lineStock, movedLine, withoutOrdered, withSizes
 import { CategoryPage, emptyForCustomers, footerSignups, partEmptyAt, shopAt, partUnseen, gridPerRow, welcomeSignup, inLang, linkProps, ProductPage, renderSection, SearchResults, sellsOf, surfaceInk, type Ctx, type Design } from "./sections";
 import { usePublicSettings } from "../platformPublic";
 import { LEGAL_PAGES } from "../diwan/platformSettings";
-import { categoryLink, categoryOfLink, partLinkShows, productLink, productOfLink, withoutMegaMenu } from "./categoryLinks";
+import { categoryLink, categoryOfLink, partLinkShows, productLink, productOfLink } from "./categoryLinks";
 import { DrawerDropdown, MegaMenu, type MegaCard, type MegaItem } from "./MegaMenu";
 import { fitHeader, phoneRoom, storeUnder } from "./headerFit";
 import { useWindowFocus } from "./useWindowFocus";
@@ -185,7 +185,7 @@ type Props = {
   /* The public store: the language the server drew it in (the visitor's language cookie), kept for the browser's first
      drawing so it matches; then the page's own language (Prefs) takes over */
   firstLang?: "en" | "ar";
-  /* The store is in one language only, Arabic or English (its «لغة المتجر» / "Store language" while Diwan's switch is on:
+  /* The store is in one language only, Arabic or English (its «لغة المتجر» / "Store language":
      components/storeEnglish.ts): drawn in it whatever the page's language, with no language button. The public store (the
      server says), the merchant's own preview of it (app/(merchant)/store), and the designer while its boxes write that language. */
   onlyLang?: "ar" | "en";
@@ -208,11 +208,8 @@ export function StorefrontTheme(props: Props) {
 
 function Store({ config: given = defaultConfig, device = "auto", interactive = true, store, design, sample = false, owner = false, products, samplePages, showPage = null, showProduct = false, showProductId = null, showCart = false, showMenu = false, showView = null, cartStep, onCartClose, onCartOpen, addressed = false, firstView, firstWidth, firstLang, onlyLang, skeleton = false }: Props) {
   /* stores are always light (lightPage.ts): a design saved with a dark page or light text is drawn with the light page and dark text */
-  /* Diwan's mega menu switch off: dropdowns and links to categories are drawn as plain links (categoryLinks.ts; the public
-     store gets its design that way from the server already) */
   const platform = usePublicSettings();
-  const megaOn = platform.mega_menu.on;
-  const shaped = useMemo(() => (megaOn ? lightPage(given) : withoutMegaMenu(lightPage(given))), [given, megaOn]);
+  const shaped = useMemo(() => lightPage(given), [given]);
   const prefs = usePrefs();
   const { setLang } = prefs;
   /* before the first paint, so a browser whose own choice differs never shows the server's language */
@@ -1317,11 +1314,11 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
 
   /* the search bar and the basket are always there, and the header always stays in view while scrolling (no longer
      switches in the designer; older saved designs that turned them off get them back) */
-  /* the language button: never in a store in one language; while Diwan's store_english is on, a design that chose its
+  /* the language button: never in a store in one language; a design that chose its
      language shows it for both only (storeEnglish.ts), whatever its old switch says */
-  const chosenLang = platform.store_english.on && config.header.storeLanguage ? config.header.storeLanguage : null;
+  const chosenLang = config.header.storeLanguage;
   const h = { ...config.header, showSearch: true, showCart: true, sticky: true, ...(onlyLang ? { showLanguage: false } : chosenLang ? { showLanguage: chosenLang === "both" } : {}) };
-  /* The language button (header.showLanguage, off unless he turns it on; with Diwan's store_english switch on it is the
+  /* The language button (header.showLanguage, off unless he turns it on; it is the
      store's language, components/storeEnglish.ts, and a store in one language never shows it): it switches the store between Arabic and
      English for this visitor, and on the public store it is remembered for this store, so he finds it in his language
      when he comes back. A text he wrote in one language only shows in that language only (sectionBase.tsx inLang). In

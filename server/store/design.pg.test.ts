@@ -121,12 +121,10 @@ describe.skipIf(!ok)("the design, its draft, its pages and its themes on a local
   const publish = async (s: Store, o: Partial<Extract<DesignOp, { op: "publish" }>> = {}): Promise<DesignOp> => ({ op: "publish", kind: "design", id: "main", v: (await v(s, "seen-storefront")) || (await v(s, "seen-design-draft")), config: design("next"), ...o });
   const work = async (s: Store, config: StorefrontConfig, more: object = {}) => ({ op: "work", kind: "draft", id: "work", v: await v(s, "seen-design-draft"), on: await v(s, "seen-storefront"), body: { config }, ...more });
   const buy = (s: Store, theme: string, price = 39) => pool.query(`INSERT INTO theme_purchases (account_id, theme_id, price) VALUES ($1, $2, $3)`, [s.id, theme, price]);
-  const diwan = (key: string, value: object) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
 
   beforeAll(async () => void (pool = await (await import("../db")).db()), 90_000);
   beforeEach(async () => {
     fail = lose = null;
-    await pool.query(`DELETE FROM platform_settings WHERE key IN ('setup_auto_open', 'info_pages')`);
   });
   afterAll(() => pool?.end());
 
@@ -150,16 +148,6 @@ describe.skipIf(!ok)("the design, its draft, its pages and its themes on a local
       /* each kind it wrote is named with what it was before and is now */
       for (const k of ["design", "draft", "pages", "themes", "pause"]) expect(r.versions[k].from, k).not.toBe(r.versions[k].to);
       expect(r.versions.design).toEqual({ from: "", to: await v(s, "seen-storefront") });
-    });
-
-    it("Diwan opens the store by itself: it is open, and a later Save never closes it", async () => {
-      await diwan("setup_auto_open", { on: true });
-      const s = await store();
-      await did(s, await publish(s));
-      expect((await whole(s)).shop).toMatchObject({ published: true, paused: false });
-      await diwan("setup_auto_open", { on: false });
-      await did(s, await publish(s, { config: design("later") }));
-      expect((await whole(s)).shop).toMatchObject({ published: true, paused: false });
     });
 
     it("of a store that can't sell yet: refused with what is missing, and nothing of it is kept", async () => {
@@ -411,18 +399,6 @@ describe.skipIf(!ok)("the design, its draft, its pages and its themes on a local
       expect((both.find((r) => r.status === 409) as Answer).body.result).toBe("address");
       await did(s, { op: "remove", kind: "pages", id: "1003" });
       expect(await ids(s)).not.toContain(1003);
-    });
-
-    it("what Diwan switched off can't be added and is not lost; the page reads them again", async () => {
-      const rich = { en: { blocks: [{ type: "p", text: [{ t: "hi" }] }] } };
-      const A = page(7, "a", { pol: true });
-      const s = await live({ "seen-pages": [A] });
-      await diwan("info_pages", { rich: false, auto: false, ownPolicies: false });
-      const r = await post(s, { op: "add", kind: "pages", id: "60", value: { ...made(page(60, "policy")), pol: true, rich } });
-      expect(r.body).toMatchObject({ result: "ok", data: { fixed: null } });
-      const [added, stays] = (await kept(s, "seen-pages")) as (InfoPage & { pol?: true })[];
-      expect([added.pol, added.rich, stays.pol]).toEqual([undefined, undefined, true]);
-      expect((await did(s, { op: "set", kind: "pages", id: "7", ...pageDiff(A, { ...A, footer: true }) })).data).toBeUndefined();
     });
   });
 

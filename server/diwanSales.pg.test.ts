@@ -8,7 +8,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { dayNumberStart, jordanDayNumber, storeToday } from "@/components/jordanTime";
 import { cleanOrder } from "@/components/records";
-import { RETURNS_DEFAULT } from "@/components/returnRules";
 import { isTestOrder, refundsIn, salesFigures, type CountedOrder, type Span } from "@/components/storeNumbers";
 import { handFactsOf, serverRows, withHandFacts } from "@/components/storeOrderRows";
 
@@ -160,8 +159,7 @@ describe.skipIf(!ok)("Diwan's sales and Bastah Ship beside the merchant's figure
 
   beforeAll(async () => {
     pool = await (await import("./db")).db();
-    for (const [key, value] of [["order_returns", RETURNS_DEFAULT], ["payment_methods", { cod: { on: true }, cliq: { on: true }, card: { on: true } }]] as const)
-      await pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('payment_methods', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cod: { on: true }, cliq: { on: true }, card: { on: true } })]);
   }, 60_000);
 
   it("every piece came back for less than the total: Diwan keeps what the merchant kept, his own orders too", async () => {
