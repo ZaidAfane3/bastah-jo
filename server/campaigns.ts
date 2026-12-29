@@ -14,7 +14,7 @@ import { reserveTry } from "./auth";
 import { blind, plainText, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, type Email } from "./email";
-import { campaignFoot, campaignTestSubject } from "./emailWords";
+import { campaignStop, campaignTestSubject } from "./emailWords";
 import { sendUnderKey, sleep, verdictOf } from "./sendUnderKey";
 import { iso, parsed, text } from "./rowValues";
 import { changedMeanwhile, sameValue } from "./sameSetting";
@@ -634,14 +634,13 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
 
 /** One reader's email of a campaign. The same campaign and reader always give the very same email (so a batch sent again
     under its key is the same request). All of it is in ONE language, the campaign's (owner rule: an email is never in
-    two languages): the line under it and the unsubscribe page it opens too, whatever language the reader signed up in.
+    two languages): the unsubscribe link under it and the page it opens too, whatever language the reader signed up in.
     `mailbox`: the store's own sender address ("" for Bastah's). `track`: the campaign's id when it is tracked (the top of this
     file): its counting picture, and its button through the counting link. */
 function emailOf(accountId: string, sender: string, mailbox: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null): Email {
   const token = unsubToken(accountId, hash);
   const counted = track ? trackToken(track, hash) : null;
   const lang = campaignLang(c);
-  const foot = campaignFoot(lang, sender);
   return {
     to,
     lang,
@@ -654,7 +653,7 @@ function emailOf(accountId: string, sender: string, mailbox: string, slug: strin
     ...(slug ? { contact: storeHome(slug) } : {}),
     ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : c.buttonUrl } } : {}),
     ...(counted ? { pixel: openUrl(counted) } : {}),
-    foot: { lang, text: foot.text, link: { label: foot.unsubscribe, url: unsubPage(token, lang) } },
+    foot: { lang, link: { label: campaignStop(lang), url: unsubPage(token, lang) } },
     headers: unsubHeaders(token, lang),
   };
 }
