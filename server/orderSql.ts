@@ -9,8 +9,13 @@
     payment received (payment_status 'paid'): then it is an order, and a sale while not cancelled or refunded; a cash one
     is an order whatever its status, and a sale once delivered (saleState), less what was given back of it through its
     returns; one whose every piece came back keeps the rest (KEPT_SQL). n: its orders; test: the test orders left
-    out; sales: what the sales brought in. Only counts and a total leave the database, never the orders. */
+    out; free_used: the ones that use up its free start (FREE_START_ORDER); sales: what the sales brought in. Only counts and a total leave the database, never the orders. */
 export const REAL_STORE_ORDER = (o = "o") => `(${o}.payment_method NOT IN ('card', 'cliq') OR ${o}.payment_status = 'paid')`;
+/** Whether an order a customer placed uses up one of the store's free ones (server/freeStart.ts): from the moment it is an
+    order as above, and also once it is delivered, though its card or CliQ payment was never marked received (owner, 29 Dec
+    2026). The one place it is said: the merchant's plan, the pause of new orders, Diwan and the messages all count by it.
+    Orders and sales don't: they stay with REAL_STORE_ORDER. */
+export const FREE_START_ORDER = (o = "o") => `(${REAL_STORE_ORDER(o)} OR ${o}.status = 'delivered')`;
 /** Whether a store order `o` with this status and payment is a sale (saleState): cash once delivered, card or CliQ once its
     payment was marked received and while it is not cancelled or refunded ('': not made yet) */
 const SOLD_SQL = (status = "o.status", payment = "o.payment_status") =>
@@ -23,6 +28,7 @@ const ALL_BACK_SQL = (more = "") => `EXISTS (SELECT 1 FROM order_returns q WHERE
 const KEPT_SQL = `(CASE WHEN ${SOLD_SQL()} OR ${ALL_BACK_SQL()} THEN GREATEST(o.total - ${PART_BACK_SQL()}, 0) ELSE 0 END)`;
 export const STORE_ORDERS_SQL = (s = "s") => `(SELECT count(*) FILTER (WHERE ${REAL_STORE_ORDER()})::int AS n,
          count(*) FILTER (WHERE NOT ${REAL_STORE_ORDER()})::int AS test,
+         count(*) FILTER (WHERE ${FREE_START_ORDER()})::int AS free_used,
          COALESCE(sum(${KEPT_SQL}), 0) AS sales
     FROM store_orders o WHERE o.account_id = ${s}.account_id)`;
 

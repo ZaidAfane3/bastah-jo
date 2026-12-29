@@ -6,6 +6,7 @@ import { visitorIp } from "./auth";
 import { blind } from "./crypto";
 import { db } from "./db";
 import { storeToday } from "@/components/jordanTime";
+import { shutSql } from "./planEnd";
 import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql";
 
 /* Visitors of the stores at their addresses (app/[slug]), counted for their merchants (GET /api/visits).
@@ -20,7 +21,7 @@ import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql
    different visitors can be counted; tomorrow, or in another store, the key is different, so nobody can be followed
    from one day or one store to the next. Without the secret the key can't be turned back into an address. No cookie is
    set and nothing is kept in the visitor's browser. Where the visitor came from is kept only as one of a few words
-   (whatsapp, instagram, facebook, tiktok, google, direct, other), never the address of the page.
+   (whatsapp, instagram, facebook, tiktok, google, email, direct, other), never the address of the page.
 
    Counting: a visitor is one key on one day (one browser on one network: two people sharing a phone network address and
    the same browser on the same phone model count as one). A visit starts when a key opens a page after 30 minutes
@@ -81,6 +82,7 @@ const SOURCE_WORDS: [VisitSource, RegExp][] = [
   ["facebook", /facebook|^fb$|^fb[._-]|messenger/],
   ["tiktok", /tiktok/],
   ["google", /google/],
+  ["email", /^e-?mail|newsletter/],
 ];
 const SOURCE_SITES: [VisitSource, RegExp][] = [
   ["whatsapp", /(^|\.)(whatsapp\.com|whatsapp\.net|wa\.me)$/],
@@ -90,9 +92,11 @@ const SOURCE_SITES: [VisitSource, RegExp][] = [
   ["google", /(^|\.)google\.[a-z.]+$/],
 ];
 
-/** One of a few words for where a visit came from: the link's utm_source first, else the site name the visitor came
-    from (only its name is sent, never the page), else "direct" */
-function visitSource(ref: unknown, utm: unknown): VisitSource {
+/** One of a few words for where a visit came from: the link's labels first (an email's utm_medium, as the store's own
+    emails have it: components/emailLabels.ts; then utm_source), else the site name the visitor came from (only its name
+    is sent, never the page), else "direct" */
+export function visitSource(ref: unknown, utm: unknown, medium?: unknown): VisitSource {
+  if (typeof medium === "string" && /^e-?mail$/i.test(medium.trim())) return "email";
   const u = typeof utm === "string" ? utm.trim().toLowerCase().slice(0, 40) : "";
   if (u) return SOURCE_WORDS.find(([, re]) => re.test(u))?.[0] ?? "other";
   const host = typeof ref === "string" ? ref.trim().toLowerCase().slice(0, 100) : "";
@@ -142,7 +146,7 @@ export async function recordVisit(
   const kind: VisitKind = VISIT_KINDS.includes(body.kind as VisitKind) ? (body.kind as VisitKind) : "home";
   const product = kind === "product" && typeof body.product === "number" && Number.isSafeInteger(body.product) && body.product > 0 ? body.product : null;
   const pool = await db();
-  const { rows } = await pool.query(`SELECT account_id, status, paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
+  const { rows } = await pool.query(`SELECT account_id, status, ${shutSql("shops")} AS paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
   const shop = rows[0] as Shop | undefined;
   if (!shop || shop.status === "suspended" || !shop.published || shop.paused) return false;
   /* the merchant looking at his own store */
@@ -166,7 +170,7 @@ export async function recordVisit(
        SELECT $1::bigint, $2::text, $3::text, $4::bigint, $5::text,
               NOT EXISTS (SELECT 1 FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
                            AND at > now() - make_interval(mins => $6::int))`,
-      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm), VISIT_GAP_MINUTES],
+      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm, body.medium), VISIT_GAP_MINUTES],
     );
     await c.query("COMMIT");
   } catch (e) {

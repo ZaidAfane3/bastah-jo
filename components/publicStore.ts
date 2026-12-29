@@ -59,6 +59,13 @@ export type PublicStoreOpen = {
   returns?: true;
   /* the days it takes them for: what its pages promise (components/returnsPromise.ts) */
   returnDays?: number;
+  /* the merchant's Meta Pixel ID, while his plan has it (metaPixel.ts). Left out: none. */
+  pixel?: string;
+  /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): who is asked first: storefront/consent.ts. Left out: none. */
+  analytics?: string;
+  /* the store itself, whatever its link is now: what a visitor's browser keeps for it (consent.ts, analytics.ts) is under
+     this, so it stays when the store's link changes, and a store that takes an old link finds nothing of the one before */
+  seat?: string;
 };
 
 /** The server's Jordan date and time as it answers, in ms (jordanTime.ts jordanWall). Sent beside the store and with a

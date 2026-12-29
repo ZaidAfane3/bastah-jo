@@ -11,17 +11,21 @@ import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, sameLines, sizeName, vis
 import { SITE_HOST } from "@/components/siteAddress";
 import { ratePercent } from "@/components/storeNumbers";
 import { blind, emailKey, plainDeep, seal } from "./crypto";
+import { storeHome } from "@/components/campaignRules";
+import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail } from "./email";
 import { htmlOf } from "./emailLayout";
 import { reminderEmail } from "./emailWords";
+import { optedOut, unsubOf } from "./campaigns";
 import { resendTurn } from "./resendPace";
 import { readSetting } from "./settings";
 import { catalogOf, findShop, isOpen } from "./storeOrders";
 import { langIn, storeLangOf } from "./storeEnglish";
 import type { StoreLanguage } from "@/components/storeEnglish";
 import { ordersPaused, planHas, planOf, planRefusal, planRemindersSql } from "./plans";
+import { shutSql } from "./planEnd";
 import { ordersPausedSql } from "./planRenewals";
 import { savedValue } from "./store/values";
 import { takeMailbox } from "./storeMailbox";
@@ -465,8 +469,8 @@ export async function listStoreCarts(
   const most = Math.min(limits.max, plan.limits.cartReminders);
   const steps = mine ? cartSteps(mine, { ...limits, max: most }) : [];
   const autoOn = limits.on && most > 0 && !!mine?.on;
-  /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended), or
-     it sent its most for these 24 hours (Diwan's storeDay) */
+  /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended, its
+     plan ended), or it sent its most for these 24 hours (Diwan's storeDay) */
   /* (or its new orders are paused: a reminder would bring the customer to a cart he can't order) */
   const closed = autoOn && (!shop?.open || ordersPaused(plan));
   const full = autoOn && !closed && (Number(today.rows[0]?.n) || 0) >= limits.storeDay;
@@ -663,7 +667,7 @@ export async function saveCartAuto(accountId: string, body: unknown): Promise<Ca
 
 /* the store's name as its emails say it, and its link name */
 async function storeOf(q: Q, accountId: string): Promise<{ slug: string; store: string; open: boolean } | null> {
-  const shop = await q.query(`SELECT slug, name, status, paused, published FROM shops WHERE account_id = $1`, [accountId]);
+  const shop = await q.query(`SELECT slug, name, status, ${shutSql("shops")} AS paused, published FROM shops WHERE account_id = $1`, [accountId]);
   const s = shop.rows[0] as { slug: string; name: string; status: string; paused: boolean; published: boolean } | undefined;
   if (!s) return null;
   const setup = await savedValue(q, accountId, "seen-setup");
@@ -697,7 +701,7 @@ export async function previewCartAuto(accountId: string, body: unknown): Promise
       ];
   const total = priced.items.length ? priced.subtotal : 28.5;
   const code = c.value.coupon ? ((await usableCoupons(pool, accountId)).find((x) => x.id === c.value.coupon)?.code ?? "") : "";
-  const email = reminderEmail(lang, { store: shop.store, slug: shop.slug, url: `https://${SITE_HOST}/${shop.slug}`, items, total, auto: c.value, code });
+  const email = reminderEmail(lang, { store: shop.store, slug: shop.slug, url: `https://${SITE_HOST}/${shop.slug}`, items, total, auto: c.value, code, stop: `https://${SITE_HOST}/unsubscribe` });
   const html = htmlOf(email).split(`https://${SITE_HOST}/`).join("/");
   return { status: 200, body: { result: "ok", subject: email.subject, from: shop.store, html } };
 }
@@ -721,7 +725,11 @@ export async function previewCartAuto(accountId: string, body: unknown): Promise
    No cart that can't go now holds the others back (the sweep reads the oldest due carts first, SWEEP_BATCH at a time):
    the query leaves out carts of stores that are closed, paused or suspended, and of stores that sent their most for
    24 hours, and takes from each store no more carts than it may still send today; a cart whose address had its most
-   for 24 hours, or whose email failed, rests a while (REST_*) in this process before it is tried again. */
+   for 24 hours or unsubscribed, or whose email failed, rests a while (REST_*) in this process before it is tried again.
+
+   Every reminder has the store's unsubscribe link and the mail app's own one-click "Unsubscribe" (29 Dec 2026), the same
+   ones as its campaigns (server/campaigns.ts unsubOf): one list per store, so whoever unsubscribed from either gets
+   neither (optedOut, asked right before each email). Order emails are not marketing and still come. */
 
 const SWEEP_MS = 60_000;
 /* the most due reminders one sweep reads (the rest wait for the next sweep) */
@@ -731,10 +739,11 @@ const SENDS_KEEP_HOURS = 48;
 /* the advisory lock's number (server/db.ts holds 71001 for the schema) */
 const LOCK = 71_020;
 /* how long a cart rests before it is tried again: its address had its most for 24 hours; its email failed;
-   the store sells nothing of it now */
+   the store sells nothing of it now; its address unsubscribed (an "Undo" while the step is in time lets it go) */
 const REST_ADDRESS_MS = 60 * 60_000;
 const REST_FAILED_MS = 15 * 60_000;
 const REST_GONE_MS = 60 * 60_000;
+const REST_OUT_MS = 60 * 60_000;
 /* the most carts resting at once (the oldest rest ends first past it) */
 const REST_MAX = 10_000;
 /* a step this long past its time is missed, not sent (see the due query) */
@@ -884,7 +893,7 @@ async function shopCtx(q: Q, accountId: string, limits: { max: number; gapHours:
 }
 
 /* one step of one cart: "sent" (or written to the console in development), "skip" (taken meanwhile, nothing of it is sold
-   any more, the address had its most for 24 hours, or the email failed: the cart rests, then is tried again),
+   any more, the address unsubscribed or had its most for 24 hours, or the email failed: the cart rests, then is tried again),
    "store-full", or "busy" (Resend's "too many") */
 async function sendAutoReminder(pool: Q, ctx: ShopCtx, cartId: string, step: number, limits: { storeDay: number; addressDay: number }): Promise<"sent" | "skip" | "store-full" | "busy"> {
   const day = await pool.query(`SELECT count(*)::int AS n FROM store_cart_reminder_sends WHERE account_id = $1 AND sent_at > now() - interval '24 hours'`, [ctx.accountId]);
@@ -915,6 +924,11 @@ async function sendAutoReminder(pool: Q, ctx: ShopCtx, cartId: string, step: num
   if (!onShelf(row.items, ctx.shelf).items.length) {
     await giveBack();
     restCart(cartId, REST_GONE_MS);
+    return "skip";
+  }
+  if (await optedOut(ctx.accountId, visitorEmail(row.email))) {
+    await giveBack();
+    restCart(cartId, REST_OUT_MS);
     return "skip";
   }
   const address = emailKey(row.email);
@@ -957,7 +971,8 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
   const { items, subtotal } = onShelf(row.items, ctx.shelf);
   /* the most it can still get: what its first reminder promised, or fewer if the store has fewer steps now */
   const max = row.promised ? Math.min(Number(row.promised), ctx.steps.length) : ctx.steps.length;
-  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: cartLink(ctx.slug, ctx.accountId, cartId), items, total: subtotal, auto: ctx.auto, code: ctx.code, mailbox: ctx.mailbox });
+  const stop = unsubOf(ctx.accountId, visitorEmail(row.email), lang);
+  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: emailLabelled(cartLink(ctx.slug, ctx.accountId, cartId), "cart-reminder"), items, total: subtotal, auto: ctx.auto, code: ctx.code, stop: stop.page, mailbox: ctx.mailbox });
   /* whether the request left for Resend (before that, nothing can have gone) */
   let asked = false;
   try {
@@ -966,7 +981,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
       asked = true;
       /* the same key for every try of this step: a try whose answer was lost (a timeout) and is sent again is never
          delivered twice (Resend keeps the key for 24 hours) */
-      await sendEmail({ ...email, to: row.email }, { key: `cart-reminder:${cartId}:${step}` });
+      await sendEmail({ ...email, contact: emailLabelled(storeHome(ctx.slug), "cart-reminder"), to: row.email, headers: stop.headers }, { key: `cart-reminder:${cartId}:${step}` });
     } else {
       /* development without email: what would have gone, so the timing and the content can be checked (never the address) */
       console.info(
@@ -1040,8 +1055,8 @@ async function retryUnsure(pool: Q, shops: Map<string, ShopCtx | null>, limits: 
     const ctx = shops.get(accountId);
     /* the store closed or turned reminders off meanwhile: it waits (until KEY_HOURS) */
     if (!ctx) continue;
-    /* sold out since: not sent again (the step stays counted) */
-    if (!onShelf(row.items, ctx.shelf).items.length) {
+    /* sold out since, or he unsubscribed since: not sent again (the step stays counted) */
+    if (!onShelf(row.items, ctx.shelf).items.length || (await optedOut(accountId, visitorEmail(row.email)))) {
       unsure.delete(cartId);
       continue;
     }

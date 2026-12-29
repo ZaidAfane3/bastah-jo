@@ -1,5 +1,5 @@
 /* A page opened whole is drawn in Arabic until the visitor's language is read (Prefs.tsx). What is written once, for him to
-   keep, waits for it: the ticket a plan button writes, and the copy of a theme named for him. This project tests without a
+   keep, waits for it: the note over a ticket that may not have been sent, and the copy of a theme named for him. This project tests without a
    page, so a page is drawn here by a small stand-in for React (`draw`), with the real PrefsProvider. */
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,11 +88,10 @@ vi.mock("./themes", async (real) => ({ ...(await real<object>()), leaveUnboughtT
 vi.mock("react-dom", async (real) => ({ ...(await real<object>()), createPortal: (x: ReactNode) => x }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 vi.mock("./FileDrop", () => ({ FileDrop: () => null }));
-const location = new URL("https://x.test/support?plan=growth&about=start");
-const replaceState = vi.fn((_s: unknown, _t: string, to: string) => void (location.href = new URL(to, location.href).href));
+const location = new URL("https://x.test/support");
 const storage = (kept: Record<string, string>) => ({ getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => void (kept[k] = v), removeItem: (k: string) => void delete kept[k], key: () => null, length: 0 });
 const [localStorage, sessionStorage] = [storage({ "seen-lang": "en" }), storage({})];
-const win = Object.assign(new EventTarget(), { location, localStorage, sessionStorage, history: { state: null, replaceState }, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) });
+const win = Object.assign(new EventTarget(), { location, localStorage, sessionStorage, history: { state: null, replaceState: () => {} }, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) });
 const doc = Object.assign(new EventTarget(), { documentElement: { lang: "", dir: "", dataset: {} }, body: {}, cookie: "", visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] });
 Object.assign(globalThis, { window: win, document: doc, localStorage, sessionStorage, location });
 Object.assign(globalThis, { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} });
@@ -105,13 +104,20 @@ const { ThemeAccessNotice } = await import("./ThemeAccessNotice");
 beforeEach(() => kept.clear());
 
 describe("a page opened whole by a merchant who chose English", () => {
-  it("writes the plan's ticket in English, and takes it off the address", () => {
+  it("opens Support with the ticket that may not have been sent, and says so in English", () => {
+    sessionStorage.setItem("seen-ticket-draft:", JSON.stringify({ owner: "", subject: "My order", message: "It did not arrive yet.", category: 0, pictures: [] }));
     root = createElement(PrefsProvider, null, createElement(Support));
     const page = draw();
     const written = page.all.flatMap((x) => (x.type === "input" || x.type === "textarea" ? [x.props.value] : []));
-    expect(written).toContain("Choose the Growth plan");
-    expect(written).toContain("I want the Growth plan for my store. How do I subscribe?");
-    expect(location.search).toBe("");
+    expect(written).toEqual(expect.arrayContaining(["My order", "It did not arrive yet."]));
+    expect(page.text).toContain("This ticket may not have been sent when you left the page.");
+  });
+  it("opens Support with no ticket written for a link that once wrote one for a plan", () => {
+    location.search = "?plan=growth&about=start";
+    root = createElement(PrefsProvider, null, createElement(Support));
+    const written = draw().all.flatMap((x) => (x.type === "input" || x.type === "textarea" ? [x.props.value] : []));
+    location.search = "";
+    expect(written.join(" ")).not.toMatch(/plan/i);
   });
   it("asks once for the free theme's words and his copy's name in English", () => {
     root = createElement(PrefsProvider, null, createElement(ThemeAccessNotice));

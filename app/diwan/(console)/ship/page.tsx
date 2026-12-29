@@ -905,7 +905,7 @@ function LineArea({ id, label, value, onChange }: { id: string; label: string; v
 
 /* ---------------- the stores using it ---------------- */
 
-type StoreRow = { id: string; name: string; slug: string | null; owner: string | null; city: string; status: "open" | "ready" | "paused" | "suspended"; published: boolean; order_count: number; ship_orders?: number; served?: boolean };
+type StoreRow = { id: string; name: string; slug: string | null; owner: string | null; city: string; status: "open" | "ready" | "paused" | "ended" | "suspended"; published: boolean; order_count: number; ship_orders?: number; served?: boolean };
 type StoresData = { rows: StoreRow[]; total: number; page: number; pages: number };
 
 /* the stores' search, kept in the address (?q=) so Back from a store brings the list back as it was */
@@ -927,6 +927,7 @@ function Stores({ total }: { total: number }) {
   useListScroll(s);
   const statusWord = (r: StoreRow) =>
     r.status === "suspended" ? <Badge tone="red">{t("Suspended", "موقوف")}</Badge>
+      : r.status === "ended" ? <Badge tone="red">{t("Closed, plan ended", "مغلق، انتهت باقته")}</Badge>
       : r.status === "paused" ? <Badge tone="amber">{t("Paused", "متوقف مؤقتًا")}</Badge>
         : r.status === "ready" ? <Badge tone="blue">{t("Ready, not opened yet", "جاهز، لم يُفتح بعد")}</Badge>
         : r.published ? <Badge tone="green">{t("Open", "مفتوح")}</Badge>

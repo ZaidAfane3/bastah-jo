@@ -9,16 +9,18 @@ import { cutNote } from "@/components/diwan/exportCut";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
 import { PaymentsSkeleton } from "@/components/diwan/skeletons";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
+import { PlanTransfers } from "@/components/diwan/PlanTransfers";
 import { FilterBar } from "@/components/diwan/Filters";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
-import { THEME_CHECKOUT_CHARGES } from "@/components/diwan/platformSettings";
 import { storeToday } from "@/components/jordanTime";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
 type Pay = {
-  /* a payment staff marked as received, or a theme bought in the theme store */
+  /* a payment staff recorded, or a theme bought in the theme store */
   kind: "payment" | "theme";
+  /* false: a theme taken before themes were paid for, so nothing was charged and it is not money received */
+  charged: boolean;
   id: string;
   shop_id: string;
   shop: string | null;
@@ -28,7 +30,7 @@ type Pay = {
   /* only in the export's rows (behind the password), never in the list's (security F08) */
   email?: string;
   amount: string;
-  /* empty for a theme bought before the checkout recorded the way to pay */
+  /* empty for a theme taken before the checkout recorded the way to pay */
   method: string | null;
   reference: string;
   paid_on: string;
@@ -45,8 +47,7 @@ const tileOn = tile.replace("ring-1 ring-fg/[0.08]", "ring-2 ring-primary");
 
 type Use = { count: number; total: string; stores: number };
 type Data = {
-  /* count: every row matching; paid and total: those that are money received (not a theme while its checkout takes no
-     money, THEME_CHECKOUT_CHARGES) */
+  /* count: every row matching; paid and total: those that are money received (`charged`) */
   rows: Pay[]; count: number; paid: number; total: string; page: number; pages: number; methods: (Use & { method: string })[]; all: Use;
   /* how many of each kind match the other filters, for the tabs */
   kinds: { payment: number; theme: number };
@@ -56,9 +57,8 @@ type Data = {
 };
 
 /* The page's tabs, kept in the address (?tab=) so a tab can be linked: everything, the payments staff marked as received
-   (a store's page, "Mark as paid"), and the themes merchants bought in the theme store. A plan's month is paid by the
-   first kind (nothing is charged online); while the theme checkout takes no money (THEME_CHECKOUT_CHARGES) a theme
-   bought is shown as chosen and not charged, and is not in the totals. */
+   (a store's page, "Mark as paid", or a plan's transfer confirmed), and the themes merchants bought in the theme store. A
+   theme taken before themes were paid for is shown as not charged, and is not in the totals. */
 const TABS = ["", "store", "themes"] as const;
 type Tab = (typeof TABS)[number];
 const KIND_OF: Record<Tab, string> = { "": "", store: "payment", themes: "theme" };
@@ -71,10 +71,9 @@ const themeLabel = (t: (en: string, ar: string) => string, r: Pay) => {
 };
 
 /* Payments stores made to Bastah: the themes merchants bought in the theme store (only those with a price) and the
-   payments staff marked received (a store's page, "Mark as paid"), together, newest first. At the top, how stores pay:
+   payments staff recorded (a store's page, "Mark as paid", or a transfer confirmed), together, newest first. At the top, how stores pay:
    for each method the payments, the JOD and how many stores used it, over the kind, dates and search chosen; a method's
-   card also filters the list to it. A marked payment stands on its own; theme purchases come from the theme store, and
-   count as money only once its checkout takes money (THEME_CHECKOUT_CHARGES). */
+   card also filters the list to it. A theme paid for is one row, its payment; one that was not charged counts as no money. */
 /* the method, dates and search, kept in the address so Back from a store brings the list back as it was (the tab and
    the store are in it already: ?tab=, ?shop=) */
 const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -108,14 +107,16 @@ export default function PaymentsPage() {
     r.kind === "theme"
       ? t(`Theme: ${themeLabel(t, r)}`, `ثيم: ${themeLabel(t, r)}`)
       : t("Payment", "دفعة");
-  /* a theme bought while its checkout takes no money: its listed price, and that nothing was charged */
-  const notCharged = (r: Pay) => r.kind === "theme" && !THEME_CHECKOUT_CHARGES;
+  /* a theme taken before themes were paid for: the price it had, and that nothing was charged */
+  const notCharged = (r: Pay) => r.kind === "theme" && !r.charged;
+  /* the two are numbered apart */
+  const keyOf = (r: Pay) => `${r.kind}-${notCharged(r) ? "free-" : ""}${r.id}`;
 
   /* The file holds the owners' names and emails: the staff member's own password first, as for the store list
      (server/staffConfirm.ts passwordAgain). One file per click: the button waits while the file is made, and a failure
      says so. */
   const [exporting, setExporting] = useState(false);
-  /* the payment being corrected (testing D-5), a store payment only: a theme bought has no "Correct" */
+  /* the payment being corrected (testing D-5): a theme that was not charged has no payment to correct */
   const [editing, setEditing] = useState<string | null>(null);
   const exportBusy = useRef(false);
   const exportCsv = async () => {
@@ -199,6 +200,9 @@ export default function PaymentsPage() {
         }
       />
 
+      {/* the plan and theme transfers waiting for staff to see the money, only while there are some */}
+      <PlanTransfers onRecorded={s.reload} />
+
       {/* the tabs (everything, the payments staff marked, the themes bought) at the start of the row, the search and the
           filters at its end, on one line (FilterBar, as on Diwan's other lists); the method is one of the filters, and the
           "How stores paid" cards below pick it too */}
@@ -215,7 +219,7 @@ export default function PaymentsPage() {
                 onClick={() => setTab(x)}
                 className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tab === x ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
               >
-                {x === "" ? t("All", "الكل") : x === "store" ? t("Store payments", "دفعات المتاجر") : THEME_CHECKOUT_CHARGES ? t("Theme purchases", "شراء الثيمات") : t("Themes chosen (not charged)", "الثيمات المختارة (دون تحصيل)")}
+                {x === "" ? t("All", "الكل") : x === "store" ? t("Store payments", "دفعات المتاجر") : t("Theme purchases", "شراء الثيمات")}
               </button>
             ))}
           </div>
@@ -256,14 +260,14 @@ export default function PaymentsPage() {
       <Loaded s={s} skeleton={<PaymentsSkeleton />}>
         {(d) => (
           <div className="space-y-6">
-            {tab === "themes" && !THEME_CHECKOUT_CHARGES ? (
+            {tab === "themes" && d.count > d.paid && (
               <p role="note" className="rounded-xl bg-amber-500/10 p-3 text-sm ring-1 ring-amber-500/30">
                 {t(
-                  "The theme checkout takes no money yet: these are the themes stores chose, with their listed price. Nothing was charged, so they are not counted as money received.",
-                  "لا يأخذ الدفع في متجر الثيمات أي مبلغ بعد: هذه الثيمات التي اختارتها المتاجر مع سعرها المعروض. لم يُخصم أي مبلغ، لذلك لا تُحسب مالًا مستلمًا.",
+                  "Themes marked “Not charged” were taken before themes were paid for, and are shown with the price they had. Nothing was charged, so they are not counted as money received.",
+                  "الثيمات المكتوب عندها «دون تحصيل» أُخذت قبل أن يُدفع ثمن الثيمات، وتظهر بالسعر الذي كان لها. لم يُحصَّل أي مبلغ، لذلك لا تُحسب مالًا مستلمًا.",
                 )}
               </p>
-            ) : (
+            )}
               <section aria-labelledby="pay-methods">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 id="pay-methods" className="text-lg font-extrabold tracking-tight">
@@ -298,7 +302,6 @@ export default function PaymentsPage() {
                   })}
                 </div>
               </section>
-            )}
 
             <section className="space-y-3">
               {/* how many and how much, on the end side above the table (shown only when there is something to say) */}
@@ -320,32 +323,28 @@ export default function PaymentsPage() {
                 </div>
               )}
               {tab === "themes" ? (
-                /* a theme bought: which theme, by which store, for how much, and how it was paid at the theme store's checkout */
+                /* a theme bought: which theme, by which store, for how much, how it was paid and the transfer's number */
                 <DataTable
                   head={[
                     t("Bought on", "تاريخ الشراء"), t("Store", "المتجر"), t("Theme", "الثيم"),
-                    THEME_CHECKOUT_CHARGES ? t("Price", "السعر") : t("Listed price", "السعر المعروض"),
-                    t("Method", "الطريقة"), t("Paid through", "طريقة الدفع"),
+                    t("Amount", "المبلغ"), t("Method", "الطريقة"), t("Reference", "المرجع"), "",
                   ]}
                   empty={!d.rows.length && (narrowed || d.kinds.theme ? t("No theme purchases match.", "لا توجد مشتريات ثيمات مطابقة.") : t("No themes bought yet.", "لم تُشترَ أي ثيمات بعد."))}
                 >
                   {d.rows.map((r) => (
-                    <tr key={`${r.kind}-${r.id}`}>
+                    <tr key={keyOf(r)}>
                       <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}</td>
                       {/* the store gets the room it needs: a long name or owner ends in "…" (full on hover) instead of wrapping */}
                       <td className={`${td} min-w-[12rem] max-w-[18rem]`}>
                         <ShopAndOwner id={r.shop_id} shop={r.shop} owner={r.owner} number={r.store_number} truncate />
                       </td>
                       <td className={`${td} min-w-[10rem] font-medium`}>{themeLabel(t, r)}</td>
-                      <td className={`${td} whitespace-nowrap tabular-nums`}>{f.jod(r.amount)}</td>
+                      <td className={`${td} whitespace-nowrap tabular-nums`}>{notCharged(r) ? <span className="text-muted">{t("Not charged", "دون تحصيل")} ({f.jod(r.amount)})</span> : f.jod(r.amount)}</td>
                       <td className={td}>
                         {notCharged(r) ? <span className="text-muted">-</span> : <MethodBadge method={r.method} />}
                       </td>
-                      <td className={`${td} whitespace-nowrap text-muted`}>
-                        {notCharged(r)
-                          ? t("Not charged: the checkout takes no money yet", "دون تحصيل: لا يأخذ الدفع أي مبلغ بعد")
-                          : r.method ? t("Theme store checkout", "الدفع في متجر الثيمات") : t("Not recorded", "غير مسجّلة")}
-                      </td>
+                      <td className={`${td} whitespace-nowrap`} dir="ltr">{r.reference || "-"}</td>
+                      <td className={`${td} text-end`}>{!notCharged(r) && <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>{t("Correct", "تصحيح")}</Btn>}</td>
                     </tr>
                   ))}
                 </DataTable>
@@ -365,7 +364,7 @@ export default function PaymentsPage() {
                   empty={!d.rows.length && (narrowed || d.all.count ? t("No payments match.", "لا توجد مدفوعات مطابقة.") : t("No payments yet.", "لا توجد مدفوعات بعد."))}
                 >
                   {d.rows.map((r) => (
-                    <tr key={`${r.kind}-${r.id}`}>
+                    <tr key={keyOf(r)}>
                       <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}</td>
                       {/* the store gets the room it needs: a long name or owner ends in "…" (full on hover) instead of wrapping */}
                       <td className={`${td} min-w-[12rem] max-w-[18rem]`}>
@@ -374,7 +373,7 @@ export default function PaymentsPage() {
                       <td className={td}>{whatFor(r)}</td>
                       <td className={`${td} whitespace-nowrap tabular-nums`}>
                         {notCharged(r) ? (
-                          <span className="text-muted" title={t("The theme's listed price. The checkout takes no money yet.", "السعر المعروض للثيم. لا يأخذ الدفع أي مبلغ بعد.")}>
+                          <span className="text-muted" title={t("The price the theme had. It was taken before themes were paid for.", "السعر الذي كان للثيم. أُخذ قبل أن يُدفع ثمن الثيمات.")}>
                             {t("Not charged", "دون تحصيل")} ({f.jod(r.amount)})
                           </span>
                         ) : (
@@ -390,7 +389,7 @@ export default function PaymentsPage() {
                       <td className={`${td} whitespace-nowrap`}>{r.marked_by ?? (r.kind === "theme" ? t("Theme store", "متجر الثيمات") : "-")}</td>
                       <td className={`${td} min-w-[10rem] max-w-[18rem] break-words ltr:text-left rtl:text-right`} dir="auto">{r.note || "-"}</td>
                       <td className={`${td} text-end`}>
-                        {r.kind === "payment" && (
+                        {!notCharged(r) && (
                           <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>
                             {t("Correct", "تصحيح")}
                           </Btn>

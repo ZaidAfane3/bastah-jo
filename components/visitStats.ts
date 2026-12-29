@@ -6,8 +6,8 @@
 export const VISIT_KINDS = ["home", "product", "page", "cart"] as const;
 export type VisitKind = (typeof VISIT_KINDS)[number];
 
-/** Where a visit came from, worked out from the page the visitor came from (its site name only) or the link's utm_source */
-export const VISIT_SOURCES = ["whatsapp", "instagram", "facebook", "tiktok", "google", "direct", "other"] as const;
+/** Where a visit came from, worked out from the page the visitor came from (its site name only) or the link's labels (utm_source, utm_medium) */
+export const VISIT_SOURCES = ["whatsapp", "instagram", "facebook", "tiktok", "google", "email", "direct", "other"] as const;
 export type VisitSource = (typeof VISIT_SOURCES)[number];
 
 /** visitors: different people (one browser on one network, on one day); visits: times they came (a new visit after 30
@@ -46,6 +46,6 @@ export type VisitStats = {
 };
 
 export const sourceNames: Record<"en" | "ar", Record<VisitSource, string>> = {
-  en: { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", google: "Google", direct: "Direct or unknown", other: "Other websites" },
-  ar: { whatsapp: "واتساب", instagram: "إنستغرام", facebook: "فيسبوك", tiktok: "تيك توك", google: "جوجل", direct: "مباشر أو غير معروف", other: "مواقع أخرى" },
+  en: { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", google: "Google", email: "Email", direct: "Direct or unknown", other: "Other websites" },
+  ar: { whatsapp: "واتساب", instagram: "إنستغرام", facebook: "فيسبوك", tiktok: "تيك توك", google: "جوجل", email: "البريد الإلكتروني", direct: "مباشر أو غير معروف", other: "مواقع أخرى" },
 };

@@ -22,11 +22,14 @@ import { readSetting, readSettings, type Reader } from "./settings";
 import type { CampaignLimits } from "@/components/diwan/platformSettings";
 import { promoKey, promoOffAmong, shopperReady } from "./shoppers";
 import { inTransaction } from "./tickets";
+import { planClosedSql } from "./planEnd";
 import { campaignEmailsUsed, ordersPaused, planHas, planOf, planRefusal } from "./plans";
 import { planWithMore, type PlanId } from "@/components/plans";
 import { joinSaved } from "./store/read";
 import { freeMailbox, takeMailbox } from "./storeMailbox";
 import { langOr } from "@/components/langs";
+import { emailLabelled } from "@/components/emailLabels";
+import { linkIn } from "./emailLayout";
 
 /* Marketing campaigns (Marketing > Campaigns; tables store_campaigns, store_campaign_recipients, store_unsubscribes in
    server/schema.ts; the rules of the texts and the audience in components/campaignRules.ts).
@@ -103,7 +106,7 @@ const unsubSig = (accountId: string, hash: string) => blind(`campaign-unsub:${ac
 const TOKEN = /^(\d{1,18})-([0-9a-f]{64})-([0-9a-f]{32})$/;
 
 export const unsubToken = (accountId: string, hash: string) => `${accountId}-${hash}-${unsubSig(accountId, hash)}`;
-/** The page a campaign email's "Unsubscribe" opens (app/unsubscribe) */
+/** The page a store's marketing email's "Unsubscribe" opens (app/unsubscribe) */
 const unsubPage = (token: string, lang: Lang) => `https://${SITE_HOST}/unsubscribe?t=${token}&l=${lang}`;
 /** The List-Unsubscribe address (app/api/public/unsubscribe): a POST of "List-Unsubscribe=One-Click" unsubscribes at
     once (RFC 8058); a GET only leads on to the page above */
@@ -113,6 +116,14 @@ export const unsubHeaders = (token: string, lang: Lang) => ({
   "List-Unsubscribe": `<${unsubOneClick(token, lang)}>`,
   "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 });
+
+/** What a store's other marketing email to one address (a cart reminder, server/storeCarts.ts) carries to be stopped: the
+    page its link opens and its mail headers. The same link and the same list as the store's campaigns, so one press stops
+    both, and "Undo" brings both back. `email` as visitorEmail gives it. */
+export function unsubOf(accountId: string, email: string, lang: Lang): { page: string; headers: Record<string, string> } {
+  const token = unsubToken(accountId, contactHash(accountId, "email", email));
+  return { page: unsubPage(token, lang), headers: unsubHeaders(token, lang) };
+}
 
 /** The shop and the fingerprint a link names, when its signature is right; else null */
 export function readUnsubToken(t: unknown): { accountId: string; hash: string } | null {
@@ -148,9 +159,13 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
   const k = readTrackToken(t);
   if (!k) return { url: null };
   const pool = await db();
-  const { rows } = await pool.query(`SELECT button_url, tracked FROM store_campaigns WHERE id = $1`, [k.campaignId]);
+  const { rows } = await pool.query(`SELECT button_url, tracked, subject, heading, body FROM store_campaigns WHERE id = $1`, [k.campaignId]);
   if (!rows[0]) return { url: null };
-  const url = text(rows[0].button_url) || null;
+  const saved = text(rows[0].button_url);
+  const labelled = saved ? emailLabelled(saved, `e${k.campaignId}`) : null;
+  /* in the campaign's language, as a button that isn't counted opens (emailLayout.ts linkIn) */
+  const words = { subject: text(rows[0].subject), heading: text(rows[0].heading), body: text(rows[0].body) };
+  const url = labelled ? linkIn(labelled, campaignLang(words)) ?? labelled : null;
   if (rows[0].tracked !== true || !(await readSetting("campaign_tracking")).on) return { url };
   /* one statement: the reader's row (locked, so two loads at once count once) marks the first open and the first click,
      and the campaign's totals grow by exactly what was marked. A reader whose email is still being handed over counts too. */
@@ -232,7 +247,7 @@ export async function unsubReasonGiven(t: unknown, reason: unknown): Promise<"ok
   return "ok";
 }
 
-/** Whether this address unsubscribed from the store's campaigns or paused them (a pause not ended yet). A newsletter
+/** Whether this address unsubscribed from the store's marketing emails (its campaigns and cart reminders) or paused them (a pause not ended yet). A newsletter
     sign-up never lifts either (owner decision 2026-11-24): only "Undo" on the unsubscribe page, from that address's own
     link, does (server/storeSignups.ts). `email` as visitorEmail gives it, the way peopleOf compares it. */
 export async function optedOut(accountId: string, email: string): Promise<boolean> {
@@ -340,7 +355,7 @@ export type CampaignRow = {
   /* readers who opened it and who pressed its button, each once (null: it carries no counting) */
   opened: number | null;
   clicked: number | null;
-  /* why it failed or stopped: "no-sender" (email not set up), "dukkan" (stopped by Bastah), "suspended", "mobile-soon" */
+  /* why it failed or stopped: "no-sender" (email not set up), "dukkan" (stopped by Bastah), "suspended", "plan-ended" (his plan ended and the store closed), "mobile-soon" */
   note: string | null;
   createdAt: string;
   updatedAt: string;
@@ -516,7 +531,7 @@ export type StartResult =
   | { status: 423; body: { result: "suspended" } }
   /* his plan has no campaigns (`plan`: the lowest that does) */
   | { status: 403; body: ReturnType<typeof planRefusal> }
-  /* his plan paused new orders: the customers it brings could buy nothing */
+  /* his new orders are paused, or his plan ended and the store is closed: the customers it brings could buy nothing */
   | { status: 409; body: { result: "orders-paused" } }
   /* it would send more than his plan's emails left this month: how many the plan has, how many went, are left and this one
      would send, and the lowest plan with more (null: none) */
@@ -574,7 +589,7 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
       const used = await campaignEmailsUsed(accountId, c);
       const left = Math.max(0, limit - used);
       if (people.length > left)
-        return await done({ status: 409 as const, body: { result: "plan-limit" as const, limit, used, left, asked: people.length, plan: planWithMore(plan.setting, plan.active, "campaignEmails") } });
+        return await done({ status: 409 as const, body: { result: "plan-limit" as const, limit, used, left, asked: people.length, plan: planWithMore(plan.setting, plan.plan, "campaignEmails") } });
     }
     /* in parts, so a big list never makes one huge query */
     for (let i = 0; i < people.length; i += 2_000) {
@@ -607,11 +622,11 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
 
 /* ---------------- the email ---------------- */
 
-type Sending = { id: string; accountId: string; status: string; channel: CampaignChannel; shopStatus: string; slug: string; content: CampaignContent; sender: string; mailbox: string; tracked: boolean };
+type Sending = { id: string; accountId: string; status: string; channel: CampaignChannel; shopStatus: string; planEnded: boolean; slug: string; content: CampaignContent; sender: string; mailbox: string; tracked: boolean };
 
 async function sendingOf(q: Q, id: string): Promise<Sending | null> {
   const { rows } = await q.query(
-    `SELECT c.id, c.account_id, c.status, c.channel, c.subject, c.heading, c.body, c.button_label, c.button_url, c.sender, c.mailbox, c.tracked, s.status AS shop_status, s.slug
+    `SELECT c.id, c.account_id, c.status, c.channel, c.subject, c.heading, c.body, c.button_label, c.button_url, c.sender, c.mailbox, c.tracked, s.status AS shop_status, ${planClosedSql("s")} AS plan_ended, s.slug
        FROM store_campaigns c LEFT JOIN shops s ON s.account_id = c.account_id WHERE c.id = $1`,
     [id],
   );
@@ -624,6 +639,7 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
     status: String(r.status),
     channel,
     shopStatus: String(r.shop_status ?? ""),
+    planEnded: r.plan_ended === true,
     slug: String(r.slug ?? ""),
     content: { channel, subject: text(r.subject), heading: text(r.heading), body: text(r.body), buttonLabel: text(r.button_label), buttonUrl: text(r.button_url) },
     sender: text(r.sender),
@@ -636,8 +652,9 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
     under its key is the same request). All of it is in ONE language, the campaign's (owner rule: an email is never in
     two languages): the unsubscribe link under it and the page it opens too, whatever language the reader signed up in.
     `mailbox`: the store's own sender address ("" for Bastah's). `track`: the campaign's id when it is tracked (the top of this
-    file): its counting picture, and its button through the counting link. */
-function emailOf(accountId: string, sender: string, mailbox: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null): Email {
+    file): its counting picture, and its button through the counting link. `campaign`: its id (none: a test), which its
+    links to the store name (components/emailLabels.ts). */
+function emailOf(accountId: string, sender: string, mailbox: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null, campaign = track): Email {
   const token = unsubToken(accountId, hash);
   const counted = track ? trackToken(track, hash) : null;
   const lang = campaignLang(c);
@@ -650,8 +667,8 @@ function emailOf(accountId: string, sender: string, mailbox: string, slug: strin
     ...(c.heading ? { heading: c.heading } : {}),
     text: c.body,
     /* the help line's "Contact the store", as in the store's other emails */
-    ...(slug ? { contact: storeHome(slug) } : {}),
-    ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : c.buttonUrl } } : {}),
+    ...(slug ? { contact: campaign ? emailLabelled(storeHome(slug), `e${campaign}`) : storeHome(slug) } : {}),
+    ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : campaign ? emailLabelled(c.buttonUrl, `e${campaign}`) : c.buttonUrl } } : {}),
     ...(counted ? { pixel: openUrl(counted) } : {}),
     foot: { lang, link: { label: campaignStop(lang), url: unsubPage(token, lang) } },
     headers: unsubHeaders(token, lang),
@@ -813,7 +830,7 @@ async function giveBack(pool: Pool, id: string, hashes: string[]): Promise<void>
   }
 }
 
-/** Ends a campaign still sending (stopped by staff, the store suspended, email gone): the readers not reached yet are
+/** Ends a campaign still sending (stopped by staff, the store suspended or its plan ended, email gone): the readers not reached yet are
     counted `left` and their addresses emptied. A batch already handed to Resend still counts what it sent. */
 async function endCampaign(id: string, status: "failed" | "stopped", note: string, staffId: string | null = null): Promise<boolean> {
   const pool = await db();
@@ -857,6 +874,8 @@ async function sendBatch(pool: Pool, id: string): Promise<Outcome> {
   const s = await sendingOf(pool, id);
   if (!s || s.status !== "sending") return "idle";
   if (s.shopStatus === "suspended") return (await endCampaign(id, "stopped", "suspended"), "idle");
+  /* the store closed because its plan ended: its customers would open a closed store */
+  if (s.planEnded) return (await endCampaign(id, "stopped", "plan-ended"), "idle");
   if (s.channel !== "email") return (await endCampaign(id, "failed", "mobile-soon"), "idle");
   if (!emailOn()) return (await endCampaign(id, "failed", "no-sender"), "idle");
   const key = `campaign-${id}-${randomUUID()}`;
@@ -901,7 +920,7 @@ async function deliver(pool: Pool, s: Sending, key: string, rows: { contact_hash
   /* always in the same order: a batch sent again must be the very same request, or Resend refuses its key (409) */
   rows = [...rows].sort((a, b) => (a.contact_hash < b.contact_hash ? -1 : a.contact_hash > b.contact_hash ? 1 : 0));
   const hashes = rows.map((r) => r.contact_hash);
-  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.mailbox, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null));
+  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.mailbox, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null, s.id));
   const { status, maybe } = await sendUnderKey(emails, key, again);
   const verdict = verdictOf(status, maybe);
   if (verdict === "sent") return (await settle(pool, s.id, hashes, "sent"), "sent");

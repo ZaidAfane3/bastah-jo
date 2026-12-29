@@ -37,6 +37,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.reactivate": ["Reopened a store", "أعاد تشغيل متجر"],
   "shop.note": ["Added an internal note about a store", "أضاف ملاحظة داخلية عن متجر"],
   "shop.payment": ["Marked a payment as received", "سجّل دفعة"],
+  /* a plan's CliQ transfer not confirmed (app/api/diwan/plan-requests) */
+  "shop.payment_refused": ["Refused a transfer", "رفض تحويلًا"],
+  "shop.payment_linked": ["Closed a transfer already recorded as a payment", "أغلق تحويلًا مسجّلًا كدفعة من قبل"],
   /* testing D-5: a recorded payment corrected (the values before are in the line's details) */
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */
@@ -111,6 +114,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "media.takedown": ["Took a store file down", "أزال ملفًا من متجر"],
   "settings.legal_unlock": ["Unlocked the store legal pages", "فتح قفل الصفحات القانونية للمتاجر"],
   "settings.legal_unlock_failed": ["Failed to unlock the store legal pages", "فشل في فتح قفل الصفحات القانونية للمتاجر"],
+  /* the CliQ name the plans are paid to, locked the same way */
+  "settings.cliq_unlock": ["Unlocked where merchants pay for plans", "فتح قفل وجهة دفع الباقات"],
+  "settings.cliq_unlock_failed": ["Failed to unlock where merchants pay for plans", "فشل في فتح قفل وجهة دفع الباقات"],
   "flag.add": ["Added a feature flag", "أضاف ميزة"],
   "flag.change": ["Changed a feature flag", "عدّل ميزة"],
   "flag.remove": ["Removed a feature flag", "أزال ميزة"],
@@ -140,6 +146,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
+  meta_pixel: ["Meta Pixel", "بكسل ميتا"],
   /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],
@@ -165,6 +172,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   arrived_reminder: ["“Did it arrive?” reminder", "تذكير «هل وصل الطلب؟»"],
   sales_tax: ["Sales tax rates", "نسب ضريبة المبيعات"],
   plans: ["Plans", "الباقات"],
+  plan_cliq: ["CliQ for plans and themes", "كليك لدفع الباقات والثيمات"],
   instagram_import: ["Import from Instagram", "الاستيراد من إنستغرام"],
   custom_domains: ["Connect your own domain", "ربط نطاق خاص"],
   store_english: ["Store language", "لغة المتجر"],
@@ -172,6 +180,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   mega_menu: ["Mega menu and category links", "القائمة الكبيرة والروابط للتصنيفات"],
   claude_connect: ["Bastah in Claude", "بسطة في Claude"],
   best_selling: ["“Best selling” sort in stores", "ترتيب «الأكثر مبيعًا» في المتاجر"],
+  google_analytics: ["Google Analytics in stores", "Google Analytics في المتاجر"],
   starter_template: ["Starter store", "المتجر المبدئي"],
   domain_prices: ["Domain prices", "أسعار النطاقات"],
   trial_days: ["Free trial days", "أيام التجربة المجانية"],
@@ -227,6 +236,7 @@ const SETTING_PART: Record<string, Record<string, [en: string, ar: string]>> = {
     freeOrders: ["free orders for a new store", "الطلبات المجانية للمتجر الجديد"], chooseDays: ["days to choose a plan", "أيام اختيار باقة"], overdue: ["what happens when a plan ends", "ما يحدث عند انتهاء الباقة"],
     warnDays: ["days of reminders before a plan ends", "أيام التذكير قبل انتهاء الباقة"], graceDays: ["days the store keeps selling after it ends", "أيام يبيع فيها المتجر بعد انتهائها"],
   },
+  plan_cliq: { cliq: ["CliQ name", "اسم كليك"], name: ["account holder", "اسم صاحب الحساب"] },
   sales_tax: { rates: ["rates", "النسب"], standard: ["standard rate", "النسبة الأساسية"] },
   heard_about: { choices: ["choices", "الخيارات"], other: ["“Other” choice", "خيار «أخرى»"] },
   sms_daily_cap: { perDay: ["most messages in a day", "أكثر عدد من الرسائل في اليوم"] },

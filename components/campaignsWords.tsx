@@ -129,7 +129,7 @@ export const copy = {
       changed: "This draft was changed in another tab, so nothing was saved or sent from here. It's shown here as it is now: check it first.",
       suspended: "Your store is suspended, so nothing can be sent.",
       plan: "Campaigns aren't in your plan. Your draft is saved.",
-      "orders-paused": "New orders in your store are paused, so customers couldn't buy anything now. Nothing was sent and your draft is saved. Choose or renew your plan, then send it.",
+      "orders-paused": "Customers can't order from your store now, so they couldn't buy anything. Nothing was sent and your draft is saved. You can send it once your plan is paid for and the payment is confirmed.",
       "too-many-drafts": "You have too many drafts. Delete some first.",
       "slow-down": "Too many tries for now. Wait a little and try again.",
       "other-account": "This page was opened for another account. Reload the page.",
@@ -158,6 +158,7 @@ export const copy = {
       notes: {
         dukkan: "Bastah stopped this campaign while it was sending. Customers it hadn't reached didn't get it. Contact support to know why.",
         suspended: "It stopped because your store was suspended.",
+        "plan-ended": "It stopped because your plan ended and your store closed. Customers it hadn't reached didn't get it.",
         "no-sender": "Email wasn't set up on the server, so it couldn't be sent.",
         "mobile-soon": "Sending by SMS or WhatsApp isn't available yet.",
         failed: "The emails couldn't be sent.",
@@ -276,7 +277,7 @@ export const copy = {
       changed: "تغيّرت هذه المسودة في نافذة أخرى، فلم يُحفظ أو يُرسل شيء من هنا. تظهر هنا كما هي الآن: راجعها أولًا.",
       suspended: "متجرك موقوف، فلا يمكن إرسال شيء.",
       plan: "الحملات ليست ضمن باقتك. مسودتك محفوظة.",
-      "orders-paused": "الطلبات الجديدة في متجرك متوقفة مؤقتًا، فلن يستطيع عملاؤك الشراء الآن. لم يُرسل شيء ومسودتك محفوظة. اختر باقة أو جدّد باقتك، ثم أرسلها.",
+      "orders-paused": "لا يستطيع العملاء الطلب من متجرك الآن، فلن يشتروا شيئًا. لم يُرسل شيء ومسودتك محفوظة. يمكنك إرسالها بعد دفع باقتك وتأكيد الدفعة.",
       "too-many-drafts": "لديك مسودات كثيرة. احذف بعضها أولًا.",
       "slow-down": "محاولات كثيرة الآن. انتظر قليلًا وحاول مجددًا.",
       "other-account": "فُتحت هذه الصفحة لحساب آخر. أعد تحميل الصفحة.",
@@ -304,6 +305,7 @@ export const copy = {
       notes: {
         dukkan: "أوقفت بسطة هذه الحملة أثناء إرسالها. لم تصل إلى العملاء الذين لم تصلهم بعد. تواصل مع الدعم لمعرفة السبب.",
         suspended: "توقفت لأن متجرك أُوقف.",
+        "plan-ended": "توقفت لأن باقتك انتهت وأُغلق متجرك. لم تصل إلى العملاء الذين لم تصلهم بعد.",
         "no-sender": "لم يكن إرسال البريد مفعّلًا على الخادم، فتعذّر إرسالها.",
         "mobile-soon": "الإرسال عبر الرسائل النصية أو واتساب غير متاح بعد.",
         failed: "تعذّر إرسال الرسائل.",

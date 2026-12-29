@@ -5,6 +5,7 @@ import { merchantCall } from "./merchantApi";
 import { whyRefused } from "./whyRefused";
 import { dateText } from "./jordanTime";
 import type { Copy, Status } from "./campaignsWords";
+import { planLockWords } from "./PlanLock";
 
 /* What the campaigns' page (Campaigns.tsx) and its form (CampaignForm.tsx) share */
 
@@ -44,13 +45,14 @@ export const dateOf = (iso: string, lang: Lang) =>
 
 /* one call to the campaigns' routes (merchantApi.ts), a campaign to many customers given a little longer to answer */
 export const call = (path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown, signal?: AbortSignal) => merchantCall(path, method, body, { wait: 20_000, signal });
-/* a campaign that would go over his plan's emails of the month: refused whole, with the numbers */
-const planLimitText = (lang: Lang, asked: number, left: number, limit: number) =>
+/* a campaign that would go over his plan's emails of the month: refused whole, with the numbers, and what else he can do
+   (`pay`: whether a higher plan has more) */
+const planLimitText = (lang: Lang, asked: number, left: number, limit: number, pay: boolean) =>
   lang === "ar"
-    ? `عدد رسائل هذه الحملة ${countNum(asked)}، وبقي لك ${countNum(left)} من ${countNum(limit)} هذا الشهر. قلّل العملاء، أو انتظر الشهر القادم، أو اطلب الترقية. مسودتك محفوظة.`
-    : `This campaign would send ${countNum(asked)} emails and you have ${countNum(left)} of ${countNum(limit)} left this month. Pick fewer customers, wait for next month or ask to upgrade. Your draft is saved.`;
-export const whyOf = (c: Copy, lang: Lang, r: { status: number; data: Record<string, any> } | null) =>
+    ? `عدد رسائل هذه الحملة ${countNum(asked)}، وبقي لك ${countNum(left)} من ${countNum(limit)} هذا الشهر. قلّل العملاء، أو انتظر الشهر القادم${pay ? `،${planLockWords.ar.orUpgrade}` : ""}. مسودتك محفوظة.`
+    : `This campaign would send ${countNum(asked)} emails and you have ${countNum(left)} of ${countNum(limit)} left this month. Pick fewer customers${pay ? "," : " or"} wait for next month${pay ? planLockWords.en.orUpgrade : ""}. Your draft is saved.`;
+export const whyOf = (c: Copy, lang: Lang, r: { status: number; data: Record<string, any> } | null, pay = true) =>
   !r ? c.why.offline
   : r.data.result === "too-soon" ? c.tooSoon(Number(r.data.gapDays) || 1, dateOf(String(r.data.nextAt), lang))
-  : r.data.result === "plan-limit" ? planLimitText(lang, Number(r.data.asked) || 0, Number(r.data.left) || 0, Number(r.data.limit) || 0)
+  : r.data.result === "plan-limit" ? planLimitText(lang, Number(r.data.asked) || 0, Number(r.data.left) || 0, Number(r.data.limit) || 0, pay)
   : c.why[String(r.data.result)] ?? (whyRefused(lang, r) || c.why.error);

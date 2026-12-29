@@ -6,6 +6,7 @@ import { saveFail, saveFailWords } from "./saveFail";
 import { useSaid, useSending } from "../useSending";
 import { typedMoney } from "@/components/records";
 import { Dialog } from "./dialogs";
+import { dismissed, type Dismissed, type FoundPayment, foundWords, moneyKey } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { MethodSelect, methodText } from "./shopBits";
 import { area, Btn, field, SaveBtn, send, useFmt, useT } from "./ui";
@@ -17,7 +18,8 @@ import { STAFF_TEXT } from "../limits";
    reference and note, with a reason and the staff member's own password (app/api/diwan/payments/[id]). The values before
    are kept in the activity log, and the dialog shows the payment's history under the form. Saved only from the version
    the form showed: when another staff member corrected it meanwhile, the form shows what is there now and asks to check
-   it and save again. A theme bought in the theme store is not a payment staff recorded, so it has no "Correct". */
+   it and save again. A number, amount or date that makes it look like another recorded payment is asked about first. A theme paid for by CliQ is one of these
+   too; one taken before themes were paid for has no payment. */
 
 type Values = { amount: string; method: string; paidOn: string; reference: string; note: string };
 type Payment = Values & { id: string; version: number };
@@ -39,6 +41,11 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
   const [err, setErr] = useSaid([v, reason, myPassword]);
   /* what another staff member saved since this one was opened */
   const [newer, setNewer] = useState(false);
+  /* the payments he was shown as maybe the same money. While these values stand, the button says it is none of them, and
+     Enter answers nothing: pressed again out of habit, it would put one transfer's number on two payments */
+  const [told, setTold] = useState<Dismissed | null>(null);
+  const [found, setFound] = useState<FoundPayment[]>([]);
+  const asked = told?.about === moneyKey(v);
   const [loadErr, setLoadErr] = useState(false);
 
   const fill = (x: Payment) => {
@@ -72,7 +79,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     if (!amountOk || !v.paidOn) return setErr(t("Check the amount and the date.", "تحقق من المبلغ والتاريخ."));
     if (reason.trim().length < 5) return setErr(t("Write why it is corrected (at least 5 characters).", "اكتب سبب التصحيح (5 أحرف على الأقل)."));
     if (!myPassword) return setErr(t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
-    const r = await saving.send(() => send(`/api/diwan/payments/${encodeURIComponent(id)}`, "PATCH", { ...v, version: p.version, reason, myPassword }));
+    const r = await saving.send(() => send(`/api/diwan/payments/${encodeURIComponent(id)}`, "PATCH", { ...v, version: p.version, reason, myPassword, ...(asked ? { others: told.ids } : {}) }));
     if (!r) return;
     if (r.ok) {
       setMyPassword("");
@@ -82,6 +89,12 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     const res = r.data?.result;
     /* someone else saved first: nothing of this one was saved, and what is typed stays until the newer values are asked for */
     if (res === "changed") return setNewer(true);
+    if (res === "same-payment" && r.data.payments?.length) {
+      setTold(dismissed(told, moneyKey(v), r.data.payments));
+      setFound(r.data.payments);
+      /* a question, not a save that failed: never "Try again" */
+      return saving.reset();
+    }
     setErr(
       passwordAgainWords(t, r.data) ??
         (res === "same"
@@ -96,6 +109,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     );
   };
 
+  const another = t("Another payment, save", "دفعة أخرى، احفظ");
   const V = (k: keyof Values) => (x: string) => setV((o) => ({ ...o, [k]: x }));
   const label = "mb-1 block text-sm font-medium";
   /* one value of a step, in words */
@@ -115,11 +129,11 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
       wide
       busy={busy}
       onClose={close}
-      onSubmit={submit}
+      onSubmit={() => void (asked || submit())}
       footer={
         <>
           <Btn type="button" kind="ghost" disabled={busy} onClick={close}>{t("Cancel", "إلغاء")}</Btn>
-          <SaveBtn type="submit" state={saving.state} disabled={!p}>{t("Save the correction", "حفظ التصحيح")}</SaveBtn>
+          <SaveBtn type={asked ? "button" : "submit"} onClick={asked ? submit : undefined} state={saving.state} disabled={!p}>{asked ? another : t("Save the correction", "حفظ التصحيح")}</SaveBtn>
         </>
       }
     >
@@ -156,6 +170,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
             <textarea rows={2} maxLength={STAFF_TEXT.reason} dir="auto" value={reason} onChange={(e) => (setReason(e.target.value), setErr(""))} className={area} />
           </label>
           <OwnPasswordField t={t} value={myPassword} onChange={(x) => (setMyPassword(x), setErr(""))} />
+          {asked && <p role="alert" className="text-sm text-red-600">{found.map((x) => foundWords(t, f, x)).join(" ")} {t(`If this is really another payment, press “${another}”.`, `إذا كانت هذه دفعة أخرى فعلًا، فاضغط «${another}».`)}</p>}
           {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
           {newer && <p><ChangedMeanwhile onLoad={() => (setNewer(false), void load())} /></p>}
           {history.length > 0 && (

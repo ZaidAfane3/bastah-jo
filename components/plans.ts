@@ -9,8 +9,11 @@
      with none chosen by then, new customer orders pause (server/freeStart.ts) until staff give him a plan. Everything
      else stays open to him, and his store and products stay visible.
    - Every limit is checked on the server. The pages use the same rules only to say it before he tries.
-   - A lower plan, or a paid one whose date has passed, never deletes or hides anything he made and never stops his
-     customers ordering: a lower plan only stops him from adding more, and what sends by itself pauses and says why.
+   - A lower plan never deletes or hides anything he made and never stops his customers ordering: it only stops him from
+     adding more, and what sends by itself pauses and says why.
+   - A paid plan ends with its last paid day, in Jordan (owner, 29 Dec 2026): not renewed by then, the store closes to its
+     customers at once (planClosed, server/planEnd.ts). His dashboard stays open to him, nothing is deleted, and a
+     recorded payment opens the store again by itself.
    - No trial days and no fourth plan. Bastah Ship and WhatsApp messages are outside the plans. */
 
 import type { Lang } from "./content";
@@ -47,14 +50,8 @@ export type PlansSetting = {
   freeOrders: number;
   /** the days it then has to choose one, before new customer orders pause */
   chooseDays: number;
-  /** when "paid until" has passed: "pause" keeps the store selling for `graceDays` more days, then pauses new customer
-      orders until a payment is recorded (owner, 22 Dec 2026); "notice" locks nothing (he sees a notice, Diwan lists the
-      store); "basic" gives him Basic's features and limits */
-  overdue: "pause" | "notice" | "basic";
   /** from how many days before the last paid day he is told every day to renew */
   warnDays: number;
-  /** how many days the store keeps selling after it (with "pause") */
-  graceDays: number;
 };
 
 export const PLANS_DEFAULT: PlansSetting = {
@@ -75,22 +72,21 @@ export const PLANS_DEFAULT: PlansSetting = {
     busiestTimes: "growth",
     reportFiles: "growth",
     claudeConnect: "growth",
+    googleAnalytics: "growth",
+    metaPixel: "growth",
     priority: "pro",
   },
   freeOrders: 5,
   chooseDays: 3,
-  overdue: "pause",
   warnDays: 3,
-  graceDays: 7,
 };
 
 /** The most free orders Diwan can set (at least 1) */
 const FREE_ORDERS_MAX = 1_000;
 /** The most days to choose a plan Diwan can set (at least 1) */
 const CHOOSE_DAYS_MAX = 365;
-/** The most warning days and days after the end Diwan can set */
+/** The most warning days Diwan can set */
 const WARN_DAYS_MAX = 30;
-export const GRACE_DAYS_MAX = 90;
 
 /** The most Diwan can set for each number */
 export const PLAN_NUMBER_MAX: PlanNumbers = { price: 1_000, products: 20_000, pictureMb: 20_000, campaignEmails: 1_000_000, cartReminders: 3, reportMonths: 120 };
@@ -109,10 +105,11 @@ const PLAN_FEATURES = [
   "busiestTimes",
   "reportFiles",
   "claudeConnect",
+  "googleAnalytics",
+  "metaPixel",
   "priority",
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
-const isPlanFeature = (v: unknown): v is PlanFeature => PLAN_FEATURES.includes(v as PlanFeature);
 
 /** The features a plan has or not by itself; the others follow from its numbers (allows) */
 export type FixedFeature = Exclude<PlanFeature, "campaigns" | "cartReminders" | "reportHistory">;
@@ -152,17 +149,19 @@ export type StorePlanRow = {
   /** when its last free order came (ISO), and how many free orders there were then; null: not yet */
   freeUsedAt?: string | null;
   freeUsedOf?: number | null;
+  /** the transfer staff have not answered was sent by the last paid day, so it keeps the store open (server/planEnd.ts
+      sentInTimeSql). Whether one waits at all, whenever it was sent, is MerchantPlan `checking`. */
+  sentInTime?: boolean;
 };
 
-/** "Paid until" is the last day paid for: overdue from the day after it. A store with no date is never overdue. */
-const planOverdue = (paidUntil: string | null, today: string): boolean => paidUntil !== null && today > paidUntil;
+/** The plan a store has: the one given, else the free start's */
+export const planIn = (s: PlansSetting, row: Pick<StorePlanRow, "plan">): PlanId => row.plan ?? s.fallback;
 
-/** The plan a store has, and the one whose limits count now (`active`: Basic when overdue and Diwan chose that) */
-export function planNow(s: PlansSetting, row: StorePlanRow, today: string): { plan: PlanId; active: PlanId; overdue: boolean } {
-  const plan = row.plan ?? s.fallback;
-  const overdue = planOverdue(row.paidUntil, today);
-  return { plan, active: overdue && s.overdue === "basic" ? "basic" : plan, overdue };
-}
+/** Whether the store is closed to its customers because its plan ended: "paid until" is the last day paid for, so from the
+    day after it. A transfer he sent by that day keeps it open until staff answer; one sent later doesn't open it. A plan
+    with no date never ends. The same rule in SQL: server/planEnd.ts planClosedSql. */
+export const planClosed = (row: StorePlanRow, today: string): boolean =>
+  row.plan !== null && row.paidUntil !== null && today > row.paidUntil && !row.sentInTime;
 
 const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const daysBetween = (from: string, to: string) => Math.round((dayAt(to) - dayAt(from)) / 86_400_000);
@@ -170,13 +169,13 @@ const addDays = (d: string, n: number) => new Date(dayAt(d) + n * 86_400_000).to
 
 /** Where a store stands near and past the last paid day of its plan */
 export type Renewal = {
-  /** "ending": its last paid day is near, or today; "late": it passed and the store still sells; "paused": new customer
-      orders are paused until a payment is recorded */
-  state: "ending" | "late" | "paused";
+  /** "ending": its last paid day is near, or today; "held": it passed, and the store stays open while staff check the
+      transfer he sent before it did; "closed": it passed and the store is closed until a payment is recorded */
+  state: "ending" | "held" | "closed";
   /** whole days until the last paid day (0: today is the last one; below 0: days since) */
   left: number;
-  /** the first day new orders are paused ("2027-01-19"); null: Diwan pauses nothing */
-  stopsOn: string | null;
+  /** the first day the store is closed ("2027-01-19"): the one after its last paid day */
+  closesOn: string;
 };
 
 /** Null while there is nothing to say: no plan, no paid-until date, or more than `warnDays` days left */
@@ -184,17 +183,14 @@ export function renewalOf(s: PlansSetting, row: StorePlanRow, today: string): Re
   if (row.plan === null || row.paidUntil === null) return null;
   const left = daysBetween(today, row.paidUntil);
   if (left > s.warnDays) return null;
-  const stopsOn = s.overdue === "pause" ? addDays(row.paidUntil, s.graceDays + 1) : null;
-  return { state: left >= 0 ? "ending" : stopsOn !== null && today >= stopsOn ? "paused" : "late", left, stopsOn };
+  return { state: left >= 0 ? "ending" : planClosed(row, today) ? "closed" : "held", left, closesOn: addDays(row.paidUntil, 1) };
 }
 
-/** What he is told today, as a key that changes when there is something new to say, or null on a quiet day: every day
-    before the end; the first day after it and every one of the last `warnDays` before orders pause; the pause */
-export function renewalStep(s: PlansSetting, r: Renewal): string | null {
-  if (r.state !== "late") return r.state === "ending" ? `ending ${r.left}` : "paused";
-  if (r.stopsOn === null) return "late";
-  const toStop = s.graceDays + 1 + r.left;
-  return r.left === -1 || toStop <= s.warnDays ? `late ${toStop}` : null;
+/** What he is told today, as a key that changes when there is something new to say, or null when there is nothing: every
+    day of the last ones, and that the store closed. Never to renew while his transfer is being checked (`checking`). */
+export function renewalStep(r: Renewal, checking: boolean): string | null {
+  if (r.state === "closed") return checking ? "closed checking" : "closed";
+  return r.state === "ending" && !checking ? `ending ${r.left}` : null;
 }
 
 /** The free start of a store nobody gave a plan */
@@ -221,12 +217,12 @@ export function freeStart(s: PlansSetting, row: StorePlanRow, orders: number, no
   return { used: done ? s.freeOrders : orders, total: s.freeOrders, done, endsAt: ends === null ? null : new Date(ends).toISOString(), paused: ends !== null && now >= ends };
 }
 
-/** Where a store stands, for Diwan's lists: its plan (ending soon, or past its paid day), or on the free start: free orders
-    left, or its days to choose a plan running; "paused": its new orders are paused, after either */
-export const PLAN_STATES = ["free", "choosing", "paused", ...PLAN_IDS, "ending", "overdue"] as const;
+/** Where a store stands, for Diwan's lists: on the free start: free orders left, its days to choose a plan running, or its
+    new orders paused after them; or its plan: ending soon, or ended ("closed": the store is closed for it) */
+export const PLAN_STATES = ["free", "choosing", "paused", ...PLAN_IDS, "ending", "closed"] as const;
 export type PlanState = (typeof PLAN_STATES)[number];
-export const planStateOf = (plan: PlanId | null, free: FreeStart | null, renewal: Renewal | null): Exclude<PlanState, "overdue" | "ending"> =>
-  free?.paused || renewal?.state === "paused" ? "paused" : (plan ?? (free?.done ? "choosing" : "free"));
+export const planStateOf = (plan: PlanId | null, free: FreeStart | null, renewal: Renewal | null): Exclude<PlanState, "ending"> =>
+  renewal?.state === "closed" ? "closed" : free?.paused ? "paused" : (plan ?? (free?.done ? "choosing" : "free"));
 
 /** The day of the month a plan is paid to (shops.plan_day), kept through shorter months, so paying month by month ends on
     the same day as paying all at once. It counts only while the saved date still agrees with it; else (none saved, an
@@ -260,9 +256,11 @@ export function reportsFrom(months: number, today: string): string | null {
 
 
 /** Diwan's plans, checked: every number whole and within PLAN_NUMBER_MAX (a price has up to 3 decimals), at least one
-    product, and no plan with less than the one below it. null when it can't be used; never rounded. */
+    product, and no plan with less than the one below it. null when it can't be used; never rounded. What was saved when
+    Diwan still chose what happens after the last paid day (`overdue`, `graceDays`, before 29 Dec 2026) is left out,
+    whatever it says: the one rule counts for every store at once (planClosed). */
 export function cleanPlans(v: unknown): PlansSetting | null {
-  if (!isObj(v) || !isObj(v.plans) || !isPlanId(v.fallback) || (v.overdue !== "pause" && v.overdue !== "notice" && v.overdue !== "basic")) return null;
+  if (!isObj(v) || !isObj(v.plans) || !isPlanId(v.fallback)) return null;
   const plans = {} as Record<PlanId, PlanNumbers>;
   for (const id of PLAN_IDS) {
     const p = v.plans[id];
@@ -286,25 +284,28 @@ export function cleanPlans(v: unknown): PlansSetting | null {
   if (typeof free !== "number" || !Number.isInteger(free) || free < 1 || free > FREE_ORDERS_MAX) return null;
   const days = v.chooseDays;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > CHOOSE_DAYS_MAX) return null;
-  /* saved before these two existed: the defaults */
-  const { warnDays = PLANS_DEFAULT.warnDays, graceDays = PLANS_DEFAULT.graceDays } = v;
+  /* saved before it existed: the default */
+  const { warnDays = PLANS_DEFAULT.warnDays } = v;
   if (typeof warnDays !== "number" || !Number.isInteger(warnDays) || warnDays < 1 || warnDays > WARN_DAYS_MAX) return null;
-  if (typeof graceDays !== "number" || !Number.isInteger(graceDays) || graceDays < 0 || graceDays > GRACE_DAYS_MAX) return null;
   if (!isObj(v.features)) return null;
   const features = {} as Record<FixedFeature, PlanId>;
   for (const f of FIXED_FEATURES) {
-    /* saved before «بسطة في Claude» existed (27 Dec 2026): its default, so the rest of what staff set is kept */
-    const from = f === "claudeConnect" && v.features[f] === undefined ? PLANS_DEFAULT.features[f] : v.features[f];
+    /* saved before «بسطة في Claude» (27 Dec 2026), Meta Pixel (28 Dec) or Google Analytics (29 Dec) existed: its default, so the rest of what staff set is kept */
+    const from = (f === "claudeConnect" || f === "metaPixel" || f === "googleAnalytics") && v.features[f] === undefined ? PLANS_DEFAULT.features[f] : v.features[f];
     if (!isPlanId(from)) return null;
     features[f] = from;
   }
-  return { plans, features, fallback: v.fallback, freeOrders: free, chooseDays: days, overdue: v.overdue, warnDays, graceDays };
+  return { plans, features, fallback: v.fallback, freeOrders: free, chooseDays: days, warnDays };
 }
+
+/** The plans as they are kept in the database: with the two old choices too. The version of the site before 29 Dec 2026
+    can't read them without the first, and would go back to the default prices: for the minutes both run during an update,
+    or if that one is put back. With these it also stops a store's orders right after its last paid day. */
+export const plansToKeep = (v: PlansSetting) => ({ ...v, overdue: "pause", graceDays: 0 });
 
 /** What the merchant's pages (GET /api/plan) and Diwan's page of a store show of its plan (server/plans.ts planForMerchant) */
 export type MerchantPlan = {
   plan: PlanId;
-  active: PlanId;
   /** the free start, null once he has a plan */
   free: FreeStart | null;
   price: number;
@@ -312,44 +313,48 @@ export type MerchantPlan = {
   fromPrice: number;
   since: string | null;
   paidUntil: string | null;
-  overdue: boolean;
   /** his plan ends soon, or ended (renewalOf) */
   renewal: Renewal | null;
+  /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
+      checked, never to pay */
+  checking: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
   reportsFrom: string | null;
   features: Record<PlanFeature, boolean>;
-  /** the lowest plan with each feature, and the next one with more of each number */
+  /** the lowest plan that has each feature, and the lowest one with more of each number */
   from: Record<PlanFeature, PlanId | null>;
   more: Record<"products" | "pictureMb" | "campaignEmails" | "cartReminders", PlanId | null>;
   used: { products: number; pictureBytes: number; campaignEmails: number };
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now()): MerchantPlan {
-  const { plan, active, overdue } = planNow(s, row, today);
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
+  const plan = planIn(s, row);
+  const renewal = renewalOf(s, row, today);
+  const more = (key: keyof MerchantPlan["more"]) => planWithMore(s, plan, key);
   const each = <T>(f: (x: PlanFeature) => T) => Object.fromEntries(PLAN_FEATURES.map((x) => [x, f(x)])) as Record<PlanFeature, T>;
   return {
     plan,
-    active,
     free: freeStart(s, row, orders, now),
     price: s.plans[plan].price,
     fromPrice: s.plans.basic.price,
     since: row.since,
     paidUntil: row.paidUntil,
-    overdue,
-    renewal: renewalOf(s, row, today),
-    limits: s.plans[active],
-    pictureBytes: pictureBytes(s, active),
-    reportsFrom: reportsFrom(s.plans[active].reportMonths, today),
-    features: each((f) => allows(s, active, f)),
+    renewal,
+    /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
+    checking: checking || renewal?.state === "held",
+    limits: s.plans[plan],
+    pictureBytes: pictureBytes(s, plan),
+    reportsFrom: reportsFrom(s.plans[plan].reportMonths, today),
+    features: each((f) => allows(s, plan, f)),
     from: each((f) => planWith(s, f)),
     more: {
-      products: planWithMore(s, active, "products"),
-      pictureMb: planWithMore(s, active, "pictureMb"),
-      campaignEmails: planWithMore(s, active, "campaignEmails"),
-      cartReminders: planWithMore(s, active, "cartReminders"),
+      products: more("products"),
+      pictureMb: more("pictureMb"),
+      campaignEmails: more("campaignEmails"),
+      cartReminders: more("cartReminders"),
     },
     used,
   };
@@ -376,32 +381,10 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   busiestTimes: { en: "Your busiest times", ar: "أكثر الأوقات ازدحامًا" },
   reportFiles: { en: "Report files", ar: "ملفات التقارير" },
   claudeConnect: { en: "Bastah in Claude", ar: "بسطة في Claude" },
+  googleAnalytics: { en: "Google Analytics", ar: "Google Analytics" },
+  metaPixel: { en: "Meta Pixel", ar: "بكسل ميتا" },
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
-
-/** What an upgrade is asked for: a feature, more of a number, renewing, or choosing a first plan */
-const PLAN_ASKS = [...PLAN_FEATURES, "products", "pictures", "campaignEmails", "renew", "start"] as const;
-export type PlanAsk = (typeof PLAN_ASKS)[number];
-/** The Support page with a new ticket already written (components/Support.tsx): nothing is sent until he sends it */
-export const askPlanHref = (about: PlanAsk, plan: PlanId | null): string => `/support?plan=${plan ?? "any"}&about=${about}`;
-/** That ticket's words, or null for an address that is not one of ours */
-export function planTicket(plan: string | null, about: string | null, lang: Lang): { subject: string; message: string } | null {
-  if (!PLAN_ASKS.includes(about as PlanAsk) || !(plan === "any" || isPlanId(plan))) return null;
-  const a = about as PlanAsk;
-  const ar = lang === "ar";
-  const to = isPlanId(plan) ? planPhrase(plan, lang) : null;
-  if (a === "renew") return ar ? { subject: "تجديد باقتي", message: "أريد تجديد باقتي. كيف أدفع؟" } : { subject: "Renew my plan", message: "I want to renew my plan. How do I pay?" };
-  /* the plan he chose on the pricing page is named, so staff know which one */
-  if (a === "start" && isPlanId(plan)) {
-    const name = planPhrase(plan, lang);
-    return ar ? { subject: `اختيار ${name}`, message: `أريد ${name} لمتجري. كيف أشترك؟` } : { subject: `Choose ${name}`, message: `I want ${name} for my store. How do I subscribe?` };
-  }
-  if (a === "start") return ar ? { subject: "اختيار باقة لمتجري", message: "أريد اختيار باقة لمتجري. كيف أشترك؟" } : { subject: "Choose a plan for my store", message: "I want to choose a plan for my store. How do I subscribe?" };
-  const what = isPlanFeature(a) ? FEATURE_NAMES[a][lang] : { products: { en: "More products", ar: "منتجات أكثر" }, pictures: { en: "More room for pictures", ar: "مساحة أكبر للصور" }, campaignEmails: { en: "More campaign emails", ar: "رسائل حملات أكثر" } }[a][lang];
-  return ar
-    ? { subject: to ? `الانتقال إلى ${to}` : "ترقية باقتي", message: `أريد الانتقال إلى ${to ?? "باقة أعلى"}. ما أحتاجه: ${what}.` }
-    : { subject: to ? `Move to ${to}` : "Upgrade my plan", message: `I want to move to ${to ?? "a higher plan"}. What I need: ${what}.` };
-}
 
 /** The plan inside a sentence: "the Growth plan" / «باقة النمو» */
 export const planPhrase = (plan: PlanId, lang: Lang): string =>

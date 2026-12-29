@@ -7,6 +7,7 @@ import { keyOf, KINDS } from "@/components/store/kinds";
 import { same } from "@/components/store/item";
 import { STEP } from "@/components/store/setup";
 import type { Facts, SellPlatform } from "@/components/store/ops";
+import { planEnded, planOf } from "@/server/plans";
 import { pauseShop, syncShopLocked } from "@/server/shops";
 import { sellPlatform } from "@/server/storeOrders";
 import type { KindServer, No, Tx } from "../change";
@@ -113,7 +114,10 @@ async function onRow(t: Tx) {
 export const pauseRules: KindServer = {
   ahead: sellAhead,
   async rule(t) {
-    if (!same(await t.held.value("pause"), await t.was("pause"))) return sellRule(t);
+    const [now, was] = [await t.held.value("pause"), await t.was("pause")];
+    /* his plan ended: only a payment opens the store (server/planEnd.ts), so his switch can't say it did */
+    if (was.on && !now.on && planEnded(await planOf(t.a.id, t.client))) return { status: 409, body: { result: "plan-ended" } };
+    if (!same(now, was)) return sellRule(t);
     /* as it was already: a row an older save left behind is put right all the same */
     await onRow(t);
     return null;
