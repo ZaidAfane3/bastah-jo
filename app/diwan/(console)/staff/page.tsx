@@ -49,7 +49,7 @@ export default function StaffPage() {
 
   const why = (r: { status: number; data: any }) => {
     const res = r.data?.result;
-    if (res === "last-owner") return t("Diwan needs at least one staff member who can sign in.", "يحتاج الديوان إلى عضو واحد على الأقل يستطيع الدخول.");
+    if (res === "last-owner") return t("Diwan needs at least one staff member who can sign in.", "يحتاج Diwan إلى عضو واحد على الأقل يستطيع الدخول.");
     if (res === "self") return t("You can't take away your own access. Ask another staff member.", "لا يمكنك إزالة صلاحية دخولك بنفسك. اطلب من عضو آخر.");
     if (res === "taken") return t("Someone on the staff already has this email.", "يوجد عضو في الفريق بهذا البريد.");
     if (res === "confirmed") return t("This member has confirmed this email, so only they can change it.", "أكّد هذا العضو بريده، فلا يغيّره إلا هو.");
@@ -93,13 +93,13 @@ export default function StaffPage() {
 
   return (
     <div>
-      {/* the mock-up's heading: «فريق ديوان», no line, and the black «+ عضو جديد» */}
+      {/* the mock-up's heading: «فريق Diwan», no line, and the black «+ عضو جديد» */}
       <PageHead
         title={t("Staff", "الفريق")}
         headline={
           <>
             {t("The ", "فريق ")}
-            <Accent>{t("Diwan", "ديوان")}</Accent>
+            <Accent>Diwan</Accent>
             {t(" team", "")}
           </>
         }
@@ -136,7 +136,7 @@ export default function StaffPage() {
           title={t("Sign out your other browsers?", "تسجيل خروج متصفحاتك الأخرى؟")}
           body={t(
             "Every other browser or device signed in to Diwan as you is signed out now, and asks for the code sent to your email at its next sign-in. This browser stays signed in.",
-            "يخرج الآن كل متصفح أو جهاز آخر داخل الديوان باسمك، ويطلب الرمز المرسل إلى بريدك عند الدخول القادم. يبقى هذا المتصفح داخلًا.",
+            "يخرج الآن كل متصفح أو جهاز آخر داخل Diwan باسمك، ويطلب الرمز المرسل إلى بريدك عند الدخول القادم. يبقى هذا المتصفح داخلًا.",
           )}
           busy={busy === forgetAsk.id}
           onClose={() => setForgetAsk(null)}
@@ -233,7 +233,7 @@ export default function StaffPage() {
                         ) : (
                           <Btn kind="ghost" className="dk-btn--sm" disabled={busy === m.id} onClick={() => act(m, { action: "active", active: true }, {
                               title: t("Reactivate", "إعادة التفعيل"),
-                              body: t(`Give ${m.name} access to Diwan again? They can sign in with their password. Type your own password to confirm.`, `إعادة دخول ${m.name} إلى الديوان؟ سيستطيع الدخول بكلمة مروره. اكتب كلمة مرورك للتأكيد.`),
+                              body: t(`Give ${m.name} access to Diwan again? They can sign in with their password. Type your own password to confirm.`, `إعادة دخول ${m.name} إلى Diwan؟ سيستطيع الدخول بكلمة مروره. اكتب كلمة مرورك للتأكيد.`),
                               confirm: t("Reactivate", "إعادة التفعيل"),
                               danger: false,
                             })}>
@@ -266,7 +266,7 @@ export default function StaffPage() {
               })}
             </div>
             <p className="mt-3 text-xs text-muted">
-              {t("Every staff member can do everything in Diwan, including payments, settings and adding or removing staff.", "كل عضو في الفريق يستطيع كل شيء في الديوان، بما فيه المدفوعات والإعدادات وإضافة الأعضاء أو إزالتهم.")}
+              {t("Every staff member can do everything in Diwan, including payments, settings and adding or removing staff.", "كل عضو في الفريق يستطيع كل شيء في Diwan، بما فيه المدفوعات والإعدادات وإضافة الأعضاء أو إزالتهم.")}
             </p>
           </>
         )}
@@ -301,7 +301,7 @@ function NewPasswordDialog({ m, why, onClose, onSaved }: { m: Member; why: (r: {
       body={
         <>
           {t(`A new temporary password for ${m.name} (at least ${STAFF_PASSWORD_MIN} characters). They choose their own at the next sign-in.`, `كلمة مرور مؤقتة جديدة لـ ${m.name} (${STAFF_PASSWORD_MIN} أحرف على الأقل). سيختار كلمته عند الدخول التالي.`)}{" "}
-          {t("Saving it signs them out of Diwan everywhere.", "حفظها يُخرجه من الديوان في كل الأجهزة.")}
+          {t("Saving it signs them out of Diwan everywhere.", "حفظها يُخرجه من Diwan في كل الأجهزة.")}
         </>
       }
       wide

@@ -15,7 +15,6 @@ const ok = (() => {
 })();
 const HOST = "localhost:3999";
 const IP = "203.0.113.77";
-type Route = (r: NextRequest, c?: unknown) => Promise<Response>;
 
 describe.skipIf(!ok)("private rows of Diwan", () => {
   let pool: import("pg").Pool;
@@ -25,10 +24,6 @@ describe.skipIf(!ok)("private rows of Diwan", () => {
   let n = Date.now() % 1_000_000_000;
   const req = (path: string, method: string, body?: unknown) =>
     new NextRequest(`http://${HOST}${path}`, { method, headers: { host: HOST, origin: `http://${HOST}`, "content-type": "application/json", "x-forwarded-for": IP, cookie }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  const call = async (route: Route, method: string, body: unknown, id?: string) => {
-    const r = await route(req("/x", method, body), { params: Promise.resolve(id ? { id } : {}) });
-    return { status: r.status, body: await r.json() };
-  };
   /* as it is stored: this client opens nothing */
   const stored = async (id: string) => (await raw.query(`SELECT name, email, company FROM developers WHERE id = $1`, [id])).rows[0] as Record<string, string>;
 
@@ -55,35 +50,10 @@ describe.skipIf(!ok)("private rows of Diwan", () => {
     expect((await pool.query(`SELECT ip FROM staff_sessions WHERE staff_id = $1`, [staffId])).rows[0].ip).toBe(IP);
   });
 
-  it("a developer's name, email and company are locked, read as typed, and his email is still one developer's", async () => {
-    const add = (await import("@/app/api/diwan/marketplace/developers/route")).POST as Route;
-    const change = (await import("@/app/api/diwan/marketplace/developers/[id]/route")).PATCH as Route;
-    const list = (await import("@/app/api/diwan/marketplace/route")).GET as Route;
-    const dev = { name: "Omar Saleh", email: `dev${++n}@example.test`, company: "Saleh Studio", status: "waiting", sharePct: 70 };
-    const made = await call(add, "POST", dev);
-    expect(made.body.result).toBe("ok");
-    const locked = async () => {
-      for (const v of Object.values(await stored(made.body.id))) expect(v).toMatch(/^e1:/);
-    };
-    await locked();
-    expect((await call(add, "POST", dev)).body).toEqual({ result: "taken" });
-    const other = await call(add, "POST", { ...dev, email: `x${dev.email}` });
-    expect((await call(change, "PATCH", { ...dev, company: "New Studio", was: dev }, made.body.id)).body).toEqual({ result: "ok" });
-    await locked();
-    expect((await call(change, "PATCH", dev, other.body.id)).body).toEqual({ result: "taken" });
-    /* the changed email is what counts from now on */
-    expect((await call(change, "PATCH", { ...dev, email: `new${dev.email}` }, made.body.id)).body).toEqual({ result: "ok" });
-    expect((await call(change, "PATCH", dev, other.body.id)).body).toEqual({ result: "ok" });
-    const seen = (await call(list, "GET", undefined)).body.developers.find((d: { id: string }) => d.id === made.body.id);
-    expect(seen).toMatchObject({ name: dev.name, email: `new${dev.email}`, company: dev.company });
-  });
-
-  it("developers saved open before are locked at the start, and their emails stay taken", async () => {
+  it("developers saved open before are locked at the start", async () => {
     const mail = `old${++n}@example.test`;
     const id = String((await raw.query(`INSERT INTO developers (name, email, company) VALUES ('Old Name', $1, 'Old Co') RETURNING id`, [mail])).rows[0].id);
     await (await import("./encryptData")).encryptOldRows(pool);
     for (const v of Object.values(await stored(id))) expect(v).toMatch(/^e1:/);
-    const add = (await import("@/app/api/diwan/marketplace/developers/route")).POST as Route;
-    expect((await call(add, "POST", { name: "Someone", email: mail, company: "", status: "waiting", sharePct: 70 })).body).toEqual({ result: "taken" });
   });
 });

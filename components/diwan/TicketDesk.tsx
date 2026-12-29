@@ -192,7 +192,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
             }
           </Loaded>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <div className="diwan-scroll flex min-h-0 min-w-0 flex-col overflow-y-auto">
           {picked ? (
             <TicketChat area="tickets" number={picked} embedded onChanged={onChanged} />
           ) : s.data ? (
