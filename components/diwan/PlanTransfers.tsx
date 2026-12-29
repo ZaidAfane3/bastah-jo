@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { spanText } from "../arCount";
 import { CopyButton } from "../CopyButton";
 import { latin } from "../digits";
 import { STAFF_TEXT } from "../limits";
@@ -17,8 +18,8 @@ import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import type { WaitingTransfer, WaitingTransfers } from "./waitingTransfer";
 import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
 
-/* The CliQ transfers merchants say they sent for a plan (components/planPay.ts) or a theme (components/themePay.ts), oldest
-   first, at the top of Diwan's Payments page and only while some wait. Staff look for the money in Bastah's bank, then
+/* The CliQ transfers merchants say they sent for a plan (components/planPay.ts) or a theme (components/themePay.ts), a
+   plan that has ended first (its store stays open only for this answer, or is closed), then the oldest, at the top of Diwan's Payments page and only while some wait. Staff look for the money in Bastah's bank, then
    confirm (the payment is recorded and the plan starts, or the theme is his) or refuse with a reason the merchant reads
    (app/api/diwan/plan-requests and theme-requests). The list asks again by itself (useNews); an open answer keeps its own transfer and what was typed in it. */
 
@@ -27,6 +28,7 @@ import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, us
 const WIDTHS = ["8.5rem", "", "8.5rem", "", "9.5rem", "12.5rem"];
 /* a plan's and a theme's requests are numbered apart */
 const keyOf = (r: WaitingTransfer) => `${"theme" in r ? "theme" : "plan"}-${r.id}`;
+const endedOf = (r: WaitingTransfer) => "ended" in r && r.ended === true;
 const cell = "min-w-0 xl:table-cell xl:px-4 xl:py-4 xl:align-top xl:first:ps-5 xl:last:pe-5";
 export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const t = useT();
@@ -35,7 +37,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const s = useApi<WaitingTransfers>("/api/diwan/plan-requests");
   const [open, setOpen] = useState<{ row: WaitingTransfer; how: "confirm" | "refuse" } | null>(null);
   useNews("payments", s.follow);
-  const rows: WaitingTransfer[] = [...(s.data?.rows ?? []), ...(s.data?.themes ?? [])].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt));
+  const rows: WaitingTransfer[] = [...(s.data?.rows ?? []), ...(s.data?.themes ?? [])].sort((a, b) => Number(endedOf(b)) - Number(endedOf(a)) || Date.parse(a.sentAt) - Date.parse(b.sentAt));
   /* a list that did not load is not an empty one; and it is empty while the last one's dialog still says what happened */
   if (!rows.length && !open && !s.error) return null;
   const close = () => setOpen(null);
@@ -65,7 +67,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
             <tbody className="block divide-y divide-dk-line xl:table-row-group">
               {rows.map((r) => (
                 <tr key={keyOf(r)} className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 transition-colors hover:bg-dk-soft xl:table-row xl:p-0">
-                  <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}</td>
+                  <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}<span className={`block text-xs ${endedOf(r) ? "font-semibold text-dk-bad" : "text-muted"}`}>{waitedText(t, r.sentAt)}</span></td>
                   <td className={`${cell} order-1 col-span-2`}>
                     <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} truncate />
                     {r.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}
@@ -79,7 +81,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
                   <td className={`${cell} order-3`}>
                     <Label>{heads[4]}</Label>
                     {r.current.plan ? PLAN_NAMES[r.current.plan][lang] : t("None", "بدون")}
-                    {r.current.paidUntil && <span className="block text-xs text-muted">{t("Paid until", "مدفوعة حتى")} {f.date(r.current.paidUntil)}</span>}
+                    {r.current.paidUntil && <span className={`block text-xs ${endedOf(r) ? "font-semibold text-dk-bad" : "text-muted"}`}>{endedOf(r) ? t("Ended", "انتهت") : t("Paid until", "مدفوعة حتى")} {f.date(r.current.paidUntil)}</span>}
                   </td>
                   <td className={`${cell} order-6 col-span-2 xl:text-end`}>
                     <span className="flex gap-2 xl:inline-flex">
@@ -96,6 +98,13 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
       {open && <AnswerDialog key={`${keyOf(open.row)}-${open.how}`} row={open.row} how={open.how} onClose={close} onDone={done} />}
     </section>
   );
+}
+
+/* how long the merchant has waited for the answer */
+function waitedText(t: ReturnType<typeof useT>, sentAt: string): string {
+  const m = Math.max(1, Math.floor((Date.now() - Date.parse(sentAt)) / 60_000));
+  const [n, unit] = m < 60 ? ([m, "minute"] as const) : m < 24 * 60 ? ([Math.floor(m / 60), "hour"] as const) : ([Math.floor(m / 1440), "day"] as const);
+  return t(`Waiting ${spanText(n, unit, "en")}`, `ينتظر منذ ${spanText(n, unit, "ar")}`);
 }
 
 /* what the money is for: the plan's name, or the theme's and that it is a theme */

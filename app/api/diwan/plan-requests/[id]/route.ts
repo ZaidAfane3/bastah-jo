@@ -5,6 +5,7 @@ import { answer } from "@/server/auth";
 import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
+import { sentInTimeSql } from "@/server/planEnd";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney } from "@/server/planTransfers";
 import { readSetting } from "@/server/settings";
 import { body, dayOf, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
@@ -58,7 +59,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const { rows: owner } = await c.query(`SELECT account_id FROM plan_requests WHERE id = $1`, [id]);
     if (!owner.length) return await stop({ result: "not-found" }, 404);
     const shop = String(owner[0].account_id);
-    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
+    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
     const { rows: asked } = await c.query(`SELECT plan, amount::text AS amount, reference, status, ${jordanDate("created_at")}::text AS sent_on FROM plan_requests WHERE id = $1 FOR UPDATE`, [id]);
     const [s, r] = [shops[0], asked[0] as { plan: PlanId; amount: string; reference: string; status: string; sent_on: string } | undefined];
     if (!s || !r) return await stop({ result: "not-found" }, 404);
@@ -71,7 +72,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     /* it moved between the day he sent its number and today */
     const money = { shop, amount, reference: r.reference, from: r.sent_on, to: today };
     const before = { plan: isPlanId(s.plan) ? s.plan : null, paidUntil: (s.until as string | null) ?? null };
-    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day) }, r.plan, today);
+    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day), sentInTime: s.sent_in_time === true }, r.plan, today);
     /* the store's plan starts or goes on, paid by this payment */
     const start = async (payment: string) => {
       await c.query(

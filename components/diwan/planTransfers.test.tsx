@@ -219,6 +219,16 @@ describe("the transfers to confirm", () => {
     expect(shown()).not.toContain("couldn't");
   });
 
+  it("a plan that has ended comes first, and each says how long it has waited", async () => {
+    const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    server.rows = [{ ...row("1"), sentAt: ago(50) }, { ...row("2"), sentAt: ago(3), ended: true, current: { plan: "growth", paidUntil: "2026-12-20" } }, { ...row("3"), sentAt: ago(0.5) }];
+    await start(createElement(Console));
+    const text = shown();
+    const at = ["FT2", "FT1", "FT3"].map((x) => text.indexOf(x));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    for (const w of ["Waiting 3 hours", "Waiting 2 days", "Waiting 30 minutes", "Ended"]) expect(text).toContain(w);
+  });
+
   it("asks again when its number goes up, when Payments is pressed again and when the window comes back", async () => {
     await start(createElement(Console));
     server.rows = [row("1")];
@@ -586,14 +596,14 @@ describe("the merchant's own pages for his transfer", () => {
             expect(new Set(buttons.map((b) => b[1])).size, at).toBe(1);
             expect(all, at).toContain(email.heading);
             /* the email's own sentences; that orders are paused only where they are */
-            const [got, paused] = email.text.split(lang === "ar" ? /(?<=الآن\.|وحدها\.) / : /(?<=now\.|themselves\.) /);
+            const [got, paused] = email.text.split(lang === "ar" ? /(?<=الآن\.|وحدها\.) / : /(?<=checking it\.|themselves\.) /);
             const noNeed = email.text.split("\n")[1];
             expect(all, at).toContain(got);
             expect(all, at).toContain(noNeed);
             expect(all.includes(paused), at).toBe(name === "free start over");
-            /* his plan ended and he sent it after: his store is closed, said beside it; sent in time: it stays open */
+            /* the owner's sentence, whole, wherever his store is open; it is closed when his plan ended and he sent it after */
             expect(/your store is closed|متجرك مغلق/.test(all), at).toBe(name === "closed");
-            expect(/your store stays open|يبقى متجرك مفتوحًا/.test(all), at).toBe(name === "held");
+            expect(/We received your payment and are checking it\. Your store stays open\.|وصلتنا دفعتك ونتحقق منها الآن\. يبقى متجرك مفتوحًا\./.test(all), at).toBe(name !== "closed" && name !== "free start over");
             expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
           }
         }

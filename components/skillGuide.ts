@@ -71,7 +71,7 @@ You cannot create the store yourself. Explain the steps, then send the person to
 
 It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales: ${SITE}/pricing
 
-The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. If a plan isn't renewed, the store closes to customers when its last paid day ends and opens again once a payment is confirmed; nothing is deleted. You cannot pay for them, and never ask for bank details.
+The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. If a plan isn't renewed, the store closes to customers when its last paid day ends and opens again once a payment is confirmed; nothing is deleted. A transfer sent by the last paid day keeps the store open while it is checked, and the renewed month goes on from that day. You cannot pay for them, and never ask for bank details.
 
 To see their visitors in Google Analytics, on the Growth and Pro plans: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 

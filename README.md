@@ -95,7 +95,8 @@ PostgreSQL.
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
   (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
-  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it. His dashboard stays open to him,
+  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
+  day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only

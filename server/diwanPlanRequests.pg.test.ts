@@ -123,6 +123,48 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(a.until > at(30)).toBe(true);
   });
 
+  /** A transfer sent on a day `days` from today, at a time in Jordan */
+  const sentOn = (id: string, days: number, time: string) => pool.query(`UPDATE plan_requests SET created_at = $2 WHERE id = $1`, [id, `${at(days)}T${time}+03:00`]);
+
+  it("a renewal sent a minute before its last day ended, confirmed after it: from the old last day, once; sent a minute after: from today", async () => {
+    const list = await import("@/app/api/diwan/plan-requests/route");
+    const row = async (id: string) => (await call(list, "GET")).body.rows.find((r: { id: string }) => r.id === id);
+    const { planPayInfo } = await import("./planPay");
+    const [intime, late, hand] = [await ask("growth", { plan: "growth", paidUntil: at(-2) }), await ask("growth", { plan: "growth", paidUntil: at(-2) }), await ask("growth", { plan: "growth", paidUntil: at(-2) })];
+    await sentOn(intime.id, -2, "23:59:00");
+    await sentOn(hand.id, -2, "23:59:00");
+    await sentOn(late.id, -1, "00:01:00");
+    const [fromOld, fromToday] = [extendPaidUntil(at(-2), 1, at(-2)), extendPaidUntil(null, 1, today)];
+    expect(fromOld < fromToday).toBe(true);
+    /* the list, the payment page and what is saved say the same day */
+    expect([(await row(intime.id)).gives.until, (await row(late.id)).gives.until]).toEqual([fromOld, fromToday]);
+    expect((await planPayInfo(intime.shop)).plans.find((p) => p.id === "growth")?.until).toBe(fromOld);
+    /* the date of a confirmation day is refused, with the right one */
+    expect(await answerTo(intime.id, { confirm: true, until: fromToday })).toMatchObject({ status: 409, body: { result: "changed", until: fromOld } });
+    const both = await Promise.all([one, two].map((who) => answerTo(intime.id, { confirm: true, until: fromOld }, who)));
+    expect(both.map((r) => r.body.result).sort()).toEqual(["decided", "ok"]);
+    expect((await answerTo(intime.id, { confirm: true, until: fromOld })).body.result).toBe("decided");
+    expect([await paid(intime.shop), (await shopNow(intime.shop)).until]).toMatchObject([[{ months: 1 }], fromOld]);
+    expect((await answerTo(late.id, { confirm: true, until: fromToday })).status).toBe(200);
+    expect((await shopNow(late.shop)).until).toBe(fromToday);
+    /* the same money recorded by hand on the store's page gives the same day */
+    expect((await byHand(hand, { plan: "growth", reference: hand.reference })).status).toBe(200);
+    expect([(await shopNow(hand.shop)).until, (await requestNow(hand.id)).status]).toEqual([fromOld, "received"]);
+  });
+
+  it("plans that ended are first in the list, longest wait first, however many wait", async () => {
+    const list = await import("@/app/api/diwan/plan-requests/route");
+    const mine: string[] = [];
+    for (const [plan, now, days] of [["growth", { plan: "growth", paidUntil: at(9) }, -9], ["basic", null, -8], ["growth", { plan: "growth", paidUntil: at(-1) }, -1], ["growth", { plan: "growth", paidUntil: at(-3) }, -4], ["growth", { plan: "growth", paidUntil: today }, -7]] as [PlanId, { plan: PlanId; paidUntil: string } | null, number][]) {
+      const a = await ask(plan, now);
+      await sentOn(a.id, days, "12:00:00");
+      mine.push(a.id);
+    }
+    const rows = (await call(list, "GET")).body.rows.filter((r: { id: string }) => mine.includes(r.id));
+    expect(rows.map((r: { id: string; ended: boolean }) => [mine.indexOf(r.id), r.ended])).toEqual([[3, true], [2, true], [0, false], [1, false], [4, false]]);
+    await pool.query(`DELETE FROM plan_requests WHERE id = ANY($1)`, [mine]);
+  });
+
   it("pressed twice, or by two staff at the same moment: one payment", async () => {
     const a = await ask("basic");
     const go = { confirm: true, until: a.until };

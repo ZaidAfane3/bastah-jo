@@ -361,7 +361,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
@@ -460,8 +460,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
             ),
             bi(
-              "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it.",
-              "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه.",
+              "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it, and once confirmed, a renewal of the same plan goes on from that day.",
+              "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه، وعند تأكيده يستمر تجديد الباقة نفسها من ذلك اليوم.",
             ),
             bi(
               "You can move to another plan at any time. The paid days you have left become days of the new plan, worth the same money.",

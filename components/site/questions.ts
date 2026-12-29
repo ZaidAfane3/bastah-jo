@@ -21,8 +21,8 @@ export const PLAN_PAY_Q = {
 export const PLAN_END_Q = {
   q: bi("What happens if I don't renew my plan?", "ماذا يحدث إذا لم أجدّد باقتي؟"),
   a: bi(
-    "Your store closes to customers when your last paid day ends. Nothing is deleted, and your dashboard stays open to you. The store opens again once your payment is confirmed. If you send your transfer by the last paid day, the store stays open while we check it.",
-    "يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد حين نؤكد وصول دفعتك. وإذا أرسلت تحويلك قبل نهاية آخر يوم مدفوع، يبقى المتجر مفتوحًا إلى أن نتحقق منه.",
+    "Your store closes to customers when your last paid day ends. Nothing is deleted, and your dashboard stays open to you. The store opens again once your payment is confirmed. If you send your transfer by the last paid day, the store stays open while we check it, and your new month goes on from that day.",
+    "يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد حين نؤكد وصول دفعتك. وإذا أرسلت تحويلك قبل نهاية آخر يوم مدفوع، يبقى المتجر مفتوحًا إلى أن نتحقق منه، ويبدأ شهرك الجديد من ذلك اليوم.",
   ),
 };
 export const TECHNICAL_Q = {

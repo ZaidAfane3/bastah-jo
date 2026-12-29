@@ -19,6 +19,8 @@ type Sent = {
 /** A merchant's CliQ transfer for a plan, waiting for staff to see the money (components/planPay.ts) */
 export type PlanTransfer = Sent & {
   plan: PlanId;
+  /** the store's last paid day has passed: answered first */
+  ended?: boolean;
   /** what confirming it today gives: the last day the plan is paid for, and the days kept from the old plan */
   gives: { kind: PayKind; until: string; credit: number };
 };
