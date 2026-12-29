@@ -9,8 +9,9 @@ import { JORDAN_TODAY, jordanDate } from "./jordanSql";
    is the same to them as one its merchant closed: the same page, and the same things still working for who ordered before. */
 
 /** Whether the transfer staff have not answered was sent by a shops row's last paid day, so it keeps the store open
-    (components/plans.ts StorePlanRow sentInTime). One taken back is deleted and sent again as new, so it counts from the
-    day it was sent again. Whether one waits at all: server/planTransfers.ts transferWaitsSql. */
+    (components/plans.ts StorePlanRow sentInTime). Another sent in its place is a new
+    row that keeps the first one's moment (server/planPay.ts askPlan), so correcting a number never closes the store.
+    Whether one waits at all: server/planTransfers.ts transferWaitsSql. */
 export const sentInTimeSql = (shop: string): string =>
   `EXISTS (SELECT 1 FROM plan_requests ends WHERE ends.account_id = ${shop}.account_id AND ends.status = 'waiting' AND ${jordanDate("ends.created_at")} <= ${shop}.plan_paid_until)`;
 

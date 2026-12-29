@@ -58,7 +58,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
     const found = LANGS.flatMap((lang) =>
       Object.entries(states).flatMap(([name, state]) =>
         ["pro", "growth", null].flatMap((asked) =>
-          offers(renderToStaticMarkup(<PrefsProvider><PayPlanBody lang={lang} state={state} asked={asked} onPick={none} onSent={none} onStale={none} onWithdraw={none} onRetry={none} /></PrefsProvider>)).map((x) => `${lang}, ${name}: ${x}`))));
+          offers(renderToStaticMarkup(<PrefsProvider><PayPlanBody lang={lang} state={state} asked={asked} onPick={none} onSent={none} onStale={none} onRetry={none} /></PrefsProvider>)).map((x) => `${lang}, ${name}: ${x}`))));
     expect([...new Set(found)]).toEqual([]);
   });
 

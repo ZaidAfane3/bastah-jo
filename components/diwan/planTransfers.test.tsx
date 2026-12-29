@@ -103,6 +103,7 @@ vi.mock("../sendChange", async (real) => ({
 vi.mock("../Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null }));
 vi.mock("../CopyButton", () => ({ CopyButton: () => null }));
+vi.mock("../StatefulButton", () => ({ StatefulButton: (p: object) => createElement("button", p) }));
 vi.mock("../ticketStream", () => ({ useTicketStream: () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/diwan/payments", useRouter: () => ({ replace() {} }), useSearchParams: () => new URLSearchParams() }));
 const his = vi.hoisted(() => ({ plan: null as unknown }));
@@ -472,6 +473,38 @@ describe("the merchant's own pages for his transfer", () => {
             expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
           }
         }
+  });
+});
+
+describe("the merchant's payment page while his transfer waits", () => {
+  it("sends another request in its place, or goes back without sending", async () => {
+    const { PayPlanBody } = await import("../PayPlan");
+    const { samplePay } = await import("../planPayPage");
+    const request = { id: "7", plan: "growth", amount: 19.99, reference: "WRONG 1", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "" };
+    const info = { ...samplePay("growth", "2026-12-28", "2026-12-29"), cliq: { cliq: "TESTNAME", name: "Test Holder" }, request };
+    const got: unknown[] = [];
+    const none = () => {};
+    await start(createElement(PayPlanBody as unknown as (p: object) => ReactElement, { lang: "en", state: { is: "ready", info }, asked: null, onPick: none, onSent: (r: unknown) => got.push(r), onStale: none, onRetry: none }));
+    const number = (p: Record<string, unknown>) => p.id === "id-ref";
+    const box = () => draw().find((d) => d.type === "input" && number(d.props));
+    expect([shown().includes("WRONG 1"), box()]).toEqual([true, undefined]);
+    await press("Send another request");
+    expect(shown()).toContain("replaces the one that is waiting");
+    expect(box()!.props.value).toBe("");
+    /* back: asked first when a number is typed */
+    type(number, "RIGHT 1");
+    await press("Back to my waiting request");
+    expect(leaveAsking()).toBeTruthy();
+    answerLeave(true);
+    await settle();
+    expect([box(), net.sent.filter((x) => x.url === "/api/plan/pay")]).toEqual([undefined, []]);
+    await press("Send another request");
+    type(number, "RIGHT 1");
+    net.answer = () => ({ ok: true, status: 200, data: { result: "ok", request: { ...request, id: "8", reference: "RIGHT 1" } } });
+    (on("form")[0].props.onSubmit as (e: object) => void)({ preventDefault: none });
+    await settle();
+    expect(net.sent.filter((x) => x.url === "/api/plan/pay").map((x) => x.body)).toEqual([{ plan: "growth", price: 19.99, reference: "RIGHT 1", cliq: "TESTNAME", replaces: "7" }]);
+    expect(got).toMatchObject([{ id: "8", reference: "RIGHT 1" }]);
   });
 });
 

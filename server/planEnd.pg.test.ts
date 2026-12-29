@@ -162,19 +162,23 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
   });
 
-  it("a transfer sent after the end doesn't open it, nor does one taken back and sent again", async () => {
-    const s = await store("growth", day(-1));
-    const { askPlan, withdrawPlan } = await import("./planPay");
+  it("a transfer sent after the end doesn't open it; one sent in time keeps it open, also when another replaces it", async () => {
+    const [s, late] = [await store("growth", day(-1)), await store("growth", day(-1))];
+    const { askPlan } = await import("./planPay");
     await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plan_cliq', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cliq: "BASTAH", name: "Bastah" })]);
     /* sent in time: open */
     const first = await transfer(s, noon(-1));
     expect(await state(s)).toBe("open");
-    /* taken back: closed at once; sent again: a new request of today, still closed */
-    expect(await withdrawPlan(s.id, first)).toBe(true);
-    expect(await state(s)).toBe("paused");
-    expect((await askPlan(s.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH" })).result).toBe("ok");
-    expect((await pool.query(`SELECT count(*)::int AS n FROM plan_requests WHERE account_id = $1 AND status = 'waiting'`, [s.id])).rows[0].n).toBe(1);
-    expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
+    /* the right number in its place today: a new request that counts from when the first was sent, still open */
+    const ask = (x: Store, replaces?: string) => askPlan(x.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH", replaces });
+    const right = await ask(s, first);
+    expect(right).toMatchObject({ result: "ok", request: { sentAt: noon(-1).toISOString(), status: "waiting" } });
+    expect((await pool.query(`SELECT id::text AS id FROM plan_requests WHERE account_id = $1`, [s.id])).rows).toEqual([{ id: right.result === "ok" ? right.request.id : "" }]);
+    expect([await state(s), (await order(s)).status]).toEqual(["open", 200]);
+    /* sent after the end: closed, and so is the one that replaces it */
+    const after = await ask(late);
+    expect(after.result === "ok" && (await ask(late, after.request.id)).result).toBe("ok");
+    expect([await state(late), (await order(late)).status]).toEqual(["paused", 409]);
   });
 
   it("staff confirm the payment: open again by itself, unless he had closed it himself", async () => {

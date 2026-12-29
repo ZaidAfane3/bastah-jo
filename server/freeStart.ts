@@ -21,7 +21,7 @@ import { transferWaitsSql } from "./planTransfers";
 
    A store whose transfer for a plan staff have not answered yet (server/planTransfers.ts transferWaitsSql) is never told
    to choose one. Its days run and its orders pause as for any other: at the end of 2 it is told nothing, and at 3 that
-   its transfer is being checked. shops.free_untold keeps that it was not told: refused or taken back, the next sweep
+   its transfer is being checked. shops.free_untold keeps that it was not told: refused, the next sweep
    tells it what is true then, once.
 
    Counted: the orders customers placed (server/orderSql.ts FREE_START_ORDER): a cash order when it is placed, whatever

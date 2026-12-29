@@ -126,7 +126,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const [moved, setMoved] = useState(false);
   /* the payments that may be this same money (the server's "same-payment"): he says whether it is, or records another */
   const [found, setFound] = useState<FoundPayment[]>([]);
-  /* answered or taken back meanwhile: nothing left to do here */
+  /* answered, or replaced by another request, meanwhile: nothing left to do here */
   const [gone, setGone] = useState(false);
   const confirm = how === "confirm";
   useUnsaved(gone ? null : reason.trim(), 0, busy, "plan-transfer");
@@ -163,7 +163,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
       return setError(
         d?.status === "received" ? t("Already confirmed: the payment is recorded.", "أُكّد هذا التحويل من قبل، والدفعة مسجّلة.")
         : d?.status === "refused" ? t("Already refused.", "رُفض هذا التحويل من قبل.")
-        : t("The merchant took this request back.", "سحب التاجر هذا الطلب."),
+        : t("This request changed: the merchant sent another one in its place. Close this to see it in the list.", "تغيّر هذا الطلب: أرسل التاجر طلبًا آخر مكانه. أغلق هذه النافذة لتراه في القائمة."),
       );
     }
     setError(passwordAgainWords(t, d) ?? saveFailWords(t, saveFail(r)));

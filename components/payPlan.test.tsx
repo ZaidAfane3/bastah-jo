@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayPlanBody } from "./PayPlan";
 import { PlansLink } from "./PlanCard";
 import { cliqTimeNote, payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
-import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
+import { answerNotice, askedAmount, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
@@ -18,7 +18,7 @@ const request = (more: Partial<PlanRequest> = {}): PlanRequest => ({ id: "7", pl
 const draw = (lang: "ar" | "en", state: PayState, asked: string | null = null, local = false) =>
   renderToStaticMarkup(
     <PrefsProvider>
-      <PayPlanBody lang={lang} state={state} asked={asked} local={local} onPick={none} onSent={none} onStale={none} onWithdraw={none} onRetry={none} />
+      <PayPlanBody lang={lang} state={state} asked={asked} local={local} onPick={none} onSent={none} onStale={none} onRetry={none} />
     </PrefsProvider>,
   );
 const ready = (i: PlanPayInfo): PayState => ({ is: "ready", info: i });
@@ -154,8 +154,19 @@ describe("the page", () => {
   });
   it("waits calmly with the request, and offers no second payment", () => {
     const html = draw("en", ready(info({ request: request() })), "basic");
-    for (const x of ["REF-778", "39.99", "Withdraw the request"]) expect(html).toContain(x);
+    for (const x of ["REF-778", "39.99", "Send another request"]) expect(html).toContain(x);
     expect(html).not.toContain("<form");
+    expect(draw("ar", ready(info({ request: request() })))).toContain("أرسل طلبًا آخر");
+    /* nowhere to send another to while Bastah has no CliQ name */
+    expect(draw("en", ready(info({ request: request(), cliq: { cliq: "", name: "" } })))).not.toContain("Send another request");
+  });
+  it("offers no withdrawing in either language", () => {
+    const page = readFileSync("components/PayPlan.tsx", "utf8");
+    expect(page).not.toMatch(/withdr|سحب|"DELETE"/i);
+  });
+  it("knows what the request he replaces was for, when the price is another now", () => {
+    const i = (status: PlanRequest["status"]) => info({ request: request({ status, amount: 29.99 }) });
+    expect([askedAmount(i("waiting"), "pro"), askedAmount(i("refused"), "pro"), askedAmount(i("received"), "pro"), askedAmount(i("waiting"), "basic")]).toEqual([29.99, 29.99, null, null]);
   });
   it("shows why one was refused, and the form to send it again", () => {
     const html = draw("en", ready(info({ request: request({ status: "refused", reason: "No transfer with this number" }) })));

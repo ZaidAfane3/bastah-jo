@@ -21,7 +21,7 @@ import { storeToday, jordanHour } from "@/components/jordanTime";
 
    While staff have not answered his transfer for a plan (server/planTransfers.ts), he is never told to renew: 1 waits
    without being marked as told. A transfer sent by the last paid day keeps the store open, so at 2 he is told nothing; one
-   sent later doesn't, and he is told that it is being checked. Refused or taken back, the next sweep tells him what is
+   sent later doesn't, and he is told that it is being checked. Refused, the next sweep tells him what is
    true then. */
 
 /** Whether a shops row takes no new customer orders because of its plan: its free start's end or its plan's

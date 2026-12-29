@@ -98,8 +98,9 @@ PostgreSQL.
   **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
   "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
   CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
-  records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
-  days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
+  records the payment and starts, renews or changes the plan. While it waits he can send another request, with the right
+  number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
+  another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. One transfer is never recorded twice
   (`server/planTransfers.ts`): "Mark as paid" on a store's page closes the waiting request it matches and gives what confirming that request gives, and confirming a request
   whose money is already recorded asks first, whichever store it was recorded for.
