@@ -4,14 +4,15 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CART_AUTO_DEFAULT, type CartAuto } from "@/components/cartReminderRules";
 import { SITE_HOST } from "@/components/siteAddress";
-import { EMAIL_CART_BASKET_URL, EMAIL_CART_MARK_URL, htmlOf, textOf } from "./emailLayout";
+import { EMAIL_CART_BASKET_URL, EMAIL_CART_MARK_URL, htmlOf, textOf, type Email } from "./emailLayout";
 import { backInStockEmail, reminderEmail } from "./emailWords";
 
+const STOP = `https://${SITE_HOST}/unsubscribe?t=7-abc&l=ar`;
 const HOODIE = { name: "هودي", qty: 1, price: 32, size: "S", image: "/media/1" };
 const MIST = { name: "معطّر", qty: 2, price: 14 };
 const auto = (o: Partial<CartAuto> = {}): CartAuto => ({ ...CART_AUTO_DEFAULT, message: true, text: { ar: "نسيت شيئًا جميلًا", en: "You left something" }, ...o });
 const mail = (lang: "ar" | "en", o: Partial<Parameters<typeof reminderEmail>[1]> = {}) =>
-  reminderEmail(lang, { store: "متجر عطور", slug: "shop", url: `https://${SITE_HOST}/shop?cart=1-abc`, items: [HOODIE, MIST], total: 60, auto: auto(), code: "WELCOME10", max: 2, ...o });
+  reminderEmail(lang, { store: "متجر عطور", slug: "shop", url: `https://${SITE_HOST}/shop?cart=1-abc`, items: [HOODIE, MIST], total: 60, auto: auto(), code: "WELCOME10", max: 2, stop: STOP, ...o });
 /* where each text first stands in the email's visible part (after the hidden inbox line) */
 const order = (html: string, parts: string[]) => {
   const card = html.slice(html.indexOf('class="outer"'));
@@ -22,7 +23,7 @@ describe("the cart email's look", () => {
   it("each sentence sits next to what it talks about, in the spec's order", () => {
     const at = order(htmlOf(mail("ar")), [
       EMAIL_CART_BASKET_URL, "سلتك بانتظارك</h1>", "نسيت شيئًا جميلًا", "ما زالت منتجاتك", "هودي", "معطّر", "المجموع", "60 د.أ", "استخدم كود الخصم", "أكمل طلبك</a>",
-      "اضغط الزر", "تحتاج مساعدة؟", "تواصل مع المتجر", "تواصل مع دعم بسطة", EMAIL_CART_MARK_URL, "وصلتك هذه الرسالة",
+      "اضغط الزر", "تواصل مع المتجر", EMAIL_CART_MARK_URL, "مدعوم من بسطة", "وصلتك هذه الرسالة", "إلغاء الاشتراك في رسائل هذا المتجر</a>",
     ]);
     expect(at.every((x) => x >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -93,7 +94,7 @@ describe("the cart email's values", () => {
   });
   it("links keep their addresses, the cart's signature included; one outside Bastah gives no button", () => {
     const html = htmlOf(mail("ar"));
-    for (const u of ["/shop?cart=1-abc", "/shop", "/contact"]) expect(html).toContain(`href="https://${SITE_HOST}${u}"`);
+    for (const u of ["/shop?cart=1-abc", "/shop", "/unsubscribe?t=7-abc&amp;l=ar"]) expect(html).toContain(`href="https://${SITE_HOST}${u}"`);
     expect(htmlOf(mail("ar", { url: "https://evil.example/" }))).not.toContain("evil.example");
   });
   it("the most products an email holds, all long: the rest on one line, and under Gmail's 100 KB", () => {
@@ -104,6 +105,41 @@ describe("the cart email's values", () => {
   });
   it("the plain-text copy still has every sentence, the products, the code and the link", () => {
     const text = textOf(mail("ar"));
-    for (const x of ["نسيت شيئًا جميلًا", "ما زالت منتجاتك", "استخدم كود الخصم", "×2: 28 د.أ", "المجموع: 60 د.أ", `https://${SITE_HOST}/shop?cart=1-abc`, "وصلتك هذه الرسالة"]) expect(text).toContain(x);
+    for (const x of ["نسيت شيئًا جميلًا", "ما زالت منتجاتك", "استخدم كود الخصم", "×2: 28 د.أ", "المجموع: 60 د.أ", `https://${SITE_HOST}/shop?cart=1-abc`, "وصلتك هذه الرسالة", `إلغاء الاشتراك في رسائل هذا المتجر: ${STOP}`]) expect(text).toContain(x);
+  });
+});
+
+/* owner, 29 Dec 2026: a store's email has only "Contact the store" (no help sentence, no report line), no email ends with
+   the site's bare address, and every one says "Powered by Bastah" */
+describe("the end of every email", () => {
+  const of = (o: Partial<Email>) => ({ lang: "en" as const, subject: "s", text: "t", ...o });
+  const store = { sender: "Shop", contact: `https://${SITE_HOST}/shop` };
+  const all: [string, Omit<Email, "to">][] = [
+    ["a code", of({ code: "123456" })],
+    ["a merchant's notice", of({ help: "dashboard" })],
+    ["Diwan's team", of({ help: "staff" })],
+    ["a store's email", of(store)],
+    ["a cart reminder", mail("en")],
+  ];
+  it.each(all)("%s: Powered by Bastah, and no bare address", (_, e) => {
+    const html = htmlOf(e);
+    expect(html).toContain("Powered by Bastah</span>");
+    expect(html).not.toContain(`>${SITE_HOST}</a>`);
+    expect(textOf(e)).toContain(`Powered by Bastah: https://${SITE_HOST}/en`);
+    expect(textOf(e).split("\n")).not.toContain(SITE_HOST);
+  });
+  it.each([["a store's email", of(store)], ["a cart reminder", mail("en")]] as const)("%s: Contact the store alone", (_, e) => {
+    for (const out of [htmlOf(e), textOf(e)]) {
+      expect(out).toContain("Contact the store");
+      expect(out).not.toMatch(/Need any help|hesitate|report this store|Contact Bastah support/);
+    }
+  });
+  it("a store's email with no page of the store's has no empty line in its place", () => {
+    expect(htmlOf(of({ sender: "Shop" }))).not.toContain("Contact the store");
+    expect(textOf(of({ sender: "Shop" }))).not.toMatch(/---\n\n---|---\n\n\n/);
+  });
+  it("Bastah's own emails keep their help line", () => {
+    expect(htmlOf(of({ help: "dashboard" }))).toContain("Need any help?");
+    expect(htmlOf(of({ help: "staff" }))).toContain("Need any help?");
   });
 });

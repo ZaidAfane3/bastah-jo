@@ -103,7 +103,7 @@ const unsubSig = (accountId: string, hash: string) => blind(`campaign-unsub:${ac
 const TOKEN = /^(\d{1,18})-([0-9a-f]{64})-([0-9a-f]{32})$/;
 
 export const unsubToken = (accountId: string, hash: string) => `${accountId}-${hash}-${unsubSig(accountId, hash)}`;
-/** The page a campaign email's "Unsubscribe" opens (app/unsubscribe) */
+/** The page a store's marketing email's "Unsubscribe" opens (app/unsubscribe) */
 const unsubPage = (token: string, lang: Lang) => `https://${SITE_HOST}/unsubscribe?t=${token}&l=${lang}`;
 /** The List-Unsubscribe address (app/api/public/unsubscribe): a POST of "List-Unsubscribe=One-Click" unsubscribes at
     once (RFC 8058); a GET only leads on to the page above */
@@ -113,6 +113,14 @@ export const unsubHeaders = (token: string, lang: Lang) => ({
   "List-Unsubscribe": `<${unsubOneClick(token, lang)}>`,
   "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 });
+
+/** What a store's other marketing email to one address (a cart reminder, server/storeCarts.ts) carries to be stopped: the
+    page its link opens and its mail headers. The same link and the same list as the store's campaigns, so one press stops
+    both, and "Undo" brings both back. `email` as visitorEmail gives it. */
+export function unsubOf(accountId: string, email: string, lang: Lang): { page: string; headers: Record<string, string> } {
+  const token = unsubToken(accountId, contactHash(accountId, "email", email));
+  return { page: unsubPage(token, lang), headers: unsubHeaders(token, lang) };
+}
 
 /** The shop and the fingerprint a link names, when its signature is right; else null */
 export function readUnsubToken(t: unknown): { accountId: string; hash: string } | null {
@@ -232,7 +240,7 @@ export async function unsubReasonGiven(t: unknown, reason: unknown): Promise<"ok
   return "ok";
 }
 
-/** Whether this address unsubscribed from the store's campaigns or paused them (a pause not ended yet). A newsletter
+/** Whether this address unsubscribed from the store's marketing emails (its campaigns and cart reminders) or paused them (a pause not ended yet). A newsletter
     sign-up never lifts either (owner decision 2026-11-24): only "Undo" on the unsubscribe page, from that address's own
     link, does (server/storeSignups.ts). `email` as visitorEmail gives it, the way peopleOf compares it. */
 export async function optedOut(accountId: string, email: string): Promise<boolean> {
