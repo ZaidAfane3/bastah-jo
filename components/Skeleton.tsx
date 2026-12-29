@@ -72,10 +72,12 @@ function SiteBar() {
 /* the soft Lavender glow the real tops have behind their words (home.css .hero:before, .phero:before) */
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
+/** where the ring's balls stand when it rests (components/StoreHub.tsx `pose`), in % of the drawing: centre x and y, size */
+const HUB_BALLS = [[50, 79.9, 15.7], [17.3, 67, 14.5], [10.9, 42.8, 12.2], [26.1, 25.1, 10.5], [50, 19.1, 10], [73.9, 25.1, 10.5], [89.1, 42.8, 12.2], [82.7, 67, 14.5]];
+
 /** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines, the
-    short text (two lines in Arabic, three in English), the two text links, the registered-company line, and the dashboard
-    screenshot in its browser frame (the Arabic dashboard in both languages, its menu on the right) with the phone at the
-    start side. Also the loading screen of /your-store, whose top is the same. */
+    short text (two lines), the two text links, the registered-company line, and the sentence beside Bastah's logo
+    with its ring of eight balls (components/StoreHub.tsx). Also the loading screen of /your-store. */
 function PageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="relative min-h-screen overflow-hidden bg-card">
@@ -96,13 +98,10 @@ function PageSkeleton() {
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
           <div className="mt-[30px] flex w-full max-w-[640px] flex-col items-center text-[clamp(18px,1.6vw,21px)]">
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
-              <Bar className="h-[0.75em] w-[29.6em] max-w-full ltr:w-[27em]" />
+              <Bar className="h-[0.75em] w-[17.6em] max-w-full ltr:w-[20em]" />
             </div>
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
-              <Bar className="h-[0.75em] w-[15.3em] max-w-full ltr:w-[29.8em]" />
-            </div>
-            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:flex">
-              <Bar className="h-[0.75em] w-[5.1em]" />
+              <Bar className="h-[0.75em] w-[17em] max-w-full ltr:w-[19em]" />
             </div>
           </div>
           {/* the two text links (home.css .actions, .btn--lg) */}
@@ -125,40 +124,19 @@ function PageSkeleton() {
             </div>
           </div>
         </div>
-        <div className="relative mx-auto mt-[clamp(44px,6vw,72px)] max-w-[1192px] pb-[clamp(24px,4vw,56px)]">
-          <div className="mx-auto max-w-[1080px] overflow-hidden rounded-[18px] border border-silver bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)]">
-            <div dir="ltr" className="flex h-[38px] items-center gap-2 border-b border-silver bg-page px-3.5">
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <i className="h-[11px] w-[11px] rounded-full bg-divider" />
-              <Bone className="mx-auto h-[25px] w-40 !rounded-full" />
-            </div>
-            {/* the dashboard inside (the Arabic one in both languages): its side menu, the four numbers, the chart, a list */}
-            <div dir="rtl" className="flex aspect-[1.6] gap-[2.5%] p-[2.5%]">
-              <div className="hidden w-[18%] flex-col gap-3 sm:flex">
-                <Bone className="h-8 w-2/3" />
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <Bone key={i} className="h-5 w-full !rounded-lg" />
-                ))}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-[3%]">
-                <Bone className="h-[6%] w-1/3" />
-                <div className="grid h-[18%] grid-cols-2 gap-[2%] sm:grid-cols-4">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Bone key={i} className="h-full" />
-                  ))}
-                </div>
-                <Bone className="flex-1" />
-                <Bone className="h-[16%]" />
-              </div>
-            </div>
+        {/* the sentence, and the logo's ball with the eight around it: side by side from 1000 px (home.css .hub) */}
+        <div className="mx-auto mt-[clamp(48px,6vw,84px)] flex max-w-[1192px] flex-col items-center gap-5 pb-[clamp(24px,4vw,56px)] min-[1000px]:flex-row min-[1000px]:justify-between">
+          <div className="flex w-full flex-col items-center gap-6 min-[1000px]:w-[34%] min-[1000px]:items-start">
+            <Bar className="h-9 w-[300px] max-w-full min-[1000px]:h-12" />
+            <Bar className="h-9 w-[180px] max-w-full min-[1000px]:h-12" />
           </div>
-          <div className="absolute bottom-0 start-0 hidden aspect-[390/844] w-[clamp(150px,19vw,250px)] rounded-[34px] border-[9px] border-silver bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)] md:block">
-            <div className="flex h-full flex-col gap-3 p-3">
-              <Bone className="aspect-square w-full" />
-              <Bone className="h-3 w-3/4" />
-              <Bone className="h-3 w-1/2" />
-            </div>
+          <div dir="ltr" className="relative aspect-square w-[min(100vw-60px,440px)] shrink-0 min-[1000px]:w-[clamp(540px,51vw,640px)]">
+            <Bone className="absolute inset-[33.5%] !rounded-full" />
+            {HUB_BALLS.map(([x, y, size]) => (
+              <div key={`${x} ${y}`} className="absolute aspect-square" style={{ left: `${x - size / 2}%`, top: `${y - size / 2}%`, width: `${size}%` }}>
+                <Bone className="h-full w-full !rounded-full" />
+              </div>
+            ))}
           </div>
         </div>
       </div>
