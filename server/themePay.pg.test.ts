@@ -304,6 +304,12 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect(await paid(a.shop)).toHaveLength(1);
     expect(await owned(a.shop)).toMatchObject([{ theme_id: "lamma", payment_id: p.id }]);
     expect(await log(a.shop)).toEqual(["shop.payment", "shop.payment_linked"]);
+    /* corrected, the store's page says the same of the theme as of its payment */
+    const right = { amount: 15, method: "bank", paidOn: today, reference: a.reference, note: "", version: Number((await rowsOf(`SELECT version FROM payments WHERE id = $1`, [p.id]))[0].version), reason: "Recorded wrong", myPassword: PASSWORD };
+    expect((await call(await import("@/app/api/diwan/payments/[id]/route"), "PATCH", one, right, { id: p.id })).status).toBe(200);
+    const of = (r: { amount?: string; price?: string; method: string }) => [Number(r.amount ?? r.price), r.method];
+    const store = (await call(await import("@/app/api/diwan/shops/[id]/route"), "GET", one, undefined, { id: a.shop })).data;
+    expect([of(store.payments.rows[0]), of(store.themes.rows[0])]).toEqual([[15, "bank"], [15, "bank"]]);
     /* that money is spent: a second theme is not bought with it */
     const again = (await pay("POST", a, form(a.reference, { theme: "atelier", price: 19.99 }))).data.request.id;
     expect((await answerTo(again, { confirm: true, same: true, payment: p.id })).data).toEqual({ result: "no-payment" });
@@ -313,6 +319,16 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect((await answerTo(b.request, { confirm: true })).status).toBe(200);
     for (const o of [{}, { reference: b.reference }]) expect((await byHand(b.shop, o)).data).toMatchObject({ result: "same-payment", payments: [{ theme: true }] });
     expect(await paid(b.shop)).toHaveLength(1);
+  });
+
+  it("typed by hand with no number and the answer lost, then used for the theme: pressed again, it is the same payment", async () => {
+    const a = await ask();
+    const press = () => byHand(a.shop, { key: `lost-answer-key-${a.shop}` });
+    expect((await press()).status).toBe(200);
+    const [p] = await paid(a.shop);
+    expect((await answerTo(a.request, { confirm: true, same: true, payment: p.id })).status).toBe(200);
+    expect(await press()).toEqual({ status: 200, data: { result: "ok" } });
+    expect(await paid(a.shop)).toHaveLength(1);
   });
 
   it("a theme's payment does not settle a refused plan request", async () => {

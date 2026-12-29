@@ -16,11 +16,14 @@ import { Skeleton } from "./Skeleton";
 import { themeWords } from "./themesContent";
 import { Glyph, TwoTone } from "./themeIcons";
 import { btnBad, btnGhost, btnInk, EASE, fadeUp, line, pillBrand, pillGood, pillSoft, roundBtn, ThemesHead } from "./themeLook";
-import { copyName, copyTheme, customizedCopy, loadThemeState, newThemeId, renameTheme, DEFAULT_THEME_ID, defaultTheme, deleteSavedTheme, findTheme, freeThemes, isFreeTheme, NAME_MAX, refreshThemeAccess, resetCopy, saveDesignAsTheme, savedThemeInfo, type ThemeInfo } from "./themes";
+import { copyName, copyTheme, customizedCopy, loadThemeState, newThemeId, renameTheme, DEFAULT_THEME_ID, defaultTheme, deleteSavedTheme, findTheme, freeThemes, isFreeTheme, NAME_MAX, refreshThemeAccess, resetCopy, saveDesignAsTheme, savedThemeInfo, themeArrived, type ThemeInfo } from "./themes";
+import { onServer } from "./merchantApi";
+import { getNotifications, onNotificationsChange } from "./notifications";
+import { newThemePaid } from "./themePay";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { useSending } from "./useSending";
-import { useKind, type Outcome } from "./store/memory";
+import { reload, useKind, type Outcome } from "./store/memory";
 import { KindFailed, notKept } from "./store/words";
 import { isBlank } from "./safe";
 import { input } from "./designer/controls";
@@ -81,6 +84,19 @@ export function MyThemes() {
   usePageTitle(`${brandName(lang)} | ${w.title}`);
   /* which paid themes the store really bought (the server's purchases): a copy of one he has not bought can't go on the store */
   useEffect(() => void refreshThemeAccess(), []);
+  /* a theme staff confirmed since his themes were read (the bell leads here): it has its card at once, also when the answer
+     comes while the page is open */
+  useEffect(() => {
+    if (!onServer()) return;
+    void reload(["themes"]);
+    let heard = newThemePaid(getNotifications(), "")?.id ?? "";
+    return onNotificationsChange(() => {
+      const news = newThemePaid(getNotifications(), heard);
+      if (!news) return;
+      heard = news.id;
+      void themeArrived(news.theme);
+    });
+  }, []);
 
   /* a free design he "bought" in the theme store is already among the free ones */
   const bought = (state?.owned ?? []).filter((o) => !isFreeTheme(o.id)).map((o) => ({ at: o.at, paid: o.paid, theme: findTheme(o.id) })).filter((x): x is { at: number; paid: number; theme: ThemeInfo } => !!x.theme);
@@ -161,10 +177,15 @@ export function MyThemes() {
   };
   /* opened from the theme store on one theme (/themes/mine#theme-wahj): its card glows */
   const ready = !!state;
+  const glowed = useRef("");
   useEffect(() => {
     const id = /^#theme-(.+)$/.exec(window.location.hash)?.[1];
-    if (ready && id) glow(id);
-  }, [ready]);
+    /* once its card is there: a theme just confirmed joins the page a moment later */
+    if (!ready || !id || glowed.current === id || !all.some((x) => x.theme.id === id)) return;
+    glowed.current = id;
+    glow(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, all.length]);
 
   /* "Customize": the theme in use opens in the designer just as it is. Another one goes on the store first, so he is asked,
      as "Use this theme" does (themeUse.ts customizeOn). */

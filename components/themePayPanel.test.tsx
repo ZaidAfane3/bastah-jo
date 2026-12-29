@@ -7,7 +7,7 @@ import { notificationLink, serverNotificationText } from "./notifications";
 import { copy } from "./PayPlan";
 import { PrefsProvider } from "./Prefs";
 import { THEME_NAMES } from "./themeNames";
-import { payThemeHref, refusedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
+import { newThemePaid, payThemeHref, refusedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themeCheckout, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
 import { findTheme, themes } from "./themes";
 
@@ -129,7 +129,26 @@ describe("the rules both sides share", () => {
   });
 });
 
+describe("what the checkout shows", () => {
+  const at = (state: ThemePayState, price = 39) => themeCheckout(state, "lamma", price);
+  it("a theme made free while his request waits keeps the request in reach; answered or for another theme, it is free", () => {
+    expect(at(ready({ request: request() }), 0)).toEqual({ free: false, form: false });
+    expect(at(ready({ request: request({ status: "refused" }) }), 0)).toEqual({ free: true, form: false });
+    expect(at(ready({ request: request({ theme: "wahj" }) }), 0)).toEqual({ free: true, form: false });
+    expect(at({ is: "loading" }, 0)).toEqual({ free: true, form: false });
+  });
+  it("leaving asks about a number typed only while its box is there, not once a request waits", () => {
+    expect(at(ready())).toEqual({ free: false, form: true });
+    expect(at(ready({ request: request({ status: "refused" }) }))).toEqual({ free: false, form: true });
+    expect([at(ready({ request: request() })), at(ready({ request: request({ theme: "wahj" }) })), at(ready({ cliq: { cliq: "", name: "" } })), at({ is: "loading" })].map((x) => x.form)).toEqual([false, false, false, false]);
+  });
+});
+
 describe("the bell", () => {
+  it("a theme confirmed is heard of once, whatever else came after it", () => {
+    const list = [{ id: "s:9", kind: "orderPlaced" }, { id: "s:8", kind: "themePaid", params: { theme: "lamma" } }, { id: "s:3", kind: "themePaid", params: { theme: "wahj" } }];
+    expect([newThemePaid(list, "s:3"), newThemePaid(list, "s:8"), newThemePaid([], "")]).toEqual([{ id: "s:8", theme: "lamma" }, null, null]);
+  });
   const item = (kind: "themePaid" | "themePaymentRefused", params: Record<string, string>) => ({ id: "s:1", kind, params, at: 1, read: false }) as unknown as Parameters<typeof notificationLink>[0];
   const p = { theme: "lamma", nameEn: "Lamma", nameAr: "لَمّة", amount: "39.000" };
   it("names the theme in the reader's language and leads to it, or back to the checkout with the reason", () => {

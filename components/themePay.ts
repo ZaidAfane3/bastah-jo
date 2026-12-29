@@ -46,5 +46,20 @@ export const refusedThemeAmount = (r: ThemeRequest | null, theme: string, price:
 export const themeAnswerNotice = (list: { id: string; kind: string; at?: number }[], request: ThemeRequest | null): string | null =>
   request?.status === "waiting" ? (list.find((n) => (n.kind === "themePaymentRefused" || n.kind === "themePaid") && (n.at ?? 0) >= Date.parse(request.sentAt))?.id ?? null) : null;
 
+/** The theme the bell's newest "the theme is yours" is about, with that notice's id, when it is not the one heard last (`heard`) */
+export const newThemePaid = (list: { id: string; kind: string; params?: Record<string, string> }[], heard: string): { id: string; theme: string } | null => {
+  const n = list.find((x) => x.kind === "themePaid");
+  return n && n.id !== heard ? { id: n.id, theme: n.params?.theme ?? "" } : null;
+};
+
+/** What a theme's checkout shows. `free`: it is taken at once; never while his request for it waits, even if it costs nothing
+    now: the request, and taking it back, must stay in reach. `form`: the box for the transfer's number is on the page */
+export function themeCheckout(state: ThemePayState, theme: string, price: number): { free: boolean; form: boolean } {
+  const info = state.is === "ready" ? state.info : null;
+  const waits = info?.request?.status === "waiting";
+  const free = !(price > 0) && !(waits && info?.request?.theme === theme);
+  return { free, form: !free && !!info?.cliq.cliq && !waits };
+}
+
 /** The theme store, with this theme's checkout open */
 export const payThemeHref = (theme: string): string => `/themes?theme=${encodeURIComponent(theme)}&pay=1`;

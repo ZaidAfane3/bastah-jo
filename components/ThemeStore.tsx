@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
@@ -14,6 +14,7 @@ import { Glyph, KL, TwoTone } from "./themeIcons";
 import { btnGhost, btnInk, buyBtn, EASE, line, ownedBtn, pillFeatured, pillSoft, roundBtn, shadowLg, shine, SPRING, ThemesHead } from "./themeLook";
 import { refreshCatalog, useCatalog } from "./catalog";
 import { usePublicSettings } from "./platformPublic";
+import { themeCheckout } from "./themePay";
 import { ThemePay, ThemePayNotice, THEME_PAY_LEAVE, themePayWords, useThemePay, waitingTheme, type ThemePaying } from "./ThemePayPanel";
 import { change, useKind } from "./store/memory";
 import { buyTheme, catalogKnown, findTheme, isFeatured, themeFromAddress, themeReleasedAt, isFreeTheme, storeThemes, themeArrived, type ThemeInfo } from "./themes";
@@ -151,15 +152,15 @@ export function ThemeStore() {
     setServerPriced(true);
   };
   /* Opened on a theme's checkout (?theme=lamma&pay=1: the bell and the email about a transfer that was not confirmed); the
-     mark leaves the address, so a reload does not open it again */
-  const asked = useRef(false);
+     mark leaves the address, so a reload does not open it again. Opened from the bell on this same page too: the address
+     is followed, and changed with no state of the browser's own, or Next would not hear that the mark left it */
+  useSearchParams();
   useEffect(() => {
-    if (!ready || known !== "ready" || pay.state.is === "loading" || asked.current) return;
-    asked.current = true;
+    if (!ready || known !== "ready" || pay.state.is === "loading") return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("pay")) return;
     url.searchParams.delete("pay");
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
     const row = all.find((x) => x.theme.id === themeFromAddress(url.searchParams.get("theme")));
     if (row && !row.owned && row.price > 0) buy(row.theme);
   });
@@ -655,7 +656,7 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
   const { lang } = usePrefs();
   const w = themeWords[lang];
   const reduced = useReducedMotion() ?? false;
-  const free = !(theme.price > 0);
+  const { free, form } = themeCheckout(pay.state, theme.id, theme.price);
   /* the transfer's number as he types it, and his request on its way (ThemePayPanel.tsx) */
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
@@ -701,8 +702,9 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
       setStep(why ? "pick" : "done");
     }, 1200);
   };
-  /* nothing leaves the page before the theme, or the request, has its answer; a number typed and not sent is asked about */
-  const leave = useLeaveGuard(!free && !pay.local && step !== "done" && typed.trim() !== "", step === "paying" || sending || used === "going", THEME_PAY_LEAVE);
+  /* nothing leaves the page before the theme, or the request, has its answer; a number typed and not sent is asked about,
+     while its box is there: a request that waits may be that number, sent though its answer was lost */
+  const leave = useLeaveGuard(form && !pay.local && step !== "done" && typed.trim() !== "", step === "paying" || sending || used === "going", THEME_PAY_LEAVE);
   const close = step === "paying" ? () => {} : () => leave(onClose);
   /* the theme: its picture, its name and its line */
   const tile = (
@@ -795,8 +797,8 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
         <>
           <div className="flex-1 overflow-auto px-[22px] py-5">
             {tile}
-            {/* it had a price when he opened the checkout: he may have paid it */}
-            <p className="mt-[22px] text-sm text-muted">{(pay.first.get(theme.id)?.price ?? 0) > 0 ? themePayWords(lang).nowFree : w.checkout.freeNote}</p>
+            {/* it had a price when he opened the checkout, or he sent a transfer for it: he may have paid it */}
+            <p className="mt-[22px] text-sm text-muted">{(pay.first.get(theme.id)?.price ?? 0) > 0 || (request?.status === "refused" && request.theme === theme.id) ? themePayWords(lang).nowFree : w.checkout.freeNote}</p>
             {refused && <p role="alert" className="mt-3 text-sm text-dk-bad">{refused === "price-changed" ? w.checkout.priceChanged : refused === "gone" ? w.checkout.gone : whyRefused(lang, refused.said) || w.checkout.failed}</p>}
 
             <div className="mt-[22px] flex items-center justify-between border-t border-dashed border-dk-line pt-4">

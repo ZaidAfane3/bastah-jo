@@ -398,7 +398,9 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       expect(await paid(a.shop)).toMatchObject([{ id: p.id, months: 1, plan: "growth" }]);
       expect(await requestNow(a.id)).toMatchObject({ status: "received", payment_id: p.id });
       expect(await log(a.shop)).toEqual(["shop.payment", "shop.plan", "shop.payment_linked"]);
-      expect(await bell(a.shop)).toHaveLength(1);
+      /* told of the money when it was recorded, and now of the plan it pays for; by email too */
+      expect((await bell(a.shop)).map((x) => [x.kind, x.params.plan, x.params.until])).toEqual([["paymentReceived", undefined, undefined], ["paymentReceived", "growth", a.until]]);
+      await vi.waitFor(() => expect(sent.filter((m) => m.subject === "تأكدت دفعة باقتك" && m.text.includes(dateText(a.until, "ar", "day"))).length).toBeGreaterThan(0));
     }
     /* one that gave its month already gives no other */
     const b = await ask("basic");
