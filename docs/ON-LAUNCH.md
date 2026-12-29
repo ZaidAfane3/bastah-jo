@@ -280,8 +280,8 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Google lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether "Accept" and "Modify" are enough
-      in Europe with no "Refuse" beside them, whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether "Decline" as an outline
+      beside a filled "Accept" is fine in Europe, whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
       `components/storefront/consent.ts`), and what is needed for visitors under 18 and for data that goes to Google
       outside Jordan.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
@@ -299,8 +299,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and whether "Accept" and "Modify", with no
-      "Refuse" beside them and what Meta gets shown under "Modify", are enough
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and whether "Decline" and "Accept",
+      with what Meta gets shown under "Details", are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it

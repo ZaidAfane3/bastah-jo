@@ -62,7 +62,7 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(body(true, "", { live: false })).toContain({ en: "Bastah has paused", ar: "أوقفت بسطة" }[lang]);
   });
 
-  it("the notice: named as advertising, Accept and Modify look the same, one tool at a time, and each tool has its own switch", () => {
+  it("the notice: named as advertising, Details, Decline and Accept, one tool at a time, and each tool has its own switch", () => {
     const seat = (asking: ConsentTool[], again = false) => draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again, choices: Object.fromEntries(asking.map((t) => [t, null])), answer: none, close: none }} />);
     const { advertising, analytics } = consentWords[lang].tools;
     for (const said of [advertising.name, advertising.ask]) expect(said).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
@@ -74,8 +74,7 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(all.match(/role="switch" aria-checked="false"/g)).toHaveLength(2);
     const html = seat(["advertising"]);
     const buttons = html.match(/<button.*?<\/button>/g) ?? [];
-    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].yes, consentWords[lang].modify]);
-    expect(new Set(buttons.map((b) => b.replace(/>[^<]*</, "><"))).size).toBe(1);
+    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].details, consentWords[lang].no, consentWords[lang].yes]);
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
 
