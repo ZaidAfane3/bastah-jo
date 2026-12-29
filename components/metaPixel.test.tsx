@@ -43,6 +43,10 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(kept).toContain(lang === "ar" ? "إزالة" : "Remove");
     expect(kept).not.toContain("events_manager2");
     for (const html of [open, locked, kept]) expect(html).not.toMatch(/[\u2013\u2014]/);
+    /* the notice's button by the name it has in the store */
+    expect(open).toContain({ en: `“${consentWords.en.yes}”`, ar: `«${consentWords.ar.yes}»` }[lang]);
+    /* the policies start empty: he is told to turn one on */
+    expect(open).toContain({ en: "turn on “Use automated policy”", ar: "فشغّل «استخدم السياسة التلقائية»" }[lang]);
   });
 
   it("his switch: only with an ID and a plan that has it; off, or paused in Diwan, is said and never looks like it works", () => {
