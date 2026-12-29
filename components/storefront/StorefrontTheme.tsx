@@ -198,6 +198,8 @@ type Props = {
      a quiet block in the store's own colours (globals.css [data-sf-skeleton]). Nothing in it can be used, and it does
      nothing a visitor's page does (no address changes, basket, visits or language choice). */
   skeleton?: boolean;
+  /** the visitor is where stores ask before cookies (cookieCountries.ts); not said: he is */
+  askFirst?: boolean;
 };
 
 /** The store's other pages the designer can show (see showView) */
@@ -210,7 +212,7 @@ export function StorefrontTheme(props: Props) {
   return failed ? <div className="grid min-h-[50vh] place-items-center bg-white px-5 text-center"><KindFailed lang={lang} kinds={["products", "categories"]} /></div> : <Store {...props} />;
 }
 
-function Store({ config: given = defaultConfig, device = "auto", interactive = true, store, design, sample = false, owner = false, products, samplePages, showPage = null, showProduct = false, showProductId = null, showCart = false, showMenu = false, showView = null, cartStep, onCartClose, onCartOpen, addressed = false, firstView, firstWidth, firstLang, onlyLang, skeleton = false }: Props) {
+function Store({ config: given = defaultConfig, device = "auto", interactive = true, store, design, sample = false, owner = false, products, samplePages, showPage = null, showProduct = false, showProductId = null, showCart = false, showMenu = false, showView = null, cartStep, onCartClose, onCartOpen, addressed = false, firstView, firstWidth, firstLang, onlyLang, askFirst = true, skeleton = false }: Props) {
   /* stores are always light (lightPage.ts): a design saved with a dark page or light text is drawn with the light page and dark text */
   /* Diwan's mega menu switch off: dropdowns and links to categories are drawn as plain links (categoryLinks.ts; the public
      store gets its design that way from the server already) */
@@ -1019,14 +1021,14 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* the designer's category page: the store's first category (none yet: a sample name, and the words for a category with no products) */
   const designCat = design && showView === "category" ? data.categories[0] ?? (lang === "ar" ? "تصنيف" : "A category") : null;
   const shownCat = design ? designCat : ownCat ? matchCategory(ownCat, data.categories, data.catList) : null;
-  /* the tools of other companies the merchant turned on, each asked about first (consent.ts): the public store only, and
+  /* the tools of other companies the merchant turned on, with his say in it (consent.ts): the public store only, and
      never on the shopper's own pages. A new one: its word here, and whoever runs it reads its own answer. */
   const gaId = visitSlug ? visitor?.analytics ?? "" : "";
   /* what this browser keeps of them is the store's own, not its link's (publicStore.ts seat) */
   const seat = visitSlug && (visitor?.seat ?? visitSlug);
   const consentTools = useMemo<ConsentTool[]>(() => (gaId ? ["analytics"] : []), [gaId]);
   /* (nor over the open cart: on a phone it would hide the order button) */
-  const consent = useConsent(seat, consentTools, !settled || !!acct || cartOpen);
+  const consent = useConsent(seat, consentTools, !settled || !!acct || cartOpen, askFirst);
   const seenProduct = ownProduct !== null ? shownProduct : undefined;
   const seenTitle = [seenProduct?.name ?? (ownPage !== null ? shownPage?.title : shownCat ?? ""), data.name].map((x) => x?.trim()).filter(Boolean).join(" · ");
   useAnalytics({

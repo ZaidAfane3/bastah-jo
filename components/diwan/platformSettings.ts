@@ -292,7 +292,7 @@ export type PlatformSettings = {
      and shoppers are not offered the sort. On by default (the owner chose to have it). */
   best_selling: { on: boolean };
   /* Google Analytics in merchants' stores (owner, 29 Dec 2026: one switch that turns it off for every store;
-     components/googleAnalytics.ts). Off: no store asks its visitors or loads anything of Google's (server/publicStore.ts)
+     components/googleAnalytics.ts). Off: no store loads Google Analytics or asks about it (server/publicStore.ts)
      and no merchant can turn it on; the IDs they saved are kept for when it is back on. Starts on. */
   google_analytics: { on: boolean };
   /* the plans (owner, 22 Dec 2026; components/plans.ts): each one's price and limits, the plan of a store nobody gave one,
@@ -343,8 +343,8 @@ const LEGAL_DEFAULTS: StoreLegalTemplates = {
   privacy: {
     title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
     body: {
-      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics, it asks you first. Only if you accept, Google learns which pages and products you open here, what you add to your cart and what you order, how you came and how long you stay, with your browser details and IP address. We never send it your name, phone number, email or address. You can change your choice at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
-      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics، فإنه يسألك أولًا. وفقط إذا قبلت، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، وكيف وصلت ومدة بقائك، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. ويمكنك تغيير خيارك أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
+      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics and its cookies, Google learns which pages and products you open here, what you add to your cart and what you order, how you came and how long you stay, with your browser details and IP address. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
+      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics وملفات تعريف الارتباط الخاصة به، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، وكيف وصلت ومدة بقائك، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
     },
   },
 };

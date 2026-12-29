@@ -184,8 +184,8 @@ export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) 
       name={t("Google Analytics in stores", "Google Analytics في المتاجر")}
       feminine={false}
       sub={t(
-        "On: a merchant whose plan has it can connect their Google Analytics, and their store asks each visitor first. Off: it stops in every store, nobody is asked, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
-        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويسأل متجره كل زائر أولًا. عند الإيقاف: يتوقف في كل المتاجر ولا يُسأل أي زائر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
+        "On: a merchant whose plan has it can connect their Google Analytics. Visitors in Europe and the UK are asked first. Off: it stops in every store, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
+        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. عند الإيقاف: يتوقف في كل المتاجر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
       )}
     />
   );

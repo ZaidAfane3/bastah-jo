@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ASK_AGAIN_MS, consentKey, keepChoice, keptChoice, toolsAsked, type ConsentSeat } from "./consent";
 import { ConsentNotice, consentWords } from "./ConsentNotice";
+import { asksFirst } from "./cookieCountries";
 
 /* What a visitor allowed (consent.ts): one answer for each store and tool, asked only where there is something to ask */
 
@@ -31,12 +32,36 @@ describe("the visitor's choice", () => {
     const kept = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
     keepChoice("Shop", "analytics", "yes");
-    expect([keptChoice("shop", "analytics"), keptChoice("other", "analytics")]).toEqual(["yes", null]);
+    expect([keptChoice("shop", "analytics", true), keptChoice("other", "analytics", true)]).toEqual(["yes", null]);
     kept.set(consentKey("other", "analytics"), "maybe");
-    expect(keptChoice("other", "analytics")).toBeNull();
+    expect(keptChoice("other", "analytics", true)).toBeNull();
     vi.stubGlobal("localStorage", undefined);
-    expect(keptChoice("shop", "analytics")).toBeNull();
+    expect(keptChoice("shop", "analytics", true)).toBeNull();
     expect(() => keepChoice("shop", "analytics", "no")).not.toThrow();
+  });
+});
+
+describe("where he is", () => {
+  const storage = () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+  };
+  it("Europe, the UK and a country not known are asked first; everyone else is not", () => {
+    for (const c of ["DE", "fr", "GB", "NO", "CH", "RE", "XX", "T1", "", null, undefined, "Jordan"]) expect(asksFirst(c), String(c)).toBe(true);
+    for (const c of ["JO", "jo", "SA", "AE", "EG", "US", "TR"]) expect(asksFirst(c), c).toBe(false);
+  });
+  it("outside Europe it runs unasked, and once he turns it off it stays off for good", () => {
+    storage();
+    let now = 1_800_000_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    expect([keptChoice("shop", "analytics", false), keptChoice("shop", "analytics", true)]).toEqual(["yes", null]);
+    keepChoice("shop", "analytics", "no");
+    now += 400 * ASK_AGAIN_MS;
+    expect([keptChoice("shop", "analytics", false), keptChoice("shop", "analytics", true)]).toEqual(["no", null]);
+  });
+  it("a browser that keeps nothing could not keep his no, so nothing runs by itself", () => {
+    vi.stubGlobal("localStorage", undefined);
+    expect(keptChoice("shop", "analytics", false)).toBe("no");
   });
 });
 
@@ -48,7 +73,7 @@ describe("coming back", () => {
     vi.spyOn(Date, "now").mockImplementation(() => now);
     keepChoice("a", "analytics", "yes");
     keepChoice("b", "analytics", "no");
-    const both = () => [keptChoice("a", "analytics"), keptChoice("b", "analytics")];
+    const both = () => [keptChoice("a", "analytics", true), keptChoice("b", "analytics", true)];
     expect(both()).toEqual(["yes", "no"]);
     now += ASK_AGAIN_MS - 1;
     expect(both()).toEqual(["yes", "no"]);
@@ -66,19 +91,27 @@ describe("coming back", () => {
 describe("the notice", () => {
   it("nothing to ask: nothing is drawn", () => expect(html("en", seat({ asking: [] }))).toBe(""));
 
-  it("Accept and Refuse are the same button, in both languages, with the policy beside them", () => {
+  it("one line with Accept and Modify alike, in both languages, with the policy beside them", () => {
     for (const lang of ["en", "ar"] as const) {
       const page = html(lang, seat());
       const w = consentWords[lang];
       const buttons = [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]]);
-      expect(buttons.map((b) => b[0])).toEqual([w.yes, w.no]);
+      expect(buttons.map((b) => b[0])).toEqual([w.yes, w.modify]);
       expect(buttons[0][1]).toBe(buttons[1][1]);
       expect(page).toContain(`href="/privacy?lang=${lang}"`);
-      expect(page).toContain("Google");
+      expect(page).toContain("Google Analytics");
       expect(page).not.toMatch(/[\u2013\u2014]/);
-      /* opened again, it says what he chose */
-      expect(html(lang, seat({ again: true, choices: { analytics: "yes" } }))).toContain(w.was.yes);
-      expect(html(lang, seat({ again: true, choices: { analytics: "no" } }))).toContain(w.was.no);
     }
+  });
+
+  it("from the footer it opens on the switches, each as the tool is now", () => {
+    for (const lang of ["en", "ar"] as const)
+      for (const [c, on] of [["yes", "true"], ["no", "false"]] as const) {
+        const page = html(lang, seat({ again: true, choices: { analytics: c } }));
+        expect(page).toContain(`role="switch" aria-checked="${on}"`);
+        expect(page).toContain(consentWords[lang].tools.analytics.text);
+        expect(page).toContain(`>${consentWords[lang].save}<`);
+        expect(page).not.toMatch(/[\u2013\u2014]/);
+      }
   });
 });

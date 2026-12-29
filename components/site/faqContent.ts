@@ -35,8 +35,8 @@ export const CLAUDE_Q: SiteQuestion = {
 export const ANALYTICS_Q: SiteQuestion = {
   q: bi("Can I use Google Analytics with my store?", "هل يمكنني استخدام Google Analytics مع متجري؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Paste your Google Analytics ID in Connect Apps, with no code. Your store asks each visitor first, and tells Google about visits, carts and orders only for those who accept. It never sends their names, phones, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. يسأل متجرك كل زائر أولًا، ولا يخبر Google بالزيارات والسلات والطلبات إلا لمن يقبل. ولا يرسل أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    "Yes, on the Growth and Pro plans. Paste your Google Analytics ID in Connect Apps, with no code. Google then gets your store's visits, carts and orders. Visitors in Europe and the UK are asked first. Your store never sends visitors' names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. عندها تصل إلى Google زيارات متجرك وسلاته وطلباته. ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. ولا يرسل متجرك أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
   ),
 };
 

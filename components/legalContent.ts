@@ -14,7 +14,7 @@ import type { Bi } from "./siteContent";
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
-   - Google Analytics in a store whose merchant connected it: nothing of Google's before the visitor presses Accept there, then
+   - Google Analytics in a store whose merchant connected it: in Europe and the UK nothing before the visitor allows it there, elsewhere until he turns it off;
      only products, amounts, an order's number and the store's public addresses, from a sealed frame
      (components/storefront/analytics.ts, consent.ts, sealedFrame.ts)
    - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts)
@@ -183,8 +183,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
           ),
           bi(
-            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics, only after you accept it in that store (see “Cookies and your browser”).",
-            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics، فقط بعد أن تقبل ذلك في ذلك المتجر (انظر «ملفات تعريف الارتباط ومتصفحك»).",
+            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics and its cookies, and you can turn it off there (see “Cookies and your browser”).",
+            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics وملفات تعريف الارتباط الخاصة به، ويمكنك إيقافه هناك (انظر «ملفات تعريف الارتباط ومتصفحك»).",
           ),
         ],
       },
@@ -217,8 +217,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
             ),
             bi(
-              "Google: only in a store whose merchant uses Google Analytics, and only after you press “Accept” in that store. Google then gets the store's public pages and the products you open there, what you add to your cart, a checkout you start, and an order you place (its number, products, amounts and delivery price), with the site or campaign that brought you and how long you stay. As with any site your browser contacts, Google also gets your IP address and browser details. The merchant sees all this as reports in their own Google account. We never send Google your name, mobile number, email, address or notes. Google is outside Jordan, and what it does with this follows its own privacy policy.",
-              "Google: فقط في متجر يستخدم تاجره Google Analytics، وفقط بعد أن تضغط «قبول» في ذلك المتجر. عندها تصل إلى Google صفحات المتجر العامة والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (رقمه ومنتجاته ومبالغه وسعر توصيله)، والموقع أو الحملة التي جئت منها ومدة بقائك. وكما في أي موقع يتصل به متصفحك، يصل إلى Google أيضًا عنوان IP وبيانات متصفحك. ويرى التاجر ذلك تقاريرَ في حسابه لدى Google. ولا نرسل إلى Google أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتقع Google خارج الأردن، وتسري على ما تفعله بهذه البيانات سياسة خصوصيتها.",
+              "Google: only in a store whose merchant uses Google Analytics. In Europe and the UK, only after you allow it in that store; elsewhere, unless you turned it off there. Google gets the store's public pages and the products you open there, what you add to your cart, a checkout you start, and an order you place (its number, products, amounts and delivery price), with the site or campaign that brought you and how long you stay. As with any site your browser contacts, Google also gets your IP address and browser details. The merchant sees all this as reports in their own Google account. We never send Google your name, mobile number, email, address or notes. Google is outside Jordan, and what it does with this follows its own privacy policy.",
+              "Google: فقط في متجر يستخدم تاجره Google Analytics. في أوروبا والمملكة المتحدة: فقط بعد أن تسمح بذلك في ذلك المتجر، وفي غيرهما: ما لم توقفه هناك. تصل إلى Google صفحات المتجر العامة والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (رقمه ومنتجاته ومبالغه وسعر توصيله)، والموقع أو الحملة التي جئت منها ومدة بقائك. وكما في أي موقع يتصل به متصفحك، يصل إلى Google أيضًا عنوان IP وبيانات متصفحك. ويرى التاجر ذلك تقاريرَ في حسابه لدى Google. ولا نرسل إلى Google أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتقع Google خارج الأردن، وتسري على ما تفعله بهذه البيانات سياسة خصوصيتها.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),
@@ -263,8 +263,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           ),
           bi("Bastah itself has no advertising or analytics cookies.", "لا تضع بسطة نفسها أي ملفات تعريف ارتباط إعلانية أو تحليلية."),
           bi(
-            "A store that uses Google Analytics asks you first, and Google Analytics isn't loaded unless you press “Accept”. The numbers Google then uses to recognise your browser (_ga) are kept in your browser for that store only, for up to 13 months after your last visit, so Google can't use them to follow you from one store to another. Your choice is remembered for that store only. If you refuse, the store may ask you again when you come back a day or more later. You can change it at any time from “Privacy choices” at the bottom of the store: if you press “Refuse”, Google Analytics stops there and these numbers are removed.",
-            "المتجر الذي يستخدم Google Analytics يسألك أولًا، ولا يُحمَّل Google Analytics إلا إذا ضغطت «قبول». والأرقام التي تتعرّف بها Google عندها إلى متصفحك (_ga) تُحفظ في متصفحك لذلك المتجر وحده، لمدة تصل إلى 13 شهرًا بعد آخر زيارة، فلا تستطيع Google أن تتتبّعك بها من متجر إلى آخر. ويُحفظ خيارك لذلك المتجر وحده. وإذا رفضت، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الخصوصية» أسفل المتجر: إذا ضغطت «رفض»، يتوقف Google Analytics فيه وتُحذف هذه الأرقام.",
+            "If you are in Europe or the UK, a store that uses Google Analytics asks you first, and Google Analytics isn't loaded unless you allow it. Elsewhere it runs when you open the store, until you turn it off. The numbers Google uses to recognise your browser (_ga) are kept in your browser for that store only, for up to 13 months after your last visit, so Google can't use them to follow you from one store to another. Your choice is remembered for that store only. If you leave it off in Europe or the UK, the store may ask you again when you come back a day or more later. You can change it at any time from “Cookie choices” at the bottom of the store: if you turn it off, Google Analytics stops there and these numbers are removed.",
+            "إذا كنت في أوروبا أو المملكة المتحدة، فإن المتجر الذي يستخدم Google Analytics يسألك أولًا، ولا يُحمَّل Google Analytics إلا إذا سمحت به. وفي غيرهما يعمل عندما تفتح المتجر، إلى أن توقفه. والأرقام التي تتعرّف بها Google إلى متصفحك (_ga) تُحفظ في متصفحك لذلك المتجر وحده، لمدة تصل إلى 13 شهرًا بعد آخر زيارة، فلا تستطيع Google أن تتتبّعك بها من متجر إلى آخر. ويُحفظ خيارك لذلك المتجر وحده. وإذا تركته متوقفًا في أوروبا أو المملكة المتحدة، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الكوكيز» أسفل المتجر: إذا أوقفته، يتوقف Google Analytics فيه وتُحذف هذه الأرقام.",
           ),
           bi(
             "A store can show a video from YouTube or Vimeo. Your browser then loads it from that company, which gets your IP address and browser details, even if you refused Google Analytics.",
