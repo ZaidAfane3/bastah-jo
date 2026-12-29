@@ -103,6 +103,10 @@ export type Email = {
      that stops them), and mail headers (List-Unsubscribe and List-Unsubscribe-Post, so mail apps offer their own one-click
      "Unsubscribe") */
   sender?: string;
+  /* with `sender`: the store's link, when the email comes from the store's own address, <link>@bastah.co (its campaigns and
+     cart reminders only; server/storeMailbox.ts says which store may use which). Not set, or not a link a store may use
+     (components/safe.ts mailboxOf): Bastah's normal address. */
+  mailbox?: string;
   foot?: { lang: EmailLang; text: string; link?: Button };
   headers?: Record<string, string>;
   /* a store's campaign whose opens are counted: the address of its invisible 1×1 picture (an https address on Bastah's

@@ -25,6 +25,7 @@ import { inTransaction } from "./tickets";
 import { campaignEmailsUsed, ordersPaused, planHas, planOf, planRefusal } from "./plans";
 import { planWithMore, type PlanId } from "@/components/plans";
 import { joinSaved } from "./store/read";
+import { freeMailbox, takeMailbox } from "./storeMailbox";
 import { langOr } from "@/components/langs";
 
 /* Marketing campaigns (Marketing > Campaigns; tables store_campaigns, store_campaign_recipients, store_unsubscribes in
@@ -51,8 +52,9 @@ import { langOr } from "@/components/langs";
    - the address itself is kept, sealed, only until its email went out (or failed, or was skipped), then emptied.
    On every start of the server the worker picks up the campaigns still sending (instrumentation.ts).
 
-   Every email: the store's name as the sender and on top, the merchant's words as plain text (escaped by email.ts, a
-   paragraph per line), his button only to a page of his own store, and the line saying why it came with the link to
+   Every email: the store's name as the sender and on top, from the store's own address (server/storeMailbox.ts), fixed when
+   the campaign starts so a link changed meanwhile never changes it half way, the merchant's words as plain text
+   (escaped by email.ts, a paragraph per line), his button only to a page of his own store, and the line saying why it came with the link to
    unsubscribe from this store's campaigns, plus List-Unsubscribe and List-Unsubscribe-Post headers. Owner, 19 Dec 2026:
    unsubscribing is ONE click (it reversed the earlier rule that every unsubscribe be confirmed by the address typed):
    - the mail app's own "Unsubscribe" (RFC 8058, as Gmail and Yahoo ask of bulk senders) POSTs
@@ -584,10 +586,12 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
         [id, part.map((p) => p.hash), part.map((p) => seal(p.contact)), part.map((p) => p.lang ?? lang)],
       );
     }
+    /* the address all of it comes from; none: Bastah's normal one */
+    const mailbox = cur.channel === "email" ? await takeMailbox(c, accountId, shop.slug) : "";
     const up = await c.query(
-      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5
+      `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5, mailbox = $6
         WHERE id = $1 AND account_id = $2 RETURNING ${COLUMNS}`,
-      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on],
+      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on, mailbox || null],
     );
     await c.query("COMMIT");
     started = listed(rowOf(up.rows[0]));
@@ -603,11 +607,11 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
 
 /* ---------------- the email ---------------- */
 
-type Sending = { id: string; accountId: string; status: string; channel: CampaignChannel; shopStatus: string; slug: string; content: CampaignContent; sender: string; tracked: boolean };
+type Sending = { id: string; accountId: string; status: string; channel: CampaignChannel; shopStatus: string; slug: string; content: CampaignContent; sender: string; mailbox: string; tracked: boolean };
 
 async function sendingOf(q: Q, id: string): Promise<Sending | null> {
   const { rows } = await q.query(
-    `SELECT c.id, c.account_id, c.status, c.channel, c.subject, c.heading, c.body, c.button_label, c.button_url, c.sender, c.tracked, s.status AS shop_status, s.slug
+    `SELECT c.id, c.account_id, c.status, c.channel, c.subject, c.heading, c.body, c.button_label, c.button_url, c.sender, c.mailbox, c.tracked, s.status AS shop_status, s.slug
        FROM store_campaigns c LEFT JOIN shops s ON s.account_id = c.account_id WHERE c.id = $1`,
     [id],
   );
@@ -623,6 +627,7 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
     slug: String(r.slug ?? ""),
     content: { channel, subject: text(r.subject), heading: text(r.heading), body: text(r.body), buttonLabel: text(r.button_label), buttonUrl: text(r.button_url) },
     sender: text(r.sender),
+    mailbox: String(r.mailbox ?? ""),
     tracked: r.tracked === true,
   };
 }
@@ -630,9 +635,9 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
 /** One reader's email of a campaign. The same campaign and reader always give the very same email (so a batch sent again
     under its key is the same request). All of it is in ONE language, the campaign's (owner rule: an email is never in
     two languages): the line under it and the unsubscribe page it opens too, whatever language the reader signed up in.
-    `track`: the campaign's id when it is tracked (the top of this file): its counting picture, and its button through
-    the counting link. */
-function emailOf(accountId: string, sender: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null): Email {
+    `mailbox`: the store's own sender address ("" for Bastah's). `track`: the campaign's id when it is tracked (the top of this
+    file): its counting picture, and its button through the counting link. */
+function emailOf(accountId: string, sender: string, mailbox: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null): Email {
   const token = unsubToken(accountId, hash);
   const counted = track ? trackToken(track, hash) : null;
   const lang = campaignLang(c);
@@ -642,6 +647,7 @@ function emailOf(accountId: string, sender: string, slug: string, c: CampaignCon
     lang,
     subject,
     sender,
+    ...(mailbox ? { mailbox } : {}),
     ...(c.heading ? { heading: c.heading } : {}),
     text: c.body,
     /* the help line's "Contact the store", as in the store's other emails */
@@ -682,7 +688,8 @@ export async function sendTest(me: { id: string; email: string }, body: Record<s
   }
   const lang = campaignLang(c);
   try {
-    await sendEmail(emailOf(me.id, shop.store, shop.slug, c, to, contactHash(me.id, "email", to), campaignTestSubject(lang, c.subject)));
+    const mailbox = await freeMailbox(pool, me.id, shop.slug);
+    await sendEmail(emailOf(me.id, shop.store, mailbox, shop.slug, c, to, contactHash(me.id, "email", to), campaignTestSubject(lang, c.subject)));
     return { status: 200, body: { result: "ok", to } };
   } catch (e) {
     hour();
@@ -895,7 +902,7 @@ async function deliver(pool: Pool, s: Sending, key: string, rows: { contact_hash
   /* always in the same order: a batch sent again must be the very same request, or Resend refuses its key (409) */
   rows = [...rows].sort((a, b) => (a.contact_hash < b.contact_hash ? -1 : a.contact_hash > b.contact_hash ? 1 : 0));
   const hashes = rows.map((r) => r.contact_hash);
-  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null));
+  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.mailbox, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null));
   const { status, maybe } = await sendUnderKey(emails, key, again);
   const verdict = verdictOf(status, maybe);
   if (verdict === "sent") return (await settle(pool, s.id, hashes, "sent"), "sent");
