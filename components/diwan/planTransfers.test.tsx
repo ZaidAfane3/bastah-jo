@@ -448,7 +448,7 @@ describe("the merchant's own pages for his transfer", () => {
         for (const checking of name === "held" ? [true] : [true, false]) {
           his.plan = merchantPlan(PLANS_DEFAULT, { since: null, ...r } as unknown as Parameters<typeof merchantPlan>[1], "2026-12-29", 5, used, now, checking);
           for (const page of [PlanCard, PlanNotice]) {
-            await start(createElement(page as unknown as (p: object) => ReactElement, { key: `${name}${lang}${checking}`, lang, className: "" }));
+            await start(createElement(page as unknown as (p: { lang: "en" | "ar"; className: string }) => ReactElement, { key: `${name}${lang}${checking}`, lang, className: "" }));
             const at = `${name}, ${lang}, ${page.name}, checking ${checking}`;
             const all = draw().filter((d) => typeof d.type !== "string" || ["h2", "p", "b"].includes(d.type)).map((d) => text(d.props.children)).join(" ");
             const buttons = draw().filter((d) => "href" in d.props && String(d.props.href).startsWith("/settings/plan")).map((d) => [d.props.href, text(d.props.children)]);
