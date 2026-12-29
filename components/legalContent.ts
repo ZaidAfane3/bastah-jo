@@ -585,7 +585,7 @@ export const LEGAL_LOOK = {
       },
       {
         name: bi("Your rights", "حقوقك"),
-        title: bi("You can ask at any time", "يمكنك أن تطلب في أي وقت"),
+        title: bi("Ask us any time", "اطلب متى شئت"),
         body: bi("Ask for a copy of your data, a correction, or to have it deleted. One email is enough.", "اطلب نسخة من بياناتك أو تصحيحها أو حذفها. رسالة بريد واحدة تكفي."),
       },
     ],
