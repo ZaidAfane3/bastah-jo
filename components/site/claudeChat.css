@@ -20,7 +20,7 @@
 .lp :is(.chat__list,.chat__input){direction:ltr}
 .lp :is(.chat__q,.chat__body,.chat__typed){direction:var(--chat-words);text-align:start}
 .lp .chat__q{align-self:flex-end;max-width:85%;padding:11px 20px;border-radius:20px;background:var(--brand-tint);font-size:17px;line-height:1.65}
-.lp .chat__a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 14px;font-size:17px;line-height:1.75}
+.lp .chat__a{font-size:17px;line-height:1.75}
 .lp .chat__body{display:flex;flex-direction:column;gap:12px}
 .lp .chat__body p{margin:0}
 .lp .chat__body b{font-weight:600}
@@ -81,8 +81,6 @@
 @container chat (max-width:560px){
   .lp .chat__window{padding:0 14px 14px;border-radius:26px}
   .lp :is(.chat__q,.chat__a){font-size:16px}
-  .lp .chat__a{grid-template-columns:28px minmax(0,1fr);column-gap:10px}
-  .lp .chat__a .chat__who{width:28px;height:28px}
   .lp .chat__input{height:62px;gap:10px;font-size:15px;padding:0 9px 0 14px}
   .lp .chat__cards{gap:9px}
   .lp .chat__cards b{font-size:13.5px;line-height:1.4}

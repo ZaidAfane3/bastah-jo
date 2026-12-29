@@ -24,7 +24,8 @@ const CheckIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const PauseIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>;
 const PlayIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>;
 
-/** Who answers: Claude's own icon, or the website's chat icon (SHOW_CLAUDE_ICON) */
+/** Over the empty chat: Claude's own icon, or the website's chat icon (SHOW_CLAUDE_ICON). An answer has Claude's star alone,
+    beside its search line (owner, 29 Dec 2026) */
 const Who = () =>
   SHOW_CLAUDE_ICON ? (
     /* eslint-disable-next-line @next/next/no-img-element -- Anthropic's file, shown exactly as it is */
@@ -108,7 +109,6 @@ const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang
   if (who === "merchant") return <div className="chat__q">{turn.question[lang]}</div>;
   return (
     <div className="chat__a">
-      <Who />
       <div className="chat__body">
         <div className={`chat__step${busy ? " is-busy" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */}
