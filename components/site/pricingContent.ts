@@ -1,4 +1,4 @@
-import { PLAN_PAY_Q } from "./questions";
+import { PLAN_END_Q, PLAN_PAY_Q } from "./questions";
 import { bi, type Bi } from "./words";
 
 /* The words and prices of the pricing page (/pricing, components/site/pricing.tsx), in both languages.
@@ -90,6 +90,7 @@ export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
     a: bi("No. You pay your plan's fixed price, whatever you sell.", "لا. تدفع سعر باقتك الثابت مهما بلغت مبيعاتك."),
   },
   PLAN_PAY_Q,
+  PLAN_END_Q,
   {
     q: bi("Can I change my plan later?", "هل يمكنني تغيير الباقة لاحقًا؟"),
     a: bi(

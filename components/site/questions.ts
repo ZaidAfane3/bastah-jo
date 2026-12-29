@@ -17,6 +17,14 @@ export const PLAN_PAY_Q = {
     "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم اكتب رقم التحويل. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
   ),
 };
+/** Asked after it, on the same two pages: a paid plan that ends closes the store (server/planEnd.ts) */
+export const PLAN_END_Q = {
+  q: bi("What happens if I don't renew my plan?", "ماذا يحدث إذا لم أجدّد باقتي؟"),
+  a: bi(
+    "Your store closes to customers when your last paid day ends. Nothing is deleted, and your dashboard stays open to you. The store opens again once your payment is confirmed. If you send your transfer by the last paid day, the store stays open while we check it.",
+    "يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد حين نؤكد وصول دفعتك. وإذا أرسلت تحويلك قبل نهاية آخر يوم مدفوع، يبقى المتجر مفتوحًا إلى أن نتحقق منه.",
+  ),
+};
 export const TECHNICAL_Q = {
   q: bi("Do I need technical experience?", "هل أحتاج إلى خبرة تقنية؟"),
   a: bi(
