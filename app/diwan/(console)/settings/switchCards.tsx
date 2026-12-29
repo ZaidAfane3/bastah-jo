@@ -61,45 +61,6 @@ export function InstagramImport({ e }: { e: Entry<"instagram_import"> }) {
   );
 }
 
-/* Automatic reminders of abandoned carts (Marketing > Automatic reminders; owner, 16 Dec 2026: automatic only, no button
-   that sends to all): whether any store's reminders go out. The limits every store's keep are in the code
-   (platformSettings.ts CART_REMINDER_LIMITS). The sweep that sends them reads this each time (server/storeCarts.ts). */
-export function CartReminders({ e }: { e: Entry<"cart_reminders"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="cart_reminders"
-      e={e}
-      id="cart-reminders"
-      name={t("Automatic cart reminders", "التذكيرات التلقائية للسلات")}
-      sub={t(
-        "Each store turns its own automatic reminders on and picks when they go and what they say (Marketing > Automatic reminders). Off: no reminder goes out from any store, and the merchant's page says they are off.",
-        "يشغّل كل متجر تذكيراته التلقائية بنفسه ويختار موعدها ومحتواها (التسويق > التذكيرات التلقائية). عند الإيقاف لا يُرسل أي تذكير من أي متجر، وتقول صفحة التاجر إنها متوقفة.",
-      )}
-      feminine
-    />
-  );
-}
-
-/* Whether campaigns count who opened them and who pressed their button: the stores' (server/campaigns.ts) and Bastah's own
-   to merchants (server/merchantCampaigns.ts, opens only). Counts only, never who. Off: a campaign started from now goes
-   without the tiny picture and the counted button, and opens that come in are not counted. */
-export function CampaignTracking({ e }: { e: Entry<"campaign_tracking"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="campaign_tracking"
-      e={e}
-      id="email-counts"
-      name={t("Count email opens and clicks", "عدّ فتح الرسائل والنقر عليها")}
-      sub={t(
-        "Store campaigns show how many readers opened them and pressed their button, and campaigns to merchants how many opened them (counts only, never who). Some mail apps open every email by themselves, so the share is a rough guide. Off: campaigns started from now carry no counting, and nobody sees these numbers for them.",
-        "تُظهر حملات المتاجر كم قارئًا فتحها وضغط زرّها، وحملات التجار كم منهم فتحها (أعداد فقط، دون أسماء). بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية. إن أوقفته: لا تحمل الحملات التي تبدأ بعدها أي عدّ، ولا يرى أحد هذه الأرقام لها.",
-      )}
-    />
-  );
-}
-
 /* Google Analytics in merchants' stores (owner, 29 Dec 2026; components/googleAnalytics.ts): off, it stops in every store at
    the next page opened, and what merchants saved stays for when it is back on. */
 export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) {

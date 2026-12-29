@@ -358,7 +358,7 @@ export type Content = {
       ticketReplied: string; ticketSolved: string; ticketClosed: string;
       documentApproved: string; documentRejected: string; documentOther: string;
       shopSuspended: string; shopReactivated: string; shopReactivatedEnded: string;
-      paymentReceived: string; methods: { bank: string; cliq: string; cash: string; card: string };
+      paymentReceived: string; methods: { cliq: string; cash: string; card: string };
       supportViewed: string;
       /* a customer placed an order on the public store; {how}: how it is paid (orderWords.ts howPaid, after ", "), empty in older
          notices that don't say. Never "test order": a cash order is a real order the Orders page and the sales count
@@ -959,7 +959,7 @@ export const content: Record<Lang, Content> = {
         shopReactivated: "Your store is open again",
         shopReactivatedEnded: "Your store is no longer suspended. It stays closed to customers until your plan's payment is confirmed",
         paymentReceived: "Bastah received your payment of {amount} by {method}",
-        methods: { bank: "bank transfer", cliq: "CliQ", cash: "cash", card: "card" },
+        methods: { cliq: "CliQ", cash: "cash", card: "card" },
         supportViewed: "Bastah support opened your store to help you",
         orderPlaced: "New order #{number} from {name}: {total}{how}",
         shipDelivered: "Bastah Ship delivered order #{number}",
@@ -1532,7 +1532,7 @@ export const content: Record<Lang, Content> = {
         shopReactivated: "عاد متجرك للعمل",
         shopReactivatedEnded: "انتهى إيقاف متجرك. يبقى مغلقًا أمام العملاء حتى تأكيد دفعة باقتك",
         paymentReceived: "استلمت بسطة دفعتك بقيمة {amount} عبر {method}",
-        methods: { bank: "تحويل بنكي", cliq: "كليك", cash: "نقدًا", card: "بطاقة" },
+        methods: { cliq: "كليك", cash: "نقدًا", card: "بطاقة" },
         supportViewed: "فتح فريق دعم بسطة متجرك لمساعدتك",
         orderPlaced: "طلب جديد رقم {number} من {name}: {total}{how}",
         shipDelivered: "سلّم شحن بسطة الطلب رقم {number}",

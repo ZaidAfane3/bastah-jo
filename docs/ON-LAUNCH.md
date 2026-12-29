@@ -312,8 +312,7 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
       take a box ticked beforehand as a yes, and want refusing to be as easy as accepting. Ask whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
       `components/storefront/consent.ts`), and what is needed for visitors under 18 and for data that goes to Google
       outside Jordan.
-- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
-      about Google isn't in it. Add it there. Merchants who already wrote their own privacy page add it themselves.
+- [ ] **Merchants who already wrote their own privacy page** add the paragraph about Google themselves.
 - [ ] **Test it with a real Google Analytics account** on bastah.co: save its ID, press Accept in the store, and place an order
       with Google's Realtime report open. page_view, view_item, add_to_cart, begin_checkout and one purchase must come, with
       the store's address and none of the customer's details. Try it in Safari on an iPhone and in Firefox too.
@@ -330,9 +329,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
       starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and the same about the bar as for Google
       Analytics above (switches that start on, no "Decline"), as Meta Pixel is for advertising, and whether it is enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
-- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
-      about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
-      either: his Meta Pixel page tells him to add it.
+- [ ] **A policy a merchant wrote himself**, or kept from before 13 Dec, doesn't get the paragraph about Meta: his Meta
+      Pixel page tells him to add it.
 - [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Accept in the store, and place an order while Meta's
       Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
       with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
@@ -350,9 +348,9 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
-- [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** Diwan > Settings > «نسب ضريبة المبيعات» holds the
+- [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** `SALES_TAX` in `components/diwan/platformSettings.ts` holds the
       rates a store registered for sales tax picks for its products and the standard one (sample: 16% standard, with
-      10, 8, 5, 4, 2, 1 and 0%; platform setting `sales_tax`). Prices are tax-included. Each order line keeps the rate it
+      10, 8, 5, 4, 2, 1 and 0%). Prices are tax-included. Each order line keeps the rate it
       was sold at, so set them right before stores start selling.
 
 ## Closed months for reports (owner, 20 Dec 2026)

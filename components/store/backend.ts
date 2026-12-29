@@ -1,9 +1,10 @@
+import { SALES_TAX } from "../diwan/platformSettings";
 import { ARCHIVE_START_HOURS } from "../orderArchive";
 import { demoActive, signedInAs } from "../demoSandbox";
 import type { MediaProblem } from "../media";
 import { PICTURE_KEYS, swapTexts } from "../mediaRules";
 import { merchantCall, onServer } from "../merchantApi";
-import { publicSettings, settingsHeard, storePays } from "../platformPublic";
+import { publicSettings, storePays } from "../platformPublic";
 import type { SellNeed } from "../safeOrder";
 import { cleanWhy, type SellWhy } from "../sellWhy";
 import { decides } from "../sendChange";
@@ -149,8 +150,7 @@ async function factsHere(ops: readonly Op[]): Promise<Facts> {
   const s = publicSettings();
   const facts: Facts = {
     archive: { hours: ARCHIVE_START_HOURS },
-    /* (the starting values may offer a rate Diwan no longer gives) */
-    ...(settingsHeard() ? { tax: s.sales_tax } : {}),
+    tax: SALES_TAX,
     preview: { pays: storePays(s), ship: s.dukkan_ship },
     ...(demoActive() ? { hold: (await import("../tourReturns")).tourReturnHold } : {}),
   };

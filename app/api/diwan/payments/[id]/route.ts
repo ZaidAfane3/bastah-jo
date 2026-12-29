@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
    Answers: "ok" { payment }, "invalid", "reason-needed", "same" (nothing changed), "changed" (409), "not-found",
    "password" (403), "slow-down" (429). */
 
-const METHODS = ["bank", "cliq", "cash", "card"];
+const METHODS = ["cliq", "cash", "card"];
 const idOf = (v: string | undefined) => (/^\d{1,18}$/.test(v ?? "") ? v! : null);
 
 type Row = { id: string; account_id: string; amount: string; method: string; reference: string; paid_on: string; note: string; version: number };

@@ -12,10 +12,6 @@ describe("Diwan's settings", () => {
     expect(cleaned).toEqual(SETTING_DEFAULTS[k]);
     expect(sameValue(cleaned, SETTING_DEFAULTS[k])).toBe(true);
   });
-
-  it("campaign tracking saved with the days it never had keeps only its switch", () => {
-    expect(cleanSetting("campaign_tracking", { on: false, days: 7 })).toEqual({ on: false });
-  });
 });
 
 describe("why a save did not go through", () => {

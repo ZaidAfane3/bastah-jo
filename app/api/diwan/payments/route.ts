@@ -8,12 +8,13 @@ import { foldLike, foldSql } from "@/server/foldSql";
 import { readStoreNumber } from "@/server/storeNumber";
 import { audit, staffRoute, type Staff } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
+import { readSettings } from "@/server/settings";
 import { jordanDate } from "@/server/jordanSql";
 
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
-const METHODS = ["bank", "cliq", "cash", "card"];
+const METHODS = ["cliq", "cash", "card"] as const;
 const KINDS = ["payment", "theme"];
 /* the rows that are money received: every payment (a theme's too), and not a theme taken before themes were paid for */
 const MONEY = "x.charged";
@@ -78,7 +79,7 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
                        ${joins} WHERE ${methodWhere.join(" AND ")} GROUP BY ROLLUP (x.method)`;
   const methodParams = [...params];
   const method = p.get("method");
-  if (method && METHODS.includes(method)) where.push(`x.method = ${add(method)}`);
+  if (method && (METHODS as readonly string[]).includes(method)) where.push(`x.method = ${add(method)}`);
   const fromSql = `${joins} ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(p.get("page") ?? "1", 10) || 1));
   const pool = await db();
@@ -106,9 +107,11 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   if (exporting) await audit(req, staff.id, "payments.export", undefined, null, { rows: rows.rows.length, filters: Object.fromEntries(p) });
   const n = sum.rows[0].n;
   /* every method, in a fixed order, even one nobody has used yet */
+  const { payment_methods: ways } = await readSettings(["payment_methods"] as const);
   const methods = METHODS.map((m) => {
     const r = byMethod?.rows.find((x) => !x.every && x.method === m);
-    return { method: m, count: r?.n ?? 0, total: r?.total ?? "0.000", stores: r?.stores ?? 0 };
+    /* on: whether it is on in the platform settings now (the page greys one that is off) */
+    return { method: m, on: ways[m === "cash" ? "cod" : m].on, count: r?.n ?? 0, total: r?.total ?? "0.000", stores: r?.stores ?? 0 };
   });
   const all = byMethod?.rows.find((x) => x.every);
   return answer({

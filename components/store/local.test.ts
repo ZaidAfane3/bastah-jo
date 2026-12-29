@@ -258,24 +258,14 @@ describe("the orders he keeps himself, with no server", () => {
     expect(now()).toHaveLength(1);
   });
 
-  it("one added by hand keeps a tax rate only once Bastah's settings were heard, never one from an old copy", async () => {
-    const { SALES_TAX_DEFAULTS } = await import("../diwan/platformSettings");
-    const tax = (standard: number) => ({ sales_tax: { rates: [standard, 0], standard } });
-    const { s, tempId } = await opened({ "seen-invoice": JSON.stringify({ taxOn: true, taxNumber: "12345678" }) }, { "bastah-platform": JSON.stringify(tax(400)) });
-    const add = async () => {
-      const r = await s.send([{ op: "add", kind: "orders", id: tempId(), value: { customer: "Ali Ahmad", phone: "0791234567", way: "pickup", pay: "cash", lines: [{ id: 1, qty: 1 }] }, expect: 10 } as never]);
-      expect(r.result).toBe("ok");
-      return s.kindNow("orders")![0];
-    };
-    const { publicSettings, refreshPublicSettings } = await import("../platformPublic");
-    expect(publicSettings().sales_tax.standard).toBe(400);
-    const early = await add();
-    expect(early.taxNumber).toBe("12345678");
-    expect(early.items![0]).not.toHaveProperty("vatBp");
-    vi.stubGlobal("fetch", async () => Response.json(tax(800)));
-    await refreshPublicSettings(true);
-    expect((await add()).items![0]).toMatchObject({ vatBp: 800 });
-    expect(SALES_TAX_DEFAULTS.standard).not.toBe(800);
+  it("one added by hand keeps its product's tax rate, in a store registered for sales tax", async () => {
+    const { SALES_TAX } = await import("../diwan/platformSettings");
+    const { s, tempId } = await opened({ "seen-invoice": JSON.stringify({ taxOn: true, taxNumber: "12345678" }) });
+    const r = await s.send([{ op: "add", kind: "orders", id: tempId(), value: { customer: "Ali Ahmad", phone: "0791234567", way: "pickup", pay: "cash", lines: [{ id: 1, qty: 1 }] }, expect: 10 } as never]);
+    expect(r.result).toBe("ok");
+    const o = s.kindNow("orders")![0];
+    expect(o.taxNumber).toBe("12345678");
+    expect(o.items![0]).toMatchObject({ vatBp: SALES_TAX.standard });
   });
 
   it("a move shows at once, and goes back when it is refused", async () => {

@@ -3,7 +3,6 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 import { cleanSetting, PUBLIC_KEYS, SETTING_DEFAULTS, shipCityOf, type Bi, type PayMethod, type PublicSettings } from "./diwan/platformSettings";
 import { jodText } from "./moneyText";
 import { ammanFirst } from "./safeOrder";
-import { spanText } from "./arCount";
 
 
 /* The platform settings Bastah's staff save in Diwan that the merchant pages and the stores read (GET
@@ -203,10 +202,5 @@ export function supportLinks(s: Pick<PublicSettings, "support_contact">) {
   return { phone: c.phone, tel: tel ? `tel:${tel}` : "", whatsapp: waLink(c.whatsapp), email: c.email, mailto: c.email ? `mailto:${c.email}` : "" };
 }
 
-/** How soon Bastah's support usually answers (platform setting support_reply_hours), as the merchant Support page says it:
-    "We usually reply within 2 hours." / «نردّ عادةً خلال ساعتين.» (1 «ساعة واحدة», 2 «ساعتين», 3–10 «ساعات»). Diwan's
-    settings page previews it with the same words. */
-export function replyWithin(hours: number, lang: "en" | "ar"): string {
-  const span = spanText(hours, "hour", lang, { alone: true });
-  return lang === "ar" ? `نردّ عادةً خلال ${span}.` : `We usually reply within ${span}.`;
-}
+/** How soon Bastah's support usually answers a ticket (owner, 29 Dec 2026), as the merchant Support page says it */
+export const SUPPORT_REPLY = { en: "We usually reply within 30 minutes.", ar: "نردّ عادةً خلال 30 دقيقة." };

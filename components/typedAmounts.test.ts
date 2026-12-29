@@ -69,8 +69,6 @@ describe("every amount box", () => {
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/<input\b(?:(?!\/>)[\s\S])*?inputMode=(?:"decimal"|\{[^}]*"decimal")[\s\S]*?\/>/g)) {
         seen++;
-        /* the VAT rates box is a list with commas between its rates */
-        if (m[0].includes('id="sales-tax-rates"')) continue;
         /* Products names typedMoney `digits` */
         if (!/typedMoney\(/.test(m[0]) && !(f.endsWith("Products.tsx") && /digits\(e\.target/.test(m[0]))) bad.push(`${f}: ${m[0].slice(0, 90)}`);
         else if (/maxLength/.test(m[0])) bad.push(`${f}: maxLength ${m[0].slice(0, 90)}`);

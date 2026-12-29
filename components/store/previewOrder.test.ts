@@ -1,6 +1,6 @@
 /* An order he places in his own store preview: what the checkout offers, what it costs, and the order that is kept */
 import { beforeEach, describe, expect, it } from "vitest";
-import { SETTING_DEFAULTS } from "../diwan/platformSettings";
+import { SALES_TAX, SETTING_DEFAULTS } from "../diwan/platformSettings";
 import { deliveryWaived } from "../orderFacts";
 import { cleanOrder } from "../records";
 import type { SavedSetup } from "../setup";
@@ -50,7 +50,7 @@ describe("the order that is kept", () => {
 
   it("registered for sales tax: each line keeps its rate, and the order his number", async () => {
     saved["seen-invoice"] = JSON.stringify({ taxOn: true, taxNumber: "123456789" });
-    await place({}, 23, { tax: SETTING_DEFAULTS.sales_tax } as OrderFacts);
+    await place({}, 23, { tax: SALES_TAX } as OrderFacts);
     expect(order(1001)).toMatchObject({ taxNumber: "123456789", items: [{ cost: 4, vatBp: 1600 }] });
   });
 

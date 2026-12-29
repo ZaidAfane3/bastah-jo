@@ -58,23 +58,4 @@ describe.skipIf(!ok)("on a local Postgres", () => {
     expect(ever.choices.map((c) => c.id)).toContain("other");
     expect((await GET(req("/api/diwan/funnel", ""), at)).status).toBe(401);
   }, 60_000);
-
-  it("opens and clicks stay off when either of the two old switches was off, and can be turned on again", async () => {
-    const { DIWAN_SCHEMA } = await import("./schema");
-    const { readSetting } = await import("./settings");
-    const put = (k: string, on: boolean) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [k, JSON.stringify({ on })]);
-    const counting = async () => (await readSetting("campaign_tracking")).on;
-    for (const [stores, merchants, want] of [[true, false, false], [null, false, false], [false, true, false], [true, true, true], [null, true, true]] as const) {
-      await pool.query(`DELETE FROM platform_settings WHERE key IN ('campaign_tracking', 'merchant_campaign_opens')`);
-      if (stores !== null) await put("campaign_tracking", stores);
-      await put("merchant_campaign_opens", merchants);
-      await pool.query(DIWAN_SCHEMA);
-      expect([stores, merchants, await counting()]).toEqual([stores, merchants, want]);
-    }
-    /* once only: turned on by staff later, it stays on at the next start */
-    await put("campaign_tracking", true);
-    await pool.query(DIWAN_SCHEMA);
-    expect(await counting()).toBe(true);
-    await pool.query(`DELETE FROM platform_settings WHERE key = 'campaign_tracking'`);
-  }, 120_000);
 });

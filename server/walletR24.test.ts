@@ -3,7 +3,6 @@
      storeNumbers collectInPeriod): a cash sale moved back in the same period is in "Your sales", never also to collect.
    - #39: the Wallet writes money to the fils (never cut to 2 decimals). */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 
 const t = (day: string, hm = "12:00") => new Date(`${day}T${hm}:00+03:00`).getTime();
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -21,7 +20,6 @@ const query = async (sql: string) => {
 vi.mock("@/server/db", () => ({ db: async () => ({ query }) }));
 vi.mock("@/server/settings", () => ({
   readSettings: async () => ({
-    bastah_card: SETTING_DEFAULTS.bastah_card,
     payment_methods: { cod: { on: true }, cliq: { on: true }, card: { on: true } },
   }),
 }));

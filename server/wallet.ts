@@ -1,6 +1,6 @@
 import type { QueryResultRow } from "pg";
 import { levelOf, type WalletData, type WalletPay } from "@/components/bastahCard";
-import { SETTING_DEFAULTS, type CardSettings } from "@/components/diwan/platformSettings";
+import { CARD_LEVELS } from "@/components/diwan/platformSettings";
 import { cleanSetup } from "@/components/safeAccount";
 import { orderPays, savedPays, type Payment } from "@/components/safeOrder";
 import { factsOf, storePayment, type HistoryRow } from "@/components/orderHistory";
@@ -27,14 +27,6 @@ import { REAL_STORE_ORDER } from "./orderSql";
 export type Q = { query: (sql: string, params?: unknown[]) => Promise<{ rows: QueryResultRow[] }> };
 const pool = async (q?: Q): Promise<Q> => q ?? ((await db()) as unknown as Q);
 
-/** The delivered orders each Bastah Card needs: Diwan's, the same for every store (owner, 14 Dec 2026: "no specific
-    store will get its own specific number") */
-async function cardSettings(q?: Q): Promise<CardSettings> {
-  /* through the caller's connection: one held in a snapshot never waits for a second (r2 PR #47) */
-  const { bastah_card } = await readSettings(["bastah_card"] as const, await pool(q));
-  return bastah_card ?? SETTING_DEFAULTS.bastah_card;
-}
-
 /** How many delivered orders a store has (its card's count) */
 export async function deliveredCount(accountId: string | number, q?: Q): Promise<number> {
   const { rows } = await (await pool(q)).query(`SELECT count(*)::int AS n FROM store_orders o WHERE o.account_id = $1 AND o.status = 'delivered' AND ${REAL_STORE_ORDER()}`, [accountId]);
@@ -42,10 +34,10 @@ export async function deliveredCount(accountId: string | number, q?: Q): Promise
 }
 
 /** A store's card: its delivered orders and the card they reach */
-async function cardOf(accountId: string | number, q?: Q, settings?: CardSettings) {
+async function cardOf(accountId: string | number, q?: Q) {
   const c = await pool(q);
-  const [s, delivered] = await Promise.all([settings ? Promise.resolve(settings) : cardSettings(c), deliveredCount(accountId, c)]);
-  return { delivered, index: levelOf(delivered, s) };
+  const delivered = await deliveredCount(accountId, c);
+  return { delivered, index: levelOf(delivered, CARD_LEVELS) };
 }
 
 /** Every published store with its chosen ways to pay (shops.store_pays; undefined: never chose, every way Bastah has on).
@@ -99,12 +91,11 @@ async function walletOrders(accountId: string, c: Q): Promise<WalletOrder[]> {
 export async function walletOf(accountId: string, from: string, to: string): Promise<WalletData> {
   const c = await pool();
   const now = Date.now();
-  const s = await cardSettings(c);
   const [{ payment_methods }, shop, setupRow, card, every] = await Promise.all([
     readSettings(["payment_methods"] as const),
     c.query(`SELECT COALESCE(NULLIF(name, ''), slug, '') AS name, store_number FROM shops WHERE account_id = $1`, [accountId]),
     savedValue(c, accountId, "seen-setup"),
-    cardOf(accountId, c, s),
+    cardOf(accountId, c),
     walletOrders(accountId, c),
   ]);
   /* the period's end: the end of `to`, or now for one running to today */
@@ -145,7 +136,7 @@ export async function walletOf(accountId: string, from: string, to: string): Pro
   const storeNumber = shop.rows[0] ? (shop.rows[0].store_number ?? (await giveStoreNumber(c, accountId))) : null;
   return {
     store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(storeNumber) },
-    settings: { silver: s.silver, gold: s.gold, black: s.black },
+    settings: CARD_LEVELS,
     level: card,
     period: { from, to, today: storeToday(), ...money },
     pays,

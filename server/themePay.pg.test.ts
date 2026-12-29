@@ -345,11 +345,11 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect(await owned(a.shop)).toMatchObject([{ theme_id: "lamma", payment_id: p.id }]);
     expect(await log(a.shop)).toEqual(["shop.payment", "shop.payment_linked"]);
     /* corrected, the store's page says the same of the theme as of its payment */
-    const right = { amount: 15, method: "bank", paidOn: today, reference: a.reference, note: "", version: Number((await rowsOf(`SELECT version FROM payments WHERE id = $1`, [p.id]))[0].version), reason: "Recorded wrong", myPassword: PASSWORD };
+    const right = { amount: 15, method: "cash", paidOn: today, reference: a.reference, note: "", version: Number((await rowsOf(`SELECT version FROM payments WHERE id = $1`, [p.id]))[0].version), reason: "Recorded wrong", myPassword: PASSWORD };
     expect((await call(await import("@/app/api/diwan/payments/[id]/route"), "PATCH", one, right, { id: p.id })).status).toBe(200);
     const of = (r: { amount?: string; price?: string; method: string }) => [Number(r.amount ?? r.price), r.method];
     const store = (await call(await import("@/app/api/diwan/shops/[id]/route"), "GET", one, undefined, { id: a.shop })).data;
-    expect([of(store.payments.rows[0]), of(store.themes.rows[0])]).toEqual([[15, "bank"], [15, "bank"]]);
+    expect([of(store.payments.rows[0]), of(store.themes.rows[0])]).toEqual([[15, "cash"], [15, "cash"]]);
     /* that money is spent: a second theme is not bought with it */
     const again = (await pay("POST", a, form(a.reference, { theme: "atelier", price: 19.99 }))).data.request.id;
     expect((await answerTo(again, { confirm: true, same: true, payment: p.id })).data).toEqual({ result: "no-payment" });

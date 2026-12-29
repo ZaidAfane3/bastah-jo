@@ -1,7 +1,7 @@
 import type { Bi } from "./siteContent";
 /* The words of Bastah's own privacy policy (/privacy) and terms of use (/terms): Bastah the platform, for merchants and
    for the customers of their stores. A store's own return, terms and privacy pages are something else: each merchant
-   edits his own (Diwan > Platform settings > store legal templates, components/diwan/platformSettings.ts).
+   edits his own (the text they start with: LEGAL_TEMPLATES in components/diwan/platformSettings.ts).
 
    Like the rest of the website's copy (components/siteContent.ts), this is changed here in the code and shipped. When a
    page changes, change its `updated` date too (YYYY-MM-DD): the page shows it as "Last updated".

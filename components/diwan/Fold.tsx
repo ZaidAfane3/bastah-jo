@@ -22,13 +22,15 @@ export type FoldFrame = {
   sub?: ReactNode;
   /** how it stands, in a word beside its name ("On") */
   word?: string;
+  /** what the word says is good ("On"): green */
+  good?: boolean;
   /** what must be filled in: the card starts open, whatever was left, with this note */
   needs?: string;
 };
 
 /** `typed`: whether something in it is not saved; `problem`: a save refused or a change made by someone else, which opens
     it; `mark`: before its name; `aside`: beside the header while it is open; `hold`: the card itself */
-export function Fold({ id, title, sub, word, needs, soon = false, typed, problem = false, mark, aside, hold, children }: FoldFrame & {
+export function Fold({ id, title, sub, word, good = false, needs, soon = false, typed, problem = false, mark, aside, hold, children }: FoldFrame & {
   soon?: boolean; typed?: () => boolean; problem?: boolean; mark?: ReactNode; aside?: ReactNode; hold?: Ref<HTMLElement>; children: ReactNode;
 }) {
   const t = useT();
@@ -99,7 +101,7 @@ export function Fold({ id, title, sub, word, needs, soon = false, typed, problem
                 {mark}
                 <span id={`${id}-name`} className={`text-base font-bold ${soon ? "text-muted" : ""}`}>{title}</span>
                 <span id={`${id}-state`} className="flex flex-wrap items-center gap-2">
-                  {soon ? <Badge>{t("Coming soon", "قريبًا")}</Badge> : word && <Badge>{word}</Badge>}
+                  {soon ? <Badge>{t("Coming soon", "قريبًا")}</Badge> : word && <Badge tone={good ? "green" : "grey"}>{word}</Badge>}
                   {needs && <Badge tone="amber">{t("Needs filling in", "يحتاج إلى تعبئة")}</Badge>}
                   {unsaved && !open && <Badge tone="amber">{t("Not saved yet", "لم يُحفظ بعد")}</Badge>}
                 </span>

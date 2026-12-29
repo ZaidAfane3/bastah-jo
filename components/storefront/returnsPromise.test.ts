@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyForCustomers, perkHiddenBy, sellsOf, type Sells } from "./sections";
 import { samplePageId, type SectionConfig } from "./config";
-import { pagesForShow, SETTING_DEFAULTS, starterLegalPages } from "../diwan/platformSettings";
+import { LEGAL_TEMPLATES, pagesForShow, SETTING_DEFAULTS, starterLegalPages } from "../diwan/platformSettings";
 import { returnDaysOf, returnsLine, returnsText, returnsTitle, returnsWords, withinDays } from "../returnsPromise";
 import { invoiceWords } from "../ordersContent";
 import { defaultTheme, themes } from "../themes";
@@ -79,7 +79,7 @@ describe("the days promised are the store's own", () => {
     expect(returnsWords("Easy returns", "en", 3)).toBe("Easy returns");
   });
   it("the automatic policy and the invoice's sample", () => {
-    const t = SETTING_DEFAULTS.store_legal_templates;
+    const t = LEGAL_TEMPLATES;
     const page = (auto: boolean, content = { en: "", ar: "" }) => ({ ...starterLegalPages(t)[0], auto, content });
     const show = (p: ReturnType<typeof page>, days: number | null) => pagesForShow([p], t, days)[0].content;
     expect(show(page(true), 14).en).toBe(t.returns.body.en.replace("7 days", "14 days"));
@@ -99,7 +99,7 @@ describe("the days promised are the store's own", () => {
   });
   it("the public store: the server's days, and none when it sent none", () => {
     const store = (x: object) => ({ status: "open", setup: { name: "S" }, products: [], pages: undefined, ...x }) as unknown as PublicStoreOpen;
-    const t = SETTING_DEFAULTS.store_legal_templates;
+    const t = LEGAL_TEMPLATES;
     const at = (x: object) => buildStoreData("en", false, store(x), t);
     expect(at({ returns: true, returnDays: 5 }).returnDays).toBe(5);
     expect(at({ returns: true, returnDays: 5 }).pages[0].content).toContain("within 5 days");

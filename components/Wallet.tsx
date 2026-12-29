@@ -16,7 +16,7 @@ import { useSending } from "./useSending";
 import { hereValue } from "./pageStorage";
 import { cleanOrder, parseList } from "./records";
 import { demoActive } from "./demoSandbox";
-import { SETTING_DEFAULTS } from "./diwan/platformSettings";
+import { CARD_LEVELS } from "./diwan/platformSettings";
 import { dayNumberOfKey, dayNumberStart, yearEnd, storeToday, dateText, dayRangeText, agoText } from "./jordanTime";
 import { firstSale, fromFils, orderAt, sharesOf, toFils } from "./storeNumbers";
 import { noPaymentsText, rowsCutText, walletPeriod, walletRow, type WalletTab as Tab } from "./walletRows";
@@ -226,7 +226,7 @@ const localPays = (): WalletPay[] => (loadSetup()?.pays ?? (["cliq", "cash"] as 
 function emptyWallet(from: string, to: string, today: string): WalletData {
   return {
     store: { name: loadSetup()?.name ?? "", number: "" },
-    settings: SETTING_DEFAULTS.bastah_card,
+    settings: CARD_LEVELS,
     level: { delivered: 0, index: 0 },
     period: { from, to, today, sales: 0, byPay: { cash: 0, cliq: 0, card: 0 }, cashToCollect: 0 },
     pays: localPays(),
@@ -335,7 +335,7 @@ export function Wallet() {
     if (window.location.hash === "#wl-methods") document.getElementById("wl-methods")?.scrollIntoView({ block: "start" });
   }, [d]);
   const level = d?.level.index ?? 0;
-  const settings = d?.settings ?? SETTING_DEFAULTS.bastah_card;
+  const settings = d?.settings ?? CARD_LEVELS;
   const steps = thresholdsOf(settings);
   const delivered = d?.level.delivered ?? 0;
   const next = level < 3 ? steps[level + 1] : null;

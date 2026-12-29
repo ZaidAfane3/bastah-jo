@@ -4,8 +4,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState }
 import type { Lang } from "../content";
 import { accountPhone, defaultStoreName, loadSetup } from "../setup";
 import { load as loadPages, pagesScope, starterPages } from "../infoPagesStore";
-import { publicSettings, usePublicSettings } from "../platformPublic";
-import { legalOf, pagesForShow, starterLegalPages, type LegalPage, type PublicSettings } from "../diwan/platformSettings";
+import { LEGAL_TEMPLATES, legalOf, pagesForShow, starterLegalPages, type LegalPage, type StoreLegalTemplates } from "../diwan/platformSettings";
 import { richEmpty, type RichBi, type RichDoc } from "../richDoc";
 import { salesRanks, type PublicStoreOpen } from "../publicStore";
 import { useVisitorStore } from "./visitorStore";
@@ -242,7 +241,7 @@ export { categoriesOf, inCategory, matchCategory } from "./categories";
    `shownIn`: the language his store is shown in, for its pages (their words and which open: pageLanguage.ts), when it is
    not `lang` (the designer's panels, drawn in the dashboard's language: a store in one language is shown in that one;
    StoreShownIn). Exported for its tests. */
-export function buildStoreData(lang: Lang, sample: boolean, visitor: PublicStoreOpen | null = null, legal?: PublicSettings["store_legal_templates"], shownIn: Lang = lang, /* his own preview: his return days now (storeReturnsNow.ts) */ ownDays?: ReturnDays): StoreData {
+export function buildStoreData(lang: Lang, sample: boolean, visitor: PublicStoreOpen | null = null, legal?: StoreLegalTemplates, shownIn: Lang = lang, /* his own preview: his return days now (storeReturnsNow.ts) */ ownDays?: ReturnDays): StoreData {
   const returnDays: ReturnDays = visitor ? (visitor.returns ? visitor.returnDays : null) : ownDays;
   const setup = visitor ? visitor.setup : loadSetup();
   /* Only products with a real id, each id once (a damaged list must not break the store or sell twice) */
@@ -268,16 +267,15 @@ export function buildStoreData(lang: Lang, sample: boolean, visitor: PublicStore
   const other = pageLang === "ar" ? "en" : "ar";
   /* the same list the Info pages dashboard and the designer's page menu show: a store that never saved its pages has the starting ones */
   /* his own preview shows the pages as the store will (the server does the same for visitors): an automated policy with
-     Diwan's template (platformSettings.ts pagesForShow) */
+     Bastah's template (platformSettings.ts pagesForShow) */
   const own = (): ShowPage[] => {
-    const ps = publicSettings();
-    return pagesForShow(loadPages() as ShowPage[], ps.store_legal_templates, returnDays);
+    return pagesForShow(loadPages() as ShowPage[], LEGAL_TEMPLATES, returnDays);
   };
   const everyPage = ((visitor ? visitor.pages ?? (legal ? pagesForShow(starterLegalPages(legal), legal, returnDays) : starterPages()) : own()) as ShowPage[]).filter((p) => pagesScope() !== "seen-pages" || p.id < 9100 || p.id >= 9300);
   const allPages = everyPage.filter((p) => p.published);
   /* A page's title and text in the language shown only: his page with no title in this language has no link in the footer,
      and an emptied text shows nothing, never the other language's words (owner, 17 Dec 2026). A policy Bastah writes for
-     him (Diwan's templates, `auto`) still shows the other language where Bastah wrote only one. */
+     him (Bastah's templates, `auto`) still shows the other language where Bastah wrote only one. */
   const say = (p: ShowPage, b: Partial<Bi> | undefined) => b?.[pageLang]?.trim() || (p.auto === true ? b?.[other]?.trim() || "" : "");
   const pages = allPages.filter((p) => p.footer && say(p, p.title)).map((p) => ({ id: p.id, title: say(p, p.title) }));
   const pageOf = (p: ShowPage): StoreData["pages"][number] => {
@@ -353,10 +351,8 @@ export function useStoreData(lang: Lang, sample = false): StoreData {
   /* his pages are checked in the language customers read them in: a page of an English store with only an English title
      is on it, also while the designer is in Arabic (the returns promise, sellsOf) */
   const shownIn = useContext(StoreShownIn) ?? lang;
-  /* the public store's legal pages when it never saved its own: Diwan's text, the same on the server's drawing and the
-     browser's first one (usePublicSettings gives the starting values until the page is in the browser) */
-  const platform = usePublicSettings();
-  const legal = visitor && !visitor.pages ? platform.store_legal_templates : undefined;
+  /* the public store's legal pages when it never saved its own: Bastah's text */
+  const legal = visitor && !visitor.pages ? LEGAL_TEMPLATES : undefined;
   /* his return settings, for what his own preview promises */
   const returnDays = useReturnDays(!visitor);
   /* his setup: the store is built again when it comes or changes */

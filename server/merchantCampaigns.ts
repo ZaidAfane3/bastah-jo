@@ -13,7 +13,7 @@ import { blind, plainParams } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, type Email } from "./email";
 import { bastahCampaignFoot } from "./emailWords";
-import { readSetting, type Reader } from "./settings";
+import { type Reader } from "./settings";
 import { changedMeanwhile, sameValue } from "./sameSetting";
 import { inTransaction } from "./tickets";
 import { jordanStart } from "./jordanSql";
@@ -218,25 +218,23 @@ export async function marketingUnsubReason(t: unknown, why: unknown): Promise<"o
 }
 
 /* ---------------- opens (Diwan's «فتح» column) ----------------
-   A campaign started while the platform setting campaign_tracking is on (opens_counted) puts a 1×1 picture at the
+   A campaign that counts opens (opens_counted: every one started since 29 Dec 2026) puts a 1×1 picture at the
    end of each email. Its address carries the campaign, the account and a keyed fingerprint of both, so an open can't be
    made up for another merchant or campaign. Loading it marks that merchant's row opened (a yes/no: no time, no count),
-   once. Diwan only ever reads how many rows of a campaign are opened, never which. With the setting off, hits change
-   nothing. Mail apps that load every picture by themselves (Apple Mail's privacy protection) make it a rough figure. */
+   once. Diwan only ever reads how many rows of a campaign are opened, never which. Mail apps that load every picture by themselves (Apple Mail's privacy protection) make it a rough figure. */
 const openSig = (campaignId: string, accountId: string) => blind(`dukkan-campaign-open:${campaignId}:${accountId}`).slice(0, 32);
 const OPEN_TOKEN = /^(\d{1,18})-(\d{1,18})-([0-9a-f]{32})$/;
 const openPixel = (campaignId: string, accountId: string) =>
   `https://${SITE_HOST}/api/public/bastah-open?t=${campaignId}-${accountId}-${openSig(campaignId, accountId)}`;
 
 /** Counts one open of a campaign email from its picture's token (app/api/public/bastah-open, and the old dukkan-open). Nothing happens when the
-    token is not a real one, the setting is off, the campaign does not count opens, or it was counted already. */
+    token is not a real one, the campaign does not count opens, or it was counted already. */
 export async function recordMerchantOpen(t: unknown): Promise<void> {
   const m = typeof t === "string" ? OPEN_TOKEN.exec(t) : null;
   if (!m) return;
   const want = Buffer.from(openSig(m[1], m[2]));
   const got = Buffer.from(m[3]);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return;
-  if (!(await readSetting("campaign_tracking")).on) return;
   await (await db()).query(
     `UPDATE merchant_campaign_recipients r SET opened = true
        FROM merchant_campaigns c
@@ -501,9 +499,9 @@ export async function startMerchantCampaign(id: string, staffId: string, was?: u
     if (!n) return await done({ status: 409 as const, body: { result: "no-recipients" as const } });
     await c.query(
       `UPDATE merchant_campaigns SET status = 'sending', recipients = $2, started_by = $3, started_at = now(), updated_at = now(), note = NULL,
-              opens_counted = $4 WHERE id = $1`,
-      /* whether its emails count opens is fixed now, so every batch (and one sent again) is the very same email */
-      [id, n, staffId, (await readSetting("campaign_tracking", c)).on],
+              opens_counted = true WHERE id = $1`,
+      /* its emails count opens (a campaign from before 29 Dec 2026 may not), so every batch, one sent again too, is the very same email */
+      [id, n, staffId],
     );
     await c.query("COMMIT");
     started = true;

@@ -1,8 +1,7 @@
-/* How often a store may send campaigns (owner, 22 Dec 2026): one campaign, then the next only after gapDays days, Diwan's
-   number (platform setting campaign_limits, 3 to start). Against server/campaigns.ts with a stand-in database. */
+/* How often a store may send campaigns (owner, 22 Dec 2026): one campaign, then the next only after 3 days
+   (platformSettings.ts CAMPAIGN_GAP_DAYS). Against server/campaigns.ts with a stand-in database. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { blind } from "./crypto";
-import { cleanSetting, SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 
 const STORE = "7";
 const A = "a@x.co";
@@ -11,14 +10,14 @@ const hashOf = (email: string) => blind(`campaign-email:${STORE}:${email}`);
 const DAY = 86_400_000;
 
 /* the stand-in database: store 7 has two buyers, A and B; `lastAt` is when its last campaign that counts started;
-   `limits` is Diwan's saved campaign_limits (null: never saved) */
+   `limits`: a campaign_limits once saved in Diwan (null: never) */
 let lastAt: number | null = null;
 let limits: unknown = null;
 let inserted: string[] = [];
 let started: unknown[] | null = null;
 
 const query = async (sql: string, values: unknown[] = []) => {
-  /* one setting (readSetting) or several at once (readSettings: "Send now" reads its two through its own connection) */
+  /* one setting (readSetting) or several at once (readSettings) */
   if (sql.includes("FROM platform_settings")) {
     const asked = ([] as unknown[]).concat(values[0]);
     return { rows: asked.includes("campaign_limits") && limits ? [{ key: "campaign_limits", value: limits }] : [] };
@@ -69,17 +68,6 @@ beforeEach(() => {
   started = null;
 });
 
-describe("Diwan's setting", () => {
-  it("starts at one campaign every 3 days; what is not a whole number of days, 1 or more, is refused", () => {
-    expect(SETTING_DEFAULTS.campaign_limits).toEqual({ gapDays: 3 });
-    expect(cleanSetting("campaign_limits", { gapDays: 7 })).toEqual({ gapDays: 7 });
-    /* one saved with the older campaigns a day keeps its days alone */
-    expect(cleanSetting("campaign_limits", { perDay: 3, gapDays: 5 })).toEqual({ gapDays: 5 });
-    expect(cleanSetting("campaign_limits", {})).toEqual({ gapDays: 3 });
-    for (const gapDays of [0, 2.5, -1, 999]) expect(cleanSetting("campaign_limits", { gapDays })).toBeNull();
-  });
-});
-
 describe("the count before sending", () => {
   it("is everyone the filters match, whenever the last campaign went", async () => {
     lastAt = Date.now() - DAY;
@@ -121,12 +109,9 @@ describe("Send now", () => {
     expect((await startCampaign(STORE, "50")).status).toBe(200);
   });
 
-  it("the days are Diwan's", async () => {
+  it("the days are the code's, whatever was once saved in Diwan", async () => {
     lastAt = Date.now() - 2 * DAY;
     limits = { gapDays: 1 };
-    expect((await startCampaign(STORE, "50")).status).toBe(200);
-    lastAt = Date.now() - 5 * DAY;
-    limits = { gapDays: 7 };
     expect((await startCampaign(STORE, "50")).status).toBe(429);
   });
 });

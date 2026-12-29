@@ -66,7 +66,7 @@ PostgreSQL.
   when its last month closes (the open one's now). A month is never closed from data that was not read whole (more
   orders than can be read, or its visits not read): it is worked out now, with the note, and closed on a later
   request. The home page keeps its live recent days. Products have an optional SKU (and one per size and colour); a store registered for sales tax picks each
-  product's VAT rate from Diwan's `sales_tax` setting (prices include the tax). Each order keeps its lines' rates and the
+  product's VAT rate (`SALES_TAX` in `components/diwan/platformSettings.ts`; prices include the tax). Each order keeps its lines' rates and the
   store's tax number as they were when it was placed, and its invoice (the A4 sheet and the emailed link) prints those,
   whatever the tax settings say later. An order he added himself that was ever a sale can't be deleted, only cancelled. A customer's email always reaches the merchant masked (`sa***@gmail.com`,
   `components/safeEmail.ts`); the emails to customers go from the server. The merchant writes to one customer through

@@ -185,7 +185,7 @@ const { StoreOpenedGreeting } = await import("./StoreOpenedPopup");
 const { StorePreview } = await import("../app/(merchant)/store/StorePreview");
 const { useStoreData } = await import("./storefront/useStoreData");
 const { StorefrontTheme } = await import("./storefront/StorefrontTheme");
-const { SETTING_DEFAULTS } = await import("./diwan/platformSettings");
+const { CARD_LEVELS } = await import("./diwan/platformSettings");
 const { readKind } = await import("./store/kinds");
 const { linkOp, stepOp } = await import("./store/setup");
 const { notKept } = await import("./store/words");
@@ -457,7 +457,7 @@ describe("a step of the setup", () => {
 describe("the Wallet's switches", () => {
   const wallet = {
     store: { name: "Olive", number: "" },
-    settings: SETTING_DEFAULTS.bastah_card,
+    settings: CARD_LEVELS,
     level: { delivered: 0, index: 0 },
     period: { from: "2026-12-01", to: "2026-12-31", today: "2026-12-24", sales: 0, byPay: { cash: 0, cliq: 0, card: 0 }, cashToCollect: 0 },
     pays: ["cash"],

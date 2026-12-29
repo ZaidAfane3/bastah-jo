@@ -8,7 +8,7 @@ import { inBin, SIZE_MAX, sizeName } from "@/components/safeOrder";
 import { storeReturns } from "./returns";
 import { cleanColours, cleanCoupon, cleanProductWords, parseList, PRODUCT_MAX } from "@/components/records";
 import { freeDeliveryShown } from "@/components/discounts";
-import { readSetting, readSettings } from "./settings";
+import { readSetting } from "./settings";
 import { PLAN_NUMBER_MAX } from "@/components/plans";
 import { publicDiscounts } from "./storeOrders";
 import { cleanLine, cleanLines, safeStoredImage, SLUG_RULE } from "@/components/safe";
@@ -21,7 +21,7 @@ import { blind } from "./crypto";
 import { db } from "./db";
 import { courierApproved } from "./courierProof";
 import { keepLegalPages } from "./legalPages";
-import { legalOf, pagesForShow } from "@/components/diwan/platformSettings";
+import { LEGAL_TEMPLATES, legalOf, pagesForShow } from "@/components/diwan/platformSettings";
 import { themeInUse, themeOwner } from "./themeOwnership";
 import { storeOnlyLang } from "@/components/storeEnglish";
 import { storeLangOf } from "./storeEnglish";
@@ -129,7 +129,6 @@ export async function storeRows(slug: string): Promise<StoreRows | null> {
 export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
   if (rows.shop.status === "suspended") return { status: "unavailable" };
   const pool = await db();
-  const s = await readSettings(["store_legal_templates"]);
   const shaped = await shapePublicStore(
     rows.shop,
     rows.data,
@@ -138,7 +137,7 @@ export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
     /* the same theme check as the real store: a paid theme the store did not buy is never drawn, not even while loading */
     () => themeOwner(pool, rows.shop.account_id),
   );
-  if (shaped.status === "open" && shaped.pages) shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates);
+  if (shaped.status === "open" && shaped.pages) shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], LEGAL_TEMPLATES);
   return shaped;
 }
 
@@ -176,10 +175,9 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
   }
   /* the days its customers can ask for a return in, null when they can't: what its pages promise. A failure promises none */
   const returnDays = shaped.status === "open" ? await storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null)) : null;
-  /* a policy with «استخدم السياسة التلقائية» on shows Diwan's template as it is now (platformSettings.ts pagesForShow) */
+  /* a policy with «استخدم السياسة التلقائية» on shows Bastah's template as it is now (platformSettings.ts pagesForShow) */
   if (shaped.status === "open" && shaped.pages) {
-    const s = await readSettings(["store_legal_templates"]);
-    shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], s.store_legal_templates, returnDays);
+    shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], LEGAL_TEMPLATES, returnDays);
   }
   /* the ratings its customers allowed on its page (its reviews block shows them): a failure here never stops the store */
   if (shaped.status === "open") {
@@ -214,7 +212,7 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
   const s = await storeLoadingLook({ shop: { ...shop, paused: false }, data });
   if (s.status !== "open") return null;
   /* its policy says the days it takes returns for, as while it is open */
-  const [days, t] = await Promise.all([storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null)), readSettings(["store_legal_templates"])]);
+  const days = await storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null));
   const pages = s.pages?.filter((p) => legalOf(p as Parameters<typeof legalOf>[0]) === "returns");
   const look = (d: unknown) => (isObj(d) ? { theme: d.theme, identity: d.identity } : null);
   const { name, description, color, slug, logo } = s.setup;
@@ -224,7 +222,7 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
     design: look(s.design),
     template: look(s.template),
     products: [],
-    pages: pages ? pagesForShow(pages as Parameters<typeof pagesForShow>[0], t.store_legal_templates, days) : s.pages,
+    pages: pages ? pagesForShow(pages as Parameters<typeof pagesForShow>[0], LEGAL_TEMPLATES, days) : s.pages,
     freeDelivery: { on: false, min: 0 },
     ...(s.onlyLang ? { onlyLang: s.onlyLang } : {}),
   };

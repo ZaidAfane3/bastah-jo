@@ -18,7 +18,7 @@ import { type Entry, useSaver } from "./parts";
    the next unlock brings it back; only "Lock without saving" lets it go. It is also kept over the sign-in when the staff
    session ends (signInAgain.tsx): back on the page, the card is locked with it, and the next unlock brings it back. */
 
-export type LockedKey = "store_legal_templates" | "plan_cliq";
+export type LockedKey = "plan_cliq";
 
 export const LockIcon = ({ open = false }: { open?: boolean }) => (
   <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

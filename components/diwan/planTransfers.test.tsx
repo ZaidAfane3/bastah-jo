@@ -123,8 +123,6 @@ const { PlanTransfers } = await import("./PlanTransfers");
 const { useBadges } = await import("./badges");
 const { DIWAN_NAV } = await import("./nav");
 const { PlanCliqCard } = await import("@/app/diwan/(console)/settings/PlanCliqCard");
-const { LegalTemplates } = await import("@/app/diwan/(console)/settings/LegalTemplates");
-const { SETTING_DEFAULTS } = await import("./platformSettings");
 
 const row = (id: string, o: object = {}) => ({
   id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
@@ -304,10 +302,10 @@ describe("the transfers to confirm", () => {
   it("or it is another payment, and is recorded: only the payments he was shown are said to be others", async () => {
     await confirmWith(found());
     /* another one was recorded meanwhile */
-    net.answer = () => found(one({ id: "56", method: "bank", reference: "٧٧ ١٢" }));
+    net.answer = () => found(one({ id: "56", method: "cash", reference: "٧٧ ١٢" }));
     await press("Another payment, confirm");
     expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55"] });
-    expect(shown()).toContain("(Bank transfer, number \u206877 12\u2069)");
+    expect(shown()).toContain("(Cash, number \u206877 12\u2069)");
     await press("Another payment, confirm");
     expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55", "56"] });
   });
@@ -540,7 +538,7 @@ describe("a payment corrected", () => {
     type((p) => p.maxLength === STAFF_TEXT.reason, "Wrong number typed");
     type(password, "pw");
     const sentNow = () => net.sent.at(-1)!.body;
-    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", method: "bank", reference: "FT9", why: "number", months: 1, plan: "pro" }] } });
+    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", method: "cash", reference: "FT9", why: "number", months: 1, plan: "pro" }] } });
     await enter();
     expect(sentNow()).toMatchObject({ reference: "FT9", version: 3 });
     expect(sentNow()).not.toHaveProperty("others");
@@ -634,19 +632,18 @@ describe("the merchant's payment page while his transfer waits", () => {
   });
 });
 
-describe("the two locked settings cards", () => {
+describe("the locked CliQ card", () => {
   const legal = { owner: true, hasPassword: true };
   const entry = <T,>(value: T) => ({ value, saved: true, updatedAt: null, by: null });
   const page = () => createElement("main", null,
-    createElement(LegalTemplates, { key: "l", e: legalEntry, legal }), createElement(PlanCliqCard, { key: "c", e: cliqEntry, legal }));
-  const legalEntry = entry(SETTING_DEFAULTS.store_legal_templates);
+    createElement(PlanCliqCard, { key: "c", e: cliqEntry, legal }));
   const cliqEntry = entry({ ...PLAN_CLIQ_DEFAULT, cliq: "BASTAH", name: "Bastah" });
   /* one unlock for the sign-in, as server/staffConfirm.ts keeps it */
   let open = false;
   beforeEach(() => {
     open = false;
-    /* this staff member left both cards open (Fold.tsx) */
-    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "diwan-settings-open" ? JSON.stringify({ "": ["legal-pages", "plans-paid-to"] }) : null), setItem: () => {}, removeItem: () => {} });
+    /* this staff member left it open (Fold.tsx) */
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "diwan-settings-open" ? JSON.stringify({ "": ["plans-paid-to"] }) : null), setItem: () => {}, removeItem: () => {} });
     Object.assign(window, { location: { hash: "" } });
     net.answer = (url, method, body) => {
       if (url.endsWith("/unlock")) open = method === "POST";
@@ -665,15 +662,11 @@ describe("the two locked settings cards", () => {
   };
   const box = (id: string) => draw().find((d) => d.props.id === id && typeof d.type === "string")?.props.value;
 
-  it("saving one keeps what is typed in the other: the password again, then it saves", async () => {
+  it("locked again meanwhile (another tab): what is typed is kept, the password asked again, then it saves", async () => {
     await start(page());
     await unlock(0);
-    type((p) => p.id === "legal-returns-ben", "Our new return policy");
-    await unlock(0);
     type((p) => p.id === "plan-cliq-name", "Bastah Co");
-    await press("Save and lock", 1);
-    await settle(5000);
-    expect(net.sent.at(-1)!.method).toBe("DELETE");
+    open = false;
     await press("Save and lock");
     /* asked again at once, and nothing said to be lost */
     expect(dialog()).toBeTruthy();
@@ -681,17 +674,17 @@ describe("the two locked settings cards", () => {
     dialog()!.onClose();
     draw();
     expect(shown()).toContain("What you typed is not saved yet, but it is kept");
-    expect(shown()).not.toContain("Our new return policy");
+    expect(shown()).not.toContain("Bastah Co");
     await unlock(0);
-    expect(box("legal-returns-ben")).toBe("Our new return policy");
+    expect(box("plan-cliq-name")).toBe("Bastah Co");
     await press("Save and lock");
-    expect(net.sent.filter((x) => x.method === "PUT").at(-1)!.body).toMatchObject({ key: "store_legal_templates", value: { returns: { body: { en: "Our new return policy" } } } });
+    expect(net.sent.filter((x) => x.method === "PUT").at(-1)!.body).toMatchObject({ key: "plan_cliq", value: { name: "Bastah Co" } });
   });
 
   const KEPT = "but it is kept";
   it("replaced by the newer value, or saved as the 10 minutes ended: nothing is said to be kept", async () => {
     await start(page());
-    await unlock(1);
+    await unlock(0);
     type((p) => p.id === "plan-cliq-name", "Mine Co");
     const usual = net.answer;
     net.answer = (url, method, body) => (method === "PUT" ? { ok: false, status: 409, data: { result: "changed", value: { cliq: "NEWER", name: "Newer Co" } } } : usual(url, method, body));
@@ -704,7 +697,7 @@ describe("the two locked settings cards", () => {
     expect(shown()).toContain("Newer Co");
     /* the answer to a save comes after the lock */
     net.answer = usual;
-    await unlock(1);
+    await unlock(0);
     type((p) => p.id === "plan-cliq-name", "Late Co");
     await settle(10 * 60_000 - 2_000);
     let come = () => {};
@@ -768,15 +761,15 @@ describe("the two locked settings cards", () => {
 
   it("the 10 minutes end: what is typed is kept, and only then said to be", async () => {
     await start(page());
-    await unlock(1);
+    await unlock(0);
     type((p) => p.id === "plan-cliq-name", "Bastah Co");
     await settle(10 * 60_000);
     expect(box("plan-cliq-name")).toBeUndefined();
     expect(shown()).toContain("but it is kept");
-    await unlock(1);
+    await unlock(0);
     expect(box("plan-cliq-name")).toBe("Bastah Co");
     await press("Lock without saving");
-    await unlock(1);
+    await unlock(0);
     expect(box("plan-cliq-name")).toBe("Bastah");
     await settle(10 * 60_000);
     expect(shown()).toContain("Locked again: an unlock lasts 10 minutes");

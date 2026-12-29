@@ -165,13 +165,13 @@ export const isProblem = (state: string) => !["idle", "busy", "saved"].includes(
 
 /* `s`: the card's useSaver; `soon`: what it sets can't work yet, so the card is greyed, says "Coming soon" and has no Save;
    `id`, `word` and `needs`: its frame's (Fold.tsx) */
-export function Section({ id, title, sub, word, needs, s: { info, state, button, unsaved, load, typed }, onSave, soon = false, children }: Omit<FoldFrame, "sub"> & {
+export function Section({ id, title, sub, word, good, needs, s: { info, state, button, unsaved, load, typed }, onSave, soon = false, children }: Omit<FoldFrame, "sub"> & {
   soon?: boolean; sub?: string; s: { info: { updatedAt: string | null; by: string | null }; state: string; button: SaveState; unsaved: boolean; load: () => void; typed: () => boolean }; onSave: () => void; children: React.ReactNode;
 }) {
   const t = useT();
   const f = useFmt();
   return (
-    <Fold id={id} title={title} sub={sub} word={word} needs={needs} soon={soon} typed={typed} problem={isProblem(state)}>
+    <Fold id={id} title={title} sub={sub} word={word} good={good} needs={needs} soon={soon} typed={typed} problem={isProblem(state)}>
       <div className={`space-y-3 ${soon ? "opacity-60" : ""}`}>{children}</div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {!soon && <SaveBtn onClick={onSave} state={button}>{t("Save", "حفظ")}</SaveBtn>}
@@ -209,13 +209,13 @@ export function Switch({ on, label, labelledBy, disabled, onFlip }: { on: boolea
 export const onOffWord = (t: ReturnType<typeof useT>, on: boolean, feminine = false) => (on ? t("On", feminine ? "مفعّلة" : "مفعّل") : t("Off", feminine ? "متوقفة" : "متوقف"));
 
 /* One platform switch with its own save button and audit line (the same save pattern as the other settings) */
-export function OnOffSetting<K extends "two_step_phone" | "custom_domains" | "instagram_import" | "cart_reminders" | "campaign_tracking" | "google_analytics" | "meta_pixel">({ k, e, id, name, sub, feminine = false, soon = false }: { k: K; e: Entry<K>; id: string; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
+export function OnOffSetting<K extends "two_step_phone" | "custom_domains" | "instagram_import" | "google_analytics" | "meta_pixel">({ k, e, id, name, sub, feminine = false, soon = false }: { k: K; e: Entry<K>; id: string; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
   const t = useT();
   const s = useSaver(k, e);
   /* what can't work yet shows off, whatever was saved */
   const on = s.value.on && !soon;
   return (
-    <Section id={id} title={name} sub={sub} word={onOffWord(t, s.fill.value.on, feminine)} s={s} soon={soon} onSave={() => void s.save()}>
+    <Section id={id} title={name} sub={sub} word={onOffWord(t, s.fill.value.on, feminine)} good={s.fill.value.on} s={s} soon={soon} onSave={() => void s.save()}>
       <div className="flex items-center gap-3">
         <p className="flex-1 text-sm font-semibold">{onOffWord(t, on, feminine)}</p>
         <Switch on={on} label={name} disabled={soon} onFlip={() => s.setValue({ on: !on } as PlatformSettings[K])} />

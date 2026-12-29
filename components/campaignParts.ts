@@ -21,7 +21,7 @@ export type Row = {
   failed: number;
   skipped: number;
   /* readers who opened it and who pressed its button, each counted once (null: it carries no counting: started before
-     the counting, by SMS / WhatsApp, or while Diwan's campaign_tracking was off) */
+     the counting, by SMS / WhatsApp, or while staff had the counting off) */
   opened: number | null;
   clicked: number | null;
   note: string | null;
@@ -35,9 +35,9 @@ export type Full = Row & Omit<CampaignContent, "channel">;
    (an Undo takes its reason away). Counts only. */
 export type Stats = { total: number; drafts: number; sent: number; lastAt: string | null; unsubscribed: number; paused: number; reasons: Record<UnsubReason, number> };
 /* month: his plan's campaign emails this calendar month and what went of them (server/campaigns.ts); null: none in it.
-   tracking: Diwan's campaign_tracking; off, the page shows no Opened / Clicked. gapDays: a store sends one campaign in
-   this many days (Diwan's campaign_limits); nextAt: when the next may go, null: now */
-export type Info = { stats: Stats; gapDays: number; nextAt: string | null; emailOn: boolean; mobileOn: boolean; tracking: boolean; slug: string; month: { limit: number; used: number } | null };
+   gapDays: a store sends one campaign in
+   this many days (CAMPAIGN_GAP_DAYS); nextAt: when the next may go, null: now */
+export type Info = { stats: Stats; gapDays: number; nextAt: string | null; emailOn: boolean; mobileOn: boolean; slug: string; month: { limit: number; used: number } | null };
 export const btn = "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 export const dateOf = (iso: string, lang: Lang) =>

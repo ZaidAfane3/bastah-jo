@@ -192,7 +192,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
     const mark = async (r: Real, how: "right" | "none" | "wrong", o: { months0?: boolean; bank?: boolean; dayOff?: boolean; wrongPlan?: boolean; twice?: boolean } = {}, who = one) => {
       const typed = how === "right" ? number(r.number) : how === "none" ? "" : `WRONG-${++n}`;
       const key = `money-rule-${++n}-0000000`;
-      const method = o.bank ? pick(["bank", "cash", "card"]) : "cliq";
+      const method = o.bank ? pick(["cash", "card"]) : "cliq";
       const paidOn = o.dayOff ? at(Math.round((Date.parse(r.paidOn) - Date.parse(today)) / 86_400_000) - 1) : r.paidOn;
       let plan: PlanId = o.wrongPlan ? pick((["basic", "growth", "pro"] as const).filter((p) => p !== r.plan)) : r.plan;
       let keep: string | undefined;
@@ -445,7 +445,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
   });
 
   it("the merchant typed his number wrong, or staff the way it came: confirming asks, and closes with one payment", async () => {
-    for (const o of [{ reference: "FT-93000333" }, { method: "bank" }, { method: "bank", reference: "FT-94000444" }, { months: 0, plan: undefined, was: undefined, until: undefined }]) {
+    for (const o of [{ reference: "FT-93000333" }, { method: "cash" }, { method: "cash", reference: "FT-94000444" }, { months: 0, plan: undefined, was: undefined, until: undefined }]) {
       const shop = await store({ plan: "growth", until: at(10), day: null });
       const id = await send(shop, "growth", `TYPO-${++n}`);
       expect((await record(shop, await form(shop, "growth", { ...o, ...(o.reference ? { reference: `${o.reference}${n}` } : {}) }))).status, JSON.stringify(o)).toBe(200);
@@ -470,7 +470,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
     const [[p], [q]] = [await paid(a), await paid(b)];
     expect(asks(await correct(q.id, { reference: x.toLowerCase().replace("-", " ") }))).toEqual([409, "same-payment", [[p.id, "number", true]]]);
     expect((await paid(b))[0]).toEqual(q);
-    expect((await correct(q.id, { note: "Checked", method: "bank" })).status).toBe(200);
+    expect((await correct(q.id, { note: "Checked", method: "cash" })).status).toBe(200);
     expect((await correct(q.id, { reference: `${y}9` })).status).toBe(200);
     /* really other money with that number: kept, and marked so */
     expect((await correct(q.id, { reference: x, others: [p.id] })).status).toBe(200);

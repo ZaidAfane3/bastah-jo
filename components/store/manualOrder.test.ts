@@ -1,6 +1,6 @@
 /* An order he adds by hand: what the form asks, the order it makes, and one form is one order */
 import { beforeEach, describe, expect, it } from "vitest";
-import { SALES_TAX_DEFAULTS } from "../diwan/platformSettings";
+import { SALES_TAX } from "../diwan/platformSettings";
 import { ORDER_NUMBER_KEY } from "../orderNumbers";
 import type { Product } from "../records";
 import { ORDER_LIMITS } from "../safeOrder";
@@ -15,7 +15,7 @@ const products = [
   product(3, { price: null as never }),
   product(4, { deletedAt: NOW }),
 ];
-const add = (value: Partial<ManualForm> = {}, expect = 47.425, id = FORM, facts = {}) => ask("add", id, { value: { ...form, ...value }, expect }, { tax: SALES_TAX_DEFAULTS, ...facts });
+const add = (value: Partial<ManualForm> = {}, expect = 47.425, id = FORM, facts = {}) => ask("add", id, { value: { ...form, ...value }, expect }, { tax: SALES_TAX, ...facts });
 
 beforeEach(() => {
   clear();
@@ -33,7 +33,7 @@ describe("the order it makes", () => {
       fulfil: "delivery", shipBy: "own", city: "Amman", address: "Gardens street", delivery: 2.125, pay: "cash", note: "call first", taxNumber: "12345678",
       items: [
         { id: 1, name: "P1", qty: 3, price: 10.1, image: "/demo/1.jpg", cost: 4, vatBp: 400, sku: "AB-1" },
-        { id: 2, name: "P2", qty: 1, price: 15, size: "M", vatBp: SALES_TAX_DEFAULTS.standard },
+        { id: 2, name: "P2", qty: 1, price: 15, size: "M", vatBp: SALES_TAX.standard },
       ],
     });
     expect(saved["seen-products"]).toBe(before);

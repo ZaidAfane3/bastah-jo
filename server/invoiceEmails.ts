@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { storeHome } from "@/components/campaignRules";
 import { type Lang } from "@/components/content";
-import { INVOICE_LINK_DAYS, ORDER_EMAILS_PER_DAY, pagesForShow } from "@/components/diwan/platformSettings";
+import { LEGAL_TEMPLATES, INVOICE_LINK_DAYS, ORDER_EMAILS_PER_DAY, pagesForShow } from "@/components/diwan/platformSettings";
 import { feeIsOpen } from "@/components/feeOpen";
 import { payWord } from "@/components/orderWords";
 import { noticeWay } from "@/components/orderNoticeRules";
@@ -33,7 +33,6 @@ import { orderForEmail } from "./orderEmailData";
 import { orderMailLine } from "./orderMail";
 import { storeReturns } from "./returns";
 import { parsed, text } from "./rowValues";
-import { readSetting } from "./settings";
 import { storeLangOf } from "./storeEnglish";
 import { returnDaysOf } from "@/components/returnsPromise";
 import { savedValue, savedValues } from "./store/values";
@@ -260,7 +259,7 @@ export async function invoiceForLink(t: unknown): Promise<InvoiceView | InvoiceS
   /* the days its customers can ask for a return in; a failure names none */
   const returnDays = await storeReturns(who.accountId, pool).then(returnDaysOf).catch((e) => (console.error("[invoice returns]", who.accountId, e), null));
   type Shown = Parameters<typeof pagesForShow>[0][number] & { published?: boolean };
-  const page = pagesForShow(pages as Shown[], await readSetting("store_legal_templates"), returnDays).find((p) => p.type === 1 && p.published === true);
+  const page = pagesForShow(pages as Shown[], LEGAL_TEMPLATES, returnDays).find((p) => p.type === 1 && p.published === true);
   let policy = "";
   if (page) {
     const lines = (page.content[L] || page.content[L === "ar" ? "en" : "ar"] || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);

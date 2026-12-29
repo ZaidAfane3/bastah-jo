@@ -194,21 +194,20 @@ function ThemeCard({ theme: th, row, nums: n, onOpen }: { theme: ThemeInfo; row?
   const w = useWords();
   return (
     <div className="min-w-0">
-      {/* the preview holds a whole (inert) store with its own buttons, so the one real button is the caption's, stretched
-          over the picture so a click anywhere on it opens the theme */}
+      {/* the preview holds a whole (inert) store with its own buttons, so the one real button lies over the whole card,
+          picture and caption: a click anywhere on it opens the theme */}
       <div className="group relative aspect-[4/3] overflow-hidden rounded-[18px] border border-dk-line bg-dk-soft focus-within:ring-2 focus-within:ring-primary">
         <div className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] [transition-timing-function:var(--dk-ease)] group-hover:scale-[1.04] motion-reduce:transform-none" aria-hidden="true">
           <ThemePreview theme={th} height="100%" sample />
         </div>
         <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-[12px] bg-fg/70 px-3 py-2.5 text-white backdrop-blur-[10px]">
           <div className="min-w-0">
-            <button type="button" onClick={onOpen} dir="auto" className="block max-w-full truncate font-display font-bold after:absolute after:inset-0 after:content-[''] focus-visible:outline-none ltr:text-left rtl:text-right">
-              {t(th.name.en, th.name.ar)}
-            </button>
+            <b dir="auto" className="block max-w-full truncate font-display font-bold">{t(th.name.en, th.name.ar)}</b>
             <small className="block text-[12px] text-[rgb(var(--muted-on-dark))]">{th.price > 0 ? f.jod(th.price) : t("Free", "مجاني")}</small>
           </div>
           <span aria-hidden className="rtl:-scale-x-100">→</span>
         </div>
+        <button type="button" onClick={onOpen} aria-label={t(th.name.en, th.name.ar)} className="absolute inset-0 z-10 rounded-[18px] focus-visible:outline-none" />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
         {row ? <Badge tone={statusTone[row.status]}>{w.status(row.status)}</Badge> : <Badge tone="grey">{t("Free for every store", "مجاني لكل متجر")}</Badge>}
