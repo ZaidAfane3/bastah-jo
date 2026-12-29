@@ -32,6 +32,8 @@ export type DashVariant =
   | "pixel"
   | "design"
   | "link"
+  | "apps"
+  | "app"
   | "policies"
   | "pages"
   | "fromBastah"
@@ -41,8 +43,9 @@ export type DashVariant =
 
 /* ------------------------------------------------------------------ the frame */
 
-/* the menu holding the open page starts open (DashboardBar openKey): its place among the 8 rows and its sub-pages */
-const GROUPS = { orders: [1, 2], products: [2, 2], marketing: [4, 6], store: [5, 5], pages: [6, 2] } as const;
+/* the menu holding the open page starts open (DashboardBar openKey): its place among the 8 rows and how many
+   sub-pages it has (dashMenu.tsx; apps.test.tsx checks they agree) */
+export const GROUPS = { orders: [1, 3], products: [2, 2], marketing: [4, 6], store: [5, 6], pages: [6, 2] } as const;
 type Group = keyof typeof GROUPS;
 /* the 8 rows: Home, Orders, Products, Wallet, Marketing, Store, Info pages, Reports (the 4 groups have a chevron) */
 const NAV_W = ["w-11", "w-12", "w-16", "w-12", "w-16", "w-10", "w-[4.5rem]", "w-14"];
@@ -1138,6 +1141,49 @@ function StoreLinkBody() {
   );
 }
 
+/* Apps (components/Apps.tsx): the head and a card for each app */
+function AppsBody() {
+  return (
+    <>
+      <StoreHead chip="w-[84px]" />
+      <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={`${box} h-[236px] p-5 sm:p-6`}>
+            <Skeleton className="h-14 w-14 !rounded-2xl" />
+            <Skeleton className="mt-5 h-4 w-32 !rounded-md" />
+            <Skeleton className="mt-3 h-3 w-24 !rounded-md" />
+            <Skeleton className="mt-8 h-3 w-full !rounded-md" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* One app (components/Apps.tsx AppPage): the way back, the app beside its picture, then what it does and the help box */
+function AppBody() {
+  return (
+    <>
+      <Skeleton className="h-4 w-24 !rounded-md" />
+      <div className={`${box} mt-4 grid items-center gap-7 p-5 sm:p-6 min-[900px]:grid-cols-2`}>
+        <div>
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-16 w-16 !rounded-2xl" />
+            <Skeleton className="h-7 w-40 !rounded-md" />
+          </div>
+          <Skeleton className="mt-6 h-4 w-72 max-w-full !rounded-md" />
+          <Skeleton className="mt-6 h-10 w-40 !rounded-full" />
+        </div>
+        <Skeleton className="h-[200px] w-full !rounded-[20px] min-[900px]:h-[260px]" />
+      </div>
+      <div className="mt-[18px] grid items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1fr)_300px]">
+        <div className={`${box} h-[260px]`} />
+        <div className={`${box} h-[140px]`} />
+      </div>
+    </>
+  );
+}
+
 /* Info pages, Policies and Pages (components/InfoPages.tsx): the head with its + button, then the policies' rows with the
    note under them, or the pages' box with its search and filter */
 function InfoHead({ th, button }: { th: number; button: string }) {
@@ -1275,6 +1321,8 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   pixel: { body: Pixel, main: NARROW, group: "marketing", crumb: "w-20" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
+  apps: { body: AppsBody, main: MID, group: "store", crumb: "w-20" },
+  app: { body: AppBody, main: MID, group: "store", crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },
   fromBastah: { body: FromBastah, main: `${NARROW} space-y-6`, crumb: "w-24" },
