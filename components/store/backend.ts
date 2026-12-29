@@ -1,3 +1,4 @@
+import { ARCHIVE_START_HOURS } from "../orderArchive";
 import { demoActive, signedInAs } from "../demoSandbox";
 import type { MediaProblem } from "../media";
 import { PICTURE_KEYS, swapTexts } from "../mediaRules";
@@ -147,19 +148,16 @@ const server: Backend = {
 async function factsHere(ops: readonly Op[]): Promise<Facts> {
   const s = publicSettings();
   const facts: Facts = {
-    files: true,
-    alertsOff: !s.product_alerts.on,
-    coloursOff: !s.product_colours.on,
-    archive: s.order_archive,
+    archive: { hours: ARCHIVE_START_HOURS },
     /* (the starting values may offer a rate Diwan no longer gives) */
     ...(settingsHeard() ? { tax: s.sales_tax } : {}),
-    preview: { pays: storePays(s), ship: s.dukkan_ship, features: s.discount_features },
+    preview: { pays: storePays(s), ship: s.dukkan_ship },
     ...(demoActive() ? { hold: (await import("../tourReturns")).tourReturnHold } : {}),
   };
   if (!ops.some((o) => DESIGNS.includes(o.kind))) return facts;
   const [{ findTheme, notBought }, { lightPage }] = await Promise.all([import("../themes"), import("../storefront/lightPage")]);
   const { owned } = readKind("themes", hereValue(keyOf("themes")));
-  return { ...facts, design: { known: (id) => !!findTheme(id), owns: (id) => !notBought(id, owned), right: lightPage, opens: s.setup_auto_open.on } };
+  return { ...facts, design: { known: (id) => !!findTheme(id), owns: (id) => !notBought(id, owned), right: lightPage } };
 }
 const DESIGNS: readonly Kind[] = ["design", "draft", "pages", "themes"];
 /* a version here is the text itself */

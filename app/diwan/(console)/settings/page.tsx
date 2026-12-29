@@ -1,28 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { LIMITS, okLevels, okSupportEmail, wholeIn, okSupportNumber, type PlatformSettings, type SettingKey, type SupportContact } from "@/components/diwan/platformSettings";
+import { LIMITS, okLevels, okSupportEmail, wholeIn, okSupportNumber, type SettingKey, type SupportContact } from "@/components/diwan/platformSettings";
 import { replyWithin, supportLinks } from "@/components/platformPublic";
 import { latin } from "@/components/digits";
 import { typedMoney } from "@/components/records";
 import { askConfirm } from "@/components/diwan/dialogs";
 import { countNum } from "@/components/arCount";
-import { Btn, card, field, Loaded, PageHead, send, useApi, useFmt, useT } from "@/components/diwan/ui";
+import { Btn, field, Loaded, PageHead, send, useApi, useFmt, useT } from "@/components/diwan/ui";
 import { SettingsSkeleton } from "@/components/diwan/skeletons";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
+import { Fold, FoldGroup } from "@/components/diwan/Fold";
 import MediaTakedown from "@/components/diwan/MediaTakedown";
 import { Payments } from "./Payments";
 import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { LegalTemplates } from "./LegalTemplates";
-import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
-import { ArrivedReminderCard, InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
-import { type Entry, OnOffLine, Section, Switch, useBox, useSaver } from "./parts";
-import { BestSellingSetting, CampaignOpens, CustomDomains, GoogleAnalyticsSetting, InvoiceMarks, InvoicePrinting, MegaMenuSetting, MetaPixelSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
+import { CampaignLimitsCard } from "./marketingCards";
+import { ArrivedReminderCard } from "./orderCards";
+import { type Entry, Section, useBox, useSaver } from "./parts";
+import { CampaignTracking, CartReminders, CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
 
-/* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the info pages editor's switches and the
-   starter template (edited in the store designer). Each setting has its own form and its own Save, checked again by the
-   server, and every save is written to the activity log with what it was before. Bastah Ship has its own page
+/* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the
+   starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
+   the ten in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
+   its own form and its own Save, checked again by the server, and every save is written to the activity log with what it
+   was before. Bastah Ship has its own page
    (/diwan/ship); the free themes and the search engine defaults are set in the code (components/platformDefaults.ts).
    The merchant pages and the stores read them (components/platformPublic.ts; the server re-checks prices and ways to pay),
    so a save here reaches them: open pages pick it up within a minute or when their tab comes back into view. */
@@ -44,77 +47,48 @@ export default function SettingsPage() {
       <PageHead title={t("Platform settings", "إعدادات المنصة")} sub={t("What every store on Bastah starts with and can choose from.", "ما تبدأ به كل المتاجر في بسطة وما تستطيع الاختيار منه.")} />
       <Loaded s={s} skeleton={<SettingsSkeleton />}>
         {(d) => (
-          <div className="grid items-start gap-6 xl:grid-cols-2">
-            {/* the ways to pay take the whole width: three cards side by side, each with room for its two notes */}
-            <div className="xl:col-span-2">
+          <div className="grid gap-8">
+            <FoldGroup title={t("Payments and plans", "الدفع والباقات")}>
               <Payments e={d.settings.payment_methods} />
-            </div>
-            <TemplateCard info={d.template} onChange={s.reload} />
-            {/* how merchants reach support and how soon it answers, one above the other */}
-            <div className="grid items-start gap-6">
-              <Support e={d.settings.support_contact} />
-              <ReplyTime e={d.settings.support_reply_hours} />
-              {/* the merchants' order archive: on or off, and the time delivered orders leave the board by default */}
-              <OrderArchive e={d.settings.order_archive} />
-              {/* how long an order is out for delivery before the merchant is asked if it arrived */}
-              <ArrivedReminderCard e={d.settings.arrived_reminder} />
-              <OrderReturnsCard e={d.settings.order_returns} />
-              <InvoicePrinting e={d.settings.invoice_printing} />
-              <InvoiceMarks e={d.settings.invoice_marks} />
-              <InvoiceEmails e={d.settings.invoice_emails} />
-              <NewOrderPopup e={d.settings.new_order_popup} />
-              <ProductAlerts e={d.settings.product_alerts} />
-              <StoreQr e={d.settings.store_qr} />
-              <SetupAutoOpen e={d.settings.setup_auto_open} />
-              <TwoStepPhone e={d.settings.two_step_phone} soon={!d.whatsapp} />
-              <SmsDailyCap e={d.settings.sms_daily_cap} soon={!d.whatsapp} />
+              {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
+              <PlansCard e={d.settings.plans} />
+              {/* the CliQ name the plans and themes are paid to, changed only by an owner with his password */}
+              <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
+              {/* the sales tax rates merchants registered for sales tax choose for their products, and the standard one */}
+              <SalesTaxCard e={d.settings.sales_tax} />
+            </FoldGroup>
+            <FoldGroup title={t("Stores", "المتاجر")}>
+              <TemplateCard info={d.template} onChange={s.reload} />
               <InstagramImport e={d.settings.instagram_import} />
               <CustomDomains e={d.settings.custom_domains} />
-              <MetaPixelSetting e={d.settings.meta_pixel} />
-              <StoreEnglish e={d.settings.store_english} />
-              <ProductColours e={d.settings.product_colours} />
-              <MegaMenuSetting e={d.settings.mega_menu} />
-              <BestSellingSetting e={d.settings.best_selling} />
               <GoogleAnalyticsSetting e={d.settings.google_analytics} />
-              <InfoPagesEditor e={d.settings.info_pages} />
-              <CampaignOpens e={d.settings.merchant_campaign_opens} />
+              <MetaPixelSetting e={d.settings.meta_pixel} />
+              {/* how long an order is out for delivery before the merchant is asked if it arrived */}
+              <ArrivedReminderCard e={d.settings.arrived_reminder} />
+              {/* the delivered orders each Bastah Card needs, the same for every store */}
+              <BastahCards e={d.settings.bastah_card} />
+            </FoldGroup>
+            <FoldGroup title={t("Marketing", "التسويق")}>
+              <CartReminders e={d.settings.cart_reminders} />
+              {/* the days between two campaigns of the same store */}
+              <CampaignLimitsCard e={d.settings.campaign_limits} />
+              <CampaignTracking e={d.settings.campaign_tracking} />
+            </FoldGroup>
+            <FoldGroup title={t("Merchants' sign-in", "دخول التجار")}>
+              <TwoStepPhone e={d.settings.two_step_phone} soon={!d.whatsapp} />
+              <SmsDailyCap e={d.settings.sms_daily_cap} soon={!d.whatsapp} />
               <HeardAboutCard e={d.settings.heard_about} />
-            </div>
-            {/* the delivered orders each Bastah Card needs, the same for every store */}
-            <BastahCards e={d.settings.bastah_card} />
-            {/* what the merchant's home page offers on top of its figures: his own goal colour, the change badges */}
-            <HomeOptions e={d.settings.home_options} />
-            {/* the emails a store's customer gets after each step of his order, and whether campaigns count opens and
-                clicks: each its own switch, for every store (merchants see only what is on here) */}
-            <OrderNotices e={d.settings.order_notices} />
-            <CampaignTracking e={d.settings.campaign_tracking} />
-            {/* how many campaigns a store can start in a day, and the days between two to the same customer */}
-            {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
-            <div id="plans" className="min-w-0 scroll-mt-24 xl:col-span-2">
-              <PlansCard e={d.settings.plans} />
-            </div>
-            {/* the CliQ name the plans are paid to, changed only by an owner with his password */}
-            <div className="min-w-0 xl:col-span-2">
-              <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
-            </div>
-            <CampaignLimitsCard e={d.settings.campaign_limits} />
-            {/* the sales tax rates merchants registered for sales tax choose for their products, and the standard one */}
-            <SalesTaxCard e={d.settings.sales_tax} />
-            {/* the merchant Reports page's newer parts, each on or off for every store */}
-            <ReportsSwitches e={d.settings.reports_features} />
-            {/* the Discounts page's kinds and options, each on or off for every store */}
-            <div className="xl:col-span-2">
-              <DiscountSwitches e={d.settings.discount_features} />
-            </div>
-            <div className="xl:col-span-2">
+            </FoldGroup>
+            {/* how merchants reach support and how soon it answers */}
+            <FoldGroup title={t("Support", "الدعم")}>
+              <Support e={d.settings.support_contact} />
+              <ReplyTime e={d.settings.support_reply_hours} />
+            </FoldGroup>
+            <FoldGroup title={t("Legal", "الشؤون القانونية")}>
               <LegalTemplates e={d.settings.store_legal_templates} legal={d.legal} />
-            </div>
-            {/* whether merchants can email reminders of abandoned carts, and the page's «remind all» button */}
-            <CartReminders e={d.settings.cart_reminders} />
-            {/* how many wrong discount codes a visitor can try before he is blocked for a while */}
-            <CouponGuesses e={d.settings.coupon_guesses} />
-            {/* one store file taken down for good (an ID card uploaded by mistake): components/diwan/MediaTakedown.tsx */}
-            <MediaTakedown />
+              {/* one store file taken down for good (an ID card uploaded by mistake): components/diwan/MediaTakedown.tsx */}
+              <MediaTakedown />
+            </FoldGroup>
           </div>
         )}
       </Loaded>
@@ -141,6 +115,8 @@ function Support({ e }: { e: Entry<"support_contact"> }) {
   const chip = "inline-flex h-9 items-center rounded-lg px-3 text-xs font-semibold";
   return (
     <Section
+      id="support"
+      needs={s.fill.value.phone || s.fill.value.whatsapp || s.fill.value.email ? undefined : t("No way to reach support is saved, so a suspended merchant sees none. Write at least one.", "لا توجد طريقة محفوظة للتواصل مع الدعم، فلا يرى التاجر الموقوف متجره أيًّا منها. اكتب واحدة على الأقل.")}
       title={t("Support contact", "التواصل مع الدعم")}
       sub={t("How merchants reach Bastah's team: on the suspended-store page and in the website's contact lines. Leave one empty to hide it.", "كيف يصل التجار إلى فريق بسطة: في صفحة المتجر الموقوف وفي بيانات التواصل على الموقع. اترك أيًّا منها فارغًا لإخفائه.")}
       s={s}
@@ -196,6 +172,7 @@ function ReplyTime({ e }: { e: Entry<"support_reply_hours"> }) {
   const ok = Number.isInteger(n) && n >= LIMITS.replyHoursMin && n <= LIMITS.replyHoursMax;
   return (
     <Section
+      id="reply-time"
       title={t("Support reply time", "مدة الرد على الدعم")}
       sub={t("How soon Bastah's team usually answers a ticket. Merchants see it at the top of their Support page.", "المدة التي يرد خلالها فريق بسطة عادةً على التذكرة. يراها التاجر أعلى صفحة الدعم.")}
       s={s}
@@ -251,6 +228,7 @@ function SalesTaxCard({ e }: { e: Entry<"sales_tax"> }) {
   const standardBad = standard === null || (!ratesBad && !rates.includes(standard));
   return (
     <Section
+      id="sales-tax"
       title={t("Sales tax (VAT) rates", "نسب ضريبة المبيعات")}
       sub={t(
         "Only stores registered for sales tax (a tax number in their invoice settings) use these. Prices include the tax. Each product can have one of the rates; a product with none chosen has the standard rate. An order line keeps its rate when it is sold, so a change here only reaches what is sold after it.",
@@ -312,6 +290,7 @@ function SmsDailyCap({ e, soon }: { e: Entry<"sms_daily_cap">; soon: boolean }) 
   const ok = Number.isInteger(n) && n >= 1 && n <= LIMITS.smsPerDayMax;
   return (
     <Section
+      id="whatsapp-messages"
       title={t("WhatsApp messages a day", "رسائل واتساب في اليوم")}
       sub={t(
         "The most WhatsApp messages Bastah sends in a day, for all stores together, so nobody can run up the WhatsApp bill by asking for code after code. Past it, no WhatsApp message goes out that day: a 2-step code goes to the merchant's email instead.",
@@ -344,96 +323,10 @@ function SmsDailyCap({ e, soon }: { e: Entry<"sms_daily_cap">; soon: boolean }) 
   );
 }
 
-/* The Products page's «استيراد من إنستغرام» / "Import from Instagram" (owner, 15 Dec 2026; components/InstagramImport.tsx):
-   on or off for every store (off: the button is gone and app/api/instagram refuses every call), and the most posts read
-   from a merchant's account to pick from, which is also the most one import adds. A sample number, not decided. */
-function InstagramImport({ e }: { e: Entry<"instagram_import"> }) {
-  const t = useT();
-  const s = useSaver("instagram_import", e);
-  const v = s.value;
-  const name = t("Import from Instagram", "الاستيراد من إنستغرام");
-  /* the box keeps what is typed; the saved value changes only on Save */
-  const [posts, setPosts] = useBox(s, (x) => String(x.maxPosts));
-  const n = wholeIn(posts, 1, LIMITS.instagramPostsMax);
-  return (
-    <Section
-      title={name}
-      sub={t(
-        "Merchants connect their Instagram business or creator account with an access token, pick from their posts and add them as hidden products in one go: the caption's first line becomes the name, the rest the description, the post's pictures the product's pictures.",
-        "يربط التاجر حساب إنستغرام التجاري أو حساب صانع المحتوى برمز وصول، ويختار من منشوراته ويضيفها منتجات مخفية دفعة واحدة: السطر الأول من الوصف يصبح اسم المنتج، والباقي وصفه، وصور المنشور صور المنتج.",
-      )}
-      s={s}
-      /* a number that fails the rules is still sent (NaN goes as null), so the server refuses it and the card says so */
-      onSave={() => void s.save({ on: v.on, maxPosts: n ?? NaN })}
-    >
-      <OnOffLine on={v.on} name={name} onFlip={() => s.setValue({ ...v, on: !v.on })} />
-      <div>
-        <label htmlFor="instagram-max-posts" className="mb-1 block text-xs font-semibold text-muted">
-          {t("Most posts shown and imported at a time", "أكثر عدد من المنشورات يُعرض ويُستورد في المرة الواحدة")}
-        </label>
-        <input
-          id="instagram-max-posts"
-          dir="ltr"
-          type="text"
-          inputMode="numeric"
-          maxLength={5}
-          className={`${field} w-32`}
-          value={posts}
-          aria-invalid={n === null}
-          aria-describedby={n === null ? "instagram-max-posts-bad" : undefined}
-          onChange={(x) => setPosts(latin(x.target.value))}
-        />
-        {n === null && <p id="instagram-max-posts-bad" className="mt-1 text-xs text-red-600">{t(`A whole number from 1 to ${countNum(LIMITS.instagramPostsMax)}.`, `عدد صحيح من 1 إلى ${countNum(LIMITS.instagramPostsMax)}.`)}</p>}
-        <p className="mt-1 text-xs text-muted">{t("The newest posts first. A sample value, not decided yet.", "الأحدث أولًا. قيمة مبدئية، لم تُحسم بعد.")}</p>
-      </div>
-    </Section>
-  );
-}
-
-/* The merchant's info pages editor («السياسات» / «الصفحات», components/InfoPages.tsx), one switch per part (owner's rule,
-   13 Dec 2026: every new option can be switched off here). Each is kept by the server too (server/infoPages.ts on a save,
-   platformSettings.ts pagesForShow when a store shows its pages), so switching one off takes it away everywhere at once:
-   - the formatting bar: off, merchants write plain text and every store page shows its plain text
-   - «استخدم السياسة التلقائية»: off, the switch is gone and each policy shows the text it has saved
-   - «+ سياسة جديدة»: off, the button is gone and a policy of his own is listed as an ordinary page */
-function InfoPagesEditor({ e }: { e: Entry<"info_pages"> }) {
-  const t = useT();
-  const s = useSaver("info_pages", e);
-  const rows: { k: keyof PlatformSettings["info_pages"]; name: string; sub: string }[] = [
-    { k: "rich", name: t("Formatting bar", "شريط التنسيق"), sub: t("Headings, bold, links and lists in a page's text.", "العناوين والخط العريض والروابط والقوائم في نص الصفحة.") },
-    { k: "auto", name: t("Use automated policy", "استخدم السياسة التلقائية"), sub: t("The return, terms and privacy policies can follow the templates below.", "تتبع سياسات الاسترجاع والشروط والخصوصية القوالب أدناه.") },
-    { k: "ownPolicies", name: t("New policy", "سياسة جديدة"), sub: t("Merchants add policies of their own beside the three.", "يضيف التاجر سياسات خاصة به بجانب السياسات الثلاث.") },
-  ];
-  return (
-    <Section
-      title={t("Info pages editor", "محرر الصفحات التعريفية")}
-      sub={t("What merchants can use when they write their policies and pages.", "ما يستطيع التاجر استخدامه عندما يكتب سياساته وصفحاته.")}
-      s={s}
-      onSave={() => void s.save()}
-    >
-      <div className="divide-y divide-fg/10">
-        {rows.map((r) => {
-          const on = s.value[r.k];
-          return (
-            <div key={r.k} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{r.name}</p>
-                <p className="text-xs text-muted">{r.sub}</p>
-              </div>
-              <Switch on={on} label={r.name} onFlip={() => s.setValue({ ...s.value, [r.k]: !on })} />
-            </div>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
-
 /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once after he is signed in
-   (components/HeardAbout.tsx, owner 15 Dec 2026): on or off (the server refuses answers while off), the choices he can
-   tap (each keeps its id, so answers stay counted under it when its words change; a removed choice's answers still count
-   on the Funnel page, by id), and the «أخرى» choice with his own short line. The answers: Funnel page, and each store's
-   page. */
+   (components/HeardAbout.tsx, owner 15 Dec 2026): the choices he can tap (each keeps its id, so answers stay counted
+   under it when its words change; a removed choice's answers still count on the Funnel page, by id). «أخرى» / "Other",
+   with his own short line, is always last. The answers: Funnel page, and each store's page. */
 function HeardAboutCard({ e }: { e: Entry<"heard_about"> }) {
   const t = useT();
   const s = useSaver("heard_about", e);
@@ -445,6 +338,7 @@ function HeardAboutCard({ e }: { e: Entry<"heard_about"> }) {
   const save = () => void s.save({ ...v, choices: v.choices.filter((c) => c.en.trim() || c.ar.trim()) });
   return (
     <Section
+      id="heard-about"
       title={name}
       sub={t(
         "A short question a new merchant gets once, right after signing in, before the 2-step sign-in ask. One tap answers, and he can skip it. Accounts made before it are never asked. The answers are on the Funnel page and each store's page.",
@@ -453,7 +347,6 @@ function HeardAboutCard({ e }: { e: Entry<"heard_about"> }) {
       s={s}
       onSave={save}
     >
-      <OnOffLine on={v.on} name={name} onFlip={() => set({ on: !v.on })} />
       <div>
         <p className="mb-1 text-xs text-muted">{t("The choices, in order (English, Arabic)", "الخيارات بالترتيب (إنجليزي، عربي)")}</p>
         <div className="space-y-2">
@@ -475,13 +368,7 @@ function HeardAboutCard({ e }: { e: Entry<"heard_about"> }) {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <p className="flex-1 text-sm">
-          <span className="font-semibold">{t("«Other» with his own words", "«أخرى» مع كتابة ما يريد")}</span>
-          <span className="block text-xs text-muted">{t("Last in the list; the line he writes is optional.", "في آخر القائمة، وكتابة السطر اختيارية.")}</span>
-        </p>
-        <Switch on={v.other} label={t("«Other» with his own words", "«أخرى» مع كتابة ما يريد")} onFlip={() => set({ other: !v.other })} />
-      </div>
+      <p className="text-xs text-muted">{t("“Other” is always last in the list, with a line for the merchant's own words. What they write is on the Funnel page.", "«أخرى» دائمًا في آخر القائمة، مع سطر يكتب فيه التاجر ما يريد. ما يكتبونه في صفحة مراحل البدء.")}</p>
     </Section>
   );
 }
@@ -510,10 +397,13 @@ function TemplateCard({ info, onChange }: { info: Data["template"]; onChange: ()
     onChange();
   };
   return (
-    <section className={card}>
-      <h2 className="text-base font-bold">{t("Starter template", "القالب الأساسي")}</h2>
-      <p className="mt-0.5 text-sm text-muted">{t("The design every new store begins with. It opens in the store designer, with sample products.", "التصميم الذي يبدأ به كل متجر جديد. يُفتح في مصمّم المتجر مع منتجات تجريبية.")}</p>
-      <p className="mt-3 text-sm">
+    <Fold
+      id="starter-template"
+      title={t("Starter template", "القالب الأساسي")}
+      sub={t("The design every new store begins with. It opens in the store designer, with sample products.", "التصميم الذي يبدأ به كل متجر جديد. يُفتح في مصمّم المتجر مع منتجات تجريبية.")}
+      problem={!!err}
+    >
+      <p className="text-sm">
         {info ? t(`Saved ${f.dateTime(info.updatedAt)}${info.by ? ` by ${info.by}` : ""}.`, `حُفظ ${f.dateTime(info.updatedAt)}${info.by ? ` بواسطة ${info.by}` : ""}.`) : t("Not made yet: new stores start from the original design.", "لم يُعدّ بعد: تبدأ المتاجر الجديدة من التصميم الأصلي.")}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
@@ -523,7 +413,7 @@ function TemplateCard({ info, onChange }: { info: Data["template"]; onChange: ()
         {info && <Btn kind="ghost" disabled={busy} onClick={reset}>{t("Back to the original design", "العودة إلى التصميم الأصلي")}</Btn>}
         {err && <p role="alert" className="w-full text-sm text-red-600">{err}</p>}
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -557,6 +447,7 @@ function BastahCards({ e }: { e: Entry<"bastah_card"> }) {
   );
   return (
     <Section
+      id="bastah-cards"
       title={t("Bastah Cards", "بطاقات بسطة")}
       sub={t(
         "The delivered orders each Bastah Card needs, the same for every store.",
@@ -577,84 +468,6 @@ function BastahCards({ e }: { e: Entry<"bastah_card"> }) {
           "البطاقة البنفسجية هي البداية. مزايا قريبًا.",
         )}
       </p>
-    </Section>
-  );
-}
-
-/* The merchant home page's extras (components/Dashboard.tsx), each on or off: his own colour for the monthly goal's bar
-   (off: no colour box, every bar Dark to Royal, and the server keeps no colour) and the change badges on the month's
-   figures (off: no badges). */
-function HomeOptions({ e }: { e: Entry<"home_options"> }) {
-  const t = useT();
-  const s = useSaver("home_options", e);
-  const v = s.value;
-  const rows: { k: keyof typeof v; title: string; sub: string }[] = [
-    {
-      k: "changeBadges",
-      title: t("Change badges", "شارات التغيّر"),
-      sub: t("Each figure of the month summary shows its rise or fall from the same days of last month.", "يُظهر كل رقم في ملخص الشهر ارتفاعه أو انخفاضه عن الأيام نفسها من الشهر الماضي."),
-    },
-  ];
-  return (
-    <Section
-      title={t("Merchant home page", "الصفحة الرئيسية للتاجر")}
-      sub={t("What a merchant's home page offers besides its figures.", "ما تقدّمه الصفحة الرئيسية للتاجر إلى جانب أرقامه.")}
-      s={s}
-      onSave={() => void s.save(v)}
-    >
-      {rows.map((r) => (
-        <div key={r.k} className="flex items-center justify-between gap-3 rounded-xl bg-soft/70 p-3">
-          <span>
-            <span className="block text-sm font-semibold">{r.title}</span>
-            <span className="block text-xs text-muted">{r.sub}</span>
-            <span className={`text-xs font-semibold ${v[r.k] ? "text-success" : "text-muted"}`}>{v[r.k] ? t("On", "مفعّل") : t("Off", "متوقف")}</span>
-          </span>
-          {/* from the value as it is now, so two quick clicks on the two switches both count */}
-          <Switch on={v[r.k]} label={r.title} onFlip={() => s.setValue((now) => ({ ...now, [r.k]: !now[r.k] }))} />
-        </div>
-      ))}
-    </Section>
-  );
-}
-
-/* The merchant Reports page's newer parts (components/Reports.tsx), each on or off for every store. Off: the merchant
-   doesn't see it, and the server refuses it (GET /api/visits leaves out the visits by hour; server/store/rules/reports.ts keeps no
-   saved report list) */
-function ReportsSwitches({ e }: { e: Entry<"reports_features"> }) {
-  const t = useT();
-  const s = useSaver("reports_features", e);
-  const rows: { k: keyof PlatformSettings["reports_features"]; name: string; sub: string }[] = [
-    {
-      k: "activity",
-      name: t("Your store's activity", "نشاط متجرك"),
-      sub: t("The calendar and busiest times of orders, sales and visits.", "تقويم الطلبات والمبيعات والزيارات وأوقات الذروة."),
-    },
-    {
-      k: "files",
-      name: t("Create and manage reports", "إنشاء التقارير وإدارتها"),
-      sub: t("Reports the merchant downloads as Excel (CSV) or PDF, kept to download again.", "تقارير ينزّلها التاجر بصيغة Excel (CSV) أو PDF، وتُحفظ لتنزيلها مرة أخرى."),
-    },
-  ];
-  return (
-    <Section
-      title={t("Merchant reports", "تقارير التاجر")}
-      sub={t("Switch a part of the merchants' Reports page on or off for every store.", "شغّل جزءًا من صفحة تقارير التاجر أو أوقفه لكل المتاجر.")}
-      s={s}
-      onSave={() => void s.save()}
-    >
-      {rows.map(({ k, name, sub }) => {
-        const on = s.value[k];
-        return (
-          <div key={k} className={`flex items-center gap-3 rounded-2xl p-4 ring-1 transition ${on ? "bg-card ring-primary/40" : "bg-soft/60 ring-fg/10"}`}>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{name}</p>
-              <p className="text-xs text-muted">{sub}</p>
-              <p className={`mt-1 text-xs font-semibold ${on ? "text-success" : "text-muted"}`}>{on ? t("On", "مفعّل") : t("Off", "متوقف")}</p>
-            </div>
-            <Switch on={on} label={name} onFlip={() => s.setValue({ ...s.value, [k]: !on })} />
-          </div>
-        );
-      })}
     </Section>
   );
 }

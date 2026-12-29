@@ -10,7 +10,7 @@ import { defaultInvoice } from "./ordersContent";
 
 const file = (name: string) => readFileSync(path.join(__dirname, name), "utf8");
 const store = { name: "S", logo: {} as never, color: "#000", url: "" };
-const sheet = (lang: "ar" | "en") => renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, invoiceLang: lang }, data: { ...sampleSheet(lang), discount: 1 }, marks: false, store }));
+const sheet = (lang: "ar" | "en") => renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, invoiceLang: lang }, data: { ...sampleSheet(lang), discount: 1 }, store }));
 
 describe("the A4 invoice", () => {
   it("the line total's cell follows the sheet's direction, so it ends where its heading ends", () => {

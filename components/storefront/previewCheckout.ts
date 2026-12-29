@@ -1,4 +1,4 @@
-import { publicSettings, refreshPublicSettings } from "../platformPublic";
+import { refreshPublicSettings } from "../platformPublic";
 import type { Coupon } from "../records";
 import type { CheckoutValue } from "../safeOrder";
 import type { Outcome } from "../store/backend";
@@ -20,7 +20,7 @@ export { tempId };
 export async function placeInPreview(id: string, form: PreviewForm, shown: number, page: { madeUp: boolean; feeOpen: boolean; to: CheckoutValue; terms: PreviewTerms; categories: CategoryItem[]; discounts: Coupon[] }): Promise<Outcome> {
   if (page.madeUp) {
     const catalog = previewCatalog([], form.lines);
-    const r = pricePreview({ lines: form.lines, code: form.code, ...page, catalog, features: publicSettings().discount_features, orders: [], now: Date.now() });
+    const r = pricePreview({ lines: form.lines, code: form.code, ...page, catalog, orders: [], now: Date.now() });
     if ("no" in r) return { result: "refused", code: r.no, said: { ...r } };
     const order = cleanOwnOrder({ ...r.made, id: ORDER_NUMBER_START + 1, status: "pending", created: Date.now() }) as OwnOrder;
     return { result: "ok", data: { placed: placedPreview(order, false) satisfies PlacedPreview } };

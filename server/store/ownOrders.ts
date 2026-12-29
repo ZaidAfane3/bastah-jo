@@ -16,13 +16,12 @@ import { bumpRev, changeValue, savedValue } from "./values";
 /* THE ORDERS HE KEEPS HIMSELF, on the server (components/store/ownOrders.ts says what each change does): what only the
    server knows of them before a change, and the books it keeps of one, in its transaction. */
 
-/** Diwan's switches */
+/** What Diwan has set */
 async function ordersAhead(): Promise<Partial<Facts>> {
-  const s = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "product_colours", "sales_tax"] as const);
+  const s = await readSettings(["payment_methods", "dukkan_ship", "sales_tax"] as const);
   return {
-    coloursOff: !s.product_colours.on,
     tax: s.sales_tax,
-    preview: { pays: storePaysFrom(s.payment_methods), ship: s.dukkan_ship, features: s.discount_features },
+    preview: { pays: storePaysFrom(s.payment_methods), ship: s.dukkan_ship },
   };
 }
 

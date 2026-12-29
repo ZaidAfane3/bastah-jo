@@ -194,7 +194,7 @@ type Props = {
       (abandoned carts are kept for 7 or 30 days only, so the others show the last 30) */
   period: number;
   activity: ActivityData;
-  /** Diwan's switch for the activity card (public settings reports_features.activity) */
+  /** His plan has the activity card (busiestTimes) */
   activityOn: boolean;
 };
 

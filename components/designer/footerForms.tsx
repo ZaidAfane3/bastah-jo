@@ -216,8 +216,7 @@ const footBottomT = {
 function FooterBottomForm({ lang, cfg, setCfg }: { lang: Lang; cfg: StorefrontConfig; setCfg: SetCfg }) {
   const w = footBottomT[lang];
   const platform = usePublicSettings();
-  const englishOn = platform.store_english.on;
-  const oneLang = storeOnlyLang(cfg, englishOn) !== null;
+  const oneLang = storeOnlyLang(cfg) !== null;
   const setup = useKind("setup", !staffStorePage());
   const takes = orderPays(storePays(platform), savedPays(setup.state === "ready" ? setup.value.pays : undefined));
   const set = (patch: Partial<StorefrontConfig["footer"]>) => setCfg((c) => ({ ...c, footer: { ...c.footer, ...patch } }));

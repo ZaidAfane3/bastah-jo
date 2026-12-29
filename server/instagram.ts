@@ -31,8 +31,8 @@ import { bumpRev, MAX_TOTAL, putValue, savedSize, savedValue, savedValues, saveL
    checks as a picture he uploads). Only from Instagram's own picture servers (https, a host ending in .cdninstagram.com
    or .fbcdn.net, also after a redirect), at most MEDIA_LIMITS.picture bytes, and never waiting longer than PICTURE_WAIT.
 
-   A post made into a product is remembered (instagram_imports), so it is never imported twice. Diwan's switch and the
-   most posts read at a time: platform setting instagram_import (app/api/instagram checks both). */
+   A post made into a product is remembered (instagram_imports), so it is never imported twice. Diwan's switch is
+   the platform setting instagram_import (app/api/instagram checks it); the most posts read at a time is INSTAGRAM_POSTS. */
 
 /* Two kinds of token (owner, 16 Dec 2026), told apart by how they start:
    - "IG…" (IGAA…): Instagram API with Instagram Login, the older apps' setup. Asked at graph.instagram.com, where /me is

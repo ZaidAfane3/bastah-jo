@@ -10,9 +10,7 @@
    - «إنشاء خصم» opens the type window; a type opens the full-page form, with a summary beside it that follows every
      edit and holds Save and Cancel. Delete is at the bottom of an existing discount's form.
    - Kept by the server one change at a time (store/memory.ts, the kind "discounts": store/discounts.ts). The cart and
-     the server apply them (components/discounts.ts), and the server alone counts their uses.
-   - Bastah's switches (Diwan > Platform settings > Discounts) hide the kinds and options that are off; the server
-     refuses them anyway (discounts.ts discountAllowed). */
+     the server apply them (components/discounts.ts), and the server alone counts their uses. */
 
 import Link from "next/link";
 import { refreshPlan, usePlan } from "./planClient";
@@ -26,7 +24,6 @@ import { DashboardBar } from "./DashboardBar";
 import { pushNotification } from "./notifications";
 import { usePrefs } from "./Prefs";
 import { couponDates, discountType, type Coupon, type DiscountType } from "./records";
-import { discountAllowed, ALL_FEATURES } from "./discounts";
 import { discountWords, type DiscountWords } from "./discountsContent";
 import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
@@ -37,10 +34,8 @@ import type { Outcome } from "./store/backend";
 import { addItem, kindNow, reload, removeItem, restoreItem, send, setItem, undone, useKind } from "./store/memory";
 import { itemDiff } from "./store/ops";
 import { KindFailed, notKept } from "./store/words";
-import { usePublicSettings } from "./platformPublic";
 import { EmptyState } from "./dash/EmptyState";
 import { toast as say } from "./dash/Toast";
-import type { DiscountFeatures } from "./diwan/platformSettings";
 import { blank, details, kept, toDraft, type Draft } from "./discountDraft";
 import { DiscountForm } from "./DiscountForm";
 import { btnGhost, btnInk, CloseX, Head, Icon, Modal, spring, tone } from "./discountBits";
@@ -73,8 +68,6 @@ const shownName = (c: Coupon) => (c.method === "auto" ? c.name : c.code);
 export function Discounts() {
   const { lang } = usePrefs();
   const w = discountWords[lang];
-  const platform = usePublicSettings();
-  const features: DiscountFeatures = { ...ALL_FEATURES, ...(platform.discount_features ?? {}) };
 
   const { state, shown: rows } = useKind("discounts");
   const his = useKind("products").shown;
@@ -183,9 +176,6 @@ export function Discounts() {
     window.scrollTo({ top: 0 });
   };
 
-  /* the kinds Bastah has on (Diwan > Platform settings > Discounts) */
-  const types = (["prod", "bxgy", "order", "ship"] as const).filter((k) => features[k] !== false);
-
   return (
     <div className="dash min-h-screen bg-page">
       {/* the page is in the side menu (Marketing > Discounts): no tab row, as the mock-up */}
@@ -197,7 +187,6 @@ export function Discounts() {
             initial={draft}
             list={rows}
             products={products}
-            features={features}
             onSave={save}
             onDelete={remove}
             onClose={() => {
@@ -207,14 +196,12 @@ export function Discounts() {
             }}
           />
         ) : (
-          <ListView w={w} lang={lang} rows={rows} state={state} tab={tab} setTab={setTab} features={features} onCreate={() => setPicking(true)} onOpen={(c) => open(toDraft(c))} onToggle={toggle} />
+          <ListView w={w} lang={lang} rows={rows} state={state} tab={tab} setTab={setTab} onCreate={() => setPicking(true)} onOpen={(c) => open(toDraft(c))} onToggle={toggle} />
         )}
       </main>
       {picking && (
         <TypePicker
           w={w}
-          types={types}
-          next={features.order !== false}
           /* the next-order code in a higher plan: the row says so and asks for it (the server saves it off: app/api/store) */
           nextPlan={plan && !plan.features.nextOrder ? { plan: plan.from.nextOrder } : null}
           onPick={(t, next) => {
@@ -230,7 +217,7 @@ export function Discounts() {
 
 /* ---------------- the list, or the empty page ---------------- */
 
-function ListView({ w, lang, rows, state, tab, setTab, features, onCreate, onOpen, onToggle }: { w: DiscountWords; lang: Lang; rows: Coupon[]; state: "loading" | "ready" | "failed"; tab: Tab; setTab: (t: Tab) => void; features: DiscountFeatures; onCreate: () => void; onOpen: (c: Coupon) => void; onToggle: (c: Coupon) => void }) {
+function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggle }: { w: DiscountWords; lang: Lang; rows: Coupon[]; state: "loading" | "ready" | "failed"; tab: Tab; setTab: (t: Tab) => void; onCreate: () => void; onOpen: (c: Coupon) => void; onToggle: (c: Coupon) => void }) {
   const create = (
     <button type="button" onClick={onCreate} disabled={state !== "ready"} className={btnInk}>
       + {w.create}
@@ -287,7 +274,6 @@ function ListView({ w, lang, rows, state, tab, setTab, features, onCreate, onOpe
               /* a next-order coupon is said so: its prefix is not a code customers can enter */
               const kind = c.type === 3 ? w.nextType.t : w.types[t].t;
               const name = shownName(c);
-              const blocked = !discountAllowed(c, features);
               return (
                 <div
                   key={c.id}
@@ -304,7 +290,7 @@ function ListView({ w, lang, rows, state, tab, setTab, features, onCreate, onOpe
                 >
                   <span className="min-w-0">
                     <b className={`block truncate text-sm font-semibold ${c.method === "auto" ? "" : "rtl:text-right"}`} dir={c.method === "auto" ? undefined : "ltr"}>{name}</b>
-                    <small className={`hidden text-[11.5px] max-[600px]:block ${tone.muted}`}>{kind} · {c.method === "auto" ? w.autoShort : w.codeShort}{blocked && ` · ${w.pausedByBastah}`}</small>
+                    <small className={`hidden text-[11.5px] max-[600px]:block ${tone.muted}`}>{kind} · {c.method === "auto" ? w.autoShort : w.codeShort}</small>
                     <small className={`block text-[11.5px] ${tone.muted}`}>{details(toDraft(c), w, lang).slice(1, 3).join(" · ")}</small>
                   </span>
                   <span className={`grid grid-cols-[auto_1fr] items-center gap-x-2.5 text-[13px] ${wide}`}>
@@ -312,7 +298,7 @@ function ListView({ w, lang, rows, state, tab, setTab, features, onCreate, onOpe
                       <Icon name={t} size={22} />
                     </span>
                     <span>{kind}</span>
-                    <small className={`block text-[11.5px] ${tone.muted}`}>{c.method === "auto" ? w.autoShort : w.codeShort}{blocked && ` · ${w.pausedByBastah}`}</small>
+                    <small className={`block text-[11.5px] ${tone.muted}`}>{c.method === "auto" ? w.autoShort : w.codeShort}</small>
                   </span>
                   <span>
                     <span className={`inline-block whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11px] font-semibold ${PILL[st]}`}>{st === "exp" && c.limit > 0 && c.used >= c.limit && couponDates(c) !== "ended" ? w.usedUp : w.status[st]}</span>
@@ -353,8 +339,9 @@ function ListView({ w, lang, rows, state, tab, setTab, features, onCreate, onOpe
   );
 }
 
-/* «اختر نوع الخصم»: each kind Bastah has on, with its icon, title, line and an arrow */
-function TypePicker({ w, types, next, nextPlan, onPick, onClose }: { w: DiscountWords; types: DiscountType[]; next: boolean; nextPlan: { plan: PlanId | null } | null; onPick: (t: DiscountType, next?: boolean) => void; onClose: () => void }) {
+/* «اختر نوع الخصم»: each kind, with its icon, title, line and an arrow */
+const TYPES = ["prod", "bxgy", "order", "ship"] as const;
+function TypePicker({ w, nextPlan, onPick, onClose }: { w: DiscountWords; nextPlan: { plan: PlanId | null } | null; onPick: (t: DiscountType, next?: boolean) => void; onClose: () => void }) {
   const { lang } = usePrefs();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
@@ -376,9 +363,9 @@ function TypePicker({ w, types, next, nextPlan, onPick, onClose }: { w: Discount
         <h2 id="dz-pick-t" className="text-[17px] font-semibold">{w.pickTitle}</h2>
         <CloseX label={w.close} onClick={onClose} />
       </header>
-      {types.map((k, i) => row(k, k, w.types[k].t, w.types[k].d, () => onPick(k), i))}
+      {TYPES.map((k, i) => row(k, k, w.types[k].t, w.types[k].d, () => onPick(k), i))}
       {/* next-order coupons: not in the mock-up, kept and built (owner, decision #37) */}
-      {next && nextPlan && (
+      {nextPlan && (
         <Link href={payPlanHref(nextPlan.plan)} className={`flex w-full items-center gap-3.5 border-t ${tone.line} px-[22px] py-4 text-start transition-colors duration-200 hover:bg-dk-soft`}>
           <LockIcon size={22} />
           <span className="flex-1">
@@ -388,7 +375,7 @@ function TypePicker({ w, types, next, nextPlan, onPick, onClose }: { w: Discount
           <span className="text-[12.5px] font-semibold text-primary">{planLockWords[lang].upgrade}</span>
         </Link>
       )}
-      {next && !nextPlan && row("next", "order", w.nextType.t, w.nextType.d, () => onPick("order", true), types.length)}
+      {!nextPlan && row("next", "order", w.nextType.t, w.nextType.d, () => onPick("order", true), TYPES.length)}
       <footer className={`flex justify-end border-t ${tone.line} px-[22px] pb-1.5 pt-3`}>
         <button type="button" onClick={onClose} className={btnGhost}>{w.cancel}</button>
       </footer>

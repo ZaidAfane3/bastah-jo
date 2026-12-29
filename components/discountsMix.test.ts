@@ -2,7 +2,7 @@
    run (a seeded generator). A code that takes nothing off never makes the order cost more than without it, the cart
    shows the total the order is placed at, the total is never below 0, and the parts add up to the whole to the fils. */
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURES, priceDiscounts, type DiscountInput, type DiscountResult } from "./discounts";
+import { priceDiscounts, type DiscountInput, type DiscountResult } from "./discounts";
 import { toFils } from "./storeNumbers";
 import type { Coupon } from "./records";
 import { KNOWN_CITIES } from "./safeOrder";
@@ -54,7 +54,6 @@ function mixOf(seed: number): DiscountInput {
     city: any([...cities, KNOWN_CITIES.ar[0], KNOWN_CITIES.en[4], ""]),
     fee: yes(0.1) ? null : any([0, 2, 3, 2.375, money(6)]),
     customer: yes(0.3) ? null : { orders: int(0, 2), used: yes(0.3) ? ["d0"] : [] },
-    features: yes(0.85) ? ALL_FEATURES : { ...ALL_FEATURES, combine: false },
     today: TODAY,
     now: NOW,
   };

@@ -466,7 +466,6 @@ const boardEn = {
   /* the rule under «Archived» and in the board's «?» */
   ruleAuto: (when: string) => `Delivered orders move to the archive ${when} of delivery, or drag one onto it. Cancelled and refunded orders move there at once.`,
   ruleManual: "Delivered orders stay until you drag them onto «Archive». Cancelled and refunded orders move there at once.",
-  archiveOff: "The archive is switched off by Bastah for now.",
   /* the manual order */
   manual: "Manual order",
   manualSub: "For an order that came by phone or message.",
@@ -610,7 +609,6 @@ export const boardCopy: Record<Lang, BoardCopy> = {
     backBtn: "إعادة إلى اللوحة",
     ruleAuto: (when: string) => `تنتقل الطلبات المسلَّمة إلى الأرشيف ${when} من توصيلها، أو اسحبها إليه. وتنتقل الطلبات الملغاة والمسترجعة إليه فورًا.`,
     ruleManual: "لا تنتقل الطلبات المسلَّمة وحدها؛ اسحبها إلى «الأرشيف» متى انتهيت منها. وتنتقل الطلبات الملغاة والمسترجعة إليه فورًا.",
-    archiveOff: "أوقفت بسطة الأرشيف حاليًا.",
     manual: "طلب يدوي",
     manualSub: "لطلب وصلك بالهاتف أو الرسائل.",
     errPhone: "رقم جوال أردني من 9 أرقام يبدأ بـ 77 أو 78 أو 79.",
@@ -990,11 +988,7 @@ export const invoicePageCopy = {
     ar: "لم نجد هذه الفاتورة. تأكد من فتح الرابط كما وصلك في البريد.",
     en: "We couldn't find this invoice. Make sure you opened the link exactly as it came in the email.",
   },
-  off: {
-    ar: "عرض الفواتير من البريد غير متاح الآن. تواصل مع المتجر لتحصل على فاتورتك.",
-    en: "Invoices can't be opened from email right now. Contact the store to get your invoice.",
-  },
-  /* older than Diwan's days (invoice_emails.days) */
+  /* older than its days (platformSettings.ts INVOICE_LINK_DAYS) */
   expired: {
     ar: "انتهت صلاحية هذا الرابط. اطلب الفاتورة من المتجر.",
     en: "This link has expired. Ask the store for your invoice.",

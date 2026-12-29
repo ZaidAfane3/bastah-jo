@@ -7,8 +7,7 @@
    for an amount off the whole order (or free delivery), for every customer, combined with nothing: what it always did.
 
    How a cart's discounts are chosen (priceDiscounts):
-   - each discount must be on, inside its dates and hours (Jordan time), not used up, allowed by Bastah (the Diwan
-     switches, discountAllowed), for this customer (new or returning, once per customer) and met by the cart (its
+   - each discount must be on, inside its dates and hours (Jordan time), not used up, for this customer (new or returning, once per customer) and met by the cart (its
      minimum, its products);
    - the code the customer typed is always taken when it can be; then the automatic ones, the one saving the most first,
      each only when it combines with every one already taken: two discounts go together only when each one's
@@ -21,7 +20,6 @@
 
    No React and no browser APIs here. */
 
-import { DISCOUNT_FEATURES, type DiscountFeatures } from "./diwan/platformSettings";
 import { percentOf, roundFils } from "./moneyText";
 import { fromFils, splitFils, toFils } from "./storeNumbers";
 import { cleanCoupon, COUPON_CODE, countCouponUse, couponDates, discountType, type Coupon, type CouponRefusal, type DiscountType, type Order } from "./records";
@@ -42,52 +40,32 @@ export function combOf(c: Coupon): NonNullable<Coupon["comb"]> {
   return !c.dtype && classOf(discountType(c)) === "order" ? { ship: true } : {};
 }
 
-/** Every Diwan switch on: what a store gets while the setting was never saved */
-export const ALL_FEATURES: DiscountFeatures = Object.fromEntries(DISCOUNT_FEATURES.map((k) => [k, true])) as DiscountFeatures;
-
-/** Whether Bastah's switches (Diwan > Platform settings > Discounts) allow this discount: its kind and every option it
-    uses must be on. Combining is not checked here: with it off, discounts just never combine. */
-export function discountAllowed(c: Coupon, f: DiscountFeatures): boolean {
-  const t = discountType(c);
-  /* (a switch missing from a copy saved before it existed counts as on) */
-  if (f[t] === false) return false;
-  if (c.method === "auto" && f.auto === false) return false;
-  if (c.who && f.who === false) return false;
-  if (c.oneEach && f.oneEach === false) return false;
-  if (c.cities?.length && f.cities === false) return false;
-  if (c.cap && f.cap === false) return false;
-  if (c.minQty && f.minQty === false) return false;
-  return true;
-}
-
 /** The longest prefix of a next-order coupon: 6 letters or digits are added to it for each customer's code
     (server/nextOrderCodes.ts) */
 export const NEXT_PREFIX_MAX = 14;
 
-/** A next-order coupon's terms as every code made from it works (server/nextOrderCodes.ts usableNextCode) and as it is
-    allowed by Bastah (nextCouponOn): who the coupon is for (new or returning customers) and once per customer are left
+/** A next-order coupon's terms as every code made from it works (server/nextOrderCodes.ts usableNextCode): who the coupon is for (new or returning customers) and once per customer are left
     out. Each code is made for one customer, who already received an order, and works once: "new customers only" could
     never let him use it, and "once per customer" would refuse his second code because his first one (the same coupon)
     was used, after he was promised it. The Discounts page doesn't ask either for a next-order coupon; one saved before
-    with them still works, without them (and Bastah switching those options off doesn't stop it). */
+    with them still works, without them. */
 export function nextCodeTerms(c: Coupon): Coupon {
   const { who: _w, oneEach: _o, ...terms } = c;
   return terms;
 }
 
-/** A next-order coupon («كوبون الطلب القادم», server/nextOrderCodes.ts) still on: kept as one, switched on, allowed by
-    Bastah (for the terms its codes have, nextCodeTerms). Its codes are made only while it is (giveNextCode), and they
+/** A next-order coupon («كوبون الطلب القادم», server/nextOrderCodes.ts) still on: kept as one, switched on. Its codes are made only while it is (giveNextCode), and they
     work only while it is and it isn't used up (usableNextCode). Its own dates are not asked: they are for the orders
     placed while it runs (runningNextCoupon). */
-export function nextCouponOn(c: Coupon | undefined, f: DiscountFeatures): c is Coupon {
-  return !!c && c.type === 3 && c.method !== "auto" && !!c.code && c.active && discountAllowed(nextCodeTerms(c), f);
+export function nextCouponOn(c: Coupon | undefined): c is Coupon {
+  return !!c && c.type === 3 && c.method !== "auto" && !!c.code && c.active;
 }
 
 /** The next-order coupon an order placed now will get a code from once it is delivered: the first one running (on,
     inside its dates, not used up), or none. The one rule for the server (server/storeOrders.ts placeStoreOrder), the
     merchant's own preview and the designer's sample thank-you (components/storefront/Cart.tsx). */
-export function runningNextCoupon(list: Coupon[], f: DiscountFeatures, today = storeToday(), now = storeTime()): Coupon | null {
-  return list.find((c) => nextCouponOn(c, f) && couponDates(c, today, now) === "now" && !(c.limit > 0 && c.used >= c.limit)) ?? null;
+export function runningNextCoupon(list: Coupon[], today = storeToday(), now = storeTime()): Coupon | null {
+  return list.find((c) => nextCouponOn(c) && couponDates(c, today, now) === "now" && !(c.limit > 0 && c.used >= c.limit)) ?? null;
 }
 
 /** The automatic discounts the store sent the cart, checked before use */
@@ -123,7 +101,6 @@ export type DiscountInput = {
   /* the delivery fee before any discount; null: the store confirms it (his own courier with no fee set) */
   fee: number | null;
   customer: DiscountCustomer;
-  features?: DiscountFeatures;
   /* discounts the server said this customer can't have (the cart leaves them out after its answer) */
   skip?: string[];
   /* the order is being placed (server/storeOrders.ts): a code still waiting for the cart is left out, so an order it
@@ -174,14 +151,13 @@ function cityKey(city: string | undefined): string {
   return i < 0 ? "" : KNOWN_CITIES.en[i];
 }
 
-/* Is the discount running now: switched on, inside its dates and hours, not used up, allowed by Bastah (a next-order
+/* Is the discount running now: switched on, inside its dates and hours, not used up (a next-order
    coupon's days count for each code made from it: server/nextOrderCodes.ts) */
-function running(c: Coupon, f: DiscountFeatures, today: string, now: string): CouponRefusal | null {
+function running(c: Coupon, today: string, now: string): CouponRefusal | null {
   if (!c.active) return "off";
   const when = couponDates(c, today, now);
   if (when !== "now") return when;
   if (c.limit > 0 && c.used >= c.limit) return "usedUp";
-  if (!discountAllowed(c, f)) return "unknown";
   return null;
 }
 
@@ -323,7 +299,6 @@ type Savings = Map<Coupon, ReturnType<typeof productSavings>>;
 export const priceDiscounts = (input: DiscountInput): DiscountResult => priceWith(input, new Map());
 
 function priceWith(input: DiscountInput, saved: Savings): DiscountResult {
-  const f = input.features ?? ALL_FEATURES;
   const today = input.today ?? storeToday();
   const now = input.now ?? storeTime();
   const lines = input.lines.filter((l) => l.qty > 0);
@@ -375,7 +350,7 @@ function priceWith(input: DiscountInput, saved: Savings): DiscountResult {
   if (typed) {
     /* (a next-order coupon's prefix is no code: each order gets its own, server/nextOrderCodes.ts) */
     const c = COUPON_CODE.test(typed) ? input.list.find((x) => x.method !== "auto" && x.type !== 3 && x.code.toUpperCase() === typed) : undefined;
-    const why = !c ? "unknown" : running(c, f, today, now);
+    const why = !c ? "unknown" : running(c, today, now);
     if (!c || why) refusal = why ?? "unknown";
     else if (skip.has(c.id) || !forCustomer(c, input.customer)) refusal = "customer";
     else {
@@ -388,7 +363,7 @@ function priceWith(input: DiscountInput, saved: Savings): DiscountResult {
 
   /* the automatic ones that run for this cart, the one saving the most first */
   const autos = input.list
-    .filter((c) => c.method === "auto" && !running(c, f, today, now))
+    .filter((c) => c.method === "auto" && !running(c, today, now))
     .filter((c) => {
       if (skip.has(c.id)) return false;
       if (!forCustomer(c, input.customer)) {
@@ -419,7 +394,7 @@ function priceWith(input: DiscountInput, saved: Savings): DiscountResult {
       const kind = classOf(discountType(c));
       if (kind === "ship" && taken.has("ship")) continue;
       /* two go together when each one ticks the other's kind */
-      if (!chosen.length || (f.combine !== false && goes.includes(kind) && [...taken].every((k) => combOf(c)[k]))) take(c);
+      if (!chosen.length || (goes.includes(kind) && [...taken].every((k) => combOf(c)[k]))) take(c);
     }
     return chosen;
   };
@@ -554,9 +529,9 @@ export function renamedCats(c: unknown, r: CategoryRenames): unknown {
 /** The "free delivery above N" line of the store's bar and cart: the lowest amount of an automatic
     free delivery for everyone (every city, every customer, no fee limit, a minimum amount) running now. Off when there
     is none. */
-export function freeDeliveryShown(list: Coupon[], f: DiscountFeatures = ALL_FEATURES, today = storeToday(), now = storeTime()): { on: boolean; min: number } {
+export function freeDeliveryShown(list: Coupon[], today = storeToday(), now = storeTime()): { on: boolean; min: number } {
   const mins = list
-    .filter((c) => c.method === "auto" && discountType(c) === "ship" && !running(c, f, today, now))
+    .filter((c) => c.method === "auto" && discountType(c) === "ship" && !running(c, today, now))
     .filter((c) => !c.who && !c.oneEach && !c.cities?.length && !c.cap && !c.minQty && c.minOrder > 0)
     .map((c) => c.minOrder);
   return mins.length ? { on: true, min: Math.min(...mins) } : { on: false, min: 25 };
@@ -565,9 +540,9 @@ export function freeDeliveryShown(list: Coupon[], f: DiscountFeatures = ALL_FEAT
 /** What a bigger basket gets by itself (the cart's reward steps): the store's automatic discounts off the order and its free
     delivery that ask for an amount only, for every customer, running now; the lowest amount first. */
 export type CartReward = { id: string; gives: "order" | "ship"; min: number; percent?: number; off?: number };
-export function cartRewards(list: Coupon[], f: DiscountFeatures = ALL_FEATURES, today = storeToday(), now = storeTime()): CartReward[] {
+export function cartRewards(list: Coupon[], today = storeToday(), now = storeTime()): CartReward[] {
   const all = list
-    .filter((c) => c.method === "auto" && ["order", "ship"].includes(discountType(c)) && !running(c, f, today, now))
+    .filter((c) => c.method === "auto" && ["order", "ship"].includes(discountType(c)) && !running(c, today, now))
     .filter((c) => !c.who && !c.oneEach && !c.cities?.length && !c.cap && !c.minQty && c.minOrder > 0)
     .map((c): CartReward => (discountType(c) === "ship" ? { id: c.id, gives: "ship", min: c.minOrder } : { id: c.id, gives: "order", min: c.minOrder, ...(c.kind === "percent" ? { percent: c.value } : { off: c.value }) }))
     .sort((a, b) => a.min - b.min);
@@ -596,12 +571,11 @@ const CROSSINGS_MAX = 200;
 export function moreForFree(input: DiscountInput, codeId?: string): number | null {
   const isFree = (r: DiscountResult) => r.freeDelivery && (!codeId || (r.coupon?.id === codeId && !r.waits));
   if (isFree(priceDiscounts(input))) return 0;
-  const f = input.features ?? ALL_FEATURES;
   const today = input.today ?? storeToday();
   const now = input.now ?? storeTime();
   const pieces = input.lines.reduce((n, l) => n + Math.max(0, l.qty), 0);
   /* no amount is promised by an offer that asks for more pieces, or that the customer may turn out not to have */
-  const list = input.list.filter((c) => c.method !== "auto" || (!running(c, f, today, now) && !(discountType(c) === "ship" && ((c.minQty ?? 0) > pieces || (!input.customer && (c.who || c.oneEach))))));
+  const list = input.list.filter((c) => c.method !== "auto" || (!running(c, today, now) && !(discountType(c) === "ship" && ((c.minQty ?? 0) > pieces || (!input.customer && (c.who || c.oneEach))))));
   /* the products' own savings are the same whatever is added, so they are worked out once */
   const saved: Savings = new Map();
   const free = (piastres: number) => isFree(priceWith({ ...input, list, today, now, lines: [...input.lines, { id: -1, qty: 1, price: piastres / 100 }] }, saved));

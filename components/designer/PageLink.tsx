@@ -13,7 +13,6 @@ import { staffStorePage } from "../staffStore";
 import { returnsBoth } from "../returnsPromise";
 import { returnDaysNow } from "../storeReturnsNow";
 import { safeDesignLink } from "../safeDesign";
-import { usePublicSettings } from "../platformPublic";
 import { categoryLink, categoryOfLink, isPhoneLink, productLink, productOfLink } from "../storefront/categoryLinks";
 import { matchCategory, readCategoryList, readProducts, storeCategoriesNow, useStoreLists } from "../storefront/useStoreData";
 import { nameOpensCategory } from "../storefront/sections";
@@ -24,8 +23,7 @@ import { useStoreLanguage } from "../storefront/storeLanguageNow";
 import { pageMissingIn, shownLangs } from "../storefront/pageLanguage";
 
 /* Where a button can lead: a part of this page, a category of the store, a page of the store (one he wrote, or one that starts from a ready template), or a web address.
-   A link is stored as plain text: "" (nowhere), the id of a part of the page, "cat:<name>" (a category: storefront/categoryLinks.ts,
-   offered while Diwan's mega_menu switch is on), "product:12" (a product of the store), "page:5" (a page of the store) or a web address. */
+   A link is stored as plain text: "" (nowhere), the id of a part of the page, "cat:<name>" (a category: storefront/categoryLinks.ts,), "product:12" (a product of the store), "page:5" (a page of the store) or a web address. */
 
 /** Opens a page of the store in the designer (given by the designer around its forms) */
 export const OpenPage = createContext<((id: number) => void) | null>(null);
@@ -218,8 +216,7 @@ export function LinkPicker({ lang, value, onChange, label, web = true, none, lab
   const storeLangs = useStoreLangs();
   const untitled = isPage && !hiddenPage && !pageGone ? pageLinkState(value, storeLangs) : null;
   const isSection = sections.some((s) => s.id === value);
-  /* a category: offered while Diwan's switch is on; one he picked before stays shown, marked when the store no longer has it */
-  const catsOn = usePublicSettings().mega_menu.on;
+  /* a category: one he picked before stays shown, marked when the store no longer has it */
   const cats = useStoreCategories(lang);
   const catList = useCategoryList();
   const catName = categoryOfLink(value);
@@ -277,11 +274,11 @@ export function LinkPicker({ lang, value, onChange, label, web = true, none, lab
             {partGone && <option value="__partgone">{w.partGone}</option>}
           </optgroup>
         )}
-        {((catsOn && cats.length > 0) || catName !== null) && (
+        {(cats.length > 0 || catName !== null) && (
           <optgroup label={w.cats}>
             {/* never the "Other" group (products with no category, owner 17 Dec 2026: menus and the footer leave it out),
                 unless the link already leads there: then named as the designer names it («بلا تصنيف») */}
-            {(catsOn || catNow ? cats.filter((c) => (catsOn && menuCategories([c]).length > 0) || c === catNow) : []).map((c) => (
+            {cats.filter((c) => menuCategories([c]).length > 0 || c === catNow).map((c) => (
               <option key={c} value={categoryLink(c)}>{designerCategoryName(c, lang)}</option>
             ))}
             {catGone && <option value="__catgone">{`${catName} (${w.catGone})`}</option>}

@@ -21,7 +21,6 @@ import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { Skeleton } from "./Skeleton";
 import { storeIsLive } from "./storefront/storage";
-import { usePublicSettings } from "./platformPublic";
 import { StoreQrCard } from "./StoreQrCard";
 import { CustomDomainCard } from "./CustomDomainCard";
 import { headChip } from "./dash/looks";
@@ -122,7 +121,6 @@ const linkIcon = (
 export function StoreLink() {
   const { lang } = usePrefs();
   const c = copy[lang];
-  const qrOn = usePublicSettings().store_qr.on;
 
   const kind = useKind("setup");
   const { name, logo } = kind.value;
@@ -281,7 +279,7 @@ export function StoreLink() {
         <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-12">
           {/* the link card and the own-domain card under it: 7 of 12 columns, the QR code card the other 5 (one under the
               other on narrow screens) */}
-          <div className={`grid grid-cols-1 content-start gap-[18px] ${qrOn && slug ? "lg:col-span-7" : "lg:col-span-12"}`}>
+          <div className={`grid grid-cols-1 content-start gap-[18px] ${slug ? "lg:col-span-7" : "lg:col-span-12"}`}>
             <section className="rounded-[18px] border border-dk-line bg-card p-5 animate-[sp-up_.7s_cubic-bezier(.22,1,.36,1)_both]">
               <h2 className="mb-3 text-base font-semibold">{c.current}</h2>
               {/* a link taken before it became a page of the platform (safe.ts PAGES_ADDED_LATER): kept, but it can't be reached */}
@@ -376,9 +374,9 @@ export function StoreLink() {
             <CustomDomainCard lang={lang} />
           </div>
 
-          {/* the store's QR code: Diwan can switch the card off (platform setting store_qr). It is the saved link's code:
+          {/* the store's QR code. It is the saved link's code:
               a link typed but not saved yet is not his, so no code for it is offered to print */}
-          {qrOn && ready && slug && isSlug(slug) && (
+          {ready && slug && isSlug(slug) && (
             <StoreQrCard slug={slug} name={name} logo={logo || null} lang={lang} className="lg:col-span-5" />
           )}
         </div>

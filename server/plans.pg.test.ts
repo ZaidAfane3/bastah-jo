@@ -627,7 +627,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     const s = await store("pro");
     const cookie = await signIn(s.id);
     await pool.query(`INSERT INTO instagram_links (account_id, token, ig_user_id, username) VALUES ($1, 'none', '1', 'myshop')`, [s.id]);
-    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('instagram_import', '{"on":false,"maxPosts":50}') ON CONFLICT (key) DO UPDATE SET value = excluded.value`);
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('instagram_import', '{"on":false}') ON CONFLICT (key) DO UPDATE SET value = excluded.value`);
     try {
       const ig = await import("@/app/api/instagram/route");
       const status = async () => (await ig.GET(req("/api/instagram", "GET", undefined, cookie))).json();

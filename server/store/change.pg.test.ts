@@ -78,7 +78,6 @@ describe.skipIf(!ok)("a change of a store on a local Postgres", () => {
   const kinds = async (s: Store, of: string) => bare((await raw(s, `of=${of}`)).body);
   const kept = async (s: Store, key: string) => (await import("./values")).savedValue(pool, s.id, key);
   const rev = async (s: Store) => (await kinds(s, "goal")).rev as number;
-  const diwan = (key: string, value: object) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
   const paused = async (s: Store) => (await pool.query(`SELECT paused FROM shops WHERE account_id = $1`, [s.id])).rows[0]?.paused;
 
   beforeAll(async () => {
@@ -88,7 +87,6 @@ describe.skipIf(!ok)("a change of a store on a local Postgres", () => {
     fail = lose = null;
     mail.on = false;
     mail.sent.length = 0;
-    await pool.query(`DELETE FROM platform_settings WHERE key IN ('store_qr', 'invoice_marks')`);
   });
   afterAll(() => pool?.end());
 
@@ -366,27 +364,6 @@ describe.skipIf(!ok)("a change of a store on a local Postgres", () => {
     expect(await change(s, "goal", { amount: 1 }, { amount: 2 })).toEqual({ status: 429, body: { result: "slow-down" } });
     expect(await kept(s, "seen-goal")).toBe("1");
     expect((await change(other, "goal", { amount: 1 }, { amount: 2 })).status).toBe(200);
-  });
-
-  it("of the QR code is refused while Diwan has its card off, and what is saved stays", async () => {
-    const s = await store();
-    await change(s, "qr", { logo: false }, { logo: true });
-    await diwan("store_qr", { on: false });
-    expect(await change(s, "qr", { color: "ink" }, { color: "brand" })).toEqual({ status: 409, body: { result: "off" } });
-    expect((await post(s, "goal", { do: [one("goal", { amount: 0 }, { amount: 5 }), one("qr", { color: "ink" }, { color: "brand" })] })).body).toEqual({ result: "off" });
-    expect(await kinds(s, "qr,goal")).toEqual({ result: "ok", rev: 1, values: { qr: { logo: true, color: "ink" }, goal: { amount: 0 } } });
-    await diwan("store_qr", { on: true });
-    expect((await change(s, "qr", { color: "ink" }, { color: "brand" })).body.values).toEqual({ qr: { logo: true, color: "brand" } });
-  });
-
-  it("of the invoice keeps its watermark and stamp as they are while Diwan has them off, and saves the rest", async () => {
-    const s = await store();
-    await change(s, "invoice", { stampOn: false, stampOpacity: 30 }, { stampOn: true, stampOpacity: 50 });
-    await diwan("invoice_marks", { on: false });
-    const r = await change(s, "invoice", { thanksText: "", stampOn: true, watermarkOn: false }, { thanksText: "Thanks", stampOn: false, watermarkOn: true });
-    const now = { thanksText: "Thanks", stampOn: true, stampOpacity: 50, watermarkOn: false };
-    expect(r).toMatchObject({ status: 200, body: { rev: 2, values: { invoice: now } } });
-    expect((await kinds(s, "invoice")).values.invoice).toMatchObject(now);
   });
 
   it("of the invoice is what its emails go by, and what the customer's invoice shows", async () => {

@@ -17,7 +17,7 @@ import { StatefulButton } from "./StatefulButton";
 import { loadSetup } from "./setup";
 import { useSaid, useSending } from "./useSending";
 import { whyRefused } from "./whyRefused";
-import { CART_REMINDER_DEFAULTS } from "./diwan/platformSettings";
+import { CART_REMINDER_LIMITS } from "./diwan/platformSettings";
 import type { StoreLanguage } from "./storeEnglish";
 import { CART_AUTO_DEFAULT, CART_MESSAGE_MAX, cartSteps, cartTextTooLong, cleanCartText, FIRST_HOURS, fitCartAuto, laterHours, type CartAuto } from "./cartReminderRules";
 import { storeToday } from "./jordanTime";
@@ -31,8 +31,9 @@ import { headChip } from "./dash/looks";
    three) reminders goes and what is in it, and sees beside the form the very email his customer gets: drawn by the
    server from the same code that sends it (POST /api/abandoned-carts/auto/preview), with a sample cart of his own
    products, in Arabic or English, on a computer's width or a phone's. The choices and their rules:
-   components/cartReminderRules.ts; the sending: server/storeCarts.ts. Diwan's switch and limits (platform setting
-   cart_reminders) decide how many steps he can pick and their least gap. */
+   components/cartReminderRules.ts; the sending: server/storeCarts.ts. Diwan has a switch for all
+   of them (platform setting cart_reminders); platformSettings.ts CART_REMINDER_LIMITS says how many steps he can pick and their
+   least gap. */
 
 type Limits = { on: boolean; max: number; gapHours: number };
 type Coupon = { id: string; code: string; name: string };
@@ -220,7 +221,7 @@ export function CartAutoReminders() {
   const [failed, setFailed] = useState(false);
   const [v, setV] = useState<CartAuto>(CART_AUTO_DEFAULT);
   const [saved, setSaved] = useState<CartAuto>(CART_AUTO_DEFAULT);
-  const [limits, setLimits] = useState<Limits>({ on: CART_REMINDER_DEFAULTS.on, max: CART_REMINDER_DEFAULTS.max, gapHours: CART_REMINDER_DEFAULTS.gapHours });
+  const [limits, setLimits] = useState<Limits>({ on: true, max: CART_REMINDER_LIMITS.max, gapHours: CART_REMINDER_LIMITS.gapHours });
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   /* the languages his store is in (server/storeEnglish.ts): the message is asked in those only */
   const [languages, setLanguages] = useState<StoreLanguage>("both");

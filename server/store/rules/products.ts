@@ -3,18 +3,10 @@ import { stockMoves } from "@/components/reportFacts";
 import { inBin } from "@/components/safeOrder";
 import { same } from "@/components/store/item";
 import type { Op } from "@/components/store/ops";
-import type { ProductFacts } from "@/components/store/products";
 import { setupAfterProducts } from "@/components/store/setup";
 import { planOf } from "@/server/plans";
 import { noteStockMoves } from "@/server/reportData";
-import { readSetting } from "@/server/settings";
 import type { No, Tx } from "../change";
-
-/** What Diwan has off: the fields a page sends of it are left out (components/store/products.ts applyProduct) */
-export async function productAhead(): Promise<ProductFacts> {
-  const [alerts, colours] = await Promise.all([readSetting("product_alerts"), readSetting("product_colours")]);
-  return { alertsOff: !alerts.on, coloursOff: !colours.on };
-}
 
 /** The Undo of a new product: whether an order names it since. One with no limit has nothing else that says it sold. */
 export async function productCheck(t: Tx, op: Op): Promise<null> {

@@ -14,7 +14,7 @@ import type { CountedOrder } from "./storeNumbers";
 const order = { id: 7, customer: "x", phone: "", status: "new", channel: 1, created: Date.UTC(2026, 11, 3), total: 10, delivery: 0, feeOpen: true, shipBy: "own", fulfil: "delivery", items: [{ id: 1, name: "Oud", qty: 1, price: 10 }] } as unknown as CountedOrder;
 const store = { name: "S", logo: {} as never, color: "#000", url: "" };
 const sheet = (o: object, L: "ar" | "en") =>
-  renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, invoiceLang: L } as never, data: orderSheet({ ...order, ...o } as never, L), marks: false, store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  renderToStaticMarkup(createElement(InvoiceSheet, { s: { ...defaultInvoice, summary: true, invoiceLang: L } as never, data: orderSheet({ ...order, ...o } as never, L), store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("a delivery fee the store still confirms", () => {
   it("the rule", () => {

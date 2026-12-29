@@ -17,8 +17,7 @@ import { isObj } from "./isObj";
 
    The merchant switches each one on or off and may write his own subject and message, in Arabic and in English. A box
    he leaves empty uses the starting words below. The customer gets the language he ordered in (an email is never in two
-   languages: owner decision 2026-11-24). Bastah's team turns each step on or off for every store in Diwan > Platform
-   settings (platform setting order_notices). */
+   languages: owner decision 2026-11-24). */
 
 export const NOTICE_STEPS = ["received", "confirmed", "shipping", "delivered", "refund"] as const;
 export type NoticeStep = (typeof NOTICE_STEPS)[number];

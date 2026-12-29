@@ -1,4 +1,4 @@
-import { LEVEL_NAMES, type BastahShip, type DiscountFeatures, type SalesTax } from "../diwan/platformSettings";
+import { LEVEL_NAMES, type BastahShip, type SalesTax } from "../diwan/platformSettings";
 import { countDiscountUses, priceDiscounts, runningNextCoupon, type AppliedDiscount, type DiscountCustomer } from "../discounts";
 import { storeTime, storeToday } from "../jordanTime";
 import { roundFils } from "../moneyText";
@@ -57,7 +57,6 @@ import { isObj } from "../isObj";
 export type PreviewSettings = {
   pays: readonly Payment[];
   ship: Pick<BastahShip, "price" | "cities" | "levels" | "rules">;
-  features: DiscountFeatures;
   /** the proof of his own courier; false: it doesn't deliver yet. Left out: not known, it counts. */
   courierApproved?: boolean;
 };
@@ -138,14 +137,14 @@ export type PreviewCatalog = {
 };
 
 /** From his saved products: those in his store, hidden ones left out. With none at all, the samples his lines name. */
-export function previewCatalog(products: readonly Row[], lines: readonly PreviewLine[], coloursOff = false): PreviewCatalog {
+export function previewCatalog(products: readonly Row[], lines: readonly PreviewLine[]): PreviewCatalog {
   const out: PreviewCatalog = { items: [], images: new Map(), noShip: new Set(), cats: new Map(), samples: false };
   for (const p of products) {
     const id = productId(p.id);
     if (id === null || out.cats.has(id) || p.deletedAt || p.hidden || typeof p.removed === "number") continue;
     const price = money(p.price);
     const sizes = productSizes(p);
-    const colours = coloursOff ? [] : productColours(p);
+    const colours = productColours(p);
     out.items.push({ id, name: cleanLine(p.name, PRODUCT_MAX.name), ...lineNames(cleanProductWords(p)), price, sale: salePrice(price, p.sale), quantity: sellableStock(p), ...(sizes.length ? { sizes } : {}), ...(colours.length ? { colours } : {}) });
     if (!productShips(p)) out.noShip.add(id);
     out.cats.set(id, productCategories(p));
@@ -187,7 +186,6 @@ export type PreviewIn = {
   terms: PreviewTerms;
   discounts: readonly Coupon[];
   categories: CategoryItem[];
-  features: DiscountFeatures;
   /** his own orders, for the customer's earlier ones */
   orders: readonly Row[];
   now: number;
@@ -205,7 +203,7 @@ export type PreviewMade =
   | { no: "too-big" };
 
 /** The order the preview's checkout makes, and the discounts it uses; or why it can't be made */
-export function pricePreview({ lines, code, to, catalog, terms, discounts, categories, features, orders, now, tax, by }: PreviewIn): PreviewMade {
+export function pricePreview({ lines, code, to, catalog, terms, discounts, categories, orders, now, tax, by }: PreviewIn): PreviewMade {
   const priced = priceCart([...lines], catalog.items);
   if (priced.changed || !priced.items.length) return { no: "lines", items: priced.items, sizes: sizesNow(lines, catalog.items) };
   if (priced.subtotal > ORDER_LIMITS.total) return { no: "too-big" };
@@ -220,7 +218,6 @@ export function pricePreview({ lines, code, to, catalog, terms, discounts, categ
     city: to.city,
     fee: terms.feeAsk ? null : terms.fee,
     customer: previewCustomer(orders, to.phone, to.email),
-    features,
     catList: categories,
     today: storeToday(at),
     now: storeTime(at),
@@ -339,20 +336,20 @@ export const previewOrder = {
     const rows = await held.rows("discounts");
     const discounts = cleanList(rows.filter((r) => typeof r.removed !== "number"), cleanCoupon);
     const at = new Date(ctx.now);
-    const placed = (o: OwnOrder): Did => ({ data: { placed: placedPreview(o, runningNextCoupon(discounts, s.features, storeToday(at), storeTime(at)) !== null) } });
+    const placed = (o: OwnOrder): Did => ({ data: { placed: placedPreview(o, runningNextCoupon(discounts, storeToday(at), storeTime(at)) !== null) } });
     const had = await madeBy(held, id);
     if (had) return placed(had);
 
     const setup = await setupOf(held);
     const products = await held.rows("products");
-    const catalog = previewCatalog(products, form.lines, ctx.facts.coloursOff);
+    const catalog = previewCatalog(products, form.lines);
     const ships = previewShips(form.lines, catalog);
     const terms = previewTerms(setup, s, { ships, city: form.city, fulfil: form.fulfil, speed: form.speed }, ctx.now);
     const checked = checkCheckout(form, { pickup: terms.pickup, delivery: terms.delivers, pays: terms.pays, cities: terms.cities, ships });
     if (!checked.ok) return { no: "invalid", more: { fields: checked.errors } };
     const categories = cleanCategoryList((await held.rows("categories")).filter((r) => typeof r.removed !== "number"));
     const invoice = await held.value("invoice");
-    const r = pricePreview({ lines: form.lines, tax: { products, rates: taxRegistered(invoice) ? (ctx.facts.tax ?? null) : null }, by: checkoutShipMode(setup), code: form.code, to: checked.value, catalog, terms, discounts, categories, features: s.features, orders: await held.rows("orders"), now: ctx.now });
+    const r = pricePreview({ lines: form.lines, tax: { products, rates: taxRegistered(invoice) ? (ctx.facts.tax ?? null) : null }, by: checkoutShipMode(setup), code: form.code, to: checked.value, catalog, terms, discounts, categories, orders: await held.rows("orders"), now: ctx.now });
     if ("no" in r) return { no: r.no, more: r.no === "lines" ? { items: r.items, ...(r.sizes?.length ? { sizes: r.sizes } : {}) } : r.no === "coupon" ? { why: r.why } : {} };
     if (Math.abs(r.made.total - expect) > 0.0005) return { no: "changed" };
     /* free delivery and a fee the store confirms have the same total: the one he was shown (server/storeOrders.ts) */

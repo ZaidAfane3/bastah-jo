@@ -143,7 +143,7 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
   }, 60_000);
   beforeEach(async () => {
     fail = lose = null;
-    await pool.query(`DELETE FROM platform_settings WHERE key IN ('order_archive', 'reports_features', 'product_colours', 'payment_methods', 'dukkan_ship')`);
+    await pool.query(`DELETE FROM platform_settings WHERE key IN ('payment_methods', 'dukkan_ship')`);
   });
   afterAll(() => pool?.end());
 
@@ -280,15 +280,10 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
     expect((await said({ mode: "seen" }, [free], [{ value: {}, expect: 20 }], asCustomer)).free).toBe(3);
   }, 60_000);
 
-  it("Diwan's tax rates and its colours switch count as they are now", async () => {
-    const colours = [{ id: "a", ar: "أحمر", en: "Red", hex: "#FF0000", quantity: 4 }];
-    const s = await store({ "seen-invoice": { taxOn: true, taxNumber: "12345678" }, "seen-products": [PRODUCTS[0], { id: 7, name: "Bag", price: 3, quantity: 4, kind: "standard", colours }] });
+  it("Diwan's tax rates count as they are now", async () => {
+    const s = await store({ "seen-invoice": { taxOn: true, taxNumber: "12345678" }, "seen-products": [PRODUCTS[0]] });
     expect(await numbered(add(s))).toBe(1001);
     expect(await order(s, 1001)).toMatchObject({ taxNumber: "12345678", items: [{ vatBp: 1600 }] });
-    await diwan("product_colours", { on: false });
-    expect(await numbered(preview(s, { value: { lines: [{ id: 7, qty: 2 }] }, expect: 6 }))).toBe(1002);
-    expect((await move(s, 1002, "pending", "processing")).status).toBe(200);
-    expect((await saved(s, "seen-products"))[1]).toMatchObject({ quantity: 4, colours });
   });
 
   it("a customer's order with a number higher than any he has moves his next one past it", async () => {
@@ -623,7 +618,7 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
 
   /* ---------------- the archive ---------------- */
 
-  it("only delivered ones go to the archive, only while Diwan has it, and one there by its time comes back too", async () => {
+  it("only delivered ones go to the archive, and one there by its time comes back too", async () => {
     const day = 24 * 3_600_000;
     const old = { id: 1500, customer: "Rana", phone: "0791234567", total: 5, status: "delivered", channel: 0, pay: "cash", created: Date.now() - 5 * day, doneAt: Date.now() - 4 * day };
     const s = await store({ "seen-orders": [old] });
@@ -634,8 +629,6 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
     expect([typeof (await order(s, a)).archived, (await order(s, b)).archived]).toEqual(["number", undefined]);
     expect((await ask(s, "archive", 1500, { ids: [1500], on: false })).status).toBe(200);
     expect(await order(s, 1500)).toMatchObject({ status: "delivered", boardAt: expect.any(Number) });
-    await diwan("order_archive", { on: false, hours: 48 });
-    expect(await ask(s, "archive", 1500, { ids: [1500], on: true })).toMatchObject({ status: 409, body: { result: "off" } });
     expect((await ask(s, "archive", a, { ids: [a], on: false })).status).toBe(200);
     expect((await order(s, a)).archived).toBeUndefined();
     expect(await steps(s, a)).toHaveLength(2);
@@ -778,17 +771,14 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
     expect(await post(s, "reports", at, [{ op: "set", was: { name: "Month" }, set: { name: "Mine" } }])).toMatchObject({ status: 409, body: { result: "changed", items: { reports: [{ at: -1, value: null }] } } });
   });
 
-  it("a report is not kept while Diwan has report files off or his plan has none; one can still be deleted", async () => {
+  it("a report is not kept while his plan has none; one can still be deleted", async () => {
     const mine = { "seen-reports": [{ id: 5, name: "Mine", section: 0, range: 2, format: 0 }] };
     const no = { status: 409, body: { result: "off" } };
-    for (const [s, off] of [[await store(mine), true], [await store(mine, "basic"), false]] as const) {
-      if (off) await diwan("reports_features", { activity: true, files: false });
-      else await pool.query(`DELETE FROM platform_settings WHERE key = 'reports_features'`);
-      expect(await post(s, "reports", form(), [{ op: "add", value: REPORT }])).toEqual(no);
-      expect(await post(s, "reports", 5, [{ op: "set", was: { name: "Mine" }, set: { name: "Other" } }])).toEqual(no);
-      expect((await post(s, "reports", 5, [{ op: "remove" }])).status).toBe(200);
-      expect(await post(s, "reports", 5, [{ op: "restore" }])).toEqual(no);
-    }
+    const s = await store(mine, "basic");
+    expect(await post(s, "reports", form(), [{ op: "add", value: REPORT }])).toEqual(no);
+    expect(await post(s, "reports", 5, [{ op: "set", was: { name: "Mine" }, set: { name: "Other" } }])).toEqual(no);
+    expect((await post(s, "reports", 5, [{ op: "remove" }])).status).toBe(200);
+    expect(await post(s, "reports", 5, [{ op: "restore" }])).toEqual(no);
   });
 
   it("holds one connection, and asks for no other while it has it", async () => {

@@ -35,8 +35,7 @@ import { copy } from "./infoPagesWords";
 
    Policies start empty (owner, 9 Dec): a store has no return, terms or privacy page until he turns on «استخدم السياسة
    التلقائية» (the text then follows the template Bastah's staff write in Diwan, store_legal_templates, and is locked) or
-   writes his own. A store that started before this keeps the pages it has (their old plain text reads as before).
-   Each part of the editor can be switched off in Diwan (platform setting info_pages; the server keeps to it too). */
+   writes his own. A store that started before this keeps the pages it has (their old plain text reads as before). */
 
 export { type InfoPage, PAGE_TITLE_MAX, fitPageTitle, typedPageTitle, titleHasDroppedSigns, TITLE_SIGNS_WORDS, newPageId, sameNamePage, SAME_NAME_WORDS } from "./infoPageParts";
 
@@ -125,8 +124,8 @@ function Badge({ on, children }: { on: boolean; children: React.ReactNode }) {
 /** Whether a page of his is missing its words in a language of a store in both (pages test, 18 Dec 2026): no title in
     it, or text in the other language but none in it. His customers in that language don't see all of it (a page with
     no title in it is not in it at all, no footer link and no page: storefront/pageLanguage.ts). An automated policy is never: Bastah writes both. */
-function missingIn(p: Pick<InfoPage, "title" | "content" | "rich" | "auto">, l: Lang, autoOn: boolean): boolean {
-  if (autoOn && p.auto === true) return false;
+function missingIn(p: Pick<InfoPage, "title" | "content" | "rich" | "auto">, l: Lang): boolean {
+  if (p.auto === true) return false;
   const text = (x: Lang) => !!p.content?.[x]?.trim() || !richEmpty(p.rich?.[x]);
   return !p.title?.[l]?.trim() || (text(l === "ar" ? "en" : "ar") && !text(l));
 }
@@ -138,9 +137,8 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
   const { lang } = usePrefs();
   const c = copy[lang];
   const other = lang === "ar" ? "en" : "ar";
-  /* what Diwan has on (platform setting info_pages) and Bastah's policy templates */
+  /* Bastah's policy templates */
   const ps = usePublicSettings();
-  const sw = ps.info_pages;
 
   const kept = useKind("pages");
   const languageKnown = useStoreLanguageKnown();
@@ -176,7 +174,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
   /* the chip of the language a page is missing its words in: a store in both languages, either (the dashboard's other one
      first); a store in one language, that one (its customers read the page in it only) */
   const missingChip = (p: InfoPage) => {
-    const l = (storeLang === "both" ? ([other, lang] as Lang[]) : [storeLang]).find((x) => missingIn(p, x, sw.auto));
+    const l = (storeLang === "both" ? ([other, lang] as Lang[]) : [storeLang]).find((x) => missingIn(p, x));
     return l ? <MissingChip>{c.missing[l]}</MissingChip> : null;
   };
   /* «ظاهرة» / "Visible" only for a page customers can open: turned on, and with a title in a language the store is shown
@@ -188,7 +186,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
   useEffect(() => setLiveSlug(onServer() && storeIsLive() ? slug : ""), [slug, design]);
 
   /* a policy: one of Bastah's three, or his own (while Diwan has his own policies on) */
-  const isPol = (p: InfoPage) => !!legalOf(p) || (sw.ownPolicies && p.pol === true);
+  const isPol = (p: InfoPage) => !!legalOf(p) || p.pol === true;
 
   useEffect(() => {
     /* another page picked in the dashboard search or a notice while this one has changes not saved: he is asked first, and
@@ -233,11 +231,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
     const d = draftNow.current;
     if (d && keyOf(d) === want) return;
     const forget = () => toAddress(null, false);
-    const ownPol = publicSettings().info_pages.ownPolicies;
-    if (want === "new") {
-      if (screen === "policies" && !ownPol) return forget();
-      return openNew(screen === "policies", false);
-    }
+    if (want === "new") return openNew(screen === "policies", false);
     const legal = LEGAL_PAGES.find((k) => k === want);
     if (legal) {
       if (screen !== "policies") return window.location.replace(`/pages?open=${legal}`);
@@ -250,7 +244,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
     }
     const hit = pagesNow.current.find((x) => x.id === Number(want));
     if (!hit) return forget();
-    const pol = !!legalOf(hit) || (ownPol && hit.pol === true);
+    const pol = !!legalOf(hit) || hit.pol === true;
     if (pol !== (screen === "policies")) {
       window.location.replace(`${pol ? "/pages" : "/pages/mine"}?open=${hit.id}`);
       return;
@@ -363,10 +357,10 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
       type: p.type,
       /* only this language's text: the other language's shows faded in the box (below); an automated policy's title is
          the template's as it is now */
-      title: legal && sw.auto && p.auto === true ? publicSettings().store_legal_templates[legal].title[tl] || p.title[tl] : p.title[tl],
+      title: legal && p.auto === true ? publicSettings().store_legal_templates[legal].title[tl] || p.title[tl] : p.title[tl],
       published: p.published,
       footer: p.footer,
-      auto: !!legal && sw.auto && p.auto === true,
+      auto: !!legal && p.auto === true,
       address: p.address ?? "",
     });
     window.scrollTo({ top: 0 });
@@ -452,7 +446,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
           eyebrow={c.group}
           title={c.polH1 as [string, string]}
           lead={c.polLead}
-          right={sw.ownPolicies ? <button type="button" onClick={() => openNew(true)} className={`${btnInk} h-10 px-4`}>+ {c.newPol}</button> : undefined}
+          right={<button type="button" onClick={() => openNew(true)} className={`${btnInk} h-10 px-4`}>+ {c.newPol}</button>}
         />
         {kept.state === "failed" ? (
           <KindFailed lang={lang} kinds={["pages"]} />
@@ -472,10 +466,10 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
                         <span className={`${cells} ${i ? "border-t border-dk-line" : ""}`}>
                           {/* an automated policy is called what Bastah's template calls it now (its saved title can be older) */}
                           <span className="min-w-0 py-2.5">
-                            <span className="block truncate text-base font-medium leading-6 text-fg">{p && !(sw.auto && p.auto) ? t(p.title) || c.untitled : tpl.title[lang] || tpl.title[other]}</span>
+                            <span className="block truncate text-base font-medium leading-6 text-fg">{p && !p.auto ? t(p.title) || c.untitled : tpl.title[lang] || tpl.title[other]}</span>
                             <span className="mt-0.5 block text-[12.5px] leading-5 text-muted">{c.polTip[k]}</span>
                           </span>
-                          <span className="hidden text-[15px] leading-6 text-muted md:block">{p && sw.auto && p.auto ? c.auto : p ? missingChip(p) : ""}</span>
+                          <span className="hidden text-[15px] leading-6 text-muted md:block">{p?.auto ? c.auto : p ? missingChip(p) : ""}</span>
                           <Badge on={!!p && isShown(p)}>{p ? (isShown(p) ? c.visible : c.hidden) : c.empty}</Badge>
                           {CHEVRON}
                         </span>

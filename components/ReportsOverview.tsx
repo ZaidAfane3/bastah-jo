@@ -22,7 +22,6 @@ import { useStoreOrders, type StoreOrders } from "./useStoreOrders";
 import { usePageTitle } from "./pageTitle";
 import { Change, changeOf, pointed } from "./reportBits";
 import { merchantMoney, jodText, MERCHANT_MONEY } from "./moneyText";
-import { usePublicSettings } from "./platformPublic";
 import { countNum } from "./arCount";
 import { reportsCopy } from "./reportsContent";
 import { PaymentMark } from "./PaymentMethodIcon";
@@ -427,11 +426,10 @@ function WaitCard({ title, className, style }: { title: string; className: strin
 export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
   const w = reportsCopy[lang];
   const rtl = lang === "ar";
-  const settings = usePublicSettings().reports_features;
-  /* Diwan's switches, and his plan's (components/plans.ts): a part his plan doesn't have shows as a calm locked card */
+  /* his plan's parts (components/plans.ts): a part his plan doesn't have shows as a calm locked card */
   const plan = usePlan();
   const locked = (f: "busiestTimes" | "reportFiles") => !!plan && !plan.features[f];
-  const features = { files: settings.files && !locked("reportFiles"), activity: settings.activity && !locked("busiestTimes") };
+  const features = { files: !locked("reportFiles"), activity: !locked("busiestTimes") };
   /* 0: this month (the page opens on it), OTHER: the other period picked */
   const [period, setPeriod] = useState(0);
   /* the other period picked (a month, quarter or year), kept while he is on the page (this month isn't saved either) */
@@ -640,7 +638,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
               />
             )}
           </div>
-          {settings.files && plan && locked("reportFiles") && (
+          {plan && locked("reportFiles") && (
             <Link href={payPlanHref(plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
               <LockIcon size={18} />
               {FEATURE_NAMES.reportFiles[lang]} · {planLockWords[lang].chip(plan.from.reportFiles)}
@@ -746,7 +744,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
                 <WaitCard title={w.dailySales} className="rp-s8" style={{ animationDelay: "0.1s" }} />
               )}
               {shown ? <Payments p={shown.figures.pay} lang={lang} /> : <WaitCard title={w.payments} className="rp-s4" style={{ animationDelay: "0.15s" }} />}
-              {settings.activity && plan && locked("busiestTimes") && (
+              {plan && locked("busiestTimes") && (
                 <PlanLock lang={lang} feature="busiestTimes" plan={plan.from.busiestTimes} text={lang === "ar" ? "الأيام والساعات التي يزورك ويطلب فيها عملاؤك أكثر." : "The days and hours your customers visit and order the most."} style={{ gridColumn: "1 / -1" }} />
               )}
               {features.activity && <ReportsActivity data={activity} lang={lang} campaignsHref="/marketing/campaigns" />}

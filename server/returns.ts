@@ -7,7 +7,7 @@ import { lineNames } from "@/components/productWords";
 import { cleanOrder, type Order } from "@/components/records";
 import {
   cleanReturnLines, cleanStoreReturns, isOpenReturn, lineReturnable, linesPaid, piecesLeft, returnAmount, returnHad, returnMost, returnNets, returnNoteOk, returnPart, returnPay, returnReason, returnUntil,
-  RETURN_NOTE_MAX, RETURN_PHOTOS, type LinePaid, type ReturnLine, type ReturnPay, type ReturnReason, type ReturnsSetting, type ReturnState, type StoreReturns, returnUsed,
+  RETURN_NOTE_MAX, RETURN_PHOTOS, RETURNS_START, type LinePaid, type ReturnLine, type ReturnPay, type ReturnReason, type ReturnState, type StoreReturns, returnUsed,
 } from "@/components/returnRules";
 import { cleanLine, cleanLines, NO_NAME, safeStoredImage, visibleLength } from "@/components/safe";
 import { lineColour, productId, soldKept, stockNotBack, takeStock, tookColoursOf, type LineColour } from "@/components/safeOrder";
@@ -26,7 +26,6 @@ import { kindOfMime, stripMetadata } from "./mediaBytes";
 import { emailNotice, notify } from "./notify";
 import { orderForEmail } from "./orderEmailData";
 import { notePartRefund, noteStockMoves } from "./reportData";
-import { readSetting } from "./settings";
 import { SHOPPER_ORDERS_MAX } from "./shoppers";
 import { syncShopLocked } from "./shops";
 import { changeStatusIn, inTransaction, merchantRow, returnedOf, shopLock, type StatusWas, type StockLine } from "./storeOrders";
@@ -55,33 +54,29 @@ import { isObj } from "@/components/isObj";
      piece the order itself becomes refunded, in the same transaction, with nothing more taken off.
    An order he added himself never took any stock (it has none to give back): with its last piece it becomes refunded in his
    saved list, in the same transaction (store/ownOrders.ts refundOwnOrder).
-   Bastah holds no money: he gives it back himself, by CliQ or in cash, and records it here.
-
-   Diwan's switch (platform setting 'order_returns') off: every request is refused, nothing is deleted. */
+   Bastah holds no money: he gives it back himself, by CliQ or in cash, and records it here. */
 
 const ms = (v: unknown): number | null => (v == null ? null : new Date(v as string).getTime());
 type Q = { query: PoolClient["query"] };
 
 /* ---------------- the store's choices ---------------- */
 
-/** The store's return settings now: Diwan's switch (`on`), and the merchant's own choices or, while he made none, Diwan's
-    starting ones (`chosen` false) */
-export async function storeReturns(accountId: string | number, q?: Q): Promise<StoreReturns & { on: boolean; chosen: boolean }> {
+/** The store's return settings now: the merchant's own choices or, while he made none, the ones every store starts with
+    (`chosen` false) */
+export async function storeReturns(accountId: string | number, q?: Q): Promise<StoreReturns & { chosen: boolean }> {
   const c = q ?? ((await db()) as unknown as Q);
-  const s = await readSetting("order_returns", c);
   const { rows } = await c.query(`SELECT enabled, days, except_ids, digital FROM store_returns WHERE account_id = $1`, [accountId]);
-  return choicesOf(s, rows[0]);
+  return choicesOf(rows[0]);
 }
-const choicesOf = (s: ReturnsSetting, r: Record<string, unknown> | undefined): StoreReturns & { on: boolean; chosen: boolean } =>
+const choicesOf = (r: Record<string, unknown> | undefined): StoreReturns & { chosen: boolean } =>
   r
-    ? { on: s.on, chosen: true, ask: r.enabled === true, days: Number(r.days), except: ((r.except_ids ?? []) as unknown[]).map(Number), digital: r.digital === true }
-    : { on: s.on, chosen: false, ask: s.ask, days: s.days, except: [], digital: false };
+    ? { chosen: true, ask: r.enabled === true, days: Number(r.days), except: ((r.except_ids ?? []) as unknown[]).map(Number), digital: r.digital === true }
+    : { chosen: false, ...RETURNS_START, except: [], digital: false };
 
-export async function saveStoreReturns(accountId: string, body: unknown): Promise<"ok" | "invalid" | "off"> {
+export async function saveStoreReturns(accountId: string, body: unknown): Promise<"ok" | "invalid"> {
   const s = cleanStoreReturns(body);
   if (!s) return "invalid";
   const pool = await db();
-  if (!(await readSetting("order_returns")).on) return "off";
   await pool.query(
     `INSERT INTO store_returns (account_id, enabled, days, except_ids, digital) VALUES ($1, $2, $3, $4::bigint[], $5)
      ON CONFLICT (account_id) DO UPDATE SET enabled = $2, days = $3, except_ids = $4::bigint[], digital = $5, updated_at = now()`,
@@ -185,7 +180,7 @@ const RETURN_COLS = "status, opened_by, lines, reason, refuse_reason, amount, pa
 
 /* what a customer may do with an order, and its returns (`rows`: newest first): the one place that says it, for the return
    page, a new request, the "delivered" email and his orders page */
-function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: ReadonlyMap<number, unknown>, rows: QueryResultRow[]): CustomerOrder {
+function customerView(o: Found, s: StoreReturns, kinds: ReadonlyMap<number, unknown>, rows: QueryResultRow[]): CustomerOrder {
   const left = leftOf(o);
   const paid = linesPaid(o.order, o.parts);
   const lines = (o.order.items ?? []).map((l, i): CustomerLine => {
@@ -207,9 +202,7 @@ function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: Readon
   });
   const until = o.delivered === null ? null : returnUntil(o.delivered, s.days);
   const is = o.order.status;
-  const state: CustomerOrder["state"] = !s.on
-    ? "off"
-    : rows.some((r) => isOpenReturn(r.status as ReturnState))
+  const state: CustomerOrder["state"] = rows.some((r) => isOpenReturn(r.status as ReturnState))
       ? "open"
       : is === "refunded" || is === "cancelled"
         ? is
@@ -232,16 +225,14 @@ function customerView(o: Found, s: StoreReturns & { on: boolean }, kinds: Readon
     mail: o.mail,
     state,
     lines,
-    returns: !s.on
-      ? []
-      : rows.map((r) => ({
-          status: r.status as ReturnState,
-          lines: (cleanReturnLines(r.lines) ?? []).map(({ i, q }) => ({ i, q })),
-          reason: returnReason(r.reason) ?? "other",
-          created: ms(r.created_at) ?? 0,
-          ...(r.status === "refused" && r.refuse_reason ? { refuse: String(r.refuse_reason) } : {}),
-          ...(r.status === "refunded" ? { amount: Number(r.amount), refunded: ms(r.refunded_at) ?? 0, ...(returnPay(r.pay) ? { pay: returnPay(r.pay) as ReturnPay } : {}) } : {}),
-        })),
+    returns: rows.map((r) => ({
+      status: r.status as ReturnState,
+      lines: (cleanReturnLines(r.lines) ?? []).map(({ i, q }) => ({ i, q })),
+      reason: returnReason(r.reason) ?? "other",
+      created: ms(r.created_at) ?? 0,
+      ...(r.status === "refused" && r.refuse_reason ? { refuse: String(r.refuse_reason) } : {}),
+      ...(r.status === "refunded" ? { amount: Number(r.amount), refunded: ms(r.refunded_at) ?? 0, ...(returnPay(r.pay) ? { pay: returnPay(r.pay) as ReturnPay } : {}) } : {}),
+    })),
   };
 }
 
@@ -253,8 +244,7 @@ export type OrderReturn = "ask" | { status: ReturnState; amount?: number };
 export async function returnsOfShopper(hash: string): Promise<Map<string, OrderReturn>> {
   const out = new Map<string, OrderReturn>();
   const c = (await db()) as unknown as Q;
-  const setting = await readSetting("order_returns", c);
-  if (!hash || !setting.on) return out;
+  if (!hash) return out;
   /* (only a delivered order can be asked about, and any may have one) */
   const { rows } = await c.query(
     `SELECT o.*, s.slug AS store_slug FROM store_orders o JOIN shops s ON s.account_id = o.account_id AND s.status <> 'suspended'
@@ -283,7 +273,7 @@ export async function returnsOfShopper(hash: string): Promise<Map<string, OrderR
     const k = `${id}|${r.number}`;
     const o = storeOrderOf(id, r, (partsBy.get(k) ?? []).map(partOf));
     if (!o) continue;
-    const s = choicesOf(setting, chosen.rows.find((x) => String(x.account_id) === id));
+    const s = choicesOf(chosen.rows.find((x) => String(x.account_id) === id));
     const view = (of: ReadonlyMap<number, unknown>) => customerView(o, s, of, returnsBy.get(k) ?? []);
     let v = view(new Map());
     /* (what each product is only ever takes a line out: a store's products are read once, and only when they decide) */
@@ -423,7 +413,6 @@ export async function askReturn(k: { accountId: string; source: Source; number: 
     const o = await findOrder(c, k.accountId, k.source, k.number, true);
     if (!o) return { result: "none" };
     const v = await customerOrder(c, o);
-    if (!(await storeReturns(k.accountId, c)).on) return { result: "off" };
     if (v.state === "open") return { result: "open" };
     if (o.delivered === null || v.state === "refunded" || v.state === "cancelled") return { result: "not-delivered" };
     if (returnUsed(v.returns, by)) return { result: "many" };
@@ -588,8 +577,6 @@ type Row = { id: string; order_no: number; source: Source; status: ReturnState; 
    starts from (another tab did it, or it closed) */
 async function step(accountId: string, id: string, from: ReturnState[], run: (c: PoolClient, r: Row, o: Found) => Promise<Exclude<StepResult, { result: "ok" }> | { result: "ok"; notBack?: StockLine[]; full?: boolean; moved?: boolean }>): Promise<StepResult> {
   if (!/^\d{1,18}$/.test(id)) return { result: "none" };
-  /* switched off: nothing moves, but a return whose products are already back can still be finished (its order waits for it) */
-  if (!from.includes("received") && !(await readSetting("order_returns")).on) return { result: "off" };
   const done = await inTransaction(undefined, accountId, async (c) => {
     await shopLock(c, accountId);
     /* (an order he added himself is in his saved list: this lock too, before any row) */

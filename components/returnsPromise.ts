@@ -10,8 +10,8 @@ type Words = Partial<Record<Lang, string>>;
 /** The days a store takes returns for; null: its customers can't ask for one; undefined: not known (the words stay) */
 export type ReturnDays = number | null | undefined;
 
-/** The days from the settings (Diwan's switch, whether customers may ask, and the days) */
-export const returnDaysOf = (s: { on: boolean; ask: boolean; days: number }): number | null => (s.on && s.ask ? s.days : null);
+/** The days from the settings (whether customers may ask, and the days) */
+export const returnDaysOf = (s: { ask: boolean; days: number }): number | null => (s.ask ? s.days : null);
 
 /** "within 7 days" / «خلال 7 أيام» («خلال يومين» after the word) */
 export const withinDays = (n: number, lang: Lang): string => (lang === "ar" ? `خلال ${spanText(n, "day", lang, { alone: true })}` : `within ${spanText(n, "day", lang)}`);

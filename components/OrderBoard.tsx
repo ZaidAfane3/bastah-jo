@@ -381,7 +381,7 @@ export function OrderPanel({
   onClose: () => void;
   /* «نقل إلى: X» (one stage on); left out once delivered, cancelled or refunded, or on the Archive page */
   onMove?: (to: StatusKey) => void;
-  /* «الفاتورة» (components/InvoiceSheet.tsx OrderInvoice): left out when Diwan switched invoice printing off */
+  /* «الفاتورة» (components/InvoiceSheet.tsx OrderInvoice) */
   invoice?: React.ReactNode;
   payAction?: React.ReactNode;
   extras?: React.ReactNode;

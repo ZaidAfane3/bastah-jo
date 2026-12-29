@@ -15,14 +15,13 @@ import { orderForEmail } from "./orderEmailData";
 import { orderMailLine } from "./orderMail";
 import { returnLinkFor } from "./returns";
 import { text } from "./rowValues";
-import { readSetting } from "./settings";
+import { ORDER_EMAILS_PER_DAY } from "@/components/diwan/platformSettings";
 import { langOr } from "@/components/langs";
 import { inboxKey } from "@/components/safeOrder";
 
 /* The emails a store's customer gets after each step of his order (the steps, their starting words and the rules of
    the merchant's texts: components/orderNoticeRules.ts). The merchant chooses them on Marketing > Customer notifications
-   (GET/PUT /api/order-notices); Bastah's team turns each step on or off for every store in Diwan (platform setting
-   order_notices). A step Diwan has off is not shown to the merchant, his saves of it are refused, and it is never sent.
+   (GET/PUT /api/order-notices): each step on or off for his own store.
 
    The «وصلنا طلبك» step ("received", owner 15 Dec 2026) is sent by orderReceivedSoon once a customer's order from the
    store's page is committed (server/storeOrders.ts placeStoreOrder), with the same rules below.
@@ -30,12 +29,12 @@ import { inboxKey } from "@/components/safeOrder";
    server/shipOrders.ts markShipOrder). It never stops or slows the status change: the email waits its turn in a line of
    its own and is tried again when it is refused for now (server/orderMail.ts); «وصلنا طلبك» goes at once, then the same
    way. It goes when:
-   - the status starts a step (STEP_OF_STATUS) and Diwan has that step on;
+   - the status starts a step (STEP_OF_STATUS);
    - the merchant has it on (or never chose and it starts on);
    - the order has the customer's email, and the store isn't suspended;
    - it is not "out for delivery" for an order that isn't delivered (pickup, or nothing to deliver);
    - the order never got this step's email (store_order_notices_sent, claimed before sending, given back when it can never go);
-   - the store is under Diwan's daily number of these emails (perDay; «وصلنا طلبك» counts apart from the other steps
+   - the store is under the daily number of these emails (ORDER_EMAILS_PER_DAY; «وصلنا طلبك» counts apart from the other steps
      and the invoice, which share theirs, so orders anyone can place can't use up the emails of real ones);
    - for «وصلنا طلبك», its inbox got fewer than RECEIVED_INBOX_DAY of them in a day from all stores together. The order
      itself is in either way.
@@ -55,12 +54,6 @@ export type NoticeView = { step: NoticeStep; on: boolean; text: NoticeText };
 
 const sealed = (s: string) => (s ? seal(s) : null);
 
-/* the steps Diwan has on now */
-async function allowedSteps(): Promise<{ steps: NoticeStep[]; perDay: number }> {
-  const s = await readSetting("order_notices");
-  return { steps: NOTICE_STEPS.filter((k) => s[k]), perDay: s.perDay };
-}
-
 /* the store's saved choices, per step (none: the starting choice and words) */
 async function savedOf(accountId: string): Promise<Map<NoticeStep, Saved>> {
   const { rows } = await (await db()).query(`SELECT step, enabled, subject_ar, body_ar, subject_en, body_en FROM store_order_notices WHERE account_id = $1`, [accountId]);
@@ -78,11 +71,11 @@ async function savedOf(accountId: string): Promise<Map<NoticeStep, Saved>> {
 
 const EMPTY: NoticeText = { ar: { subject: "", body: "" }, en: { subject: "", body: "" } };
 
-/** The merchant's view: each step Diwan has on, whether it is on for his store, and his own words ("" = the starting
+/** The merchant's view: each step, whether it is on for his store, and his own words ("" = the starting
     words, which his page shows from components/orderNoticeRules.ts) */
 export async function orderNoticesOf(accountId: string): Promise<NoticeView[]> {
-  const [{ steps }, saved] = await Promise.all([allowedSteps(), savedOf(accountId)]);
-  return steps.map((step) => {
+  const saved = await savedOf(accountId);
+  return NOTICE_STEPS.map((step) => {
     const s = saved.get(step);
     return { step, on: s ? s.on : NOTICE_ON_DEFAULT[step], text: s?.text ?? EMPTY };
   });
@@ -90,9 +83,7 @@ export async function orderNoticesOf(accountId: string): Promise<NoticeView[]> {
 
 export type SaveNoticeResult =
   | { status: 200; body: { result: "ok"; notice: NoticeView } }
-  | { status: 400; body: { result: "invalid" } | { result: "long"; long: NoticeLong[] } }
-  /* Diwan has this step off: nothing is saved */
-  | { status: 403; body: { result: "off" } };
+  | { status: 400; body: { result: "invalid" } | { result: "long"; long: NoticeLong[] } };
 
 /** Saves one step from { step, on?, text? }: `on` switches it, `text` ({ ar: { subject, body }, en: {...} }, plain text,
     cleaned; an empty box brings back the starting words) replaces his words. A text over its limit is refused, never
@@ -102,7 +93,6 @@ export async function saveOrderNotice(accountId: string, body: Record<string, un
   const on = body.on;
   const hasText = body.text !== undefined;
   if (!step || (on !== undefined && typeof on !== "boolean") || (on === undefined && !hasText)) return { status: 400, body: { result: "invalid" } };
-  if (!(await allowedSteps()).steps.includes(step)) return { status: 403, body: { result: "off" } };
   const t = hasText ? cleanNoticeText(body.text) : null;
   if (t) {
     const long = noticeTooLong(t);
@@ -164,11 +154,9 @@ const inboxDay = (to: string) => reserveTry(`order-received-inbox:${emailKey(inb
    that take something (the day's allowance and the once-per-order claim). The sending and orderNoticeGoes both ask it. */
 async function noticeReady(accountId: string, orderId: string, step: NoticeStep) {
   if (!emailOn() && !isDev()) return null;
-  const { steps, perDay } = await allowedSteps();
   const saved = (await savedOf(accountId)).get(step);
-  /* the step's own email is on (Diwan and the merchant) */
-  const on = steps.includes(step) && (saved ? saved.on : NOTICE_ON_DEFAULT[step]);
-  if (!on) return null;
+  /* the merchant has the step's own email on */
+  if (!(saved ? saved.on : NOTICE_ON_DEFAULT[step])) return null;
   const pool = await db();
   const shop = await shopOf(pool, accountId);
   if (!shop || shop.status === "suspended") return null;
@@ -178,7 +166,7 @@ async function noticeReady(accountId: string, orderId: string, step: NoticeStep)
   /* nothing goes out for delivery when the customer picks it up, or nothing is delivered */
   const way = noticeWay(o);
   if (step === "shipping" && way !== "delivery") return null;
-  return { perDay, saved, pool, shop, o, to, way };
+  return { saved, pool, shop, o, to, way };
 }
 
 /** Whether changing the order to this status emails its customer: the same rules as the sending, taking nothing (the
@@ -189,7 +177,7 @@ export async function orderNoticeGoes(accountId: string, orderId: string, status
   const r = await noticeReady(accountId, orderId, step);
   if (!r) return false;
   if ((await r.pool.query(`SELECT 1 FROM store_order_notices_sent WHERE order_id = $1 AND step = $2`, [orderId, step])).rows.length) return false;
-  const back = reserveTry(dayKey(accountId, step), r.perDay, 24 * 60);
+  const back = reserveTry(dayKey(accountId, step), ORDER_EMAILS_PER_DAY, 24 * 60);
   back?.();
   return !!back;
 }
@@ -198,10 +186,10 @@ export async function orderNoticeGoes(accountId: string, orderId: string, status
 async function claimOrderNotice(accountId: string, orderId: string, step: NoticeStep, now = false) {
   const ready = await noticeReady(accountId, orderId, step);
   if (!ready) return null;
-  const { perDay, to } = ready;
+  const { to } = ready;
   /* the day's allowance first, then the claim: two changes at once can't both send, and a refused one takes nothing */
-  const backShop = reserveTry(dayKey(accountId, step), perDay, 24 * 60);
-  if (!backShop) return (console.warn(`[order notices] store ${accountId} reached its ${perDay} order emails for the day`), null);
+  const backShop = reserveTry(dayKey(accountId, step), ORDER_EMAILS_PER_DAY, 24 * 60);
+  if (!backShop) return (console.warn(`[order notices] store ${accountId} reached its ${ORDER_EMAILS_PER_DAY} order emails for the day`), null);
   const backInbox = step === "received" ? inboxDay(to) : () => {};
   if (!backInbox) {
     backShop();

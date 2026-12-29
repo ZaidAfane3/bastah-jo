@@ -36,7 +36,7 @@ import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { ArchiveTime } from "./ArchiveTime";
 import { firstAnswer } from "./firstAnswers";
 import { useOrderFilter } from "./OrderFilter";
-import { ARCHIVE_BATCH, archivedAtOnce, archiveInBatches, inArchive, type ArchiveSetting } from "./orderArchive";
+import { ARCHIVE_BATCH, archivedAtOnce, archiveInBatches, inArchive, ARCHIVE_START_HOURS, type ArchiveSetting } from "./orderArchive";
 import { ConfirmMove, IC, ManualOrderPanel, OrderCard, OrderPanel, PayMark, StagePill, Toasts, TwoTone, canMove, dialOf, keyOf, nextStage, placeOf, useToasts, type ConfirmAsk, Money } from "./OrderBoard";
 import { PayReceived, orderNow, sendPaid } from "./OrderPaid";
 import { whyRefused } from "./whyRefused";
@@ -123,7 +123,7 @@ export function Orders() {
   const [shake, setShake] = useState<{ at: string; n: number } | null>(null);
   const [gulp, setGulp] = useState(0);
   const [toasts, toast] = useToasts();
-  /* the store's archive (GET /api/orders: Diwan's switch and the time he chose); before it came, Diwan's own */
+  /* the store's archive (GET /api/orders: the time he chose); before it came, the one every store starts with */
   const [archive, setArchive] = useState<ArchiveSetting | null>(null);
   /* how many of his store orders are in the archive (the server's count, GET /api/orders?view=board: `archived`), so a
      store whose orders are all archived keeps its board, its archive box and chips instead of "No orders yet" */
@@ -193,12 +193,13 @@ export function Orders() {
   /* the order's A4 invoice open in front of the page (components/InvoiceSheet.tsx OrderInvoice) */
   const [invoiceOpen, setInvoiceOpen] = useState(false);
 
-  const platform = usePublicSettings();
-  /* the archive's rule: Diwan's switch and the store's time (the server's answer; in the tour, Diwan's default) */
-  const setting: ArchiveSetting = archive ?? platform.order_archive;
+  /* a sample order's ways to pay and Bastah Ship are checked with Diwan's settings (store/backend.ts): asked for here */
+  usePublicSettings();
+  /* the archive's rule: the store's time (the server's answer; in the tour, the one every store starts with) */
+  const setting: ArchiveSetting = archive ?? { hours: ARCHIVE_START_HOURS };
   /* an order is on the board until it is in the archive: a store order's place the server worked out, one of
      his own by the same rule (components/orderArchive.ts) */
-  const onBoard = (x: Row) => (x.serverId ? !(setting.on && x.archived) : !inArchive(x, setting));
+  const onBoard = (x: Row) => (x.serverId ? !x.archived : !inArchive(x, setting));
 
   usePageTitle(`${brandName(lang)} | ${o.title}`);
 
@@ -258,8 +259,8 @@ export function Orders() {
        first list came in, even an empty one: from then on every check goes back as far as it must */
     const known = new Set<string>();
     let loaded = false;
-    /* the archive's rule the list was read with (Diwan's switch and his time) */
-    let rule: string | null = null;
+    /* the archive's rule the list was read with (his time) */
+    let rule: number | null = null;
     /* the list starts again from these rows, "Load more" from `next`. A "Load more" on its way belongs to the list being
        replaced: it is stopped, its button ends loading. The orders of the status or search picked are asked for again. */
     const startOver = (rows: Row[], next: string | null, newer: (id: string | undefined) => boolean) => {
@@ -306,12 +307,12 @@ export function Orders() {
           if (!current()) return;
           if (page === 0) {
             j = got;
-            /* the store's archive as the server has it (Diwan's switch, the time he chose) */
-            const a = got.archive as { on?: unknown; hours?: unknown } | undefined;
-            if (a && typeof a.on === "boolean" && typeof a.hours === "number") {
-              setArchive({ on: a.on, hours: a.hours });
-              newRule = rule !== null && rule !== `${a.on}:${a.hours}`;
-              rule = `${a.on}:${a.hours}`;
+            /* the store's archive as the server has it (the time he chose) */
+            const a = got.archive as { hours?: unknown } | undefined;
+            if (a && typeof a.hours === "number") {
+              setArchive({ hours: a.hours });
+              newRule = rule !== null && rule !== a.hours;
+              rule = a.hours;
             }
             /* (read before a change made here since: the counts that change left stay until the next check) */
             if (!changes.anySince(began) && typeof got.archived === "number") setServerArchived(got.archived);
@@ -439,7 +440,7 @@ export function Orders() {
     if (serverCounts) STATUS_KEYS.forEach((k) => (c[k] += serverCounts[k]));
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, orders, serverCounts, setting.on, setting.hours]);
+  }, [all, orders, serverCounts, setting.hours]);
 
   /* a search or a status picked while not every store order is loaded: the server finds them among all of them, and
      they join the list (a moment after the last key press) */
@@ -655,7 +656,7 @@ export function Orders() {
       const from = was.status;
       /* a status change takes it off the archive (the server clears the marks too: storeOrders.ts archiveSet); cancelled
          or refunded, it goes into the archive at once (components/orderArchive.ts), as the server's next list says too */
-      const closes = back ? setting.on && !!back.row.archived : setting.on && archivedAtOnce(st);
+      const closes = back ? !!back.row.archived : archivedAtOnce(st);
       const moved = (x: Row): Row =>
         x.serverId !== serverId
           ? x
@@ -674,7 +675,7 @@ export function Orders() {
       setArch((a) => a && { ...a, rows: a.rows.map(moved) });
       /* the counts follow at once (the next list brings the server's own) */
       /* (the counts are the board's: one in the archive, before or after, is not counted in its status) */
-      setServerCounts((c) => c && countMove(c, { status: from, onBoard: !(setting.on && was.archived) }, { status: st, onBoard: !closes }));
+      setServerCounts((c) => c && countMove(c, { status: from, onBoard: !was.archived }, { status: st, onBoard: !closes }));
       /* and so does the count of the status picked (the server's, fetched once): an order moved out of it no longer
          counts, one moved into it does, so "Showing 147 of 150" can't promise orders "Load more" will never bring */
       if (from !== st)
@@ -826,7 +827,7 @@ export function Orders() {
      archive (components/orderArchive.ts), so their chips show them from there (that status's own archive pages), with
      any he put back on the board. With Diwan's archive off there is no archive: they are board orders like the others,
      with the board's own "Load more" (the archive's pages would be empty) */
-  const closedChip = setting.on && chip !== "all" && chip !== "arch" && archivedAtOnce(chip);
+  const closedChip = chip !== "all" && chip !== "arch" && archivedAtOnce(chip);
   const archKey = layout === "table" && (chip === "arch" || closedChip) ? (chip === "arch" ? "view=archive" : `view=archive&status=${chip}`) : "";
   const archRows = arch && arch.key === archKey ? arch.rows : null;
   /* every order the page holds: the board's pages and the archive list open in the table (an archived order is only in
@@ -838,7 +839,7 @@ export function Orders() {
   const archivedList = useMemo(
     () => [...orders.filter((x) => !onBoard(x)), ...(archRows ?? []).filter((x) => !!x.archived)].sort(byNew),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orders, archRows, setting.on, setting.hours],
+    [orders, archRows, setting.hours],
   );
   const tableRows = (
     chip === "arch"
@@ -975,7 +976,7 @@ export function Orders() {
   /* (gives the ones to try again, and whether it already said what happened) */
   const archiveRows = async (asked: Row[]): Promise<{ left: Row[]; said: boolean }> => {
     const rows = asked.filter(onBoard);
-    if (!setting.on || !rows.length || rows.some((x) => x.status !== "delivered")) return { left: asked, said: true };
+    if (!rows.length || rows.some((x) => x.status !== "delivered")) return { left: asked, said: true };
     const now = Date.now();
     /* why the ones left were not moved */
     let why = "";
@@ -1115,7 +1116,7 @@ export function Orders() {
   const allPicked = (rows: Row[]) => rows.length > 0 && rows.every((x) => sel.has(keyOf(x)));
   const picked = pageRows.filter((x) => sel.has(keyOf(x)));
   const anyNext = picked.some((x) => nextStage(x.status));
-  const allDone = picked.length > 0 && picked.every((x) => x.status === "delivered" && onBoard(x)) && setting.on;
+  const allDone = picked.length > 0 && picked.every((x) => x.status === "delivered" && onBoard(x));
   const endSelection = () => {
     setSelMode(false);
     setSel(new Set());
@@ -1163,7 +1164,7 @@ export function Orders() {
 
   /* the archive's rule, as the board's «?» and the table's «المؤرشفة» say it */
   const whenWords = (h: number) => (lang === "en" ? b.archiveWhen(h).replace(/^After/, "after") : b.archiveWhen(h));
-  const rule = !setting.on ? "" : setting.hours > 0 ? b.ruleAuto(whenWords(setting.hours)) : b.ruleManual;
+  const rule = setting.hours > 0 ? b.ruleAuto(whenWords(setting.hours)) : b.ruleManual;
 
   const { shown: products, state: productsRead } = useKind("products");
   const { value: setup, state: setupRead } = useKind("setup");
@@ -1364,55 +1365,52 @@ export function Orders() {
                 );
               })}
             </div>
-            {/* the archive box under the board: drop a delivered order on it, or click it to open the Archive page.
-                Gone while Diwan has the archive switched off (platform setting order_archive). */}
-            {setting.on && (
-              <div className="ob-archrow">
-              <button
-                key={`arch-${shake?.at === "arch" ? shake.n : 0}-${gulp}`}
-                type="button"
-                className={`ob-strip${drag ? (drag.status === "delivered" ? " ready" : " nope") : ""}${over === "arch" && drag?.status === "delivered" ? " over" : ""}${gulp ? " gulp" : ""}${shake?.at === "arch" ? " shake" : ""}`}
-                onClick={() => router.push("/orders/archive")}
-                onDragOver={(e) => {
-                  if (!drag) return;
-                  e.preventDefault();
-                  if (over !== "arch") setOver("arch");
-                }}
-                onDragLeave={() => setOver((x) => (x === "arch" ? null : x))}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const row = drag;
-                  setDrag(null);
-                  setOver(null);
-                  if (row) dropOnArchive(row);
-                }}
-              >
-                <span className="as-ic"><TwoTone {...IC.archive} size={30} /></span>
-                <span className="as-t">
-                  <b>{b.archive}</b>
-                  <small>{!drag ? b.archiveIdle : drag.status === "delivered" ? b.archiveDrop : b.archiveNope}</small>
-                </span>
-                <span className="as-go">
-                  {b.archiveOpen} <span aria-hidden>{lang === "ar" ? "←" : "→"}</span>
-                </span>
-              </button>
-              <ArchiveTime
-                lang={lang}
-                setting={setting}
-                toast={toast}
-                onSaved={(s) => {
-                  setArchive(s);
-                  refreshServer.current();
-                }}
-              />
-              </div>
-            )}
+            {/* the archive box under the board: drop a delivered order on it, or click it to open the Archive page. */}
+            <div className="ob-archrow">
+            <button
+              key={`arch-${shake?.at === "arch" ? shake.n : 0}-${gulp}`}
+              type="button"
+              className={`ob-strip${drag ? (drag.status === "delivered" ? " ready" : " nope") : ""}${over === "arch" && drag?.status === "delivered" ? " over" : ""}${gulp ? " gulp" : ""}${shake?.at === "arch" ? " shake" : ""}`}
+              onClick={() => router.push("/orders/archive")}
+              onDragOver={(e) => {
+                if (!drag) return;
+                e.preventDefault();
+                if (over !== "arch") setOver("arch");
+              }}
+              onDragLeave={() => setOver((x) => (x === "arch" ? null : x))}
+              onDrop={(e) => {
+                e.preventDefault();
+                const row = drag;
+                setDrag(null);
+                setOver(null);
+                if (row) dropOnArchive(row);
+              }}
+            >
+              <span className="as-ic"><TwoTone {...IC.archive} size={30} /></span>
+              <span className="as-t">
+                <b>{b.archive}</b>
+                <small>{!drag ? b.archiveIdle : drag.status === "delivered" ? b.archiveDrop : b.archiveNope}</small>
+              </span>
+              <span className="as-go">
+                {b.archiveOpen} <span aria-hidden>{lang === "ar" ? "←" : "→"}</span>
+              </span>
+            </button>
+            <ArchiveTime
+              lang={lang}
+              setting={setting}
+              toast={toast}
+              onSaved={(s) => {
+                setArchive(s);
+                refreshServer.current();
+              }}
+            />
+            </div>
             {moreLine}
           </div>
         ) : (
           <div className="ob-cardbox ob-reveal">
             <div className="ob-chips mb-3" role="group">
-              {([["all", b.all], ...BOARD_STAGES.map((k) => [k, o.statuses[k]]), ...(setting.on ? [["arch", b.archived]] : []), ["cancelled", o.statuses.cancelled], ["refunded", o.statuses.refunded]] as [StatusKey | "all" | "arch", string][]).map(([k, l]) => (
+              {([["all", b.all], ...BOARD_STAGES.map((k) => [k, o.statuses[k]]), ["arch", b.archived], ["cancelled", o.statuses.cancelled], ["refunded", o.statuses.refunded]] as [StatusKey | "all" | "arch", string][]).map(([k, l]) => (
                 <button key={k} type="button" className="ob-chip" aria-pressed={chip === k} onClick={() => setChip(k)}>{l}</button>
               ))}
             </div>
@@ -1495,7 +1493,7 @@ export function Orders() {
             <span className="sep" />
             {anyNext && <button type="button" className="next" onClick={() => void bulkNext()}>{b.nextStage}</button>}
             {allDone && <button type="button" onClick={bulkArchive}>{b.toArchive}</button>}
-            {platform.invoice_printing.on && <button type="button" onClick={() => setPrintQueue(picked)}>{b.printAll}</button>}
+            <button type="button" onClick={() => setPrintQueue(picked)}>{b.printAll}</button>
             <button type="button" className="x" aria-label={b.clearSelection} onClick={() => setSel(new Set())}>✕</button>
           </>
         )}
@@ -1519,20 +1517,17 @@ export function Orders() {
             sayNotBack(stuck, keyOf(current));
           }}
           invoice={
-            /* «الفاتورة»: the order's A4 invoice, to print (owner's mock-up, 13 Dec 2026). Diwan can switch invoice
-               printing off for every store (platform setting invoice_printing): then there is no button. */
-            platform.invoice_printing.on && (
-              <button type="button" onClick={() => setInvoiceOpen(true)} aria-haspopup="dialog" className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" fill="var(--icon-tint)" stroke="none" />
-                  <g stroke="var(--icon-line)">
-                    <path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" />
-                    <path d="M14 3.5V8h4.5M9 12.5h6M9 16h4" />
-                  </g>
-                </svg>
-                {o.invoiceBtn}
-              </button>
-            )
+            /* «الفاتورة»: the order's A4 invoice, to print (owner's mock-up, 13 Dec 2026). */
+            <button type="button" onClick={() => setInvoiceOpen(true)} aria-haspopup="dialog" className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" fill="var(--icon-tint)" stroke="none" />
+                <g stroke="var(--icon-line)">
+                  <path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" />
+                  <path d="M14 3.5V8h4.5M9 12.5h6M9 16h4" />
+                </g>
+              </svg>
+              {o.invoiceBtn}
+            </button>
           }
           payAction={<PayReceived key={keyOf(current)} row={current} lang={lang} onPay={markPaid} />}
           extras={panelExtras(current)}
@@ -1656,7 +1651,7 @@ export function Orders() {
           </div>
         )}
         {/* a return the merchant opens for the customer (OrderReturnOpen.tsx): any delivered order with products */}
-        {!tour && row.status === "delivered" && !!row.items?.length && (row.serverId || row.channel === 0) && platform.order_returns.on && (
+        {!tour && row.status === "delivered" && !!row.items?.length && (row.serverId || row.channel === 0) && (
           <OrderReturnOpen key={keyOf(row)} lang={lang} source={row.serverId ? "store" : "hand"} number={row.id} onOpened={() => toast(returnsCopy[lang].opened, returnsCopy[lang].openedHint)} />
         )}
         <div className="max-w-xs">

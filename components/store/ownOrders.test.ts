@@ -15,7 +15,7 @@ vi.mock("@/server/db", () => ({ db: async () => ({}) }));
 const { noteStatusMove } = await import("@/server/reportData");
 
 const HOUR = 3_600_000;
-const ON: OrderFacts = { archive: { on: true, hours: 48 } };
+const ON: OrderFacts = { archive: { hours: 48 } };
 const added: OwnOrder = { id: 1001, customer: "Ali", phone: "0791234567", total: 20, status: "pending", channel: 0, items: [{ id: 1, name: "P1", qty: 2, price: 10 }], pay: "cash", created: NOW - HOUR };
 const preview: OwnOrder = { ...added, id: 1002, channel: 1, held: false, discounts: ["c1"] };
 
@@ -129,9 +129,6 @@ describe("each move, with its stock, its use, its refund and its history", () =>
     expect(order(1002).items?.[2]).not.toHaveProperty("took");
     await done(() => move(1002, "processing", "cancelled"));
     expect((products()[0].colours as { quantity: number }[]).map((c) => c.quantity)).toEqual([1, 5]);
-    /* Diwan has colours off: a product in colours is left alone */
-    await done(() => move(1002, "cancelled", "processing", { coloursOff: true }));
-    expect(order(1002).items?.[0].took).toBe(0);
     expect(products()[0].quantity).toBe(6);
   });
 
@@ -366,14 +363,11 @@ describe("the archive", () => {
     expect(await archive([1001], false, ON, NOW + 3)).toMatchObject({ no: "changed" });
   });
 
-  it("one whose time passed is in it with no mark; switched off, orders still come out of it", async () => {
+  it("one whose time passed is in it with no mark, and comes out of it", async () => {
     const old = { ...added, status: "delivered" as const, doneAt: NOW - 49 * HOUR };
-    expect(ownArchive(old, true, { on: true, hours: 48 }, NOW)).toBe(old);
-    expect(ownArchive(old, false, { on: false, hours: 48 }, NOW)).toEqual({ ...old, boardAt: NOW });
-    expect(ownArchive({ ...added, status: "cancelled" }, false, { on: true, hours: 0 }, NOW)?.boardAt).toBe(NOW);
-    write([old]);
-    expect(await archive([1001], true, { archive: { on: false, hours: 48 } })).toMatchObject({ no: "off" });
-    expect(await archive([1001], true, {})).toMatchObject({ no: "off" });
+    expect(ownArchive(old, true, { hours: 48 }, NOW)).toBe(old);
+    expect(ownArchive(old, false, { hours: 48 }, NOW)).toEqual({ ...old, boardAt: NOW });
+    expect(ownArchive({ ...added, status: "cancelled" }, false, { hours: 0 }, NOW)?.boardAt).toBe(NOW);
   });
 });
 

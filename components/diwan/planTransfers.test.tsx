@@ -645,6 +645,9 @@ describe("the two locked settings cards", () => {
   let open = false;
   beforeEach(() => {
     open = false;
+    /* this staff member left both cards open (Fold.tsx) */
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "diwan-settings-open" ? JSON.stringify({ "": ["legal-pages", "plans-paid-to"] }) : null), setItem: () => {}, removeItem: () => {} });
+    Object.assign(window, { location: { hash: "" } });
     net.answer = (url, method, body) => {
       if (url.endsWith("/unlock")) open = method === "POST";
       else if (!open) return { ok: false, status: 403, data: { result: "locked" } };

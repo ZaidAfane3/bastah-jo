@@ -16,8 +16,8 @@ PostgreSQL.
   "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
   product received (back in stock, unless he switches a damaged one off) and records the money he returned by CliQ or cash; Bastah never
   holds it. Part refunds go in `order_refunds`: reports subtract only what came back, and the wallet keeps the sale whole and
-  says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`; Diwan > Settings can
-  switch it off and sets what a store starts with.
+  says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`;
+  a store starts with customers able to ask for 7 days after delivery, until its merchant chooses (`RETURNS_START`).
 - **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
   and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
@@ -280,8 +280,7 @@ as it is added:
 **Store language** («لغة المتجر»): Arabic, English, or Arabic and English, chosen in the setup's Store identity step and
 in the designer's Store identity (kept in the design as `header.storeLanguage`, `components/storeEnglish.ts`; a new store
 is in Arabic). A store in one language shows only that language to every visitor, with no language button, and its
-checkout, order page, emails, closed page and (until the merchant picks a language for it) invoice follow it; the merchant's forms ask the store's texts in that language only. Diwan's
-`store_english` platform setting turns the choice on; with it off every store is in both languages. In a store in both,
+checkout, order page, emails, closed page and (until the merchant picks a language for it) invoice follow it; the merchant's forms ask the store's texts in that language only. In a store in both,
 a product can also have its name, description, short line and label in the other language (`components/productWords.ts`; a
 usual label such as "New" is translated by itself): customers reading
 that language see them in the store, the cart, their orders and their emails, and the main words where they are missing.

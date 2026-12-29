@@ -554,7 +554,7 @@ export async function shopperOrders(me: { hash: string }): Promise<ShopperOrder[
   /* each code shown only while it can be used: the one rule (nextOrderCodes.ts usableNextCode), with its store's coupons */
   const rules = await nextCodeRules(pool, rows.flatMap((r: Record<string, unknown>) => (typeof r.code === "string" ? [String(r.account_id)] : [])));
   const today = storeToday();
-  const usable = (r: Record<string, unknown>) => typeof r.code === "string" && usableNextCode(nextCodeRow(r), rules.lists.get(String(r.account_id)) ?? [], rules.features, today).ok;
+  const usable = (r: Record<string, unknown>) => typeof r.code === "string" && usableNextCode(nextCodeRow(r), rules.get(String(r.account_id)) ?? [], today).ok;
   return rows.map((r: Record<string, unknown>): ShopperOrder => {
     let setupName = "";
     try {

@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { onAccountChange } from "./accountChange";
 import { demoActive } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
-import { publicSettings } from "./platformPublic";
+import { RETURNS_START } from "./returnRules";
 import { returnDaysOf } from "./returnsPromise";
 import { staffStorePage } from "./staffStore";
 import { readTourReturns } from "./tourReturnsKept";
@@ -12,7 +12,7 @@ import { readTourReturns } from "./tourReturnsKept";
 /* The days the merchant's own store takes returns for, for what he sees of it before customers do: his preview, the
    designer and his invoices (the public store gets them from the server: server/publicStore.ts returnDays) */
 
-type Now = { on: boolean; ask: boolean; days: number };
+type Now = { ask: boolean; days: number };
 let known: Now | null = null;
 let asked = 0;
 /* the account the answer is for: one asked before he signed out is dropped */
@@ -37,8 +37,8 @@ export function returnSettingsNow(s: Now) {
 }
 
 const own = () => onServer() && !staffStorePage();
-/** The days now. Signed out, on Bastah's own designs, or until his settings are read: Diwan's starting ones */
-export const returnDaysNow = (): number | null => returnDaysOf(demoActive() ? readTourReturns().settings : (own() && known) || publicSettings().order_returns);
+/** The days now. Signed out, on Bastah's own designs, or until his settings are read: the ones every store starts with */
+export const returnDaysNow = (): number | null => returnDaysOf(demoActive() ? readTourReturns().settings : (own() && known) || RETURNS_START);
 /** The same for a paper that can't be taken back (an invoice): no days until his settings are read */
 export const returnDaysSure = (): number | null => (own() && !known ? null : returnDaysNow());
 
@@ -51,7 +51,7 @@ export async function askReturnSettings() {
   if (mine !== turn) return;
   const s = r?.status === 200 ? r.data.settings : null;
   if (s && typeof s.days === "number") {
-    known = { on: s.on === true, ask: s.ask === true, days: s.days };
+    known = { ask: s.ask === true, days: s.days };
     tell();
   } else asked = 0;
 }

@@ -539,8 +539,7 @@ function drawerWithLook(cur: StorefrontConfig["drawer"], look: DesignLook["drawe
 
 /* «قائمة منسدلة» / "Dropdown menu" (owner, 16 Dec 2026): a header link that opens a panel under the header instead of
    leading somewhere. "categories": every category of the store, by itself (with the first product's picture and the
-   number of products when he wants them); "links": the links he picked (categories, pages, parts of the page, web).
-   Diwan's mega_menu switch off: the store shows it as a plain link (categoryLinks.ts withoutMegaMenu). */
+   number of products when he wants them); "links": the links he picked (categories, pages, parts of the page, web). */
 /* Two levels (owner 16 Dec 2026, menu test #1): a link with links under it (`links`) is the heading of a column, like
    Shopify's "Towels" or "BY BENEFIT"; its own `link` (optional) makes the heading a link too. `image`: his own picture
    for the link, shown when the dropdown shows pictures (none: the product's or the category's picture). */
@@ -668,8 +667,7 @@ export type StorefrontConfig = {
   /* A faint pattern behind the page and a big word behind the picture tiles, both in the accent color */
   texture: { pattern: PatternKey; watermark: Bi; /* where the pattern shows (default: under the cover), how strong it is, and whether it fades toward the bottom (default: yes) */ area?: "all" | "below" | "top"; strength?: "light" | "medium" | "strong"; fade?: boolean };
   /* showLanguage: a button in the header that lets visitors switch the store between Arabic and English. Off by default:
-     when he turns it on he must write his titles and texts in the other language too. While Diwan's store_english switch
-     is on it follows the store's language, «لغة المتجر» / "Store language" (storeLanguage: "ar" | "en" | "both", none in a
+     when he turns it on he must write his titles and texts in the other language too. It follows the store's language, «لغة المتجر» / "Store language" (storeLanguage: "ar" | "en" | "both", none in a
      design from before it: components/storeEnglish.ts designLanguage): on for both, off for a store in one language. */
   /* background, text: the header bar's own color and the color of its words and links («ألوان رأس الصفحة» / "Header colors").
      "" or none: the page's background and text, as before. Words that would not read on the bar get an automatic color. */

@@ -1,5 +1,5 @@
 import type { NextResponse } from "next/server";
-import { EVERY_KIND, isList, KINDS, keyOf, type Kind, type Kinds, type ListKind, type Lists, type One, type OneKind, type Row } from "@/components/store/kinds";
+import { EVERY_KIND, isList, KINDS, keyOf, type Kind, type Kinds, type ListKind, type Lists, type Row } from "@/components/store/kinds";
 import { holdOver, itemsOf, kindIn, readOp, runOps, savedNow, type Ctx, type Facts, type Holding, type Not, type Op } from "@/components/store/ops";
 import { MAX_VALUE, same } from "@/components/store/item";
 import { MAINTENANCE_KEY } from "@/components/maintenance";
@@ -17,8 +17,7 @@ import { discountRule } from "./rules/discounts";
 import { draftAhead, draftCheck } from "./rules/igDraft";
 import { pauseRules, sellAhead } from "./rules/live";
 import { reportsServer } from "./rules/reports";
-import { productAhead, productCheck, productKept, productRule } from "./rules/products";
-import { invoiceRule, storeQrRule } from "./rules/settings";
+import { productCheck, productKept, productRule } from "./rules/products";
 import { setupRule } from "./rules/setup";
 import { FILL } from "./read";
 import { bumpRev, MAX_TOTAL, putValues, revNow, savedSize, savedValue, saveLock } from "./values";
@@ -49,7 +48,7 @@ export type Tx = {
 };
 /** What only the server knows of a kind. One function under several kinds is asked once. */
 export type KindServer = {
-  /** Diwan's switches, read before a connection is held */
+  /** What Diwan has set, read before a connection is held */
   ahead?: () => Promise<Partial<Facts>>;
   /** before each op of the kind */
   check?: (t: Tx, op: Op) => Promise<No | null>;
@@ -58,18 +57,7 @@ export type KindServer = {
   /** the kind is written, before the commit */
   kept?: (t: Tx) => Promise<void>;
 };
-/** The shape most rules want, for a value: the one to keep, or a refusal. Asked only when it is not as it was saved. */
-const oneRule =
-  <K extends OneKind>(kind: K, f: (t: Tx, next: One[K], was: One[K]) => Promise<One[K] | { no: No }>): NonNullable<KindServer["rule"]> =>
-  async (t) => {
-    const [next, was] = [await t.held.value(kind), (await t.was(kind)) as One[K]];
-    if (same(next, was)) return null;
-    const r = await f(t, next, was);
-    if ("no" in r) return r.no;
-    if (r !== next) t.held.setValue(kind, r);
-    return null;
-  };
-/** The same for each item of a list that is new, changed or back */
+/** The shape most rules want, for each item of a list that is new, changed or back: the one to keep, or a refusal */
 export const itemRule =
   <K extends ListKind>(kind: K, f: (t: Tx, x: { before: Lists[K] | null; next: Lists[K]; others: Lists[K][] }) => Promise<Lists[K] | { no: No }>): NonNullable<KindServer["rule"]> =>
   async (t) => {
@@ -98,8 +86,6 @@ export const itemRule =
 
 /* A rule file is loaded before this one is ready: it takes only types from here, and is made a rule in this table */
 export const SERVER: { readonly [K in Kind]?: KindServer } = {
-  qr: { rule: oneRule("qr", storeQrRule) },
-  invoice: { rule: oneRule("invoice", invoiceRule) },
   pause: pauseRules,
   setup: { ahead: sellAhead, rule: setupRule },
   discounts: { rule: itemRule("discounts", discountRule) },
@@ -107,7 +93,7 @@ export const SERVER: { readonly [K in Kind]?: KindServer } = {
   draft: looksServer,
   pages: looksServer,
   themes: looksServer,
-  products: { ahead: productAhead, check: productCheck, rule: productRule, kept: productKept },
+  products: { check: productCheck, rule: productRule, kept: productKept },
   igDraft: { ahead: draftAhead, check: draftCheck },
   orders: ordersServer,
   reports: reportsServer,

@@ -3,7 +3,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { content } from "./content";
 import { usePrefs } from "./Prefs";
-import { usePublicSettings } from "./platformPublic";
 import { useChanged, useLeaveGuard } from "./leaveGuard";
 import { cleanFileName, cleanLine, cleanLines, imageRules, normalizeHex, uploadProblemFor, visibleLength, type UploadProblem } from "./safe";
 import { ACCOUNT_LIMITS } from "./safeAccount";
@@ -92,9 +91,7 @@ export function IdentityStep({ store, onSave }: StepProps) {
 
   const [name, setName] = useState(store.name);
   /* «لغة المتجر» / "Store language" (components/storeEnglish.ts): as his store's design has it (a new store: Arabic), until he
-     picks another here; saved into the design with the step. Asked only while Diwan's store_english switch is on (off
-     there, every store is in both languages and every box below asks both). */
-  const languageAsked = usePublicSettings().store_english.on;
+     picks another here; saved into the design with the step. */
   const savedLanguage = useStoreLanguage();
   const [pickedLanguage, setPickedLanguage] = useState<StoreLanguage | null>(null);
   const storeLang = pickedLanguage ?? savedLanguage;
@@ -220,26 +217,24 @@ export function IdentityStep({ store, onSave }: StepProps) {
     <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="space-y-8 lg:order-2">
         <RequiredNote text={c.requiredNote} show={!!nameError} />
-        {languageAsked && (
-          <div className="!mt-4">
-            <Label title={lw.label} hint={lw.hint} htmlFor="ob-store-lang" />
-            <select
-              id="ob-store-lang"
-              value={storeLang}
-              onChange={(e) => {
-                const l = e.target.value as StoreLanguage;
-                setPickedLanguage(l);
-                if (l === "both") setBothNotice(true);
-              }}
-              className={`${field} h-12`}
-            >
-              {STORE_LANGUAGES.map((l) => (
-                <option key={l} value={l}>{lw.options[l]}</option>
-              ))}
-            </select>
-            {bothNotice && <EnglishNotice lang={lang} onClose={() => setBothNotice(false)} />}
-          </div>
-        )}
+        <div className="!mt-4">
+          <Label title={lw.label} hint={lw.hint} htmlFor="ob-store-lang" />
+          <select
+            id="ob-store-lang"
+            value={storeLang}
+            onChange={(e) => {
+              const l = e.target.value as StoreLanguage;
+              setPickedLanguage(l);
+              if (l === "both") setBothNotice(true);
+            }}
+            className={`${field} h-12`}
+          >
+            {STORE_LANGUAGES.map((l) => (
+              <option key={l} value={l}>{lw.options[l]}</option>
+            ))}
+          </select>
+          {bothNotice && <EnglishNotice lang={lang} onClose={() => setBothNotice(false)} />}
+        </div>
         <div className="!mt-4">
           <Label title={c.nameLabel} required htmlFor="ob-name" />
           <input
@@ -381,7 +376,7 @@ export function IdentityStep({ store, onSave }: StepProps) {
             }
             /* the store's language goes into its design (the draft while the store is not live yet: storeLanguageNow.ts),
                sent with the step's save; only when he changed it (a new store left on Arabic keeps a design without it) */
-            const language: DesignOp[] = languageAsked && storeLang !== savedLanguage ? [{ op: "language", kind: "design", id: "main", was: myDesignLanguage(), set: storeLang }] : [];
+            const language: DesignOp[] = storeLang !== savedLanguage ? [{ op: "language", kind: "design", id: "main", was: myDesignLanguage(), set: storeLang }] : [];
             void onSave({ name: cleanLine(name, ACCOUNT_LIMITS.storeName), description: cleanLines(descriptions.ar, ACCOUNT_LIMITS.description), descriptionEn: cleanLines(descriptions.en, ACCOUNT_LIMITS.description), logo: kept && { ...kept, url: logoData }, logoData, color }, language);
           }}
         >

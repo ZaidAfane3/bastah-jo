@@ -3,7 +3,7 @@
    the sweep's few queries the way Postgres would; the clock is a fake one, moved by hand. Email is "on" and every send
    is recorded. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ALL_FEATURES } from "@/components/discounts";
+import { ORDER_EMAILS_PER_DAY } from "@/components/diwan/platformSettings";
 import type { Coupon } from "@/components/records";
 
 /* the emails that went (Resend took them), and every request made to Resend */
@@ -14,14 +14,8 @@ let answers: (number | "none")[] = [];
 let turns = 0;
 /* the slots of the store's daily order-email allowance taken and not given back (server/auth.ts reserveTry, counted) */
 let slots = 0;
-/* Diwan's order emails: the "delivered" email OFF for every store (the code's email goes all the same) */
-const ORDER_NOTICES = { received: true, confirmed: true, shipping: true, delivered: false, refund: true, perDay: 200 };
 
 vi.mock("./db", () => ({ db: async () => { throw new Error("no database in tests"); } }));
-vi.mock("./settings", () => ({
-  readSettings: async () => ({ discount_features: ALL_FEATURES }),
-  readSetting: async () => ORDER_NOTICES,
-}));
 vi.mock("./auth", () => ({
   reserveTry: (_key: string, max: number) => {
     if (slots >= max) return null;
@@ -183,14 +177,6 @@ describe("the next-order code's own email", () => {
     expect(a + b).toBe(1);
     expect(sends).toHaveLength(1);
     at(120);
-    await sweepNextCodeEmails(q);
-    expect(sends).toHaveLength(1);
-  });
-
-  it("goes while the store's (and Diwan's) \"delivered\" email is off", async () => {
-    expect(ORDER_NOTICES.delivered).toBe(false);
-    delivered();
-    at(CODE_EMAIL_AFTER_MINUTES);
     await sweepNextCodeEmails(q);
     expect(sends).toHaveLength(1);
   });
@@ -358,10 +344,10 @@ describe("the next-order code's own email", () => {
     at(60);
     answers = ["none"];
     await sweepNextCodeEmails(q);
-    slots = ORDER_NOTICES.perDay - 1;
+    slots = ORDER_EMAILS_PER_DAY - 1;
     at(60 + RETRY_MINUTES);
     expect(await sweepNextCodeEmails(q)).toBe(1);
-    expect(slots).toBe(ORDER_NOTICES.perDay - 1);
+    expect(slots).toBe(ORDER_EMAILS_PER_DAY - 1);
   });
 
   it("gives its slot back when nothing went: too many on the first try, or refused for good after uncertain tries", async () => {

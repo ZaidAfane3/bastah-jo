@@ -150,14 +150,6 @@ describe("publish", () => {
     expect(value("themes").active).toBe("mada");
   });
 
-  it("the store stays open when Diwan opens it by itself, and a later Save never closes it", async () => {
-    facts.opens = true;
-    await did(publish(), ["design", "setup"]);
-    facts.opens = false;
-    await did(publish({ config: LIVE }), ["design"]);
-    expect(value("pause").on).toBe(false);
-  });
-
   it("the first one with a step missing ticks only its own", async () => {
     put("setup", { ...SETUP, done: [true, false, true, true, true, false] });
     await did(publish());

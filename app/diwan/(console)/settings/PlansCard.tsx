@@ -57,6 +57,7 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
   const name = (p: PlanId) => t(PLAN_NAMES[p].en, PLAN_NAMES[p].ar);
   return (
     <Section
+      id="plans"
       title={t("Plans", "الباقات")}
       sub={t(
         "Each plan's price and limits. They count at once for every store. Going over a limit never deletes anything: it only stops adding more. Change the pricing page's text too when a price changes.",

@@ -4,9 +4,10 @@ import { latin } from "@/components/digits";
 import { cleanPlanCliq, CLIQ_MAX, CLIQ_NAME_MAX } from "@/components/planPay";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { NotSaved } from "@/components/diwan/saveFail";
-import { Btn, SaveBtn, card, field, useFmt, useT } from "@/components/diwan/ui";
+import { Fold } from "@/components/diwan/Fold";
+import { Btn, SaveBtn, field, useFmt, useT } from "@/components/diwan/ui";
 import { LockIcon, lockedWords, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
-import type { Entry } from "./parts";
+import { type Entry, isProblem } from "./parts";
 
 /* Where merchants send the money for their plans and themes (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
    and the account holder's, shown on every merchant's payment page (/settings/plan) and in the theme store's checkout. Whoever changes it decides where
@@ -36,24 +37,24 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
   ] as const;
 
   return (
-    <section className={card}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>
-            {t("Where merchants pay for plans and themes", "أين يدفع التجار ثمن الباقات والثيمات")}
-          </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            {t("Every merchant's payment page and the theme store show this CliQ name, and the money for plans and themes goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر وفي متجر الثيمات، وإليه يذهب ثمن الباقات والثيمات.")}
-          </p>
-        </div>
-        {!unlocked && legal.owner && (
+    <Fold
+      id="plans-paid-to"
+      title={t("Where merchants pay for plans and themes", "أين يدفع التجار ثمن الباقات والثيمات")}
+      sub={t("Every merchant's payment page and the theme store show this CliQ name, and the money for plans and themes goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر وفي متجر الثيمات، وإليه يذهب ثمن الباقات والثيمات.")}
+      word={unlocked ? t("Unlocked", "مفتوحة") : t("Locked", "مقفلة")}
+      needs={kept.cliq ? undefined : t("Not set yet, so merchants can't pay for a plan or a theme themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن باقة أو ثيم بأنفسهم.")}
+      typed={s.typed}
+      problem={!!problem || isProblem(state) || s.state === "changed"}
+      mark={<span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>}
+      aside={
+        !unlocked && legal.owner && (
           <Btn kind="ghost" onClick={ask}>
             <LockIcon open />
             {t("Unlock to edit", "فتح القفل للتعديل")}
           </Btn>
-        )}
-      </div>
+        )
+      }
+    >
       {!legal.owner && <p className="mt-3 text-sm font-semibold">{problemText("owner-only")}</p>}
       {problem && !asking && <p role="alert" className="mt-3 text-sm text-red-600">{problemText(problem)}</p>}
 
@@ -88,11 +89,7 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
             </div>
           ))}
         </dl>
-      ) : (
-        <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-500/30">
-          {t("Not set yet, so merchants can't pay for a plan or a theme themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن باقة أو ثيم بأنفسهم.")}
-        </p>
-      )}
+      ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {unlocked && (
@@ -121,6 +118,6 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
           onUnlocked={unlock}
         />
       )}
-    </section>
+    </Fold>
   );
 }

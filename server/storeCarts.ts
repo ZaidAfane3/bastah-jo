@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { jordanMobile } from "@/components/phone";
 import { cartSteps, CART_AUTO_DEFAULT, checkCartAuto, cleanCartText, fitCartAuto, laterHours, type CartAuto, type CartAutoProblem } from "@/components/cartReminderRules";
-import { discountAllowed } from "@/components/discounts";
+import { CART_REMINDER_LIMITS } from "@/components/diwan/platformSettings";
 import { cleanCoupon, couponDates, nextOrderEnded, parseList, type Coupon } from "@/components/records";
 import { cleanText } from "@/components/safe";
 import { cleanSetup } from "@/components/safeAccount";
@@ -202,8 +202,7 @@ export async function saveStoreCart(
 
   /* priced from the store's saved products, as an order is (server/storeOrders.ts): what it sells now, at its prices */
   const saved = await savedValue(pool, id, "seen-products");
-  /* (with Diwan's product colours off, every product as having none, as the order is priced) */
-  const shelf = catalogOf(parsed(saved), { colours: (await readSetting("product_colours")).on });
+  const shelf = catalogOf(parsed(saved));
   const { catalog } = shelf;
   const priced = onShelf(lines, shelf);
   if (!priced.items.length) return drop();
@@ -458,7 +457,7 @@ export async function listStoreCarts(
 ): Promise<{ carts: CartRow[]; next: string | null; count: number; recovered: number; average: number; open: number; openValue: number; recoveredCarts: number; remindersSent: number; reminded: number; notReminded: number; auto: { on: boolean; closed: boolean; paused: boolean; full: boolean; plan: boolean } }> {
   const pool = await db();
   kickCartReminders();
-  const [limits, mine, shop, today] = await Promise.all([
+  const [{ on }, mine, shop, today] = await Promise.all([
     readSetting("cart_reminders"),
     autoRow(pool, accountId),
     storeOf(pool, accountId),
@@ -466,14 +465,14 @@ export async function listStoreCarts(
   ]);
   /* his plan's reminders a cart (server/plans.ts): 0, and they wait like switched off (the page says his plan is why) */
   const plan = await planOf(accountId);
-  const most = Math.min(limits.max, plan.limits.cartReminders);
-  const steps = mine ? cartSteps(mine, { ...limits, max: most }) : [];
-  const autoOn = limits.on && most > 0 && !!mine?.on;
+  const most = Math.min(CART_REMINDER_LIMITS.max, plan.limits.cartReminders);
+  const steps = mine ? cartSteps(mine, { ...CART_REMINDER_LIMITS, max: most }) : [];
+  const autoOn = on && most > 0 && !!mine?.on;
   /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended, its
-     plan ended), or it sent its most for these 24 hours (Diwan's storeDay) */
+     plan ended), or it sent its most for these 24 hours (storeDay) */
   /* (or its new orders are paused: a reminder would bring the customer to a cart he can't order) */
   const closed = autoOn && (!shop?.open || ordersPaused(plan));
-  const full = autoOn && !closed && (Number(today.rows[0]?.n) || 0) >= limits.storeDay;
+  const full = autoOn && !closed && (Number(today.rows[0]?.n) || 0) >= CART_REMINDER_LIMITS.storeDay;
   const r = range === 1 || range === 2 ? range : 0;
   const where = `account_id = $1 AND updated_at >= ${SINCE} AND jsonb_array_length(items) > 0 AND ${ABANDONED}`;
   const sums = await pool.query(
@@ -545,7 +544,7 @@ export async function listStoreCarts(
     /* whether the store's automatic reminders are on (its switch and Diwan's), and while on, whether they wait because
        the store is closed, or sent its most for today */
     /* paused: the store is open and only its new orders are paused, by his plan */
-    auto: { on: autoOn, closed, paused: closed && !!shop?.open, full, plan: limits.on && !!mine?.on && most === 0 },
+    auto: { on: autoOn, closed, paused: closed && !!shop?.open, full, plan: on && !!mine?.on && most === 0 },
   };
 }
 
@@ -601,26 +600,25 @@ async function autoRow(q: Q, accountId: string): Promise<AutoRow | null> {
 /** A discount code the merchant can put in a reminder */
 export type ReminderCoupon = { id: string; code: string; name: string };
 /* a code anyone can type now: on, typed (not automatic), inside its dates, not used up, not a next-order coupon (those
-   are given to one customer after his order), and allowed by Diwan's discount switches */
+   are given to one customer after his order) */
 async function usableCoupons(q: Q, accountId: string): Promise<Coupon[]> {
-  const [saved, features] = await Promise.all([savedValue(q, accountId, "seen-coupons"), readSetting("discount_features")]);
-  const list = parseList(saved, cleanCoupon);
-  return list.filter((c) => c.active && c.method !== "auto" && !!c.code && c.type !== 3 && couponDates(c) === "now" && !nextOrderEnded(c) && !(c.limit > 0 && c.used >= c.limit) && discountAllowed(c, features));
+  const list = parseList(await savedValue(q, accountId, "seen-coupons"), cleanCoupon);
+  return list.filter((c) => c.active && c.method !== "auto" && !!c.code && c.type !== 3 && couponDates(c) === "now" && !nextOrderEnded(c) && !(c.limit > 0 && c.used >= c.limit));
 }
 
-/** The merchant's page: his choice (a new store: CART_AUTO_DEFAULT, off), Diwan's switch and limits (the steps he can
+/** The merchant's page: his choice (a new store: CART_AUTO_DEFAULT, off), Diwan's switch and the limits (the steps he can
     pick), the codes he can put in, and the languages his store is in (the message boxes he is asked: server/storeEnglish.ts) */
 export async function cartAutoOf(accountId: string): Promise<{ settings: CartAuto; limits: { on: boolean; max: number; gapHours: number }; locked: boolean; coupons: ReminderCoupon[]; languages: StoreLanguage }> {
   const pool = await db();
   kickCartReminders();
-  const [limits, mine, coupons, languages, plan] = await Promise.all([readSetting("cart_reminders"), autoRow(pool, accountId), usableCoupons(pool, accountId), storeLangOf(pool, accountId), planOf(accountId)]);
-  /* the most a cart: Diwan's, or his plan's when that is less (one, while his plan has none: the page is locked then) */
-  const fit = { ...limits, max: Math.min(limits.max, Math.max(1, plan.limits.cartReminders)) };
+  const [{ on }, mine, coupons, languages, plan] = await Promise.all([readSetting("cart_reminders"), autoRow(pool, accountId), usableCoupons(pool, accountId), storeLangOf(pool, accountId), planOf(accountId)]);
+  /* the most a cart: every store's, or his plan's when that is less (one, while his plan has none: the page is locked then) */
+  const fit = { ...CART_REMINDER_LIMITS, max: Math.min(CART_REMINDER_LIMITS.max, Math.max(1, plan.limits.cartReminders)) };
   const { onSince: _since, ...settings } = mine ?? { ...CART_AUTO_DEFAULT, onSince: null };
   return {
-    /* his steps as Diwan allows them now (fitCartAuto): a step past Diwan's most has no picker, and a save keeps these */
+    /* his steps as they are allowed now (fitCartAuto): a step past the most has no picker, and a save keeps these */
     settings: fitCartAuto(settings, fit),
-    limits: { on: limits.on, max: fit.max, gapHours: limits.gapHours },
+    limits: { on, max: fit.max, gapHours: fit.gapHours },
     /* the plan that has them, when his has none (then nothing goes out: he can change them or switch them off, not on) */
     locked: plan.limits.cartReminders === 0,
     coupons: coupons.map((c) => ({ id: c.id, code: c.code, name: c.name })),
@@ -635,11 +633,11 @@ export type CartAutoSave =
   | { status: 403; body: ReturnType<typeof planRefusal> };
 
 /** Saves the merchant's choice (checked again here, refused when anything is off: components/cartReminderRules.ts
-    checkCartAuto; his steps fitted to Diwan's limits now, so a step past Diwan's most never stops a save). A code must be one he can use now, unless it is the one already saved (it may have ended since: it
+    checkCartAuto; his steps fitted to the limits now, so a step past the most never stops a save). A code must be one he can use now, unless it is the one already saved (it may have ended since: it
     is then just left out of the emails). Turning them on starts the clock: only carts left from now get reminders. A plan without them
     refuses turning them on (403 "plan"), not changing ones that are on already. */
 export async function saveCartAuto(accountId: string, body: unknown): Promise<CartAutoSave> {
-  const limits = await readSetting("cart_reminders");
+  const limits = CART_REMINDER_LIMITS;
   const c = checkCartAuto(body, limits);
   if (!c.ok) return { status: 400, body: { result: "invalid", problem: c.problem, ...(c.long ? { long: c.long } : {}) } };
   const pool = await db();
@@ -682,7 +680,7 @@ async function storeOf(q: Q, accountId: string): Promise<{ slug: string; store: 
 export async function previewCartAuto(accountId: string, body: unknown): Promise<{ status: 200; body: { result: "ok"; subject: string; from: string; html: string } } | { status: 400; body: { result: "invalid"; problem: CartAutoProblem } } | { status: 404; body: { result: "none" } }> {
   const o = isObj(body) ? body : {};
   const lang = langOr(o.lang);
-  const limits = await readSetting("cart_reminders");
+  const limits = CART_REMINDER_LIMITS;
   const c = checkCartAuto(o.settings, limits);
   if (!c.ok) return { status: 400, body: { result: "invalid", problem: c.problem } };
   const pool = await db();
@@ -803,8 +801,8 @@ type ShopCtx = { accountId: string; slug: string; store: string; /* its own send
 /** One sweep: every due step of every store with reminders on, oldest carts first. Gives how many went out. */
 export async function sweepCartReminders(): Promise<number> {
   if (!emailOn() && !isDev()) return 0;
-  const limits = await readSetting("cart_reminders");
-  if (!limits.on) return 0;
+  if (!(await readSetting("cart_reminders")).on) return 0;
+  const limits = CART_REMINDER_LIMITS;
   const pool = await db();
   const lock = await pool.connect();
   let sent = 0;
@@ -887,7 +885,7 @@ async function shopCtx(q: Q, accountId: string, limits: { max: number; gapHours:
   if (most < 1) return null;
   /* a code that ended (or was deleted) since he picked it is left out */
   const code = auto.coupon ? ((await usableCoupons(q, accountId)).find((x) => x.id === auto.coupon)?.code ?? "") : "";
-  const shelf = catalogOf(parsed(await savedValue(q, accountId, "seen-products")), { colours: (await readSetting("product_colours")).on });
+  const shelf = catalogOf(parsed(await savedValue(q, accountId, "seen-products")));
   const mailbox = await takeMailbox(q, accountId, shop.slug);
   return { accountId, slug: shop.slug, store: shop.store, mailbox, languages: await storeLangOf(q, accountId), shelf, auto, code, steps: cartSteps(auto, { ...limits, max: most }) };
 }

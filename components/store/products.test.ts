@@ -5,7 +5,7 @@ import { cleanProduct, type Product } from "../records";
 import { renamedSizes, stockTaken, takeStock } from "../safeOrder";
 import { LISTS, readKind, type Kind, type Row } from "./kinds";
 import { holdOver, OPS, readOp, runOps, type Op, type OpRule } from "./ops";
-import { addOf, applyProduct, cellsOf, MANY, movedInAll, newProduct, nextProductIds, orderLines, orderStock, productDiff, productList, productOnForm, productOnTop, productOps, undoAddOf, undoOf, viewOf, type Lost, type Moved, type ProductChange, type ProductFacts } from "./products";
+import { addOf, applyProduct, cellsOf, MANY, movedInAll, newProduct, nextProductIds, orderLines, productDiff, productList, productOnForm, productOnTop, productOps, undoAddOf, undoOf, viewOf, type Lost, type Moved, type ProductChange, type ProductFacts } from "./products";
 
 const wire = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const product = (x: object = {}): Product => cleanProduct({ id: 5, name: "Shirt", price: 10, images: ["/media/a"], quantity: 10, unlimited: false, created: 1_700_000_000_000, ...x }) as Product;
@@ -293,13 +293,6 @@ describe("Undo", () => {
     expect(s.ask("b", undoOf(c, a.item, a.moved))).toBe("changed");
     s.back(1, undefined, "red");
     expect(s.ask("b", undoOf(c, a.item, a.moved))).toMatchObject({ item: { quantity: 10 } });
-  });
-
-  it("what the server did not take is not undone", () => {
-    const c = diff(product({ lowAt: 3 }), product({ lowAt: 9 }));
-    const a = applyProduct(product({ lowAt: 3 }), c, { alerts: true }) as Done;
-    expect(a).toMatchObject({ item: { lowAt: 3 }, moved: [] });
-    expect(undoOf(c, a.item, a.moved)).toBeNull();
   });
 });
 
@@ -808,20 +801,6 @@ describe("what can be done to his products", () => {
     expect(await ask("set", MANY, { ids: [1], set: { price: 1 } })).toBe("not an op");
   });
 
-  it("what Diwan has off is left out, and the rest is kept", async () => {
-    keep(old(5, { colours: [colour("red", 4)], quantity: 4, lowAt: 3 }));
-    const saw = cleanProduct(row(5)) as Product;
-    const now = { ...saw, name: "Coat", lowAt: 9, colours: saw.colours?.map((c) => ({ ...c, quantity: 9 })) } as Product;
-    expect(await ask("set", 5, diff(saw, now), { alertsOff: true, coloursOff: true })).toEqual({ data: { moved: [] } });
-    expect(row(5)).toMatchObject({ name: "Coat", lowAt: 3, quantity: 4 });
-    await ask("add", N1, addOf(product({ colours: [colour("red", 4)], lowAt: 9 })), { alertsOff: true, coloursOff: true });
-    /* a new one typed in colours keeps all its pieces, in each size it has */
-    expect(row(6)).toMatchObject({ lowAt: 3, quantity: 4 });
-    expect(row(6).colours).toBeUndefined();
-    await ask("add", N2, addOf(product({ kind: "clothing", sizes: [{ name: "S", quantity: 0 }, { name: "M", quantity: 0 }], colours: [colour("red", { S: 1, M: 0 }), colour("blue", { S: 2, M: 0 })] })), { coloursOff: true });
-    expect(stock(cleanProduct(row(7)) as Product)).toEqual({ S: 3, M: 0 });
-  });
-
   it("an own order takes its stock all or not at all, and gives back what it took", async () => {
     keep(old(5, { quantity: 3 }), old(6), old(7, { colours: [colour("red", 1)], quantity: 1 }));
     const lines = orderLines([{ id: 5, name: "A", qty: 2, price: 1 }, { name: "by hand", qty: 1, price: 1 }, { id: 6, name: "B", qty: 11, price: 1 }] as never);
@@ -839,9 +818,6 @@ describe("what can be done to his products", () => {
     await ask("order-stock", "order-1001", { take: false, lines: (took as { data: { lines: object[] } }).data.lines });
     expect([row(5).quantity, row(6).quantity]).toEqual([3, 10]);
     expect(await ask("order-stock", "order-1001", { take: true, lines: [{ ...lines[0], qty: 1 }] })).toMatchObject({ data: { lines: [{ took: 0 }] } });
-    /* colours off: a product in colours is left alone */
-    expect(orderStock(rows(), [{ at: 0, id: 7, name: "C", qty: 5, took: 5 }], true, true)).toMatchObject({ ok: true, lines: [{ qty: 5, took: 0 }] });
-    expect(row(7).quantity).toBe(1);
     expect(await ask("order-stock", "5", { take: true, lines: few })).toBe("not an op");
   });
 

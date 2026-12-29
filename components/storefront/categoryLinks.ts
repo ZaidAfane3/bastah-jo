@@ -1,4 +1,4 @@
-import { linkKeys, shopTarget, type SectionConfig, type StorefrontConfig } from "./config";
+import { linkKeys, type StorefrontConfig } from "./config";
 import { listShowsAll, matchCategory, renamedCategories, renamedCategory, type CategoryItem, type CategoryRenames } from "./categories";
 
 /* «القائمة الكبيرة والروابط للتصنيفات» / "Mega menu and category links" (owner, 16 Dec 2026).
@@ -10,9 +10,6 @@ import { listShowsAll, matchCategory, renamedCategories, renamedCategory, type C
    - A header link can be a dropdown (config.ts NavMenu): a full-width panel under the header on a computer, a group that
      opens in place on a phone (components/storefront/MegaMenu.tsx).
 
-   Diwan's mega_menu switch (components/diwan/platformSettings.ts) off: the designer hides both, and the store draws every
-   such link as a plain one (withoutMegaMenu below: on the server for the public store, server/publicStore.ts, and in the
-   browser for his own preview). Nothing saved is changed, so turning it back on brings them back.
    Plain TypeScript, read by the server and the browser alike. */
 
 const CATEGORY_LINK = "cat:";
@@ -32,8 +29,7 @@ export function categoryOfLink(link: string | null | undefined): string | null {
 
 /* A link to one product of the store (owner 16 Dec 2026, missing-features #1 / menu test #8): kept as "product:<its id>"
    (any link of the design, like a category). The store opens that product's own page; a product he deleted since (or
-   hid from customers) shows all the products instead, and the designer marks it. Not tied to Diwan's mega_menu switch:
-   a product page is a plain page of every store. */
+   hid from customers) shows all the products instead, and the designer marks it. */
 const PRODUCT_LINK = "product:";
 /** The link that leads to a product */
 export const productLink = (id: number) => `${PRODUCT_LINK}${id}`;
@@ -61,47 +57,6 @@ export function partLinkShows(link: string | null | undefined, labels: (string |
   const l = (link ?? "").trim();
   if (!l || !partHidden(l)) return true;
   return labels.some((x) => !!matchCategory(x, categories, list));
-}
-
-/** The design as the store draws it with Diwan's switch off: every dropdown is a plain link again (to its "View all"
-    place, or the products), and every link to a category leads to the products instead. Unchanged (the same object)
-    when it has neither. */
-export function withoutMegaMenu<T extends Partial<StorefrontConfig>>(cfg: T): T {
-  const shop = cfg.sections ? shopTarget(cfg as StorefrontConfig) : "";
-  let changed = false;
-  const fix = (link: unknown): unknown => {
-    if (typeof link !== "string" || categoryOfLink(link) === null) return link;
-    changed = true;
-    return shop;
-  };
-  const walk = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(walk);
-    if (!v || typeof v !== "object") return v;
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = linkKeys.includes(k) ? fix(x) : walk(x);
-    return out;
-  };
-  const next: T = { ...cfg };
-  if (cfg.nav?.links) {
-    next.nav = {
-      ...cfg.nav,
-      links: cfg.nav.links.map((l) => {
-        if (!l.menu) return categoryOfLink(l.to) !== null ? { ...l, to: (fix(l.to) as string) || undefined } : l;
-        changed = true;
-        const { menu, ...rest } = l;
-        void menu;
-        const to = categoryOfLink(rest.to) !== null ? shop : rest.to?.trim() || shop;
-        return { ...rest, ...(to ? { to } : {}) };
-      }),
-    };
-  }
-  if (cfg.drawer) next.drawer = walk(cfg.drawer) as T["drawer"];
-  if (cfg.footer) next.footer = walk(cfg.footer) as T["footer"];
-  if (cfg.announcement) next.announcement = walk(cfg.announcement) as T["announcement"];
-  if (cfg.sections) next.sections = walk(cfg.sections) as SectionConfig[];
-  /* the blocks of his other pages (a product page, a category page) */
-  if (cfg.pageBlocks) next.pageBlocks = walk(cfg.pageBlocks) as T["pageBlocks"];
-  return changed ? next : cfg;
 }
 
 /** The design (or the designer's draft of it) once his categories window renamed or deleted categories (`r`:

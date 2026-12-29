@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
    orders took (components/Orders.tsx).
    &view=board or &view=archive (with any of the lists above but ?all=1 and ?number=): only the orders on the board, or
    only those in the archive (components/orderArchive.ts); `total` and `counts` count only those. The newest page also
-   carries `archive`: the store's archive setting (Diwan's switch, the time he chose or Diwan's default), and with
+   carries `archive`: the store's archive setting (the time he chose, or the one every store starts with), and with
    view=board `archived`: how many store orders are in the archive. Every order
    carries `archived` (when it went to the archive) when it is there. */
 /* the orders one ?all=1 page gives (components/orderCut.ts ALL_ORDERS_PAGE, shared with the browser's page count); the

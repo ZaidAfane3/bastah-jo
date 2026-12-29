@@ -89,7 +89,7 @@ const products = () => (kindNow("products") ?? []).filter((p) => !p.deletedAt);
 function returnPolicy(L: Lang): string {
   /* as the store shows it: with «استخدم السياسة التلقائية» on, Diwan's template as it is now (platformSettings.ts) */
   const ps = publicSettings();
-  const page = pagesForShow(loadPages(), ps.store_legal_templates, ps.info_pages, returnDaysSure()).find((p) => p.type === 1 && p.published);
+  const page = pagesForShow(loadPages(), ps.store_legal_templates, returnDaysSure()).find((p) => p.type === 1 && p.published);
   if (!page) return "";
   const text = (page.content[L] || page.content[L === "ar" ? "en" : "ar"] || "").trim();
   const lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -194,10 +194,10 @@ const DASH = "border-0 border-t-[1.5px] border-dashed border-divider";
     and its address for the QR code */
 export type SheetStore = { name: string; logo: LogoConfig; color: string; url: string };
 
-/** The A4 invoice. The watermark and the stamp are the pictures saved with the settings (`s`), drawn while each is on and
-    Diwan lets invoices carry them (`marks`: platform setting invoice_marks). `store`: the store's face when the page
+/** The A4 invoice. The watermark and the stamp are the pictures saved with the settings (`s`), drawn while each is on.
+    `store`: the store's face when the page
     has it from elsewhere (the invoice page a customer opens from his email); without it, it is read from this browser. */
-export function InvoiceSheet({ s, data, marks = true, store: given, className = "" }: { s: ShownInvoice; data: SheetData; marks?: boolean; store?: SheetStore; className?: string }) {
+export function InvoiceSheet({ s, data, store: given, className = "" }: { s: ShownInvoice; data: SheetData; store?: SheetStore; className?: string }) {
   const L: Lang = langOr(s.invoiceLang);
   const w = invoiceWords[L];
   const rtl = L === "ar";
@@ -217,8 +217,8 @@ export function InvoiceSheet({ s, data, marks = true, store: given, className = 
     setMine({ name, logo: resolveLogo(loadConfig().identity.logo, logo ?? ""), color, url: slug ? storeUrl(slug) : "" });
   }, [given, setup, design]);
   const store = given ?? mine;
-  const watermark = marks && s.watermarkOn ? s.watermarkImage : "";
-  const stamp = marks && s.stampOn ? s.stampImage : "";
+  const watermark = s.watermarkOn ? s.watermarkImage : "";
+  const stamp = s.stampOn ? s.stampImage : "";
   const shop = s.storeName.trim() || store?.name || "-";
   const jc: Record<Pos, string> = { right: rtl ? "justify-start" : "justify-end", center: "justify-center", left: rtl ? "justify-end" : "justify-start" };
   const logo = Math.round((22 + s.logoSize * 0.5) * 1.3);
@@ -428,14 +428,12 @@ const printIcon = (
 );
 
 /** «الفاتورة» on an order: the order's A4 invoice in front of the page, drawn with the merchant's saved invoice settings,
-    with Print (only the sheet goes to paper, A4: app/globals.css "invoice-printing") and Close. Diwan can switch invoice
-    printing off for every store (platform setting invoice_printing): then this shows nothing and prints nothing. */
+    with Print (only the sheet goes to paper, A4: app/globals.css "invoice-printing") and Close. */
 export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?: unknown }; lang: Lang; onClose: () => void }) {
   const c = invoiceCopy[lang];
-  const platform = usePublicSettings();
-  /* its return policy says his days: drawn again once they are read (returnPolicy) */
+  /* its return policy says his days, in Diwan's words: drawn again once they are read (returnPolicy) */
+  usePublicSettings();
   useReturnDaysSure();
-  const on = platform.invoice_printing.on;
   const kind = useKind("invoice");
   /* the store's phone and address are from its setup */
   const setup = useKind("setup");
@@ -462,13 +460,9 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  /* switched off in Diwan while it was open: it closes */
-  useEffect(() => {
-    if (!on) onClose();
-  }, [on, onClose]);
 
   const print = () => {
-    if (!on || !ready) return;
+    if (!ready) return;
     const root = document.documentElement;
     root.classList.add("invoice-printing");
     const done = () => {
@@ -479,7 +473,7 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
     window.print();
   };
 
-  if (kind.state === "loading" || setup.state === "loading" || waits || !on || typeof document === "undefined") return null;
+  if (kind.state === "loading" || setup.state === "loading" || waits || typeof document === "undefined") return null;
   const label = `${c.orderInvoice}${order.id}`;
   return createPortal(
     <div
@@ -501,7 +495,7 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
           </button>
         </header>
         <div className="invoice-print-paper overflow-auto bg-[repeating-linear-gradient(135deg,transparent_0_10px,rgb(var(--fg)/0.05)_10px_11px)] p-4">
-          {ready ? <InvoiceSheet s={s} data={orderSheet(order, s.invoiceLang)} marks={platform.invoice_marks.on} /> : <KindFailed lang={lang} className="rounded-xl bg-card p-4" />}
+          {ready ? <InvoiceSheet s={s} data={orderSheet(order, s.invoiceLang)} /> : <KindFailed lang={lang} className="rounded-xl bg-card p-4" />}
         </div>
       </div>
     </div>,

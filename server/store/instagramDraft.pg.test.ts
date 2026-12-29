@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { INSTAGRAM_POSTS } from "@/components/diwan/platformSettings";
 import { REQUEST_KEY } from "@/components/sendChange";
 import { DRAFT, draftParts, type DraftItem, type DraftPart } from "@/components/store/igDraft";
 import { readKind } from "@/components/store/kinds";
@@ -78,15 +79,13 @@ describe.skipIf(!ok)("the draft of the Instagram import on a local Postgres", ()
     expect(await ids(other)).toEqual([post(1).id, post(2).id]);
   });
 
-  it("holds no more posts than Diwan lets an account list, and one with more already can still be changed", async () => {
+  it("holds no more posts than an account can list, and one with more already can still be changed", async () => {
     const s = await store();
-    const most = (k: number) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ('instagram_import', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ on: true, maxPosts: k })]);
-    await most(3);
-    await send(s, { put: [post(1), post(2), post(3)] });
-    expect((await send(s, { put: [post(4)] })).body.result).toBe("full");
-    await most(2);
+    const full = Array.from({ length: INSTAGRAM_POSTS }, (_, k) => post(k));
+    for (let at = 0; at < full.length; at += 50) expect((await send(s, { put: full.slice(at, at + 50) })).status).toBe(200);
+    expect((await send(s, { put: [post(INSTAGRAM_POSTS)] })).body.result).toBe("full");
     expect((await send(s, { put: [post(3, { name: "Oud" })] })).status).toBe(200);
-    expect(await ids(s)).toHaveLength(3);
+    expect(await ids(s)).toHaveLength(INSTAGRAM_POSTS);
   });
 
   it("a big one goes in parts, each kept by itself; what is no draft is refused", async () => {

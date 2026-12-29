@@ -240,8 +240,6 @@ export function Dashboard() {
      too, not only on Delivery options (the bell tells him once) */
   const shipCity = shipping?.mode === "seen" ? shipping.city : "";
   const platform = usePublicSettings();
-  /* Diwan's switches for this page (platform setting home_options): his own goal colour, the change badges */
-  const options = platform.home_options;
   /* «افتح متجرك» waits until the store can sell, by the rule the server opens a saved store with (safeOrder liveMissing) */
   const canOpen = sell.read && liveMissing(sell.missing).length === 0;
   /* the server did not open it as not ready to sell for something this page did not know of (changed on another device or in Diwan): what it said is missing */
@@ -473,8 +471,7 @@ export function Dashboard() {
           />
         )}
 
-        {/* The setup is done and the store is closed until he opens it himself (owner, 15 Dec 2026; Diwan's setup_auto_open
-            off): said above the date, with «افتح متجرك», the same change as the account menu's switch (StoreStatus.tsx
+        {/* The setup is done and the store is closed until he opens it himself (owner, 15 Dec 2026): said above the date, with «افتح متجرك», the same change as the account menu's switch (StoreStatus.tsx
             openStore, checked by the server: server/store/rules/live.ts). Opened, the congratulations pop-up shows once
             (StoreOpenedPopup.tsx, from the dashboard's bar, wherever he opens it). What it still
             needs to sell is listed under the greeting (SellNeeds), and the button waits for it. */}
@@ -691,7 +688,7 @@ export function Dashboard() {
                           ) : (
                             <b dir="ltr" className="dk-kpi text-[22px] tabular-nums"><AnimatedNumber value={m.value} /></b>
                           )}
-                          {options.changeBadges && <ChangeBadge d={m.d} up={h.up} down={h.down} />}
+                          <ChangeBadge d={m.d} up={h.up} down={h.down} />
                         </div>
                       )}
                       {!m.loading && !m.failed && m.note && <p dir="auto" className="mt-0.5 max-w-[11rem] whitespace-pre-line text-[11px] text-muted">{m.note}</p>}

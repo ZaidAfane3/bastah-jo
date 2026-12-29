@@ -41,8 +41,8 @@ vi.mock("@/server/crypto", () => ({ blind: (s: string) => "f".repeat(64) + s.len
 vi.mock("@/server/settings", async () => {
   const { SETTING_DEFAULTS } = await import("@/components/diwan/platformSettings");
   return {
-    readSettings: async () => ({ ...SETTING_DEFAULTS, invoice_emails: { ...SETTING_DEFAULTS.invoice_emails, on: true, days: 30 } }),
-    readSetting: async (k: keyof typeof SETTING_DEFAULTS) => (k === "store_legal_templates" || k === "order_returns" || k === "store_english" ? SETTING_DEFAULTS[k] : null),
+    readSettings: async () => SETTING_DEFAULTS,
+    readSetting: async (k: keyof typeof SETTING_DEFAULTS) => (k === "store_legal_templates" ? SETTING_DEFAULTS[k] : null),
   };
 });
 vi.mock("@/server/db", () => ({
@@ -64,7 +64,7 @@ import { orderVatByRate, type CountedOrder } from "./storeNumbers";
 
 const store = { name: "S", logo: {} as never, color: "#000", url: "" };
 const text = (s: object, data: object) =>
-  renderToStaticMarkup(createElement(InvoiceSheet, { s: s as never, data: data as never, marks: false, store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  renderToStaticMarkup(createElement(InvoiceSheet, { s: s as never, data: data as never, store })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 /* the sales tax lines a sheet prints */
 const taxLines = (t: string) => t.match(/Sales tax[^0-9]*\(\d+%\) [0-9.]+/g) ?? [];
 

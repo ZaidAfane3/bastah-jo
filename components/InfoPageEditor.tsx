@@ -37,7 +37,7 @@ const btnGhost = "inline-flex items-center justify-center gap-2 rounded-full bor
     with the page's title before it) */
 function linksToPage(id: number, pages: readonly InfoPage[], lang: Lang): { names: string[]; count: number } {
   const other = lang === "ar" ? "en" : "ar";
-  const only = myOnlyLang(publicSettings().store_english.on);
+  const only = myOnlyLang();
   const leads = (l: string) => l.trim() === `page:${id}`;
   const names: string[] = [];
   let count = 0;
@@ -126,12 +126,10 @@ export function Editor({
   const [stash, setStash] = useState<Partial<Record<Lang, { title: string; doc: RichDoc; from: { title: string; doc: string } }>>>({});
   const other = tl === "ar" ? "en" : "ar";
   const ps = usePublicSettings();
-  const sw = ps.info_pages;
   const returnDays = useReturnDays();
   const isNew = draft.id === "new";
   const policy = !!draft.legal || draft.pol;
-  const lock = !!draft.legal && sw.auto && draft.auto;
-  const rich = sw.rich;
+  const lock = !!draft.legal && draft.auto;
 
   const box = useRef<HTMLDivElement>(null);
   const startDoc = useRef("");
@@ -340,8 +338,7 @@ export function Editor({
     e.preventDefault();
     const html = e.clipboardData.getData("text/html");
     const text = e.clipboardData.getData("text/plain");
-    if (!rich) document.execCommand("insertText", false, text);
-    else document.execCommand("insertHTML", false, docHtml(html ? readPastedHtml(html) : plainToRich(text)));
+    document.execCommand("insertHTML", false, docHtml(html ? readPastedHtml(html) : plainToRich(text)));
     sync();
   };
 
@@ -415,19 +412,16 @@ export function Editor({
       if (tp) return { title: { ...tp.title }, content: { ...tp.body } };
       /* An automated policy he turns off here keeps, in the other language, the template's words as customers read them
          until now (pages test 18 Dec 2026, POL-01): the copy saved with it can be older than Diwan's template */
-      const was = saved && draft.legal && sw.auto && saved.auto === true ? shownTpl(draft.legal) : null;
+      const was = saved && draft.legal && saved.auto === true ? shownTpl(draft.legal) : null;
       const p: InfoPage | null =
         saved && was && (was.title[other] || was.body[other])
           ? { ...saved, title: { ...saved.title, [other]: was.title[other] || saved.title[other] }, content: { ...saved.content, [other]: was.body[other] || saved.content[other] }, ...(saved.rich ? { rich: Object.fromEntries(Object.entries(saved.rich).filter(([k]) => k !== other)) as RichBi } : {}) }
           : saved;
       if (byOther && p) return { title: p.title, content: p.content, ...(p.rich ? { rich: p.rich } : {}) };
       const title = { ...(p?.title ?? { en: "", ar: "" }), [tl]: byOther ? "" : cleanLine(fitPageTitle(draft.title), PAGE_TITLE_MAX) };
-      /* with the formatting switched off in Diwan, text he did not touch stays exactly as saved, formatted copy and all
-         (it shows again once the formatting is back on) */
-      if (!rich && p && JSON.stringify(now) === startDoc.current) return { title, content: p.content, ...(p.rich ? { rich: p.rich } : {}) };
       const content = { ...(p?.content ?? { en: "", ar: "" }), [tl]: plain };
       const r: RichBi = { ...(p?.rich ?? {}) };
-      if (rich && now.length) r[tl] = now;
+      if (now.length) r[tl] = now;
       else delete r[tl];
       return { title, content, ...(r.en || r.ar ? { rich: r } : {}) };
     };
@@ -439,7 +433,7 @@ export function Editor({
       const title = keptTitle || !saved ? { ...w.title, [other]: cleanLine(fitPageTitle(kept.title), PAGE_TITLE_MAX) } : w.title;
       if (!keptText) return { ...w, title };
       const r: RichBi = { ...(w.rich ?? {}) };
-      if (rich && kept.doc.length) r[other] = kept.doc;
+      if (kept.doc.length) r[other] = kept.doc;
       else r[other] = undefined;
       return { title, content: { ...w.content, [other]: cleanLines(richPlain(kept.doc), RICH_MAX + 2000) }, ...(r.en || r.ar ? { rich: r } : {}) };
     };
@@ -448,7 +442,7 @@ export function Editor({
       footer: draft.footer,
       ...(draft.legal ? { legal: draft.legal } : {}),
       ...(lock ? { auto: true } : {}),
-      ...(!draft.legal && draft.pol && sw.ownPolicies ? { pol: true } : {}),
+      ...(!draft.legal && draft.pol ? { pol: true } : {}),
       ...(address ? { address } : {}),
     };
     let stay = draft;
@@ -581,8 +575,8 @@ export function Editor({
 
       <form ref={formRef} onSubmit={save} noValidate className="grid grid-cols-1 items-start gap-[22px] min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-3.5">
-          {/* «استخدم السياسة التلقائية»: only on Bastah's three policies, while Diwan has it on */}
-          {draft.legal && sw.auto && (
+          {/* «استخدم السياسة التلقائية»: only on Bastah's three policies */}
+          {draft.legal && (
             <Reveal className="flex items-center justify-between gap-4 rounded-[28px] bg-dk-soft px-[22px] py-[18px]">
               <div>
                 <b id="pe-auto-l" className="block text-[15px] font-semibold">{c.autoUse}</b>
@@ -658,70 +652,68 @@ export function Editor({
                 <span dir="ltr" className="ms-auto text-xs font-medium text-muted">{`${countNum(len)} / ${countNum(RICH_MAX)}`}</span>
               </span>
               <div className={`overflow-hidden rounded-[14px] border bg-white transition focus-within:border-fg focus-within:shadow-[0_0_0_3px_rgb(var(--dark)/.1)] ${errors.content ? "border-dk-bad" : "border-control"} ${lock ? "!bg-dk-cream" : ""}`}>
-                {rich && (
-                  <>
-                    <div className="border-b border-dk-line bg-dk-cream p-2">
-                      <ToggleGroup
-                        label={c.tools}
-                        disabled={lock}
-                        lead={
-                          <select disabled={lock} value={marks.block} aria-label={c.blockType} onChange={(e) => run("formatBlock", e.target.value)} className="dk-tg-select">
-                            <option value="p">{c.para}</option>
-                            <option value="h2">{c.h2}</option>
-                            <option value="h3">{c.h3}</option>
-                          </select>
-                        }
-                        sets={[
-                          {
-                            id: "style",
-                            items: [
-                              { id: "bold", label: c.bold, on: marks.bold, press: () => run("bold"), face: <b>B</b> },
-                              { id: "italic", label: c.italic, on: marks.italic, press: () => run("italic"), face: <i className="font-serif">I</i> },
-                              { id: "underline", label: c.underline, on: marks.underline, press: () => run("underline"), face: <u>U</u> },
-                            ],
-                          },
-                          { id: "align", one: c.align, items: [alignItem(startSide, c.aStart), alignItem("center", c.aCenter), alignItem(endSide, c.aEnd)] },
-                          {
-                            id: "insert",
-                            items: [
-                              { id: "link", label: c.link, press: openLink, face: <svg {...s18}><path d="M8.19 18.44a3.63 3.63 0 0 1-5.13-5.13l5.13-5.12a3.63 3.63 0 0 1 5.12 5.12M15.81 5.56a3.63 3.63 0 0 1 5.13 5.13l-5.13 5.12a3.63 3.63 0 0 1-5.12-5.12" /></svg> },
-                              { id: "ul", label: c.ul, on: marks.ul, press: () => run("insertUnorderedList"), mirror: true, face: <svg {...s18}><circle cx="3.5" cy="5" r="1.5" fill="currentColor" stroke="none" /><circle cx="3.5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="3.5" cy="19" r="1.5" fill="currentColor" stroke="none" /><path d="M8 5h13M8 12h13M8 19h13" /></svg> },
-                              { id: "ol", label: c.ol, on: marks.ol, press: () => run("insertOrderedList"), mirror: true, face: <svg {...s18}><path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.5 3.5V9M3.6 13.6a1.5 1.5 0 1 1 2.4 1.7L3.6 18.5H6.5" /></svg> },
-                            ],
-                          },
-                          { id: "clear", items: [{ id: "clear", label: c.clear, press: clear, face: <svg {...s18}><circle cx="12" cy="12" r="8" /><path d="m6.5 17.5 11-11" /></svg> }] },
-                        ]}
+                <>
+                  <div className="border-b border-dk-line bg-dk-cream p-2">
+                    <ToggleGroup
+                      label={c.tools}
+                      disabled={lock}
+                      lead={
+                        <select disabled={lock} value={marks.block} aria-label={c.blockType} onChange={(e) => run("formatBlock", e.target.value)} className="dk-tg-select">
+                          <option value="p">{c.para}</option>
+                          <option value="h2">{c.h2}</option>
+                          <option value="h3">{c.h3}</option>
+                        </select>
+                      }
+                      sets={[
+                        {
+                          id: "style",
+                          items: [
+                            { id: "bold", label: c.bold, on: marks.bold, press: () => run("bold"), face: <b>B</b> },
+                            { id: "italic", label: c.italic, on: marks.italic, press: () => run("italic"), face: <i className="font-serif">I</i> },
+                            { id: "underline", label: c.underline, on: marks.underline, press: () => run("underline"), face: <u>U</u> },
+                          ],
+                        },
+                        { id: "align", one: c.align, items: [alignItem(startSide, c.aStart), alignItem("center", c.aCenter), alignItem(endSide, c.aEnd)] },
+                        {
+                          id: "insert",
+                          items: [
+                            { id: "link", label: c.link, press: openLink, face: <svg {...s18}><path d="M8.19 18.44a3.63 3.63 0 0 1-5.13-5.13l5.13-5.12a3.63 3.63 0 0 1 5.12 5.12M15.81 5.56a3.63 3.63 0 0 1 5.13 5.13l-5.13 5.12a3.63 3.63 0 0 1-5.12-5.12" /></svg> },
+                            { id: "ul", label: c.ul, on: marks.ul, press: () => run("insertUnorderedList"), mirror: true, face: <svg {...s18}><circle cx="3.5" cy="5" r="1.5" fill="currentColor" stroke="none" /><circle cx="3.5" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="3.5" cy="19" r="1.5" fill="currentColor" stroke="none" /><path d="M8 5h13M8 12h13M8 19h13" /></svg> },
+                            { id: "ol", label: c.ol, on: marks.ol, press: () => run("insertOrderedList"), mirror: true, face: <svg {...s18}><path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.5 3.5V9M3.6 13.6a1.5 1.5 0 1 1 2.4 1.7L3.6 18.5H6.5" /></svg> },
+                          ],
+                        },
+                        { id: "clear", items: [{ id: "clear", label: c.clear, press: clear, face: <svg {...s18}><circle cx="12" cy="12" r="8" /><path d="m6.5 17.5 11-11" /></svg> }] },
+                      ]}
+                    />
+                  </div>
+                  {linkOpen && (
+                    <div className="flex flex-wrap items-center gap-2 border-b border-dk-line bg-dk-cream p-2">
+                      <input
+                        ref={urlRef}
+                        dir="ltr"
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addLink();
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            cancelLink();
+                          }
+                        }}
+                        placeholder="https://"
+                        aria-label={c.link}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className={`${field} h-[38px] min-w-[220px] flex-1`}
                       />
+                      <button type="button" onClick={addLink} className={`${btnInk} h-8 px-3 text-xs`}>{c.linkAdd}</button>
+                      <button type="button" onClick={cancelLink} className={`${btnGhost} h-8 px-3 text-xs`}>{c.cancel}</button>
+                      {errors.url && <p role="alert" className="m-0 basis-full text-xs text-dk-bad">{errors.url}</p>}
                     </div>
-                    {linkOpen && (
-                      <div className="flex flex-wrap items-center gap-2 border-b border-dk-line bg-dk-cream p-2">
-                        <input
-                          ref={urlRef}
-                          dir="ltr"
-                          value={url}
-                          onChange={(e) => setUrl(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              addLink();
-                            } else if (e.key === "Escape") {
-                              e.preventDefault();
-                              cancelLink();
-                            }
-                          }}
-                          placeholder="https://"
-                          aria-label={c.link}
-                          autoComplete="off"
-                          spellCheck={false}
-                          className={`${field} h-[38px] min-w-[220px] flex-1`}
-                        />
-                        <button type="button" onClick={addLink} className={`${btnInk} h-8 px-3 text-xs`}>{c.linkAdd}</button>
-                        <button type="button" onClick={cancelLink} className={`${btnGhost} h-8 px-3 text-xs`}>{c.cancel}</button>
-                        {errors.url && <p role="alert" className="m-0 basis-full text-xs text-dk-bad">{errors.url}</p>}
-                      </div>
-                    )}
-                  </>
-                )}
+                  )}
+                </>
                 {lock && (
                   <p className="m-0 flex items-center gap-1.5 border-b border-dk-line bg-dk-soft px-4 py-2 text-xs text-muted">
                     <Icon2 size={20} tint={<path d={SHIELD} />} line={<path d={SHIELD} />} />
@@ -751,10 +743,6 @@ export function Editor({
                   }}
                   onInput={sync}
                   onPaste={onPaste}
-                  onKeyDown={(e) => {
-                    /* with the formatting off, the keyboard's shortcuts make no formatting either */
-                    if (!rich && (e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) e.preventDefault();
-                  }}
                   className={`pe-ed relative max-h-[560px] min-h-[260px] overflow-auto px-4 py-3.5 text-[14.5px] leading-[1.8] outline-none ${lock ? "cursor-default text-dk-ink-2" : ""} before:pointer-events-none before:absolute before:start-4 before:top-3.5 before:text-muted before:content-[attr(data-ph)] [&_a]:text-dk-brand-ink [&_a]:underline [&_h2]:mb-2.5 [&_h2]:mt-1.5 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-1 [&_h3]:text-[16.5px] [&_h3]:font-semibold [&_ol]:mb-2.5 [&_ol]:list-decimal [&_ol]:ps-[22px] [&_p]:mb-2.5 [&_ul]:mb-2.5 [&_ul]:list-disc [&_ul]:ps-[22px]`}
                 />
               </div>

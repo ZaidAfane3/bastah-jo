@@ -7,10 +7,9 @@ import { isObj } from "./isObj";
    A design from before the choice (no storeLanguage) keeps what it meant: showLanguage on is both languages, off (or no
    design at all) is Arabic only, as it was with the older «اللغة الإنجليزية» / "English" switch (16 Dec 2026). The design
    is saved and cleaned with it (safeDesign.ts), and a theme put on keeps it (themes.ts composeDesign, themeLooks.ts).
-   While Diwan's store_english switch is on (components/diwan/platformSettings.ts), a store in one language is in that one
+   A store in one language is in that one
    only: no language button, and every visitor, his checkout, the order page and his emails are in it (app/[slug],
-   server/storeEnglish.ts), and the merchant's forms ask his store's words only in it. With Diwan's switch off every store
-   is in both languages, as before: the visitor's language, the button by its header switch, every form in both.
+   server/storeEnglish.ts), and the merchant's forms ask his store's words only in it.
    Plain TypeScript, read by the server and the browser alike. */
 
 export type StoreLanguage = "ar" | "en" | "both";
@@ -18,7 +17,7 @@ export const STORE_LANGUAGES: readonly StoreLanguage[] = ["ar", "en", "both"];
 
 const isStoreLanguage = (v: unknown): v is StoreLanguage => v === "ar" || v === "en" || v === "both";
 
-/** The language a design chose, whatever Diwan has on: its storeLanguage, else (an older design) both when its language
+/** The language a design chose: its storeLanguage, else (an older design) both when its language
     button is on, Arabic only when it is off or there is no design */
 export function designLanguage(design: unknown): StoreLanguage {
   const header = design && typeof design === "object" ? (design as { header?: unknown }).header : null;
@@ -37,7 +36,7 @@ export function draftLanguage(draft: unknown): StoreLanguage | null {
   return isStoreLanguage(draft.language) ? draft.language : null;
 }
 
-/** The language a store's design chose, whatever Diwan has on: one rule for the merchant's pages (what they have of it,
+/** The language a store's design chose: one rule for the merchant's pages (what they have of it,
     storefront/storeLanguageNow.ts) and the server (its copy, server/storeEnglish.ts storeLangOf), so both say the same
     before launch too. The store's own design once it has one (`published`; undefined when it has none: a store not live
     yet), else the designer's draft, where a store not live yet keeps its design (draftLanguage), else Arabic only. */
@@ -46,14 +45,9 @@ export function storeDesignLanguage(published: unknown, draft: unknown): StoreLa
   return draftLanguage(draft) ?? "ar";
 }
 
-/** The languages a store is in: its design's choice while Diwan's switch is on (`featureOn`), both with it off */
-export function storeLanguage(design: unknown, featureOn: boolean): StoreLanguage {
-  return featureOn ? designLanguage(design) : "both";
-}
-
-/** The one language a store is in ("ar" or "en"), or null for a store in both */
-export function storeOnlyLang(design: unknown, featureOn: boolean): "ar" | "en" | null {
-  const l = storeLanguage(design, featureOn);
+/** The one language a store is in by its design ("ar" or "en"), or null for a store in both */
+export function storeOnlyLang(design: unknown): "ar" | "en" | null {
+  const l = designLanguage(design);
   return l === "both" ? null : l;
 }
 

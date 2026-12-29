@@ -117,6 +117,8 @@ describe("Diwan's boxes while they save", () => {
   it("and the box that takes a store file down", () => {
     const src = read("components/diwan/MediaTakedown.tsx");
     expect(src).toContain("useSaveHold<HTMLElement>(busy)");
-    expect(src).toContain("<section ref={hold}");
+    /* its card is a settings card (Fold), which puts the hold on the card itself */
+    expect(src).toContain("hold={hold}");
+    expect(read("components/diwan/Fold.tsx")).toContain("<section ref={hold}");
   });
 });

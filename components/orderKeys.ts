@@ -41,8 +41,7 @@ export type InvoiceSettings = {
   secondaryColor: string;
   /* the watermark and the stamp, printed on the store's invoices while each is on: the picture (its address on Bastah's
      server, "/media/<id>", sent like every store picture, components/media.ts; picture data only while it could not be
-     sent yet, or signed out), its opacity and (the stamp) its place. Diwan can switch both off for every store (platform
-     setting invoice_marks). */
+     sent yet, or signed out), its opacity and (the stamp) its place. */
   watermarkOn: boolean;
   watermarkImage: string;
   watermarkOpacity: number;

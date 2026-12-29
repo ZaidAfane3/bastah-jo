@@ -2,7 +2,6 @@ import { same } from "@/components/store/item";
 import { holdsBrowserFile, pagesRule, type DesignFacts } from "@/components/store/design";
 import type { Op } from "@/components/store/ops";
 import { startPages } from "@/server/infoPages";
-import { readSetting } from "@/server/settings";
 import { valueVersion } from "@/server/storeVersion";
 import { knownThemes, themeOwner } from "@/server/themeOwnership";
 import type { KindServer, No, Tx } from "./change";
@@ -23,7 +22,6 @@ async function factsFor(t: Tx, op: Op): Promise<DesignFacts> {
     owns: await themeOwner(q, t.a.id),
     version: valueVersion,
     right: await designRight(t),
-    opens: (await readSetting("setup_auto_open", q)).on,
     ...(starts ? { starting: await startPages(q, t.a.id) } : {}),
   };
 }

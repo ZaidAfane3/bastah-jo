@@ -151,7 +151,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],
   order_notices: ["Customer notifications", "إشعارات العملاء"],
-  campaign_tracking: ["Campaign opens and clicks", "فتح الحملات والنقر عليها"],
+  campaign_tracking: ["Count email opens and clicks", "عدّ فتح الرسائل والنقر عليها"],
   reports_features: ["Merchant reports", "تقارير التاجر"],
   order_archive: ["Order archive", "أرشيف الطلبات"],
   order_returns: ["Return requests", "طلبات الإرجاع"],

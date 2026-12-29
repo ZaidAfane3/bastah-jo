@@ -3,66 +3,8 @@
 import { useT } from "@/components/diwan/ui";
 import { type Entry, OnOffSetting } from "./parts";
 
-/* The cards that are one switch each, for every store */
-
-/* Whether merchants can open and print an order's A4 invoice («الفاتورة» on an order). Off: the button is gone from every
-   store's Orders page and an invoice already open closes without printing (components/InvoiceSheet.tsx OrderInvoice).
-   Owner's rule (13 Dec 2026): every option the merchant has can be switched on and off here. */
-export function InvoicePrinting({ e }: { e: Entry<"invoice_printing"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="invoice_printing"
-      e={e}
-      name={t("Invoice printing", "طباعة الفاتورة")}
-      sub={t("Merchants open an order's A4 invoice from the order and print it, drawn with their invoice settings.", "يفتح التاجر فاتورة الطلب بحجم A4 من صفحة الطلب ويطبعها، بإعدادات فاتورته.")}
-    />
-  );
-}
-
-/* Whether merchants' invoices carry their watermark and stamp (the two pictures of «تخصيص الفواتير»). Off: the boxes are
-   gone from the merchant's invoice settings, no invoice draws them, and a save keeps the pictures the server already has
-   (server/invoiceMarks.ts). Owner's rule: every new feature has its switch here. */
-export function InvoiceMarks({ e }: { e: Entry<"invoice_marks"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="invoice_marks"
-      e={e}
-      name={t("Invoice watermark and stamp", "العلامة المائية والختم في الفاتورة")}
-      sub={t("Merchants upload a watermark and a stamp in their invoice settings, and both are printed on their A4 invoices.", "يرفع التاجر علامة مائية وختمًا من إعدادات الفاتورة، ويُطبعان على فواتيره بحجم A4.")}
-    />
-  );
-}
-
-/* Whether a merchant's dashboard pops up «طلب جديد #n» in the corner when a customer's order arrives while it is open
-   (components/dash/Toast.tsx). Off: the order still reaches his bell and his Orders page, with no pop-up. */
-export function NewOrderPopup({ e }: { e: Entry<"new_order_popup"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="new_order_popup"
-      e={e}
-      name={t("New order pop-up", "نافذة الطلب الجديد")}
-      sub={t("While a merchant's dashboard is open, a new order pops up in the corner with the customer, the city and the total.", "أثناء فتح لوحة التاجر، يظهر الطلب الجديد في زاوية الشاشة مع اسم الزبون والمدينة والمجموع.")}
-    />
-  );
-}
-
-/* Whether a store opens to customers by itself when its merchant finishes the setup (the designer's first save). Off
-   (owner, 15 Dec 2026): it is saved closed and waits for him to open it (his home page's «افتح متجرك», or the account
-   menu's switch); the server keeps it closed on that save (components/store/design.ts). */
-export function SetupAutoOpen({ e }: { e: Entry<"setup_auto_open"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="setup_auto_open"
-      e={e}
-      name={t("Open stores after setup", "فتح المتجر بعد الإعداد")}
-      sub={t("On: a store opens to customers as soon as its merchant finishes the setup. Off: it stays closed until the merchant opens it himself from his dashboard.", "عند التفعيل: يُفتح المتجر للعملاء فور إنهاء التاجر للإعداد. عند الإيقاف: يبقى مغلقًا حتى يفتحه التاجر بنفسه من لوحة التحكم.")}
-    />
-  );
-}
+/* The cards that are one switch each, for every store. With the three ways to pay (Payments.tsx) they are all the
+   switches of this page (owner, 29 Dec 2026: DIWAN_SWITCHES in components/diwan/platformSettings.ts). */
 
 /* Whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified, besides email (owner,
    15 Dec 2026). Off, greyed and "Coming soon" (`soon`) until WhatsApp is set up on the server; without it, the phone is not offered whatever this says
@@ -73,6 +15,7 @@ export function TwoStepPhone({ e, soon }: { e: Entry<"two_step_phone">; soon: bo
     <OnOffSetting
       k="two_step_phone"
       e={e}
+      id="two-step-whatsapp"
       soon={soon}
       name={t("2-step codes by WhatsApp", "رمز التحقق بخطوتين عبر واتساب")}
       sub={t("On: merchants can choose to get their 2-step sign-in code on WhatsApp, on a mobile they verify, instead of by email. It needs WhatsApp set up on the server (Meta's WhatsApp Business account and an approved code template): without it, WhatsApp is not offered even when this is on. Off: codes come by email only, also for merchants who chose WhatsApp.", "عند التفعيل: يستطيع التاجر أن يختار استلام رمز التحقق بخطوتين عبر واتساب على جوال يؤكّده، بدل البريد الإلكتروني. يحتاج ذلك إلى إعداد واتساب على الخادم (حساب واتساب للأعمال من Meta وقالب رمز معتمد): بدونه لا يظهر خيار واتساب حتى لو كان هذا مفعّلًا. عند الإيقاف: يصل الرمز بالبريد الإلكتروني فقط، حتى لمن اختار واتساب.")}
@@ -90,6 +33,7 @@ export function CustomDomains({ e }: { e: Entry<"custom_domains"> }) {
     <OnOffSetting
       k="custom_domains"
       e={e}
+      id="own-domain"
       name={t("Connect your own domain", "ربط نطاق خاص")}
       sub={t(
         "On: merchants can connect a domain they already own (like example.com, which opens at www.example.com too, or a sub-name like shop.example.com) from their Store link page, with DNS records that Bastah checks (an A record for the domain itself, a CNAME for www or the sub-name). Off: the card is hidden and nothing can be connected or checked. A domain only opens a store once the server's custom domain setup is done.",
@@ -99,75 +43,58 @@ export function CustomDomains({ e }: { e: Entry<"custom_domains"> }) {
   );
 }
 
-/* A store's «لغة المتجر» / "Store language" (owner, 16 and 18 Dec 2026; components/storeEnglish.ts): on, each store is in
-   the language its merchant chose (Arabic, English or both; a new store starts in Arabic), in the setup's Store identity
-   step or the designer, and his forms ask his words in it only; off, the choice is hidden and every store is in both
-   languages, as before. The store's page, its checkout and its emails follow it on the server (app/[slug],
-   server/storeEnglish.ts). */
-export function StoreEnglish({ e }: { e: Entry<"store_english"> }) {
+/* The Products page's «استيراد من إنستغرام» / "Import from Instagram" (owner, 15 Dec 2026; components/InstagramImport.tsx):
+   on or off for every store (off: the button is gone and app/api/instagram refuses every call). */
+export function InstagramImport({ e }: { e: Entry<"instagram_import"> }) {
   const t = useT();
   return (
     <OnOffSetting
-      k="store_english"
+      k="instagram_import"
       e={e}
-      name={t("Store language", "لغة المتجر")}
+      id="instagram"
+      name={t("Import from Instagram", "الاستيراد من إنستغرام")}
       sub={t(
-        "On: each merchant picks his store's language (Arabic, English, or Arabic and English) in the setup's Store identity step or the designer; a new store starts in Arabic. A store in one language shows only that language to every visitor, with no language button, and its forms ask the texts in that language only. With both, a language button shows and he is told to write every text in both languages. Off: the choice is hidden and every store shows in both languages, in the visitor's language, as before.",
-        "عند التفعيل: يختار كل تاجر «لغة المتجر» (العربية أو الإنجليزية أو العربية والإنجليزية) من خطوة «هوية المتجر» في الإعداد أو من المصمم، ويبدأ كل متجر جديد بالعربية. المتجر بلغة واحدة يظهر بها فقط لكل زائر دون زر لتغيير اللغة، وتطلب نماذجه النصوص بهذه اللغة فقط. ومع اللغتين يظهر زر اللغة ويُنبَّه التاجر إلى أن يكتب كل نص باللغتين. عند الإيقاف: يختفي هذا الخيار ويظهر كل متجر باللغتين بلغة الزائر كما كان سابقًا.",
+        "Merchants connect their Instagram business or creator account with an access token, pick from their posts and add them as hidden products in one go: the caption's first line becomes the name, the rest the description, the post's pictures the product's pictures.",
+        "يربط التاجر حساب إنستغرام التجاري أو حساب صانع المحتوى برمز وصول، ويختار من منشوراته ويضيفها منتجات مخفية دفعة واحدة: السطر الأول من الوصف يصبح اسم المنتج، والباقي وصفه، وصور المنشور صور المنتج.",
       )}
     />
   );
 }
 
-/* Product colours (owner, 16 Dec 2026): on, a merchant can give a product colours (each with its swatch, its own pictures
-   and its own stock) and customers pick one; off, the form hides them and every store sells its products as having no
-   colours (server-enforced), while the colours already saved stay as they are for when it is back on. */
-export function ProductColours({ e }: { e: Entry<"product_colours"> }) {
+/* Automatic reminders of abandoned carts (Marketing > Automatic reminders; owner, 16 Dec 2026: automatic only, no button
+   that sends to all): whether any store's reminders go out. The limits every store's keep are in the code
+   (platformSettings.ts CART_REMINDER_LIMITS). The sweep that sends them reads this each time (server/storeCarts.ts). */
+export function CartReminders({ e }: { e: Entry<"cart_reminders"> }) {
   const t = useT();
   return (
     <OnOffSetting
-      k="product_colours"
+      k="cart_reminders"
       e={e}
-      name={t("Product colours", "ألوان المنتجات")}
+      id="cart-reminders"
+      name={t("Automatic cart reminders", "التذكيرات التلقائية للسلات")}
       sub={t(
-        "On: merchants can add colours inside a product (a swatch, an optional picture and stock for each colour, per size for clothing and shoes), and customers choose a colour in the store. Off: the product form hides colours and every store sells its products without colours. Colours already saved are kept for when it is back on.",
-        "عند التفعيل: يستطيع التاجر إضافة ألوان داخل المنتج الواحد (لون وصورة اختيارية ومخزون لكل لون، ولكل مقاس في الملابس والأحذية)، ويختار العميل اللون في المتجر. عند الإيقاف: تختفي الألوان من نموذج المنتج وتبيع المتاجر منتجاتها بلا ألوان، وتبقى الألوان المحفوظة كما هي لحين إعادة التفعيل.",
+        "Each store turns its own automatic reminders on and picks when they go and what they say (Marketing > Automatic reminders). Off: no reminder goes out from any store, and the merchant's page says they are off.",
+        "يشغّل كل متجر تذكيراته التلقائية بنفسه ويختار موعدها ومحتواها (التسويق > التذكيرات التلقائية). عند الإيقاف لا يُرسل أي تذكير من أي متجر، وتقول صفحة التاجر إنها متوقفة.",
       )}
+      feminine
     />
   );
 }
 
-/* «القائمة الكبيرة والروابط للتصنيفات» / "Mega menu and category links" (owner, 16 Dec 2026; components/storefront/categoryLinks.ts):
-   on, a header link can be a dropdown and any link can lead to a category; off, the designer hides both and every store
-   draws such links as plain ones (server/publicStore.ts), while what merchants saved stays for when it is back on. */
-export function MegaMenuSetting({ e }: { e: Entry<"mega_menu"> }) {
+/* Whether campaigns count who opened them and who pressed their button: the stores' (server/campaigns.ts) and Bastah's own
+   to merchants (server/merchantCampaigns.ts, opens only). Counts only, never who. Off: a campaign started from now goes
+   without the tiny picture and the counted button, and opens that come in are not counted. */
+export function CampaignTracking({ e }: { e: Entry<"campaign_tracking"> }) {
   const t = useT();
   return (
     <OnOffSetting
-      k="mega_menu"
+      k="campaign_tracking"
       e={e}
-      name={t("Mega menu and category links", "القائمة الكبيرة والروابط للتصنيفات")}
+      id="email-counts"
+      name={t("Count email opens and clicks", "عدّ فتح الرسائل والنقر عليها")}
       sub={t(
-        "On: in the designer a header link can be a dropdown menu (all the store's categories with pictures, or links the merchant picks), and any link can lead to a category of the store. Off: these choices are hidden and every store shows such links as plain links to its products. What merchants saved is kept for when it is back on.",
-        "عند التفعيل: يستطيع التاجر في المصمم جعل رابط في رأس المتجر قائمة منسدلة (كل تصنيفات المتجر بصورها، أو روابط يختارها)، وأن يجعل أي رابط يؤدي إلى تصنيف من تصنيفات متجره. عند الإيقاف: تختفي هذه الخيارات وتظهر هذه الروابط في كل المتجر روابطَ عادية إلى المنتجات. ويبقى ما حفظه التجار كما هو لحين إعادة التفعيل.",
-      )}
-    />
-  );
-}
-
-/* «الأكثر مبيعًا» / "Best selling" (owner, decision #24, 17 Dec 2026; server/publicStore.ts): on, a store's category pages and
-   search results can be sorted by what sells most; the server sends each product only its place in the store's sales,
-   never how many sold. Off: no places are sent and the sort is not offered. */
-export function BestSellingSetting({ e }: { e: Entry<"best_selling"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="best_selling"
-      e={e}
-      name={t("“Best selling” sort in stores", "ترتيب «الأكثر مبيعًا» في المتاجر")}
-      sub={t(
-        "On: shoppers can sort a store's category pages and search results by “Best selling”, once the store has sold something online. Each product's place in the order comes from the store's online sales; how many were sold is never shown or sent, but the order itself shows what sells most. Off: the choice is gone from every store.",
-        "عند التفعيل: يستطيع العملاء ترتيب صفحات التصنيفات ونتائج البحث في المتجر حسب «الأكثر مبيعًا»، بعد أن يبيع المتجر شيئًا عبر الإنترنت. يأتي ترتيب كل منتج من مبيعات المتجر عبر الإنترنت، ولا يُعرض عدد المبيعات ولا يُرسل أبدًا، لكن الترتيب نفسه يكشف الأكثر مبيعًا. عند الإيقاف: يختفي هذا الخيار من كل المتاجر.",
+        "Store campaigns show how many readers opened them and pressed their button, and campaigns to merchants how many opened them (counts only, never who). Some mail apps open every email by themselves, so the share is a rough guide. Off: campaigns started from now carry no counting, and nobody sees these numbers for them.",
+        "تُظهر حملات المتاجر كم قارئًا فتحها وضغط زرّها، وحملات التجار كم منهم فتحها (أعداد فقط، دون أسماء). بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية. إن أوقفته: لا تحمل الحملات التي تبدأ بعدها أي عدّ، ولا يرى أحد هذه الأرقام لها.",
       )}
     />
   );
@@ -181,64 +108,12 @@ export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) 
     <OnOffSetting
       k="google_analytics"
       e={e}
+      id="google-analytics"
       name={t("Google Analytics in stores", "Google Analytics في المتاجر")}
-      feminine={false}
       sub={t(
         "On: a merchant whose plan has it can connect their Google Analytics. Visitors in Europe and the UK are asked first. Off: it stops in every store, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
         "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. عند الإيقاف: يتوقف في كل المتاجر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
       )}
-    />
-  );
-}
-
-/* The product editor's Alerts section (Products.tsx): on, merchants set when they are warned of low stock and how
-   customers hear it is back; off, the section is gone and the server keeps the alert values each product already has
-   (components/store/products.ts). Owner's rule (13 Dec 2026): every new option has a switch here. */
-export function ProductAlerts({ e }: { e: Entry<"product_alerts"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="product_alerts"
-      e={e}
-      name={t("Product alerts", "إشعارات المنتجات")}
-      sub={t("The «Alerts» section of the merchant's product editor: the low-stock warning and the back-in-stock notice to customers.", "قسم «الإشعارات» في محرّر المنتج لدى التاجر: تنبيه قرب نفاد الكمية وإشعار العملاء عند توفرها.")}
-    />
-  );
-}
-
-/* Whether merchants have the QR code card on their Store link page (their logo in the middle, black or purple, PNG or SVG
-   download: components/StoreQrCard.tsx). Off: the card is gone from every store's Store link page, and a save of the
-   card's choices is refused by the server (server/store/rules/settings.ts). Owner's rule (13 Dec 2026): every new
-   option can be switched on and off here. */
-export function StoreQr({ e }: { e: Entry<"store_qr"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="store_qr"
-      e={e}
-      name={t("Store QR code", "رمز QR للمتجر")}
-      sub={t("Merchants get their store link's QR code on the Store link page: their logo in the middle or not, black or purple, as PNG or SVG.", "يجد التاجر رمز QR لرابط متجره في صفحة «رابط المتجر»: بشعاره في الوسط أو بدونه، أسود أو بنفسجي، بصيغة PNG أو SVG.")}
-      feminine={false}
-    />
-  );
-}
-
-/* Whether Bastah's campaigns to merchants count opens (Campaigns to merchants, the «فتح» column). On: each email of a
-   campaign started from now carries a tiny picture that counts one open per merchant (counts only, never who). Off: new
-   campaigns go without it and opens that come in are not counted (app/api/mc-open). Owner's rule (13 Dec 2026): every
-   feature can be switched on and off here. */
-export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
-  const t = useT();
-  return (
-    <OnOffSetting
-      k="merchant_campaign_opens"
-      e={e}
-      name={t("Count email opens", "عدّ فتح الإيميلات")}
-      sub={t(
-        "Campaigns to merchants show how many opened them. Counts only: Diwan never sees who opened one. Some mail apps open every email by themselves, so the share is a rough guide.",
-        "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى Diwan من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
-      )}
-      feminine={false}
     />
   );
 }
@@ -250,9 +125,9 @@ export function MetaPixelSetting({ e }: { e: Entry<"meta_pixel"> }) {
     <OnOffSetting
       k="meta_pixel"
       e={e}
+      id="meta-pixel"
       name={t("Meta Pixel", "بكسل ميتا")}
       sub={t("Merchants on the plans that have it measure their Facebook and Instagram ads. Off: it stops in every store, and merchants keep their saved ID.", "يقيس التجار في الباقات التي تشمله إعلاناتهم على فيسبوك وإنستغرام. عند إيقافه يتوقف في كل المتاجر، ويبقى الرقم المحفوظ لدى التاجر.")}
-      feminine={false}
     />
   );
 }

@@ -8,7 +8,6 @@ import { staffStorePage } from "./staffStore";
 import { onServer } from "./merchantApi";
 import { keyOf, rowsOf } from "./store/kinds";
 import { kindNow } from "./store/now";
-import type { DiscountFeatures } from "./diwan/platformSettings";
 
 export type FreeDelivery = { on: boolean; min: number };
 
@@ -20,8 +19,8 @@ const memory = () => import("./store/memory");
 export const loadDiscounts = (): Coupon[] => (staffStorePage() ? [] : (kindNow("discounts") ?? []));
 
 /** The "free delivery above N" line for the preview, from the discounts (see discounts.ts freeDeliveryShown) */
-export function loadFreeDelivery(features?: DiscountFeatures): FreeDelivery {
-  return freeDeliveryShown(loadDiscounts(), features);
+export function loadFreeDelivery(): FreeDelivery {
+  return freeDeliveryShown(loadDiscounts());
 }
 
 /** Asks for the discounts and calls `f` when they are there or change. Nothing on Bastah's own designs. Gives the function

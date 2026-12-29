@@ -27,7 +27,6 @@ describe.skipIf(!ok)("whether a move emails the customer", () => {
     const n = (r.body as { order: { number: number } }).order.number;
     return String((await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 AND number = $2`, [id, n])).rows[0].id);
   };
-  const diwan = (v: object) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ('order_notices', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ received: true, confirmed: true, shipping: true, delivered: true, refund: true, perDay: 100, ...v })]);
 
   beforeAll(async () => {
     pool = (await (await import("./db")).db()) as import("pg").Pool;
@@ -41,7 +40,6 @@ describe.skipIf(!ok)("whether a move emails the customer", () => {
     for (const [key, value] of [["seen-setup", setup], ["seen-products", products], ["seen-storefront", {}]] as const) await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, $2, $3)`, [id, key, JSON.stringify(value)]);
   }, 60_000);
   afterAll(async () => {
-    await pool?.query(`DELETE FROM platform_settings WHERE key = 'order_notices'`);
     await new Promise((r) => setTimeout(r, 200));
     await pool?.end();
   });
@@ -60,16 +58,11 @@ describe.skipIf(!ok)("whether a move emails the customer", () => {
     expect(await no.orderNoticeGoes(id, "x", "processing")).toBe(false);
   }, 30_000);
 
-  it("by the merchant's switch, Diwan's switch and a suspended store", async () => {
+  it("by the merchant's switch and a suspended store", async () => {
     const o = await place(2, { fulfil: "delivery" });
     await no.saveOrderNotice(id, { step: "confirmed", on: false });
     expect(await no.orderNoticeGoes(id, o, "processing")).toBe(false);
     await no.saveOrderNotice(id, { step: "confirmed", on: true });
-    expect(await no.orderNoticeGoes(id, o, "processing")).toBe(true);
-    await diwan({ confirmed: false });
-    expect(await no.orderNoticeGoes(id, o, "processing")).toBe(false);
-    expect(await no.orderNoticeGoes(id, o, "shipping")).toBe(true);
-    await diwan({});
     expect(await no.orderNoticeGoes(id, o, "processing")).toBe(true);
     await pool.query(`UPDATE shops SET status = 'suspended' WHERE account_id = $1`, [id]);
     expect(await no.orderNoticeGoes(id, o, "processing")).toBe(false);

@@ -2,7 +2,7 @@ import type { PoolClient, QueryResultRow } from "pg";
 import { STATUS_KEYS, type StatusKey } from "@/components/ordersContent";
 import { SHIP_LEVELS, type Bi, type ShipLevel } from "@/components/diwan/platformSettings";
 import { checkCoupon, cleanCoupon, cleanInvoice, cleanProductWords, taxNumber as cleanTaxNumber, orderMatches, parseList, productCategories, PRODUCT_MAX, type Coupon, type CouponRefusal } from "@/components/records";
-import { discountAllowed, discountTerms, freeDeliveryShown, priceDiscounts, runningNextCoupon, type AppliedDiscount, type DiscountCustomer } from "@/components/discounts";
+import { discountTerms, freeDeliveryShown, priceDiscounts, runningNextCoupon, type AppliedDiscount, type DiscountCustomer } from "@/components/discounts";
 import { cleanLine, cutText, safeStoredImage, shownName, SLUG_RULE } from "@/components/safe";
 import { storeClock } from "@/components/publicStore";
 import { latin } from "@/components/digits";
@@ -64,12 +64,12 @@ import { maskPhone } from "./whatsapp";
 import { cartsRecovered } from "./storeCarts";
 import { findNextCode, giveNextCode, nextCodeComes, nextCodeFor, nextCodesFollowOrder, usableNextCode, useNextCode, type NextCode } from "./nextOrderCodes";
 import { leaveOldEmail, noteShopperOrder, shopperReady } from "./shoppers";
-import { readSetting, readSettings } from "./settings";
+import { readSettings } from "./settings";
 import { heldFor } from "./slugHolds";
 import { lineNames } from "@/components/productWords";
 import { langIn, storeLangOf } from "./storeEnglish";
 import { noteStockAlerts, stockCrossings, type StockAlert } from "./stockAlerts";
-import { ARCHIVE_BATCH, ARCHIVE_HOURS, ARCHIVED_AT_ONCE, archivable, type ArchiveSetting } from "@/components/orderArchive";
+import { ARCHIVE_BATCH, ARCHIVE_HOURS, ARCHIVE_START_HOURS, ARCHIVED_AT_ONCE, archivable, type ArchiveSetting } from "@/components/orderArchive";
 import { INVOICE_KEY } from "@/components/ordersContent";
 import { lineFacts, stockMoves, taxNumberAtSale, waivedFee, type LineFacts } from "@/components/reportFacts";
 import { connectInLine } from "./storeLine";
@@ -126,8 +126,7 @@ export const isOpen = (s: Pick<Shop, "status" | "published" | "paused">) => s.st
 /** The products customers can buy (not in the bin, not hidden), as the cart prices them. `noShip`: the ones that are not
     delivered to an address (safeOrder productShips: a digital product, a service, or "Needs shipping" off). Also prices
     the carts customers leave (server/storeCarts.ts). Each product's colours too (safeOrder productColours): one must be
-    chosen. `colours`: Diwan's product_colours switch; off, every product sells as having no colours (its colours are not
-    even read). `images` also has a colour's own first picture, under "<id>|<colour id>", for the order line of that colour. Each line also
+    chosen. `colours` false: they are not read (the reminder's sample cart, server/storeCarts.ts previewCartAuto). `images` also has a colour's own first picture, under "<id>|<colour id>", for the order line of that colour. Each line also
     keeps the product's name in the other language (components/productWords.ts), whatever the store's languages: the order
     stays readable in the language it was bought in after the store changes them. */
 export function catalogOf(products: unknown, o: { colours?: boolean } = {}): { catalog: Sellable[]; images: Map<number | string, string>; noShip: Set<number>; cats: Map<number, string[]> } {
@@ -227,10 +226,10 @@ const couponTerms = (c: Coupon): Coupon => {
 /** The automatic discounts a store's customers can be told about now (the store page and a "changed" answer): switched
     on, allowed by Bastah's switches, inside their dates or still to come, not used up; only what the cart needs. Never cut:
     an order is priced with the whole list, so a discount the cart never heard of would refuse it as "changed" for good */
-export function publicDiscounts(list: Coupon[], features: Parameters<typeof discountAllowed>[1]): Coupon[] {
+export function publicDiscounts(list: Coupon[]): Coupon[] {
   const today = storeToday();
   return list
-    .filter((c) => c.method === "auto" && c.active && discountAllowed(c, features) && !(c.limit > 0 && c.used >= c.limit) && !(c.end && c.end < today))
+    .filter((c) => c.method === "auto" && c.active && !(c.limit > 0 && c.used >= c.limit) && !(c.end && c.end < today))
     .map((c) => ({ ...discountTerms(c), description: "" }));
 }
 
@@ -378,7 +377,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      since (the stock it took makes the reloaded page cut it), so this send has a new key: if that earlier order got in,
      it is the answer, never a second order */
   const previous = previousAttempts(body.previous, attempt);
-  const settings = await readSettings(["payment_methods", "dukkan_ship", "discount_features", "product_colours", "sales_tax"] as const);
+  const settings = await readSettings(["payment_methods", "dukkan_ship", "sales_tax"] as const);
   /* the shoppers' accounts' tables (server/shoppers.ts), on a server that started before they existed; an order never
      waits on a failure there (its account is linked at the next start) */
   await shopperReady().catch(() => {});
@@ -424,8 +423,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const choices = { cities: offer ? offer.cities : null, pickup, pays };
     /* every price and the stock from the shop's saved products, never from the customer's browser */
     const products = parsed(data.get("seen-products"));
-    /* Diwan's product colours off: every product is sold as having no colours (a colour sent is ignored) */
-    const { catalog, images, noShip, cats } = catalogOf(products, { colours: settings.product_colours.on });
+    const { catalog, images, noShip, cats } = catalogOf(products);
     /* a cart of only products that are not delivered (codes, gift cards, services: safeOrder productShips) has no
        delivery: no fee, no city or address, and no delivery choice needed. One product that ships: as usual. */
     const ships = (lines as { id?: unknown }[]).some((l) => {
@@ -451,9 +449,8 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
 
     /* delivery: free for pickup and with a free delivery discount (the Discounts page); otherwise the merchant's own fee (his own courier) or Bastah Ship's price
        from Diwan */
-    const features = settings.discount_features;
     const discountList = parseList(data.get("seen-coupons") ?? null, cleanCoupon);
-    const freeDelivery = freeDeliveryShown(discountList, features);
+    const freeDelivery = freeDeliveryShown(discountList);
     /* his own courier with no fee ever set (setup leaves it out): no fee is charged and the checkout says the store
        confirms it, never "Free"; a fee he set (0 included) is charged as set */
     /* (sent as the store has it also with a cart that is not delivered: the cart charges it only when something ships) */
@@ -461,7 +458,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
        courier's option its own price, his standard his fee (none set: the store confirms it) */
     const fee = speed ? (speed.open ? null : speed.fee) : offer ? offer.fee : 0;
     const fast = !!speed && speedKey(speed) !== "standard";
-    const terms: Terms = { fee, freeDelivery, discounts: publicDiscounts(discountList, features), ...(fast ? { speed: speedKey(speed) } : {}) };
+    const terms: Terms = { fee, freeDelivery, discounts: publicDiscounts(discountList), ...(fast ? { speed: speedKey(speed) } : {}) };
 
     const priced = priceCart(lines as { id: unknown; qty: unknown; size?: unknown; colour?: unknown }[], catalog);
     const renamed = sizesNow(lines as { id: unknown; size?: unknown }[], catalog);
@@ -483,7 +480,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     if (typedCode && !discountList.some((d) => d.method !== "auto" && d.type !== 3 && d.code === typedCode)) {
       nextRow = await findNextCode(c, id, typedCode, true);
       /* the one rule for whether it can be used now (server/nextOrderCodes.ts usableNextCode) */
-      const use = nextRow ? usableNextCode(nextRow, discountList, features) : null;
+      const use = nextRow ? usableNextCode(nextRow, discountList) : null;
       /* another customer's code (not used) is "not for you" whether it works now, its offer ended or it waits on its
          order: he is never told anything about an order that isn't his */
       if (use && !(!use.ok && use.why === "used") && nextRow && !nextCodeFor(nextRow, phoneHash, emailHash)) return { status: 409, body: { result: "coupon", why: "customer" } };
@@ -507,7 +504,6 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
       city: v.city,
       fee,
       customer: history ?? { orders: 0, used: [] },
-      features,
       placing: true,
     });
     if (couponCode.trim() && dz.refusal) return { status: 409, body: { result: "coupon", why: publicRefusal(dz.refusal) } };
@@ -564,7 +560,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const ownOption = shipBy === "own" && speed?.key && speed.name ? { id: speed.key, name: speed.name, time: speed.time } : null;
     /* the next-order coupon running as it is placed (owner, 17 Dec 2026: the code itself is made and sent on delivery) */
     /* only while his plan has next-order codes (server/plans.ts); a code already promised or given keeps working */
-    const running = runningNextCoupon(discountList, features);
+    const running = runningNextCoupon(discountList);
     const nextFrom = running && planHas(plan, "nextOrder") ? running : null;
     const inserted = await c.query(
       was
@@ -661,7 +657,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const id = shop.account_id;
     const waiting = await c.query(`SELECT id, shopper_hash, customer_phone FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
     if (!waiting.rows.length) return null;
-    const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")), { colours: settings.product_colours.on });
+    const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")));
     if (!sameLines(o.items, lines.filter(isObj), catalog)) return null;
     /* what the customer's «وصلنا طلبك» email says of it */
     const mail = async () => JSON.stringify(await orderForEmail(c, id, { number: o.number }, "", "customer"));
@@ -726,20 +722,17 @@ export async function checkStoreCoupon(slug: unknown, code: unknown): Promise<{ 
   if (!shop) return { status: 404, body: { result: "none" } };
   if (!isOpen(shop)) return { status: 409, body: { result: "closed" } };
   const coupons = parseList(await savedValue(pool, shop.account_id, "seen-coupons"), cleanCoupon);
-  const { discount_features } = await readSettings(["discount_features"] as const);
   let cp = checkCoupon(code, coupons, Number.MAX_SAFE_INTEGER);
   /* not one of the store's own codes: a code made for a customer's next order (server/nextOrderCodes.ts usableNextCode,
      the one rule), with its coupon's terms (who may use it is checked when the order is placed: only the customer it was
      made for). Its order not live, or its offer ended, is said as it is ("origin", "offerEnded"): never a wrong code. */
   if (!cp.ok && cp.why === "unknown" && typeof code === "string") {
     const row = await findNextCode(pool, shop.account_id, latin(code));
-    const use = row ? usableNextCode(row, coupons, discount_features) : null;
+    const use = row ? usableNextCode(row, coupons) : null;
     if (use && !use.ok && use.why !== "used") return { status: 200, body: { result: "refused", why: use.why } };
     if (use?.ok) cp = checkCoupon(use.coupon.code, [use.coupon], Number.MAX_SAFE_INTEGER);
   }
   if (!cp.ok) return { status: 200, body: { result: "refused", why: publicRefusal(cp.why) } };
-  /* a kind or option Bastah switched off (Diwan > Platform settings > Discounts): as if the code did not exist */
-  if (!discountAllowed(cp.coupon, discount_features)) return { status: 200, body: { result: "refused", why: "unknown" } };
   /* only the terms the cart works the discount out from */
   return { status: 200, body: { result: "ok", coupon: couponTerms(cp.coupon) } };
 }
@@ -869,23 +862,21 @@ export function merchantRow(r: QueryResultRow): MerchantStoreOrder {
 
 /* ---------------- the archive (components/orderArchive.ts) ---------------- */
 
-/** The store's archive as it is now: Diwan's switch and default (platform setting 'order_archive') and the time the
-    merchant chose himself (shops.archive_hours; NULL: Diwan's default). `chosen`: his own, or null. */
+/** The store's archive as it is now: the time the merchant chose himself (shops.archive_hours; NULL: the one every store
+    starts with). `chosen`: his own, or null. */
 export async function storeArchive(accountId: string | number, q?: { query: PoolClient["query"] }): Promise<ArchiveSetting & { chosen: number | null; fallback: number }> {
   /* through the caller's connection: one held in a snapshot never waits for a second (r2 PR #47) */
   const c = q ?? (await db());
-  const s = await readSetting("order_archive", c);
   const { rows } = await c.query(`SELECT archive_hours FROM shops WHERE account_id = $1`, [accountId]);
   const raw = rows[0]?.archive_hours;
   const chosen = typeof raw === "number" && (ARCHIVE_HOURS as readonly number[]).includes(raw) ? raw : null;
-  return { on: s.on, hours: chosen ?? s.hours, chosen, fallback: s.hours };
+  return { hours: chosen ?? ARCHIVE_START_HOURS, chosen, fallback: ARCHIVE_START_HOURS };
 }
 
 /** When the order went to the archive, or NULL when it is on the board: the same rule as components/orderArchive.ts
     inArchive, in SQL (`a`: the store's setting; its values are checked numbers, written into the query as they are) */
 export function archivedAtSql(a: ArchiveSetting, t = ""): string {
   const p = t ? `${t}.` : "";
-  if (!a.on) return "NULL::timestamptz";
   const hours = Math.max(0, Math.floor(Number(a.hours) || 0));
   const auto = hours > 0 ? `WHEN COALESCE(${p}board_at, ${p}delivered_at, ${p}ship_at, ${p}updated_at) <= now() - interval '${hours} hours' THEN COALESCE(${p}board_at, ${p}delivered_at, ${p}ship_at, ${p}updated_at) + interval '${hours} hours'` : "";
   const atOnce = ARCHIVED_AT_ONCE.map((s) => `'${s}'`).join(", ");
@@ -925,19 +916,17 @@ const rowCols = (a: ArchiveSetting) => `${ROW}, ${archivedAtSql(a)} AS archived_
 export const archiveSet = (p: string) =>
   `archived_at = CASE WHEN ${p}::text = status THEN archived_at ELSE NULL END, board_at = CASE WHEN ${p}::text = status THEN board_at ELSE NULL END`;
 
-export type ArchiveResult = { result: "ok"; moved: number; stayed: MerchantStoreOrder[] } | { result: "off" | "invalid" };
+export type ArchiveResult = { result: "ok"; moved: number; stayed: MerchantStoreOrder[] } | { result: "invalid" };
 
 /** Moves some of the shop's store orders to the archive (`archive` true) or back onto the board. Only delivered,
     cancelled or refunded orders move; one that is none of these any more (moved from another tab or device) stays, and
-    comes back in `stayed` as it is now, so the page shows it; an id that is not his refuses them all ("invalid"); the
-    archive switched off in Diwan refuses ("off"). Putting one back starts the store's time again from now (board_at), so it does
+    comes back in `stayed` as it is now, so the page shows it; an id that is not his refuses them all ("invalid"). Putting one back starts the store's time again from now (board_at), so it does
     not leave again at once. Nothing else in the order changes: it keeps its status everywhere. */
 export async function archiveStoreOrders(accountId: string, ids: unknown, archive: unknown): Promise<ArchiveResult> {
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > ARCHIVE_BATCH || typeof archive !== "boolean") return { result: "invalid" };
   const list = [...new Set(ids.map((x) => String(x)))];
   if (!list.every((x) => /^\d{1,18}$/.test(x))) return { result: "invalid" };
   const a = await storeArchive(accountId);
-  if (!a.on) return { result: "off" };
   const done = await inTransaction(undefined, accountId, async (c): Promise<{ moved: number; open: string[] } | null> => {
     const { rows } = await c.query(`SELECT id, status FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) FOR UPDATE`, [accountId, list]);
     if (rows.length !== list.length) return null;

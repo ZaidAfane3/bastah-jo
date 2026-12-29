@@ -41,8 +41,6 @@ export type SellPlatform = Parameters<typeof readyToSell>[1];
 export type Facts = {
   platform?: SellPlatform;
   design?: DesignFacts;
-  /** Diwan has report files on */
-  files?: boolean;
 } & ProductFacts & DraftFacts & OrderFacts;
 export type Ctx = { now: number; facts: Facts };
 /** `outcomes`: only the ids that were not simply done, each with a word (sent as { word: ids }) */

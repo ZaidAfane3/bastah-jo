@@ -703,7 +703,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     city: cityOk ? form.city : "",
     fee: feeAsk ? null : DELIVERY_FEE,
     customer: null,
-    features: platform.discount_features,
     skip: notFor,
     catList,
     ...discountNow(),
@@ -1363,7 +1362,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* the reward steps (cartRewards): the store's own offers by amount. A discount this basket doesn't get at its amount
      (another one takes its place: getsAt) is not shown, so nothing is promised that the total won't have */
   const rewards = has("cartRewards") && !quick && lines.length > 0
-    ? cartRewards(couponList(), platform.discount_features)
+    ? cartRewards(couponList())
         .map((r) => ({ ...r, left: r.gives === "ship" ? (freeNow ? 0 : canDeliver && ships && fulfil === "delivery" && covered ? freeLeft ?? -1 : -1) : dz.applied.some((a) => a.id === r.id) ? 0 : r.min > subtotal && getsAt(discountInput(couponList(), code, lines.map((l) => ({ id: l.p.id, qty: l.qty, price: priceAt(l.p) }))), r.id, roundFils(r.min - subtotal)) ? roundFils(r.min - subtotal) : -1 }))
         .filter((r) => r.left >= 0)
     : [];
@@ -1833,7 +1832,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* the designer's thank-you page: a sample order made of the lines shown (never sent anywhere) */
   /* the designer's sample thank-you: the order the cart preview shows (its discount, delivery and total), placed */
   /* (it says a code comes on delivery while a next-order coupon runs: components/discounts.ts runningNextCoupon, the server's rule) */
-  const placedNow = placed ?? (contained && showStep === "done" ? { nextLater: runningNextCoupon(storeCoupons(), platform.discount_features) !== null, number: 1024, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) }) as PricedLine), subtotal, discount, coupon: null, named: namedOf(dz.applied), delivery, fulfil, feeOpen, total, speed: fast ? fast.level : (null as ShipLevel | null), speedName: fast ? speedName(fast, lang) : "", speedTime: fast ? fast.time[lang] : "", phone: "0790000000", email: "name@example.com", pay: "cash" as Pay, ships: ships && !noDelivery } : null);
+  const placedNow = placed ?? (contained && showStep === "done" ? { nextLater: runningNextCoupon(storeCoupons()) !== null, number: 1024, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) }) as PricedLine), subtotal, discount, coupon: null, named: namedOf(dz.applied), delivery, fulfil, feeOpen, total, speed: fast ? fast.level : (null as ShipLevel | null), speedName: fast ? speedName(fast, lang) : "", speedTime: fast ? fast.time[lang] : "", phone: "0790000000", email: "name@example.com", pay: "cash" as Pay, ships: ships && !noDelivery } : null);
   const returnsPolicy = policies.find((x) => x.key === "returns");
   const doneView = placedNow ? (
     <div className="py-6" style={iconColours}>

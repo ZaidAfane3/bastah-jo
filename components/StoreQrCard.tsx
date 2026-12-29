@@ -12,8 +12,7 @@ import { asDataUrl, QR_COLORS, saveFile, storeQrCode, storeQrPath, storeQrPlate,
 
 /* The store's QR code card on the Store link page : the code as it prints (with «امسح للتسوق», the store's name and its address), his
    logo in the middle or not, black or purple, and Download, which opens PNG / SVG, fills a bar while the file is made,
-   and ends on a tick. The choices are kept with the store (storeQr.ts STORE_QR_KEY). Diwan can switch the whole card off
-   (platform setting store_qr): StoreLink.tsx then leaves it out. */
+   and ends on a tick. The choices are kept with the store (storeQr.ts STORE_QR_KEY). */
 
 const words = {
   en: {

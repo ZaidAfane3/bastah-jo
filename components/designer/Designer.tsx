@@ -47,7 +47,6 @@ import { OptionsPanel, PagesPanel, ProductPicturePanel, type OptionsScreen } fro
 import { hasStoreContact, pageAccess, visibleLength } from "../safe";
 import { SellNeeds, useSellReady } from "../ReadyToSell";
 import { usePlan } from "../planClient";
-import { usePublicSettings } from "../platformPublic";
 import { designMine, holdsBrowserFile, type DesignOp, type DraftBody } from "../store/design";
 import { same } from "../store/item";
 import type { Kinds } from "../store/kinds";
@@ -561,8 +560,6 @@ export function Designer() {
   const { value: pause, state: pauseRead } = useKind("pause");
   const planOver = usePlan()?.renewal?.state === "closed";
   const closed = planOver ? "ended" : !pause.on ? null : pause.ready ? "ready" : "paused";
-  /* Diwan's switch: whether the first save opens the store by itself (off: it stays closed until he opens it) */
-  const autoOpen = usePublicSettings().setup_auto_open.on;
   /* His save of the design was not kept: the design was saved from another window or device since this page opened it
      (QA EDGE-035). The store keeps that newer design; his work stays on screen, counted as not saved, and the bar says so
      and lets him choose: load the newest design (Undo brings his back), or save his own over it on purpose. */
@@ -860,12 +857,11 @@ export function Designer() {
   useEffect(() => {
     setIgnored((g) => (changedIn.en < g.en || changedIn.ar < g.ar ? { en: Math.min(g.en, changedIn.en), ar: Math.min(g.ar, changedIn.ar) } : g));
   }, [changedIn]);
-  /* his store in one language, Arabic or English (its «لغة المتجر» / "Store language" while Diwan's store_english is on:
+  /* his store in one language, Arabic or English (its «لغة المتجر» / "Store language":
      components/storeEnglish.ts): no reminder to write both languages, and in the designer's other language a note that his
      customers read the texts in the store's language. A theme of the theme store or Bastah's template is written in both
      languages, as before. */
-  const englishFeature = usePublicSettings().store_english.on;
-  const onlyLang = draft && !catalogTheme && !templateMode ? storeOnlyLang(draft.config, englishFeature) : null;
+  const onlyLang = draft && !catalogTheme && !templateMode ? storeOnlyLang(draft.config) : null;
   /* and the designer in the other language: the preview shows the store in its own language as his customers see it, and
      the boxes write its texts in that language under their names in the designer's (owner, 17 Dec 2026, decision #10, for
      an Arabic-only store in the English designer; the same mirrored for an English-only store in the Arabic designer:
@@ -1761,7 +1757,7 @@ export function Designer() {
     }
     /* saved, but the store is not open yet (the setup's end leaves it closed until he opens it): said with the save, not
        only in the bar's hover hint, so he doesn't think customers see it now (designer notes: "coming soon" after saving) */
-    if (!setupEnds && ((firstSave && !autoOpen) || closed === "ready")) sayNotOpen();
+    if (!setupEnds && (firstSave || closed === "ready")) sayNotOpen();
     return true;
   };
   /* The starter template or a theme made in Diwan: it belongs to the platform, so the store's own data stays as it is */
@@ -1987,7 +1983,7 @@ export function Designer() {
         </span>
         ) : (
         /* never saved yet: customers cannot see the store until the first save */
-        <span title={autoOpen ? t.notLiveHint : t.notLiveHintClosed} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-fg/10 px-3 py-1 text-xs font-bold text-muted">
+        <span title={t.notLiveHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-fg/10 px-3 py-1 text-xs font-bold text-muted">
           {t.notLive}
         </span>
         )}

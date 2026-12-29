@@ -59,7 +59,7 @@ import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { useBoxErrors, useSending } from "./useSending";
 import { merchantMoney, currencyWord } from "./moneyText";
-import { publicSettings, usePublicSettings, useSettingsHeard } from "./platformPublic";
+import { usePublicSettings, useSettingsHeard } from "./platformPublic";
 import { canSendBy, sendByNow } from "./whatsappSending";
 import { InstagramImport, InstagramLinked } from "./InstagramImport";
 import { Chev, addCategory, categoryOver, CategoryPicker, IC, Ico, Lbl, useCategoryItems, XIcon } from "./productFields";
@@ -322,7 +322,7 @@ function linksLost(before: Product[], after: Product[], lang: "en" | "ar", listB
       if (c !== null) return lostCat(c);
       const id = productOfLink(l);
       return id !== null && lostIds.includes(id);
-    }, lang, myOnlyLang(publicSettings().store_english.on));
+    }, lang, myOnlyLang());
   } catch {
     return "";
   }
@@ -351,11 +351,6 @@ export function vatToSave(draftVat: string, x: { touched: boolean; heard: boolea
 export function Products() {
   const { lang } = usePrefs();
   const p = productsCopy[lang];
-  /* Diwan's switch for the editor's Alerts section (platform setting product_alerts) */
-  const alertsOn = usePublicSettings().product_alerts.on;
-  /* Diwan's switch for product colours (platform setting product_colours): off, the form hides them and a save keeps
-     the colours the product already has (the server does the same: store/products.ts) */
-  const coloursFeature = usePublicSettings().product_colours?.on !== false;
   /* Diwan's sales tax rates, and whether this store is registered for sales tax (its invoice settings): only then the
      form asks a product's VAT rate */
   const salesTax = usePublicSettings().sales_tax;
@@ -407,8 +402,6 @@ export function Products() {
   useKind("discounts");
   useKind("pages");
   useKind("themes");
-  /* his store in both languages (its English on): each category gets an Arabic and an English name */
-  const englishFeature = usePublicSettings().store_english.on;
   /* the languages his store is in (storeEnglish.ts): the categories window and the colours ask names in those only */
   const catsLangs = useStoreLanguage();
   /* a store in both languages: each product can have its name and description in the other one, and says when it has not */
@@ -916,16 +909,12 @@ export function Products() {
     /* The name, the price, a photo and (unless it is unlimited) the quantity must be filled (the same rules the server
        will use). The category is optional: without one the store shows the product under "Other". */
     const sized = kindHasSizes(draft.kind);
-    /* colours (Diwan's switch on, a kind that ships, «ألوان المنتج» on): each one's stock, per size (by the size's name)
+    /* colours (a kind that ships, «ألوان المنتج» on): each one's stock, per size (by the size's name)
        or its own quantity; the product's stock is then all of them together */
-    const coloursOn = coloursFeature && kindShips(draft.kind) && draft.colourOn;
-    /* Diwan's switch off and the product has colours: its stock is still its colours' (locked in the form, the server
-       makes the totals from them), so the counts below come from the colours it has */
-    const held = !coloursFeature && draft.colourOn && draft.colours.length > 0;
-    const byColour = coloursOn || held;
+    const coloursOn = kindShips(draft.kind) && draft.colourOn;
     const cnt = (v: string | undefined) => Math.max(0, Math.min(MAX_COUNT, Math.floor(Number(v) || 0)));
     const namedSizes = draft.sizes.map((z, i) => ({ name: sizeName(z.name), i })).filter((x) => x.name);
-    const colours: ProductColour[] = byColour
+    const colours: ProductColour[] = coloursOn
       ? draft.colours.map((c) => ({
           id: c.id,
           ar: colourWord(c.ar),
@@ -937,11 +926,11 @@ export function Products() {
       : [];
     const sizes = sortSizes(renamedSizes(
       draft.sizes
-        .map((z) => ({ from: z.from, was: z.was, name: sizeName(z.name), quantity: byColour ? colours.reduce((n, c) => n + (c.sizes?.[sizeName(z.name)] ?? 0), 0) : Math.max(0, Math.floor(Number(z.quantity) || 0)) }))
+        .map((z) => ({ from: z.from, was: z.was, name: sizeName(z.name), quantity: coloursOn ? colours.reduce((n, c) => n + (c.sizes?.[sizeName(z.name)] ?? 0), 0) : Math.max(0, Math.floor(Number(z.quantity) || 0)) }))
         .filter((z) => z.name),
     ));
     const colourSum = colours.reduce((n, c) => n + (c.quantity ?? 0), 0);
-    const bad = productProblems({ name: draft.name, price, sale, images: shownPhotos, quantity: byColour && !sized ? colourSum : quantity, unlimited: draft.unlimited, kind: draft.kind, sizes });
+    const bad = productProblems({ name: draft.name, price, sale, images: shownPhotos, quantity: coloursOn && !sized ? colourSum : quantity, unlimited: draft.unlimited, kind: draft.kind, sizes });
     if (bad.includes("name")) next.name = p.errName;
     /* a photo still on its way would be left out: Save says to wait for it (the mock-up's message) */
     if (uploading > 0 || cutBusy > 0) next.images = p.imagesUploading;
@@ -998,7 +987,7 @@ export function Products() {
       cost: money(num(draft.cost)),
       /* his codes, each cleaned (one left empty or with nothing usable is none); only the sizes and colours it keeps */
       sku: cleanSku(draft.sku) || undefined,
-      skus: cleanSkus(draft.skus, { kind: draft.kind, sizes: sized ? sizes : [], colours: coloursFeature ? colours : opened.current?.colours }),
+      skus: cleanSkus(draft.skus, { kind: draft.kind, sizes: sized ? sizes : [], colours }),
       /* its VAT rate: chosen only by a store registered for sales tax; any other keeps the one it had */
       vatBp: taxed ? vatToSave(draft.vat, { touched: vatTouched.current, heard: settingsHeard, stored: opened.current?.vatBp }) : opened.current?.vatBp,
       /* a new category typed but not added with its button still counts; only spaces is no category */
@@ -1010,11 +999,10 @@ export function Products() {
       description: cleanLines(draft.description, PRODUCT_MAX.description),
       notes: cleanLine(draft.notes, PRODUCT_MAX.notes),
       badge: cleanLine(draft.badge, PRODUCT_MAX.badge),
-      quantity: sized ? sizes.reduce((n, z) => n + z.quantity, 0) : byColour && !draft.unlimited ? colourSum : Math.max(0, Math.floor(Number(draft.quantity) || 0)),
+      quantity: sized ? sizes.reduce((n, z) => n + z.quantity, 0) : coloursOn && !draft.unlimited ? colourSum : Math.max(0, Math.floor(Number(draft.quantity) || 0)),
       unlimited: sized ? false : draft.unlimited,
-      /* its colours; with Diwan's switch off, the ones it already has stay as they are */
-      colours: coloursFeature ? colours : opened.current?.colours,
-      colourPics: coloursFeature ? coloursOn && draft.colourPics : opened.current?.colourPics,
+      colours,
+      colourPics: coloursOn && draft.colourPics,
       hidden: draft.hidden,
       featured: draft.featured,
       shipping: kindShips(draft.kind) && draft.shipping,
@@ -1125,7 +1113,7 @@ export function Products() {
        Product grid or its tab, by its title) and the discounts it leaves without it */
     const was = itemsNow.current;
     const after = productsWithCategories(was, renames);
-    const note = [linksLost(was, after, lang, before, list, renames), listsLosing(renames, lang, myOnlyLang(englishFeature), after, list), discountsLosing(renames, lang)].filter(Boolean).join(" ");
+    const note = [linksLost(was, after, lang, before, list, renames), listsLosing(renames, lang, myOnlyLang(), after, list), discountsLosing(renames, lang)].filter(Boolean).join(" ");
     if (note) setAsk({ ...categoriesAsk(lang), danger: false, note, then: () => void go() });
     else void go();
   };
@@ -1243,16 +1231,8 @@ export function Products() {
 
   const sizedNow = kindHasSizes(draft.kind);
   /* colours on in the editor: the sizes' stock and the product's come from the colours */
-  const coloursNow = coloursFeature && kindShips(draft.kind) && draft.colourOn;
-  /* Diwan's switch off and the product has colours: the colours are hidden but still hold its stock, so the stock fields
-     show their totals and can't be typed in (the server keeps the totals from its colours: store/products.ts) */
-  const coloursHeld = !coloursFeature && draft.colourOn && draft.colours.length > 0;
-  const heldNote = lang === "ar" ? "كمية هذا المنتج محفوظة لكل لون. ألوان المنتجات متوقفة الآن، لذلك لا تتغير الكمية من هنا." : "This product's stock is kept colour by colour. Product colours are paused for now, so its stock can't be changed here.";
-  /* its colours keep their stock by each size's name and by its kind: a renamed or removed size, a new one or another
-     kind would leave pieces out of the totals (store/products.ts keeps the stored colours), so those are held too */
-  const heldSizesNote = lang === "ar" ? "مقاسات هذا المنتج وكمياتها محفوظة لكل لون. ألوان المنتجات متوقفة الآن، لذلك لا تتغير المقاسات ولا الكمية من هنا." : "This product's sizes and their stock are kept colour by colour. Product colours are paused for now, so its sizes and stock can't be changed here.";
-  const heldKindNote = lang === "ar" ? "لهذا المنتج ألوان. ألوان المنتجات متوقفة الآن، لذلك لا يتغير نوعه من هنا." : "This product has colours. Product colours are paused for now, so its kind can't be changed here.";
-  const colourCells = (coloursNow || coloursHeld) && sizedNow ? draft.sizes.map((_, i) => draft.colours.reduce((n, c) => n + Math.max(0, Math.floor(Number(c.cells[i]) || 0)), 0)) : undefined;
+  const coloursNow = kindShips(draft.kind) && draft.colourOn;
+  const colourCells = coloursNow && sizedNow ? draft.sizes.map((_, i) => draft.colours.reduce((n, c) => n + Math.max(0, Math.floor(Number(c.cells[i]) || 0)), 0)) : undefined;
   const sizeTotal = colourCells ? colourCells.reduce((n, q) => n + q, 0) : draft.sizes.reduce((n, z) => n + Math.max(0, Math.floor(Number(z.quantity) || 0)), 0);
   const colourSumNow = draft.colours.reduce((n, c) => n + colourTotal(c, sizedNow, draft.sizes.length), 0);
   const deletedItem = isDeleted ? items.find((x) => x.id === editing) : undefined;
@@ -1450,7 +1430,7 @@ export function Products() {
                             {x.unlimited ? p.unlimitedShort : x.quantity <= 0 ? <b className="pp-out">{p.soldOut}</b> : <bdi>{p.pcs(x.quantity)}</bdi>}
                           </span>
                           {/* its colours: a small swatch of each (the merchant's own colours), six at most then +N */}
-                          {coloursFeature && !!x.colours?.length && (
+                          {!!x.colours?.length && (
                             <span className="mt-0.5 flex items-center gap-1" aria-label={x.colours.map((c) => (lang === "ar" ? c.ar || c.en : c.en || c.ar)).join(lang === "ar" ? "، " : ", ")}>
                               {x.colours.slice(0, 6).map((c) => <span key={c.id} aria-hidden title={lang === "ar" ? c.ar || c.en : c.en || c.ar} className="h-3 w-3 rounded-full border border-control" style={{ background: c.hex }} />)}
                               {x.colours.length > 6 && <span dir="ltr" aria-hidden className="text-[11px] text-dk-muted">+{x.colours.length - 6}</span>}
@@ -1514,10 +1494,7 @@ export function Products() {
                           role="radio"
                           aria-checked={draft.kind === k}
                           /* colours paused: the kind stays as it is (heldKindNote) */
-                          disabled={coloursHeld && draft.kind !== k}
-                          className={coloursHeld && draft.kind !== k ? "cursor-not-allowed opacity-50" : undefined}
                           onClick={() => {
-                            if (coloursHeld) return;
                             setDraft((d) => ({ ...d, kind: k, shipping: !kindShips(k) ? false : !kindShips(d.kind) ? true : d.shipping, sizes: kindHasSizes(k) && kindHasSizes(d.kind) && k !== d.kind ? [] : d.sizes }));
                           }}
                         >
@@ -1527,7 +1504,6 @@ export function Products() {
                         </button>
                       ))}
                     </div>
-                    {coloursHeld && <p className="pp-off">{heldKindNote}</p>}
                   </Sec>
 
                   <Sec k="basic" folds={folds} title={<>{p.basic}</>}>
@@ -1673,7 +1649,7 @@ export function Products() {
                       {(() => {
                         const variants = [
                           ...(kindHasSizes(draft.kind) ? draft.sizes.map((z) => sizeName(z.name)).filter(Boolean).map((z) => ({ key: sizeSkuKey(z), label: p.skuSize(z) })) : []),
-                          ...(coloursFeature && draft.colourOn ? draft.colours.filter((c) => c.ar || c.en).map((c) => ({ key: colourSkuKey(c.id), label: p.skuColour(lang === "ar" ? c.ar || c.en : c.en || c.ar) })) : []),
+                          ...(draft.colourOn ? draft.colours.filter((c) => c.ar || c.en).map((c) => ({ key: colourSkuKey(c.id), label: p.skuColour(lang === "ar" ? c.ar || c.en : c.en || c.ar) })) : []),
                         ];
                         return variants.length > 0 && (
                           <details className="mt-2">
@@ -1749,16 +1725,15 @@ export function Products() {
                   <Sec id="p-sizes-card" k="sizes" folds={folds} title={<>{kw.sizes}</>}>
                     {sizedNow ? (
                       /* its own for each opening, like the colours: a size chart still uploading for the product before is dropped */
-                      <SizesEditor key={opening} bare lang={lang} kind={draft.kind} sizes={draft.sizes} chart={draft.sizeChart} onChart={(v) => set("sizeChart", v)} onBusy={setChartBusy} error={errors.sizes} inputClass="pp-field" lockedQty={colourCells} lockedNote={coloursHeld ? heldSizesNote : undefined} lockedSizes={coloursHeld} onChange={(sizes) => { setDraft((d) => ({ ...d, sizes, colours: moveCells(d.colours, d.sizes, sizes), skus: moveSizeSkus(d.skus, d.sizes, sizes) })); }} />
+                      <SizesEditor key={opening} bare lang={lang} kind={draft.kind} sizes={draft.sizes} chart={draft.sizeChart} onChart={(v) => set("sizeChart", v)} onBusy={setChartBusy} error={errors.sizes} inputClass="pp-field" lockedQty={colourCells} onChange={(sizes) => { setDraft((d) => ({ ...d, sizes, colours: moveCells(d.colours, d.sizes, sizes), skus: moveSizeSkus(d.skus, d.sizes, sizes) })); }} />
                     ) : (
                       <p className="pp-off">{kw.sizesOff(kw.names[draft.kind])}</p>
                     )}
                   </Sec>
 
                   {/* «ألوان المنتج»: colours inside this one product, each with its swatch, its own pictures if he wants
-                      and its own stock (per size for clothing and shoes). Diwan can switch colours off (platform setting
-                      product_colours); a code or a service has none */}
-                  {coloursFeature && kindShips(draft.kind) && (
+                      and its own stock (per size for clothing and shoes). A code or a service has none */}
+                  {kindShips(draft.kind) && (
                     <Sec id="p-colours-card" k="colours" folds={folds} title={<>{cw.title}</>}>
                       <SwitchRow label={cw.on} hint={cw.onHint} on={draft.colourOn} onChange={(v) => { set("colourOn", v); }} />
                       {draft.colourOn && (
@@ -1800,12 +1775,6 @@ export function Products() {
                           {kw.stockBySize.after}
                         </span>
                       </div>
-                    ) : coloursHeld ? (
-                      /* colours paused by Diwan: the stock its colours hold (or no limit), shown and not changed here */
-                      <div className="pp-off">
-                        <b className="block text-[13.5px] font-semibold text-fg">{draft.unlimited ? p.unlimitedShort : <>{kw.stockTotal} {p.pieces(colourSumNow)}</>}</b>
-                        <span className="mt-0.5 block">{heldNote}</span>
-                      </div>
                     ) : coloursNow && !draft.unlimited ? (
                       /* colours: the total of the colours, set colour by colour, or unlimited stock instead */
                       <div className="pp-off">
@@ -1834,41 +1803,38 @@ export function Products() {
                     )}
                   </Sec>
 
-                  {/* the notifications: when he is warned it runs low, and when customers waiting for it are told (Diwan
-                      can switch this section off: platform setting product_alerts) */}
-                  {alertsOn && (
-                    <Sec k="alerts" folds={folds} title={<>{p.alerts}</>}>
-                      {/* he may not want notifications for this product at all (owner, 16 Dec 2026) */}
-                      <SwitchRow label={p.alertsSwitch} hint={p.alertsSwitchHint} on={draft.alertsOn} onChange={(v) => set("alertsOn", v)} />
-                      {draft.alertsOn && (
-                      <div className="pp-2">
-                        <div>
-                          <div className="pp-f">
-                            <Lbl id="p-lowat">{p.lowAt}</Lbl>
-                            <span className="pp-suf">
-                              <input id="p-lowat" dir="ltr" inputMode="numeric" value={draft.lowAt} onChange={(e) => set("lowAt", whole(e.target.value).slice(0, 7))} className="pp-field" />
-                              <i>{p.piece}</i>
-                            </span>
-                            <p className="pp-hint">{p.lowAtHint}</p>
-                          </div>
-                          <span className="pp-lb">{p.sendBy}</span>
-                          <Seg value={draft.lowBy} onChange={(v) => set("lowBy", v)} words={p} label={p.sendBy} />
+                  {/* the notifications: when he is warned it runs low, and when customers waiting for it are told */}
+                  <Sec k="alerts" folds={folds} title={<>{p.alerts}</>}>
+                    {/* he may not want notifications for this product at all (owner, 16 Dec 2026) */}
+                    <SwitchRow label={p.alertsSwitch} hint={p.alertsSwitchHint} on={draft.alertsOn} onChange={(v) => set("alertsOn", v)} />
+                    {draft.alertsOn && (
+                    <div className="pp-2">
+                      <div>
+                        <div className="pp-f">
+                          <Lbl id="p-lowat">{p.lowAt}</Lbl>
+                          <span className="pp-suf">
+                            <input id="p-lowat" dir="ltr" inputMode="numeric" value={draft.lowAt} onChange={(e) => set("lowAt", whole(e.target.value).slice(0, 7))} className="pp-field" />
+                            <i>{p.piece}</i>
+                          </span>
+                          <p className="pp-hint">{p.lowAtHint}</p>
                         </div>
-                        <div>
-                          <div className="pp-f">
-                            <Lbl id="p-restock">{p.restockMin}</Lbl>
-                            <span className="pp-suf">
-                              <input id="p-restock" dir="ltr" inputMode="numeric" value={draft.restockMin} onChange={(e) => set("restockMin", whole(e.target.value).slice(0, 7))} className="pp-field" />
-                              <i>{p.piece}</i>
-                            </span>
-                          </div>
-                          <span className="pp-lb">{p.sendByCustomers}</span>
-                          <Seg value={draft.restockBy} onChange={(v) => set("restockBy", v)} words={p} label={p.sendByCustomers} />
-                        </div>
+                        <span className="pp-lb">{p.sendBy}</span>
+                        <Seg value={draft.lowBy} onChange={(v) => set("lowBy", v)} words={p} label={p.sendBy} />
                       </div>
-                      )}
-                    </Sec>
-                  )}
+                      <div>
+                        <div className="pp-f">
+                          <Lbl id="p-restock">{p.restockMin}</Lbl>
+                          <span className="pp-suf">
+                            <input id="p-restock" dir="ltr" inputMode="numeric" value={draft.restockMin} onChange={(e) => set("restockMin", whole(e.target.value).slice(0, 7))} className="pp-field" />
+                            <i>{p.piece}</i>
+                          </span>
+                        </div>
+                        <span className="pp-lb">{p.sendByCustomers}</span>
+                        <Seg value={draft.restockBy} onChange={(v) => set("restockBy", v)} words={p} label={p.sendByCustomers} />
+                      </div>
+                    </div>
+                    )}
+                  </Sec>
 
                   {/* the floating footer: always says what * means; the Lavender dot on Save while there are unsaved changes */}
                   <div className={`pp-foot ${dirty ? "dirty" : ""}`}>

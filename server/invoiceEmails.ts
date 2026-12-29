@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { storeHome } from "@/components/campaignRules";
 import { type Lang } from "@/components/content";
-import { pagesForShow } from "@/components/diwan/platformSettings";
+import { INVOICE_LINK_DAYS, ORDER_EMAILS_PER_DAY, pagesForShow } from "@/components/diwan/platformSettings";
 import { feeIsOpen } from "@/components/feeOpen";
 import { payWord } from "@/components/orderWords";
 import { noticeWay } from "@/components/orderNoticeRules";
@@ -33,7 +33,7 @@ import { orderForEmail } from "./orderEmailData";
 import { orderMailLine } from "./orderMail";
 import { storeReturns } from "./returns";
 import { parsed, text } from "./rowValues";
-import { readSetting, readSettings } from "./settings";
+import { readSetting } from "./settings";
 import { storeLangOf } from "./storeEnglish";
 import { returnDaysOf } from "@/components/returnsPromise";
 import { savedValue, savedValues } from "./store/values";
@@ -47,28 +47,26 @@ import { isObj } from "@/components/isObj";
    store's orders reaches that status or a later stage of the board (BOARD_STAGES; server/storeOrders.ts
    setStoreOrderStatus, server/shipOrders.ts markShipOrder, which can jump stages), invoiceEmailSoon sends the customer
    one email from the store with a button to the invoice. It goes when:
-   - Diwan has invoice emails on (platform setting invoice_emails);
    - the new status is the one the store's invoice settings name, or a later stage;
    - the order has the customer's email, and the store isn't suspended;
    - the order never got its invoice (store_invoice_emails_sent, one row per order, claimed before sending, given back
      when it can never go), so moving an order back and forth, or the store changing its choice later, never sends it twice;
-   - the store is under Diwan's daily number of order emails (order_notices.perDay, shared with the order emails but
+   - the store is under the daily number of order emails (ORDER_EMAILS_PER_DAY, shared with the order emails but
      not «وصلنا طلبك», which has its own: server/orderNotices.ts).
    It never stops or slows the status change: it waits its turn in a line of its own and is tried again when it is
    refused for now (server/orderMail.ts). Nothing is logged of the address.
 
    The invoice is a link, not an attached PDF: the app makes no PDFs (the merchant prints the A4 sheet from his browser),
-   and a link needs no new library, can't carry a forged attachment, and stops working when Diwan switches invoice emails
-   off. The link is /invoice?t=<token>: the store's id, the order's id, the time the email was sent and a keyed signature
+   and a link needs no new library and can't carry a forged attachment. The link is /invoice?t=<token>: the store's id, the order's id, the time the email was sent and a keyed signature
    of all three (server/crypto.ts blind), so it can't be made up for another order, nor made to last longer by changing
    its time. Anyone holding it can open that one invoice without signing in, as with the private document links; the
    page (app/invoice) draws the same A4 sheet the merchant prints, with his saved invoice settings, from the order as the
    server keeps it, and lets the customer print it or save it as a PDF.
 
    What the link can't do (owner, 14 Dec 2026):
-   - it works for Diwan's number of days from when it was sent (invoice_emails.days, 90 to start), then says it has
+   - it works for INVOICE_LINK_DAYS from when it was sent (90), then says it has
      expired, with the store's name and a way to reach it;
-   - it stops at once when the order is cancelled or deleted ("no longer available"), or Diwan turns invoice emails off;
+   - it stops at once when the order is cancelled or deleted ("no longer available");
    - its sheet carries less about the customer than the merchant's own: his name, the city and only the start of the
      street (the rest hidden), and any phone number in the order's note masked to its last 3 digits. This is done here,
      so the full address and numbers never reach the browser. */
@@ -109,7 +107,6 @@ export function invoiceEmailSoon(accountId: string | number, orderId: string | n
 /* what the invoice's email of an order at this status needs, or null when it is not sent */
 async function invoiceReady(accountId: string, orderId: string, status: string) {
   if (!emailOn() && !isDev()) return null;
-  if (!(await readSetting("invoice_emails")).on) return null;
   const settings = await invoiceSettingsOf(accountId);
   /* this status is the chosen one or a later stage of the board (Bastah Ship can take an order from confirmed straight
      to delivered, and a cash order can go from new to delivered: the chosen stage was passed, not skipped) */
@@ -127,9 +124,8 @@ async function claimInvoiceEmail(accountId: string, orderId: string, status: str
   if (!(await invoiceReady(accountId, orderId, status))) return null;
 
   /* the day's allowance first (the same one as the order emails), then the claim: two changes at once can't both send */
-  const { perDay } = await readSetting("order_notices");
-  const back = reserveTry(`order-notice-shop:${accountId}`, perDay, 24 * 60);
-  if (!back) return (console.warn(`[invoice emails] store ${accountId} reached its ${perDay} order emails for the day`), null);
+  const back = reserveTry(`order-notice-shop:${accountId}`, ORDER_EMAILS_PER_DAY, 24 * 60);
+  if (!back) return (console.warn(`[invoice emails] store ${accountId} reached its ${ORDER_EMAILS_PER_DAY} order emails for the day`), null);
   /* once per order, whatever status it went at (order_id is unique: server/schema.ts) */
   const claimed = await line.claim(accountId, orderId, status);
   if (!claimed) back();
@@ -162,12 +158,10 @@ export const sweepInvoiceEmails = line.sweep;
 /* ---------------- the invoice page ---------------- */
 
 /** What the invoice page (app/invoice) draws: the store's saved invoice settings, the order as the sheet prints it, and
-    the store's face (its logo resolved on the page, storefront/parts.tsx resolveLogo). `marks`: Diwan lets invoices
-    carry their watermark and stamp (invoice_marks). */
+    the store's face (its logo resolved on the page, storefront/parts.tsx resolveLogo). */
 export type InvoiceView = {
   settings: ShownInvoice;
   data: SheetData;
-  marks: boolean;
   store: { name: string; color: string; url: string; logo: LogoConfig | null; setupLogo: string };
 };
 
@@ -175,10 +169,10 @@ export type InvoiceView = {
     to reach it (its WhatsApp, else its phone; "" when it has neither) */
 type InvoiceStore = { name: string; url: string; contact: string };
 
-/** Why a link opens no invoice: "missing" (not a real link, or its store is gone or suspended), "off" (Diwan has invoice
-    emails off), "expired" (older than Diwan's days) or "gone" (its order was cancelled or deleted). The last two name
+/** Why a link opens no invoice: "missing" (not a real link, or its store is gone or suspended),
+    "expired" (older than INVOICE_LINK_DAYS) or "gone" (its order was cancelled or deleted). The last two name
     the store. */
-export type InvoiceStop = { why: "missing" | "off" } | { why: "expired" | "gone"; store: InvoiceStore };
+export type InvoiceStop = { why: "missing" } | { why: "expired" | "gone"; store: InvoiceStore };
 
 /* a few minutes of difference between clocks are allowed; a link "sent" later than that is no link this server made */
 const CLOCK_SKEW = 5 * 60;
@@ -229,8 +223,6 @@ export async function invoiceForLink(t: unknown): Promise<InvoiceView | InvoiceS
   const who = readInvoiceToken(t);
   const now = Math.floor(Date.now() / 1000);
   if (!who || who.sent > now + CLOCK_SKEW) return { why: "missing" };
-  const sw = await readSettings(["invoice_emails", "invoice_marks", "store_legal_templates", "info_pages"]);
-  if (!sw.invoice_emails.on) return { why: "off" };
   const pool = await db();
   const { rows: shops } = await pool.query(`SELECT slug, name, status FROM shops WHERE account_id = $1`, [who.accountId]);
   const shop = shops[0];
@@ -241,8 +233,7 @@ export async function invoiceForLink(t: unknown): Promise<InvoiceView | InvoiceS
   const storeName = setup?.name || text(shop.name) || slug;
   const named = (): InvoiceStore => ({ name: storeName, url: slug ? storeUrl(slug) : "", contact: contactOf(setup) });
 
-  /* older than Diwan's days (read now, so a change there applies to the links already sent too) */
-  if (now - who.sent > sw.invoice_emails.days * 24 * 60 * 60) return { why: "expired", store: named() };
+  if (now - who.sent > INVOICE_LINK_DAYS * 24 * 60 * 60) return { why: "expired", store: named() };
   const { rows: orders } = await pool.query(
     `SELECT number, created_at, status, items, subtotal, discount, delivery_fee, total, fulfil, ship_by, fee_open, payment_method, customer_name, city, address, notes, delivery_note, tax_number
        FROM store_orders WHERE id = $1 AND account_id = $2`,
@@ -269,7 +260,7 @@ export async function invoiceForLink(t: unknown): Promise<InvoiceView | InvoiceS
   /* the days its customers can ask for a return in; a failure names none */
   const returnDays = await storeReturns(who.accountId, pool).then(returnDaysOf).catch((e) => (console.error("[invoice returns]", who.accountId, e), null));
   type Shown = Parameters<typeof pagesForShow>[0][number] & { published?: boolean };
-  const page = pagesForShow(pages as Shown[], sw.store_legal_templates, sw.info_pages, returnDays).find((p) => p.type === 1 && p.published === true);
+  const page = pagesForShow(pages as Shown[], await readSetting("store_legal_templates"), returnDays).find((p) => p.type === 1 && p.published === true);
   let policy = "";
   if (page) {
     const lines = (page.content[L] || page.content[L === "ar" ? "en" : "ar"] || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -303,8 +294,7 @@ export async function invoiceForLink(t: unknown): Promise<InvoiceView | InvoiceS
   const taxNo = o.tax_number == null ? undefined : taxNumber(String(o.tax_number));
 
   return {
-    settings: shownInvoiceSettings(settings, sw.invoice_marks.on),
-    marks: sw.invoice_marks.on,
+    settings: shownInvoiceSettings(settings),
     store: { name: storeName, color: setup?.color || "#ae72ff", url: slug ? storeUrl(slug) : "", logo, setupLogo: setup?.logo ?? "" },
     /* all of this is in the page's source: only what the sheet draws goes (components/invoiceShown.ts) */
     data: shownSheet(settings, {

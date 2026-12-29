@@ -166,9 +166,8 @@ export const dc = {
     unsavedLive: "Unsaved: not in your store yet",
     publishedHint: "Your store is open to customers. Saving changes it right away.",
     notLive: "Not live yet",
-    notLiveHint: "Customers can't see your store yet. Save once to open it to them.",
-    /* the first save leaves the store closed until he opens it (Diwan's setup_auto_open off, owner 15 Dec 2026) */
-    notLiveHintClosed: "Customers can't see your store yet. Save it, then open it from your dashboard's home page.",
+    /* the first save leaves the store closed until he opens it (owner, 15 Dec 2026) */
+    notLiveHint: "Customers can't see your store yet. Save it, then open it from your dashboard's home page.",
     closed: "Not open yet",
     closedHint: "Your design is saved. Customers can't see your store until you open it from your dashboard's home page.",
     /* he took the store offline himself (the account menu's switch): it was live before, so not "not open yet" */
@@ -348,8 +347,7 @@ export const dc = {
     unsavedLive: "غير محفوظة: لا يراها العملاء بعد",
     publishedHint: "متجرك مفتوح للعملاء، والحفظ يغيّره فورًا.",
     notLive: "غير منشور بعد",
-    notLiveHint: "لا يرى العملاء متجرك بعد. احفظه مرة واحدة ليُفتح لهم.",
-    notLiveHintClosed: "لا يرى العملاء متجرك بعد. احفظه، ثم افتحه من الصفحة الرئيسية في لوحة التحكم.",
+    notLiveHint: "لا يرى العملاء متجرك بعد. احفظه، ثم افتحه من الصفحة الرئيسية في لوحة التحكم.",
     closed: "لم يُفتح بعد",
     closedHint: "تصميمك محفوظ. لا يرى العملاء متجرك حتى تفتحه من الصفحة الرئيسية في لوحة التحكم.",
     paused: "غير منشور",

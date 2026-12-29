@@ -503,7 +503,7 @@ export function demoSeed(lang: Lang): { values: Record<string, string>; local: R
     { of: delivered[4], status: "refused", reason: "changed", h: 120, refuse: L("The perfume was opened and used.", "العطر مفتوح ومستعمل.") },
   ];
   const returns: TourReturns = {
-    settings: { on: true, ask: true, days: 7, except: [], digital: false },
+    settings: { ask: true, days: 7, except: [], digital: false },
     list: returnPlan.flatMap((r, i): MerchantReturn[] => {
       const o = r.of;
       if (!o) return [];

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { answer, guarded, readJsonOr, startRunning, unreadable } from "@/server/auth";
 import { db } from "@/server/db";
 import { INSTAGRAM_ID } from "@/components/records";
-import { LIMITS } from "@/components/diwan/platformSettings";
+import { INSTAGRAM_POSTS } from "@/components/diwan/platformSettings";
 import { IgError, importPosts, readLink } from "@/server/instagram";
 import { cleanImportEdit, type ImportEdit } from "@/components/instagramEdits";
 import { igCall } from "../guard";
@@ -24,8 +24,8 @@ export const dynamic = "force-dynamic";
 const IMPORT_BATCH = 10;
 const PAGE_BATCH = 5;
 /* the calls one import may make in 15 minutes: twice the calls of the largest import Diwan can allow
-   (LIMITS.instagramPostsMax posts, 1,000 at 5 a call is 200), so the page's tries again after a refusal fit too */
-const IMPORT_CALLS = Math.ceil(LIMITS.instagramPostsMax / PAGE_BATCH) * 2;
+   (INSTAGRAM_POSTS, 200 at 5 a call is 40), so the page's tries again after a refusal fit too */
+const IMPORT_CALLS = Math.ceil(INSTAGRAM_POSTS / PAGE_BATCH) * 2;
 
 export const POST = guarded(async (req: NextRequest) => {
   /* a whole import is many calls (200 posts at 5 a call is 40) */

@@ -118,7 +118,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 ## Sign in with Google (owner, 16 Dec 2026)
 
 - [ ] The «المتابعة باستخدام Google» button on sign-in/sign-up is shown but only says "coming soon" (components/SignupForm.tsx).
-      Build Google sign-in (Google Cloud OAuth client, keys on the server from whoever runs it), with its keys in docker-compose.yml too. No Diwan switch (owner, 29 Dec 2026: 8 switches only).
+      Build Google sign-in (Google Cloud OAuth client, keys on the server from whoever runs it), with its keys in docker-compose.yml too. No Diwan switch (owner, 29 Dec 2026: only those in `DIWAN_SWITCHES`).
 
 ## Instagram import (owner, 16 Dec 2026)
 
@@ -351,8 +351,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **Check the four steps** on Connect Apps > Meta Pixel against Events Manager's own menus (`components/MetaPixelForm.tsx`).
 
 ## Return requests (owner, 22 Dec 2026)
-- [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days
-      after delivery, until a merchant chooses his own (platform setting `order_returns`).
+- [ ] **Check the starting values:** customers can ask from every store, for 7 days after delivery, until a merchant
+      chooses his own (fixed in the code: `components/returnRules.ts` `RETURNS_START`).
 - [ ] **Try a return on the live site** without an account: once from the link in the "delivered" email, once with the code
       sent to the order's email.
 - [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.

@@ -9,7 +9,6 @@ import { cleanProduct, type Product } from "@/components/records";
 import { REQUEST_KEY } from "@/components/sendChange";
 import type { Row } from "@/components/store/kinds";
 import { addOf, cellsOf, MANY, productDiff, undoAddOf, undoOf, type Moved, type OrderLine, type ProductChange } from "@/components/store/products";
-import { RETURNS_DEFAULT } from "@/components/returnRules";
 
 vi.mock("../email", async (real) => ({ ...(await real<typeof import("../email")>()), emailOn: () => false, sendEmail: async () => {}, sendEmailSoon: () => {}, sendEmailBatch: async () => 200 }));
 
@@ -94,11 +93,9 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
     [so, rt] = [await import("../storeOrders"), await import("../returns")];
   }, 60_000);
   beforeEach(async () => {
-    await pool.query(`DELETE FROM platform_settings WHERE key IN ('product_alerts', 'product_colours', 'plans')`);
-    await diwan("order_returns", { ...RETURNS_DEFAULT, on: true });
+    await pool.query(`DELETE FROM platform_settings WHERE key IN ('plans')`);
   });
   afterAll(async () => {
-    await pool?.query(`DELETE FROM platform_settings WHERE key = 'order_returns'`);
     /* what goes on after an answer ends first */
     await new Promise((r) => setTimeout(r, 300));
     await pool?.end();
@@ -448,22 +445,6 @@ describe.skipIf(!ok)("his products on a local Postgres", () => {
     /* one out and one in is no more than before */
     expect((await send(s, [{ op: "bin", id: "1" }, { op: "unbin", id: "3" }])).status).toBe(200);
     expect(await live(s)).toEqual([2, 3]);
-  }, 60_000);
-
-  it("what Diwan has off is not taken from a page, and a product in colours keeps its stock", async () => {
-    const s = await store([oud({ lowAt: 2 }), bag()]);
-    const [plain, inColours] = [await item(s, 1), await item(s, 3)];
-    await diwan("product_alerts", { on: false });
-    await diwan("product_colours", { on: false });
-    expect((await send(s, edit(plain, { lowAt: 9, name: "Musk", colours: [colour("c9", 3)] }))).status).toBe(200);
-    expect(await item(s, 1)).toMatchObject({ name: "Musk", lowAt: 2 });
-    expect((await item(s, 1)).colours).toBeUndefined();
-    expect((await send(s, edit(inColours, { price: 7, colours: [colour("c1", 1)] }))).status).toBe(200);
-    expect([(await item(s, 3)).price, await stock(s, 3)]).toEqual([7, { c1: 5, c2: 5 }]);
-    const r = await send(s, { op: "order-stock", id: "order-1001", take: true, lines: [{ at: 0, id: 3, name: "Bag", qty: 2, took: 0 }] });
-    expect([r.body.data.lines[0].took, await stock(s, 3)]).toEqual([0, { c1: 5, c2: 5 }]);
-    const made = await send(s, { op: "add", id: TEMP, ...fresh({ lowAt: 9, colours: [colour("c1", 9), colour("c2", 6)] }) });
-    expect(made.body.items?.products[0].value).toMatchObject({ lowAt: 3, lowBy: "email", quantity: 15 });
   }, 60_000);
 
   it("what only the server sets is never taken from a page, nor half a group, nor a picture's data", async () => {

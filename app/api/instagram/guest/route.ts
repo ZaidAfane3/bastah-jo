@@ -1,3 +1,4 @@
+import { INSTAGRAM_POSTS } from "@/components/diwan/platformSettings";
 import type { NextRequest } from "next/server";
 import { answer, guarded } from "@/server/auth";
 import { igGuestCall } from "../guard";
@@ -16,5 +17,5 @@ export const dynamic = "force-dynamic";
 export const GET = guarded(async (req: NextRequest) => {
   const g = await igGuestCall(req, null, true);
   if (!("set" in g)) return g;
-  return answer({ result: "ok", on: g.set.on, maxPosts: g.set.maxPosts });
+  return answer({ result: "ok", on: g.set.on, maxPosts: INSTAGRAM_POSTS });
 });
