@@ -23,7 +23,7 @@ describe("putting a theme on the store", () => {
     expect(values()).toEqual(before);
   });
 
-  it("a theme he just got goes to the draft while the store is not live; the undo takes it off and it stays his", async () => {
+  it("a theme he just got (a guest's is in his browser only) goes to the draft while the store is not live; the undo takes it off and it stays his", async () => {
     expect((await buyTheme(paid)).ok).toBe(true);
     let pressed = 0;
     expect(await putThemeOn(paid, "ar", () => void pressed++)).toBe("appliedDraft");
