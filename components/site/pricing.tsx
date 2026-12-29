@@ -79,6 +79,42 @@ function ZeroBalloons() {
   );
 }
 
+/** A plan with free first orders: its card with a green sheet behind the glass that carries the offer. The sheet slides up
+    once, when the card is seen; without JavaScript, or with less motion asked for, it is simply there. */
+function Offer({ text, children }: { text: string; children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    // a slow page: the sheet is already on the screen, so it stays rather than vanish and slide in
+    const held = el.firstElementChild?.getAnimations().length;
+    if (!held && el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add("is-ready");
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        void el.offsetWidth; // take the starting position before moving
+        el.classList.add("is-in");
+      },
+      { threshold: 0.25 },
+    );
+    seen.observe(el);
+    return () => {
+      seen.disconnect();
+      el.classList.remove("is-ready", "is-in");
+    };
+  }, []);
+  return (
+    <div className="pr-offer" ref={root}>
+      <div className="pr-offer__sheet">
+        <p className="pr-offer__text">{text}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
 export function PricingSky() {
   const lang = useSiteLang();
@@ -113,51 +149,45 @@ export function PricingSky() {
           <p className="pr-start">{w.start[lang]}</p>
         </div>
         <div className="pr-plans">
-          {PLANS.map((p) => (
-            <article key={p.id} className={`pr-card${p.main ? " pr-card--main" : ""}`} aria-labelledby={`plan-${p.id}`}>
-              <div className="pr-top">
-                <h2 id={`plan-${p.id}`}>{p.name[lang]}</h2>
-                {p.main && <span className="pr-tag">{w.popular[lang]}</span>}
-              </div>
-              {/* above the price: on the first plan the free start, as if the same red pen crossed the price out and wrote over
-                  it; empty on the others, so the prices stay level */}
-              <p className="pr-free">
-                {p.id === "basic" && (
-                  <span>
-                    {w.free[lang]}
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 2 5M10 11l3-8M14 15l8-4" /></svg>
-                  </span>
-                )}
-              </p>
-              <p className="pr-price">
-                {p.id === "basic" ? (
-                  /* a line drawn over the price beside "your first 5 orders are free": the price is what comes after them */
-                  <b className="pr-struck">
-                    {p.price}
-                    <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M2 14C28 7 62 6 98 5" /></svg>
+          {PLANS.map((p) => {
+            const card = (
+              <article key={p.id} className={`pr-card${p.main ? " pr-card--main" : ""}`} aria-labelledby={`plan-${p.id}`}>
+                <div className="pr-top">
+                  <h2 id={`plan-${p.id}`}>{p.name[lang]}</h2>
+                  {p.main && <span className="pr-tag">{w.popular[lang]}</span>}
+                </div>
+                <p className="pr-price">
+                  {p.freeOrders && <span className="pr-then">{w.then[lang]} </span>}
+                  <b>
+                    <bdi dir="ltr">{p.price}</bdi>
                   </b>
-                ) : (
-                  <b>{p.price}</b>
-                )}
-                <span>
-                  {w.currency[lang]} {w.per[lang]}
-                </span>
-              </p>
-              <p className="pr-blurb">{p.blurb[lang]}</p>
-              <a className="pr-go dk-press" {...linkAttrs(goOf(p).href)}>
-                {goOf(p).label[lang]}
-              </a>
-              <h3>{p.listTitle[lang]}</h3>
-              <ul>
-                {p.points.map((x) => (
-                  <li key={x.icon}>
-                    <Icon>{icons[x.icon]}</Icon>
-                    {x.text[lang]}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
+                  <span>
+                    {w.currency[lang]} {w.per[lang]}
+                  </span>
+                </p>
+                <p className="pr-blurb">{p.blurb[lang]}</p>
+                <a className={`pr-go dk-press${p.freeOrders ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
+                  {goOf(p).label[lang]}
+                </a>
+                <h3>{p.listTitle[lang]}</h3>
+                <ul>
+                  {p.points.map((x) => (
+                    <li key={x.icon}>
+                      <Icon>{icons[x.icon]}</Icon>
+                      {x.text[lang]}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+            return p.freeOrders ? (
+              <Offer key={p.id} text={w.free[lang].replace("{n}", String(p.freeOrders))}>
+                {card}
+              </Offer>
+            ) : (
+              card
+            );
+          })}
         </div>
         <ZeroBalloons />
       </div>
