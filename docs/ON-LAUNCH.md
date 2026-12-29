@@ -290,7 +290,7 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Accept and Refuse are enough
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after "Refuse", for advertising too, and whether Accept and Refuse are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
