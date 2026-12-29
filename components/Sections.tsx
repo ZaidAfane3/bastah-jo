@@ -10,6 +10,7 @@ import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
+import { CursorCircle } from "./CursorCircle";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -728,6 +729,7 @@ export function Footer() {
   ].filter(Boolean);
   return (
     <div className="lp lp--part">
+      <CursorCircle />
       <footer className="ftr pattern" data-lang-fade>
         <div className="wrap">
           <div className="ftr__grid">
@@ -788,6 +790,14 @@ export function Footer() {
           </div>
           <div className="ftr__base">
             <span>{c.rights}</span>
+            {/* the legal pages stand apart from the columns, on the last line */}
+            <span className="ftr__legal">
+              {c.legal.map(fix).map((l) => (
+                <a key={l.href} {...linkAttrs(l.href)}>
+                  {l.label}
+                </a>
+              ))}
+            </span>
             <span>{c.made}</span>
           </div>
         </div>

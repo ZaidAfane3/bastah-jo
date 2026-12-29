@@ -442,6 +442,7 @@ html[dir=rtl] .lp .phero:before{inset:-40% auto auto -20%}
 .lp .ftr__social a:hover{color:var(--on-night);border-color:color-mix(in srgb,var(--on-night) 35%,transparent);transform:translateY(-2px)}
 .lp .ftr__base{margin-top:64px;border-top:1px solid color-mix(in srgb,var(--on-night) 12%,transparent);padding-block:24px 32px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-size:14px}
 .lp .ftr__base a{min-height:0;color:var(--on-night-2);text-decoration:underline;text-underline-offset:3px}
+.lp .ftr__legal{display:flex;flex-wrap:wrap;gap:4px 24px}
 @media(max-width:980px){.lp .ftr__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lp .ftr__about{grid-column:1 / -1}}
 html[data-rv-on] .lp [data-rv]{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
@@ -854,3 +855,8 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 /* on the app's own pages (privacy, terms, your-store) the header takes the page's colour under it (the app's page colour:
    Neutral; .lp's own --page is white, so it is written here), so there is no seam where they meet */
 .lp.lp--part .hdr{background:rgb(var(--neutral) / .86)}
+
+/* ---------- the circle that follows the mouse (CursorCircle.tsx) ---------- */
+.lp .cursor-circle{position:fixed;left:0;top:0;z-index:250;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent);pointer-events:none;opacity:0;transition:opacity .3s var(--ease)}
+.lp .cursor-circle.is-on{opacity:1}
+@media(prefers-reduced-motion:reduce){.lp .cursor-circle{display:none}}

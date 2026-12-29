@@ -60,7 +60,7 @@ export type SiteContent = {
     solutions: Bi;
     solutionLinks: MenuLink[];
     links: SiteLink[];
-    /** the pages that were under «الموارد»: in no menu, their words are the contact page's */
+    /** the pages under «الموارد» in the footer: in no menu, their words are the contact page's too */
     resourceLinks: MenuLink[];
     /** the phone menu's second group */
     more: Bi;
@@ -106,6 +106,8 @@ export type SiteContent = {
     /** the industries column lists the industries above; its place among the columns */
     industriesTitle: Bi;
     industriesAt: number;
+    /** the legal pages, on the last line */
+    legal: SiteLink[];
     rights: Bi;
     made: Bi;
   };
@@ -143,8 +145,8 @@ const SOLUTIONS = [
   menu("Store design", "تصميم المتجر", "/solutions/store-design", bi("Click any element and edit it live.", "اضغط على أي عنصر وعدّله مباشرة."), "brush"),
   menu("Marketing", "التسويق", "/solutions/marketing", bi("Coupons, offers and abandoned cart recovery.", "كوبونات وعروض واسترجاع السلات المتروكة."), "megaphone"),
 ];
-/* in no menu and not in the footer (owner, 28 Dec 2026: «الموارد» is gone); the pages are open, and the contact page takes
-   its words from here */
+/* the footer's «الموارد» column (owner, 29 Dec 2026: the footer's links each in their own group); in no menu since 28 Dec
+   2026. The contact page takes its words from here too */
 const RESOURCES = [
   menu("Blog", "المدونة", "/blog", bi("Practical articles for merchants in Jordan.", "مقالات عملية للتجّار في الأردن."), "book"),
   menu("FAQ", "الأسئلة الشائعة", "/faq", bi("Straight answers about Bastah.", "إجابات مباشرة عن بسطة."), "help"),
@@ -423,13 +425,12 @@ export const SITE_DEFAULTS: SiteContent = {
     tagline: bi("Smart commerce for Jordan and beyond.", "تجارة ذكية للأردن وما بعده."),
     columns: [
       { title: bi("Solutions", "الحلول"), links: [...SOLUTIONS.map(({ label, href }) => ({ label, href })), CLAUDE, THEMES] },
-      {
-        title: bi("Your account", "حسابك"),
-        links: [START, LOGIN, DEMO, link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
-      },
+      { title: bi("Resources", "الموارد"), links: RESOURCES.map(({ label, href }) => ({ label, href })) },
+      { title: bi("Your account", "حسابك"), links: [START, LOGIN, DEMO] },
     ],
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
+    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
     rights: bi("© 2026 Bastah. All rights reserved.", "© 2026 جميع الحقوق محفوظة لبسطة"),
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },
