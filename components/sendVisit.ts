@@ -12,8 +12,10 @@ export function sendVisit(slug: string, kind: VisitKind, productId?: number | nu
       /* only the name of the site the visitor came from, never the page; a page of this site counts as direct */
       if (host !== window.location.hostname) ref = host.slice(0, 100);
     }
-    const utm = (new URLSearchParams(window.location.search).get("utm_source") ?? "").slice(0, 40);
-    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}) });
+    const params = new URLSearchParams(window.location.search);
+    const utm = (params.get("utm_source") ?? "").slice(0, 40);
+    const medium = (params.get("utm_medium") ?? "").slice(0, 20);
+    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}), ...(medium ? { medium } : {}) });
     const url = `/api/public/store/${encodeURIComponent(slug)}/visit`;
     const go = () => {
       const blob = new Blob([body], { type: "text/plain" });

@@ -9,6 +9,7 @@ import { SITE_HOST } from "@/components/siteAddress";
 import { reserveTry } from "./auth";
 import { optedOut } from "./campaigns";
 import { blind, emailKey, plainText, seal } from "./crypto";
+import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev } from "./devMail";
 import { emailOn, sendEmailBatch, type Email } from "./email";
@@ -385,7 +386,7 @@ function emailsOf({ s, p, languages }: { s: ShopRow; p: Record<string, unknown>;
   const store = cleanSetup(parsed(s.setup))?.name || s.name || s.slug;
   /* its name in each customer's language, its main name where it has none */
   const words = { name: cleanLine(p.name, PRODUCT_MAX.name), ...cleanProductWords(p) };
-  const url = `https://${SITE_HOST}/${s.slug}?p=${product}`;
+  const url = emailLabelled(`https://${SITE_HOST}/${s.slug}?p=${product}`, "back-in-stock");
   return [...rows]
     .sort((a, b) => Number(a.id) - Number(b.id))
     .map((x) => {
@@ -394,7 +395,7 @@ function emailsOf({ s, p, languages }: { s: ShopRow; p: Record<string, unknown>;
       /* the store's own language when it has one only now, whatever page he signed up on */
       const lang = langIn(languages, x.lang) ?? "ar";
       const w = backInStockEmail(lang, { store, product: lineName(words, lang), size: variantOf(p, size).size, colour: c ? colourName(c, lang) : "", url });
-      return { to: x.email, lang, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: store, contact: storeHome(s.slug) };
+      return { to: x.email, lang, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: store, contact: emailLabelled(storeHome(s.slug), "back-in-stock") };
     });
 }
 

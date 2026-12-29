@@ -310,7 +310,7 @@ async function orderByAttempt(c: PoolClient, account: string, key: string, sent?
   );
   const o = done.rows[0];
   if (!o) return null;
-  const items = (Array.isArray(o.items) ? o.items : []).map((it: Record<string, unknown>) => ({ id: Number(it.id), name: String(it.name ?? ""), ...lineNames(it), qty: Number(it.qty), price: Number(it.price), ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(lineColour(it.colour) ? { colour: lineColour(it.colour) as LineColour } : {}) }));
+  const items = (Array.isArray(o.items) ? o.items : []).map((it: Record<string, unknown>) => ({ id: Number(it.id), name: String(it.name ?? ""), ...lineNames(it), qty: Number(it.qty), price: Number(it.price), ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(lineColour(it.colour) ? { colour: lineColour(it.colour) as LineColour } : {}), ...(Number(it.off) > 0 ? { off: Number(it.off) } : {}) }));
   /* its code still comes on delivery: its next-order coupon is still on (server/nextOrderCodes.ts nextCodeComes) */
   const later = await nextCodeComes(c, account, typeof o.next_coupon === "string" ? o.next_coupon : null);
   const contact = contactUnlike(open(o.customer_phone) ?? "", open(o.customer_email) ?? "", sent);
@@ -648,7 +648,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     /* his discounts changed: the number of it last, as every other change of the store waits for it */
     if (counted) await bumpRev(c, id);
 
-    return { status: 200, body: { result: "ok", order: { number, items: priced.items, subtotal: priced.subtotal, discount, delivery, total, coupon: couponUsed, ...(applied.length ? { discounts: applied } : {}), fulfil, pay: v.pay, feeOpen, ...(shipBy === "dukkan" && speed ? { speed: speed.level } : {}), ...(ownOption ? { speed: ownOption.id, speedName: ownOption.name } : {}), ...(nextFrom ? { nextLater: true } : {}) } } };
+    return { status: 200, body: { result: "ok", order: { number, items: priced.items.map((it, i) => (dz.lineOff[i] > 0 ? { ...it, off: dz.lineOff[i] } : it)), subtotal: priced.subtotal, discount, delivery, total, coupon: couponUsed, ...(applied.length ? { discounts: applied } : {}), fulfil, pay: v.pay, feeOpen, ...(shipBy === "dukkan" && speed ? { speed: speed.level } : {}), ...(ownOption ? { speed: ownOption.id, speedName: ownOption.name } : {}), ...(nextFrom ? { nextLater: true } : {}) } } };
   };
 
   /* An earlier send of this checkout got in and its answer was lost, so he may have corrected something since (his address,

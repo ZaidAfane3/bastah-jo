@@ -2,7 +2,7 @@ import type { Lang } from "./content";
 
 /* The apps on Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026), each with a card and a page of its own
    (Apps.tsx). Kept apart from the pages because the side menu reads the addresses too (dashMenu.tsx).
-   `href`: where he connects it. An app without one can't be connected yet: it says «قريبًا» with nothing to press. */
+   `href`: the other page where he connects it (none: on its own page, or it can't be connected yet: Apps.tsx standsOf). */
 
 type Words = Record<Lang, string>;
 export type AppId = "claude" | "meta-pixel" | "google-analytics";
@@ -45,8 +45,8 @@ export const APPS: StoreApp[] = [
       ar: "Google Analytics أداة من Google لفهم زوار المواقع. عند ربطها بمتجرك، تعرض كيف يصلون إليه وماذا يفعلون فيه.",
     },
     gets: {
-      en: ["How many people visit your store, and when", "Where they come from: search, social media or a link", "The pages they open and the devices they use"],
-      ar: ["عدد زوار متجرك ومتى يزورونه", "من أين يأتون: البحث أو مواقع التواصل أو رابط", "الصفحات التي يفتحونها والأجهزة التي يستخدمونها"],
+      en: ["How many people visit your store, and when", "Where they come from: search, social media, an email or a link", "The products they open, add to the cart and order"],
+      ar: ["عدد زوار متجرك ومتى يزورونه", "من أين يأتون: البحث أو مواقع التواصل أو رسالة أو رابط", "المنتجات التي يفتحونها ويضيفونها إلى السلة ويطلبونها"],
     },
   },
 ];
