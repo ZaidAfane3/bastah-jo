@@ -12,8 +12,9 @@ import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
 import { agoText } from "./jordanTime";
 import { usePageTitle } from "./pageTitle";
-import { planLockWords } from "./PlanLock";
-import { askPlanHref } from "./plans";
+import { usePlan } from "./planClient";
+import { payWord, planLockWords } from "./PlanLock";
+import { payPlanHref } from "./planPay";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
@@ -123,6 +124,7 @@ export function AppPage({ app }: { app: StoreApp }) {
   const w = words[lang];
   const { id } = app;
   const { state, going, home, askOff, retry, box: question } = useConnections(lang);
+  const own = usePlan()?.plan;
   const stands = standsOf(app, state);
   /* the connections are Claude's: a page of an app that can't be connected yet shows none of them */
   const made = app.href && state.is === "ready" ? state.answer.apps : [];
@@ -180,8 +182,8 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands === "plan" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
-                    {made.length ? w.manage : stands === "plan" ? planLockWords[lang].ask : w.connect}
+                  <Link href={stands === "plan" ? payPlanHref(state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands === "plan" ? payWord(lang, state.answer.from, own) : w.connect}
                   </Link>
                 )}
               </div>

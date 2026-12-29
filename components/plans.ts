@@ -112,7 +112,6 @@ const PLAN_FEATURES = [
   "priority",
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
-const isPlanFeature = (v: unknown): v is PlanFeature => PLAN_FEATURES.includes(v as PlanFeature);
 
 /** The features a plan has or not by itself; the others follow from its numbers (allows) */
 export type FixedFeature = Exclude<PlanFeature, "campaigns" | "cartReminders" | "reportHistory">;
@@ -139,6 +138,10 @@ export function allows(s: PlansSetting, plan: PlanId, feature: PlanFeature): boo
 
 /** The lowest plan that has a feature, or null when none has it (Diwan set its number to 0 everywhere) */
 export const planWith = (s: PlansSetting, feature: PlanFeature): PlanId | null => PLAN_IDS.find((p) => allows(s, p, feature)) ?? null;
+
+/** The plan to pay for to get a feature: his own when it has it (its paid days ended, so it is closed for now), else the
+    lowest one that does */
+export const planToPay = (s: PlansSetting, own: PlanId, feature: PlanFeature): PlanId | null => (allows(s, own, feature) ? own : planWith(s, feature));
 
 /** The lowest plan above `plan` with more of a number, or null: what to ask for when he reached it */
 export const planWithMore = (s: PlansSetting, plan: PlanId, key: "products" | "pictureMb" | "campaignEmails" | "cartReminders"): PlanId | null =>
@@ -315,20 +318,24 @@ export type MerchantPlan = {
   overdue: boolean;
   /** his plan ends soon, or ended (renewalOf) */
   renewal: Renewal | null;
+  /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
+      checked, never to pay */
+  checking: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
   reportsFrom: string | null;
   features: Record<PlanFeature, boolean>;
-  /** the lowest plan with each feature, and the next one with more of each number */
+  /** the plan to pay for to get each feature (planToPay), and more of each number: his own when only its paid days ended */
   from: Record<PlanFeature, PlanId | null>;
   more: Record<"products" | "pictureMb" | "campaignEmails" | "cartReminders", PlanId | null>;
   used: { products: number; pictureBytes: number; campaignEmails: number };
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now()): MerchantPlan {
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
   const { plan, active, overdue } = planNow(s, row, today);
+  const more = (key: keyof MerchantPlan["more"]) => (s.plans[plan][key] > s.plans[active][key] ? plan : planWithMore(s, active, key));
   const each = <T>(f: (x: PlanFeature) => T) => Object.fromEntries(PLAN_FEATURES.map((x) => [x, f(x)])) as Record<PlanFeature, T>;
   return {
     plan,
@@ -340,16 +347,17 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     paidUntil: row.paidUntil,
     overdue,
     renewal: renewalOf(s, row, today),
+    checking,
     limits: s.plans[active],
     pictureBytes: pictureBytes(s, active),
     reportsFrom: reportsFrom(s.plans[active].reportMonths, today),
     features: each((f) => allows(s, active, f)),
-    from: each((f) => planWith(s, f)),
+    from: each((f) => planToPay(s, plan, f)),
     more: {
-      products: planWithMore(s, active, "products"),
-      pictureMb: planWithMore(s, active, "pictureMb"),
-      campaignEmails: planWithMore(s, active, "campaignEmails"),
-      cartReminders: planWithMore(s, active, "cartReminders"),
+      products: more("products"),
+      pictureMb: more("pictureMb"),
+      campaignEmails: more("campaignEmails"),
+      cartReminders: more("cartReminders"),
     },
     used,
   };
@@ -378,30 +386,6 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   claudeConnect: { en: "Bastah in Claude", ar: "بسطة في Claude" },
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
-
-/** What an upgrade is asked for: a feature, more of a number, renewing, or choosing a first plan */
-const PLAN_ASKS = [...PLAN_FEATURES, "products", "pictures", "campaignEmails", "renew", "start"] as const;
-export type PlanAsk = (typeof PLAN_ASKS)[number];
-/** The Support page with a new ticket already written (components/Support.tsx): nothing is sent until he sends it */
-export const askPlanHref = (about: PlanAsk, plan: PlanId | null): string => `/support?plan=${plan ?? "any"}&about=${about}`;
-/** That ticket's words, or null for an address that is not one of ours */
-export function planTicket(plan: string | null, about: string | null, lang: Lang): { subject: string; message: string } | null {
-  if (!PLAN_ASKS.includes(about as PlanAsk) || !(plan === "any" || isPlanId(plan))) return null;
-  const a = about as PlanAsk;
-  const ar = lang === "ar";
-  const to = isPlanId(plan) ? planPhrase(plan, lang) : null;
-  if (a === "renew") return ar ? { subject: "تجديد باقتي", message: "أريد تجديد باقتي. كيف أدفع؟" } : { subject: "Renew my plan", message: "I want to renew my plan. How do I pay?" };
-  /* the plan he chose on the pricing page is named, so staff know which one */
-  if (a === "start" && isPlanId(plan)) {
-    const name = planPhrase(plan, lang);
-    return ar ? { subject: `اختيار ${name}`, message: `أريد ${name} لمتجري. كيف أشترك؟` } : { subject: `Choose ${name}`, message: `I want ${name} for my store. How do I subscribe?` };
-  }
-  if (a === "start") return ar ? { subject: "اختيار باقة لمتجري", message: "أريد اختيار باقة لمتجري. كيف أشترك؟" } : { subject: "Choose a plan for my store", message: "I want to choose a plan for my store. How do I subscribe?" };
-  const what = isPlanFeature(a) ? FEATURE_NAMES[a][lang] : { products: { en: "More products", ar: "منتجات أكثر" }, pictures: { en: "More room for pictures", ar: "مساحة أكبر للصور" }, campaignEmails: { en: "More campaign emails", ar: "رسائل حملات أكثر" } }[a][lang];
-  return ar
-    ? { subject: to ? `الانتقال إلى ${to}` : "ترقية باقتي", message: `أريد الانتقال إلى ${to ?? "باقة أعلى"}. ما أحتاجه: ${what}.` }
-    : { subject: to ? `Move to ${to}` : "Upgrade my plan", message: `I want to move to ${to ?? "a higher plan"}. What I need: ${what}.` };
-}
 
 /** The plan inside a sentence: "the Growth plan" / «باقة النمو» */
 export const planPhrase = (plan: PlanId, lang: Lang): string =>

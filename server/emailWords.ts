@@ -6,6 +6,7 @@ import { colourName, KNOWN_CITIES } from "@/components/safeOrder";
 import { lineName } from "@/components/productWords";
 import { feeIsOpen, feeOpenWords } from "@/components/feeOpen";
 import { CASH_WORDS, howPaid } from "@/components/orderWords";
+import { payPlanHref } from "@/components/planPay";
 import { isPlanId, planPhrase } from "@/components/plans";
 import { PRODUCT_MAX } from "@/components/records";
 import { storeHome } from "@/components/campaignRules";
@@ -13,6 +14,7 @@ import type { CartAuto } from "@/components/cartReminderRules";
 import type { Email, EmailCart, EmailDetail, EmailReceipt, ReceiptItem, ReceiptRow } from "./emailLayout";
 import { PAY_LOGOS } from "./emailLayout";
 import { dateText } from "@/components/jordanTime";
+import { STAFF_TEXT } from "@/components/limits";
 
 /* Every email Bastah sends, in one place so the words can be read and changed together. Each function gives one
    email's { subject, heading, text, details?, button? } in one language. `text` is a paragraph per line. `details` are
@@ -409,7 +411,7 @@ export const shopSuspendedEmail = (lang: EmailLang, p: { reason?: string }): Ema
 
 /** The store's last free order came (server/freeStart.ts): `days` to choose a plan */
 export const freeUsedEmail = (lang: EmailLang, p: { orders: number; days: number }): EmailWords => {
-  const button = { label: lang === "ar" ? "اختر باقة" : "Choose a plan", url: link("/support?plan=any&about=start") };
+  const button = { label: lang === "ar" ? "اختر باقة" : "Choose a plan", url: link(payPlanHref()) };
   return lang === "ar"
     ? {
         subject: "استخدمت طلباتك المجانية: اختر باقة لمتجرك",
@@ -427,7 +429,7 @@ export const freeUsedEmail = (lang: EmailLang, p: { orders: number; days: number
 
 /** Those days ended with no plan: new customer orders are paused */
 export const freePausedEmail = (lang: EmailLang): EmailWords => {
-  const button = { label: lang === "ar" ? "اختر باقة" : "Choose a plan", url: link("/support?plan=any&about=start") };
+  const button = { label: lang === "ar" ? "اختر باقة" : "Choose a plan", url: link(payPlanHref()) };
   return lang === "ar"
     ? {
         subject: "الطلبات الجديدة في متجرك متوقفة مؤقتًا",
@@ -446,7 +448,7 @@ export const freePausedEmail = (lang: EmailLang): EmailWords => {
 /* "18 January" / «18 يناير», for a plan's days (dates "2027-01-18") */
 const planDay = (lang: EmailLang, d: string) => dateText(d, lang, "dayMonth");
 const planNamed = (lang: EmailLang, plan: string) => (isPlanId(plan) ? planPhrase(plan, lang) : lang === "ar" ? "باقتك" : "your plan");
-const renewButton = (lang: EmailLang, plan: string) => ({ label: lang === "ar" ? "جدّد باقتك" : "Renew your plan", url: link(`/support?plan=${isPlanId(plan) ? plan : "any"}&about=renew`) });
+const renewButton = (lang: EmailLang, plan: string) => ({ label: lang === "ar" ? "جدّد باقتك" : "Renew your plan", url: link(payPlanHref(isPlanId(plan) ? plan : null)) });
 
 /** His plan's last paid day is near, or today (server/planRenewals.ts) */
 export const planEndingEmail = (lang: EmailLang, p: { plan: string; days: number; until: string; stops: string | null }): EmailWords => {
@@ -501,6 +503,44 @@ export const planPausedEmail = (lang: EmailLang, p: { plan: string }): EmailWord
         subject: "New orders in your store are paused",
         heading: "New orders are paused",
         text: "Your plan wasn't renewed, so new orders are paused. Your store and products are still visible, and your earlier orders carry on as usual.\nRenew your plan and your store takes orders again.",
+        button,
+      };
+};
+
+/** New customer orders are paused while staff check the transfer he sent for a plan */
+export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(payPlanHref()) };
+  return lang === "ar"
+    ? {
+        subject: "نتحقق من تحويلك، والطلبات الجديدة متوقفة مؤقتًا",
+        heading: "نتحقق من تحويلك",
+        text: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
+        button,
+      }
+    : {
+        subject: "We're checking your transfer, and new orders are paused",
+        heading: "We're checking your transfer",
+        text: "We got the number of the transfer for your plan and are checking it now. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
+        button,
+      };
+};
+
+/** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */
+export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reason: string }): EmailWords => {
+  /* whole, as staff wrote it and as his bell shows it */
+  const reason = line(p.reason, STAFF_TEXT.reason);
+  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link("/settings/plan") };
+  return lang === "ar"
+    ? {
+        subject: "لم يُؤكَّد تحويلك",
+        heading: "لم يُؤكَّد تحويلك",
+        text: `لم تؤكد بسطة استلام تحويلك عن ${planNamed("ar", p.plan)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        button,
+      }
+    : {
+        subject: "Your transfer wasn't confirmed",
+        heading: "Your transfer wasn't confirmed",
+        text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
         button,
       };
 };

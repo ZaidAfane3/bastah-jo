@@ -9,6 +9,7 @@ import { cutNote } from "@/components/diwan/exportCut";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
 import { PaymentsSkeleton } from "@/components/diwan/skeletons";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
+import { PlanTransfers } from "@/components/diwan/PlanTransfers";
 import { FilterBar } from "@/components/diwan/Filters";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
@@ -198,6 +199,9 @@ export default function PaymentsPage() {
           </Btn>
         }
       />
+
+      {/* the plan transfers waiting for staff to see the money, only while there are some */}
+      <PlanTransfers onRecorded={s.reload} />
 
       {/* the tabs (everything, the payments staff marked, the themes bought) at the start of the row, the search and the
           filters at its end, on one line (FilterBar, as on Diwan's other lists); the method is one of the filters, and the

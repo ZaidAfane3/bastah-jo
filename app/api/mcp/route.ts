@@ -31,6 +31,7 @@ export const POST = guarded(async (req) => {
     const plan = await planOf(who.accountId);
     if (!planHas(plan, "claudeConnect")) {
       const from = planRefusal(plan, "claudeConnect").plan;
+      if (from && from === plan.plan) return { why: "This store's plan has this, but its paid time has ended. The merchant can renew the plan from the Bastah dashboard, then ask again." };
       return { why: `This store's plan does not include connecting an app${from ? ` (${planPhrase(from, "en")} does)` : ""}. The merchant can change his plan from the Bastah dashboard.` };
     }
     if (tooManyFor(`mcp:${who.accountId}`, 120, 10)) return { why: "Too many questions in a short time. Try again in a few minutes." };
