@@ -9,21 +9,21 @@ export const dynamic = "force-dynamic";
    storefront shows comes back (server/publicStore.ts decides what that is), never orders, customers, coupons or
    anything about the account. A store link that belongs to no shop answers 404 "none".
 
-   Shared caches may keep an answer for 30 seconds and serve it a little longer while they fetch a fresh one, so a
-   change the merchant saves (or a store Bastah suspends) reaches visitors within about a minute. */
+   Never kept by a cache: a store closes the moment its plan ends and opens the moment its payment is confirmed
+   (server/planEnd.ts), and so does one its merchant closes or Bastah suspends. */
 
-const headers = { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60", "X-Content-Type-Options": "nosniff" };
+const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const p = await ctx.params;
   try {
-    /* per visitor: shared caches answer most visits, so only someone fetching it over and over gets here this often */
+    /* per visitor: the store's page asks once in a while only, so only someone fetching it over and over gets here this often */
     if (tooMany(req, "public-store", 300, 10)) return NextResponse.json({ result: "slow-down" }, { status: 429, headers: { "Cache-Control": "no-store" } });
     const store = await publicStore(p.slug);
     if (!store) return NextResponse.json({ result: "none" }, { status: 404, headers });
     /* a store Bastah suspended answers 200 "unavailable": an open store page reads it to show the notice */
     /* `clock`: right only as it is answered, so only for a page asking for a fresh copy (`fresh`, its own address each
-       time: no cache in between answers it) */
+       time) */
     return NextResponse.json({ result: "ok", store, ...(req.nextUrl.searchParams.has("fresh") ? { clock: storeClock() } : {}) }, { headers });
   } catch (e) {
     console.error("[public store]", p.slug, e);

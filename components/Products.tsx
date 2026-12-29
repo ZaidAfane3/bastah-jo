@@ -10,7 +10,7 @@ import { pageLocal } from "./pageStorage";
 import { usePlan } from "./planClient";
 import { payPlanHref } from "./planPay";
 import { FEATURE_NAMES } from "./plans";
-import { LockIcon, orPay, payKind, payWord, planLockWords } from "./PlanLock";
+import { LockIcon, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1311,11 +1311,11 @@ export function Products() {
             <LockIcon size={26} />
             <p className="min-w-0 flex-1 basis-[220px] text-[13px] leading-relaxed">
               <b className="font-semibold tabular-nums">{lang === "ar" ? `${countNum(inStore)} من ${arCount(plan.limits.products, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })} في باقتك.` : `${countNum(inStore)} of ${countNum(plan.limits.products ?? 0)} products in your plan.`}</b>{" "}
-              <span className="text-muted">{lang === "ar" ? "كل ما لديك يبقى ويُباع كالمعتاد. لإضافة المزيد، احذف منتجًا لا تحتاجه" : "Everything you have stays and keeps selling. To add more, delete one you don't need"}{orPay(lang, payKind(plan.more.products, plan.plan))}.</span>
+              <span className="text-muted">{lang === "ar" ? "كل ما لديك يبقى ويُباع كالمعتاد. لإضافة المزيد، احذف منتجًا لا تحتاجه" : "Everything you have stays and keeps selling. To add more, delete one you don't need"}{plan.more.products && planLockWords[lang].orUpgrade}.</span>
             </p>
             {plan.more.products && (
               <Link href={payPlanHref(plan.more.products)} className="pp-btn pp-btn--ink">
-                {payWord(lang, plan.more.products, plan.plan)}
+                {planLockWords[lang].upgrade}
               </Link>
             )}
           </div>

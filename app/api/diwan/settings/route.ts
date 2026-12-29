@@ -11,6 +11,7 @@ import { forgetConfirmation, hasRealPassword, staffConfirmed } from "@/server/st
 import { inTransaction } from "@/server/tickets";
 import { notify } from "@/server/notify";
 import type { Bi, BastahShip, PaymentMethods } from "@/components/diwan/platformSettings";
+import { plansToKeep, type PlansSetting } from "@/components/plans";
 import { orderPays } from "@/components/safeOrder";
 import { storePaysFrom } from "@/server/storeOrders";
 import { plainParams } from "@/server/crypto";
@@ -150,7 +151,7 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
         throw REFUSED;
       }
     }
-    await c.query(`UPDATE platform_settings SET value = $2, updated_by = $3, updated_at = now() WHERE key = $1`, plainParams([key, JSON.stringify(value), me.id]));
+    await c.query(`UPDATE platform_settings SET value = $2, updated_by = $3, updated_at = now() WHERE key = $1`, plainParams([key, JSON.stringify(key === "plans" ? plansToKeep(value as PlansSetting) : value), me.id]));
     /* the stores picking up from a renamed city: its new name, in the language they saved it in (Diwan's counts) */
     if (key === "dukkan_ship") await carryRenamedCities(c, moves);
     /* the log keeps the value that was in effect before the save (the starting one on a first save, flagged "first"), so

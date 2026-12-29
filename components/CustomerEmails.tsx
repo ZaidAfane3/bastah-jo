@@ -93,7 +93,7 @@ const copy = {
     cleared: "The waiting list was cleared.",
     fail: {
       plan: "Back-in-stock emails aren't in your plan. The waiting list stays.",
-      "orders-paused": "New orders in your store are paused, so customers couldn't buy it now. Nobody was emailed and the waiting list stays. Choose or renew your plan, then tell them.",
+      "orders-paused": "Customers can't order from your store now, so they couldn't buy it. Nobody was emailed and the waiting list stays. Choose or renew your plan, then tell them.",
       "sold-out": "It's still sold out (or hidden). Add stock on Products first.",
       closed: "Your store isn't open (not published or paused), so nothing was sent.",
       none: "Nobody is waiting for this any more.",
@@ -144,7 +144,7 @@ const copy = {
     cleared: "مُسحت قائمة الانتظار.",
     fail: {
       plan: "رسائل توفّر المنتج ليست ضمن باقتك. قائمة الانتظار تبقى.",
-      "orders-paused": "الطلبات الجديدة في متجرك متوقفة مؤقتًا، فلن يستطيع عملاؤك الشراء الآن. لم يُرسل شيء وقائمة الانتظار تبقى. اختر باقة أو جدّد باقتك، ثم أخبرهم.",
+      "orders-paused": "لا يستطيع العملاء الطلب من متجرك الآن، فلن يشتروه. لم يُرسل شيء وقائمة الانتظار تبقى. اختر باقة أو جدّد باقتك، ثم أخبرهم.",
       "sold-out": "ما زالت كميته نافدة (أو هو مخفي). أضف كمية من صفحة المنتجات أولًا.",
       closed: "متجرك غير مفتوح (غير منشور أو متوقف مؤقتًا)، لذلك لم يُرسل شيء.",
       none: "لم يعد أحد بانتظار هذا المنتج.",

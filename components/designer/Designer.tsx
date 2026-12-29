@@ -46,6 +46,7 @@ import { PageLookNow, PreviewProducts, HomeShopNow, SampleProducts, StoreColorNo
 import { OptionsPanel, PagesPanel, ProductPicturePanel, type OptionsScreen } from "./panels";
 import { hasStoreContact, pageAccess, visibleLength } from "../safe";
 import { SellNeeds, useSellReady } from "../ReadyToSell";
+import { usePlan } from "../planClient";
 import { usePublicSettings } from "../platformPublic";
 import { designMine, holdsBrowserFile, type DesignOp, type DraftBody } from "../store/design";
 import { same } from "../store/item";
@@ -555,9 +556,11 @@ export function Designer() {
   /* whether customers can see the store yet (it opens with its first save) */
   const isOpen = !!design.value.config;
   /* saved but closed: the bar says so, not "Published". "ready": the setup's end left it closed and it was never opened
-     (he opens it on his home page); "paused": he took it offline himself (the account menu's switch makes it live again) */
+     (he opens it on his home page); "paused": he took it offline himself (the account menu's switch makes it live again);
+     "ended": his plan ended, and paying opens it (components/plans.ts planClosed) */
   const { value: pause, state: pauseRead } = useKind("pause");
-  const closed = !pause.on ? null : pause.ready ? "ready" : "paused";
+  const planOver = usePlan()?.renewal?.state === "closed";
+  const closed = planOver ? "ended" : !pause.on ? null : pause.ready ? "ready" : "paused";
   /* Diwan's switch: whether the first save opens the store by itself (off: it stays closed until he opens it) */
   const autoOpen = usePublicSettings().setup_auto_open.on;
   /* His save of the design was not kept: the design was saved from another window or device since this page opened it
@@ -1972,8 +1975,8 @@ export function Designer() {
         /* open or closed is not known yet: neither is said */
         null
         ) : isOpen && closed ? (
-        <span title={closed === "ready" ? t.closedHint : t.pausedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
-          {closed === "ready" ? t.closed : t.paused}
+        <span title={closed === "ready" ? t.closedHint : closed === "ended" ? t.endedHint : t.pausedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
+          {closed === "ready" ? t.closed : closed === "ended" ? t.ended : t.paused}
         </span>
         ) : isOpen ? (
         <span title={t.publishedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-tint px-3 py-1 text-xs font-bold text-success">

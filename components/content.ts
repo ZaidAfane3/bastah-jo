@@ -389,14 +389,15 @@ export type Content = {
       freePaused: string;
       /* a customer asked to return products of an order */
       returnRequested: string;
-      /* his plan ends soon or today, ended ({date}: its last paid day), and the day new orders pause, added after either
-         (server/planRenewals.ts); then that they are paused */
+      /* his plan ends soon or today, and his store is closed because it ended ({date}: its last paid day), the same while his
+         transfer is being checked (server/planRenewals.ts) */
       planEnding: string;
       planEndsToday: string;
+      planClosed: string;
+      planClosedChecking: string;
+      /* a message kept from before 29 Dec 2026: his plan had ended and his store still sold for some days */
       planLate: string;
-      planStops: string;
-      planPaused: string;
-      /* new orders are paused while his transfer for a plan is being checked (freePaused or planPaused with `checking`) */
+      /* new orders are paused while his transfer for a plan is being checked (freePaused with `checking`) */
       pausedChecking: string;
       /* staff did not confirm his CliQ transfer for {plan}: {reason}, with its separator */
       planPaymentRefused: string;
@@ -976,11 +977,11 @@ export const content: Record<Lang, Content> = {
         freeUsed: "Your {orders} free orders are used. You have {days} to choose a plan, and your store keeps selling meanwhile.",
         returnRequested: "New return request for order #{number}",
         freePaused: "New orders in your store are paused. Choose a plan and they start again.",
-        planEnding: "Your plan ends on {date}. Renew it so your store keeps taking orders.",
-        planEndsToday: "Your plan ends today. Renew it so your store keeps taking orders.",
-        planLate: "Your plan's paid time ended on {date}. Renew it.",
-        planStops: " New orders pause on {date} if it isn't renewed.",
-        planPaused: "New orders in your store are paused because your plan wasn't renewed. Renew it and they start again.",
+        planEnding: "Your plan ends on {date}. If it isn't renewed by the end of that day, your store closes.",
+        planEndsToday: "Your plan ends today. If it isn't renewed today, your store closes.",
+        planClosed: "Your store is closed because your plan ended on {date}. Renew it to open your store again.",
+        planClosedChecking: "Your store is closed because your plan ended on {date}. Bastah is checking your transfer.",
+        planLate: "Your plan's paid time ended on {date}.",
         pausedChecking: "Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.",
         planPaymentRefused: "Bastah couldn't confirm your transfer for {plan}{reason}",
         storeBusy: "Your store reached {max} orders in an hour, so new customers are being asked to try again shortly.",
@@ -1546,11 +1547,11 @@ export const content: Record<Lang, Content> = {
         freeUsed: "استخدمت طلباتك المجانية ({orders}). المدة لاختيار باقة: {days}، ومتجرك يبيع كالمعتاد خلالها.",
         returnRequested: "طلب إرجاع جديد للطلب رقم {number}",
         freePaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا. اختر باقة لتعود.",
-        planEnding: "تنتهي باقتك يوم {date}. جدّدها ليبقى متجرك يستقبل الطلبات.",
-        planEndsToday: "تنتهي باقتك اليوم. جدّدها ليبقى متجرك يستقبل الطلبات.",
-        planLate: "انتهت المدة المدفوعة من باقتك يوم {date}. جدّدها.",
-        planStops: " إن لم تُجدَّد، تتوقف الطلبات الجديدة يوم {date}.",
-        planPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا لأن باقتك لم تُجدَّد. جدّدها لتعود.",
+        planEnding: "تنتهي باقتك يوم {date}. إن لم تُجدَّد قبل نهاية ذلك اليوم يُغلق متجرك.",
+        planEndsToday: "تنتهي باقتك اليوم. إن لم تُجدَّد اليوم يُغلق متجرك.",
+        planClosed: "متجرك مغلق لأن باقتك انتهت يوم {date}. جدّدها لتفتح متجرك من جديد.",
+        planClosedChecking: "متجرك مغلق لأن باقتك انتهت يوم {date}. تتحقق بسطة من تحويلك.",
+        planLate: "انتهت المدة المدفوعة من باقتك يوم {date}.",
         pausedChecking: "تتحقق بسطة من تحويلك. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى يُؤكَّد، ثم تعود.",
         planPaymentRefused: "لم تؤكد بسطة استلام تحويلك عن {plan}{reason}",
         storeBusy: "وصل متجرك إلى {max} طلب خلال ساعة، لذلك يُطلب من العملاء الجدد المحاولة مرة أخرى بعد قليل.",

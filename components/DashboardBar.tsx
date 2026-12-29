@@ -41,6 +41,7 @@ import { PROOF_LINK } from "./ReadyToSell";
 import { RevealAdded } from "./RevealAdded";
 import { HeardAbout } from "./HeardAbout";
 import { TwoStepPrompt } from "./TwoStepPrompt";
+import { PlanEndPopup } from "./PlanEndPopup";
 import { useGuide } from "./welcomeGuideState";
 import { WelcomeGuideStart } from "./WelcomeGuideStart";
 import { UndoToast } from "./UndoToast";
@@ -182,7 +183,7 @@ export type BellItem = { id: string; kind: AppNotification["kind"]; read: boolea
    bag, a cross for something refused, a wallet for money, a cart, a reply bubble, a truck, a tick, a coupon; Bastah's
    news has the megaphone */
 const KIND_ICON: Record<AppNotification["kind"], DkIconName> = {
-  orderPlaced: "order", orderCreated: "order", lowStock: "products", outOfStock: "products", storeBusy: "alert", freeUsed: "alert", freePaused: "alert", planEnding: "alert", planLate: "alert", planPaused: "alert", returnRequested: "back", contactMessage: "reply",
+  orderPlaced: "order", orderCreated: "order", lowStock: "products", outOfStock: "products", storeBusy: "alert", freeUsed: "alert", freePaused: "alert", planEnding: "alert", planClosed: "alert", planLate: "alert", planPaused: "alert", returnRequested: "back", contactMessage: "reply",
   documentStatus: "alert", shopSuspended: "alert", payOff: "alert", campaignStopped: "alert", twoStepOff: "alert",
   paymentReceived: "pay", planPaymentRefused: "alert",
   reminderSent: "cart", remindAllSent: "cart",
@@ -808,6 +809,9 @@ export function DashboardBar({
           a page opens and never over something already started. It takes the tab's pop-up place first, before the two
           below (TwoStepPrompt.tsx) */}
       <TwoStepPrompt />
+      {/* his plan ends in the last days before its date, or ended and his store is closed: at each sign-in, after those two
+          (PlanEndPopup.tsx) */}
+      <PlanEndPopup />
       {/* the welcome guide, by itself once in an account's life, when those two are over (WelcomeGuideStart.tsx) */}
       <WelcomeGuideStart />
       {/* Bastah's pop-ups (Diwan: /diwan/popups): every merchant page draws this bar, so a pop-up for "any page" can show on

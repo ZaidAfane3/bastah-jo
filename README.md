@@ -81,10 +81,13 @@ PostgreSQL.
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
   profit, busiest times and report files. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
-  **Renewing** (`server/planRenewals.ts`, until there is a payment gateway): from 3 days before the paid-until date the
-  merchant is told every day (bell and email, from 9 in the morning) to renew; after it the store keeps selling for 7
-  days, then new customer orders pause until staff record a payment. The days, and whether anything pauses, are Diwan
-  settings; a plan with no paid-until date never ends.
+  **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
+  the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
+  morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
+  (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
+  closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
+  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it. His dashboard stays open to him,
+  and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. Orders the merchant adds

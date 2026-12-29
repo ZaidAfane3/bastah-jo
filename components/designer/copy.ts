@@ -173,6 +173,9 @@ export const dc = {
     closedHint: "Your design is saved. Customers can't see your store until you open it from your dashboard's home page.",
     /* he took the store offline himself (the account menu's switch): it was live before, so not "not open yet" */
     paused: "Not live",
+    /* his plan ended: paying opens it (components/plans.ts planClosed) */
+    ended: "Closed, plan ended",
+    endedHint: "Your design is saved. Customers can't see your store because your plan ended. Renew it from your dashboard's home page.",
     pausedHint: "Your design is saved. Customers can't see your store. To make it live again, use the \"Store not live\" switch in the account menu at the top of the page.",
     modal: { title: "You have unsaved changes", body: "If you leave now, your changes will be lost.", saveExit: "Save and leave", leave: "Leave without saving", stay: "Keep editing", draftExit: "Keep as draft and leave",
       /* the draft version's words as two paragraphs (owner's spec, 18 Dec 2026): the first sentence, then the rest. Store not ready
@@ -350,6 +353,8 @@ export const dc = {
     closed: "لم يُفتح بعد",
     closedHint: "تصميمك محفوظ. لا يرى العملاء متجرك حتى تفتحه من الصفحة الرئيسية في لوحة التحكم.",
     paused: "غير منشور",
+    ended: "مغلق، انتهت باقتك",
+    endedHint: "تصميمك محفوظ. لا يرى العملاء متجرك لأن باقتك انتهت. جدّدها من الصفحة الرئيسية في لوحة التحكم.",
     pausedHint: "تصميمك محفوظ. لا يرى العملاء متجرك. لنشره من جديد استخدم مفتاح «المتجر غير منشور» في قائمة الحساب أعلى الصفحة.",
     modal: { title: "لديك تغييرات غير محفوظة", body: "إذا غادرت الآن ستضيع تغييراتك.", saveExit: "احفظ ثم غادر", leave: "غادر دون حفظ", stay: "تابع التعديل", draftExit: "احفظ كمسودة ثم غادر",
       notReadyLead: "متجرك غير جاهز للبيع بعد، لذلك ستُحفظ تغييراتك كمسودة.",

@@ -12,7 +12,7 @@ export const PLAN_STATE_WORDS: Record<PlanState, { en: string; ar: string }> = {
   paused: { en: "Orders paused", ar: "الطلبات متوقفة" },
   ...PLAN_NAMES,
   ending: { en: "Ending soon", ar: "تنتهي قريبًا" },
-  overdue: { en: "Past the paid date", ar: "انتهت مدتها المدفوعة" },
+  closed: { en: "Closed, plan ended", ar: "مغلقة، انتهت باقتها" },
 };
 
 type T = ReturnType<typeof useT>;

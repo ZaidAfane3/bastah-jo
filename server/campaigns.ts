@@ -514,7 +514,7 @@ export type StartResult =
   | { status: 423; body: { result: "suspended" } }
   /* his plan has no campaigns (`plan`: the lowest that does) */
   | { status: 403; body: ReturnType<typeof planRefusal> }
-  /* his plan paused new orders: the customers it brings could buy nothing */
+  /* his new orders are paused, or his plan ended and the store is closed: the customers it brings could buy nothing */
   | { status: 409; body: { result: "orders-paused" } }
   /* it would send more than his plan's emails left this month: how many the plan has, how many went, are left and this one
      would send, and the lowest plan with more (null: none) */
@@ -572,7 +572,7 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
       const used = await campaignEmailsUsed(accountId, c);
       const left = Math.max(0, limit - used);
       if (people.length > left)
-        return await done({ status: 409 as const, body: { result: "plan-limit" as const, limit, used, left, asked: people.length, plan: planWithMore(plan.setting, plan.active, "campaignEmails") } });
+        return await done({ status: 409 as const, body: { result: "plan-limit" as const, limit, used, left, asked: people.length, plan: planWithMore(plan.setting, plan.plan, "campaignEmails") } });
     }
     /* in parts, so a big list never makes one huge query */
     for (let i = 0; i < people.length; i += 2_000) {

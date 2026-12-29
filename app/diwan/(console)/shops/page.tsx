@@ -57,7 +57,7 @@ type Filters = Record<FilterKey, string>;
 /* the search, filters and sort, kept in the address so Back from a store brings the list back as it was */
 const LIST = {
   q: typedText(100),
-  status: oneOf(["", "open", "ready", "paused", "suspended"]),
+  status: oneOf(["", "open", "ready", "paused", "ended", "suspended"]),
   setup: oneOf(["", "done", "partial", "none"]),
   published: oneOf(["", "yes", "no"]),
   ship: oneOf(["", "yes", "no"]),

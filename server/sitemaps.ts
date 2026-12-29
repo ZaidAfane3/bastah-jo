@@ -1,13 +1,14 @@
 import { SITE_HOST } from "@/components/siteAddress";
 import { enPath, SITE_PAGES } from "@/components/site/sitePages";
 import { db } from "./db";
+import { shutSql } from "./planEnd";
 
 /* /sitemap.xml, named in /robots.txt (app/robots.ts), is a short list of three lists, so each one is easy to read (owner,
    29 Dec 2026):
    - /sitemap_ar.xml: Bastah's own public pages in Arabic, and the pages that are one address in both languages (sign-up,
      the privacy policy, the terms, the example store address);
    - /sitemap_en.xml: the English twins under /en;
-   - /sitemap_stores.xml: every store a visitor can shop in (published, not paused by its merchant, not suspended by
+   - /sitemap_stores.xml: every store a visitor can shop in (published, not closed by its merchant or its plan's end, not suspended by
      Bastah), read from the database on each request, so a store that opens, changes its link or closes shows at once. A
      store's own products and pages are not listed yet: they live at ?p= and ?page= addresses inside the store. Before
      the launch (SEARCH_INDEXING is not "on", as in app/robots.ts) the stores are test stores: the list is not named in
@@ -50,7 +51,7 @@ export async function storesSitemap(): Promise<Response> {
   try {
     const { rows } = await (await db()).query(
       `SELECT slug, updated_at FROM shops
-        WHERE published AND NOT paused AND status <> 'suspended' AND slug IS NOT NULL AND slug <> ''
+        WHERE published AND NOT ${shutSql("shops")} AND status <> 'suspended' AND slug IS NOT NULL AND slug <> ''
         ORDER BY published_at DESC NULLS LAST LIMIT $1`,
       [MAX],
     );

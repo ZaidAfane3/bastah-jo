@@ -184,7 +184,8 @@ describe.skipIf(!ok)("two staff saving the same thing", () => {
     expect(both.map((x) => x.status).sort()).toEqual([200, 409]);
     const lost = both.find((x) => x.status === 409)!;
     expect(lost?.body).toMatchObject({ result: "changed", by: "Staff" });
-    expect(await saved("plans")).toEqual(lost.body.value);
+    /* (kept with the two old choices, for the version of the site before 29 Dec 2026: components/plans.ts plansToKeep) */
+    expect(await saved("plans")).toEqual({ ...lost.body.value, overdue: "pause", graceDays: 0 });
     /* on top of the newer value it is saved */
     const last = { ...lost.body.value, warnDays: 2 };
     expect((await put({ key: "plans", value: last, was: lost.body.value })).status).toBe(200);

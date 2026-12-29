@@ -76,6 +76,7 @@ import { connectInLine } from "./storeLine";
 import { noteOrderChange, noteStatusMove, noteStockMoves, msSql, orderFactsFor, stockReasonFor, storeTax } from "./reportData";
 import type { MarkBook } from "@/components/closedMonths";
 import type { OrderFacts } from "@/components/orderFacts";
+import { shutSql } from "./planEnd";
 import { ordersPaused, planHas, planOf } from "./plans";
 import { freeUsedNotice, noteFreeUsed, type FreeNotice } from "./freeStart";
 import { storeToday } from "@/components/jordanTime";
@@ -111,15 +112,15 @@ export { shopLock };
 
 type Shop = { account_id: string; slug: string; status: string; paused: boolean; published: boolean };
 
-/** The shop at this link name, or null */
+/** The shop at this link name, or null. `paused`: closed by its merchant, or because its plan ended (server/planEnd.ts) */
 export async function findShop(q: { query: PoolClient["query"] }, slug: unknown): Promise<Shop | null> {
   const name = String(slug ?? "").toLowerCase();
   if (!SLUG_RULE.test(name)) return null;
-  const { rows } = await q.query(`SELECT account_id, slug, status, paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
+  const { rows } = await q.query(`SELECT account_id, slug, status, ${shutSql("shops")} AS paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
   return (rows[0] as Shop | undefined) ?? null;
 }
 
-/* only an open store takes orders: not suspended by Bastah, published, not paused by the merchant */
+/* only an open store takes orders: not suspended by Bastah, published, not closed by the merchant or by its plan's end */
 export const isOpen = (s: Pick<Shop, "status" | "published" | "paused">) => s.status !== "suspended" && s.published && !s.paused;
 
 /** The products customers can buy (not in the bin, not hidden), as the cart prices them. `noShip`: the ones that are not
