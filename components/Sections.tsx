@@ -19,14 +19,15 @@ import "./glassCertificate.css";
 
 /* ---------- what the sections share ---------- */
 
-/** A heading with its one calligraphic word (home.css .calli); a heading with no such word is plain */
+/** A heading with its one calligraphic word (home.css .calli); one stretched with «ـ» is in the headings' own font; a
+    heading with no such word is plain */
 export function Headline({ h }: { h: Localized<HeadlineParts> }) {
   if (!h.highlight) return <>{h.before}</>;
   return (
     <>
       {h.before}
       {partGap(h.before, h.highlight)}
-      <span className="calli">{h.highlight}</span>
+      <span className={h.highlight.includes("ـ") ? "calli calli--long" : "calli"}>{h.highlight}</span>
       {partGap(h.highlight, h.after)}
       {h.after}
     </>

@@ -325,7 +325,7 @@ export const SITE_DEFAULTS: SiteContent = {
   experience: {
     buy: {
       eyebrow: bi("Checkout", "تجربة الشراء"),
-      title: head(bi("A", "زبونك"), bi("happy", "مبسوط"), bi("customer, from first tap to doorstep.", "، من أول ضغطة حتى باب بيته.")),
+      title: head(bi("A", "زبونك"), bi("happy", "مبســــــــــــــــــــــــــــوط"), bi("customer, from first tap to doorstep.", "من\u00a0أول\u00a0ضغطة حتى\u00a0باب\u00a0بيته.")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
