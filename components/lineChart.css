@@ -56,6 +56,8 @@
 .lc.is-small { margin-top: 12px; }
 .lc.is-small .lc-plot svg { height: 90px; }
 .lc.is-small :is(.lc-halo, .lc-dots) { display: none; }
+/* more than about a quarter: on any screen the dots would cover the line */
+.lc[data-dense] :is(.lc-halo, .lc-dots) { display: none; }
 /* many days in a narrow box: the dots would touch */
 @container (max-width: 480px) {
   .lc[data-many] :is(.lc-halo, .lc-dots) { display: none; }

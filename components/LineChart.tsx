@@ -57,7 +57,7 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
   const every = Math.max(1, Math.ceil((to - from) / (small ? 1 : 5)));
   const ticks = Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((i) => (i - from) % every === 0 && i < lines[0].values.length + (lines[1]?.values.length ?? 0));
   return (
-    <div className={`lc${small ? " is-small" : ""}`} data-many={to - from > 14 || undefined}>
+    <div className={`lc${small ? " is-small" : ""}`} data-many={to - from > 14 || undefined} data-dense={to - from > 100 || undefined}>
       {legend && (
         <div className="lc-legend">
           {lines.map((l, k) => (
