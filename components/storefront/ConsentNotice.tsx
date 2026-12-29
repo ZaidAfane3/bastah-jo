@@ -19,7 +19,7 @@ export const consentWords = {
     tools: {
       analytics: {
         name: "Google Analytics",
-        text: "Allow Google Analytics? It shows this store how many people visit and what they look at and buy. Google gets the pages you open here, your cart and your orders, with your browser details and IP address. Never your name, phone, email or address.",
+        text: "Allow Google Analytics? It shows this store how many people visit and what they look at and buy. Google gets the pages you open here, how you came, how long you stay, your cart and your orders, with your browser details and IP address. Never your name, phone, email or address.",
       },
       advertising: {
         name: "Meta Pixel, for advertising",
@@ -37,7 +37,7 @@ export const consentWords = {
     tools: {
       analytics: {
         name: "Google Analytics",
-        text: "هل تسمح بـ Google Analytics؟ به يعرف المتجر عدد زواره وما يشاهدونه ويشترونه. تصل إلى Google الصفحات التي تفتحها هنا وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
+        text: "هل تسمح بـ Google Analytics؟ به يعرف المتجر عدد زواره وما يشاهدونه ويشترونه. تصل إلى Google الصفحات التي تفتحها هنا وكيف وصلت ومدة بقائك وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
       },
       advertising: {
         name: "بكسل ميتا، لأغراض إعلانية",

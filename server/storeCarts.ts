@@ -11,6 +11,7 @@ import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, sameLines, sizeName, vis
 import { SITE_HOST } from "@/components/siteAddress";
 import { ratePercent } from "@/components/storeNumbers";
 import { blind, emailKey, plainDeep, seal } from "./crypto";
+import { storeHome } from "@/components/campaignRules";
 import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
@@ -967,7 +968,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
       asked = true;
       /* the same key for every try of this step: a try whose answer was lost (a timeout) and is sent again is never
          delivered twice (Resend keeps the key for 24 hours) */
-      await sendEmail({ ...email, to: row.email }, { key: `cart-reminder:${cartId}:${step}` });
+      await sendEmail({ ...email, contact: emailLabelled(storeHome(ctx.slug), "cart-reminder"), to: row.email }, { key: `cart-reminder:${cartId}:${step}` });
     } else {
       /* development without email: what would have gone, so the timing and the content can be checked (never the address) */
       console.info(

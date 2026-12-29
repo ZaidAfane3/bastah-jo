@@ -16,6 +16,7 @@ import { safePicture, sanitizeDesign, sanitizePages } from "@/components/safeDes
 import { defaultConfig, type PageRef, type StorefrontConfig } from "@/components/storefront/config";
 import { shownBlocks, shownDesign } from "@/components/storefront/shownDesign";
 import { stripPaidLooks, withLookOf } from "@/components/themeLooks";
+import { blind } from "./crypto";
 import { db } from "./db";
 import { courierApproved } from "./courierProof";
 import { keepLegalPages } from "./legalPages";
@@ -193,6 +194,7 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
     /* it takes no new orders for now (server/freeStart.ts): said on the store and in its cart; never why */
     const plan = await planOf(shop.account_id).catch((e) => (console.error("[free start]", shop.account_id, e), null));
     if (plan && ordersPaused(plan)) shaped.ordersPaused = true;
+    shaped.seat = blind(`store-seat:${shop.account_id}`).slice(0, 16);
     /* his Meta Pixel, while he, his plan and Diwan have it on: the store still asks each visitor first (storefront/usePixel.ts) */
     const pixel = shop.meta_pixel_on === false ? null : pixelIdOf(shop.meta_pixel);
     if (pixel && plan && planHas(plan, "metaPixel") && (await pixelOnForAll())) shaped.pixel = pixel;

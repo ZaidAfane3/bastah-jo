@@ -25,7 +25,7 @@
 - Meta Pixel (Growth and Pro), for advertising: the merchant adds a Pixel ID in Connect Apps, with no code, to see which Facebook and Instagram ads bring visitors and orders. The store asks each visitor first, and nothing goes to Meta unless the visitor allows it. Names, phones, emails and addresses are never sent.
 - Reports on sales, products and customers.
 - Bastah in Claude (Growth and Pro): the merchant connects Claude to the store and asks about orders, products and reports. It only reads, and never gets customers' names, mobile numbers, emails, addresses or notes.
-- Google Analytics (Growth and Pro): the merchant pastes a Google Analytics ID (G-...) in Connect Apps, with no code, and sees visits, carts and orders in their own Google account. The store asks each visitor first, and nothing goes to Google unless the visitor accepts. Names, phones, emails and addresses are never sent.
+- Google Analytics (Growth and Pro): the merchant pastes a Google Analytics ID (G-...) in Connect Apps, with no code, and sees visits, carts and orders in their own Google account. The store asks each visitor first, and nothing goes to Google Analytics unless the visitor accepts. Names, phones, emails and addresses are never sent.
 - Arabic and English: the dashboard in both languages; the store in Arabic only, English only, or both with a language button.
 - Support tickets from the dashboard, answered by Bastah's team in Amman.
 
@@ -50,7 +50,7 @@
 - بكسل ميتا (باقتا النمو والاحترافية)، لأغراض إعلانية: يضيف التاجر رقم البكسل من «ربط التطبيقات» دون أي كود، ليعرف أيّ إعلاناته على فيسبوك وإنستغرام تجلب الزوار والطلبات. يسأل المتجر كل زائر أولًا، ولا يصل إلى ميتا أي شيء إلا إذا سمح الزائر. ولا تُرسل الأسماء أو أرقام الهواتف أو البريد أو العناوين أبدًا.
 - تقارير عن المبيعات والمنتجات والعملاء.
 - بسطة في كلود (باقتا النمو والاحترافية): يربط التاجر Claude بمتجره ويسأله عن الطلبات والمنتجات والتقارير. يقرأ فقط، ولا يصل أبدًا إلى أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم.
-- Google Analytics (باقتا النمو والاحترافية): يلصق التاجر معرّف Google Analytics (G-...) في صفحة «ربط التطبيقات» دون أي كود، ويرى الزيارات والسلات والطلبات في حسابه لدى Google. يسأل المتجر كل زائر أولًا، ولا يصل إلى Google أي شيء إلا إذا قبل الزائر. ولا تُرسل الأسماء أو أرقام الهواتف أو البريد أو العناوين أبدًا.
+- Google Analytics (باقتا النمو والاحترافية): يلصق التاجر معرّف Google Analytics (G-...) في صفحة «ربط التطبيقات» دون أي كود، ويرى الزيارات والسلات والطلبات في حسابه لدى Google. يسأل المتجر كل زائر أولًا، ولا يصل إلى Google Analytics أي شيء إلا إذا قبل الزائر. ولا تُرسل الأسماء أو أرقام الهواتف أو البريد أو العناوين أبدًا.
 - العربية والإنجليزية: لوحة التحكم باللغتين، والمتجر بالعربية فقط أو بالإنجليزية فقط أو باللغتين مع زر للغة.
 - تذاكر دعم من لوحة التحكم، يرد عليها فريق بسطة في عمّان.
 

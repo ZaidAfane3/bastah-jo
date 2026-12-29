@@ -73,7 +73,7 @@ const purchase = (lines: readonly Line[], total: number, eventID: string): Pixel
 type Fbq = { (...args: unknown[]): void; callMethod?: (...args: unknown[]) => void; queue: unknown[][]; push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean };
 type FrameWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 type Sent = { event: PixelEvent; address: string };
-let live: { id: string; slug: string; frame: HTMLIFrameElement; waiting: Sent[] | null } | null = null;
+let live: { id: string; slug: string; seat: string; frame: HTMLIFrameElement; waiting: Sent[] | null } | null = null;
 
 /* the address goes in first: Meta's script reads the page's own at each event. An error in its script stays here: this
    runs inside the cart and the checkout. */
@@ -86,9 +86,9 @@ function give(win: FrameWindow, id: string, { event, address }: Sent) {
   }
 }
 
-/** Starts it for this store. Only usePixel.ts calls this, once he allowed it and the page is a public one. */
-export function startPixel(id: string, slug: string): void {
-  if (live?.id === id && live.slug === slug) return;
+/** Starts it for this store: `slug` its link, `seat` its own mark (what this browser keeps goes by it). Only usePixel.ts calls this, once he allowed it and the page is a public one. */
+export function startPixel(id: string, slug: string, seat = slug): void {
+  if (live?.id === id && live.slug === slug && live.seat === seat) return;
   stopPixel();
   if (!PIXEL_ID.test(id)) return;
   const frame = document.createElement("iframe");
@@ -98,12 +98,12 @@ export function startPixel(id: string, slug: string): void {
   frame.tabIndex = -1;
   frame.setAttribute("aria-hidden", "true");
   frame.style.display = "none";
-  const mine = (live = { id, slug, frame, waiting: [] as Sent[] | null });
+  const mine = (live = { id, slug, seat, frame, waiting: [] as Sent[] | null });
   frame.addEventListener("load", () => {
     const win = frame.contentWindow as FrameWindow | null;
     if (live !== mine || !win || win.fbq) return;
     /* a browser that can't keep Meta's cookies apart from the other stores' gets no Pixel */
-    if (!isolateFrame(win, APP, slug)) return stopPixel();
+    if (!isolateFrame(win, APP, seat)) return stopPixel();
     const fbq: Fbq = Object.assign((...args: unknown[]) => void (fbq.callMethod ? fbq.callMethod(...args) : fbq.queue.push(args)), { queue: [] as unknown[][], loaded: true, version: "2.0", disablePushState: true });
     fbq.push = fbq;
     win.fbq = win._fbq = fbq;
@@ -136,9 +136,9 @@ export function stopPixel(): void {
 }
 
 /** He changed his mind: what Meta's script kept in this browser for this store goes too */
-export function forgetPixel(slug: string): void {
+export function forgetPixel(seat: string): void {
   stopPixel();
-  forgetFrame(APP, slug);
+  forgetFrame(APP, seat);
 }
 
 /** Sends one event, when Meta's script is on (he allowed it) and the page is a public one; else nothing, and false */
@@ -169,7 +169,7 @@ const told = new Set<string>();
 /** An order he placed, once */
 export function sendPurchase(orderNumber: number, lines: readonly Line[], total: number): void {
   if (!live || !pixelAddress(window.location.href, live.slug)) return;
-  const key = `bastah-pixel-orders:${live.slug}`;
+  const key = `bastah-pixel-orders:${live.seat}`;
   let kept: unknown = [];
   try {
     kept = JSON.parse(pageLocal.getItem(key) ?? "[]");
@@ -177,7 +177,7 @@ export function sendPurchase(orderNumber: number, lines: readonly Line[], total:
     /* nothing kept, or storage blocked: this page's own list holds */
   }
   const before = Array.isArray(kept) ? kept.filter((n): n is number => typeof n === "number") : [];
-  const here = `${live.slug}:${orderNumber}`;
+  const here = `${live.seat}:${orderNumber}`;
   if (told.has(here) || before.includes(orderNumber)) return;
   told.add(here);
   try {

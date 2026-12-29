@@ -214,6 +214,29 @@ describe("Meta's script", () => {
     expect(sent()).toHaveLength(2);
   });
 
+  it("a store that changed its link: the same order is still told once, and a refusal clears what was kept under the old link", async () => {
+    P.startPixel(ID, "rose", "seat-1");
+    let f = frames[frames.length - 1];
+    f.load();
+    arrive(f);
+    doc(f).cookie = "_fbp=rose-1; max-age=999; path=/";
+    P.sendPurchase(1042, [{ id: 3, qty: 1 }], 9.5);
+    expect(sent()).toHaveLength(1);
+    /* opened again at its new link */
+    vi.resetModules();
+    P = await import("./pixel");
+    page.href = "https://bastah.co/rose-new";
+    P.startPixel(ID, "rose-new", "seat-1");
+    f = frames[frames.length - 1];
+    f.load();
+    arrive(f);
+    P.sendPurchase(1042, [{ id: 3, qty: 1 }], 9.5);
+    expect(sent()).toHaveLength(1);
+    expect(doc(f).cookie).toContain("_fbp=rose-1");
+    P.forgetPixel("seat-1");
+    expect(Array.from(kept.keys()).filter((k) => k.startsWith("bastah-app:"))).toEqual([]);
+  });
+
   it("Decline after Allow: the frame and this store's cookies of Meta go, another store's stay, and nothing more is sent", () => {
     const f = start();
     f.load();

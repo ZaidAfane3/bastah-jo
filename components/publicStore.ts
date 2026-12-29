@@ -63,6 +63,9 @@ export type PublicStoreOpen = {
   pixel?: string;
   /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): each visitor is asked first. Left out: none. */
   analytics?: string;
+  /* the store itself, whatever its link is now: what a visitor's browser keeps for it (consent.ts, analytics.ts) is under
+     this, so it stays when the store's link changes, and a store that takes an old link finds nothing of the one before */
+  seat?: string;
 };
 
 /** The server's Jordan date and time as it answers, in ms (jordanTime.ts jordanWall). Sent beside the store and with a

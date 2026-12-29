@@ -28,7 +28,7 @@ import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
-import { checkoutOver, trackCheckout, trackPurchase } from "./analytics";
+import { checkoutOver, storeNames, trackCheckout, trackPurchase } from "./analytics";
 import { checkoutOver as pixelOver, sendCheckout, sendPurchase } from "./pixel";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
@@ -875,7 +875,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     /* told once to the merchant's Google Analytics and Meta Pixel, when they run (analytics.ts, pixel.ts) */
     checkoutOver(done);
     if (orderTo) {
-      trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: items });
+      trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: storeNames(items, products) });
       sendPurchase(order.number, items, order.total);
       pixelOver(orderTo, done);
     }

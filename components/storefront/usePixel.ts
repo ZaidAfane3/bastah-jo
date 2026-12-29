@@ -10,8 +10,9 @@ export const pixelMayRun = (x: { id: string; choice: Choice | null | undefined; 
 
 /** When a public store tells its merchant's Meta Pixel what (pixel.ts). `id`: "" for none, and in every place that is not
     the public store. `quiet`: the store is still opening, or the shopper's own pages are open. `view`: the page he is on,
-    `product`: the product it shows. */
-export function usePixel({ id, slug, choice, quiet, view, product }: { id: string; slug: string; choice: Choice | null | undefined; quiet: boolean; view: string; product: { id: number; price: number | null } | null }): void {
+    `product`: the product it shows. `seat`: the store's own mark, which what this browser keeps goes by, so it stays the
+    store's when its link changes (publicStore.ts seat). */
+export function usePixel({ id, slug, seat, choice, quiet, view, product }: { id: string; slug: string; seat: string; choice: Choice | null | undefined; quiet: boolean; view: string; product: { id: number; price: number | null } | null }): void {
   /* the address holds nothing private (read after each draw: a cart link leaves the address once it was used) */
   const [open, setOpen] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -24,12 +25,12 @@ export function usePixel({ id, slug, choice, quiet, view, product }: { id: strin
   const on = pixelMayRun({ id, choice, open, quiet });
   useEffect(() => {
     if (!on) return;
-    startPixel(id, slug);
+    startPixel(id, slug, seat);
     return () => {
       stopPixel();
       seen.current = "";
     };
-  }, [on, id, slug]);
+  }, [on, id, slug, seat]);
 
   /* each page once: the same page drawn again is not another view */
   const shown = useRef(product);
@@ -43,6 +44,6 @@ export function usePixel({ id, slug, choice, quiet, view, product }: { id: strin
 
   useEffect(() => {
     /* he refused, or the store has no Pixel any more (so he can't change his choice there): what Meta kept here goes */
-    if (slug && (choice === "no" || !id) && window.top === window) forgetPixel(slug);
-  }, [choice, slug, id]);
+    if (seat && (choice === "no" || !id) && window.top === window) forgetPixel(seat);
+  }, [choice, seat, id]);
 }

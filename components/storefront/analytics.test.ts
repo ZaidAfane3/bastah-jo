@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addToCart, beginCheckout, cameFrom, pageHref, pageView, viewItem } from "./analytics";
+import { addToCart, beginCheckout, cameFrom, pageHref, pageView, storeNames, viewItem } from "./analytics";
 import { mayRun } from "./useAnalytics";
 
 /* A merchant's Google Analytics in his public store (analytics.ts, sealedFrame.ts, public/frames/google-analytics.html):
@@ -140,6 +140,13 @@ describe("nothing private", () => {
     /* nothing off: the prices alone */
     a.trackPurchase({ number: 8, total: 20, delivery: 0, lines: [lines[1]] });
     expect((events(frames[0])[2].data?.items as object[])[0]).toEqual({ item_id: "4", item_name: "Oud", quantity: 1, price: 20 });
+  });
+
+  it("an order names each product as the store's other events do, also in a store with one language", () => {
+    const lines = [{ id: 1, name: "حقيبة", qty: 1 }, { id: 2, name: "كوب", qty: 1 }, { id: 3, name: "عطر", qty: 1 }];
+    /* one language: only the name its pages show; both: the main name beside it; no longer sold: as the order has it */
+    const products = [{ id: 1, name: "Bag" }, { id: 2, name: "Mug", mainName: "كوب" }];
+    expect(storeNames(lines, products).map((l) => l.name)).toEqual(["Bag", "كوب", "عطر"]);
   });
 
   it("the frame is sealed from the store's page, and may reach Google Analytics alone", async () => {
