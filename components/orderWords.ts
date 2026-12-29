@@ -60,6 +60,15 @@ export const SHIP_STATE_WORDS: Record<"waiting" | "delivered" | "failed", Words>
 /** Whether an order still shows where Bastah Ship is with it: one cancelled or refunded waits for no delivery */
 export const shipShown = (status: OrderStatus, ship: keyof typeof SHIP_STATE_WORDS): boolean => ship !== "waiting" || (status !== "cancelled" && status !== "refunded");
 
+/** Bastah Ship's part of an order once the merchant changes its status, as the server sets it in the same save
+    (server/storeOrders.ts shipFollows): delivered when he marks it delivered; waiting again, with no old mark, when it
+    comes back from delivered, cancelled or refunded; the same otherwise. */
+export function shipAfter<S extends { state: keyof typeof SHIP_STATE_WORDS; note?: string; at?: number }>(ship: S, from: OrderStatus, to: OrderStatus): S {
+  const ended = (s: OrderStatus) => s === "delivered" || s === "cancelled" || s === "refunded";
+  if (to === "delivered") return ship.state === "delivered" ? ship : { ...ship, state: "delivered", note: undefined, at: Date.now() };
+  return ended(from) && !ended(to) ? { ...ship, state: "waiting", note: undefined, at: undefined } : ship;
+}
+
 /* ---------- its status ---------- */
 
 const STATUS_WORDS: Record<OrderStatus, Words> = {

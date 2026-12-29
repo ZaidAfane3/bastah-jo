@@ -494,6 +494,22 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(await ask(s, o, [{ i: 0, q: 1 }], "merchant")).toEqual({ result: "not-delivered" });
   });
 
+  it("a CliQ order delivered with fewer pieces in stock than it has: all he puts back count, none he doesn't", async () => {
+    const { setStoreOrderStatus, confirmStoreOrderPayment } = await import("./storeOrders");
+    for (const put of [true, false]) {
+      const s = await store();
+      const o = await order(s, undefined, false);
+      await pool.query(`UPDATE store_orders SET payment_method = 'cliq' WHERE id = $1`, [o.id]);
+      await pool.query(`UPDATE store_data SET value = replace(value, '"quantity":20', '"quantity":1') WHERE account_id = $1 AND key = 'seen-products'`, [s.id]);
+      expect((await setStoreOrderStatus(s.id, o.id, "delivered")).result).toBe("ok");
+      expect(await stock(s)).toEqual([0, 0]);
+      expect(await confirmStoreOrderPayment(s.id, o.id)).toMatchObject({ result: "ok", moved: false });
+      await through(s, o, [{ i: 0, q: 3 }, { i: 1, q: 1 }], [put, put]);
+      expect(await statusOf(o)).toBe("refunded");
+      expect(await stock(s)).toEqual(put ? [3, 1] : [0, 0]);
+    }
+  });
+
   it("pieces he doesn't put back never enter the stock, not by a later refund either", async () => {
     const s = await store();
     const o = await order(s);

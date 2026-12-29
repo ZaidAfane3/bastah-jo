@@ -161,6 +161,30 @@ describe.skipIf(!ok)("orders changed at the same moment", () => {
     expect(await stock(s)).toBe(1);
   }), 60_000);
 
+  it("a CliQ order delivered before it is paid takes its stock once, is never refused, and gives it back when cancelled", () => rounds(async (k) => {
+    const s = await store({ stock: 3 });
+    const a = await placed(s, { qty: 2, pay: "cliq" });
+    await set(s, a, "shipping", "pending");
+    expect(await stock(s)).toBe(3);
+    /* delivered and paid at the same moment, or one after the other: the pieces go once */
+    if (k % 2) await Promise.all([set(s, a, "delivered", "shipping"), so.confirmStoreOrderPayment(s.id, a.id)]);
+    else expect((await set(s, a, "delivered", "shipping")).result).toBe("ok");
+    expect(await stock(s)).toBe(1);
+    expect(await so.confirmStoreOrderPayment(s.id, a.id)).toMatchObject({ result: "ok", moved: false });
+    /* out for delivery again keeps them; the next order asks for more than is left and still goes */
+    await set(s, a, "shipping", "delivered");
+    expect(await stock(s)).toBe(1);
+    const [b, c] = [await placed(s, { pay: "cliq" }), await placed(s, { pay: "cliq" })];
+    expect(results([await set(s, b, "delivered"), await set(s, c, "delivered")])).toEqual(["ok", "ok"]);
+    expect(await stock(s)).toBe(0);
+    /* the one that took nothing gives nothing back */
+    await set(s, c, "cancelled");
+    expect(await stock(s)).toBe(0);
+    await set(s, b, "cancelled");
+    await set(s, a, "cancelled");
+    expect(await stock(s)).toBe(3);
+  }), 60_000);
+
   /* ---------- placing ---------- */
 
   it("one checkout sent many times together is one order", () => rounds(async () => {
@@ -257,6 +281,12 @@ describe.skipIf(!ok)("orders changed at the same moment", () => {
     expect(await told()).toBe(3);
     await Promise.all([mark(a, { state: "delivered" }), mark(a, { state: "delivered" }, 1)]);
     expect(await bell(s, "shipDelivered")).toHaveLength(1);
+    /* only a delivered order put back tells him: the undo of a failed one above did not */
+    expect(await bell(s, "shipUndone")).toHaveLength(0);
+    await mark(a, { state: "waiting" });
+    await mark(a, { state: "waiting" }, 1);
+    expect(await bell(s, "shipUndone")).toHaveLength(1);
+    await mark(a, { state: "delivered" });
     expect((await pool.query(`SELECT 1 FROM store_next_codes WHERE account_id = $1`, [s.id])).rows).toHaveLength(1);
     expect(await sound(s, 5)).toMatchObject([{ status: "delivered", payment_status: "paid", ship_state: "delivered" }]);
     expect(await stock(s)).toBe(4);
