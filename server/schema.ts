@@ -4,6 +4,7 @@
    account_id is the shop's id everywhere. Money is in JOD with 3 decimals (fils). */
 
 import { CONNECT_SCHEMA } from "./connect/schema";
+import { foldReferenceSql } from "./planTransfers";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
 export const DIWAN_SCHEMA = `
@@ -123,6 +124,14 @@ export const DIWAN_SCHEMA = `
   /* what it paid for: the months it added to the store's "paid until" (0: none) and the plan. Empty before this was kept. */
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS months INT;
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan TEXT;
+  /* one transfer number is one payment, whatever page or store records it (server/planTransfers.ts), refused by the
+     database itself. repeats: staff were shown the payment that has the number and said this is other money. Payments
+     kept before this that share a number stay as they are: the first holds it, the others repeat it. */
+  ALTER TABLE payments ADD COLUMN IF NOT EXISTS repeats BOOLEAN NOT NULL DEFAULT false;
+  UPDATE payments p SET repeats = true
+   WHERE NOT p.repeats AND ${foldReferenceSql("p.reference")} <> ''
+     AND EXISTS (SELECT 1 FROM payments q WHERE q.id < p.id AND NOT q.repeats AND ${foldReferenceSql("q.reference")} = ${foldReferenceSql("p.reference")});
+  CREATE UNIQUE INDEX IF NOT EXISTS payments_number ON payments ((${foldReferenceSql("reference")})) WHERE NOT repeats AND ${foldReferenceSql("reference")} <> '';
 
   /* ---------- tables gone on 2026-11-23 ----------
      Unused since 2026-11-16 and kept until now only for their old rows (a copy is taken before this goes live):
@@ -156,6 +165,9 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_of INT;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
+  /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
+     transfer turns out not to be confirmed (server/freeStart.ts) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_untold BOOLEAN NOT NULL DEFAULT false;
   CREATE INDEX IF NOT EXISTS shops_plan_paid_until ON shops (plan_paid_until) WHERE plan_paid_until IS NOT NULL;
 
   /* ---------- tickets, bug reports and ideas ---------- */
@@ -1975,6 +1987,26 @@ export const DIWAN_SCHEMA = `
     account_id BIGINT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
     rev        BIGINT NOT NULL
   );
+
+  /* ---------- a plan paid by CliQ, waiting for staff (owner, 28 Dec 2026; components/planPay.ts) ----------
+     What the merchant said he sent: one month of its plan for its amount in JOD, with the transfer's number. "waiting" until
+     staff see the money: "received" (payment_id: the payment it became, and the plan started) or "refused" (reason).
+     One waiting request a store at a time. */
+  CREATE TABLE IF NOT EXISTS plan_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    plan        TEXT NOT NULL CHECK (plan IN ('basic', 'growth', 'pro')),
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS plan_requests_waiting ON plan_requests (account_id) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS plan_requests_account ON plan_requests (account_id, id DESC);
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}

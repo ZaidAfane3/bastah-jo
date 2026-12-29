@@ -12,6 +12,7 @@ import { SettingsSkeleton } from "@/components/diwan/skeletons";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import MediaTakedown from "@/components/diwan/MediaTakedown";
 import { Payments } from "./Payments";
+import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
@@ -29,7 +30,7 @@ import { BestSellingSetting, CampaignOpens, CustomDomains, GoogleAnalyticsSettin
 type Data = {
   settings: { [K in SettingKey]: Entry<K> };
   template: { updatedAt: string; by: string | null; version: string } | null;
-  /* whether the signed-in staff member could unlock the legal pages: an owner, with a password of his own */
+  /* whether the signed-in staff member could unlock the locked settings: an owner, with a password of his own */
   legal: { owner: boolean; hasPassword: boolean };
   /* WhatsApp is set up on the server (server/whatsapp.ts) */
   whatsapp: boolean;
@@ -91,6 +92,10 @@ export default function SettingsPage() {
             {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
             <div id="plans" className="min-w-0 scroll-mt-24 xl:col-span-2">
               <PlansCard e={d.settings.plans} />
+            </div>
+            {/* the CliQ name the plans are paid to, changed only by an owner with his password */}
+            <div className="min-w-0 xl:col-span-2">
+              <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
             </div>
             <CampaignLimitsCard e={d.settings.campaign_limits} />
             {/* the sales tax rates merchants registered for sales tax choose for their products, and the standard one */}

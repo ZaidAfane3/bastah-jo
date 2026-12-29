@@ -17,6 +17,8 @@ import { StatefulButton } from "./StatefulButton";
 import { useMakeOnce } from "./useSending";
 import type { Copy } from "./campaignsWords";
 import { btn, call, dateOf, type Full, type Info, whyOf } from "./campaignParts";
+import { usePlan } from "./planClient";
+import { payKind } from "./PlanLock";
 
 /* The form of a campaign (Campaigns.tsx): a new one, or a draft opened again */
 
@@ -83,6 +85,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   c: Copy; lang: Lang; info: Info; draft: Full | null; tour: boolean; onClose: () => void; onDone: (id?: string) => void; onSaved: (id: string) => void;
 }) {
   const f = c.form;
+  const plan = usePlan();
   const [s, setS] = useState<FormState>(() => stateOf(draft));
   const opened = useRef(JSON.stringify(stateOf(draft)));
   /* the draft this form saves into (null: not saved yet) */
@@ -278,7 +281,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
       return onSaved(id);
     }
     if (r?.status === 400 && Array.isArray(r.data.problems)) show(r.data.problems as CampaignProblem[]);
-    else setMessage({ tone: "bad", text: whyOf(c, lang, r), plan: r?.data.result === "orders-paused" });
+    else setMessage({ tone: "bad", text: whyOf(c, lang, r, plan ? payKind(plan.more.campaignEmails, plan.plan) : undefined), plan: r?.data.result === "orders-paused" });
   };
 
   const onTest = async () => {

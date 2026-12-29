@@ -89,8 +89,18 @@ PostgreSQL.
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. Orders the merchant adds
   himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
-  (where he picks one) and a ready ticket to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
+  and the button to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
+  **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
+  "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
+  CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
+  records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
+  days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
+  the page takes no payment and says it opens there soon. Bastah's money is recorded once:
+  confirming a request, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
+  days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
+  request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
   link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
@@ -303,6 +313,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
 | <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
+| <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
 | <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |

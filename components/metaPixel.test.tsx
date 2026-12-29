@@ -36,7 +36,7 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(open).toContain({ en: "privacy policy must say that you use it", ar: "يجب أن تذكر سياسة الخصوصية في متجرك" }[lang]);
     expect(open).toContain('href="/pages"');
     const locked = body(false, "");
-    expect(locked).toContain("about=metaPixel");
+    expect(locked).toContain('href="/settings/plan?plan=growth"');
     expect(locked).not.toContain('id="pixel-id"');
     const kept = body(false, ID);
     expect(kept).toContain(`value="${ID}"`);

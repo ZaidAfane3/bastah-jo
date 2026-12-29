@@ -14,8 +14,10 @@ import { analyticsWorks, GoogleAnalyticsForm, useGoogleAnalytics, type Analytics
 import { agoText } from "./jordanTime";
 import { MetaPixelForm, usePixelSettings, type PixelState } from "./MetaPixelForm";
 import { usePageTitle } from "./pageTitle";
-import { planLockWords } from "./PlanLock";
-import { askPlanHref, type PlanId } from "./plans";
+import { usePlan } from "./planClient";
+import { payWord, planLockWords } from "./PlanLock";
+import { payPlanHref } from "./planPay";
+import type { PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
@@ -133,6 +135,7 @@ export function AppPage({ app }: { app: StoreApp }) {
   const w = words[lang];
   const { id } = app;
   const { state, going, home, askOff, retry, box: question } = useConnections(lang);
+  const own = usePlan()?.plan;
   const analytics = useGoogleAnalytics();
   const pixel = usePixelSettings();
   const all = standsOf(state, analytics.state, pixel.state);
@@ -193,8 +196,8 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands.is === "plan" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
-                    {made.length ? w.manage : stands.is === "plan" ? planLockWords[lang].ask : w.connect}
+                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands.is === "plan" ? payWord(lang, state.answer.from, own) : w.connect}
                   </Link>
                 )}
               </div>
