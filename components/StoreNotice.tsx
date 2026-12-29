@@ -121,7 +121,7 @@ export function MissingPage({ kind }: { kind?: "store" | "page" } = {}) {
   if (which === "store" && !back) return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-page text-fg">
       <main className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 py-16">
-        {/* the picture, the title, the two lines and the link, centred; only the picture moves, the rest is there at once */}
+        {/* the picture, the title, the two lines and the link, centred; nothing moves */}
         <div className="nf max-w-xl">
           <StoreMissingArt />
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-fg/80 sm:text-4xl">{w.title}</h1>
