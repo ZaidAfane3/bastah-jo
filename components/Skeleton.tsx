@@ -72,8 +72,8 @@ function SiteBar() {
 /* the soft Lavender glow the real tops have behind their words (home.css .hero:before, .phero:before) */
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
-/** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title (one line, two on
-    phones), the short text, the two text links, the registered-company line, and the dashboard
+/** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines,
+    the short text, the two text links, the registered-company line, and the dashboard
     screenshot in its browser frame (the Arabic dashboard in both languages, its menu on the right) with the phone at the
     start side. Also the loading screen of /your-store, whose top is the same. */
 function PageSkeleton() {
@@ -87,9 +87,9 @@ function PageSkeleton() {
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
           <div className="mt-[22px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[8.4em] max-w-full min-[561px]:w-[14em]" />
+              <Bar className="h-[0.78em] w-[8.4em] max-w-full" />
             </div>
-            <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em] min-[561px]:hidden">
+            <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
               <Bar className="h-[0.78em] w-[2.63em] max-w-full ltr:w-[7.9em]" />
             </div>
           </div>

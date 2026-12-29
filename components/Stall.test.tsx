@@ -47,6 +47,8 @@ it("the website's headings stay moderate", () => {
   const top = (s: string, sel: string) => Number(new RegExp(`\\.lp \\.${sel}\\{[^}]*font-size:clamp\\([^,]+,[^,]+,(\\d+)px\\)`).exec(s)?.[1]);
   expect(top(css("home.css"), "display")).toBeLessThanOrEqual(60);
   expect(top(css("home.css"), "h2")).toBeLessThanOrEqual(40);
+  /* narrow enough for its two halves to stay one above the other */
+  expect(css("home.css")).toMatch(/\.hero__copy \.display\{max-width:10\.6em/);
 });
 
 /* The unfinished note the owner took out (30 Dec 2026) */

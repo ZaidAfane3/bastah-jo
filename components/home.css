@@ -186,6 +186,8 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 html[dir=rtl] .lp .hero:before{transform:scaleX(-1)}
 .lp .hero__copy{position:relative;text-align:center;max-width:980px;margin-inline:auto}
 .lp .hero__copy .lead{margin-inline:auto;margin-top:30px}
+/* two lines on every screen: «ابسط بضاعتك،» above, «ومتجرك مفتوح.» under it (owner, 30 Dec 2026) */
+.lp .hero__copy .display{max-width:10.6em;margin-inline:auto}
 .lp .hero__copy .actions{justify-content:center}
 .lp .hero__note{margin-top:18px;font-size:15px;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
 /* The registration line's map pin (Hero.tsx RegistrationPin; owner brief Bastah-registration-pin-prompt.md, 19 Dec 2026):
