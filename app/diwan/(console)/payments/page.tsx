@@ -152,7 +152,7 @@ export default function PaymentsPage() {
             body:
               passwordAgainWords(t, j, { exporting: true }) ??
               (r.status === 0
-                ? t("Diwan can't be reached right now. Check the connection and try again.", "تعذّر الوصول إلى الديوان الآن. تحقّق من الاتصال وحاول مجددًا.")
+                ? t("Diwan can't be reached right now. Check the connection and try again.", "تعذّر الوصول إلى Diwan الآن. تحقّق من الاتصال وحاول مجددًا.")
                 : t("That did not work. Try again.", "لم ينجح ذلك. حاول مجددًا.")),
           });
         return;

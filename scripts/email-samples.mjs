@@ -91,7 +91,7 @@ const orderNotice = (step) => (l) => {
   const fill = (s) => N.fillNotice(s, { name: S.customer[l], order: W.orderNo(S.order), store });
   const frame = W.orderNoticeFrame(l, step, sampleOrder(l));
   const subject = fill(words.subject);
-  return { lang: l, subject, heading: frame.heading ?? subject, text: fill(words.body), receipt: frame.receipt, sender: store, contact: site(`/${S.slug}`), button: { label: frame.button, url: site(`/${S.slug}`) }, foot: { lang: l, text: frame.foot } };
+  return { lang: l, subject, heading: frame.heading ?? subject, text: fill(words.body), receipt: frame.receipt, sender: store, contact: site(`/${S.slug}`), button: { label: frame.button, url: site(`/${S.slug}`) } };
 };
 
 const MERCHANTS = "To merchants";
@@ -177,7 +177,7 @@ const EMAILS = [
       const fill = (s) => N.fillNotice(s, { name: S.customer[l], order: W.orderNo(S.order), store: S.store[l] });
       const frame = W.orderNoticeFrame(l, "delivered", sampleOrder(l));
       const subject = fill(w.subject);
-      return { lang: l, subject, heading: frame.heading ?? subject, text: `${fill(w.body)}\n\n${W.nextCodeLine(l, "NEXT-7K2M", "2027-01-31")}`, receipt: frame.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: frame.button, url: site(`/${S.slug}`) }, foot: { lang: l, text: frame.foot } };
+      return { lang: l, subject, heading: frame.heading ?? subject, text: `${fill(w.body)}\n\n${W.nextCodeLine(l, "NEXT-7K2M", "2027-01-31")}`, receipt: frame.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: frame.button, url: site(`/${S.slug}`) } };
     },
   ],
   /* server/returns.ts returnMail and app/api/public/store/<link>/return/code */
@@ -192,7 +192,7 @@ const EMAILS = [
     when,
     (l) => {
       const w = W.returnEmail(l, { kind, order: sampleOrder(l), lines: [{ i: 0, q: 1 }, { i: 1, q: 1 }], reason: tr("المنتج مفتوح ومستعمل", "The product was opened and used")(l), amount: kind === "refunded" ? 31.054 : null, pay: "cliq" });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: w.button, url: site(`/${S.slug}`) }, foot: { lang: l, text: w.foot } };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: w.button, url: site(`/${S.slug}`) } };
     },
   ]),
   [CUSTOMERS, "Customer account code", "A customer signs in to their account in a store.", coded((l) => W.shopperCodeEmail(l, S.minutes))],
@@ -204,7 +204,7 @@ const EMAILS = [
     "The order reaches the status the merchant chose under «When is the invoice sent» (if Invoice emails is on in Diwan).",
     (l) => {
       const w = W.invoiceEmail(l, sampleOrder(l));
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: w.button, url: site("/invoice?t=sample") }, foot: { lang: l, text: w.foot } };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: S.store[l], contact: site(`/${S.slug}`), button: { label: w.button, url: site("/invoice?t=sample") } };
     },
   ],
   /* server/storeCarts.ts sendAutoReminder (the store's automatic reminders, with its products shown) */
@@ -214,8 +214,8 @@ const EMAILS = [
     "The store's automatic reminder of the cart a customer left (at most 3 per cart), with the cart's products.",
     (l) => {
       const items = sampleOrder(l).items.slice(0, 2);
-      const w = W.cartReminderEmail(l, { store: S.store[l], count: 3, products: S.products[l].slice(0, 2), url: site(`/${S.slug}?cart=sample`), items, code: "WINTER5", max: 3 });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, text: w.foot } };
+      const w = W.cartReminderEmail(l, { store: S.store[l], count: 3, products: S.products[l].slice(0, 2), url: site(`/${S.slug}?cart=sample`), items, code: "WINTER5" });
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`) };
     },
   ],
   /* server/storeSignups.ts emailsOf */
@@ -225,7 +225,7 @@ const EMAILS = [
     "A product the customer asked about is back, and the merchant presses Tell them.",
     (l) => {
       const w = W.backInStockEmail(l, { store: S.store[l], product: S.products[l][0], size: "100 ml", url: site(`/${S.slug}?p=7`) });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, text: w.foot } };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`) };
     },
   ],
   /* server/campaigns.ts emailOf: the words are the merchant's */
@@ -234,7 +234,6 @@ const EMAILS = [
     "Store's campaign",
     "The merchant sends a campaign to his customers (the words below are only an example of his).",
     (l) => {
-      const foot = W.campaignFoot(l, S.store[l]);
       return {
         lang: l,
         subject: tr("خصم 20% على عطور الشتاء", "20% off winter perfumes")(l),
@@ -245,7 +244,7 @@ const EMAILS = [
           "We picked our warmest perfumes for the season: oud, musk and amber.\nUse the coupon WINTER20 for 20% off until the end of the month.",
         )(l),
         button: { label: tr("تسوّق الآن", "Shop now")(l), url: site(`/${S.slug}`) },
-        foot: { lang: l, text: foot.text, link: { label: foot.unsubscribe, url: site("/unsubscribe?t=sample") } },
+        foot: { lang: l, link: { label: W.campaignStop(l), url: site("/unsubscribe?t=sample") } },
       };
     },
   ],

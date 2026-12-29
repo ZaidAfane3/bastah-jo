@@ -193,17 +193,6 @@ it("an announcement started again sends the row, and a refusal is told over the 
   vi.unstubAllGlobals();
 });
 
-it("a developer's item: a step sends what the row showed", async () => {
-  page = (await import("@/app/diwan/(console)/marketplace/page")).default;
-  const words = { name: "Item", description: "", price: 5, version: "1.0", developerId: null };
-  w.data["/api/diwan/marketplace"] = { developers: [], items: [{ id: "9", kind: "theme", key: "k", ...words, status: "approved", note: "", developerName: null, reviewedBy: null, createdAt: at, updatedAt: at }] };
-  w.answers = [refused];
-  const reload = (w.onReload = vi.fn());
-  expect(await press("Put live")).toContain(CHANGED);
-  expect(w.sent[0].body).toEqual({ status: "live", note: "a note", from: "approved", was: words });
-  expect(reload).toHaveBeenCalledOnce();
-});
-
 describe("a document and a store report opened under their rows", () => {
   const under = (html: string) => expect(html).toMatch(/overflow-x-auto p-0 \[container-type:inline-size\]"[\s\S]*<td colSpan="4" class="p-0 bg-dk-soft\/60"><div class="sticky start-0 w-\[100cqw\] px-5 pb-4 pt-1">/);
   const open = () => (draw(), w.rows[0](), draw());

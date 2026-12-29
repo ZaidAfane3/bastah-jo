@@ -73,4 +73,10 @@
 .fd-change:focus-visible, .fd-x:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
 .fd-change:disabled, .fd-x:disabled { opacity: .5; cursor: not-allowed; }
 @media (pointer: coarse) { .fd-x { width: 44px; height: 44px; } .fd-change { min-height: 44px; } }
+/* the narrowest phones: Change and the X go under the picture and its name, which had no room left beside them */
+@media (max-width: 359px) {
+  .fd-row:has(.fd-x) { flex-wrap: wrap; }
+  .fd-row:has(.fd-x) > span { flex-basis: calc(100% - 64px); }
+  .fd-row:has(.fd-x) .fd-change { margin-inline-start: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .fd-box, .fd-edge rect, .fd-sheet, .fd-sheet > svg, .fd-change, .fd-x { transition: none; } }

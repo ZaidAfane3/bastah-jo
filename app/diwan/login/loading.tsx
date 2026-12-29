@@ -2,6 +2,8 @@
    corner, the mark and the name, then the card with its title and line, two fields and the button), not Diwan's frame.
    Plain markup with no client code, so it shows at once even before Diwan's code has downloaded (as app/diwan/loading.tsx);
    the words for screen readers come in both languages, the one not in use hidden. */
+import { DiwanLogo } from "@/components/diwan/DiwanLogo";
+
 const bone = "block rounded-full bg-fg/10";
 
 export default function Loading() {
@@ -14,9 +16,8 @@ export default function Loading() {
       </div>
       <div aria-hidden className="mx-auto w-full max-w-sm px-4 pb-16 pt-6 sm:pt-12">
         <div className="mb-8 flex flex-col items-center">
-          <span className="h-10 w-10 rounded-lg bg-fg/10" />
-          <span className={`${bone} mt-3 h-[30px] w-28`} />
-          <span className={`${bone} mt-2 h-3.5 w-32`} />
+          <DiwanLogo stacked />
+          <span className={`${bone} mt-10 h-3.5 w-24`} />
         </div>
         <div className="rounded-2xl bg-card p-6 ring-1 ring-fg/[0.08] sm:p-7">
           <span className={`${bone} h-5 w-32`} />

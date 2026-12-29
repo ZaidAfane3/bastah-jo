@@ -306,7 +306,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
       {big && (
         <div className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4" onMouseDown={() => setBig(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={big} alt="" className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
+          <img src={big} alt="" className="max-h-[calc(100dvh-2rem)] max-w-full rounded-lg object-contain shadow-2xl" />
         </div>
       )}
     </>
