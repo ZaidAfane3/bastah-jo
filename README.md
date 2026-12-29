@@ -176,8 +176,9 @@ PostgreSQL.
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
-- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a day's amounts under the
-  pointer, a name pressed in the legend, a strip to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
+- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
+  over a soft fill, last month's in pale dashes, a day's amounts under the pointer, a name pressed in the legend, and for more than six weeks a strip
+  to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
   not with reduced motion).
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 

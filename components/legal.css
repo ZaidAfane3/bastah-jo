@@ -9,13 +9,13 @@ html[lang="ar"] .lp .lgl { --hand: var(--font-ruqaa), var(--display); }
 .lp .lgl-hand { font-family: var(--hand); font-weight: 700; letter-spacing: 0; }
 
 /* ---------- the opening picture ---------- */
-.lp .lgl-open { position: relative; min-height: min(calc(100svh - 72px), 860px); display: flex; flex-direction: column; overflow: hidden; padding: clamp(48px, 9vh, 96px) 24px 0; text-align: center; }
-.lp .lgl-open.is-privacy { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(rgb(var(--royal)), rgb(var(--purple-text)) 42%, rgb(var(--lavender)) 72%, rgb(var(--lavender-tint)) 90%, var(--page)); }
-.lp .lgl-open.is-terms { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(rgb(var(--lavender)), rgb(var(--lavender-tint)) 46%, rgb(var(--lavender-wash)) 80%, var(--page)); }
+.lp .lgl-open { position: relative; min-height: min(calc(100svh - 64px), 860px); display: flex; flex-direction: column; overflow: hidden; padding: clamp(48px, 9vh, 96px) 24px 0; text-align: center; }
+.lp .lgl-open.is-privacy { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.14*var(--light))),rgb(var(--lavender)/calc(.07*var(--light))) 56%,transparent), linear-gradient(rgb(var(--royal)), rgb(var(--purple-text)) 42%, rgb(var(--lavender)) 72%, rgb(var(--lavender-tint)) 90%, var(--page)); }
+.lp .lgl-open.is-terms { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.14*var(--light))),rgb(var(--lavender)/calc(.07*var(--light))) 56%,transparent), linear-gradient(rgb(var(--lavender)), rgb(var(--lavender-tint)) 46%, rgb(var(--lavender-wash)) 80%, var(--page)); }
 .lp .lgl-title { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.lp .lgl h1 { max-width: 12ch; font-size: clamp(46px, 9vw, 128px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.lp .lgl h1 { max-width: 12ch; font-size: clamp(38px, 5vw, 72px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
 html[lang="en"] .lp .lgl h1 { line-height: 1; }
-.lp .lgl-title .lgl-hand { font-size: clamp(21px, 2.4vw, 32px); line-height: 1.5; }
+.lp .lgl-title .lgl-hand { font-size: clamp(19px, 2vw, 26px); line-height: 1.5; }
 .lp .is-terms :is(.lgl-small, .lgl-hand) { color: var(--ink-2); }
 .lp .is-privacy :is(h1, .lgl-title .lgl-small, .lgl-title .lgl-hand) { color: var(--card); }
 .lp .lgl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 14px; line-height: 1.5; }
@@ -71,14 +71,14 @@ html[lang="en"] .lp .lgl-stamp { rotate: 12deg; }
 .lp .is-terms .lgl-note.is-1 svg { scale: -1 1; }
 
 /* ---------- the short version ---------- */
-.lp .lgl-short { position: relative; height: 320vh; background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(var(--page), rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-wash)) 80%, var(--page)); }
-.lp .lgl-stay { position: sticky; top: 72px; height: calc(100vh - 72px); display: flex; flex-direction: column; justify-content: center; gap: 20px; width: 100%; max-width: 1088px; margin-inline: auto; padding-inline: 24px; }
+.lp .lgl-short { position: relative; height: 320vh; background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.14*var(--light))),rgb(var(--lavender)/calc(.07*var(--light))) 56%,transparent), linear-gradient(var(--page), rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-wash)) 80%, var(--page)); }
+.lp .lgl-stay { position: sticky; top: 64px; height: calc(100vh - 64px); display: flex; flex-direction: column; justify-content: center; gap: 20px; width: 100%; max-width: 1020px; margin-inline: auto; padding-inline: 24px; }
 .lp .lgl h2.lgl-hand { font: 700 34px/1.4 var(--hand); color: var(--brand-deep); }
 .lp .lgl-window { position: relative; height: 440px; border-radius: 32px; background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--card) 66%, transparent)); box-shadow: inset 0 0 0 1.5px var(--card), var(--shadow-glass); }
 .lp .lgl-step { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 40px 56px 60px; padding-inline-end: 42%; opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity .35s ease, transform .5s var(--ease), visibility 0s .35s; }
 .lp .lgl-step[data-on] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .lp .lgl-name { font: 600 16px/1.5 var(--display); color: var(--brand-deep); }
-.lp .lgl h3 { font-size: clamp(30px, 3.8vw, 50px); line-height: 1.25; font-weight: 700; }
+.lp .lgl h3 { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.25; font-weight: 700; }
 html[lang="en"] .lp .lgl h3 { line-height: 1.1; }
 .lp .lgl-step > p:not(.lgl-name) { font-size: 18px; line-height: 1.8; color: var(--ink-2); }
 .lp .lgl-cube { position: absolute; top: calc(50% - 110px); inset-inline-end: 9%; display: grid; place-items: center; width: 210px; height: 210px; border-radius: 62px; color: var(--brand-deep); background: radial-gradient(circle at 30% 24%, var(--card), transparent 46%), linear-gradient(145deg, rgb(var(--lavender-wash)), rgb(var(--lavender-tint))); box-shadow: inset 0 0 0 1.5px var(--card), 0 34px 54px -26px rgb(var(--purple-text) / .6); transform: perspective(900px) rotateY(-70deg); transition: transform .7s var(--ease); }
@@ -89,9 +89,9 @@ html[lang="en"] .lp .lgl h3 { line-height: 1.1; }
 [dir="rtl"] .lp .lgl-meter::before { transform-origin: right; }
 
 /* ---------- the text beside its contents ---------- */
-.lp .lgl-details { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px 72px; width: 100%; max-width: 1228px; margin-inline: auto; padding: 88px 24px 110px; }
+.lp .lgl-details { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px 72px; width: 100%; max-width: 1128px; margin-inline: auto; padding: 88px 24px 110px; }
 .lp .lgl-head { grid-column: 1 / -1; display: grid; gap: 16px; padding-bottom: 40px; border-bottom: 1px solid var(--line-2); }
-.lp .lgl-intro { max-width: 60ch; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.75; }
+.lp .lgl-intro { max-width: 60ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.75; }
 .lp .lgl-draft { max-width: 72ch; font-size: 15.5px; line-height: 1.7; color: var(--muted); }
 .lp .lgl-toc { position: sticky; top: 100px; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: thin; }
 /* a line down the side; the part read so far is Purple, with a dot where you are (every row is 40px; --at: LegalPage.tsx) */
@@ -104,7 +104,7 @@ html[lang="en"] .lp .lgl h3 { line-height: 1.1; }
 .lp .lgl-toc a:hover { color: var(--brand-deep); }
 .lp .lgl-toc a[aria-current] { font-weight: 700; color: var(--ink); }
 .lp .lgl-text section { position: relative; padding-bottom: 72px; scroll-margin-top: 104px; }
-.lp .lgl-text h2 { position: relative; padding-bottom: 16px; margin-bottom: 22px; font-size: clamp(27px, 3vw, 40px); line-height: 1.35; font-weight: 700; }
+.lp .lgl-text h2 { position: relative; padding-bottom: 16px; margin-bottom: 22px; font-size: clamp(21px, 2vw, 27px); line-height: 1.35; font-weight: 700; }
 html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
 .lp .lgl-text h2::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: linear-gradient(to right, rgb(var(--lavender)), transparent 78%); }
 [dir="rtl"] .lp .lgl-text h2::after { background: linear-gradient(to left, rgb(var(--lavender)), transparent 78%); }
