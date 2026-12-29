@@ -28,7 +28,7 @@ import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
-import { beginCheckout, track, trackPurchase } from "./analytics";
+import { checkoutOver, trackCheckout, trackPurchase } from "./analytics";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -457,6 +457,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     if (quickWas.current === quick) return;
     quickWas.current = quick;
     runs.current.quick++;
+    checkoutOver("quick");
     setView("quick", freshView("details"));
     setQuickDrop(false);
     setQuickWhy(null);
@@ -465,8 +466,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* signed in to his account: its email is filled in when he wrote none, or in place of the last account's, and he can
      change it */
   const asksDetails = !!orderTo && open && step === "details";
-  /* the checkout already told as begun (analytics.ts) */
-  const begunFor = useRef("");
   const shopper = useShopper(asksDetails);
   const filled = useRef("");
   /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
@@ -872,7 +871,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       speedTime: speeds.find((x) => speedKey(x) === got.speed)?.time[lang] ?? "",
     };
     /* told once to the merchant's Google Analytics, when it runs (analytics.ts) */
-    begunFor.current = "";
+    checkoutOver(done);
     if (orderTo) trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: items });
     /* its thank-you shows in the checkout it came from, which starts again (its notes go). A "Buy it now" no longer open
        shows its thank-you the next time the cart opens, over the basket, whose own notes and lines stay as they are */
@@ -1342,16 +1341,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* his details asked for: a checkout begun, for the merchant's Google Analytics (analytics.ts) */
   const begun = asksDetails && !nothing && !cantOrder;
   const tellBegun = useRef(() => {});
-  tellBegun.current = () => {
-    /* once for this checkout, however often he goes back to the basket, until its order is placed */
-    const it = quick ? `quick:${lines[0]?.p.id}` : "basket";
-    if (begunFor.current === it) return;
-    begunFor.current = it;
-    track(beginCheckout(lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon));
-  };
+  tellBegun.current = () => trackCheckout(which, lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon);
   useEffect(() => {
     if (begun) tellBegun.current();
-  }, [begun]);
+  }, [begun, which]);
   const heading: CSSProperties = { fontFamily: "var(--sf-heading)" };
   /* in place of the checkout's details while orders are paused: nothing to fill in */
   const pausedView = <p role="status" className="py-10 text-center text-base font-semibold">{w.ordersPaused}</p>;
