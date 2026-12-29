@@ -211,7 +211,7 @@ const EMAILS = [
     (l) => {
       const items = sampleOrder(l).items.slice(0, 2);
       const w = W.cartReminderEmail(l, { store: S.store[l], count: 3, products: S.products[l].slice(0, 2), url: site(`/${S.slug}?cart=sample`), items, code: "WINTER5", max: 3 });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, text: w.foot, link: { label: W.campaignFoot(l, S.store[l]).unsubscribe, url: site("/unsubscribe?t=sample") } } };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, link: { label: W.campaignStop(l), url: site("/unsubscribe?t=sample") } } };
     },
   ],
   /* server/storeSignups.ts emailsOf */
@@ -221,7 +221,7 @@ const EMAILS = [
     "A product the customer asked about is back, and the merchant presses Tell them.",
     (l) => {
       const w = W.backInStockEmail(l, { store: S.store[l], product: S.products[l][0], size: "100 ml", url: site(`/${S.slug}?p=7`) });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, text: w.foot } };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`) };
     },
   ],
   /* server/campaigns.ts emailOf: the words are the merchant's */
@@ -230,7 +230,6 @@ const EMAILS = [
     "Store's campaign",
     "The merchant sends a campaign to his customers (the words below are only an example of his).",
     (l) => {
-      const foot = W.campaignFoot(l, S.store[l]);
       return {
         lang: l,
         subject: tr("خصم 20% على عطور الشتاء", "20% off winter perfumes")(l),
@@ -241,7 +240,7 @@ const EMAILS = [
           "We picked our warmest perfumes for the season: oud, musk and amber.\nUse the coupon WINTER20 for 20% off until the end of the month.",
         )(l),
         button: { label: tr("تسوّق الآن", "Shop now")(l), url: site(`/${S.slug}`) },
-        foot: { lang: l, text: foot.text, link: { label: foot.unsubscribe, url: site("/unsubscribe?t=sample") } },
+        foot: { lang: l, link: { label: W.campaignStop(l), url: site("/unsubscribe?t=sample") } },
       };
     },
   ],
