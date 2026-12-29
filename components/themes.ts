@@ -1866,10 +1866,13 @@ function onlyHere(cfg: StorefrontConfig): StorefrontConfig {
 
 /** Keeps a design as a theme in My themes: the one given, or his design now (his draft while the store is not live), never
     with a look of a paid theme he has not bought. `id`: the same for each press of one form (newThemeId), so a Save that had
-    no answer is never kept twice. Refused "limit": he has as many as he can. */
-export async function saveDesignAsTheme(id: string, name: string, cfg?: StorefrontConfig): Promise<Outcome> {
+    no answer is never kept twice. `from`: the theme the design came from, when he tries one or his work was made from one; left
+    out, the one in use when he has not bought it. Refused "limit": he has as many as he can; "theme-not-bought": it came from
+    a paid theme he has not bought. */
+export async function saveDesignAsTheme(id: string, name: string, cfg?: StorefrontConfig, from?: string): Promise<Outcome> {
   if (!(await known())) return OFFLINE;
-  return sendOp({ op: "add", kind: "themes", id, name: name.trim().slice(0, NAME_MAX) || "My design", look: lookOf(designFrom(withoutUnboughtLooks(onlyHere(cfg ?? designNow())))) });
+  const theme = from ?? unboughtBase(loadThemeState().active);
+  return sendOp({ op: "add", kind: "themes", id, ...(theme ? { theme } : {}), name: name.trim().slice(0, NAME_MAX) || "My design", look: lookOf(designFrom(withoutUnboughtLooks(onlyHere(cfg ?? designNow())))) });
 }
 
 /** Deletes a design the merchant saved himself, or a copy he made. A bought theme, and the customized copy of one, can never be

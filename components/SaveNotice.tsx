@@ -8,6 +8,7 @@ import { SIGNED_OUT_NOTE, SIGNED_OUT_OTHER_ACCOUNT } from "./accountMarks";
 import { onAccountChange } from "./accountChange";
 import { signedInAs } from "./demoSandbox";
 import { payPlanHref } from "./planPay";
+import { payThemeHref } from "./themePay";
 import type { PlanFeature, PlanId } from "./plans";
 import { usePlan } from "./planClient";
 import { payKind, payWord } from "./PlanLock";
@@ -153,7 +154,8 @@ export function SaveNotice() {
   }, []);
 
   const w = words[lang];
-  const buy = note?.what === "theme-not-bought" ? `/themes${note.theme ? `?theme=${encodeURIComponent(note.theme)}` : ""}` : null;
+  /* straight to paying for that theme */
+  const buy = note?.what === "theme-not-bought" ? (note.theme ? payThemeHref(note.theme) : "/themes") : null;
   /* off the sign-in page, "You were signed out" carries the way to sign in, back to this page afterwards */
   const signInTo = signedOutNote && !pathname.startsWith("/signup") && typeof window !== "undefined" ? signInAddress(`${window.location.pathname}${window.location.search}`) : null;
   return (

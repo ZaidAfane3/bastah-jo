@@ -573,6 +573,51 @@ describe("themes", () => {
     await refused(add(NEW, { name: "Another" }), "changed");
     await refused(add("mine-eleventh"), "limit");
   });
+  it("a design that came from a paid theme he did not buy is neither his own theme nor on the store; the work on it stays", async () => {
+    const keep = (o: object = {}, body: object = {}) => ({ op: "keep", kind: "draft", id: "kept", v: v("draft"), body: { config: WORK, ...body }, ...o }) as DesignOp;
+    const not = ["theme-not-bought", { theme: "lamma" }] as const;
+    const left = { config: WORK, theme: "lamma" };
+    /* tried, left and brought back: said by the page, or only known here by the work's look */
+    live();
+    draft(null, left);
+    await refused(add(NEW, { theme: "lamma" }), ...not);
+    await refused(add(NEW, { look: lookOf(WORK) }), ...not);
+    await refused(add(NEW, { look: lookOf(WORK), from: "mada", copyOf: "Founders" }), ...not);
+    await refused(publish({ config: WORK, theme: "lamma" }), ...not);
+    await refused(publish({ config: WORK }), ...not);
+    await refused(publish({ config: WORK, theme: "mada" }), ...not);
+    /* trying it and going on with it stay */
+    await did({ op: "work", kind: "draft", id: "work", v: v("draft"), on: v("design"), body: { config: DRAFT, theme: "lamma" } }, ["draft"]);
+    /* made from his copy of it, the same */
+    put("themes", themesNow({ custom: [mine("mine-lammacopy", "Copy", "lamma")] }));
+    await refused(add(NEW, { theme: "mine-lammacopy" }), ...not);
+
+    /* a store not live yet */
+    saved = {};
+    put("setup", SETUP);
+    draft(null, left);
+    await refused(keep(), ...not);
+    await refused(keep({}, { theme: "lamma" }), ...not);
+    await did(keep({ theme: "mada" }, { config: DRAFT }));
+  });
+  it("his own designs, a free theme's and a bought one's are never held back by work he left on a paid theme", async () => {
+    const left = { config: WORK, theme: "lamma" };
+    live();
+    draft(null, left);
+    await did(add(NEW), ["themes"]);
+    await did(add("mine-free1234", { theme: "mada" }), ["themes"]);
+    await did(add("mine-gone1234", { theme: "taken-away" }), ["themes"]);
+    /* the theme it came from is not kept with it */
+    expect(value("themes").custom.map((c) => Object.keys(c).sort())).toEqual(Array(3).fill(["at", "id", "look", "name"]));
+    await did(publish());
+    draft(null, { config: WORK, theme: "mada" });
+    await did(add("mine-free5678", { look: lookOf(WORK), theme: "mada" }), ["themes"]);
+    facts.owns = () => true;
+    draft(null, left);
+    await did(add("mine-paid1234", { look: lookOf(WORK), theme: "lamma" }), ["themes"]);
+    await did(publish({ config: WORK, theme: "lamma" }));
+    expect(value("themes").active).toBe("lamma");
+  });
   it("add takes the look of every ready theme as it is", async () => {
     facts.owns = () => true;
     const looks = codeThemes.map((t) => lookOf(designFrom(t.build("ar", { samples: true }))));
@@ -723,6 +768,7 @@ describe("what is no op", () => {
     ["the setup's values in his identity", () => ({ op: "work", kind: "draft", id: "work", v: "", on: "", body: { config: WORK, identity: { ...shown, base: shown } } })],
     ["unsaved work that does not say on which design", () => ({ op: "work", kind: "draft", id: "work", v: "", body: { config: WORK } })],
     ["the time of a theme", () => ({ op: "add", kind: "themes", id: NEW, name: "a", look: lookOf(NEXT), at: 1 })],
+    ["a theme it came from that is none", () => ({ op: "add", kind: "themes", id: NEW, name: "a", look: lookOf(NEXT), theme: 5 })],
     ["a theme id that is not his", () => ({ op: "add", kind: "themes", id: "lamma", name: "a", look: lookOf(NEXT) })],
     ["a second customized copy, past the ten", () => ({ op: "add", kind: "themes", id: NEW, name: "a", look: lookOf(NEXT), from: "mada" })],
     ["half a look", () => ({ op: "add", kind: "themes", id: NEW, name: "a", look: { theme: NEXT.theme } as ThemeLook })],
