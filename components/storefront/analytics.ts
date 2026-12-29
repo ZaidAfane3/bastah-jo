@@ -26,8 +26,8 @@ const sentKey = (slug: string) => `bastah-ga-sent:${slug.toLowerCase()}`;
 const LABELS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
 /* a mobile number, with or without its country code, among other letters or alone */
 const PHONE = /(?<!\d)(?:\+?962|00962|0)?7[789]\d{7}(?!\d)/;
-/** A campaign label Google may have: never one that holds an email or a mobile number */
-const cleanLabel = (v: string | null): string | null => {
+/** A campaign label another company may have (Google here, Meta in pixel.ts): never one that holds an email or a mobile number */
+export const cleanLabel = (v: string | null): string | null => {
   const s = (v ?? "").trim();
   return s && s.length <= 100 && !/@|%(25)*40/i.test(s) && !PHONE.test(latin(s).replace(/[\s().-]/g, "")) ? s : null;
 };

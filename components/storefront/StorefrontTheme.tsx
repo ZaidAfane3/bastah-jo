@@ -46,6 +46,8 @@ import { addToCart, track } from "./analytics";
 import { useConsent, type ConsentTool } from "./consent";
 import { ConsentNotice } from "./ConsentNotice";
 import { useAnalytics } from "./useAnalytics";
+import { addToCart as pixelAdd, sendPixel } from "./pixel";
+import { usePixel } from "./usePixel";
 import { usePageTitle } from "../pageTitle";
 import { basketAsWritten, basketStorageKey, readBasket, withRestored, writeBasket } from "./visitorBasket";
 import { keepCartLink } from "./visitorCart";
@@ -439,9 +441,13 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       setBasketFull(Date.now());
       return;
     }
-    /* what he adds, for the merchant's Google Analytics when it runs (analytics.ts); never what he takes out */
+    /* what he adds, for the merchant's Google Analytics and Meta Pixel when they run (analytics.ts, pixel.ts); never what he takes out */
     const more = cartQty(n, lineStock(p, size, colour)) - (qtyNow.current[key] ?? 0);
-    if (more > 0) track(addToCart({ id: p.id, name: p.mainName ?? p.name, qty: more, price: p.price === null ? null : priceOf(p) }));
+    if (more > 0) {
+      const price = p.price === null ? null : priceOf(p);
+      track(addToCart({ id: p.id, name: p.mainName ?? p.name, qty: more, price }));
+      sendPixel(pixelAdd(p.id, more, price));
+    }
     setQtyMap((m) => {
       if (full(m)) return m;
       const next = { ...m };
@@ -1024,9 +1030,10 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* the tools of other companies the merchant turned on, with his say in it (consent.ts): the public store only, and
      never on the shopper's own pages. A new one: its word here, and whoever runs it reads its own answer. */
   const gaId = visitSlug ? visitor?.analytics ?? "" : "";
+  const pixelId = visitSlug ? visitor?.pixel ?? "" : "";
+  const consentTools = useMemo<ConsentTool[]>(() => [...(gaId ? (["analytics"] as const) : []), ...(pixelId ? (["advertising"] as const) : [])], [gaId, pixelId]);
   /* what this browser keeps of them is the store's own, not its link's (publicStore.ts seat) */
   const seat = visitSlug && (visitor?.seat ?? visitSlug);
-  const consentTools = useMemo<ConsentTool[]>(() => (gaId ? ["analytics"] : []), [gaId]);
   /* (nor over the open cart: on a phone it would hide the order button) */
   const consent = useConsent(seat, consentTools, !settled || !!acct || cartOpen, askFirst);
   const seenProduct = ownProduct !== null ? shownProduct : undefined;
@@ -1039,6 +1046,15 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,
     title: seenTitle,
     product: seenProduct ? { id: seenProduct.id, name: seenProduct.mainName ?? seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
+  });
+  usePixel({
+    id: pixelId,
+    slug: visitSlug,
+    seat,
+    choice: consent.choices.advertising,
+    quiet: !settled || !!acct,
+    view: ownProduct !== null ? `product:${ownProduct}` : ownPage !== null ? `page:${ownPage}` : ownCat ? `category:${ownCat}` : "home",
+    product: seenProduct ? { id: seenProduct.id, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
   });
   const catItems = useMemo(() => (shownCat ? data.products.filter((p) => inCategory(p, shownCat)) : []), [shownCat, data.products]);
 

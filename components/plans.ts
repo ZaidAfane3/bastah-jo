@@ -76,6 +76,7 @@ export const PLANS_DEFAULT: PlansSetting = {
     reportFiles: "growth",
     claudeConnect: "growth",
     googleAnalytics: "growth",
+    metaPixel: "growth",
     priority: "pro",
   },
   freeOrders: 5,
@@ -111,6 +112,7 @@ const PLAN_FEATURES = [
   "reportFiles",
   "claudeConnect",
   "googleAnalytics",
+  "metaPixel",
   "priority",
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
@@ -298,8 +300,8 @@ export function cleanPlans(v: unknown): PlansSetting | null {
   if (!isObj(v.features)) return null;
   const features = {} as Record<FixedFeature, PlanId>;
   for (const f of FIXED_FEATURES) {
-    /* saved before «بسطة في Claude» (27 Dec 2026) or Google Analytics (29 Dec) existed: its default, so the rest of what staff set is kept */
-    const from = (f === "claudeConnect" || f === "googleAnalytics") && v.features[f] === undefined ? PLANS_DEFAULT.features[f] : v.features[f];
+    /* saved before «بسطة في Claude» (27 Dec 2026), Meta Pixel (28 Dec) or Google Analytics (29 Dec) existed: its default, so the rest of what staff set is kept */
+    const from = (f === "claudeConnect" || f === "metaPixel" || f === "googleAnalytics") && v.features[f] === undefined ? PLANS_DEFAULT.features[f] : v.features[f];
     if (!isPlanId(from)) return null;
     features[f] = from;
   }
@@ -387,6 +389,7 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   reportFiles: { en: "Report files", ar: "ملفات التقارير" },
   claudeConnect: { en: "Bastah in Claude", ar: "بسطة في Claude" },
   googleAnalytics: { en: "Google Analytics", ar: "Google Analytics" },
+  metaPixel: { en: "Meta Pixel", ar: "بكسل ميتا" },
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
 

@@ -12,9 +12,9 @@ import { pageLocal } from "../pageStorage";
    A tool is added with its words (ConsentNotice.tsx consentWords); whoever runs it reads `choices` and does nothing
    before "yes". */
 
-export type ConsentTool = "analytics";
+export type ConsentTool = "analytics" | "advertising";
 /** The tools every visitor is asked about, wherever he is */
-const ASKS_ALL: Record<ConsentTool, boolean> = { analytics: false };
+const ASKS_ALL: Record<ConsentTool, boolean> = { analytics: false, advertising: false };
 export type Choice = "yes" | "no";
 /* undefined: not read yet (nothing is asked or run meanwhile); null: he is to be asked */
 export type Choices = Partial<Record<ConsentTool, Choice | null>>;

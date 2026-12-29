@@ -88,6 +88,17 @@ describe("coming back", () => {
   });
 });
 
+describe("Meta Pixel, for advertising", () => {
+  it("asked in Europe and the UK only, and an answer to Google Analytics is never one to it", () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    keepChoice("ads", "analytics", "yes");
+    expect([keptChoice("ads", "advertising", true), keptChoice("ads", "advertising", false)]).toEqual([null, "yes"]);
+    keepChoice("ads", "advertising", "no");
+    expect([keptChoice("ads", "advertising", false), keptChoice("ads", "analytics", false)]).toEqual(["no", "yes"]);
+  });
+});
+
 describe("the notice", () => {
   it("nothing to ask: nothing is drawn", () => expect(html("en", seat({ asking: [] }))).toBe(""));
 

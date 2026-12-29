@@ -146,6 +146,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
+  meta_pixel: ["Meta Pixel", "بكسل ميتا"],
   /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],

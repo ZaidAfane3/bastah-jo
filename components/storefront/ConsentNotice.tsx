@@ -27,6 +27,11 @@ export const consentWords = {
         use: "Google Analytics for statistics",
         text: "Google gets the pages you open, how you came, how long you stay, your cart and orders, your browser details and IP address. Never your name, phone, email or address.",
       },
+      advertising: {
+        name: "Meta Pixel, for advertising",
+        use: "Meta Pixel for advertising",
+        text: "Meta gets the pages you open, your cart and orders, your browser details and IP address. It may link them to your account and show you ads. Never your name, phone, email or address.",
+      },
     } satisfies Record<ConsentTool, { name: string; use: string; text: string }>,
   },
   ar: {
@@ -41,6 +46,11 @@ export const consentWords = {
         name: "Google Analytics",
         use: "Google Analytics للإحصاءات",
         text: "تصل إلى Google الصفحات التي تفتحها وكيف وصلت ومدة بقائك وسلتك وطلباتك وبيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
+      },
+      advertising: {
+        name: "بكسل ميتا، لأغراض إعلانية",
+        use: "بكسل ميتا للإعلانات",
+        text: "تصل إلى ميتا الصفحات التي تفتحها وسلتك وطلباتك وبيانات متصفحك وعنوان IP. وقد تربطها بحسابك وتعرض لك إعلانات. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
       },
     } satisfies Record<ConsentTool, { name: string; use: string; text: string }>,
   },
