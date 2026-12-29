@@ -50,10 +50,6 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] **Emails from bastah.co** (owner, 27 Dec 2026): `RESEND_API_KEY`, a new key from the Resend account where bastah.co is
       verified, and `EMAIL_FROM="Bastah <noreply@bastah.co>"`. Change both together: with a key from another account Resend
       refuses every email, sign-in codes too. Its name part is what every inbox shows as the sender.
-- [ ] **`STORE_EMAIL_DOMAIN`** (optional, 29 Dec 2026): the domain the stores' campaigns and cart reminders come from. Not set,
-      they share bastah.co with the sign-in codes, so shoppers marking campaigns as spam can send the codes to spam too.
-      Before big campaigns: verify `news.bastah.co` in Resend (its DKIM, SPF and DMARC records), then set
-      `STORE_EMAIL_DOMAIN=news.bastah.co`. Set before it is verified, every one of those emails is refused.
 - [ ] **`DIWAN_SETUP_KEY`: take it out** once the first Diwan owner has signed in. It is only for making that owner, and on
       an empty database it would let whoever has it make one again.
 - [ ] **`DATABASE_MUST_HAVE_DATA=on`** once the first real store exists: a server whose database comes up empty then

@@ -33,9 +33,6 @@ services:
       # "Bastah <no-reply@mail.afaneh.dev>". Without both, no email is sent (password reset points to support).
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
-      # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
-      # news.bastah.co. Without it they are on EMAIL_FROM's domain.
-      STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
     depends_on:
       db:
         condition: service_healthy
