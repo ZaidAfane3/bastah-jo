@@ -1701,6 +1701,8 @@ export const DIWAN_SCHEMA = `
 
   /* meta_pixel: the store's Meta Pixel ID (owner, 28 Dec 2026; server/metaPixel.ts), its digits alone; '' when none */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel TEXT NOT NULL DEFAULT '' CHECK (meta_pixel ~ '^([0-9]{10,20})?$');
+  /* meta_pixel_on: his own switch for it; off, the ID stays and the store sends nothing */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel_on BOOLEAN NOT NULL DEFAULT true;
 
   /* ---------- next-order codes (owner, decision #37, 17 Dec 2026): server/nextOrderCodes.ts ----------
      store_next_codes: the unique code a customer gets once his order is delivered, from the next-order coupon that ran

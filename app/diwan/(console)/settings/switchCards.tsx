@@ -224,3 +224,17 @@ export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
     />
   );
 }
+
+/* Meta Pixel in stores (components/metaPixel.ts), for every store at once: off, no store asks about it or sends Meta anything */
+export function MetaPixelSetting({ e }: { e: Entry<"meta_pixel"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="meta_pixel"
+      e={e}
+      name={t("Meta Pixel", "بكسل ميتا")}
+      sub={t("Merchants on the plans that have it measure their Facebook and Instagram ads. Off: it stops in every store, and merchants keep their saved ID.", "يقيس التجار في الباقات التي تشمله إعلاناتهم على فيسبوك وإنستغرام. عند إيقافه يتوقف في كل المتاجر، ويبقى الرقم المحفوظ لدى التاجر.")}
+      feminine={false}
+    />
+  );
+}

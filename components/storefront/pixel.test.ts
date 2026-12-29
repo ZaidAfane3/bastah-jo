@@ -1,9 +1,9 @@
 /* The Meta Pixel of a public store (pixel.ts): nothing without Allow, an ID and a public page; only product numbers and
    amounts in an event; Meta's script in its own frame, with the address it is given; an order told once. */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Pixel from "./pixel";
+import { cookieJar } from "./frameStorage";
 import { pixelMayRun } from "./usePixel";
 
 const ID = "123456789012345";
@@ -24,7 +24,7 @@ const cookies: string[] = [];
 function makeFrame() {
   const f = { src: "", referrerPolicy: "", style: {}, on: false } as unknown as Frame;
   let onload = () => {};
-  const win = { at: "about:blank", history: { replaceState: (_a: unknown, _b: string, url: string) => (win.at = url) }, document: { createElement: () => ({}), head: { appendChild: (s: Script) => (f.script = s) } } } as unknown as Win;
+  const win = { at: "about:blank", history: { replaceState: (_a: unknown, _b: string, url: string) => (win.at = url) }, document: { createElement: () => ({}), cookie: "shared=1", head: { appendChild: (s: Script) => (f.script = s) } } } as unknown as Win;
   f.win = win;
   f.load = () => onload();
   f.remove = () => void (f.on = false);
@@ -38,6 +38,7 @@ const arrive = (f: Frame) => {
   for (const args of q.queue.splice(0)) take(...args);
   f.script.onload();
 };
+const doc = (f: Frame) => f.win.document as { cookie: string };
 const sent = () => calls.filter((c) => c.args[0] === "trackSingle").map((c) => ({ name: c.args[2], more: c.args[4] as { eventID: string }, at: c.at }));
 
 beforeEach(async () => {
@@ -75,8 +76,7 @@ describe("when it may run", () => {
   });
 
   it("one place starts it, one file names Meta's script, and never a theme", () => {
-    const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "app", "components", "public"], { encoding: "utf8" }).split("\n").filter((f) => /\.(tsx?|html|js)$/.test(f) && !/\.test\./.test(f)).sort();
-    const having = (re: RegExp) => files.filter((f) => re.test(readFileSync(f, "utf8")));
+    const having = (re: RegExp) => execFileSync("git", ["grep", "--untracked", "-lE", re.source, "--", "app", "components", "public"], { encoding: "utf8" }).split("\n").filter((f) => /\.(tsx?|html|js)$/.test(f) && !/\.test\./.test(f)).sort();
     expect(having(/\bstartPixel\(/)).toEqual(["components/storefront/pixel.ts", "components/storefront/usePixel.ts"]);
     expect(having(/connect\.facebook\.net/)).toEqual(["components/storefront/pixel.ts"]);
     expect(having(/\busePixel\(/)).toEqual(["components/storefront/StorefrontTheme.tsx", "components/storefront/usePixel.ts"]);
@@ -110,6 +110,23 @@ describe("what an event holds", () => {
     /* no price yet: no amount */
     expect(P.viewContent(3, null).data).not.toHaveProperty("value");
     expect(P.pageView()).toEqual({ name: "PageView" });
+  });
+});
+
+describe("an app's own cookies (frameStorage.ts)", () => {
+  it("kept, read back, replaced and ended as in a browser, over a new page too", () => {
+    const jar = cookieJar("meta", "rose");
+    jar.set("_fbp=fb.1.2=3; Max-Age=60; Domain=.co; Path=/; SameSite=Lax");
+    jar.set("here=1");
+    jar.set("old=1; expires=Thu, 01 Jan 1970 00:00:00 GMT");
+    jar.set("no-name");
+    expect(jar.get().split("; ").sort()).toEqual(["_fbp=fb.1.2=3", "here=1"]);
+    /* a new page: the ones without an end are gone */
+    const next = cookieJar("meta", "Rose");
+    expect(next.get()).toBe("_fbp=fb.1.2=3");
+    next.set("_fbp=x; max-age=0; expires=Fri, 01 Jan 2100 00:00:00 GMT");
+    expect(next.get()).toBe("");
+    expect(kept.size).toBe(0);
   });
 });
 
@@ -176,17 +193,65 @@ describe("Meta's script", () => {
     expect(sent()).toHaveLength(2);
   });
 
-  it("Decline after Allow: the frame, the cookies and Meta's notes go, and nothing more is sent", () => {
+  it("Decline after Allow: the frame and this store's cookies of Meta go, another store's stay, and nothing more is sent", () => {
     const f = start();
     f.load();
     arrive(f);
-    kept.set("lastExternalReferrer", "x");
-    P.forgetPixel();
+    doc(f).cookie = "_fbp=rose-1; max-age=999; domain=.bastah.co; path=/";
+    kept.set("bastah-app:meta:lily", "x");
+    P.forgetPixel("rose");
     P.sendPixel(P.pageView());
     expect(f.on).toBe(false);
     expect(sent()).toEqual([]);
-    expect(kept.has("lastExternalReferrer")).toBe(false);
-    for (const name of ["_fbp", "_fbc"]) expect(cookies).toContain(`${name}=; path=/; max-age=0; domain=.bastah.co`);
+    expect(Array.from(kept.keys())).toEqual(["bastah-app:meta:lily"]);
+  });
+
+  it("from one store to another: a new frame, the first one gone, and neither sees the other's events or cookies", () => {
+    const a = start();
+    a.load();
+    arrive(a);
+    P.sendPixel(P.pageView());
+    doc(a).cookie = "_fbp=rose-1; max-age=999; domain=.bastah.co";
+    doc(a).cookie = "_fbc=ad-of-rose; max-age=999";
+    page.href = "https://bastah.co/lily?p=9";
+    /* the first store's Pixel can't send the second store's page, even before the second one starts */
+    P.sendPixel(P.pageView());
+    P.startPixel("999999999999999", "lily");
+    const b = frames[1];
+    b.load();
+    arrive(b);
+    P.sendPixel(P.viewContent(9, 4));
+    expect([a.on, b.on]).toEqual([false, true]);
+    expect(calls.filter((c) => c.args[0] === "trackSingle").map((c) => [c.args[1], c.args[2], c.at])).toEqual([[ID, "PageView", HOME], ["999999999999999", "ViewContent", "https://bastah.co/lily?p=9"]]);
+    expect(doc(b).cookie).toBe("");
+    doc(b).cookie = "_fbp=lily-1; max-age=999";
+    expect(doc(a).cookie).toBe("_fbp=rose-1; _fbc=ad-of-rose");
+    /* the browser's own cookies were never touched */
+    expect(cookies).toEqual([]);
+  });
+
+  it("Meta's script finds nothing the browser keeps for Bastah: no drafts, no searches, no cookies", () => {
+    kept.set("recent-searches", '["rash cream"]');
+    kept.set("bastah-checkout:rose", '{"name":"Sara","phone":"0791234567"}');
+    const f = start();
+    f.load();
+    const w = f.win as unknown as { localStorage: Storage; sessionStorage: Storage; indexedDB: unknown; cookieStore: unknown };
+    expect(doc(f).cookie).toBe("");
+    for (const s of [w.localStorage, w.sessionStorage]) {
+      expect([s.length, s.key(0), s.getItem("recent-searches")]).toEqual([0, null, null]);
+      s.setItem("x", "1");
+      expect([s.length, s.getItem("x")]).toEqual([1, "1"]);
+    }
+    expect([w.indexedDB, w.cookieStore]).toEqual([undefined, undefined]);
+    expect(kept.has("x")).toBe(false);
+  });
+
+  it("a browser that doesn't allow that gets no script at all", () => {
+    const f = start();
+    Object.defineProperty(f.win.document as object, "cookie", { configurable: false, value: "shared=1" });
+    f.load();
+    expect(f.script).toBeUndefined();
+    expect(f.on).toBe(false);
   });
 
   it("blocked by the browser: it is taken away and the store goes on", () => {

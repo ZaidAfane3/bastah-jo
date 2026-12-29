@@ -2,6 +2,7 @@ import { roundFils } from "../moneyText";
 import { pageLocal } from "../pageStorage";
 import { PIXEL_ID } from "../metaPixel";
 import { productId } from "../safeOrder";
+import { forgetFrame, isolateFrame } from "./frameStorage";
 
 /* Meta Pixel in a public store (owner, 28 Dec 2026). Three rules hold it:
    - nothing of Meta's is loaded or sent before the visitor pressed Allow (usePixel.ts, PixelNotice.tsx);
@@ -10,12 +11,15 @@ import { productId } from "../safeOrder";
    - Meta's script runs in an empty hidden frame of its own (public/frames/meta-pixel.html), never in the store's page.
      There it finds no form and no address but the public one it is given, whatever is switched on in the merchant's
      Events Manager (automatic advanced matching reads the forms of the page it runs in). The frame goes when the
-     visitor changes his mind, and while a private page of his is open.
+     visitor changes his mind, and while a private page of his is open. Its cookies (_fbp, _fbc) and storage are its own,
+     one set for each store (frameStorage.ts): all stores are on one address, and would otherwise share them.
    fbq as Meta documents it: developers.facebook.com/docs/meta-pixel (autoConfig false: no button clicks or page details
    sent by themselves; trackSingle with an eventID as its last part). */
 
 const FRAME = "/frames/meta-pixel.html";
 const SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
+/* frameStorage.ts: whose cookies these are */
+const APP = "meta";
 
 /* ---------- what he chose, for this store, in this browser ---------- */
 
@@ -113,6 +117,8 @@ export function startPixel(id: string, slug: string): void {
   frame.addEventListener("load", () => {
     const win = frame.contentWindow as FrameWindow | null;
     if (live !== mine || !win || win.fbq) return;
+    /* a browser that can't keep Meta's cookies apart from the other stores' gets no Pixel */
+    if (!isolateFrame(win, APP, slug)) return stopPixel();
     const fbq: Fbq = Object.assign((...args: unknown[]) => void (fbq.callMethod ? fbq.callMethod(...args) : fbq.queue.push(args)), { queue: [] as unknown[][], loaded: true, version: "2.0", disablePushState: true });
     fbq.push = fbq;
     win.fbq = win._fbq = fbq;
@@ -144,17 +150,10 @@ export function stopPixel(): void {
   live = null;
 }
 
-/** He changed his mind: what Meta's script keeps in this browser goes too (its two cookies and its note of the last site) */
-export function forgetPixel(): void {
+/** He changed his mind: what Meta's script kept in this browser for this store goes too */
+export function forgetPixel(slug: string): void {
   stopPixel();
-  const parts = window.location.hostname.split(".");
-  const hosts = ["", ...parts.map((_, i) => `; domain=.${parts.slice(i).join(".")}`)];
-  try {
-    for (const name of ["_fbp", "_fbc"]) for (const h of hosts) document.cookie = `${name}=; path=/; max-age=0${h}`;
-    for (const k of ["lastExternalReferrer", "lastExternalReferrerTime"]) pageLocal.removeItem(k);
-  } catch {
-    /* storage or cookies blocked: nothing was kept */
-  }
+  forgetFrame(APP, slug);
 }
 
 /** Sends one event, when Meta's script is on (he allowed it) and the page is a public one; else nothing */
@@ -173,7 +172,7 @@ const TOLD_MAX = 50;
 const told = new Set<string>();
 /** An order he placed, once */
 export function sendPurchase(orderNumber: number, lines: readonly Line[], total: number): void {
-  if (!live) return;
+  if (!live || !pixelAddress(window.location.href, live.slug)) return;
   const key = `bastah-pixel-orders:${live.slug}`;
   let kept: unknown = [];
   try {

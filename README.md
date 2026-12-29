@@ -99,11 +99,12 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
-- **Meta Pixel** («بكسل ميتا», Marketing > Meta Pixel, Growth and Pro): the merchant saves his Pixel ID, only its digits
-  (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`). His public store then asks
+- **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, its page at `/marketing/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+  switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
+  `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   each visitor (`components/storefront/PixelNotice.tsx`; changed later from «خيارات الخصوصية» / "Privacy choices" in the
   footer), and only after "Allow" runs Meta's script, in an empty hidden frame of its own
-  (`public/frames/meta-pixel.html`), so it never sees the store's page or its forms. It sends PageView, ViewContent,
+  (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so it never sees the store's page or its forms and stores never share what Meta keeps. It sends PageView, ViewContent,
   AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
   never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
   shopper's account or return pages.

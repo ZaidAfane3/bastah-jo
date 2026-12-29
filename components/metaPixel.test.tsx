@@ -25,7 +25,7 @@ it("a plans setting saved before Meta Pixel existed keeps the rest and gets its 
 });
 
 describe.each(["ar", "en"] as const)("%s", (lang) => {
-  const body = (allowed: boolean, id: string) => draw(<PixelBody lang={lang} state={{ is: "ready", allowed, from: "growth", id }} onRetry={none} />);
+  const body = (allowed: boolean, id: string, more: { on?: boolean; live?: boolean } = {}) => draw(<PixelBody lang={lang} state={{ is: "ready", allowed, from: "growth", id, on: true, live: true, ...more }} onRetry={none} />);
 
   it("the page: the box and its steps, or the lock; an ID saved before can still be removed", () => {
     const open = body(true, "");
@@ -39,6 +39,19 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(kept).toContain(lang === "ar" ? "إزالة" : "Remove");
     expect(kept).not.toContain("events_manager2");
     for (const html of [open, locked, kept]) expect(html).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("his switch: only with an ID and a plan that has it; off, or paused in Diwan, is said and never looks like it works", () => {
+    const works = { en: "Working in your store", ar: "يعمل في متجرك" }[lang];
+    expect(body(true, ID)).toContain(works);
+    expect(body(true, ID)).toContain('aria-labelledby="pixel-switch"');
+    expect(body(true, "")).not.toContain("pixel-switch");
+    expect(body(false, ID)).not.toContain("pixel-switch");
+    for (const [more, said] of [[{ on: false }, { en: "Your store sends Meta nothing", ar: "لا يرسل متجرك أي شيء إلى ميتا" }], [{ live: false }, { en: "Bastah has paused Meta Pixel", ar: "أوقفت بسطة بكسل ميتا" }]] as const) {
+      expect(body(true, ID, more)).toContain(said[lang]);
+      expect(body(true, ID, more)).not.toContain(works);
+    }
+    expect(body(true, "", { live: false })).toContain({ en: "Bastah has paused", ar: "أوقفت بسطة" }[lang]);
   });
 
   it("the notice: Allow and Decline look the same", () => {
@@ -60,5 +73,5 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
 it("an answer the page can't read is a failure, never an empty box", () => {
   expect(pixelState(null).is).toBe("failed");
   expect(pixelState({ status: 200, data: { result: "error" } }).is).toBe("failed");
-  expect(pixelState({ status: 200, data: { result: "ok", allowed: true, from: null, id: ID } })).toEqual({ is: "ready", allowed: true, from: null, id: ID });
+  expect(pixelState({ status: 200, data: { result: "ok", allowed: true, from: null, id: ID, on: false, live: true } })).toEqual({ is: "ready", allowed: true, from: null, id: ID, on: false, live: true });
 });

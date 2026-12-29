@@ -48,16 +48,16 @@ export type MerchantAction =
   /* an app allowed to read his store, or stopped (server/connect): its name */
   | "app.connected"
   | "app.disconnected"
-  /* he saved a Meta Pixel ID, or took it away (server/metaPixel.ts) */
-  | "pixel.on"
-  | "pixel.off";
+  /* he saved a Meta Pixel ID or switched it on; took it away or switched it off (server/metaPixel.ts) */
+  | "app.pixel-on"
+  | "app.pixel-off";
 
 export const MERCHANT_ACTIONS: readonly MerchantAction[] = [
   "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "profile.change",
   "twostep.on", "twostep.off", "twostep.recovery-used",
   "store.setup-step", "store.setup-done", "store.ready", "store.opened", "store.live", "store.offline", "store.paused", "store.resumed", "store.name", "store.link",
   "store.theme", "store.delivery", "store.first-product", "store.first-order",
-  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "pixel.on", "pixel.off",
+  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "app.pixel-on", "app.pixel-off",
 ];
 
 export type MerchantMeta = Record<string, string | number | boolean | null>;

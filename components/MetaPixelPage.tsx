@@ -5,6 +5,7 @@ import { brandName, type Lang } from "./content";
 import { dkBtn } from "./dash/Button";
 import { PageHead } from "./dash/PageHead";
 import { DkIcon } from "./dash/Icon";
+import { Switch } from "./dash/Switch";
 import { DashboardBar } from "./DashboardBar";
 import { demoActive, demoOffText } from "./demoSandbox";
 import { isObj } from "./isObj";
@@ -22,8 +23,9 @@ import { useSaid, useSending } from "./useSending";
 import { whyRefused } from "./whyRefused";
 
 /* Marketing > «بكسل ميتا» / "Meta Pixel" (owner, 28 Dec 2026; metaPixel.ts): the merchant's Pixel ID with where to find
-   it, what his store then sends, and what it never does. A plan without it sees the lock; an ID saved before stays and
-   can still be removed. The tour shows a made-up ID, and nothing is saved there. */
+   it, his own on/off switch, what his store then sends, and what it never does. A plan without it sees the lock; an ID
+   saved before stays and can still be removed. Diwan can stop it for every store (platform setting meta_pixel): the page
+   says so. The tour shows a made-up ID, and nothing is saved there. */
 
 /* a word of Meta's own pages, by its English name in both languages */
 const Name = ({ children }: { children: string }) => <bdi dir="ltr" lang="en">{children}</bdi>;
@@ -48,6 +50,9 @@ const copy = {
     remove: "Remove",
     removing: "Removing…",
     on: "Working in your store, for visitors who allow it.",
+    inStore: "Meta Pixel in my store",
+    switchedOff: "Off. Your store sends Meta nothing, and your ID stays saved.",
+    paused: "Bastah has paused Meta Pixel in all stores for now. Your ID stays saved.",
     kept: "Your ID is saved, but it doesn't work until your plan has Meta Pixel.",
     bad: "This isn't a Pixel ID. Enter its number only: 10 to 20 digits.",
     notPlan: "Your plan doesn't have Meta Pixel now.",
@@ -79,6 +84,9 @@ const copy = {
     remove: "إزالة",
     removing: "جارٍ الإزالة…",
     on: "يعمل في متجرك، للزوار الذين يسمحون به.",
+    inStore: "بكسل ميتا في متجري",
+    switchedOff: "متوقف. لا يرسل متجرك أي شيء إلى ميتا، ويبقى رقمك محفوظًا.",
+    paused: "أوقفت بسطة بكسل ميتا مؤقتًا في كل المتاجر. يبقى رقمك محفوظًا.",
     kept: "رقمك محفوظ، لكنه لا يعمل حتى تشمل باقتك بكسل ميتا.",
     bad: "هذا ليس رقم بكسل. اكتب الرقم وحده: من 10 إلى 20 خانة.",
     notPlan: "باقتك لا تشمل بكسل ميتا الآن.",
@@ -107,12 +115,13 @@ const TOUR_ID = "123456789012345";
 const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]";
 const head = "flex items-center gap-3 text-[17px] !font-bold";
 
-type Ready = { is: "ready"; allowed: boolean; from: PlanId | null; id: string };
+/* `on`: his own switch; `live`: Diwan has it on for the stores */
+type Ready = { is: "ready"; allowed: boolean; from: PlanId | null; id: string; on: boolean; live: boolean };
 export type PixelState = { is: "loading" } | { is: "failed"; said: Said } | Ready;
 /** GET /api/meta-pixel, as the page shows it */
 export function pixelState(r: Said): PixelState {
   if (r?.status !== 200 || !isObj(r.data) || r.data.result !== "ok") return { is: "failed", said: r };
-  return { is: "ready", allowed: r.data.allowed === true, from: isPlanId(r.data.from) ? r.data.from : null, id: pixelIdOf(r.data.id) ?? "" };
+  return { is: "ready", allowed: r.data.allowed === true, from: isPlanId(r.data.from) ? r.data.from : null, id: pixelIdOf(r.data.id) ?? "", on: r.data.on !== false, live: r.data.live !== false };
 }
 
 export function MetaPixelPage() {
@@ -123,7 +132,7 @@ export function MetaPixelPage() {
   usePageTitle(`${brandName(lang)} | ${FEATURE_NAMES.metaPixel[lang]}`);
 
   useEffect(() => {
-    if (!onServer()) return setState({ is: "ready", allowed: true, from: null, id: demoActive() ? TOUR_ID : "" });
+    if (!onServer()) return setState({ is: "ready", allowed: true, from: null, id: demoActive() ? TOUR_ID : "", on: true, live: true });
     let alive = true;
     setState({ is: "loading" });
     void merchantCall(API, "GET").then((r) => {
@@ -203,9 +212,11 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
   /* what the server has, and what is in the box */
   const [saved, setSaved] = useState(state.id);
   const [draft, setDraft] = useState(state.id);
+  const [on, setOn] = useState(state.on);
   const [problem, setProblem] = useSaid(draft);
   const saving = useSending();
   const removing = useSending();
+  const flipping = useSending();
   const tour = demoActive();
   const off = tour || !onServer();
   const changed = draft !== saved;
@@ -216,16 +227,31 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
     if (r === undefined) return;
     if (r?.status === 200 && r.data.result === "ok") {
       setSaved(id);
+      setOn(r.data.on !== false);
       setProblem("");
       /* what he typed while it was on its way stays */
       return setDraft((d) => (id && d !== id ? d : id));
     }
+    refused(r);
+  };
+  const refused = (r: Said) => {
     if (r?.status === 401) void bounceIfSuspended();
     const why = r?.data.result;
     setProblem(why === "invalid" ? c.bad : why === "plan" ? c.notPlan : whyRefused(lang, r) || c.notSaved);
   };
+  /* the switch moves at once, and back when it wasn't saved */
+  const flip = async (next: boolean) => {
+    if (off || busy) return;
+    setOn(next);
+    const r = await flipping.send(() => merchantCall(API, "PUT", { on: next }));
+    if (r?.status === 200 && r.data.result === "ok") return setProblem("");
+    setOn(!next);
+    /* undefined: the same press twice, nothing was sent */
+    if (r !== undefined) refused(r);
+  };
+  const busy = [saving, removing, flipping].some((x) => x.state === "loading");
   const save = () => {
-    if (off || !changed || removing.busy) return;
+    if (off || !changed || busy) return;
     if (!pixelIdOf(draft)) return setProblem(c.bad);
     void put(saving, draft);
   };
@@ -264,7 +290,7 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
             </StatefulButton>
           )}
           {saved && (
-            <button type="button" disabled={off} aria-disabled={removing.busy || undefined} onClick={() => !saving.busy && void put(removing, "")} className={dkBtn("bad", "md", "min-h-[46px] disabled:cursor-not-allowed disabled:opacity-40")}>
+            <button type="button" disabled={off} aria-disabled={removing.busy || undefined} onClick={() => !busy && void put(removing, "")} className={dkBtn("bad", "md", "min-h-[46px] disabled:cursor-not-allowed disabled:opacity-40")}>
               {removing.state === "loading" ? c.removing : c.remove}
             </button>
           )}
@@ -273,13 +299,20 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
           {problem ? (
             <p className="font-semibold text-rose-600">{problem}</p>
           ) : saved && !changed ? (
-            <p className={`font-semibold ${state.allowed ? "text-dk-good" : "text-muted"}`}>{state.allowed ? c.on : c.kept}</p>
+            <p className={`font-semibold ${state.allowed && state.live && on ? "text-dk-good" : "text-muted"}`}>{!state.allowed ? c.kept : !state.live ? c.paused : on ? c.on : c.switchedOff}</p>
           ) : (
             <p className="text-muted">{c.hint}</p>
           )}
+          {!saved && !state.live && <p className="mt-1 font-semibold text-muted">{c.paused}</p>}
           {tour ? <p className="mt-1 text-muted">{demoOffText(lang)}</p> : off && <p className="mt-1 text-muted">{c.signIn}</p>}
         </div>
       </form>
+      {saved && state.allowed && (
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-fg/10 pt-4">
+          <span id="pixel-switch" className="text-sm font-semibold">{c.inStore}</span>
+          <Switch checked={on} disabled={off} onCheckedChange={(v) => void flip(v)} aria-labelledby="pixel-switch" aria-describedby="pixel-note" />
+        </div>
+      )}
       {state.allowed && (
         <>
           <h3 className="mt-6 text-[15px] font-bold">{c.where}</h3>

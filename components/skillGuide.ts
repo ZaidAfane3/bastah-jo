@@ -71,7 +71,7 @@ You cannot create the store yourself. Explain the steps, then send the person to
 
 It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales: ${SITE}/pricing
 
-For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel: in the dashboard, Marketing, then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed.
+For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel, an advertising tool: in the dashboard, Store, then "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. The store asks each visitor before anything goes to Meta.
 
 You can help them get ready: a store name, a product description in Arabic and English, or a list of what to photograph. They type it into Bastah themselves.
 

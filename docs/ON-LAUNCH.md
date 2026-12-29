@@ -271,7 +271,7 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
 ## Meta Pixel in stores (owner, 28 Dec 2026)
-On for Growth and Pro, with no switch in Diwan. Which plans have it is in Diwan's Plans card.
+On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/PixelNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
@@ -281,7 +281,11 @@ On for Growth and Pro, with no switch in Diwan. Which plans have it is in Diwan'
       about Meta isn't in it. Add it there.
 - [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Allow in the store, and place an order while Meta's
       Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
-      with the store's address and none of the customer's details. Until now it was tested only with a stand-in for Meta's script.
+      with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
+      Pixel, and nothing was sent. Look at the amounts too: Meta's script warns that JOD is not on its own short list of
+      currencies (its ad accounts do support JOD), so check that Events Manager shows the orders in dinars.
+- [ ] **Turn on "automatic advanced matching"** for that Pixel in Events Manager and place another order: no name, phone or
+      email may show in the event (the script runs in an empty frame with nothing to read).
 - [ ] **Check the four steps** on Marketing > Meta Pixel against Events Manager's own menus (`components/MetaPixelPage.tsx`).
 
 ## Return requests (owner, 22 Dec 2026)

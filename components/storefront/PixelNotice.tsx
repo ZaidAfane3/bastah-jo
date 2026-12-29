@@ -10,7 +10,7 @@ import type { PixelChoice } from "./pixel";
 export const pixelWords = {
   en: {
     label: "Privacy choices",
-    text: "Allow Meta Pixel? It shows this store which of its Facebook and Instagram ads work. Meta gets the pages you open here, your cart and your orders, with your browser details and IP address. Never your name, phone, email or address.",
+    text: "Allow Meta Pixel for advertising? This store uses it to measure its Facebook and Instagram ads and choose who sees them. Meta gets the pages you open here, your cart and your orders, with your browser details and IP address. Never your name, phone, email or address.",
     more: "Privacy policy",
     yes: "Allow",
     no: "Decline",
@@ -18,7 +18,7 @@ export const pixelWords = {
   },
   ar: {
     label: "خيارات الخصوصية",
-    text: "هل تسمح ببكسل ميتا؟ به يعرف المتجر أيّ إعلاناته على فيسبوك وإنستغرام تنجح. تصل إلى ميتا الصفحات التي تفتحها هنا وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
+    text: "هل تسمح ببكسل ميتا لأغراض إعلانية؟ يستخدمه المتجر لقياس إعلاناته على فيسبوك وإنستغرام واختيار من يراها. تصل إلى ميتا الصفحات التي تفتحها هنا وسلتك وطلباتك، مع بيانات متصفحك وعنوان IP. ولا يصلها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك.",
     more: "سياسة الخصوصية",
     yes: "السماح",
     no: "الرفض",

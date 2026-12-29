@@ -41,14 +41,15 @@ describe.skipIf(!ok)("Meta Pixel on a local Postgres", () => {
     const res = NextResponse.json({});
     await (await import("./auth")).startSession(res, req(), id);
     const cookie = res.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
-    const put = async (v: unknown) => {
-      const r = await route.PUT(req("PUT", { id: v }, cookie), { params: Promise.resolve({}) } as never);
+    const put = async (v: unknown, body: object = { id: v }) => {
+      const r = await route.PUT(req("PUT", body, cookie), { params: Promise.resolve({}) } as never);
       return { status: r.status, body: await r.json() };
     };
     const get = async () => (await route.GET(req("GET", undefined, cookie), { params: Promise.resolve({}) } as never)).json();
     const shown = async () => ((await (await import("./publicStore")).publicStore(slug)) as { pixel?: string }).pixel;
     const setPlan = (p: PlanId | null) => pool.query(`UPDATE shops SET plan = $2 WHERE account_id = $1`, [id, p]);
-    return { id, slug, put, get, shown, setPlan };
+    const flip = (on: boolean) => put(null, { on });
+    return { id, slug, put, flip, get, shown, setPlan };
   }
 
   beforeAll(async () => {
@@ -62,8 +63,8 @@ describe.skipIf(!ok)("Meta Pixel on a local Postgres", () => {
     for (const plan of ["growth", "pro"] as const) {
       const s = await store(plan);
       expect(await s.shown()).toBeUndefined();
-      expect(await s.put(ID)).toEqual({ status: 200, body: { result: "ok", id: ID } });
-      expect(await s.get()).toMatchObject({ result: "ok", allowed: true, id: ID });
+      expect(await s.put(ID)).toEqual({ status: 200, body: { result: "ok", id: ID, on: true } });
+      expect(await s.get()).toMatchObject({ result: "ok", allowed: true, live: true, id: ID, on: true });
       expect(await s.shown()).toBe(ID);
       expect((await s.put("")).status).toBe(200);
       expect(await s.shown()).toBeUndefined();
@@ -108,6 +109,42 @@ describe.skipIf(!ok)("Meta Pixel on a local Postgres", () => {
     expect(JSON.stringify(await storeLoadingLook(rows))).not.toContain(ID);
     await pool.query(`UPDATE shops SET paused = true WHERE account_id = $1`, [a.id]);
     expect(JSON.stringify(await publicStore(a.slug))).not.toContain(ID);
+  });
+
+  it("his own switch: off, the store has none and the ID stays, also when he changes it; removed and saved again, it is on", async () => {
+    const s = await store("growth");
+    const other = "555555555555555";
+    /* nothing saved: nothing to switch */
+    expect((await s.flip(false)).body).toMatchObject({ result: "ok", id: "", on: true });
+    await s.put(ID);
+    expect((await s.flip(false)).body).toEqual({ result: "ok", id: ID, on: false });
+    expect(await s.shown()).toBeUndefined();
+    expect((await s.put(other)).body).toEqual({ result: "ok", id: other, on: false });
+    expect(await s.shown()).toBeUndefined();
+    await s.flip(true);
+    expect(await s.shown()).toBe(other);
+    await s.flip(false);
+    await s.put("");
+    expect((await s.put(ID)).body).toEqual({ result: "ok", id: ID, on: true });
+    /* a lower plan can switch it off, not on */
+    await s.setPlan("basic");
+    expect((await s.flip(false)).status).toBe(200);
+    expect(await s.flip(true)).toMatchObject({ status: 403, body: { result: "plan" } });
+  });
+
+  it("switched off in Diwan: no store has it, and the merchant is told; on again, it is back", async () => {
+    const s = await store("pro");
+    await s.put(ID);
+    const diwan = (on: boolean) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ('meta_pixel', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ on })]);
+    try {
+      await diwan(false);
+      expect(await s.shown()).toBeUndefined();
+      expect(await s.get()).toMatchObject({ live: false, id: ID, on: true });
+      await diwan(true);
+      expect(await s.shown()).toBe(ID);
+    } finally {
+      await pool.query(`DELETE FROM platform_settings WHERE key = 'meta_pixel'`);
+    }
   });
 
   it("signed out: refused", async () => {

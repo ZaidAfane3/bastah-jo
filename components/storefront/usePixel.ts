@@ -67,7 +67,7 @@ export function usePixel(id: string, slug: string, quiet: boolean, view: string,
   const answer = useCallback(
     (c: PixelChoice) => {
       keepPixelChoice(slug, c);
-      if (c === "no") forgetPixel();
+      if (c === "no") forgetPixel(slug);
       setChoice(c);
       setAgain(false);
     },

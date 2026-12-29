@@ -229,6 +229,9 @@ export type PlatformSettings = {
   /* the QR code card on the merchant's Store link page (its logo switch, black or purple, PNG / SVG download). Off: the
      card is gone from the page, and the store's QR choices ("seen-store-qr") are refused by server/store/rules/settings.ts */
   store_qr: { on: boolean };
+  /* Meta Pixel in stores (owner, 29 Dec 2026). Off: no store asks its visitors about it or sends Meta anything, whatever its
+     merchant saved; his ID stays (server/metaPixel.ts) */
+  meta_pixel: { on: boolean };
   /* whether Bastah's own campaigns to merchants count how many were opened (Diwan's «فتح» column): a tiny picture in each email reports one open per merchant, counted only, never shown as who. Off: no
      new campaign carries the picture and opens that come in are not counted. Starts on. */
   merchant_campaign_opens: { on: boolean };
@@ -306,7 +309,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "meta_pixel", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -339,8 +342,8 @@ const LEGAL_DEFAULTS: StoreLegalTemplates = {
   privacy: {
     title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
     body: {
-      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Meta Pixel for its Facebook and Instagram ads, it asks you first. Only if you allow it, Meta learns which pages and products you open here, what you add to your cart and what you order, with your browser details and IP address. We never send it your name, phone number, email or address. You can change your choice at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
-      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم بكسل ميتا لإعلاناته على فيسبوك وإنستغرام، فإنه يسألك أولًا. وفقط إذا سمحت بذلك، تعرف ميتا الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. ويمكنك تغيير خيارك أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
+      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nThis store may use Meta Pixel for advertising: to measure its Facebook and Instagram ads and choose who sees them. If it does, it asks you first. Only if you allow it, Meta learns which pages and products you open here, what you add to your cart and what you order, with your browser details and IP address, and Meta may use this to show you ads. We never send it your name, phone number, email or address. You can change your choice at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
+      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nقد يستخدم هذا المتجر بكسل ميتا لأغراض إعلانية: لقياس إعلاناته على فيسبوك وإنستغرام واختيار من يراها. وإذا استخدمه فإنه يسألك أولًا. وفقط إذا سمحت بذلك، تعرف ميتا الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، مع بيانات متصفحك وعنوان IP، وقد تستخدم ميتا ذلك لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. ويمكنك تغيير خيارك أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
     },
   },
 };
@@ -415,6 +418,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   sales_tax: SALES_TAX_DEFAULTS,
   /* SAMPLE default: on, as the mock-up shows it (13 Dec 2026) */
   store_qr: { on: true },
+  meta_pixel: { on: true },
   /* SAMPLE starting value (13 Dec 2026): on */
   merchant_campaign_opens: { on: true },
   /* off (owner, 15 Dec 2026): a store stays closed after its setup until its merchant opens it */
@@ -869,6 +873,7 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "new_order_popup":
     case "product_alerts":
     case "store_qr":
+    case "meta_pixel":
     case "setup_auto_open":
     case "two_step_phone":
     case "custom_domains":
