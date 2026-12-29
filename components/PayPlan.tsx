@@ -194,10 +194,11 @@ export function PayPlan() {
   const shown = useRef<PlanRequest | null>(null);
   useEffect(() => {
     if (state.is !== "ready") return;
-    const was = shown.current;
+    const waited = shown.current?.status === "waiting";
     shown.current = state.info.request;
-    /* confirmed while the page was open: the plan every page shares is read again */
-    if (was?.status === "waiting" && state.info.request?.status === "received") void refreshPlan();
+    /* sent, taken back or answered while the page was open: the plan every page shares is read again, as it says whether
+       a transfer is being checked */
+    if (waited !== (state.info.request?.status === "waiting")) void refreshPlan();
   }, [state]);
 
   const read = useCallback(async () => {
@@ -325,6 +326,11 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
   const [first, setFirst] = useState<PlanPayInfo | null>(null);
   const seen = state.is === "ready" ? firstSeen(first, state.info) : first;
   if (seen !== first) setFirst(seen);
+  /* a number typed and not sent is asked about before the page is left. Watched here and not in the form: Back changes the
+     plan in the address first, and a fresh form would take the question away with the last one. */
+  const [sending, setSending] = useState(false);
+  const formShown = state.is === "ready" && state.info.request?.status !== "waiting" && !!state.info.cliq.cliq;
+  useLeaveGuard(!local && formShown && typed.trim() !== "", sending, LEAVE);
   const sent = (r: PlanRequest) => {
     setTyped("");
     setFirst(null);
@@ -387,7 +393,7 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
       )}
       <Pick lang={lang} info={info} plan={plan} topRef={topRef} onPick={onPick} />
       {/* a fresh form for each plan: nothing said about the last one stays, only the number he typed */}
-      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
+      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSending={setSending} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
     </div>
   );
 }
@@ -484,15 +490,15 @@ function Line({ label, hint, value, copyLabel, children }: { label: string; hint
   );
 }
 
-function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; typed: string; onType: (s: string) => void; changed: "price" | "cliq" | null; onSent: (r: PlanRequest) => void; onStale: () => void }) {
+function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; typed: string; onType: (s: string) => void; changed: "price" | "cliq" | null; onSending: (on: boolean) => void; onSent: (r: PlanRequest) => void; onStale: () => void }) {
   const c = copy[lang];
   const id = useId();
   const save = useSaveState();
   const [bad, setBad] = useState(false);
   const [problem, setProblem] = useState("");
   const box = useRef<HTMLInputElement>(null);
-  /* a number typed and not sent is asked about before the page is left */
-  useLeaveGuard(!local && typed.trim() !== "", save.state === "loading", LEAVE);
+  /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
+  const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
   const asked = refusedAmount(info, plan.id);
   const now = jodText(plan.price, lang);
   /* what stands against sending: his last amount and the price now, said once */
@@ -511,8 +517,10 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
     }
     if (local) return onSent({ id: "sample", plan: plan.id, amount: plan.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "" });
     save.start();
+    onSending(true);
     const r = await merchantCall(API, "POST", { plan: plan.id, price: plan.price, reference, cliq: info.cliq.cliq });
     const said = r?.data.result;
+    onSending(false);
     save.finish(said === "ok");
     if (r && said === "ok") {
       onSent(r.data.request as PlanRequest);
@@ -557,14 +565,13 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
           id={`${id}-ref`}
           value={typed}
           onChange={(e) => (onType(e.target.value), setBad(false))}
-          maxLength={REFERENCE_MAX}
           dir="ltr"
           autoComplete="off"
-          aria-invalid={bad || undefined}
+          aria-invalid={wrong || undefined}
           aria-describedby={`${id}-hint`}
-          className={`${field} rtl:text-right ${bad ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
+          className={`${field} rtl:text-right ${wrong ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
         />
-        <p id={`${id}-hint`} role={bad ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${bad ? "text-rose-700" : "text-muted"}`}>{bad ? c.refBad : c.refHint}</p>
+        <p id={`${id}-hint`} role={wrong ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${wrong ? "text-rose-700" : "text-muted"}`}>{wrong ? c.refBad : c.refHint}</p>
         {notes.map((x) => (
           <p key={x} role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{x}</p>
         ))}

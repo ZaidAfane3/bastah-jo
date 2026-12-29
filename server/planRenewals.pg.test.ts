@@ -229,7 +229,7 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
         for (const until of [null, ...Array.from({ length: 26 }, (_, i) => real(i - 13))]) {
           await paidTo(s.id, until);
           const { rows } = await pool.query(`SELECT ${ordersPausedSql(set, "s")} AS p, ${planClosedSql("s")} AS c, ${planEndingSql(set, "s")} AS e FROM shops s WHERE account_id = $1`, [s.id]);
-          const r = renewalOf(set, { plan: "pro", since: null, paidUntil: until, transferOn: sent === null ? null : real(sent) }, storeToday());
+          const r = renewalOf(set, { plan: "pro", since: null, paidUntil: until, sentInTime: sent !== null && until !== null && real(sent) <= until }, storeToday());
           expect([until, sent, rows[0].p, rows[0].c, rows[0].e]).toEqual([until, sent, r?.state === "closed", r?.state === "closed", r?.state === "ending"]);
         }
       }

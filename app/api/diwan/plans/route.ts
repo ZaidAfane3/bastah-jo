@@ -44,7 +44,7 @@ export const GET = staffRoute("billing", async (req) => {
     result: "ok",
     rows: rows.rows.map((r) => {
       const free = freeStartOf(r, plans, now);
-      const renewal = renewalOf(plans, { plan: r.plan, since: null, paidUntil: r.plan_paid_until, transferOn: r.transfer_on }, today);
+      const renewal = renewalOf(plans, { plan: r.plan, since: null, paidUntil: r.plan_paid_until, sentInTime: r.sent_in_time }, today);
       return { id: r.id, name: r.name, owner: r.owner, plan: r.plan as PlanId | null, state: planStateOf(r.plan, free, renewal), free, renewal, paidUntil: r.plan_paid_until, overdue: r.overdue };
     }),
     total: count.rows[0].n,

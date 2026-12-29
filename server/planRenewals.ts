@@ -3,7 +3,8 @@ import { db } from "./db";
 import { freePausedSql } from "./freeStart";
 import { queueNoticeEmail, type NotifyKind } from "./notify";
 import { JORDAN_TODAY } from "./jordanSql";
-import { planClosedSql, transferOnSql } from "./planEnd";
+import { planClosedSql, sentInTimeSql } from "./planEnd";
+import { transferWaitsSql } from "./planTransfers";
 import { readSetting } from "./settings";
 import { storeToday, jordanHour } from "@/components/jordanTime";
 
@@ -42,7 +43,7 @@ export async function sweepRenewals(now = new Date()): Promise<number> {
   const today = storeToday(now);
   const hour = jordanHour(now.getTime());
   const { rows } = await pool.query(
-    `SELECT account_id, plan, plan_paid_until::text AS until, plan_told, ${transferOnSql("shops")} AS sent FROM shops
+    `SELECT account_id, plan, plan_paid_until::text AS until, plan_told, ${transferWaitsSql("shops")} AS checking, ${sentInTimeSql("shops")} AS sent_in_time FROM shops
       WHERE plan IS NOT NULL AND status <> 'suspended' AND plan_paid_until <= $1::date + $2::int`,
     [today, s.warnDays],
   );
@@ -50,10 +51,10 @@ export async function sweepRenewals(now = new Date()): Promise<number> {
   let failed = 0;
   for (const r of rows) {
     if (!isPlanId(r.plan)) continue;
-    const renewal = renewalOf(s, { plan: r.plan, since: null, paidUntil: r.until, transferOn: r.sent }, today);
-    const step = renewal && renewalStep(renewal);
+    const renewal = renewalOf(s, { plan: r.plan, since: null, paidUntil: r.until, sentInTime: r.sent_in_time }, today);
+    const checking = r.checking === true;
+    const step = renewal && renewalStep(renewal, checking);
     if (!renewal || !step || (renewal.state === "ending" && hour < FROM_HOUR)) continue;
-    const { checking } = renewal;
     const key = `${r.until} ${step}`;
     /* (told that the store closed before he sent the transfer: nothing new to tell) */
     if (r.plan_told === key || (checking && r.plan_told === `${r.until} closed`)) continue;
@@ -64,15 +65,15 @@ export async function sweepRenewals(now = new Date()): Promise<number> {
          nothing is told then */
       const done = await pool.query(
         `WITH told AS (
-           UPDATE shops SET plan_told = $2 WHERE account_id = $1 AND plan = $3 AND plan_paid_until = $4::date AND plan_told IS DISTINCT FROM $2 AND status <> 'suspended' AND ${transferOnSql("shops")} IS NOT DISTINCT FROM $7
+           UPDATE shops SET plan_told = $2 WHERE account_id = $1 AND plan = $3 AND plan_paid_until = $4::date AND plan_told IS DISTINCT FROM $2 AND status <> 'suspended' AND ${transferWaitsSql("shops")} = $7
            RETURNING account_id)
          INSERT INTO notifications (account_id, kind, params) SELECT account_id, $5, $6::jsonb FROM told RETURNING id`,
-        [r.account_id, key, r.plan, r.until, kind, JSON.stringify(params), r.sent],
+        [r.account_id, key, r.plan, r.until, kind, JSON.stringify(params), checking],
       );
       if (!done.rows.length) continue;
       /* by the time the email goes: the same plan and date, nothing newer told, and his transfer as it was */
       const still = async () =>
-        (await pool.query(`SELECT 1 FROM shops WHERE account_id = $1 AND plan_told = $2 AND plan = $3 AND plan_paid_until = $4::date AND status <> 'suspended' AND ${transferOnSql("shops")} IS NOT DISTINCT FROM $5`, [r.account_id, key, r.plan, r.until, r.sent])).rows.length > 0;
+        (await pool.query(`SELECT 1 FROM shops WHERE account_id = $1 AND plan_told = $2 AND plan = $3 AND plan_paid_until = $4::date AND status <> 'suspended' AND ${transferWaitsSql("shops")} = $5`, [r.account_id, key, r.plan, r.until, checking])).rows.length > 0;
       queueNoticeEmail({ accountId: String(r.account_id), kind, params, noticeId: String(done.rows[0].id), still });
       told++;
     } catch (e) {

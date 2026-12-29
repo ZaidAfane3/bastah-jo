@@ -189,7 +189,7 @@ describe("the page", () => {
   });
   it("asks before a typed number is left behind, in both languages", () => {
     const page = readFileSync("components/PayPlan.tsx", "utf8");
-    expect(page).toMatch(/useLeaveGuard\(!local && typed\.trim\(\) !== ""/);
+    expect(page).toMatch(/useLeaveGuard\(!local && formShown && typed\.trim\(\) !== ""/);
   });
   it("shows no CliQ name in the tour", () => {
     const html = draw("en", ready(base), "pro", true);

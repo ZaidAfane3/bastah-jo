@@ -111,6 +111,10 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
+- **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
+  be connected to: Claude, Meta Pixel and Google Analytics. Claude's page says whether it is connected, when it was last
+  used, and has Connect or Disconnect; Meta Pixel and Google Analytics say "Coming soon". The list of apps:
+  `components/appsList.ts`; the pages: `components/Apps.tsx`.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it
@@ -286,6 +290,8 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
-| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button | `public/landing/claude-chat/claude-star.webp` |
+| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
+| Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
+| Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |

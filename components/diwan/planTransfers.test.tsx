@@ -1,7 +1,8 @@
 /* Diwan's plan transfers and the two locked settings cards, used as staff use them: the list never looks empty when it did
    not load and asks again when something came in, a typed reason or setting is never lost without a word, and money
    recorded already is closed instead of recorded twice. This project tests without a page, so a page is drawn here by a
-   small stand-in for React (`draw`), as in components/productsKept.test.tsx. */
+   small stand-in for React (`draw`), as in components/productsKept.test.tsx. At the end, the merchant's side of the same
+   transfer: his plan card and Home. */
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerLeave, leaveAsking, releaseLeave } from "../leaveGuard";
@@ -104,6 +105,9 @@ vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null 
 vi.mock("../CopyButton", () => ({ CopyButton: () => null }));
 vi.mock("../ticketStream", () => ({ useTicketStream: () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/diwan/payments", useRouter: () => ({ replace() {} }), useSearchParams: () => new URLSearchParams() }));
+const his = vi.hoisted(() => ({ plan: null as unknown }));
+vi.mock("../planClient", async (real) => ({ ...(await real<object>()), usePlan: () => his.plan, usePlanFailed: () => false }));
+vi.mock("../merchantApi", async (real) => ({ ...(await real<object>()), onServer: () => true }));
 /* the parts of the store page beside its payment form */
 vi.mock("./Contact", () => ({ askShopContacts: () => {}, ContactCell: () => null, ContactDialog: () => null }));
 vi.mock("./ShopNotes", () => ({ ShopNotes: () => null }));
@@ -409,7 +413,7 @@ describe("a payment recorded by hand on the store's page", () => {
     await press("Confirm");
     expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-04-19" });
     /* other months: another date, asked about again */
-    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")!.props.onChange as (v: string) => void)("2");
+    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")?.props.onChange as (v: string) => void)("2");
     await press("Confirm");
     expect(sentNow()).toMatchObject({ months: 2, until: "2027-03-18" });
     releaseLeave();
@@ -424,6 +428,50 @@ describe("a payment recorded by hand on the store's page", () => {
     await press("Confirm");
     expect(sentNow()).toMatchObject({ again: true });
     releaseLeave();
+  });
+});
+
+describe("the merchant's own pages for his transfer", () => {
+  it("while it waits for staff, his plan card and Home say it is checked, and never ask him to pay again", async () => {
+    const { PlanCard, PlanNotice } = await import("../PlanCard");
+    const { merchantPlan, PLANS_DEFAULT } = await import("../plans");
+    const { pausedCheckingEmail } = await import("@/server/emailWords");
+    const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
+    const now = Date.parse("2026-12-29T09:00:00Z");
+    const rows = {
+      closed: { plan: "growth", paidUntil: "2026-12-27" }, held: { plan: "growth", paidUntil: "2026-12-27", sentInTime: true }, ending: { plan: "growth", paidUntil: "2026-12-30" }, paid: { plan: "growth", paidUntil: "2027-01-28" },
+      "free start over": { plan: null, paidUntil: null, freeUsedAt: "2026-12-20T09:00:00Z", freeUsedOf: 5 }, "free start": { plan: null, paidUntil: null },
+    };
+    for (const [name, r] of Object.entries(rows))
+      for (const lang of ["en", "ar"] as const)
+        /* (kept open only while its transfer waits) */
+        for (const checking of name === "held" ? [true] : [true, false]) {
+          his.plan = merchantPlan(PLANS_DEFAULT, { since: null, ...r } as unknown as Parameters<typeof merchantPlan>[1], "2026-12-29", 5, used, now, checking);
+          for (const page of [PlanCard, PlanNotice]) {
+            await start(createElement(page as unknown as (p: object) => ReactElement, { key: `${name}${lang}${checking}`, lang, className: "" }));
+            const at = `${name}, ${lang}, ${page.name}, checking ${checking}`;
+            const all = draw().filter((d) => typeof d.type !== "string" || ["h2", "p", "b"].includes(d.type)).map((d) => text(d.props.children)).join(" ");
+            const buttons = draw().filter((d) => "href" in d.props && String(d.props.href).startsWith("/settings/plan")).map((d) => [d.props.href, text(d.props.children)]);
+            const email = pausedCheckingEmail(lang);
+            if (!checking) {
+              expect(all, at).not.toContain(email.heading);
+              continue;
+            }
+            expect(buttons[0], at).toEqual(["/settings/plan", email.button?.label]);
+            expect(new Set(buttons.map((b) => b[1])).size, at).toBe(1);
+            expect(all, at).toContain(email.heading);
+            /* the email's own sentences; that orders are paused only where they are */
+            const [got, paused] = email.text.split(lang === "ar" ? /(?<=الآن\.|وحدها\.) / : /(?<=now\.|themselves\.) /);
+            const noNeed = email.text.split("\n")[1];
+            expect(all, at).toContain(got);
+            expect(all, at).toContain(noNeed);
+            expect(all.includes(paused), at).toBe(name === "free start over");
+            /* his plan ended and he sent it after: his store is closed, said beside it; sent in time: it stays open */
+            expect(/your store is closed|متجرك مغلق/.test(all), at).toBe(name === "closed");
+            expect(/your store stays open|يبقى متجرك مفتوحًا/.test(all), at).toBe(name === "held");
+            expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
+          }
+        }
   });
 });
 

@@ -76,7 +76,7 @@ export function waitToTell(path: string, show: (p: MerchantPlan) => void): () =>
   };
   void planLately().then((p) => {
     if (over || !p) return;
-    if (p.renewal && !p.renewal.checking) {
+    if (p.renewal && !p.checking) {
       plan = p;
       return look();
     }

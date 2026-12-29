@@ -145,8 +145,9 @@ export type StorePlanRow = {
   /** when its last free order came (ISO), and how many free orders there were then; null: not yet */
   freeUsedAt?: string | null;
   freeUsedOf?: number | null;
-  /** the Jordan day he sent the transfer staff have not answered yet ("2026-12-31"); null or left out: none waits */
-  transferOn?: string | null;
+  /** the transfer staff have not answered was sent by the last paid day, so it keeps the store open (server/planEnd.ts
+      sentInTimeSql). Whether one waits at all, whenever it was sent, is MerchantPlan `checking`. */
+  sentInTime?: boolean;
 };
 
 /** The plan a store has: the one given, else the free start's */
@@ -156,7 +157,7 @@ export const planIn = (s: PlansSetting, row: Pick<StorePlanRow, "plan">): PlanId
     day after it. A transfer he sent by that day keeps it open until staff answer; one sent later doesn't open it. A plan
     with no date never ends. The same rule in SQL: server/planEnd.ts planClosedSql. */
 export const planClosed = (row: StorePlanRow, today: string): boolean =>
-  row.plan !== null && row.paidUntil !== null && today > row.paidUntil && !(row.transferOn && row.transferOn <= row.paidUntil);
+  row.plan !== null && row.paidUntil !== null && today > row.paidUntil && !row.sentInTime;
 
 const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const daysBetween = (from: string, to: string) => Math.round((dayAt(to) - dayAt(from)) / 86_400_000);
@@ -171,8 +172,6 @@ export type Renewal = {
   left: number;
   /** the first day the store is closed ("2027-01-19"): the one after its last paid day */
   closesOn: string;
-  /** staff have not answered his transfer yet: he is never told to renew then */
-  checking: boolean;
 };
 
 /** Null while there is nothing to say: no plan, no paid-until date, or more than `warnDays` days left */
@@ -180,14 +179,14 @@ export function renewalOf(s: PlansSetting, row: StorePlanRow, today: string): Re
   if (row.plan === null || row.paidUntil === null) return null;
   const left = daysBetween(today, row.paidUntil);
   if (left > s.warnDays) return null;
-  return { state: left >= 0 ? "ending" : planClosed(row, today) ? "closed" : "held", left, closesOn: addDays(row.paidUntil, 1), checking: !!row.transferOn };
+  return { state: left >= 0 ? "ending" : planClosed(row, today) ? "closed" : "held", left, closesOn: addDays(row.paidUntil, 1) };
 }
 
 /** What he is told today, as a key that changes when there is something new to say, or null when there is nothing: every
-    day of the last ones, and that the store closed. Never to renew while his transfer is being checked. */
-export function renewalStep(r: Renewal): string | null {
-  if (r.state === "closed") return r.checking ? "closed checking" : "closed";
-  return r.state === "ending" && !r.checking ? `ending ${r.left}` : null;
+    day of the last ones, and that the store closed. Never to renew while his transfer is being checked (`checking`). */
+export function renewalStep(r: Renewal, checking: boolean): string | null {
+  if (r.state === "closed") return checking ? "closed checking" : "closed";
+  return r.state === "ending" && !checking ? `ending ${r.left}` : null;
 }
 
 /** The free start of a store nobody gave a plan */
@@ -312,6 +311,9 @@ export type MerchantPlan = {
   paidUntil: string | null;
   /** his plan ends soon, or ended (renewalOf) */
   renewal: Renewal | null;
+  /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
+      checked, never to pay */
+  checking: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
@@ -324,8 +326,9 @@ export type MerchantPlan = {
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now()): MerchantPlan {
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
   const plan = planIn(s, row);
+  const renewal = renewalOf(s, row, today);
   const more = (key: keyof MerchantPlan["more"]) => planWithMore(s, plan, key);
   const each = <T>(f: (x: PlanFeature) => T) => Object.fromEntries(PLAN_FEATURES.map((x) => [x, f(x)])) as Record<PlanFeature, T>;
   return {
@@ -335,7 +338,9 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     fromPrice: s.plans.basic.price,
     since: row.since,
     paidUntil: row.paidUntil,
-    renewal: renewalOf(s, row, today),
+    renewal,
+    /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
+    checking: checking || renewal?.state === "held",
     limits: s.plans[plan],
     pictureBytes: pictureBytes(s, plan),
     reportsFrom: reportsFrom(s.plans[plan].reportMonths, today),

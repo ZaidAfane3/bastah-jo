@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaymentRefusedEmail } from "@/server/emailWords";
+import { AppPage, Apps } from "./Apps";
+import { APPS } from "./appsList";
 import { PayPlanBody } from "./PayPlan";
 import { PlanNotice } from "./PlanCard";
 import { PlanLock } from "./PlanLock";
@@ -15,7 +17,14 @@ import { samplePay, type PayState } from "./planPayPage";
 import { merchantPlan, PLANS_DEFAULT, type StorePlanRow } from "./plans";
 import { PrefsProvider } from "./Prefs";
 
-const his = vi.hoisted(() => ({ plan: null as unknown }));
+const his = vi.hoisted(() => ({ plan: null as unknown, lang: null as string | null }));
+vi.mock("./Prefs", async (real) => {
+  const m = await real<typeof import("./Prefs")>();
+  return { ...m, usePrefs: () => ({ ...m.usePrefs(), ...(his.lang ? { lang: his.lang } : {}) }) };
+});
+vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
+/* Claude on a plan without it: the Growth plan has it */
+vi.mock("./useConnections", async (real) => ({ ...(await real<object>()), useConnections: () => ({ state: { is: "ready", answer: { allowed: false, from: "growth", apps: [] } }, going: [], home: { current: null }, askOff() {}, retry() {}, box: null }) }));
 vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => his.plan }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 
@@ -56,11 +65,29 @@ describe("no way to pay Bastah goes through a support ticket", () => {
   it("the notice about his plan, and a locked feature", () => {
     const row = (plan: StorePlanRow["plan"], paidUntil: string | null) => ({ plan, since: null, paidUntil, planDay: null }) as unknown as StorePlanRow;
     const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
-    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), { ...row("growth", "2026-12-28"), transferOn: "2026-12-28" }, row("basic", "2027-01-20"), row(null, null)]) {
-      his.plan = merchantPlan(PLANS_DEFAULT, plan, today, 9, used);
-      for (const lang of LANGS)
-        expect(offers(renderToStaticMarkup(<><PlanNotice lang={lang} /><PlanLock lang={lang} feature="cartReminders" plan="growth" /></>))).toEqual([]);
+    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), { ...row("growth", "2026-12-28"), sentInTime: true }, row("basic", "2027-01-20"), row(null, null)])
+      for (const checking of [false, true]) {
+        his.plan = merchantPlan(PLANS_DEFAULT, plan, today, 9, used, undefined, checking);
+        for (const lang of LANGS)
+          expect(offers(renderToStaticMarkup(<><PlanNotice lang={lang} /><PlanLock lang={lang} feature="cartReminders" plan="growth" /></>))).toEqual([]);
+      }
+  });
+
+  it("Connect Apps: an app his plan doesn't have leads to the payment page", () => {
+    for (const own of [null, "basic", "growth"]) {
+      his.plan = { plan: own };
+      for (const lang of LANGS) {
+        his.lang = lang;
+        expect(offers(renderToStaticMarkup(<PrefsProvider><Apps /></PrefsProvider>))).toEqual([]);
+        for (const app of APPS) {
+          const page = renderToStaticMarkup(<PrefsProvider><AppPage app={app} /></PrefsProvider>);
+          expect(page.includes('href="/settings/plan?plan=growth"')).toBe(!!app.href);
+          /* the page's one offer of support is its help box, the same for every app */
+          expect(offers(page)).toEqual([lang === "ar" ? "تواصل مع الدعم" : "Contact support", 'href="/support"']);
+        }
+      }
     }
+    his.lang = null;
   });
 
   it("the emails and the bell about his plan lead to the payment page", () => {

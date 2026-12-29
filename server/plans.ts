@@ -7,7 +7,8 @@ import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
 import { jordanStart } from "./jordanSql";
 import { FREE_START_ORDER } from "./orderSql";
-import { transferOnSql } from "./planEnd";
+import { sentInTimeSql } from "./planEnd";
+import { transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
 /* The plan each store is on (components/plans.ts), read where the server adds, sends or shows something a plan decides.
@@ -31,9 +32,9 @@ export type StorePlan = {
 export async function planOf(accountId: string, q?: Reader): Promise<StorePlan> {
   const on = q ?? (await db());
   const setting = await readSetting("plans", on);
-  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of, ${transferOnSql("shops")} AS transfer_on FROM shops WHERE account_id = $1`, [accountId]);
+  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1`, [accountId]);
   const r = rows[0] ?? {};
-  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null, transferOn: (r.transfer_on as string | null) ?? null };
+  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null, sentInTime: r.sent_in_time === true };
   const plan = planIn(setting, row);
   return { plan, given: row.plan !== null, since: row.since, paidUntil: row.paidUntil, limits: setting.plans[plan], setting, row };
 }
@@ -126,15 +127,13 @@ export async function planForMerchant(accountId: string): Promise<MerchantPlan> 
   /* a store that used its free orders before they were counted gets its days from now, the first time it is seen */
   await noteFreeUsed(accountId).catch((e) => console.error("[free start]", accountId, e));
   const p = await planOf(accountId);
-  const [products, media, emails, orders] = await Promise.all([
+  const [products, media, emails, orders, waits] = await Promise.all([
     savedValue(pool, accountId, "seen-products"),
     pool.query(`SELECT COALESCE(sum(bytes), 0)::bigint AS total FROM media WHERE account_id = $1`, [accountId]),
     campaignEmailsUsed(accountId, pool),
     p.given ? 0 : customerOrders(accountId, pool),
+    pool.query(`SELECT ${transferWaitsSql("s")} AS checking FROM shops s WHERE s.account_id = $1`, [accountId]),
   ]);
-  return merchantPlan(p.setting, p.row, storeToday(), orders, {
-    products: productsIn(products),
-    pictureBytes: Number(media.rows[0]?.total) || 0,
-    campaignEmails: emails,
-  });
+  const used = { products: productsIn(products), pictureBytes: Number(media.rows[0]?.total) || 0, campaignEmails: emails };
+  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true);
 }

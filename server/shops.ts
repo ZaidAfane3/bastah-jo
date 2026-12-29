@@ -12,7 +12,7 @@ import { inBin, SETUP_STEPS } from "@/components/safeOrder";
 import { ownValue } from "@/components/ownValue";
 import { freeStart, isPlanId, PLANS_DEFAULT, type FreeStart, type PlanId, type PlansSetting } from "@/components/plans";
 import { freePausedSql, freeUsedSql } from "./freeStart";
-import { planClosedSql, transferOnSql } from "./planEnd";
+import { planClosedSql, sentInTimeSql } from "./planEnd";
 import { planEndingSql } from "./planRenewals";
 import { savedValues } from "./store/values";
 import { JORDAN_TODAY } from "./jordanSql";
@@ -451,7 +451,7 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
     search still finds an owner by the full email or mobile typed (their fingerprints, shopListSql). */
 export const SHOP_LIST_COLUMNS = `s.account_id AS id, s.name, s.slug, s.store_number, a.name AS owner,
   (${STATUS_SQL}) AS status, s.setup_done, s.published, (s.opened_at IS NOT NULL) AS opened, s.paused, s.ship_mode, s.product_count, ${STORE_PAGE_SQL},
-  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, ${transferOnSql("s")} AS transfer_on, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue,
+  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue,
   /* the theme the store uses, for the list's «الثيم» column (the redesign mock-up, html:1312): its id, and the theme
      store's name when it is a theme made in Diwan (Bastah's built-in ones are named by the page) */
   s.theme_id, (SELECT ct.name FROM catalog_themes ct WHERE ct.id = s.theme_id) AS theme_name`;

@@ -27,8 +27,9 @@ vi.mock("./MerchantPopup", () => ({
 vi.stubGlobal("window", { location: { search: "" } });
 const { waitToTell } = await import("./PlanEndPopup");
 
-const planOf = (paidUntil: string | null, transferOn: string | null = null, plan: "growth" | null = "growth"): MerchantPlan =>
-  merchantPlan(PLANS_DEFAULT, { plan, since: null, paidUntil, transferOn }, now.today, 0, { products: 1, pictureBytes: 0, campaignEmails: 0 });
+/* `sent`: the day he sent the transfer that waits */
+const planOf = (paidUntil: string | null, sent: string | null = null, plan: "growth" | null = "growth"): MerchantPlan =>
+  merchantPlan(PLANS_DEFAULT, { plan, since: null, paidUntil, sentInTime: !!sent && !!paidUntil && sent <= paidUntil }, now.today, 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, undefined, sent !== null);
 /* a page opened; what it says, and the pop-up closed again */
 async function open(path = "/dashboard", during = () => {}) {
   const said: string[] = [];

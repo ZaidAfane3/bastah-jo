@@ -155,7 +155,7 @@ export function LegalTemplates({ e, legal }: { e: Entry<"store_legal_templates">
         <UnlockDialog
           what="store_legal_templates"
           title={t("Unlock the store legal pages", "فتح قفل الصفحات القانونية للمتاجر")}
-          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")}
+          body={problem === "kept" ? problemText("kept") : t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في Diwan. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")}
           hasPassword={legal.hasPassword}
           problemText={problemText}
           onClose={() => setAsking(false)}

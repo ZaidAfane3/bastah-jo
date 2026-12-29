@@ -73,8 +73,8 @@ describe("a store's plan now", () => {
     expect([planClosed(row({ plan: "pro" }), "2030-01-01"), planClosed(row({ paidUntil: "2020-01-01" }), "2030-01-01")]).toEqual([false, false]);
   });
   it("a transfer sent by the last paid day keeps it open until staff answer; one sent after does not open it", () => {
-    const on = (transferOn: string | null) => planClosed(row({ plan: "pro", paidUntil: "2026-12-21", transferOn }), "2026-12-25");
-    expect(["2026-12-01", "2026-12-21", "2026-12-22", "2026-12-25", null].map(on)).toEqual([false, false, true, true, true]);
+    const on = (sentInTime: boolean) => planClosed(row({ plan: "pro", paidUntil: "2026-12-21", sentInTime }), "2026-12-25");
+    expect([true, false].map(on)).toEqual([false, true]);
   });
   it("paid until: months added from the date, or from today when it passed", () => {
     expect(extendPaidUntil("2027-01-31", 1, "2026-12-22")).toBe("2027-02-28");
@@ -154,7 +154,7 @@ describe("the free start", () => {
     expect(at(row({ plan: "pro", paidUntil: "2026-12-22" }), 5, T0)).toBe("pro");
     expect(at(row({ plan: "pro", paidUntil: "2026-12-21" }), 5, T0)).toBe("closed");
     /* open until its transfer is answered */
-    expect(at(row({ plan: "pro", paidUntil: "2026-12-21", transferOn: "2026-12-21" }), 5, T0)).toBe("pro");
+    expect(at(row({ plan: "pro", paidUntil: "2026-12-21", sentInTime: true }), 5, T0)).toBe("pro");
   });
 });
 
@@ -175,8 +175,8 @@ describe("renewal", () => {
   const until = "2027-01-10";
   const day = (n: number) => new Date(Date.parse(`${until}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
   const on = (s: PlansSetting, n: number, sent: number | null = null) => {
-    const r = renewalOf(s, row({ plan: "growth", paidUntil: until, transferOn: sent === null ? null : day(sent) }), day(n));
-    return r && [r.state, r.left, renewalStep(r)];
+    const r = renewalOf(s, row({ plan: "growth", paidUntil: until, sentInTime: sent !== null && sent <= 0 }), day(n));
+    return r && [r.state, r.left, renewalStep(r, sent !== null)];
   };
 
   it("what Diwan saved while it still chose what happens after the end is read, and the one rule counts", () => {
