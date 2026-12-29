@@ -4,7 +4,7 @@ import { PRIVATE_PARAMS, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
-  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
+  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPaidEmail, planPausedEmail, planPaymentRefusedEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -20,7 +20,8 @@ import type { StockAlert } from "./stockAlerts";
      documentStatus  { name, status, note }     a paper was approved or rejected
      shopSuspended   { reason }                 the store was suspended
      shopReactivated {}                         the store is back
-     paymentReceived { amount, method }         Bastah marked a payment as received
+     paymentReceived { amount, method,          Bastah marked a payment as received; with the plan it paid for and that
+                       plan?, until? }          plan's last paid day, it is emailed too
      planPaymentRefused { plan, reason }        staff did not confirm the CliQ transfer he sent for a plan
                                                 (app/api/diwan/plan-requests); emailed too
      themePaid       { theme, nameEn, nameAr, amount }  staff confirmed his CliQ transfer for a theme: it is his now
@@ -123,8 +124,8 @@ const EMAILED = new Set<NotifyKind>([
   "returnRequested",
   /* his plan is ending, its paid time ended, or his new orders paused for it */
   "planEnding", "planLate", "planPaused",
-  /* the transfer he sent for a plan was not confirmed: his plan did not start */
-  "planPaymentRefused",
+  /* staff confirmed the payment of his plan (a payment of anything else: the bell only), or did not confirm his transfer */
+  "paymentReceived", "planPaymentRefused",
   /* staff answered the transfer he sent for a theme */
   "themePaid", "themePaymentRefused",
 ]);
@@ -134,7 +135,7 @@ type Params = Record<string, string | number>;
 type Words = (lang: EmailLang) => EmailWords;
 
 /* the words of one notice in either language, or null when it isn't emailed (a document's status other than approved or
-   not accepted) */
+   not accepted, a payment that gave no plan) */
 function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Words | null {
   switch (kind) {
     case "ticketReplied":
@@ -158,6 +159,9 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => planLateEmail(l, { plan: String(p.plan), until: String(p.until ?? ""), stops: p.stops ? String(p.stops) : null });
     case "planPaused":
       return (l) => (p.checking ? pausedCheckingEmail(l) : planPausedEmail(l, { plan: String(p.plan) }));
+    case "paymentReceived":
+      if (!p.plan || !p.until) return null;
+      return (l) => planPaidEmail(l, { plan: String(p.plan), amount: p.amount, until: String(p.until) });
     case "planPaymentRefused":
       return (l) => planPaymentRefusedEmail(l, { plan: String(p.plan), reason: String(p.reason ?? "") });
     case "themePaid":

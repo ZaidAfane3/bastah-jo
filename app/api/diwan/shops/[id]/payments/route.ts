@@ -24,7 +24,7 @@ const METHODS = ["bank", "cliq", "cash", "card"];
    this payment): 409 "changed", nothing saved, when that changed since or the date would be another. This money recorded
    before (server/planTransfers.ts findRecorded: its transfer number on any payment, of this store or another; the same
    amount, method, day and reference; or a transfer of this amount confirmed in those days): 409 "same-payment" with
-   `payments` (which ones), nothing saved, unless { again: true } is sent. The merchant gets a message in their bell.
+   `payments` (which ones), nothing saved, unless { again: true } is sent. The merchant gets a message in their bell, and by email when the payment gave a plan.
    With months it also closes the store's waiting CliQ transfer when this is clearly its money (transferOf), so nobody
    confirms it a second time, and gives exactly what confirming that transfer gives (components/planPay.ts payMonths: the
    worth of the days left of another plan, not the days themselves). When `until` is not that date: 409 "closes" with
@@ -60,6 +60,8 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   /* the payment, its line in the activity log and the merchant's message are kept together or not at all, so a retry
      after a failure never finds the payment saved without them */
   const c = await (await db()).connect();
+  /* what the merchant is told: with the plan and its last paid day when the payment gave them */
+  let news: Record<string, string> = { amount, method };
   try {
     await c.query("BEGIN");
     /* one payment of a store at a time, so two staff recording the same one at once are seen by the check below */
@@ -113,6 +115,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       asksUntil = asks?.until ?? "";
       const to = asks && itsPlan ? asks : { until: extendPaidUntil(before.paidUntil, months, today, day), planDay: planDayOf(before.paidUntil, today, day) };
       const after = { plan: next, paidUntil: to.until };
+      news = { ...news, plan: next, until: to.until };
       /* the form promised another date (the day changed at midnight, say): never saved as something he did not see */
       if (typeof b?.until === "string" && b.until !== after.paidUntil) {
         await c.query("ROLLBACK");
@@ -140,7 +143,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const request = transfer && itsPlan ? transfer.id : null;
     if (request) await closeTransfer(c, request, recorded.payment, String(staff.id));
     await audit(req, staff.id, "shop.payment", { type: "shop", id }, note || null, { payment: String(rows[0].id), amount, method, store: await shopNameOf(id, c), ...(request ? { request } : {}) }, c);
-    await notify(id, "paymentReceived", { amount, method }, c);
+    await notify(id, "paymentReceived", news, c);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
@@ -148,6 +151,6 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   } finally {
     c.release();
   }
-  emailNotice(id, "paymentReceived", { amount, method });
+  emailNotice(id, "paymentReceived", news);
   return answer({ result: "ok" });
 });

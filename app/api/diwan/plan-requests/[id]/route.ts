@@ -117,8 +117,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await start(payment);
       await closeTransfer(c, id, payment, String(staff.id));
       await audit(req, staff.id, "shop.payment", target, null, { payment, amount, method: "cliq", store }, c);
-      await notify(shop, "paymentReceived", { amount, method: "cliq" }, c);
-      tell = () => emailNotice(shop, "paymentReceived", { amount, method: "cliq" });
+      const news = { amount, method: "cliq", plan: r.plan, until: gives.until };
+      await notify(shop, "paymentReceived", news, c);
+      tell = () => emailNotice(shop, "paymentReceived", news);
     }
     await c.query("COMMIT");
   } catch (e) {

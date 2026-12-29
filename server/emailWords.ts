@@ -526,6 +526,25 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
       };
 };
 
+/** Staff confirmed a payment that starts, renews or changes his plan (`until`: its last paid day) */
+export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string | number; until: string }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح باقتك" : "Open your plan", url: link("/settings#plan") };
+  const until = dateText(p.until, lang, "day");
+  return lang === "ar"
+    ? {
+        subject: "تأكدت دفعة باقتك",
+        heading: "تأكدت دفعة باقتك",
+        text: `أكدت بسطة استلام ${jod(p.amount, "ar")} عن ${planNamed("ar", p.plan)}.\nآخر يوم مدفوع هو ${until}.`,
+        button,
+      }
+    : {
+        subject: "Your plan payment is confirmed",
+        heading: "Your plan payment is confirmed",
+        text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.\nIts last paid day is ${until}.`,
+        button,
+      };
+};
+
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */
 export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reason: string }): EmailWords => {
   /* whole, as staff wrote it and as his bell shows it */
