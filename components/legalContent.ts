@@ -26,7 +26,7 @@ import type { Bi } from "./siteContent";
 
    - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
      (components/claudeConnect.ts, server/connect)
-   - Meta Pixel in a store whose merchant added it: nothing of Meta's before the visitor allows it there, wherever he is, then only
+   - Meta Pixel in a store whose merchant added it: in Europe and the UK nothing before the visitor allows it there, elsewhere until he turns it off; only
      product numbers, amounts and the store's public addresses (components/storefront/pixel.ts, usePixel.ts)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
@@ -185,8 +185,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
           ),
           bi(
-            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics and its cookies, and you can turn it off there. It may use Meta Pixel, which is for advertising, only after you allow it in that store (see “Cookies and your browser”).",
-            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics وملفات تعريف الارتباط الخاصة به، ويمكنك إيقافه هناك. وقد يستخدم بكسل ميتا، وهو أداة إعلانية، فقط بعد أن تسمح به في ذلك المتجر (انظر «ملفات تعريف الارتباط ومتصفحك»).",
+            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics, or Meta Pixel, which is for advertising, with their cookies, and you can turn each one off there (see “Cookies and your browser”).",
+            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics أو بكسل ميتا، وهو أداة إعلانية، مع ملفات تعريف الارتباط الخاصة بهما، ويمكنك إيقاف كلٍّ منهما هناك (انظر «ملفات تعريف الارتباط ومتصفحك»).",
           ),
         ],
       },
@@ -223,8 +223,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "Google: فقط في متجر يستخدم تاجره Google Analytics. في أوروبا والمملكة المتحدة: فقط بعد أن تسمح بذلك في ذلك المتجر، وفي غيرهما: ما لم توقفه هناك. تصل إلى Google صفحات المتجر العامة والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (رقمه ومنتجاته ومبالغه وسعر توصيله)، والموقع أو الحملة التي جئت منها ومدة بقائك. وكما في أي موقع يتصل به متصفحك، يصل إلى Google أيضًا عنوان IP وبيانات متصفحك. ويرى التاجر ذلك تقاريرَ في حسابه لدى Google. ولا نرسل إلى Google أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتقع Google خارج الأردن، وتسري على ما تفعله بهذه البيانات سياسة خصوصيتها.",
             ),
             bi(
-              "Meta (Facebook and Instagram), for advertising: only in a store whose merchant uses Meta Pixel, and only after you allow it in that store, wherever you are. Meta then gets the pages and products you open there, what you add to your cart, a checkout you start and an order you place (the products and amounts, not the order's number), and which ad brought you. As with any site your browser contacts, Meta also gets your IP address and browser details, and it may link all of this to your Facebook or Instagram account. The merchant uses it to measure their ads and to choose who sees them, and Meta may use it to show you ads. We never send it your name, mobile number, email, address or notes. What Meta does with it follows Meta's own privacy policy.",
-              "ميتا (فيسبوك وإنستغرام)، لأغراض إعلانية: فقط في متجر يستخدم تاجره بكسل ميتا، وفقط بعد أن تسمح بذلك في ذلك المتجر، أينما كنت. عندها تصل إلى ميتا الصفحات والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (المنتجات والمبالغ دون رقم الطلب)، والإعلان الذي جئت منه. وكما في أي موقع يتصل به متصفحك، يصل إلى ميتا أيضًا عنوان IP وبيانات متصفحك، وقد تربط ذلك كله بحسابك على فيسبوك أو إنستغرام. يستخدمه التاجر لقياس إعلاناته واختيار من يراها، وقد تستخدمه ميتا لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتسري على ما تفعله ميتا بها سياسة خصوصية ميتا.",
+              "Meta (Facebook and Instagram), for advertising: only in a store whose merchant uses Meta Pixel. In Europe and the UK, only after you allow it in that store; elsewhere, unless you turned it off there. Meta gets the pages and products you open there, what you add to your cart, a checkout you start and an order you place (the products and amounts, not the order's number), and which ad brought you. As with any site your browser contacts, Meta also gets your IP address and browser details, and it may link all of this to your Facebook or Instagram account. The merchant uses it to measure their ads and to choose who sees them, and Meta may use it to show you ads. We never send it your name, mobile number, email, address or notes. What Meta does with it follows Meta's own privacy policy.",
+              "ميتا (فيسبوك وإنستغرام)، لأغراض إعلانية: فقط في متجر يستخدم تاجره بكسل ميتا. في أوروبا والمملكة المتحدة: فقط بعد أن تسمح بذلك في ذلك المتجر، وفي غيرهما: ما لم توقفه هناك. تصل إلى ميتا الصفحات والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (المنتجات والمبالغ دون رقم الطلب)، والإعلان الذي جئت منه. وكما في أي موقع يتصل به متصفحك، يصل إلى ميتا أيضًا عنوان IP وبيانات متصفحك، وقد تربط ذلك كله بحسابك على فيسبوك أو إنستغرام. يستخدمه التاجر لقياس إعلاناته واختيار من يراها، وقد تستخدمه ميتا لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتسري على ما تفعله ميتا بها سياسة خصوصية ميتا.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),
@@ -277,8 +277,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             "قد يعرض المتجر فيديو من YouTube أو Vimeo. عندها يحمّله متصفحك من تلك الشركة، فيصل إليها عنوان IP وبيانات متصفحك، حتى لو رفضت Google Analytics.",
           ),
           bi(
-            "A store that uses Meta Pixel, an advertising tool, asks you first, wherever you are. Nothing of Meta's is loaded unless you allow it. Meta's script then keeps two codes in your browser (_fbp and _fbc, for about 90 days) to recognise it. They are kept for that store only, so other stores on Bastah never get them. Your choice is remembered in your browser, for that store only. If you leave it off, the store may ask you again when you come back a day or more later. You can change it at any time from “Cookie choices” at the bottom of the store: if you turn it off, Meta's script stops there and these codes are removed. If the store stops using Meta Pixel, they are removed on your next visit to it.",
-            "المتجر الذي يستخدم بكسل ميتا، وهو أداة إعلانية، يسألك أولًا أينما كنت. ولا يُحمَّل أي شيء من ميتا إلا إذا سمحت به. عندها يحفظ برنامج ميتا رمزين في متصفحك (_fbp و_fbc، لنحو 90 يومًا) ليتعرّف إليه. ويُحفظان لذلك المتجر وحده، فلا تصل إليهما المتاجر الأخرى على بسطة. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. وإذا تركته متوقفًا، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الكوكيز» أسفل المتجر: إذا أوقفته، يتوقف برنامج ميتا فيه ويُحذف هذان الرمزان. وإذا توقف المتجر عن استخدام بكسل ميتا، يُحذفان عند زيارتك التالية له.",
+            "If you are in Europe or the UK, a store that uses Meta Pixel, an advertising tool, asks you first, and nothing of Meta's is loaded unless you allow it. Elsewhere it runs when you open the store, until you turn it off. Meta's script keeps two codes in your browser (_fbp and _fbc, for about 90 days) to recognise it. They are kept for that store only, so other stores on Bastah never get them. Your choice is remembered in your browser, for that store only. If you leave it off in Europe or the UK, the store may ask you again when you come back a day or more later. You can change it at any time from “Cookie choices” at the bottom of the store: if you turn it off, Meta's script stops there and these codes are removed. If the store stops using Meta Pixel, they are removed on your next visit to it.",
+            "إذا كنت في أوروبا أو المملكة المتحدة، فإن المتجر الذي يستخدم بكسل ميتا، وهو أداة إعلانية، يسألك أولًا، ولا يُحمَّل أي شيء من ميتا إلا إذا سمحت به. وفي غيرهما يعمل عندما تفتح المتجر، إلى أن توقفه. ويحفظ برنامج ميتا رمزين في متصفحك (_fbp و_fbc، لنحو 90 يومًا) ليتعرّف إليه. ويُحفظان لذلك المتجر وحده، فلا تصل إليهما المتاجر الأخرى على بسطة. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. وإذا تركته متوقفًا في أوروبا أو المملكة المتحدة، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الكوكيز» أسفل المتجر: إذا أوقفته، يتوقف برنامج ميتا فيه ويُحذف هذان الرمزان. وإذا توقف المتجر عن استخدام بكسل ميتا، يُحذفان عند زيارتك التالية له.",
           ),
         ],
       },
@@ -402,8 +402,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "انشر سياسة إرجاع والتزم بها. تعطيك بسطة صفحات للإرجاع والشروط والخصوصية يمكنك استخدامها أو كتابتها بنفسك، وأنت مسؤول عمّا ينشره متجرك.",
             ),
             bi(
-              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page. If you use Meta Pixel, what your store tells Meta about visitors who allow it is used for advertising, and your store's privacy page must say so.",
-              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك. وإذا استخدمت بكسل ميتا، فإن ما يخبر به متجرك ميتا عن الزوار الذين يسمحون بذلك يُستخدم لأغراض إعلانية، ويجب أن تذكر صفحة الخصوصية في متجرك ذلك.",
+              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page. If you use Meta Pixel, what your store tells Meta about its visitors is used for advertising, and your store's privacy page must say so.",
+              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك. وإذا استخدمت بكسل ميتا، فإن ما يخبر به متجرك ميتا عن زواره يُستخدم لأغراض إعلانية، ويجب أن تذكر صفحة الخصوصية في متجرك ذلك.",
             ),
             bi(
               "Your store's link can't be offensive or look like one of Bastah's own pages.",

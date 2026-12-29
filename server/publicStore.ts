@@ -195,7 +195,7 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
     const plan = await planOf(shop.account_id).catch((e) => (console.error("[free start]", shop.account_id, e), null));
     if (plan && ordersPaused(plan)) shaped.ordersPaused = true;
     shaped.seat = blind(`store-seat:${shop.account_id}`).slice(0, 16);
-    /* his Meta Pixel, while he, his plan and Diwan have it on: the store still asks each visitor first (storefront/usePixel.ts) */
+    /* his Meta Pixel, while he, his plan and Diwan have it on: who is asked first: storefront/consent.ts */
     const pixel = shop.meta_pixel_on === false ? null : pixelIdOf(shop.meta_pixel);
     if (pixel && plan && planHas(plan, "metaPixel") && (await pixelOnForAll())) shaped.pixel = pixel;
     /* his Google Analytics, while it is on, his plan has it and Diwan's switch is on; any doubt: none */

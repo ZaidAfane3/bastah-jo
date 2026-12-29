@@ -5,7 +5,7 @@ import { productId } from "../safeOrder";
 import { forgetFrame, isolateFrame } from "./frameStorage";
 
 /* Meta Pixel in a public store (owner, 28 Dec 2026). Three rules hold it:
-   - nothing of Meta's is loaded or sent before the visitor accepted advertising (consent.ts, usePixel.ts);
+   - nothing of Meta's is loaded or sent without a yes for advertising (consent.ts, usePixel.ts: in Europe and the UK he is asked, elsewhere it is on until he turns it off);
    - Meta gets product numbers, amounts and the store's public addresses. Never a name, phone, email, address, note,
      order number or private link: the events below are built here alone, from numbers;
    - Meta's script runs in an empty hidden frame of its own (public/frames/meta-pixel.html), never in the store's page.

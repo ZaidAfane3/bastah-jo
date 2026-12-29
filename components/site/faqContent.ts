@@ -35,8 +35,8 @@ export const CLAUDE_Q: SiteQuestion = {
 export const PIXEL_Q: SiteQuestion = {
   q: bi("Can I use Meta Pixel for my Facebook and Instagram ads?", "هل يمكنني استخدام بكسل ميتا لإعلاناتي على فيسبوك وإنستغرام؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Add your Pixel ID in Connect Apps, with no code. Meta Pixel is for advertising: it measures your ads and helps you choose who sees them. Your store asks each visitor first, and tells Meta about visits, carts and orders only for those who allow it. It never sends their names, phones, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. أضف رقم البكسل من «ربط التطبيقات» دون أي كود. بكسل ميتا أداة إعلانية: يقيس إعلاناتك ويساعدك على اختيار من يراها. يسأل متجرك كل زائر أولًا، ولا يخبر ميتا بالزيارات والسلات والطلبات إلا لمن يسمح بذلك. ولا يرسل أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    "Yes, on the Growth and Pro plans. Add your Pixel ID in Connect Apps, with no code. Meta Pixel is for advertising: it measures your ads and helps you choose who sees them. Meta then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. أضف رقم البكسل من «ربط التطبيقات» دون أي كود. بكسل ميتا أداة إعلانية: يقيس إعلاناتك ويساعدك على اختيار من يراها. وعندها تصل إلى ميتا زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماء الزوار أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
   ),
 };
 

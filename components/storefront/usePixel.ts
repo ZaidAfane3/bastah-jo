@@ -5,7 +5,7 @@ import type { Choice } from "./consent";
 import { forgetPixel, pageView, pixelAddress, sendPixel, startPixel, stopPixel, viewContent } from "./pixel";
 
 /** Whether Meta's script may run now: the store has an ID (its plan and Diwan's switch too: server/publicStore.ts), the
-    visitor accepted advertising (consent.ts), and nothing private is open */
+    visitor's choice for advertising is yes (consent.ts), and nothing private is open */
 export const pixelMayRun = (x: { id: string; choice: Choice | null | undefined; open: boolean; quiet: boolean }): boolean => !!x.id && x.choice === "yes" && x.open && !x.quiet;
 
 /** When a public store tells its merchant's Meta Pixel what (pixel.ts). `id`: "" for none, and in every place that is not

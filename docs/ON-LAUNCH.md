@@ -274,7 +274,7 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
       in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
-      too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`) asks everyone again.
+      too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`, and `advertising: true` for Meta Pixel) asks everyone again.
 - [ ] **Cloudflare tells the site the visitor's country:** Network > IP Geolocation is on for bastah.co. Without it every
       visitor is asked. Open a store with Google Analytics from Jordan: no cookie notice shows.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
@@ -293,6 +293,9 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 
 ## Meta Pixel in stores (owner, 28 Dec 2026)
 On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
+- [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked before Meta gets their visit.** The owner chose
+      (29 Dec 2026) to ask only in Europe and the UK, as for Google Analytics. It is advertising, so the answer may differ from
+      Google's. If they must: `advertising: true` in `ASKS_ALL` (`components/storefront/consent.ts`), and the texts that say who is asked.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own

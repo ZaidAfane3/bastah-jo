@@ -89,13 +89,13 @@ describe("coming back", () => {
 });
 
 describe("Meta Pixel, for advertising", () => {
-  it("every visitor is asked, in Europe or not, and a yes to Google Analytics is never one to it", () => {
+  it("asked in Europe and the UK only, and an answer to Google Analytics is never one to it", () => {
     const kept = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
     keepChoice("ads", "analytics", "yes");
-    for (const europe of [true, false]) expect([keptChoice("ads", "analytics", europe), keptChoice("ads", "advertising", europe)]).toEqual(["yes", null]);
+    expect([keptChoice("ads", "advertising", true), keptChoice("ads", "advertising", false)]).toEqual([null, "yes"]);
     keepChoice("ads", "advertising", "no");
-    expect(keptChoice("ads", "advertising", false)).toBe("no");
+    expect([keptChoice("ads", "advertising", false), keptChoice("ads", "analytics", false)]).toEqual(["no", "yes"]);
   });
 });
 
