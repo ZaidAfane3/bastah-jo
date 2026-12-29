@@ -467,7 +467,7 @@ describe("a payment recorded by hand on the store's page", () => {
 });
 
 describe("a payment corrected", () => {
-  it("to a number or amount recorded already: which payment, and saving again says it is another", async () => {
+  it("to a number or amount recorded already: which payment, and only a button says it is another, never Enter", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ payment: { id: "4", amount: "19.990", method: "cliq", paidOn: "2026-12-28", reference: "FT4", note: "", version: 3 }, history: [] })));
     Object.assign(window, { setTimeout, clearTimeout });
     const { EditPaymentDialog } = await import("./PaymentEdit");
@@ -481,8 +481,12 @@ describe("a payment corrected", () => {
     await enter();
     expect(sentNow()).toMatchObject({ reference: "FT9", version: 3 });
     expect(sentNow()).not.toHaveProperty("others");
-    expect(shown()).toMatch(/recorded for another store: .*39\.99.*If this is really another payment, save again/);
+    expect(shown()).toMatch(/recorded for another store: .*39\.99.*If this is really another payment, press “Another payment, save”/);
+    expect(shown()).not.toContain("Try again");
+    const before = net.sent.length;
     await enter();
+    expect(net.sent).toHaveLength(before);
+    await press("Another payment, save");
     expect(sentNow()).toMatchObject({ reference: "FT9", others: ["9"] });
     type(number, "FT10");
     await enter();
