@@ -14,8 +14,8 @@ export type Line = { name: string; values: number[] };
 
 const W = 1000;
 const H = 300;
-/* the fewest days the strip can show */
-const LEAST = 4;
+/* the fewest days the strip can show: never so few that its two edges lie on one another on a phone */
+const leastOf = (n: number) => Math.max(4, Math.ceil(n / 8));
 
 export function LineChart({ lines, dayName, shortDay, show, label, lang, legend, zoom, small }: {
   /** the first is the one that matters (Purple); the second, the one it is compared with (Lavender) */
@@ -107,7 +107,7 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
           {ticks.map((i) => <span key={i} dir={lang === "ar" ? "rtl" : "ltr"} style={{ left: `${left(i)}%` }} data-edge={i === from ? "first" : i === to ? "last" : undefined}>{(shortDay ?? dayName)(i)}</span>)}
         </div>
       </div>
-      {zoom && n > LEAST * 2 && <Strip lines={lines} n={n} from={from} to={to} dayName={dayName} lang={lang} onChange={(a, b) => { setHover(null); setRange(a === 0 && b === n - 1 ? null : [a, b]); }} />}
+      {zoom && n > leastOf(n) * 2 && <Strip lines={lines} n={n} from={from} to={to} dayName={dayName} lang={lang} onChange={(a, b) => { setHover(null); setRange(a === 0 && b === n - 1 ? null : [a, b]); }} />}
     </div>
   );
 }
@@ -118,10 +118,11 @@ function Strip({ lines, n, from, to, dayName, lang, onChange }: { lines: Line[];
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ what: "from" | "to" | "all"; x: number; from: number; to: number } | null>(null);
   const max = Math.max(...lines.flatMap((l) => l.values), 1);
+  const least = leastOf(n);
   const pc = (i: number) => (i / (n - 1)) * 100;
   const move = (what: "from" | "to" | "all", a: number, b: number, by: number) => {
-    if (what === "from") onChange(Math.max(0, Math.min(b - LEAST, a + by)), b);
-    else if (what === "to") onChange(a, Math.min(n - 1, Math.max(a + LEAST, b + by)));
+    if (what === "from") onChange(Math.max(0, Math.min(b - least, a + by)), b);
+    else if (what === "to") onChange(a, Math.min(n - 1, Math.max(a + least, b + by)));
     else {
       const d = Math.max(-a, Math.min(n - 1 - b, by));
       onChange(a + d, b + d);

@@ -46,6 +46,13 @@ describe("a customer's hidden email", () => {
   });
   it("is not promised to stay hidden, as a press shows it", () => {
     expect(read("components/CustomerMail.tsx")).not.toMatch(/stays hidden|بريده مخفي/);
+    expect(read("server/emailWords.ts")).not.toMatch(/email stays hidden\$|يبقى بريده مخفي/);
+  });
+});
+
+describe("the line chart", () => {
+  it("keeps the days its strip leaves out cut away: the drawing's clip ends with it", () => {
+    expect(read("components/lineChart.css")).toMatch(/\.lc-draw \{ animation: lc-draw [^;]* backwards; \}/);
   });
 });
 

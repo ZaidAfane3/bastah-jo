@@ -19,8 +19,9 @@
 .lc .lc-halo { stroke: rgb(var(--card)); stroke-width: 9; }
 .lc .lc-dots { stroke: var(--lc); stroke-width: 5.5; }
 .lc .lc-guide { stroke: rgb(var(--control)); stroke-width: 1; stroke-dasharray: 3 3; }
-/* drawn from the left, each dot as the line reaches it */
-.lc-draw { animation: lc-draw 1s cubic-bezier(.4, 0, .2, 1) both; }
+/* drawn from the left, each dot as the line reaches it. Its clip ends with it (never `both`): the days the strip leaves out
+   are cut by the picture's own clipPath, which a clip kept from here would replace */
+.lc-draw { animation: lc-draw 1s cubic-bezier(.4, 0, .2, 1) backwards; }
 @keyframes lc-draw { from { clip-path: inset(-20px 100% -20px -12px); } to { clip-path: inset(-20px -12px -20px -12px); } }
 
 /* the day pointed at: an open ring over its dot */
@@ -58,6 +59,8 @@
 /* many days in a narrow box: the dots would touch */
 @container (max-width: 480px) {
   .lc[data-many] :is(.lc-halo, .lc-dots) { display: none; }
+  /* no room beside the day: in the middle, whole */
+  .lc-tip[data-side] { left: 0 !important; right: 0; width: max-content; max-width: 100%; margin-inline: auto; transform: none; white-space: normal; }
   /* half the days, so their names have room */
   .lc:not(.is-small) .lc-days span:nth-child(even) { display: none; }
 }
