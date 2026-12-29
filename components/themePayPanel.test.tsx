@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { themeNameOf } from "./diwan/shopBits";
 import { notificationLink, serverNotificationText } from "./notifications";
+import { copy } from "./PayPlan";
 import { PrefsProvider } from "./Prefs";
 import { THEME_NAMES } from "./themeNames";
 import { payThemeHref, refusedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
@@ -19,10 +20,10 @@ const info = (more: Partial<ThemePayInfo> = {}): ThemePayInfo => ({ cliq: { cliq
 const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", ...more });
 const ready = (more: Partial<ThemePayInfo> = {}): ThemePayState => ({ is: "ready", info: info(more) });
 const paying = (state: ThemePayState, more: Partial<ThemePaying> = {}): ThemePaying => ({ state, local: false, going: false, first: new Map(), read: async () => {}, setRequest: none, withdraw: async () => {}, ...more });
-const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma) =>
+const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "") =>
   renderToStaticMarkup(
     <PrefsProvider>
-      <ThemePay {...{ lang, theme, pay }} tile={null} typed="" onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} />
+      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} />
     </PrefsProvider>,
   );
 const notice = (lang: "ar" | "en", r: ThemeRequest | null, listed = true) => renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />);
@@ -36,6 +37,17 @@ describe("the checkout of a theme that costs something", () => {
     expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain(lang === "ar" ? "قريبًا" : "Coming soon");
+  });
+
+  it.each(LANGS)("%s: a number longer than a transfer's is said as it is typed, and shown whole", (lang) => {
+    const words = copy[lang].refBad;
+    const long = "7".repeat(41);
+    const html = draw(lang, paying(ready()), lamma, long);
+    expect(html).toContain(`value="${long}"`);
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain(words);
+    expect(html).not.toMatch(/maxlength/i);
+    expect(draw(lang, paying(ready()), lamma, "7".repeat(40))).not.toContain(words);
   });
 
   it.each(LANGS)("%s: waiting: the request, when he gets it, and taking it back", (lang) => {
