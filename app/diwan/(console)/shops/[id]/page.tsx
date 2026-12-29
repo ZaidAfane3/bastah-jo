@@ -652,7 +652,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                 wide
                 title={t("Merchant log", "سجل التاجر")}
                 count={d.merchantLog.count}
-                all={[{ href: `/diwan/merchant-log?shop=${id}`, label: t("See all", "عرض الكل") }]}
+                all={[{ href: `/diwan/merchant-log?shop=${id}&show=all`, label: t("See all", "عرض الكل") }]}
                 empty={t("Nothing logged yet.", "لا يوجد شيء مسجّل بعد.")}
               >
                 {d.merchantLog.rows.slice(0, 5).map((r) => (

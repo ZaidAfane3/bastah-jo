@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   /* Arabic first, ending in Diwan's name; LoginForm sets it again in the staff's language */
-  title: "تسجيل الدخول · ديوان",
+  title: "تسجيل الدخول · Diwan",
   robots: { index: false, follow: false },
 };
 

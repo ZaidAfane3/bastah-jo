@@ -107,18 +107,15 @@ export function CopyStatus({ state, copied, failed }: { state: CopyState; copied
   );
 }
 
-/* The icon's two colours, as every Bastah icon (two-tone: an outline and one pale shape under it), set here so the
-   glyph looks the same in every button: outline Dark / tint Lavender tint (the root tokens) */
-const TWO_TONE = "[--icon-line:rgb(var(--dark))] [--icon-tint:rgb(var(--lavender-tint))]";
-
-/** The glyph's place, the same with and without its animation */
+/** The glyph's place, the same with and without its animation. Its two colours are every Bastah icon's (two-tone: an
+    outline and one pale shape under it), the page's own: --icon-line and --icon-tint (app/globals.css) */
 export function GlyphFrame({ state, size, className, children }: { state: CopyState; size: number; className: string; children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
       data-state={state}
       style={{ width: size, height: size }}
-      className={`relative grid shrink-0 place-items-center ${TWO_TONE} ${state === "error" ? "text-rose-600" : "text-[color:var(--icon-line)]"} ${className}`}
+      className={`relative grid shrink-0 place-items-center ${state === "error" ? "text-rose-600" : "text-[color:var(--icon-line)]"} ${className}`}
     >
       {children}
     </span>
