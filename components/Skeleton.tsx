@@ -9,9 +9,9 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`skeleton rounded-xl ${className}`} />;
 }
 
-/* The landing page's skeleton (and the website header's): the same frame as the real page (components/home.css: the
-   73 px header, the 1240 px column, the hero's sizes) on the white page, in Silver blocks that shimmer to the Line colour
-   (globals.css .skeleton gives the motion and stops it for reduced motion). Tailwind only, so the loading screen does not
+/* The skeletons of the landing page and of /your-store (and the website header's): the same frame as the real pages (the
+   73 px header, the 1240 px column, the sizes at their top), /your-store's on the white page, in Silver blocks
+   that shimmer to the Line colour (globals.css .skeleton gives the motion and stops it for reduced motion). Tailwind only, so the loading screen does not
    pull in home.css (it is drawn on every page's first load by SkeletonOverlay). The words of the landing page and its
    header are fixed (components/siteContent.ts), so each line's block has that line's length at the desktop size, in
    Arabic (rtl:) or English (ltr:), and the title's sizes follow the real font size (em of clamp(42px,6.6vw,92px)). The
@@ -72,10 +72,36 @@ function SiteBar() {
 /* the soft Lavender glow the real tops have behind their words (home.css .hero:before, .phero:before) */
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
-/** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines, the
-    short text (two lines in Arabic, three in English), the two text links, the registered-company line, and the dashboard
+/** Mirrors the top of the landing page (components/Hero.tsx): the header, and on Lavender the title on two lines, the
+    short text and the two buttons at its other side, and the table of the word under them */
+function StallSkeleton() {
+  const bar = "bg-fg/15";
+  return (
+    <div role="status" aria-label="Loading" className="min-h-screen overflow-hidden bg-ink">
+      <SiteBar />
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3.5 px-[18px] pt-[clamp(28px,3.1vw,56px)] min-[521px]:px-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+        <div className="text-[clamp(42px,5.1vw,84px)]">
+          <div className={`mt-[0.15em] h-[0.8em] w-[6.6em] max-w-full ${bar}`} />
+          <div className={`mt-[0.45em] h-[0.8em] w-[7.2em] max-w-full ${bar}`} />
+        </div>
+        <div>
+          <div className={`mt-2 h-4 w-full ${bar}`} />
+          <div className={`mt-4 h-4 w-3/4 ${bar}`} />
+          <div className="mt-6 flex gap-2">
+            <div className="h-[60px] w-[223px] bg-fg max-[700px]:h-14 max-[700px]:flex-1 ltr:w-[300px]" />
+            <div className="h-[60px] w-[151px] border-[3px] border-fg max-[700px]:h-14" />
+          </div>
+        </div>
+      </div>
+      <div className="mx-[clamp(12px,1.7vw,40px)] mt-[calc(clamp(20px,2vw,36px)+23.3vw)] h-[3vw] bg-fg" />
+    </div>
+  );
+}
+
+/** Mirrors the top of /your-store (components/YourStore.tsx): the header, the small label, the title on two lines,
+    the short text (two lines in Arabic, three in English), the two text links, the registered-company line, and the dashboard
     screenshot in its browser frame (the Arabic dashboard in both languages, its menu on the right) with the phone at the
-    start side. Also the loading screen of /your-store, whose top is the same. */
+    start side. */
 function PageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="relative min-h-screen overflow-hidden bg-card">
@@ -114,7 +140,7 @@ function PageSkeleton() {
               <Bar className="h-4 flex-1" />
             </div>
           </div>
-          {/* the registered-company line (home.css .hero__note) with its map pin at the start (.rgp: 88 px wide, 72 px on
+          {/* the registered-company line with its map pin at the start (.rgp: 88 px wide, 72 px on
               phones, where the words wrap to two lines); the bone is the pin's flag, which the picture never mirrors */}
           <div className="flex h-[113px] items-start gap-[18px] pt-[18px] max-[600px]:h-[96px] max-[600px]:gap-[14px]">
             <div className="relative h-[95px] w-[88px] shrink-0 max-[600px]:h-[78px] max-[600px]:w-[72px]">
@@ -171,14 +197,15 @@ function PageSkeleton() {
 const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ default: m.RouteSiteSkeleton })));
 
 /** The loading screen of app/loading.tsx, by the address (it covers the addresses that have none of their own, and is
-    also drawn first, for a moment, while a page's own one is on its way): the landing page and /your-store get the
-    landing page's; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy and the terms get
+    also drawn first, for a moment, while a page's own one is on its way): the landing page and /your-store get
+    their own; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy and the terms get
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
   const path = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
-  if (page === "/" || path === "/your-store") return <PageSkeleton />;
+  if (page === "/") return <StallSkeleton />;
+  if (path === "/your-store") return <PageSkeleton />;
   const legal = path === "/privacy" || path === "/terms" ? path : null;
   if (page || legal) {
     return (
@@ -231,7 +258,7 @@ export function SkeletonOverlay() {
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
-      <PageSkeleton />
+      <StallSkeleton />
     </div>
   );
 }

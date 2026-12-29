@@ -3,8 +3,9 @@ import { isObj } from "./isObj";
 /* The words, links and pictures of Bastah's own landing page (the page at "/"), its nav and its footer. This
    file is the only source of the website's copy (nothing in the database or Diwan changes it): to change the website, edit
    SITE_DEFAULTS below and ship the code. The page's sections, in order, are drawn by components/Nav.tsx (header and phone
-   menu), Hero.tsx, and Sections.tsx (payment strip, features, buying / delivery / dashboard, themes, industries, the
-   registration, FAQ, final banner, footer), styled by components/home.css.
+   menu), Hero.tsx (the word «بسطة» as a stall), and Sections.tsx (the ways to pay, features, buying / delivery /
+   dashboard, themes, industries, prices, the registration, FAQ, the empty stall, footer), styled by components/home.css
+   and components/stall/stall.css.
 
    Plain TypeScript with no browser or server APIs, so the server and the browser draw the same page
    (components/useSiteContent.ts reads it for the landing page's sections). */
@@ -27,7 +28,7 @@ export const withSupport = (href: string, mailto: string) => (href === SUPPORT_E
 export type MenuIcon = "card" | "truck" | "brush" | "megaphone" | "help" | "book" | "building" | "mail";
 export type IndustryIcon = "fashion" | "perfume" | "jewelry" | "digital" | "electronics" | "beauty" | "home";
 /** The features grid's tiles; each kind has its own picture or live card (Sections.tsx Features) */
-export type FeatureKind = "launch" | "design" | "payments" | "shipping" | "marketing" | "reports" | "invoices";
+type FeatureKind = "launch" | "design" | "payments" | "shipping" | "marketing" | "reports" | "invoices";
 /** Bastah's commercial registration number: written once here, used by the hero's note and the footer and legal line */
 const REGISTRATION_NUMBER = "016703";
 
@@ -40,11 +41,12 @@ export const SOCIAL_NAMES: Record<SocialKind, Bi> = {
 /** A link in a header menu: its words, a short line under them and its icon */
 type MenuLink = SiteLink & { desc: Bi; icon: MenuIcon };
 type SiteIndustry = { icon: IndustryIcon; name: Bi; blurb: Bi };
-/** `wide`: two columns of the grid; `tone`: the dark or the Lavender tile; `more`: the "More on ..." line of a small tile;
-    `alt`: what its picture shows */
-type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; wide: boolean; tone: "" | "dark" | "brand"; more: Bi; alt: Bi };
+/** `more`: the words of its link, for one that has a page; `alt`: what its picture shows */
+type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; more: Bi; alt: Bi };
 /** One of the three rows under the features (buying, delivery, the dashboard) */
-export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLink };
+export type SiteRow = { title: Headline; points: Bi[]; link: SiteLink };
+/** One of the goods laid on the first screen's stall: the drawing, its name, a sample price and its photo in the store under the table */
+type StallGood = { kind: IndustryIcon; name: Bi; price: number; src: string; srcSet: string };
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
 type SiteTheme = { name: Bi; href: string; src: Bi; widths: number[]; width: number; height: number; alt: Bi };
 /** One question of the FAQ section (/#faq) and its answer. `pending`: a part of the answer still to be confirmed,
@@ -75,30 +77,48 @@ export type SiteContent = {
     dashboard: Bi;
   };
   hero: {
-    eyebrow: Bi;
-    title: Headline;
+    title: [Bi, Bi];
     sub: Bi;
     cta1: SiteLink;
     cta2: SiteLink;
-    /** the line under the buttons: a registered company */
+    /** the registered company line, with its pin (drawn beside the ways to pay) */
     note: Bi;
-    address: string;
-    dashboardAlt: Bi;
-    phoneAlt: Bi;
-    paid: { title: Bi; sub: Bi };
-    ship: { title: Bi; sub: Bi };
+    /** the word «بسطة» as a stall: pulled, its line gets longer and the goods come up on it (components/stall/PullStall.tsx) */
+    stall: {
+      goods: StallGood[];
+      /** the sign hanging from the word's end: what to do, then what it did */
+      pull: Bi;
+      open: Bi;
+      /** what the sign does, and what is on the stall now, for screen readers */
+      label: Bi;
+      on: Bi;
+      empty: Bi;
+      /** the store under the table */
+      store: Bi;
+      address: string;
+      currency: Bi;
+      /** where the word comes from */
+      root: Bi;
+    };
   };
   payments: { title: Bi; label: Bi; logos: PaymentLogo[]; cod: Bi };
-  features: { eyebrow: Bi; title: Headline; sub: Bi; items: SiteFeature[] };
+  features: { word: Bi; title: Bi; sub: Bi; items: SiteFeature[] };
   experience: {
+    word: Bi;
+    title: Bi;
     buy: SiteRow & { phoneAlt: Bi };
     ship: SiteRow;
     dashboard: SiteRow & { alt: Bi };
     track: { title: Bi; courier: Bi; order: Bi; arrives: Bi; steps: Bi[] };
   };
-  themes: { eyebrow: Bi; title: Headline; sub: Bi; items: SiteTheme[] };
-  industries: { eyebrow: Bi; title: Headline; items: SiteIndustry[]; all: Bi; explore: Bi };
+  themes: { word: Bi; title: Bi; sub: Bi; items: SiteTheme[]; all: SiteLink };
+  industries: { title: Bi; items: SiteIndustry[]; all: Bi };
+  /** the plans on hand written cards; their names and prices are the pricing page's (components/site/pricingContent.ts) */
+  prices: { title: Bi; sub: Bi; more: SiteLink };
   faq: { eyebrow: Bi; title: Bi; items: SiteQuestion[]; all: SiteLink };
+  /** the last screen of the landing page: the word again, its table empty */
+  end: { title: Bi; body: Bi; card: Bi };
+  /** the last banner of the website's other pages (components/site) */
   finalCta: { title: Headline; body: Bi; cta1: SiteLink; cta2: SiteLink };
   footer: {
     tagline: Bi;
@@ -120,7 +140,6 @@ export type SiteContent = {
     url: string;
     verified: Bi;
     label: Bi;
-    tag: Bi;
     title: Headline;
     sub: Bi;
     check: Bi;
@@ -137,6 +156,8 @@ const link = (en: string, ar: string, href: string): SiteLink => ({ label: bi(en
 const menu = (en: string, ar: string, href: string, desc: Bi, icon: MenuIcon): MenuLink => ({ label: bi(en, ar), href, desc, icon });
 const head = (before: Bi, highlight: Bi, after: Bi): Headline => ({ before, highlight, after });
 const none = bi("", "");
+/* a demo store's product picture, in the two sizes the stall needs */
+const good = (kind: IndustryIcon, name: Bi, price: number, src: string, big: number): StallGood => ({ kind, name, price, src: `${src}.w480.webp`, srcSet: `${src}.w480.webp 480w, ${src}.w${big}.webp ${big}w` });
 
 /* the links several parts share (header menus, phone menu, footer) */
 const SOLUTIONS = [
@@ -212,20 +233,35 @@ export const SITE_DEFAULTS: SiteContent = {
     dashboard: bi("Dashboard", "لوحة التحكم"),
   },
   hero: {
-    eyebrow: bi("Built for merchants in Jordan", "مُصمّم للتجّار في الأردن"),
-    title: head(bi("Commerce, made", "التِّجارة، بشكلٍ"), bi("simple", "بسيطٍ"), bi("and smart.", "وذكيٍّ.")),
+    title: [bi("Lay out your goods.", "ابسُط بضاعتك،"), bi("You're open.", "ومتجرك مفتوح.")],
     sub: bi(
-      "Build your store in minutes and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
-      "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
+      "For merchants in Jordan: build your online store in minutes and connect payments, shipping, inventory and marketing in one place.",
+      "للتجّار في الأردن: أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد.",
     ),
     cta1: CREATE,
     cta2: DEMO,
     note: bi(`Registered Jordanian company · Registration ${REGISTRATION_NUMBER}`, `شركة أردنية مسجّلة · السجل التجاري ${REGISTRATION_NUMBER}`),
-    address: "bastah.co/dashboard",
-    dashboardAlt: bi("Bastah dashboard: sales, visits and orders summary", "لوحة تحكم بسطة: ملخص المبيعات والزيارات والطلبات"),
-    phoneAlt: bi("A demo fashion store on Bastah, on a phone", "متجر أزياء تجريبي على بسطة كما يظهر على الجوال"),
-    paid: { title: bi("Paid with CliQ", "تم الدفع عبر كليك"), sub: bi("Order #1025 · 23 JOD", "طلب #1025 · 23 د.أ") },
-    ship: { title: bi("Bastah Ship", "شحن بسطة"), sub: bi("Or your own courier", "أو شركة التوصيل الخاصة بك") },
+    stall: {
+      goods: [
+        good("fashion", bi("Handbag", "شنطة يد"), 32, "/demo/mada/cat-bags", 960),
+        good("perfume", bi("Perfume", "عطر ليلي"), 45, "/demo/nada/perfume-night", 900),
+        good("beauty", bi("Day cream", "كريم نهاري"), 12, "/demo/nada/day-cream", 900),
+        good("jewelry", bi("Pearl necklace", "عقد لؤلؤ"), 60, "/demo/jawhar/pearl-necklace", 960),
+        good("home", bi("White vase", "مزهرية بيضاء"), 18, "/demo/riwaq/vase-white", 928),
+      ],
+      pull: bi("Pull", "اسحب"),
+      open: bi("Open", "مفتوح"),
+      label: bi("Pull the word to lay out the goods", "اسحب الكلمة لتبسط البضاعة"),
+      on: bi("On the stall and in the store: ", "على البسطة وفي المتجر: "),
+      empty: bi("The stall is empty", "البسطة فارغة"),
+      store: bi("Your store", "متجرك"),
+      address: "bastah.co/your-store",
+      currency: bi("JOD", "د.أ"),
+      root: bi(
+        "Bastah, بسطة: a market stall. From an Arabic verb that means to spread out.",
+        "بسَطَ الشيء: مدَّه ونشره. ومنها البسطة، والبسيط، والمبسوط.",
+      ),
+    },
   },
   payments: {
     title: bi("Payment methods", "طرق الدفع"),
@@ -238,8 +274,8 @@ export const SITE_DEFAULTS: SiteContent = {
     cod: bi("Cash on delivery", "الدفع عند الاستلام"),
   },
   features: {
-    eyebrow: bi("One platform", "منصة واحدة"),
-    title: head(bi("Everything you need to sell online, in", "كل ما تحتاجه لتبيع أونلاين، في"), bi("one place", "مكانٍ واحد"), bi(".", ".")),
+    word: bi("Baseet: simple", ""),
+    title: bi("Everything you need to sell online, in one place.", "كل ما تحتاجه لتبيع أونلاين، في مكانٍ واحد."),
     sub: bi(
       "Bastah supports every step of your journey, from your first product to the customer’s doorstep.",
       "تدعمك بسطة في كل خطوة من رحلتك، من أول منتج حتى باب بيت العميل.",
@@ -250,9 +286,7 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Launch", "الانطلاق"),
         body: bi("Guided setup that gets you live fast, with orders, products and reports in one dashboard.", "إعداد موجَّه يجعل متجرك جاهزًا بسرعة، والطلبات والمنتجات والتقارير في لوحة واحدة."),
         href: "/signup", /* was the Guides page, deleted (owner, 16 Dec 2026) */
-        wide: true,
-        tone: "",
-        more: none,
+        more: bi("Start free", "ابدأ مجانًا"),
         alt: bi("The orders page in Bastah", "صفحة إدارة الطلبات في بسطة"),
       },
       {
@@ -260,9 +294,7 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Design", "التصميم"),
         body: bi("Click any element and edit it live, and arrange your sections your way.", "اضغط على أي عنصر وعدّله مباشرة، ورتّب أقسام متجرك كما تريد."),
         href: "/solutions/store-design",
-        wide: true,
-        tone: "dark",
-        more: none,
+        more: bi("More on store design", "المزيد عن تصميم المتجر"),
         alt: bi("The Bastah store designer with the Bastah Founders theme", "مصمّم المتجر في بسطة بثيم «مؤسسو بسطة»"),
       },
       {
@@ -270,8 +302,6 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Payments", "المدفوعات"),
         body: bi("Cards, wallets and local payment methods. Activate payments within a day.", "بطاقات ومحافظ إلكترونية ووسائل دفع محلية. فعّل المدفوعات خلال يوم واحد."),
         href: "/solutions/payments",
-        wide: false,
-        tone: "brand",
         more: bi("More on payments", "المزيد عن المدفوعات"),
         alt: none,
       },
@@ -280,8 +310,6 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Shipping", "الشحن"),
         body: bi("Bastah Ship: our own delivery at a flat price per order. Or add the courier you already use.", "شحن بسطة: توصيلنا الخاص بسعر ثابت لكل طلب. أو أضف شركة التوصيل التي تعمل معها."),
         href: "/solutions/shipping",
-        wide: false,
-        tone: "",
         more: bi("More on shipping", "المزيد عن الشحن"),
         alt: none,
       },
@@ -290,8 +318,6 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Marketing", "التسويق"),
         body: bi("Discount coupons, full control of offers, abandoned cart recovery and ad management.", "كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة وإدارة الإعلانات."),
         href: "/solutions/marketing",
-        wide: false,
-        tone: "",
         more: bi("More on marketing", "المزيد عن التسويق"),
         alt: none,
       },
@@ -300,8 +326,6 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Reports", "التقارير"),
         body: bi("Sales, orders, customers, visitors, abandoned carts, payments and inventory, in clear reports.", "المبيعات والطلبات والعملاء والزوار والسلات المتروكة والمدفوعات والمخزون، في تقارير واضحة."),
         href: "",
-        wide: true,
-        tone: "",
         more: none,
         alt: bi("The store performance page in Bastah", "صفحة أداء المتجر في بسطة"),
       },
@@ -313,16 +337,15 @@ export const SITE_DEFAULTS: SiteContent = {
           "خصّص عنوان الفاتورة ولغتها، بالعربية أو الإنجليزية، وأضف رقمك الضريبي وتصميم علامتك التجارية.",
         ),
         href: "",
-        wide: true,
-        tone: "",
         more: none,
         alt: none,
       },
     ],
   },
   experience: {
+    word: bi("Mabsoot: happy", ""),
+    title: bi("A happy customer, from first tap to doorstep.", "زبونك مبسوط، من أول ضغطة حتى باب بيته."),
     buy: {
-      eyebrow: bi("Checkout", "تجربة الشراء"),
       title: head(bi("Delight your customers with an", "أسعد عملاءك بتجربة شراء"), bi("easy", "سهلة"), bi("buying experience.", ".")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
@@ -333,7 +356,6 @@ export const SITE_DEFAULTS: SiteContent = {
       phoneAlt: bi("Buying from your store on Bastah, step by step", "شراء من متجرك على بسطة خطوة بخطوة"),
     },
     ship: {
-      eyebrow: bi("Delivery", "التوصيل"),
       title: head(bi("Track every order, step by step, to the doorstep.", "تتبّع كل طلب خطوة بخطوة حتى باب البيت."), none, none),
       points: [
         bi("Bastah Ship: our own delivery at a flat price per order.", "شحن بسطة: توصيلنا الخاص بسعر ثابت لكل طلب."),
@@ -343,7 +365,6 @@ export const SITE_DEFAULTS: SiteContent = {
       link: link("Explore shipping", "تعرّف على الشحن", "#shipping"),
     },
     dashboard: {
-      eyebrow: bi("Dashboard", "لوحة التحكم"),
       title: head(bi("Orders, products and reports in one dashboard.", "الطلبات والمنتجات والتقارير في لوحة واحدة."), none, none),
       points: [
         bi("See discounted products, and what is sold out or running low.", "تابع المنتجات المخفّضة والتي نفدت أو قاربت على النفاد."),
@@ -362,8 +383,8 @@ export const SITE_DEFAULTS: SiteContent = {
     },
   },
   themes: {
-    eyebrow: bi("Themes", "الثيمات"),
-    title: head(bi("Ready designs that become", "تصاميم جاهزة، تصبح"), bi("yours", "لك"), bi("in minutes.", "في دقائق.")),
+    word: bi("Bisat: the rug under the goods", ""),
+    title: bi("Every stall has its rug. Pick your theme.", "لكل بسطة بساطها. اختر ثيمك."),
     sub: bi(
       "Pick a theme and use it, then make it yours in the store designer: change every text, image and colour, and your existing products are imported automatically.",
       "اختر ثيمًا واستخدمه، ثم اجعله لك في مصمّم المتجر: غيّر كل نص وكل صورة وكل لون، وتُستورد منتجاتك الحالية فيه تلقائيًا.",
@@ -373,10 +394,10 @@ export const SITE_DEFAULTS: SiteContent = {
       { name: bi("Lamma", "لَمّة"), href: "/store?theme=lamma", src: bi("/landing/themes/lamma-store-en", "/landing/themes/lamma-store-ar"), widths: [800, 1200, 1600, 2360], width: 2360, height: 1622, alt: bi("The Lamma theme on Bastah", "ثيم لَمّة على بسطة") },
       { name: bi("Misk", "مِسك"), href: "/store?theme=atelier", src: bi("/landing/themes/atelier-card", "/landing/themes/atelier-card"), widths: [800, 1200, 1440], width: 1440, height: 900, alt: bi("The Misk theme on Bastah", "ثيم مِسك على بسطة") },
     ],
+    all: link("All themes", "كل الثيمات", "/solutions/themes"),
   },
   industries: {
-    eyebrow: bi("Industries", "القطاعات"),
-    title: head(bi("Launch in", "انطلق بتجارتك مهما كان"), bi("any", "قطاعك"), bi("industry.", ".")),
+    title: bi("Whatever you sell, there is room for it on the stall.", "مهما كانت بضاعتك، لها مكان على البسطة."),
     items: [
       { icon: "fashion", name: bi("Fashion", "أزياء"), blurb: bi("A clothing store that looks like you.", "متجر ملابس يشبه ذوقك.") },
       { icon: "perfume", name: bi("Perfumes", "العطور"), blurb: bi("Smart tools for selling your perfumes.", "حلول ذكية لبيع عطورك.") },
@@ -387,7 +408,14 @@ export const SITE_DEFAULTS: SiteContent = {
       { icon: "home", name: bi("Home", "مستلزمات المنزل"), blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة.") },
     ],
     all: bi("All industries", "كل القطاعات"),
-    explore: bi("Explore", "استكشف"),
+  },
+  prices: {
+    title: bi("The price is written on the card.", "السعر مكتوب على البطاقة."),
+    sub: bi(
+      "Start free, and your first 5 orders are free. Then one fixed monthly price, with no commission on your sales.",
+      "ابدأ مجانًا، وأول 5 طلبات مجانية. بعدها اشتراك شهري ثابت، بدون عمولة على مبيعاتك.",
+    ),
+    more: link("What each plan includes", "ماذا تشمل كل باقة", "/pricing"),
   },
   /* The FAQ section near the end of the page (/#faq), opened from the Resources menu and the footer */
   faq: {
@@ -414,6 +442,11 @@ export const SITE_DEFAULTS: SiteContent = {
       DELIVERY_Q,
     ],
     all: link("All questions", "كل الأسئلة", "/faq"),
+  },
+  end: {
+    title: bi("The stall is ready. It only needs your goods.", "البسطة جاهزة. تنقصها بضاعتك."),
+    body: bi("Build your store in minutes, or explore a ready demo store before you start.", "أنشئ متجرك في دقائق، أو جرّب متجرًا تجريبيًا جاهزًا قبل أن تبدأ."),
+    card: bi("Your goods here", "بضاعتك هنا"),
   },
   finalCta: {
     title: head(bi("Own a", "امتلك متجرًا"), bi("professional", "احترافيًا"), bi("store on Bastah", "مع بسطة")),
@@ -445,7 +478,6 @@ export const SITE_DEFAULTS: SiteContent = {
     url: "https://ccr.mit.gov.jo/mitq/faces/HomePage",
     verified: bi("Verified with a commercial registration", "موثق بسجل تجاري"),
     label: bi("Commercial registration number", "رقم السجل التجاري"),
-    tag: bi("Reliability", "موثوقية"),
     title: head(bi("A registered company you can", "شركة"), bi("check", "مسجّلة"), bi(".", "يمكنك التحقق منها.")),
     sub: bi(
       "Bastah is a registered Jordanian company. Our commercial registration is public, and you can look it up yourself.",

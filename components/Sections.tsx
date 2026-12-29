@@ -2,20 +2,27 @@
 
 import { useEffect, useId, useRef } from "react";
 import { landingPicture } from "./landingPicture";
-import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
+import { Arrow, Icon, SiteLogo, useAppLink, useMagnetic } from "./Nav";
+import { RegistrationPin } from "./RegistrationPin";
 import { supportLinks, useSupportContact } from "./platformPublic";
-import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
+import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
 import { CursorCircle } from "./CursorCircle";
+import { PLANS, PRICING_WORDS } from "./site/pricingContent";
+import { Good } from "./stall/Goods";
+import { WordHead } from "./stall/WordHead";
 import "./glassCertificate.css";
 
-/* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
-   features grid, the buying / delivery / dashboard rows, the themes, the industries, the registration, the questions,
-   the last banner and the footer. Words from components/siteContent.ts, styles from components/home.css. */
+/* The landing page's sections under the hero, in order (components/HomePage.tsx): the company and the ways to pay, the
+   features («بسيط»), the buying / delivery / dashboard rows («مبسوط»), the themes («بساط»), the industries, the prices, the
+   registration, the questions, the empty stall and the footer. The words come from one Arabic root, ب س ط (to spread
+   out), like Bastah's name (components/stall/letters.ts). Words from components/siteContent.ts, styles from
+   components/stall/stall.css; what other pages of the website use too (the headline, Reveals, the questions, FinalCta, the
+   footer) from components/home.css. */
 
 /* ---------- what the sections share ---------- */
 
@@ -98,113 +105,87 @@ export function Reveals() {
   return null;
 }
 
-/** the tick's check mark, also drawn alone on the registration certificate's Emerald disc */
+/** the check mark on the registration certificate's Emerald disc */
 const CHECK = "M8 12L10.6667 15L16 9";
-const tick = (
-  <Icon>
-    <path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z" />
-    <path d={CHECK} />
-  </Icon>
-);
+/* ---------- the ways to pay, and the company ---------- */
 
-/* ---------- the payment methods strip ---------- */
-
-/** The ways to pay a store offers, under the hero: Visa, Apple Pay, CliQ and cash on delivery */
+/** Under the first screen, on the white of the stall's cloth: the registered company with its pin, and the ways to pay a
+    store offers (Visa, Apple Pay, CliQ and cash on delivery) */
 export function Payments() {
   const { s } = useSite();
   const p = s.payments;
   return (
-    <section aria-label={p.title}>
-      <div className="wrap strip" data-rv="">
-        <p className="strip__label">{p.label}</p>
-        {p.logos.map((l, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={l.src} alt={l.name} width={l.width} height={l.height} loading="lazy" />
-        ))}
-        <span className="cod">
-          <Icon>
-            <path d="M22 17L22 7C22 5.8954 21.1046 5 20 5L4 5C2.8954 5 2 5.8954 2 7L2 17C2 18.1046 2.8954 19 4 19L20 19C21.1046 19 22 18.1046 22 17ZM14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12ZM17 9L18 9M7 15L6 15" />
-          </Icon>
-          {p.cod}
-        </span>
+    <section className="cloth" aria-label={p.title}>
+      <div className="wrap cloth__in">
+        <p className="cloth__reg rgp-line">
+          <RegistrationPin />
+          {s.hero.note}
+        </p>
+        <div className="cloth__pay">
+          <p>{p.label}</p>
+          <ul>
+            {p.logos.map((l, i) => (
+              <li key={i}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={l.src} alt={l.name} width={l.width} height={l.height} loading="lazy" />
+              </li>
+            ))}
+            <li className="cloth__cod">
+              <Icon>
+                <path d="M22 17L22 7C22 5.8954 21.1046 5 20 5L4 5C2.8954 5 2 5.8954 2 7L2 17C2 18.1046 2.8954 19 4 19L20 19C21.1046 19 22 18.1046 22 17ZM14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12ZM17 9L18 9M7 15L6 15" />
+              </Icon>
+              {p.cod}
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ---------- the features grid ---------- */
+/* ---------- the features, on «بسيط» ---------- */
 
-const featureIcons: Record<FeatureKind, React.ReactNode> = {
-  launch: <><path d="M6.8103 13.5269L10.4731 17.1897L10.4731 18.5061C10.4731 19.0584 10.9208 19.5061 11.4731 19.5061C11.5903 19.5061 11.7066 19.4855 11.8167 19.4452L16.0739 17.8877C16.4681 17.7434 16.7303 17.3683 16.7303 16.9486L16.7303 12.7638C19.9046 10.5186 21.8524 6.9232 21.9992 3.0378C21.9997 3.0252 21.9999 3.0126 21.9999 3.0001C21.9999 2.4478 21.5522 2.0001 20.9999 2.0001C20.9874 2.0001 20.9748 2.0003 20.9622 2.0008C17.0768 2.1476 13.4814 4.0954 11.2362 7.2697L7.0514 7.2697C6.6317 7.2697 6.2566 7.5319 6.1123 7.9261L4.5548 12.1833C4.5145 12.2934 4.4939 12.4097 4.4939 12.5269C4.4939 13.0792 4.9416 13.5269 5.4939 13.5269L6.8103 13.5269ZM10.4731 17.1897L16.7303 12.7638M6.8103 13.5269L11.2362 7.2697M6.7324 20.096L4.8284 22.0001M3.1969 17.9747L1.9999 19.1716" /></>,
-  design: menuIcons.brush,
-  payments: menuIcons.card,
-  shipping: menuIcons.truck,
-  marketing: menuIcons.megaphone,
-  reports: <><path d="M4 9V22M12 2V22M20 16V22" /></>,
-  invoices: <><path d="M8 9H12M8 13H16M4 5C4 3.34315 5.34315 2 7 2H17C18.6569 2 20 3.34315 20 5V20L16 22L12 20L8 22L4 20V5Z" /></>,
-};
-
-/** «منصة واحدة»: seven tiles, the wide ones with a picture of the app (or, for invoices, the live receipt printer) and
-    the small ones with a link to their part of the page. The wide tiles come in from alternate sides. */
+/** «بسيط»: what Bastah does, hung under the word's line: the two big ones with a picture of the app, the three that have a
+    page of their own as words, then the reports and the invoices, printed by the live receipt printer */
 export function Features() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
   const f = s.features;
-  let wide = 0;
+  const words = (t: (typeof f.items)[number]) => (
+    <div className="fx__t">
+      <h3>{t.title}</h3>
+      <p>{t.body}</p>
+      {t.href && t.more && (
+        <a className="textlink" {...linkAttrs(homeLink(t.href))}>
+          {t.more}
+          <Arrow />
+        </a>
+      )}
+    </div>
+  );
+  const shot = (name: string, alt: string) => <Shot name={name} widths={[480, 800, 1200, 1600, 2000]} fallback={1200} sizes="(max-width: 980px) 100vw, 800px" alt={alt} width={2880} height={1800} />;
   return (
-    <section className="sec" style={{ paddingTop: "clamp(48px,6vw,88px)" }} id="features">
+    <section className="sec" id="features">
       <div className="wrap">
-        <div className="head head--c" data-rv="">
-          <span className="eyebrow">{f.eyebrow}</span>
-          <h2 className="h2">
-            <Headline h={f.title} />
-          </h2>
-          <p className="lead">{f.sub}</p>
-        </div>
-        <div className="bento">
-          {f.items.map((t) => {
-            const rv = t.wide ? (wide++ % 2 ? "l" : "r") : "";
-            const cls = `tile${t.wide ? " tile--wide" : ""}${t.tone ? ` tile--${t.tone}` : ""}`;
-            const media =
-              t.kind === "launch" || t.kind === "reports" ? (
-                <div className="tile__img">
-                  <Shot name={t.kind === "launch" ? "dash-orders" : "dash-reports"} widths={[480, 800, 1200, 1600, 2000]} fallback={1200} sizes="(max-width: 980px) 100vw, 600px" alt={t.alt} width={2880} height={1800} />
-                </div>
-              ) : t.kind === "design" ? (
-                <div className="tile__img">
+        <WordHead word="basit" gloss={f.word}>
+          <h2>{f.title}</h2>
+        </WordHead>
+        <p className="under">{f.sub}</p>
+        <div className="fx">
+          {f.items.map((t) => (
+            <div key={t.kind} className={`fx__i fx__i--${t.kind}`}>
+              {words(t)}
+              {t.kind === "launch" && <div className="fx__p">{shot("dash-orders", t.alt)}</div>}
+              {t.kind === "reports" && <div className="fx__p">{shot("dash-reports", t.alt)}</div>}
+              {t.kind === "design" && (
+                <div className="fx__p">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img {...landingPicture(`/landing/themes/mada-designer/designer-${lang}`, [800, 1200, 2160], "(max-width: 980px) 100vw, 600px")} alt={t.alt} loading="lazy" decoding="async" width={2160} height={1350} />
+                  <img {...landingPicture(`/landing/themes/mada-designer/designer-${lang}`, [800, 1200, 2160], "(max-width: 980px) 100vw, 800px")} alt={t.alt} loading="lazy" decoding="async" width={2160} height={1350} />
                 </div>
-              ) : t.kind === "invoices" ? (
-                <ReceiptPrinter key={lang} lang={lang} />
-              ) : null;
-            const body = (
-              <>
-                <span className="tile__ic">
-                  <Icon>{featureIcons[t.kind]}</Icon>
-                </span>
-                <h3>{t.title}</h3>
-                <p>{t.body}</p>
-                {media}
-                {t.more && (
-                  <span className="tile__more">
-                    {t.more}
-                    <Arrow flip={false} />
-                  </span>
-                )}
-              </>
-            );
-            /* a tile with buttons inside (the printer) is no link */
-            return t.href ? (
-              <a key={t.kind} className={cls} {...linkAttrs(homeLink(t.href))} data-rv={rv}>
-                {body}
-              </a>
-            ) : (
-              <div key={t.kind} className={cls} data-rv={rv}>
-                {body}
-              </div>
-            );
-          })}
+              )}
+              {t.kind === "invoices" && <ReceiptPrinter key={lang} lang={lang} />}
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -214,19 +195,15 @@ export function Features() {
 /* ---------- buying, delivery, the dashboard ---------- */
 
 type Row = Localized<SiteRow>;
-function RowText({ r, side, children }: { r: Row; side: "r" | "l"; children?: React.ReactNode }) {
+function RowText({ r, children }: { r: Row; children?: React.ReactNode }) {
   return (
-    <div data-rv={side}>
-      <span className="eyebrow">{r.eyebrow}</span>
-      <h2 className="h2">
+    <div>
+      <h3 className="row__h">
         <Headline h={r.title} />
-      </h2>
-      <ul className="ticks">
+      </h3>
+      <ul className="dots">
         {r.points.map((p, i) => (
-          <li key={i}>
-            {tick}
-            {p}
-          </li>
+          <li key={i}>{p}</li>
         ))}
       </ul>
       {children}
@@ -234,51 +211,39 @@ function RowText({ r, side, children }: { r: Row; side: "r" | "l"; children?: Re
   );
 }
 
-/** Three rows, the picture on alternate sides: the phone that buys from a store (#payments), the order on its way
-    (#shipping) and the dashboard's side menu with a button to the demo */
+/** «مبسوط»: three rows, the picture on alternate sides: the phone that buys from a store (#payments), the order on its way
+    (#shipping) and the dashboard's side menu with a link to the demo */
 export function Experience() {
   const { s, lang } = useSite();
-  const homeLink = useHomeLink();
   const e = s.experience;
-  const textlink = (l: Row["link"]) =>
+  const go = (l: Row["link"]) =>
     l.href && (
-      <div className="actions">
-        <a className="textlink" {...linkAttrs(homeLink(l.href))}>
-          {l.label}
-          <Arrow />
-        </a>
-      </div>
+      <a className="textlink" {...linkAttrs(l.href)}>
+        {l.label}
+        <Arrow />
+      </a>
     );
   return (
-    <section className="sec sec--soft" id="payments">
+    <section className="sec sec--wash" id="payments">
       <div className="wrap">
+        <WordHead word="mabsut" gloss={e.word}>
+          <h2>{e.title}</h2>
+        </WordHead>
         <div className="row">
-          <RowText r={e.buy} side="r">
-            {textlink(e.buy.link)}
-          </RowText>
-          <div className="row__media" data-rv="l">
+          <RowText r={e.buy}>{go(e.buy.link)}</RowText>
+          <div className="row__media">
             <BuyingPhone key={lang} lang={lang} alt={e.buy.phoneAlt} />
           </div>
         </div>
         <div className="row row--flip" id="shipping">
-          <RowText r={e.ship} side="l">
-            {textlink(e.ship.link)}
-          </RowText>
-          <div className="row__media" data-rv="r">
+          <RowText r={e.ship}>{go(e.ship.link)}</RowText>
+          <div className="row__media">
             <OrderTracking key={lang} lang={lang} title={e.track.title} courier={e.track.courier} order={e.track.order} arrives={e.track.arrives} steps={e.track.steps} />
           </div>
         </div>
         <div className="row">
-          <RowText r={e.dashboard} side="r">
-            {e.dashboard.link.href && (
-              <div className="actions">
-                <a className="btn btn--ink" {...linkAttrs(e.dashboard.link.href)}>
-                  {e.dashboard.link.label}
-                </a>
-              </div>
-            )}
-          </RowText>
-          {/* the side menu drawn large (DashMenuPicture.tsx); it has its own one-time entrance, so no data-rv slide here */}
+          <RowText r={e.dashboard}>{go(e.dashboard.link)}</RowText>
+          {/* the side menu drawn large (DashMenuPicture.tsx) */}
           <div className="row__media">
             <DashMenuPicture lang={lang} />
           </div>
@@ -288,41 +253,39 @@ export function Experience() {
   );
 }
 
-/* ---------- themes ---------- */
+/* ---------- the themes, on «بساط» ---------- */
 
-/** Three of the store themes: the first big, the other two beside it; each opens that theme's demo store */
+/** «بساط»: three of the store themes hung as rugs from the word's line; each opens that theme's demo store */
 export function Themes() {
   const { s } = useSite();
+  const homeLink = useHomeLink();
   const t = s.themes;
-  const [first, ...rest] = t.items;
-  const card = (x: (typeof t.items)[number], rv: string, big: boolean, key?: number) => (
-    <a key={key} className="theme" {...linkAttrs(x.href)} data-rv={rv}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img {...landingPicture(x.src, x.widths, `(max-width: 860px) 100vw, ${big ? 690 : 540}px`)} alt={x.alt} loading="lazy" decoding="async" width={x.width} height={x.height} />
-      <span className="theme__cap">
-        <span>
-          <b>{x.name}</b>
-        </span>
-        {big && <Arrow />}
-      </span>
-    </a>
-  );
-  if (!first) return null;
+  if (!t.items.length) return null;
   return (
-    <section className="sec on-dark pattern" id="themes">
+    <section className="sec on-dark" id="themes">
       <div className="wrap">
-        <div className="head" data-rv="">
-          <span className="eyebrow">{t.eyebrow}</span>
-          <h2 className="h2">
-            <Headline h={t.title} />
-          </h2>
-          <p className="lead">{t.sub}</p>
+        <WordHead word="bisat" gloss={t.word}>
+          <h2>{t.title}</h2>
+        </WordHead>
+        <div className="rugs">
+          {t.items.map((x) => (
+            <a key={x.href} className="rug" {...linkAttrs(x.href)}>
+              <span className="rug__in">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...landingPicture(x.src, x.widths, "(max-width: 760px) 100vw, 700px")} alt={x.alt} loading="lazy" decoding="async" width={x.width} height={x.height} />
+              </span>
+              <b>{x.name}</b>
+            </a>
+          ))}
         </div>
-        <div className="themes">
-          {card(first, "r", true)}
-          <div className="themes__side">
-            {rest.map((x, i) => card(x, "l", false, i))}
-          </div>
+        <div className="rugs__foot">
+          <p>{t.sub}</p>
+          {t.all.href && (
+            <a className="textlink" {...linkAttrs(homeLink(t.all.href))}>
+              {t.all.label}
+              <Arrow />
+            </a>
+          )}
         </div>
       </div>
     </section>
@@ -331,21 +294,10 @@ export function Themes() {
 
 /* ---------- industries ---------- */
 
-/* Own simple line icons; each industry in components/siteContent.ts picks one by name */
-/** The page of an industry (components/site/sitePages.ts) by the icon the landing page draws it with */
+/** The page of an industry (components/site/sitePages.ts) by the name of its drawing (components/stall/Goods.tsx) */
 const industrySlug = (icon: IndustryIcon): IndustrySlug => (icon === "perfume" ? "perfumes" : icon === "digital" ? "digital-products" : icon);
 
-const industryIcons: Record<IndustryIcon, React.ReactNode> = {
-  fashion: <path d="M15 2L19.649 3.6905C20.1899 3.8872 20.6199 4.3074 20.8289 4.8437L21.9316 7.672C22.1156 8.1442 21.9173 8.6795 21.47 8.9178L19.0041 10.2315C18.6917 10.3979 18.4906 10.717 18.4752 11.0706L18.0832 20.0869C18.0367 21.1566 17.1558 22 16.0851 22L7.9149 22C6.8442 22 5.9633 21.1566 5.9168 20.0869L5.5248 11.0706C5.5094 10.717 5.3083 10.3979 4.9959 10.2315L2.53 8.9178C2.0827 8.6795 1.8844 8.1442 2.0684 7.672L3.1711 4.8437C3.3801 4.3074 3.8101 3.8872 4.351 3.6905L9 2C9 3.6569 10.3431 5 12 5C13.6569 5 15 3.6569 15 2Z" />,
-  perfume: <><path d="M15 9L19 9C20.6569 9 22 10.3431 22 12L22 19C22 20.6569 20.6569 22 19 22L15 22C13.3431 22 12 20.6569 12 19L12 12C12 10.3431 13.3431 9 15 9ZM15 9L15 4.6404C15 4.3151 15.3057 4.0764 15.6213 4.1553L18.2425 4.8106C18.6877 4.9219 19 5.3219 19 5.7808L19 9" fill="none" /><path d="M3 2C3 2.5523 2.5523 3 2 3C1.4477 3 1 2.5523 1 2C1 1.4477 1.4477 1 2 1C2.5523 1 3 1.4477 3 2ZM3 6C3 6.5523 2.5523 7 2 7C1.4477 7 1 6.5523 1 6C1 5.4477 1.4477 5 2 5C2.5523 5 3 5.4477 3 6ZM3 10C3 10.5523 2.5523 11 2 11C1.4477 11 1 10.5523 1 10C1 9.4477 1.4477 9 2 9C2.5523 9 3 9.4477 3 10ZM7 4C7 4.5523 6.5523 5 6 5C5.4477 5 5 4.5523 5 4C5 3.4477 5.4477 3 6 3C6.5523 3 7 3.4477 7 4ZM7 8C7 8.5523 6.5523 9 6 9C5.4477 9 5 8.5523 5 8C5 7.4477 5.4477 7 6 7C6.5523 7 7 7.4477 7 8ZM11 6C11 6.5523 10.5523 7 10 7C9.4477 7 9 6.5523 9 6C9 5.4477 9.4477 5 10 5C10.5523 5 11 5.4477 11 6Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" stroke="none" /></>,
-  jewelry: <><path d="M8.4458 3L15.5542 3C16.1529 3 16.7202 3.2683 17.1001 3.7311L21.5459 9.1475C21.8395 9.5052 22 9.9536 22 10.4164C22 10.9225 21.8081 11.4098 21.4631 11.78L13.4631 20.3636C13.0848 20.7695 12.5549 21 12 21C11.4451 21 10.9152 20.7695 10.5369 20.3636L2.5369 11.78C2.1919 11.4098 2 10.9225 2 10.4164C2 9.9536 2.1605 9.5052 2.4541 9.1475L6.8999 3.7311C7.2798 3.2683 7.8471 3 8.4458 3ZM2 10.4164L22 10.4164M7.5908 3.192L12 10.4164L16.4092 3.192" /></>,
-  digital: <><path d="M12 3V14M8 10L12 14L16 10M4 18V19C4 20.1046 4.89543 21 6 21H18C19.1046 21 20 20.1046 20 19V18" /></>,
-  electronics: <><path d="M7 4L17 4C18.6569 4 20 5.3431 20 7L20 17C20 18.6569 18.6569 20 17 20L7 20C5.3431 20 4 18.6569 4 17L4 7C4 5.3431 5.3431 4 7 4ZM9 8L15 8C15.5523 8 16 8.4477 16 9L16 15C16 15.5523 15.5523 16 15 16L9 16C8.4477 16 8 15.5523 8 15L8 9C8 8.4477 8.4477 8 9 8ZM9 4L9 2M9 20L9 22M4 9L2 9M20 9L22 9M15 4L15 2M15 20L15 22M4 15L2 15M20 15L22 15" fill="none" /></>,
-  beauty: <path d="M15.4651 9.1794L16.7409 12.4141C16.8933 12.8006 17.1994 13.1067 17.5859 13.2591L20.8206 14.5349C21.0117 14.6102 21.1372 14.7947 21.1372 15C21.1372 15.2053 21.0117 15.3898 20.8206 15.4651L17.5859 16.7409C17.1994 16.8933 16.8933 17.1994 16.7409 17.5859L15.4651 20.8206C15.3898 21.0117 15.2053 21.1372 15 21.1372C14.7947 21.1372 14.6102 21.0117 14.5349 20.8206L13.2591 17.5859C13.1067 17.1994 12.8006 16.8933 12.4141 16.7409L9.1794 15.4651C8.9883 15.3898 8.8628 15.2053 8.8628 15C8.8628 14.7947 8.9883 14.6102 9.1794 14.5349L12.4141 13.2591C12.8006 13.1067 13.1067 12.8006 13.2591 12.4141L14.5349 9.1794C14.6102 8.9883 14.7947 8.8628 15 8.8628C15.2053 8.8628 15.3898 8.9883 15.4651 9.1794ZM6.7151 3.1794L7.2131 4.4419C7.3655 4.8285 7.6715 5.1345 8.0581 5.2869L9.3206 5.7849C9.5117 5.8602 9.6372 6.0447 9.6372 6.25C9.6372 6.4553 9.5117 6.6398 9.3206 6.7151L8.0581 7.2131C7.6715 7.3655 7.3655 7.6715 7.2131 8.0581L6.7151 9.3206C6.6398 9.5117 6.4553 9.6372 6.25 9.6372C6.0447 9.6372 5.8602 9.5117 5.7849 9.3206L5.2869 8.0581C5.1345 7.6715 4.8285 7.3655 4.4419 7.2131L3.1794 6.7151C2.9883 6.6398 2.8628 6.4553 2.8628 6.25C2.8628 6.0447 2.9883 5.8602 3.1794 5.7849L4.4419 5.2869C4.8285 5.1345 5.1345 4.8285 5.2869 4.4419L5.7849 3.1794C5.8602 2.9883 6.0447 2.8628 6.25 2.8628C6.4553 2.8628 6.6398 2.9883 6.7151 3.1794Z" fill="none" />,
-  home: <><path d="M2 10.8473L10.7072 3.4703C11.4532 2.8383 12.5468 2.8383 13.2928 3.4703L22 10.8473M4 9.1528L4 19C4 20.1046 4.8954 21 6 21L18 21C19.1046 21 20 20.1046 20 19L20 9.1528M9 21L9 18C9 16.3431 10.3431 15 12 15C13.6569 15 15 16.3431 15 18L15 21" /></>,
-};
-
-/** The industries Bastah's stores sell in, and a dark card for all of them; the cards come in from alternate sides */
+/** The industries Bastah's stores sell in, each with its goods on one long table, and at its end a card to all of them */
 export function Industries() {
   const { s } = useSite();
   const homeLink = useHomeLink();
@@ -353,30 +305,67 @@ export function Industries() {
   return (
     <section className="sec" id="industries">
       <div className="wrap">
-        <div className="head" data-rv="">
-          <span className="eyebrow">{d.eyebrow}</span>
-          <h2 className="h2">
-            <Headline h={d.title} />
-          </h2>
-        </div>
-        <div className="inds">
-          {d.items.map((x, i) => (
-            <a key={x.icon} className="ind" href={homeLink(`/industries/${industrySlug(x.icon)}`)} data-rv={i % 2 ? "l" : "r"}>
-              <span className="ind__ic">
-                <Icon>{industryIcons[x.icon]}</Icon>
-              </span>
-              <b>{x.name}</b>
-              <span>{x.blurb}</span>
-            </a>
+        <h2 className="big">{d.title}</h2>
+        <ul className="goods">
+          {d.items.map((x) => (
+            <li key={x.icon}>
+              <a href={homeLink(`/industries/${industrySlug(x.icon)}`)}>
+                <span className="goods__g">
+                  <Good kind={x.icon} />
+                </span>
+                <b>{x.name}</b>
+                <span className="goods__b">{x.blurb}</span>
+              </a>
+            </li>
           ))}
-          <a className="ind ind--all" href={homeLink("/industries")} data-rv={d.items.length % 2 ? "l" : "r"}>
-            <b>{d.all}</b>
-            <span className="tile__more" style={{ color: "var(--on-night-accent)" }}>
-              {d.explore}
-              <Arrow flip={false} />
-            </span>
+          <li>
+            <a href={homeLink("/industries")}>
+              <span className="goods__g">
+                <span className="paper">{d.all}</span>
+              </span>
+              <b className="goods__go">
+                <Arrow />
+              </b>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- the prices ---------- */
+
+/** The three plans as a seller writes his prices, on cards standing on the table; the plans and their prices are the pricing
+    page's own (components/site/pricingContent.ts) */
+export function Prices() {
+  const { s, lang } = useSite();
+  const homeLink = useHomeLink();
+  const p = s.prices;
+  return (
+    <section className="sec sec--brand" id="prices">
+      <div className="wrap prices">
+        <div className="prices__t">
+          <h2 className="big">{p.title}</h2>
+          <p className="under">{p.sub}</p>
+          <a className="slab slab--line" {...linkAttrs(homeLink(p.more.href))}>
+            {p.more.label}
+            <Arrow />
           </a>
         </div>
+        <ul className="prices__c">
+          {PLANS.map((x) => (
+            <li key={x.id} className="paper">
+              <h3>{x.name[lang]}</h3>
+              <p className="prices__n">
+                {x.price}
+              </p>
+              <p className="prices__per">
+                {PRICING_WORDS.currency[lang]} {PRICING_WORDS.per[lang]}
+              </p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -507,32 +496,24 @@ export function Trust() {
   const { s } = useSite();
   const reg = s.legal;
   return (
-    <>
-      <section className="sec sec--soft" id="about">
-        <div className="wrap trust">
-          <div data-rv="r">
-            <span className="eyebrow">{reg.tag}</span>
-            <h2 className="h2" style={{ marginTop: 16 }}>
-              <Headline h={reg.title} />
-            </h2>
-            <p className="lead">{reg.sub}</p>
-            <div className="facts">
-              {reg.cards.map((c, i) => (
-                <div key={i} className="fact">
-                  <b>{c.title}</b>
-                  <span>{c.body}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* the certificate has its own one-time entrance, so no data-rv slide here */}
-          {reg.number && <Certificate reg={reg} />}
+    <section className="sec" id="about">
+      <div className="wrap trust">
+        <div>
+          <h2 className="big">
+            <Headline h={reg.title} />
+          </h2>
+          <p className="under">{reg.sub}</p>
+          <ul className="dots">
+            {reg.cards.map((c, i) => (
+              <li key={i}>
+                <b>{c.title}</b> {c.body}
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-      <div className="orn" aria-hidden="true">
-        <i />
+        {reg.number && <Certificate reg={reg} />}
       </div>
-    </>
+    </section>
   );
 }
 
@@ -672,6 +653,43 @@ export function FinalCta() {
             )}
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- the empty stall ---------- */
+
+/** The landing page's last screen: the word again from edge to edge, its table empty but for one card */
+export function EmptyStall() {
+  const { s } = useSite();
+  const c = s.end;
+  const { cta1, cta2 } = s.hero;
+  const appLink = useAppLink();
+  const magnet = useMagnetic<HTMLAnchorElement>();
+  return (
+    <section className="end">
+      <div className="wrap">
+        <h2 className="big">{c.title}</h2>
+        <p className="under">{c.body}</p>
+        <div className="slabs">
+          {cta1.href && (
+            <a ref={magnet} className="slab" {...linkAttrs(appLink(cta1.href))}>
+              {cta1.label}
+              <Arrow />
+            </a>
+          )}
+          {cta2.href && (
+            <a className="slab slab--line" {...linkAttrs(cta2.href)}>
+              {cta2.label}
+            </a>
+          )}
+        </div>
+      </div>
+      <div className="end__word" aria-hidden="true">
+        <WordHead word="basta">
+          <span className="paper">{c.card}</span>
+        </WordHead>
       </div>
     </section>
   );

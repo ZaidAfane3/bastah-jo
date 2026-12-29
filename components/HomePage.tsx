@@ -7,13 +7,14 @@ import { PageLang } from "@/components/PageLang";
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
-import { Experience, Faq, Features, FinalCta, Footer, Industries, Payments, Reveals, Themes, Trust } from "@/components/Sections";
+import { EmptyStall, Experience, Faq, Features, Footer, Industries, Payments, Prices, Themes, Trust } from "@/components/Sections";
 import "@/components/home.css";
+import "@/components/stall/stall.css";
 
-/* Bastah's landing page, at / in Arabic and at /en in English (app/page.tsx, app/en/page.tsx): the redesign approved on
-   6 Dec 2026, drawn by the site's own components (Nav, Hero, Sections) with their words in components/siteContent.ts
-   and their styles in components/home.css, every rule of which stays inside .lp so the rest of the app looks as
-   before. Both addresses carry the same page; /en opens in English whatever language the visitor chose before
+/* Bastah's landing page, at / in Arabic and at /en in English (app/page.tsx, app/en/page.tsx): the stall design, a test
+   of 30 Dec 2026, drawn by the site's own components (Nav, Hero, Sections, stall/) with their words in
+   components/siteContent.ts. Its own styles are in components/stall/stall.css, every rule of which stays inside
+   .lp.is-home; what it shares with the website's other pages is in components/home.css. Both addresses carry the same page; /en opens in English whatever language the visitor chose before
    (components/PageLang.tsx), so search engines see each language at an address of its own. /en is drawn in English
    already on the server, its structured data too, so a crawler that runs no scripts reads it in English. */
 
@@ -48,13 +49,13 @@ export async function HomePage({ lang }: { lang?: "en" }) {
           <Experience />
           <Themes />
           <Industries />
+          <Prices />
           <Trust />
           <Faq />
-          <FinalCta />
+          <EmptyStall />
         </main>
         <Footer />
         <AgentButton />
-        <Reveals />
       </div>
     </SupportSeed>
   );
