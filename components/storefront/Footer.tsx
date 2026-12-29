@@ -14,6 +14,7 @@ import { jordanParts } from "../jordanTime";
 import { PAY_WORDS } from "../orderWords";
 import { linkGoneIn, type Resolved, type Network, resolveLink, whatsappHref, telegramHref } from "./storeLinks";
 import { SpotHole, holeWords } from "./SpotHole";
+import { consentWords } from "./ConsentNotice";
 import { COLUMN_PAD } from "./storeColumn";
 import { Address } from "./AnnouncementBar";
 
@@ -24,7 +25,7 @@ const ReportStore = dynamic(() => import("./ReportStore").then((m) => m.ReportSt
 /* Visa's blue (public/logos/visa.png), the lightest of the logos' letters */
 const VISA_BLUE = "#1434cb";
 
-export function Footer({ config, data, compact, lang, shop, design, logo, namePlace, onPage, pageHref, onSection, toCategory, toProduct, partShows, reportSlug = "", onReturns, signup, pays = [], langSwitch = null }: { /* whether a link to a block of the home page shows (partLinkShows: the header's and side menu's one rule) */ partShows?: (link: string, labels: (string | undefined)[]) => boolean; /* the ways to pay whose marks the bottom row shows (footer.showPays: the checkout's own, sellsOf) */ pays?: Payment[]; /* the button that switches the language (footer.showLanguage) */ langSwitch?: React.ReactNode; /* the sign-ups he put inside the footer (sections.tsx footerSignups), at its top */ signup?: React.ReactNode; config: StorefrontConfig; data: ReturnType<typeof useStoreData>; compact: boolean; lang: "en" | "ar"; design?: Design; logo: LogoConfig; /* the designer's empty place for the store name (none: the name) */ namePlace?: React.ReactNode; onPage: (id: number) => void; /* a page's own address (?page=), so its link opens in a new tab or is copied (pages test #9, #22) */ pageHref?: (id: number) => string | undefined; onSection: (id: string) => void; /* a link that names a category of the store leads to its page (the menu's rule): which category, its address, opening it */ toCategory?: { of: (labels: (string | undefined)[], to?: string) => string | null; href: (name: string) => string | undefined; open: (name: string) => void }; /* a link to a product: its address and click (linkProps) */ toProduct?: (id: number) => { href: string; onClick?: (e: React.MouseEvent) => void; target?: string; rel?: string }; /* the store link "Report this store" is about (none: the link is not shown) */ reportSlug?: string; /* opens the return page: a store that takes return requests */ onReturns?: () => void; /* where a link to a category that is gone leads: the products customers see (shopTarget) */ shop: string }) {
+export function Footer({ config, data, compact, lang, shop, design, logo, namePlace, onPage, pageHref, onSection, toCategory, toProduct, partShows, reportSlug = "", onReturns, onPrivacy, signup, pays = [], langSwitch = null }: { /* whether a link to a block of the home page shows (partLinkShows: the header's and side menu's one rule) */ partShows?: (link: string, labels: (string | undefined)[]) => boolean; /* the ways to pay whose marks the bottom row shows (footer.showPays: the checkout's own, sellsOf) */ pays?: Payment[]; /* the button that switches the language (footer.showLanguage) */ langSwitch?: React.ReactNode; /* the sign-ups he put inside the footer (sections.tsx footerSignups), at its top */ signup?: React.ReactNode; config: StorefrontConfig; data: ReturnType<typeof useStoreData>; compact: boolean; lang: "en" | "ar"; design?: Design; logo: LogoConfig; /* the designer's empty place for the store name (none: the name) */ namePlace?: React.ReactNode; onPage: (id: number) => void; /* a page's own address (?page=), so its link opens in a new tab or is copied (pages test #9, #22) */ pageHref?: (id: number) => string | undefined; onSection: (id: string) => void; /* a link that names a category of the store leads to its page (the menu's rule): which category, its address, opening it */ toCategory?: { of: (labels: (string | undefined)[], to?: string) => string | null; href: (name: string) => string | undefined; open: (name: string) => void }; /* a link to a product: its address and click (linkProps) */ toProduct?: (id: number) => { href: string; onClick?: (e: React.MouseEvent) => void; target?: string; rel?: string }; /* the store link "Report this store" is about (none: the link is not shown) */ reportSlug?: string; /* opens the return page: a store that takes return requests */ onReturns?: () => void; /* asks him again what he allows (consent.ts): a store with a tool turned on */ onPrivacy?: () => void; /* where a link to a category that is gone leads: the products customers see (shopTarget) */ shop: string }) {
   const c = copy[lang];
   const f = config.footer;
   const simple = f.style === "simple";
@@ -344,6 +345,11 @@ export function Footer({ config, data, compact, lang, shop, design, logo, namePl
         {onReturns && (
           <button type="button" onClick={onReturns} className="underline-offset-2 hover:underline">
             {lang === "ar" ? "طلب إرجاع" : "Request a return"}
+          </button>
+        )}
+        {onPrivacy && (
+          <button type="button" data-sf-privacy="" onClick={onPrivacy} className="underline-offset-2 hover:underline">
+            {consentWords[lang].label}
           </button>
         )}
         {reportSlug && <ReportStore slug={reportSlug} lang={lang} />}

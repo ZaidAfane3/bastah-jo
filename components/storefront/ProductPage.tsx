@@ -5,6 +5,7 @@
 import { colourName, sizeOf, UNLIMITED_STOCK, visitorEmail } from "../safeOrder";
 import { sendChange } from "../sendChange";
 import { useSending } from "../useSending";
+import { withoutLabels } from "../emailLabels";
 import { returnsTitle } from "../returnsPromise";
 import type { FreeDelivery } from "../freeDeliveryStore";
 import { useEffect, useRef, useState } from "react";
@@ -341,7 +342,7 @@ function ShareButton({ name, ctx, className = "" }: { name: string; ctx: Ctx; cl
   const ar = ctx.lang === "ar";
   const share = async () => {
     if (ctx.design || !ctx.interactive) return;
-    const url = window.location.href;
+    const url = withoutLabels(window.location.href);
     if (typeof navigator.share === "function") {
       try { await navigator.share({ title: name, url }); } catch { /* he closed the sheet */ }
       return;

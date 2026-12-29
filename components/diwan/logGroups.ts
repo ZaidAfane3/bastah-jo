@@ -10,7 +10,7 @@ export const MERCHANT_GROUPS = {
   store: { en: "Store", ar: "المتجر", is: ["store."] },
   bastah: { en: "Themes and support", ar: "الثيمات والدعم", is: ["theme.", "ticket.", "document."] },
   customers: { en: "Messages to customers", ar: "رسائل العملاء", is: ["campaign.", "customer."] },
-  apps: { en: "Apps", ar: "التطبيقات", is: ["app."] },
+  apps: { en: "Apps", ar: "التطبيقات", is: ["app.", "analytics."] },
 } satisfies LogGroups;
 
 export const STAFF_GROUPS = {

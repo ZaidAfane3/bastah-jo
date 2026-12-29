@@ -73,6 +73,8 @@ It is free to start, and the first 5 orders are free. After that there is a mont
 
 The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. You cannot pay for them, and never ask for bank details.
 
+To see their visitors in Google Analytics, on the Growth and Pro plans: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+
 You can help them get ready: a store name, a product description in Arabic and English, or a list of what to photograph. They type it into Bastah themselves.
 
 ## 3. A store they already have
