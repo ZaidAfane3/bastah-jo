@@ -400,6 +400,9 @@ export type Content = {
       pausedChecking: string;
       /* staff did not confirm his CliQ transfer for {plan}: {reason}, with its separator */
       planPaymentRefused: string;
+      /* his CliQ transfer for the theme {name} was confirmed, or not: {reason}, with its separator */
+      themePaid: string;
+      themePaymentRefused: string;
       /* a visitor's message from his store's contact form: {name} who, {contact} his email or phone (with its separator) */
       contactMessage: string;
       /* he turned it off himself in Settings */
@@ -983,6 +986,8 @@ export const content: Record<Lang, Content> = {
         planPaused: "New orders in your store are paused because your plan wasn't renewed. Renew it and they start again.",
         pausedChecking: "Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.",
         planPaymentRefused: "Bastah couldn't confirm your transfer for {plan}{reason}",
+        themePaid: "Bastah confirmed your transfer: the {name} theme is yours. Use it from My themes.",
+        themePaymentRefused: "Bastah couldn't confirm your transfer for the {name} theme{reason}",
         storeBusy: "Your store reached {max} orders in an hour, so new customers are being asked to try again shortly.",
         contactMessage: "New message from {name}{contact}",
         twoStepOffSelf: "2-step sign-in was turned off on your account in Settings. You can turn it on again there. If this wasn't you, change your password now.",
@@ -1553,6 +1558,8 @@ export const content: Record<Lang, Content> = {
         planPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا لأن باقتك لم تُجدَّد. جدّدها لتعود.",
         pausedChecking: "تتحقق بسطة من تحويلك. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى يُؤكَّد، ثم تعود.",
         planPaymentRefused: "لم تؤكد بسطة استلام تحويلك عن {plan}{reason}",
+        themePaid: "أكدت بسطة استلام تحويلك: أصبح ثيم {name} لك. استخدمه من ثيماتي.",
+        themePaymentRefused: "لم تؤكد بسطة استلام تحويلك عن ثيم {name}{reason}",
         storeBusy: "وصل متجرك إلى {max} طلب خلال ساعة، لذلك يُطلب من العملاء الجدد المحاولة مرة أخرى بعد قليل.",
         contactMessage: "رسالة جديدة من {name}{contact}",
         twoStepOffSelf: "أُوقف التحقق بخطوتين في حسابك من الإعدادات. يمكنك تشغيله من جديد من هناك. إذا لم تكن أنت، فغيّر كلمة المرور الآن.",

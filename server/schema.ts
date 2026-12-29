@@ -1970,6 +1970,30 @@ export const DIWAN_SCHEMA = `
   CREATE UNIQUE INDEX IF NOT EXISTS plan_requests_waiting ON plan_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS plan_requests_account ON plan_requests (account_id, id DESC);
 
+  /* ---------- a theme paid by CliQ, waiting for staff (owner, 29 Dec 2026; server/themePay.ts) ----------
+     As plan_requests, for a theme of the theme store at the price he was shown. A table of its own, so the version of
+     Bastah that was running before it never meets a request with no plan. The theme is his only once staff confirm: then
+     theme_purchases gets its row. One waiting request a store at a time. */
+  CREATE TABLE IF NOT EXISTS theme_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    theme_id    TEXT NOT NULL,
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
+     charged for it, so it is never counted as money). One payment buys one theme. */
+  ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
+  CREATE UNIQUE INDEX IF NOT EXISTS theme_purchases_payment ON theme_purchases (payment_id) WHERE payment_id IS NOT NULL;
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

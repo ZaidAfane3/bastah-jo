@@ -8,8 +8,9 @@ import type { Reader } from "./store/values";
 import { roundFils } from "@/components/moneyText";
 import { isObj } from "@/components/isObj";
 
-/* Which themes a store really has. The purchases Bastah recorded (theme_purchases, written by app/api/themes/purchase) are
-   the only proof: what a browser saves about itself (the "owned" list in its seen-themes) is checked against them here,
+/* Which themes a store really has. The purchases Bastah recorded (theme_purchases: a free one
+   is written by app/api/themes/purchase, a paid one when staff confirm its transfer, app/api/diwan/theme-requests/[id])
+   are the only proof: what a browser saves about itself (the "owned" list in its seen-themes) is checked against them here,
    because anything a browser sends can be made up.
 
    A theme needs a purchase only while it is for sale at a price: live in the theme store's list (catalog_themes, run from

@@ -6,7 +6,6 @@ import { setHereValues } from "./pageStorage";
 import { merchantCall, onServer, type Said } from "./merchantApi";
 import { lostSession, tellNote } from "./session";
 import { FREE_THEME_IDS } from "./platformDefaults";
-import { refreshPublicSettings } from "./platformPublic";
 import { THEME_PRICES } from "./themePrices";
 import { loadSetup } from "./setup";
 import { atelierConfig } from "./storefront/atelierTheme";
@@ -1227,14 +1226,23 @@ export async function joinTried(id: string): Promise<void> {
   await buyTheme(t);
 }
 
-/** Adds the theme to the merchant's themes (prototype: no payment is taken). `method`: the way he chose to pay (one Diwan
-    has on; the server checks it again). */
-export async function buyTheme(t: ThemeInfo, method?: string): Promise<{ ok: true } | { ok: false; why: "method-off" | "failed" | "gone" | "other-account"; /* the answer itself (whyRefused.ts) */ said: Said } | { ok: false; why: "price-changed"; price: number }> {
-  /* a signed-in account asks Bastah first (/api/themes/purchase takes the price from the theme store's list on the server and
-     checks the way to pay is still open); the theme is his once the server recorded it. It sends the price the
-     checkout shows, so he is never charged one he did not see, and names the account the page is for. */
+/** The server has given him a theme (a free one he took, or a paid one staff confirmed: ThemePayPanel.tsx): his themes and which
+    ones he may use are read again */
+export const themeArrived = async (id: string): Promise<void> => {
+  access?.bought.add(id);
+  await Promise.all([reload(["themes"]), refreshThemeAccess()]);
+};
+
+/** Adds a free theme of the theme store to the merchant's themes. One that costs something is paid for by CliQ and is his
+    only once staff confirm it (ThemePayPanel.tsx, app/api/themes/pay): it is never given here. */
+export async function buyTheme(t: ThemeInfo): Promise<{ ok: true } | { ok: false; why: "failed" | "gone" | "other-account"; /* the answer itself (whyRefused.ts) */ said: Said } | { ok: false; why: "price-changed"; price: number }> {
+  /* (a guest's and the tour's are in this browser only: trying a paid one keeps it there) */
+  if (t.price > 0 && onServer()) return { ok: false, why: "failed", said: null };
+  /* a signed-in account asks Bastah first (/api/themes/purchase takes the price from the theme store's list on the server);
+     the theme is his once the server recorded it. It sends the price the checkout shows, so one made paid meanwhile is
+     never taken for free, and names the account the page is for. */
   if (onServer()) {
-    const r = await merchantCall("/api/themes/purchase", "POST", { themeId: t.id, method, price: t.price });
+    const r = await merchantCall("/api/themes/purchase", "POST", { themeId: t.id, price: t.price });
     if (!r || r.status >= 300) {
       const result = r?.data?.result;
       /* the price changed since the page got the list (staff set it in Diwan): the checkout shows the new one */
@@ -1246,10 +1254,7 @@ export async function buyTheme(t: ThemeInfo, method?: string): Promise<{ ok: tru
         return { ok: false, why: "other-account", said: r };
       }
       /* "invalid": staff took the theme out of the store (Diwan) since the page got the list */
-      const why = result === "method-off" ? "method-off" : result === "invalid" ? "gone" : "failed";
-      /* the way to pay was switched off since the page last asked: get the current ones so the checkout shows them */
-      if (why === "method-off") void refreshPublicSettings(true);
-      return { ok: false, why, said: r };
+      return { ok: false, why: result === "invalid" ? "gone" : "failed", said: r };
     }
   }
   if (!onServer()) {
@@ -1258,8 +1263,7 @@ export async function buyTheme(t: ThemeInfo, method?: string): Promise<{ ok: tru
     const s = loadThemeState();
     if (!s.owned.some((o) => o.id === t.id) && !setHereValues({ [KINDS.themes.key]: KINDS.themes.write({ ...s, owned: [...s.owned, { id: t.id, at: Date.now(), paid: t.price }] }) })) return { ok: false, why: "failed", said: null };
   }
-  access?.bought.add(t.id);
-  await Promise.all([reload(["themes"]), refreshThemeAccess()]);
+  await themeArrived(t.id);
   return { ok: true };
 }
 

@@ -40,7 +40,8 @@ import { whyRefused } from "./whyRefused";
 
 const API = "/api/plan/pay";
 
-const copy = {
+/* its words and the two parts below are the theme checkout's too (ThemePayPanel.tsx) */
+export const copy = {
   en: {
     page: "Pay for your plan",
     pick: "Pick your plan",
@@ -438,7 +439,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
 }
 
 /** The ways to pay: CliQ, the one open now, and a card and Apple Pay, off until Bastah can charge them (owner, 29 Dec 2026) */
-function Ways({ lang }: { lang: Lang }) {
+export function Ways({ lang }: { lang: Lang }) {
   const c = copy[lang];
   const id = useId();
   const tile = "flex min-h-[72px] flex-col items-start justify-between gap-2 rounded-[14px] border px-4 py-3";
@@ -469,7 +470,7 @@ function Ways({ lang }: { lang: Lang }) {
 }
 
 /** One line of what the transfer needs, with its copy button */
-function Line({ label, hint, value, copyLabel, children }: { label: string; hint?: string; value?: string; copyLabel?: string; children: React.ReactNode }) {
+export function Line({ label, hint, value, copyLabel, children }: { label: string; hint?: string; value?: string; copyLabel?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">

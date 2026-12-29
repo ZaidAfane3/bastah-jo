@@ -1,11 +1,10 @@
 import { jordanNumber } from "./phone";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { cleanSetting, PUBLIC_KEYS, SETTING_DEFAULTS, shipCityOf, THEME_PAYS, type Bi, type PayMethod, type PublicSettings, type ThemePay } from "./diwan/platformSettings";
+import { cleanSetting, PUBLIC_KEYS, SETTING_DEFAULTS, shipCityOf, type Bi, type PayMethod, type PublicSettings } from "./diwan/platformSettings";
 import { jodText } from "./moneyText";
 import { ammanFirst } from "./safeOrder";
 import { spanText } from "./arCount";
 
-export { type ThemePay };
 
 /* The platform settings Bastah's staff save in Diwan that the merchant pages and the stores read (GET
    /api/platform/settings): the ways to pay, Bastah Ship, Bastah support's contact and the legal pages a new
@@ -133,9 +132,6 @@ export const storePayKey = (p: StorePay): PayMethod => (p === "cash" ? "cod" : p
 
 /** The ways a store's customer can pay now: only the ones Diwan has on */
 export const storePays = (s: Pick<PublicSettings, "payment_methods">): StorePay[] => STORE_PAYS.filter((p) => s.payment_methods[storePayKey(p)].on);
-
-/** The ways a merchant can pay Bastah for a theme now (the theme checkout's own three, the ones Diwan has on) */
-export const themePays = (s: Pick<PublicSettings, "payment_methods">): ThemePay[] => THEME_PAYS.filter((p) => s.payment_methods[p].on);
 
 /** A note staff wrote in both languages, in the visitor's language; the other language when his is empty ("" when both are) */
 const noteFor = (note: Bi, lang: "en" | "ar"): string => note[lang] || note[lang === "ar" ? "en" : "ar"];
