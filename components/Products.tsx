@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { pageLocal } from "./pageStorage";
 import { usePlan } from "./planClient";
-import { askPlanHref, FEATURE_NAMES } from "./plans";
+import { payPlanHref } from "./planPay";
+import { FEATURE_NAMES } from "./plans";
 import { LockIcon, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
@@ -1269,7 +1270,7 @@ export function Products() {
             <button type="button" onClick={() => leave(() => { setEditing(null); setCatsTurn((n) => n + 1); setCatsOpen(true); })} disabled={!ready} className="pp-btn pp-btn--ghost">{categoriesButtonWords(lang)}</button>
             {plan && !plan.features.instagram ? (
               <>
-              <Link href={askPlanHref("instagram", plan.from.instagram)} className="pp-btn pp-btn--ghost" title={planLockWords[lang].title("instagram", plan.from.instagram)}>
+              <Link href={payPlanHref(plan.from.instagram)} className="pp-btn pp-btn--ghost" title={planLockWords[lang].title("instagram", plan.from.instagram)}>
                 <LockIcon size={18} />
                 {FEATURE_NAMES.instagram[lang]}
                 <span className="text-[11.5px] font-normal text-muted">{planLockWords[lang].chip(plan.from.instagram)}</span>
@@ -1290,11 +1291,11 @@ export function Products() {
             <LockIcon size={26} />
             <p className="min-w-0 flex-1 basis-[220px] text-[13px] leading-relaxed">
               <b className="font-semibold tabular-nums">{lang === "ar" ? `${countNum(inStore)} من ${arCount(plan.limits.products, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })} في باقتك.` : `${countNum(inStore)} of ${countNum(plan.limits.products ?? 0)} products in your plan.`}</b>{" "}
-              <span className="text-muted">{lang === "ar" ? "كل ما لديك يبقى ويُباع كالمعتاد. لإضافة المزيد، احذف منتجًا لا تحتاجه أو اطلب الترقية." : "Everything you have stays and keeps selling. To add more, delete one you don't need or ask to upgrade."}</span>
+              <span className="text-muted">{lang === "ar" ? `كل ما لديك يبقى${plan.renewal?.state === "closed" ? "" : " ويُباع كالمعتاد"}. لإضافة المزيد، احذف منتجًا لا تحتاجه` : `Everything you have stays${plan.renewal?.state === "closed" ? "" : " and keeps selling"}. To add more, delete one you don't need`}{plan.more.products && planLockWords[lang].orUpgrade}.</span>
             </p>
             {plan.more.products && (
-              <Link href={askPlanHref("products", plan.more.products)} className="pp-btn pp-btn--ink">
-                {planLockWords[lang].ask}
+              <Link href={payPlanHref(plan.more.products)} className="pp-btn pp-btn--ink">
+                {planLockWords[lang].upgrade}
               </Link>
             )}
           </div>

@@ -10,16 +10,16 @@ import { Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
-/* The stores by plan (owner, 22 Dec 2026): on the free start, in their days to choose a plan, with their orders paused,
-   on each plan, and near or past their paid-until date (server/freeStart.ts, server/planRenewals.ts, components/plans.ts). A row opens the store's page,
+/* The stores by plan (owner, 22 Dec 2026): on the free start, in their days to choose a plan, with their orders paused
+   after them, on each plan, near their paid-until date, and closed after it (server/freeStart.ts, server/planRenewals.ts, components/plans.ts). A row opens the store's page,
    where its plan is given or changed, a payment recorded and its plan history shown. The plans' prices, limits and
    features are changed in one place only, the platform settings, linked at the top. No counts beside the tabs (owner). */
 
-type Row = { id: string; name: string; owner: string; plan: PlanId | null; state: Exclude<PlanState, "overdue" | "ending">; free: FreeStart | null; renewal: Renewal | null; paidUntil: string | null; overdue: boolean };
+type Row = { id: string; name: string; owner: string; plan: PlanId | null; state: Exclude<PlanState, "ending">; free: FreeStart | null; renewal: Renewal | null; paidUntil: string | null; overdue: boolean };
 type Data = { rows: Row[]; total: number; page: number; pages: number };
 
 const LIST = { state: oneOf(["", ...PLAN_STATES]) };
-const TONE: Record<Row["state"], Tone> = { free: "grey", choosing: "amber", paused: "red", basic: "primary", growth: "primary", pro: "primary" };
+const TONE: Record<Row["state"], Tone> = { free: "grey", choosing: "amber", paused: "red", basic: "primary", growth: "primary", pro: "primary", closed: "red" };
 
 export default function PlansPage() {
   const t = useT();
@@ -97,12 +97,14 @@ export default function PlansPage() {
                   <td className={td}>
                     {r.paidUntil && <span className={r.overdue ? "font-semibold text-dk-bad" : ""}>{f.date(r.paidUntil)}</span>}
                     {r.renewal && (
-                      <p className={`mt-0.5 text-xs ${r.renewal.state === "ending" ? "text-muted" : "text-dk-bad"}`}>
+                      <p className={`mt-0.5 text-xs ${r.renewal.state === "closed" ? "text-dk-bad" : "text-muted"}`}>
                         {r.renewal.state === "ending"
-                          ? t("Ends soon", "تنتهي قريبًا")
-                          : r.renewal.state === "late" && r.renewal.stopsOn
-                            ? t(`Orders pause ${f.date(r.renewal.stopsOn)}`, `تتوقف الطلبات ${f.date(r.renewal.stopsOn)}`)
-                            : t("Date has passed", "انتهى التاريخ")}
+                          ? r.renewal.left === 0
+                            ? t("Last day", "آخر يوم")
+                            : t("Ends soon", "تنتهي قريبًا")
+                          : r.renewal.state === "held"
+                            ? t("Open until its transfer is answered", "مفتوح حتى الرد على تحويله")
+                            : t("Store closed", "المتجر مغلق")}
                       </p>
                     )}
                   </td>

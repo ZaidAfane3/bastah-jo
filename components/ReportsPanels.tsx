@@ -6,8 +6,7 @@
    Creating a report keeps it in his list (store/reports.ts, on his other devices too) and makes its file
    at once: a real CSV download, or the print window on a clean report page where "Save as PDF" makes the PDF; then
    «إدارة التقارير» opens with it at the top of the list. «تنزيل» in
-   the list makes the file again from the numbers as they are now; «حذف» takes it out of the list. Both panels are there
-   only while Diwan has report files on (platform setting reports_features.files); the server keeps no list when off. */
+   the list makes the file again from the numbers as they are now; «حذف» takes it out of the list. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePlan } from "./planClient";

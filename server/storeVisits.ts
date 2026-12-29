@@ -2,17 +2,20 @@ import type { NextRequest } from "next/server";
 import type { Pool, PoolClient } from "pg";
 import { SLUG_RULE } from "@/components/safe";
 import { VISIT_KINDS, VISIT_SOURCES, VISITS_DAYS_KEPT, type VisitCounts, type VisitKind, type VisitSource, type VisitStats } from "@/components/visitStats";
+import { campaignCode } from "@/components/campaignCode";
 import { visitorIp } from "./auth";
 import { blind } from "./crypto";
 import { db } from "./db";
 import { storeToday } from "@/components/jordanTime";
+import { shutSql } from "./planEnd";
 import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql";
 
 /* Visitors of the stores at their addresses (app/[slug]), counted for their merchants (GET /api/visits).
 
    Each page a visitor opens (the home page, a product, one of the store's pages, the cart) sends one beacon
    (POST /api/public/store/<slug>/visit) and becomes one row of store_visits: the shop, the time, a visitor key, what was
-   opened (and which product), where the visit came from, and whether it started a new visit.
+   opened (and which product), where the visit came from, whether it started a new visit, and the merchant's own campaign
+   when the link opened was one of its links (components/campaignLinks.ts).
 
    Privacy: no IP address, browser name or page address is ever stored. The visitor key is a keyed fingerprint
    (crypto.ts blind(), so it needs the server's secret) of the IP address, the browser's user agent, the shop and today's
@@ -20,7 +23,7 @@ import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql
    different visitors can be counted; tomorrow, or in another store, the key is different, so nobody can be followed
    from one day or one store to the next. Without the secret the key can't be turned back into an address. No cookie is
    set and nothing is kept in the visitor's browser. Where the visitor came from is kept only as one of a few words
-   (whatsapp, instagram, facebook, tiktok, google, direct, other), never the address of the page.
+   (whatsapp, instagram, facebook, tiktok, google, email, direct, other), never the address of the page.
 
    Counting: a visitor is one key on one day (one browser on one network: two people sharing a phone network address and
    the same browser on the same phone model count as one). A visit starts when a key opens a page after 30 minutes
@@ -28,7 +31,7 @@ import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql
 
    Keeping it small: raw rows are kept only for yesterday and today (Jordan time), which is all the last hour, today,
    yesterday and the last 24 hours need. Older days are rolled up into store_visit_days (one row per shop per day with
-   its visitors, visits, views, visits by source and its 20 most viewed products) and their raw rows deleted, in the
+   its visitors, visits, views, visits by source, by hour and by campaign and its 20 most viewed products) and their raw rows deleted, in the
    same transaction. The roll-up runs by itself every few minutes while beacons or the merchants' reports come in (no
    separate job). The daily rows are kept for good. Because a key only lives one day, the visitors of 7 or 30 days are
    the days' visitors added up: someone who came on three days counts three times. */
@@ -81,6 +84,7 @@ const SOURCE_WORDS: [VisitSource, RegExp][] = [
   ["facebook", /facebook|^fb$|^fb[._-]|messenger/],
   ["tiktok", /tiktok/],
   ["google", /google/],
+  ["email", /^e-?mail|newsletter/],
 ];
 const SOURCE_SITES: [VisitSource, RegExp][] = [
   ["whatsapp", /(^|\.)(whatsapp\.com|whatsapp\.net|wa\.me)$/],
@@ -90,15 +94,47 @@ const SOURCE_SITES: [VisitSource, RegExp][] = [
   ["google", /(^|\.)google\.[a-z.]+$/],
 ];
 
-/** One of a few words for where a visit came from: the link's utm_source first, else the site name the visitor came
-    from (only its name is sent, never the page), else "direct" */
-function visitSource(ref: unknown, utm: unknown): VisitSource {
+/** One of a few words for where a visit came from: the link's labels first (an email's utm_medium, as the store's own
+    emails have it: components/emailLabels.ts; then utm_source), else the site name the visitor came from (only its name
+    is sent, never the page), else "direct" */
+export function visitSource(ref: unknown, utm: unknown, medium?: unknown): VisitSource {
+  if (typeof medium === "string" && /^e-?mail$/i.test(medium.trim())) return "email";
   const u = typeof utm === "string" ? utm.trim().toLowerCase().slice(0, 40) : "";
   if (u) return SOURCE_WORDS.find(([, re]) => re.test(u))?.[0] ?? "other";
   const host = typeof ref === "string" ? ref.trim().toLowerCase().slice(0, 100) : "";
   if (!host) return "direct";
   if (!/^[a-z0-9.-]+$/.test(host)) return "other";
   return SOURCE_SITES.find(([, re]) => re.test(host))?.[0] ?? "other";
+}
+
+/* ---------------- the campaign a visit came from ---------------- */
+
+/** The code a link carries when it is a campaign of this very store (a deleted one, another store's or a made-up code:
+    null, and the visit counts as any other) */
+async function campaignOfStore(pool: Pool, accountId: string, v: unknown): Promise<string | null> {
+  const code = campaignCode(v);
+  if (!code) return null;
+  const { rows } = code.startsWith("e")
+    ? await pool.query(`SELECT 1 FROM store_campaigns WHERE id = $2 AND account_id = $1 AND labelled`, [accountId, code.slice(1)])
+    : await pool.query(`SELECT 1 FROM ad_campaigns WHERE code = $2 AND account_id = $1`, [accountId, code]);
+  return rows.length ? code : null;
+}
+
+/** An order just placed (app/api/public/store/[slug]/orders): it counts for the campaign its browser remembers
+    (components/storefront/campaignNote.ts, `sent`: { code, utm }), when that is a campaign of this very store. Only the
+    campaign's code and the link's source word are kept on the order, nothing of the visitor. `own`: the merchant signed in
+    on this browser, trying his own link: not counted, as his visits are not. Never stops the order: a failure is logged. */
+export async function noteOrderCampaign(accountId: string, number: number, sent: unknown, own: () => Promise<boolean>): Promise<void> {
+  try {
+    const v = sent && typeof sent === "object" ? (sent as Record<string, unknown>) : {};
+    if (!campaignCode(v.code) || (await own())) return;
+    const pool = await db();
+    const code = await campaignOfStore(pool, accountId, v.code);
+    if (!code) return;
+    await pool.query(`UPDATE store_orders SET campaign = $3, campaign_source = $4 WHERE account_id = $1 AND number = $2 AND campaign IS NULL`, [accountId, number, code, visitSource("", v.utm)]);
+  } catch (e) {
+    console.error("[store visit] an order could not take its campaign:", (e as Error)?.message ?? e);
+  }
 }
 
 /* ---------------- saving a page view ---------------- */
@@ -142,12 +178,13 @@ export async function recordVisit(
   const kind: VisitKind = VISIT_KINDS.includes(body.kind as VisitKind) ? (body.kind as VisitKind) : "home";
   const product = kind === "product" && typeof body.product === "number" && Number.isSafeInteger(body.product) && body.product > 0 ? body.product : null;
   const pool = await db();
-  const { rows } = await pool.query(`SELECT account_id, status, paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
+  const { rows } = await pool.query(`SELECT account_id, status, ${shutSql("shops")} AS paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
   const shop = rows[0] as Shop | undefined;
   if (!shop || shop.status === "suspended" || !shop.published || shop.paused) return false;
   /* the merchant looking at his own store */
   if ((await signedIn()) === String(shop.account_id)) return false;
   const visitor = visitorKey(req, String(shop.account_id));
+  const campaign = await campaignOfStore(pool, String(shop.account_id), body.campaign);
   if (!(await visitSlot())) return false;
   /* two pages opened at once by the same visitor must not both start a new visit: a lock for this visitor in this store
      (held until the row is in) keeps the check and the insert of one from overlapping the other's */
@@ -162,11 +199,17 @@ export async function recordVisit(
     await c.query("BEGIN");
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('visit:' || $1::text || ':' || $2::text))`, [String(shop.account_id), visitor]);
     await c.query(
-      `INSERT INTO store_visits (account_id, visitor, kind, product_id, source, new_visit)
-       SELECT $1::bigint, $2::text, $3::text, $4::bigint, $5::text,
-              NOT EXISTS (SELECT 1 FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
-                           AND at > now() - make_interval(mins => $6::int))`,
-      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm), VISIT_GAP_MINUTES],
+      /* a campaign's visit: its link opened, which the visitor's browser says itself (body.opened, campaignNote.ts: people
+         behind one address with the same kind of phone share a key). From a browser that keeps nothing: unless this key
+         is still in a visit from that same campaign (the page reloaded, or the link pressed twice) */
+      `INSERT INTO store_visits (account_id, visitor, kind, product_id, source, new_visit, campaign)
+       SELECT $1::bigint, $2::text, $3::text, $4::bigint, $5::text, x.fresh,
+              CASE WHEN $8::boolean OR x.fresh OR x.last IS DISTINCT FROM $7::text THEN $7::text END
+         FROM (SELECT NOT EXISTS (SELECT 1 FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
+                                   AND at > now() - make_interval(mins => $6::int)) AS fresh,
+                      (SELECT campaign FROM store_visits WHERE account_id = $1::bigint AND visitor = $2::text
+                          AND campaign IS NOT NULL ORDER BY at DESC LIMIT 1) AS last) x`,
+      [shop.account_id, visitor, kind, product, visitSource(body.ref, body.utm, body.medium), VISIT_GAP_MINUTES, campaign, body.opened === true],
     );
     await c.query("COMMIT");
   } catch (e) {
@@ -209,7 +252,7 @@ export async function rollUpVisits(pool: Pool): Promise<number> {
     }
     /* now() is the same for the whole transaction, so both statements use the same edge */
     await c.query(
-      `INSERT INTO store_visit_days (account_id, day, visitors, visits, views, sources, products, hours)
+      `INSERT INTO store_visit_days (account_id, day, visitors, visits, views, sources, products, hours, campaigns)
        SELECT d.account_id, d.day, d.visitors, d.visits, d.views,
               COALESCE((SELECT jsonb_object_agg(s.source, s.n)
                           FROM (SELECT source, count(*) AS n FROM store_visits v
@@ -222,14 +265,18 @@ export async function rollUpVisits(pool: Pool): Promise<number> {
               COALESCE((SELECT jsonb_object_agg(h.hr::text, h.n)
                           FROM (SELECT ${HOUR_OF("v.at")} AS hr, count(*) AS n FROM store_visits v
                                  WHERE v.account_id = d.account_id AND ${jordanDate("v.at")} = d.day AND v.new_visit
-                                 GROUP BY 1) h), '{}'::jsonb)
+                                 GROUP BY 1) h), '{}'::jsonb),
+              COALESCE((SELECT jsonb_object_agg(k.code, k.n)
+                          FROM (SELECT campaign || '|' || source AS code, count(*) AS n FROM store_visits v
+                                 WHERE v.account_id = d.account_id AND ${jordanDate("v.at")} = d.day AND v.campaign IS NOT NULL
+                                 GROUP BY 1) k), '{}'::jsonb)
          FROM (SELECT account_id, ${jordanDate("at")} AS day, count(DISTINCT visitor)::int AS visitors,
                       (count(*) FILTER (WHERE new_visit))::int AS visits, count(*)::int AS views
                  FROM store_visits WHERE at < ${YESTERDAY}
                 GROUP BY 1, 2) d
        ON CONFLICT (account_id, day) DO UPDATE
          SET visitors = EXCLUDED.visitors, visits = EXCLUDED.visits, views = EXCLUDED.views,
-             sources = EXCLUDED.sources, products = EXCLUDED.products, hours = EXCLUDED.hours`,
+             sources = EXCLUDED.sources, products = EXCLUDED.products, hours = EXCLUDED.hours, campaigns = EXCLUDED.campaigns`,
     );
     const gone = await c.query(`DELETE FROM store_visits WHERE at < ${YESTERDAY}`);
     await c.query("COMMIT");
@@ -257,6 +304,27 @@ const counts = (r: { visitors?: unknown; visits?: unknown; views?: unknown } | u
    its way, instead of 8 more queries. A failed read is not kept. */
 const STATS_FRESH = 20_000;
 const statsKept = ((globalThis as { __dukkanVisitStats?: Map<string, { at: number; stats: Promise<VisitStats> }> }).__dukkanVisitStats ??= new Map());
+
+/** A store's visits from its campaigns between two Jordan days (inclusive), by code and source: the rolled-up days and the
+    ones still raw, in one statement, so a roll-up finishing meanwhile never counts a day twice or loses it */
+export async function campaignVisits(accountId: string, from: string, to: string): Promise<{ code: string; source: VisitSource; visits: number }[]> {
+  const pool = await db();
+  rollUpSoon(pool);
+  const { rows } = await pool.query(
+    `SELECT k, sum(n)::int AS n FROM (
+       SELECT e.key AS k, e.value::int AS n FROM store_visit_days d, jsonb_each_text(d.campaigns) e
+        WHERE d.account_id = $1 AND d.day >= $2::date AND d.day <= $3::date
+       UNION ALL
+       SELECT campaign || '|' || source, 1 FROM store_visits
+        WHERE account_id = $1 AND campaign IS NOT NULL AND ${jordanDate("at")} >= $2::date AND ${jordanDate("at")} <= $3::date) x
+      GROUP BY k`,
+    [accountId, from, to],
+  );
+  return rows.map((r: { k: string; n: number }) => {
+    const [code, source] = r.k.split("|");
+    return { code, source: source as VisitSource, visits: Number(r.n) };
+  });
+}
 
 /** A shop's visitors: the last hour, today, yesterday, the last 7 and 30 days, this month, the last hour in 5 minute
     steps, the last 24 hours by hour, the last 30 days by day, where visits came from and the most viewed products. */

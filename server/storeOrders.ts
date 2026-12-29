@@ -76,6 +76,7 @@ import { connectInLine } from "./storeLine";
 import { noteOrderChange, noteStatusMove, noteStockMoves, msSql, orderFactsFor, stockReasonFor, storeTax } from "./reportData";
 import type { MarkBook } from "@/components/closedMonths";
 import type { OrderFacts } from "@/components/orderFacts";
+import { shutSql } from "./planEnd";
 import { ordersPaused, planHas, planOf } from "./plans";
 import { freeUsedNotice, noteFreeUsed, type FreeNotice } from "./freeStart";
 import { storeToday } from "@/components/jordanTime";
@@ -111,15 +112,15 @@ export { shopLock };
 
 type Shop = { account_id: string; slug: string; status: string; paused: boolean; published: boolean };
 
-/** The shop at this link name, or null */
+/** The shop at this link name, or null. `paused`: closed by its merchant, or because its plan ended (server/planEnd.ts) */
 export async function findShop(q: { query: PoolClient["query"] }, slug: unknown): Promise<Shop | null> {
   const name = String(slug ?? "").toLowerCase();
   if (!SLUG_RULE.test(name)) return null;
-  const { rows } = await q.query(`SELECT account_id, slug, status, paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
+  const { rows } = await q.query(`SELECT account_id, slug, status, ${shutSql("shops")} AS paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
   return (rows[0] as Shop | undefined) ?? null;
 }
 
-/* only an open store takes orders: not suspended by Bastah, published, not paused by the merchant */
+/* only an open store takes orders: not suspended by Bastah, published, not closed by the merchant or by its plan's end */
 export const isOpen = (s: Pick<Shop, "status" | "published" | "paused">) => s.status !== "suspended" && s.published && !s.paused;
 
 /** The products customers can buy (not in the bin, not hidden), as the cart prices them. `noShip`: the ones that are not
@@ -308,7 +309,7 @@ async function orderByAttempt(c: PoolClient, account: string, key: string, sent?
   );
   const o = done.rows[0];
   if (!o) return null;
-  const items = (Array.isArray(o.items) ? o.items : []).map((it: Record<string, unknown>) => ({ id: Number(it.id), name: String(it.name ?? ""), ...lineNames(it), qty: Number(it.qty), price: Number(it.price), ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(lineColour(it.colour) ? { colour: lineColour(it.colour) as LineColour } : {}) }));
+  const items = (Array.isArray(o.items) ? o.items : []).map((it: Record<string, unknown>) => ({ id: Number(it.id), name: String(it.name ?? ""), ...lineNames(it), qty: Number(it.qty), price: Number(it.price), ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(lineColour(it.colour) ? { colour: lineColour(it.colour) as LineColour } : {}), ...(Number(it.off) > 0 ? { off: Number(it.off) } : {}) }));
   /* its code still comes on delivery: its next-order coupon is still on (server/nextOrderCodes.ts nextCodeComes) */
   const later = await nextCodeComes(c, account, typeof o.next_coupon === "string" ? o.next_coupon : null);
   const contact = contactUnlike(open(o.customer_phone) ?? "", open(o.customer_email) ?? "", sent);
@@ -643,7 +644,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     /* his discounts changed: the number of it last, as every other change of the store waits for it */
     if (counted) await bumpRev(c, id);
 
-    return { status: 200, body: { result: "ok", order: { number, items: priced.items, subtotal: priced.subtotal, discount, delivery, total, coupon: couponUsed, ...(applied.length ? { discounts: applied } : {}), fulfil, pay: v.pay, feeOpen, ...(shipBy === "dukkan" && speed ? { speed: speed.level } : {}), ...(ownOption ? { speed: ownOption.id, speedName: ownOption.name } : {}), ...(nextFrom ? { nextLater: true } : {}) } } };
+    return { status: 200, body: { result: "ok", order: { number, items: priced.items.map((it, i) => (dz.lineOff[i] > 0 ? { ...it, off: dz.lineOff[i] } : it)), subtotal: priced.subtotal, discount, delivery, total, coupon: couponUsed, ...(applied.length ? { discounts: applied } : {}), fulfil, pay: v.pay, feeOpen, ...(shipBy === "dukkan" && speed ? { speed: speed.level } : {}), ...(ownOption ? { speed: ownOption.id, speedName: ownOption.name } : {}), ...(nextFrom ? { nextLater: true } : {}) } } };
   };
 
   /* An earlier send of this checkout got in and its answer was lost, so he may have corrected something since (his address,
@@ -1015,6 +1016,20 @@ export async function allStoreOrders(
   };
 }
 
+/** The store orders placed from `from` (ms) that a campaign's link brought (server/storeVisits.ts noteOrderCampaign), as
+    the reports count them, each with its campaign's code and source. Nothing of the customer is read. */
+export async function campaignOrders(accountId: string, from: number): Promise<{ order: MerchantStoreOrder; code: string; source: string }[]> {
+  const pool = await db();
+  const { rows } = await pool.query(
+    `SELECT id, number, created_at, status, items, discount, discounts, delivery_fee, total, coupon, fulfil, payment_method, payment_status, ship_by, fee_open, campaign, campaign_source
+       FROM store_orders WHERE account_id = $1 AND campaign IS NOT NULL AND created_at >= to_timestamp($2::float8 / 1000) ORDER BY id DESC`,
+    [accountId, from],
+  );
+  const orders = rows.map(merchantRow);
+  const facts = await orderFactsFor(pool, accountId, orders, false);
+  return orders.map((o, i) => ({ order: facts.store.has(o.serverId) ? { ...o, facts: facts.store.get(o.serverId) } : o, code: String(rows[i].campaign), source: String(rows[i].campaign_source ?? "other") }));
+}
+
 /** How many store orders the shop has in each status (the Orders page counts every order, not only the pages loaded).
     `view` "board": only the orders on the board (an archived one is not counted in its column) */
 export async function storeOrderCounts(accountId: string, q?: { query: PoolClient["query"] }, view: OrderView = "all"): Promise<Record<string, number>> {
@@ -1206,15 +1221,19 @@ export async function setStoreOrderStatus(accountId: string, serverId: string, s
   const alerts: StockAlert[] = [];
   /* the status the order had: a step's email goes to the customer only when the status really changed */
   const was: StatusWas = { status: "" };
+  let freeUsed: FreeNotice[] = [];
   const done = await inTransaction(undefined, accountId, async (c): Promise<StatusResult> => {
     await shopLock(c, accountId);
     const r = await changeStatusIn(c, accountId, serverId, status as StatusKey, { from, alerts, was });
+    /* a card or CliQ order counts from its delivery too, so it can be the one that used the last free order */
+    if (r.result === "ok" && status === "delivered" && was.status !== status) freeUsed = await noteFreeUsed(accountId, c);
     /* his products or his discounts' uses changed: the number of it last, as every other change of the store waits for it */
     if (was.uses || (r.result === "ok" && r.moved)) await bumpRev(c, accountId);
     return r;
   });
   if (done.result === "ok") {
     emailStockNotices(accountId, alerts);
+    freeUsedNotice(freeUsed);
     /* the customer's email for the step this status starts (server/orderNotices.ts), once it is committed (a next-order
        code made now goes in an email of its own: server/nextCodeEmails.ts) */
     if (was.status !== status) orderNoticeSoon(accountId, serverId, status as string);

@@ -578,7 +578,7 @@ function Preview({ t, lang, v, live, tour, languages, steps, code }: { t: Words;
     void Promise.all([import("@/server/emailWords"), import("@/server/emailLayout"), known("products")]).then(([{ reminderEmail }, { htmlOf }]) => {
       if (gone) return;
       const s = tourSample();
-      const email = reminderEmail(plang, { store: s.store, slug: s.slug, url: `https://${SITE_HOST}/${s.slug}`, items: s.items, total: s.total, auto: v, code });
+      const email = reminderEmail(plang, { store: s.store, slug: s.slug, url: `https://${SITE_HOST}/${s.slug}`, items: s.items, total: s.total, auto: v, code, stop: `https://${SITE_HOST}/unsubscribe` });
       setMail({ subject: email.subject, from: s.store, html: htmlOf(email).split(`https://${SITE_HOST}/`).join("/") });
     });
     return () => {

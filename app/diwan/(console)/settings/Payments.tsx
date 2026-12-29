@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LIMITS, PAY_METHODS, THEME_CHECKOUT_CHARGES, type Bi, type PayMethod } from "@/components/diwan/platformSettings";
+import { LIMITS, PAY_METHODS, type Bi, type PayMethod } from "@/components/diwan/platformSettings";
 import { MethodBadge } from "@/components/diwan/shopBits";
 import { Badge, field, useApi, useFmt, useT } from "@/components/diwan/ui";
 import { PAY_WORDS } from "@/components/orderWords";
@@ -16,12 +16,12 @@ const NOTE_EXAMPLES: Partial<Record<PayMethod, Bi>> = {
 };
 
 /* How each way to pay is shown: its logo (cash has none, so a drawn note), and where Bastah offers it. A store's checkout
-   (components/storefront/Cart.tsx) offers cash, CliQ and card; buying a theme (components/ThemeStore.tsx) offers card
-   and CliQ. */
+   (components/storefront/Cart.tsx) offers cash, CliQ and card; buying a theme (components/ThemePayPanel.tsx) offers
+   CliQ, sent to Bastah's CliQ name above. */
 const PAY_LOOK: Record<PayMethod, { store: boolean; themes: boolean }> = {
   cod: { store: true, themes: false },
   cliq: { store: true, themes: true },
-  card: { store: true, themes: true },
+  card: { store: true, themes: false },
 };
 
 /* a number still loading: the console's pulsing bar, not "…" */
@@ -101,8 +101,7 @@ export function Payments({ e }: { e: Entry<"payment_methods"> }) {
                   <div>
                     <dt className="text-xs text-muted">{t("Themes bought", "ثيمات مشتراة")}</dt>
                     <dd className="font-bold tabular-nums">
-                      {/* the theme checkout takes no money yet (THEME_CHECKOUT_CHARGES): its total is the listed prices, not money received */}
-                      {stats.loading ? <NumBar /> : u ? <>{jod(u.themesTotal)} {!THEME_CHECKOUT_CHARGES && <span className="font-normal text-amber-700">{t("(listed prices, nothing charged)", "(بالسعر المعروض، لم يُخصم أي مبلغ)")}</span>} <span className="font-normal text-muted">· {f.count(u.themes, ["purchase", "purchases"], { one: "عملية شراء واحدة", two: "عمليتا شراء", few: "عمليات شراء", many: "عملية شراء" })} · {f.count(u.buyers, ["store", "stores"], { one: "متجر واحد", two: "متجران", few: "متاجر", many: "متجرًا" })}</span></> : "-"}
+                      {stats.loading ? <NumBar /> : u ? <>{jod(u.themesTotal)} <span className="font-normal text-muted">· {f.count(u.themes, ["purchase", "purchases"], { one: "عملية شراء واحدة", two: "عمليتا شراء", few: "عمليات شراء", many: "عملية شراء" })} · {f.count(u.buyers, ["store", "stores"], { one: "متجر واحد", two: "متجران", few: "متاجر", many: "متجرًا" })}</span></> : "-"}
                     </dd>
                   </div>
                 )}

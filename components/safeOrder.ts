@@ -647,7 +647,7 @@ export function cartQty(n: unknown, available: unknown): number {
 }
 
 /* (LineNames: the name in the store's other language, when the product has one: components/productWords.ts) */
-export type PricedLine = LineNames & { id: number; name: string; qty: number; price: number; /* the size chosen (clothing and shoes) */ size?: string; /* the colour chosen (a product in colours) */ colour?: LineColour };
+export type PricedLine = LineNames & { id: number; name: string; qty: number; price: number; /* the size chosen (clothing and shoes) */ size?: string; /* the colour chosen (a product in colours) */ colour?: LineColour; /* what its own discounts took off the line (JOD), in the answer to an order placed */ off?: number };
 
 /** The size and the colour id a line names, as its product is now (a line kept with an order or a cart, or sent by a page
     opened before the merchant changed it): a size he renamed under its name now (sizeOf), none once the product is no

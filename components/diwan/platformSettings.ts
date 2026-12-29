@@ -1,6 +1,7 @@
 import { latin, plainAmount } from "../digits";
 import { cleanEmail, cleanLine, cleanLines, cleanMoney, noLongDash, visibleLength } from "../safe";
 import { cleanPlans, PLANS_DEFAULT, type PlansSetting } from "../plans";
+import { cleanPlanCliq, PLAN_CLIQ_DEFAULT, type PlanCliq } from "../planPay";
 import { returnsBoth, type ReturnDays } from "../returnsPromise";
 import { isObj } from "../isObj";
 
@@ -14,13 +15,6 @@ export type PayMethod = (typeof PAY_METHODS)[number];
 /* note: the line shown under the way to pay at checkout, in English and Arabic (either may be empty; components/platformPublic.ts
    noteFor shows the other language when the visitor's is empty) */
 export type PaymentMethods = Record<PayMethod, { on: boolean; note: Bi }>;
-/** The ways the theme checkout can take a merchant's payment (it has no cash): only the ones Diwan has on are offered */
-export const THEME_PAYS = ["card", "cliq"] as const satisfies readonly PayMethod[];
-export type ThemePay = (typeof THEME_PAYS)[number];
-/** Whether the theme checkout really takes the merchant's money. Not yet: app/api/themes/purchase only records the theme,
-    its listed price and the way to pay that was picked. So Diwan shows a theme "bought" as a theme chosen, not charged,
-    and never counts it as money received (Payments, Settings' ways to pay, Themes). Turn on with a real checkout. */
-export const THEME_CHECKOUT_CHARGES = false;
 export type Bi = { en: string; ar: string };
 /* Bastah Ship, Bastah's own delivery service: its standard price per order (also what a store's customer pays for delivery), the
    cities it picks up from, the short line under the price, the points listed beside it and its delivery speeds (`levels`).
@@ -158,6 +152,9 @@ export type PlatformSettings = {
   arrived_reminder: ArrivedReminder;
   sales_tax: SalesTax;
   cart_reminders: CartReminders;
+  /* Meta Pixel in stores (owner, 29 Dec 2026). Off: no store asks its visitors about it or sends Meta anything, whatever its
+     merchant saved; his ID stays (server/metaPixel.ts) */
+  meta_pixel: { on: boolean };
   /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once, right after he is signed
      in (owner, 15 Dec 2026; components/HeardAbout.tsx). `choices`: the answers he can tap, in order, each with a fixed id
      the answers are counted by (Diwan's funnel page) and its words. An «أخرى» / "Other" choice with a short optional line
@@ -185,9 +182,16 @@ export type PlatformSettings = {
      (off: the card is gone and app/api/shop/domain refuses every call with 403 "off"; domains already connected keep
      their rows). Starts on as a SAMPLE, not decided by the owner. */
   custom_domains: { on: boolean };
+  /* Google Analytics in merchants' stores (owner, 29 Dec 2026: one switch that turns it off for every store;
+     components/googleAnalytics.ts). Off: no store loads Google Analytics or asks about it (server/publicStore.ts)
+     and no merchant can turn it on; the IDs they saved are kept for when it is back on. Starts on. */
+  google_analytics: { on: boolean };
   /* the plans (owner, 22 Dec 2026; components/plans.ts): each one's price and limits, the plan of a store nobody gave one,
      and what happens once "paid until" has passed. Not public: a merchant reads his own plan (GET /api/plan). */
   plans: PlansSetting;
+  /* the CliQ name merchants send their plan's money to, and whose name the bank shows (components/planPay.ts). Not public:
+     only a signed-in merchant reads it (GET /api/plan/pay). Empty: paying is not open. Only an owner changes it. */
+  plan_cliq: PlanCliq;
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
@@ -201,7 +205,7 @@ export type SettingKey = keyof PlatformSettings;
    depends on another company, costs money or isn't finished, and what sends or counts by itself. Everything else a
    merchant has is simply on for every store: a new feature gets no switch here unless the owner asks for one
    (platformSettings.test.ts keeps the list). */
-export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "cart_reminders", "campaign_tracking"] as const;
+export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "cart_reminders", "campaign_tracking", "google_analytics", "meta_pixel"] as const;
 
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults", and the switches and limits taken out on 29 Dec 2026: "invoice_printing", "invoice_marks", "invoice_emails",
@@ -209,7 +213,7 @@ export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "p
    "order_archive", "order_returns", "discount_features", "setup_auto_open", "store_english", "product_colours", "mega_menu",
    "best_selling", "coupon_guesses") is never read, sent or shown; the free themes and the search engine defaults are set in
    the code (components/platformDefaults.ts). "merchant_campaign_opens" was joined into campaign_tracking (server/schema.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "cart_reminders", "campaign_tracking", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "cart_reminders", "campaign_tracking", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "campaign_limits", "arrived_reminder", "sales_tax", "google_analytics", "meta_pixel", "plans", "plan_cliq"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
    whether merchants can send cart reminders and connect a domain.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
@@ -237,8 +241,8 @@ const LEGAL_DEFAULTS: StoreLegalTemplates = {
   privacy: {
     title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
     body: {
-      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
-      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
+      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics and its cookies, Google learns which pages and products you open here, what you add to your cart and what you order, how you came and how long you stay, with your browser details and IP address. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nThis store may use Meta Pixel for advertising: to measure its Facebook and Instagram ads and choose who sees them. If it does, Meta learns which pages and products you open here, what you add to your cart and what you order, with your browser details and IP address, and Meta may use this to show you ads. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
+      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics وملفات تعريف الارتباط الخاصة به، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، وكيف وصلت ومدة بقائك، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nقد يستخدم هذا المتجر بكسل ميتا لأغراض إعلانية: لقياس إعلاناته على فيسبوك وإنستغرام واختيار من يراها. وإذا استخدمه، تعرف ميتا الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، مع بيانات متصفحك وعنوان IP، وقد تستخدم ميتا ذلك لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
     },
   },
 };
@@ -281,8 +285,10 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   /* 3 days out for delivery (owner, 29 Dec 2026) */
   arrived_reminder: ARRIVED_REMINDER_DEFAULTS,
   plans: PLANS_DEFAULT,
+  plan_cliq: PLAN_CLIQ_DEFAULT,
   /* SAMPLE rates (19 Dec 2026): Jordan's 16% general rate as the standard; the owner confirms the list with an accountant */
   sales_tax: SALES_TAX_DEFAULTS,
+  meta_pixel: { on: true },
   /* the choices are a starting list for Jordan */
   heard_about: {
     choices: [
@@ -300,6 +306,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   instagram_import: { on: true },
   /* on as a SAMPLE (16 Dec 2026), not decided: merchants can connect a domain they own */
   custom_domains: { on: true },
+  google_analytics: { on: true },
 };
 
 /* The info pages a store starts with, from the legal pages' text (Diwan's templates): the return policy, the terms and the
@@ -650,6 +657,8 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "instagram_import":
     case "two_step_phone":
     case "custom_domains":
+    case "google_analytics":
+    case "meta_pixel":
       return isObj(v) && typeof v.on === "boolean" ? { on: v.on } : null;
     case "heard_about": {
       /* 1 to 12 choices, each with its own id and both languages; a choice with one language missing or two with the same
@@ -679,6 +688,8 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     }
     case "plans":
       return cleanPlans(v);
+    case "plan_cliq":
+      return cleanPlanCliq(v);
     case "campaign_limits": {
       /* a whole number of days; left out takes its starting value, wrong is refused, never rounded */
       if (!isObj(v)) return null;

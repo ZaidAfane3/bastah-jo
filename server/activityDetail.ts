@@ -27,6 +27,8 @@ type Detail = {
   via?: "email" | "remembered";
   /* a Bastah Ship mark: the store's order number (its delivery state is the "shipState" change) */
   order?: string;
+  /* a CliQ transfer refused, or closed as a payment recorded already: its plan or its theme, and its number */
+  plan?: string; reference?: string; theme?: { id: string; en?: string; ar?: string };
 };
 export type ActivityRow = {
   id: string;
@@ -90,6 +92,13 @@ function settingDiff(before: Record<string, unknown> | null, after: Record<strin
 /* a name kept in the log as text, or in both languages ({ en, ar }: a theme's) */
 const nameOf = (v: unknown): string | null => str(v) || str(objOf(v)?.en) || str(objOf(v)?.ar) || null;
 
+/* the theme a payment or a transfer was for, with its name as it was then */
+const themeOf = (m: Record<string, unknown>): Detail["theme"] => {
+  const id = str(m.theme);
+  const name = objOf(m.themeName);
+  return id ? { id, en: str(name?.en) ?? undefined, ar: str(name?.ar) ?? undefined } : undefined;
+};
+
 /** The safe facts of one line (see the top of this file) */
 function detailOf(action: string, meta: Record<string, unknown> | null, staffNames: Map<string, string>, targetName: string | null, targetId: string | null = null): Detail | null {
   const m = meta ?? {};
@@ -124,8 +133,13 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       const status = action === "document.review" ? str(after?.status) : null;
       return { changes, ...(before && after && !same(before[noteKey], after[noteKey]) ? { changedFields: [noteKey] } : {}), ...(status ? { status } : {}) };
     }
+    case "shop.payment_refused":
+    case "shop.payment_linked":
+      /* which transfer it was: once answered it is on no page, and the merchant asks about it by its number */
+      return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined, plan: str(m.plan) ?? undefined, theme: themeOf(m), reference: str(m.reference) ?? undefined };
     case "shop.payment":
-      return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined };
+      /* a theme's payment says which theme it bought */
+      return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined, theme: themeOf(m) };
     case "shop.plan":
       return { changes: ["plan", "paidUntil"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };
     case "shop.payment_edit": {

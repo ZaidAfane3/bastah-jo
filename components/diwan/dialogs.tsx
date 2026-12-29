@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useLeaveGuard } from "../leaveGuard";
 import { useSaveHold } from "../saveHold";
 import { holdScroll } from "../scrollLock";
+import { focusBack } from "./focusBack";
 import { area, Btn, field, useT } from "./ui";
 
 /* Diwan's own dialogs, instead of the browser's confirm / prompt / alert: those look like a warning from the browser,
@@ -78,7 +79,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
     button marked data-autofocus, else the first one; in a "danger" dialog never its submit button, so Enter on opening
     can't delete or remove anything) and goes back to what opened it, Tab stays inside, Escape and a
     click on the backdrop call onClose, and the page behind doesn't scroll. The content is a form, so Enter submits
-    (onSubmit). While `busy`, it can't be closed. */
+    (onSubmit). While `busy`, it can't be closed; still open after that, it has the focus again (focusBack). */
 export function Dialog({
   title, body, onClose, onSubmit, children, footer, busy = false, tone = "normal", wide = false,
 }: {
@@ -114,6 +115,13 @@ export function Dialog({
       if (opener?.isConnected) opener.focus();
     };
   }, []);
+
+  const last = useRef<HTMLElement | null>(null);
+  const waited = useRef(false);
+  useEffect(() => {
+    if (waited.current && !busy && panel.current) focusBack(panel.current, last.current);
+    waited.current = busy;
+  }, [busy]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -154,6 +162,8 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={body ? bodyId : undefined}
         tabIndex={-1}
+        /* (a dialog opened from this one is inside its React tree too: only what is really in this one) */
+        onFocus={(e) => e.currentTarget.contains(e.target) && e.target !== e.currentTarget && (last.current = e.target as HTMLElement)}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

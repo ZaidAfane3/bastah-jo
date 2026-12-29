@@ -14,7 +14,12 @@ import type { Bi } from "./siteContent";
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
-   - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts)
+   - Google Analytics in a store whose merchant connected it: in Europe and the UK nothing before the visitor allows it there, elsewhere until he turns it off;
+     only products, amounts, an order's number and the store's public addresses, from a sealed frame
+     (components/storefront/analytics.ts, consent.ts, sealedFrame.ts)
+   - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts);
+     a campaign's code on the visit, in the visitor's browser for 7 days (components/storefront/campaignNote.ts) and on an
+     order meanwhile, never the visitor's key (server/campaignResults.ts)
    - sign-in places: a keyed code of the address, 90 days (server/auth.ts noteSigninPlace)
    - Diwan: own sign-in with an emailed code every time, roles, an activity log (server/staff.ts); customers' details
      only on Bastah Ship orders (server/shipOrders.ts)
@@ -23,6 +28,8 @@ import type { Bi } from "./siteContent";
 
    - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
      (components/claudeConnect.ts, server/connect)
+   - Meta Pixel in a store whose merchant added it: in Europe and the UK nothing before the visitor allows it there, elsewhere until he turns it off; only
+     product numbers, amounts and the store's public addresses (components/storefront/pixel.ts, usePixel.ts)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
@@ -84,8 +91,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التجّار: من ينشئ حسابًا في بسطة ليدير متجرًا. بالنسبة لحسابك ومتجرك، تحدّد بسطة كيفية استخدام البيانات.",
             ),
             bi(
-              "Customers: people who visit a store on Bastah or order from it. Each store's merchant decides how their customers' data is used, and Bastah keeps and processes it on the merchant's behalf. Every store also has its own privacy page, and questions about an order go to that store first.",
-              "العملاء: من يزور متجرًا على بسطة أو يطلب منه. يحدّد تاجر كل متجر كيفية استخدام بيانات عملائه، وتحفظها بسطة وتعالجها نيابةً عنه. ولكل متجر صفحة خصوصية خاصة به، والأسئلة المتعلقة بطلبٍ ما توجَّه إلى المتجر أولًا.",
+              "Customers: people who visit a store on Bastah or order from it. Each store's merchant decides how their customers' data is used, and Bastah keeps and processes it on the merchant's behalf. A store can also publish its own privacy page, and questions about an order go to that store first.",
+              "العملاء: من يزور متجرًا على بسطة أو يطلب منه. يحدّد تاجر كل متجر كيفية استخدام بيانات عملائه، وتحفظها بسطة وتعالجها نيابةً عنه. ويمكن لكل متجر أن ينشر صفحة خصوصية خاصة به، والأسئلة المتعلقة بطلبٍ ما توجَّه إلى المتجر أولًا.",
             ),
           ),
         ],
@@ -134,8 +141,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "عند الطلب: اسمك وبريدك الإلكتروني ورقم هاتفك، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
             ),
             bi(
-              "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most). Baskets untouched for 30 days are deleted.",
-              "سلّتك، بعد أن تكتب بريدًا أو رقم هاتف عند إتمام الطلب، ليرى المتجر السلال التي تُركت دون طلب ويرسل إليك تذكيرًا بالبريد (3 مرات على الأكثر). تُحذف السلال التي لم تتغيّر منذ 30 يومًا.",
+              "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most, each with a link to stop the store's emails). Baskets untouched for 30 days are deleted.",
+              "سلّتك، بعد أن تكتب بريدًا أو رقم هاتف عند إتمام الطلب، ليرى المتجر السلال التي تُركت دون طلب ويرسل إليك تذكيرًا بالبريد (3 مرات على الأكثر، وفي كل تذكير رابط لإيقاف رسائل المتجر). تُحذف السلال التي لم تتغيّر منذ 30 يومًا.",
             ),
             bi(
               "Your email, if you join a store's newsletter or ask to be told when a product is back in stock. The merchant sees only how many people signed up, never the addresses: Bastah uses them only to send the store's emails, and each email has a link to stop them.",
@@ -150,8 +157,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "البلاغ الذي ترسله إلينا عن متجر، مع بيانات التواصل إن أدخلتها.",
             ),
             bi(
-              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals.",
-              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط.",
+              "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals. If you opened the store from a link its merchant made for a campaign, such as an ad, we count the visit for that campaign, and the store keeps the campaign's code in your browser for 7 days. An order you place there from that browser meanwhile keeps the campaign it came from. The code says nothing about you, and clearing your browser's data for the site removes it.",
+              "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط. وإذا فتحت المتجر من رابط أنشأه تاجره لحملة، مثل إعلان، نحسب الزيارة لتلك الحملة، ويحفظ المتجر رمز الحملة في متصفحك 7 أيام، ويحتفظ الطلب الذي تقدّمه فيه من ذلك المتصفح خلالها بالحملة التي جاء منها. لا يدل الرمز على شيء عنك، ويُزال عند مسح بيانات الموقع من متصفحك.",
             ),
           ),
         ],
@@ -180,8 +187,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
           ),
           bi(
-            "We do not sell personal data, and we do not use advertising or tracking cookies.",
-            "لا نبيع البيانات الشخصية، ولا نستخدم ملفات تعريف ارتباط إعلانية أو للتتبّع.",
+            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics, or Meta Pixel, which is for advertising, with their cookies, and you can turn each one off there (see “Cookies and your browser”).",
+            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics أو بكسل ميتا، وهو أداة إعلانية، مع ملفات تعريف الارتباط الخاصة بهما، ويمكنك إيقاف كلٍّ منهما هناك (انظر «ملفات تعريف الارتباط ومتصفحك»).",
           ),
         ],
       },
@@ -212,6 +219,14 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
               "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
+            ),
+            bi(
+              "Google: only in a store whose merchant uses Google Analytics. In Europe and the UK, only after you allow it in that store; elsewhere, unless you turned it off there. Google gets the store's public pages and the products you open there, what you add to your cart, a checkout you start, and an order you place (its number, products, amounts and delivery price), with the site or campaign that brought you and how long you stay. As with any site your browser contacts, Google also gets your IP address and browser details. The merchant sees all this as reports in their own Google account. We never send Google your name, mobile number, email, address or notes. Google is outside Jordan, and what it does with this follows its own privacy policy.",
+              "Google: فقط في متجر يستخدم تاجره Google Analytics. في أوروبا والمملكة المتحدة: فقط بعد أن تسمح بذلك في ذلك المتجر، وفي غيرهما: ما لم توقفه هناك. تصل إلى Google صفحات المتجر العامة والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (رقمه ومنتجاته ومبالغه وسعر توصيله)، والموقع أو الحملة التي جئت منها ومدة بقائك. وكما في أي موقع يتصل به متصفحك، يصل إلى Google أيضًا عنوان IP وبيانات متصفحك. ويرى التاجر ذلك تقاريرَ في حسابه لدى Google. ولا نرسل إلى Google أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتقع Google خارج الأردن، وتسري على ما تفعله بهذه البيانات سياسة خصوصيتها.",
+            ),
+            bi(
+              "Meta (Facebook and Instagram), for advertising: only in a store whose merchant uses Meta Pixel. In Europe and the UK, only after you allow it in that store; elsewhere, unless you turned it off there. Meta gets the pages and products you open there, what you add to your cart, a checkout you start and an order you place (the products and amounts, not the order's number), and which ad brought you. As with any site your browser contacts, Meta also gets your IP address and browser details, and it may link all of this to your Facebook or Instagram account. The merchant uses it to measure their ads and to choose who sees them, and Meta may use it to show you ads. We never send it your name, mobile number, email, address or notes. What Meta does with it follows Meta's own privacy policy.",
+              "ميتا (فيسبوك وإنستغرام)، لأغراض إعلانية: فقط في متجر يستخدم تاجره بكسل ميتا. في أوروبا والمملكة المتحدة: فقط بعد أن تسمح بذلك في ذلك المتجر، وفي غيرهما: ما لم توقفه هناك. تصل إلى ميتا الصفحات والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (المنتجات والمبالغ دون رقم الطلب)، والإعلان الذي جئت منه. وكما في أي موقع يتصل به متصفحك، يصل إلى ميتا أيضًا عنوان IP وبيانات متصفحك، وقد تربط ذلك كله بحسابك على فيسبوك أو إنستغرام. يستخدمه التاجر لقياس إعلاناته واختيار من يراها، وقد تستخدمه ميتا لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتسري على ما تفعله ميتا بها سياسة خصوصية ميتا.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),
@@ -254,7 +269,19 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "يُحفظ في متصفحك اختيارك للوضع الفاتح أو الداكن، وسلّة التسوّق في المتجر، ونسخة عمل من متجرك أثناء تسجيل دخولك. تسجيل الخروج يحذف نسخة متجرك.",
             ),
           ),
-          bi("There are no advertising or analytics cookies.", "لا توجد ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi("Bastah itself has no advertising or analytics cookies.", "لا تضع بسطة نفسها أي ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi(
+            "If you are in Europe or the UK, a store that uses Google Analytics asks you first, and Google Analytics isn't loaded unless you allow it. Elsewhere it runs when you open the store, until you turn it off. The numbers Google uses to recognise your browser (_ga) are kept in your browser for that store only, for up to 13 months after your last visit, so Google can't use them to follow you from one store to another. Your choice is remembered for that store only. If you leave it off in Europe or the UK, the store may ask you again when you come back a day or more later. You can change it at any time from “Cookie choices” at the bottom of the store: if you turn it off, Google Analytics stops there and these numbers are removed.",
+            "إذا كنت في أوروبا أو المملكة المتحدة، فإن المتجر الذي يستخدم Google Analytics يسألك أولًا، ولا يُحمَّل Google Analytics إلا إذا سمحت به. وفي غيرهما يعمل عندما تفتح المتجر، إلى أن توقفه. والأرقام التي تتعرّف بها Google إلى متصفحك (_ga) تُحفظ في متصفحك لذلك المتجر وحده، لمدة تصل إلى 13 شهرًا بعد آخر زيارة، فلا تستطيع Google أن تتتبّعك بها من متجر إلى آخر. ويُحفظ خيارك لذلك المتجر وحده. وإذا تركته متوقفًا في أوروبا أو المملكة المتحدة، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الكوكيز» أسفل المتجر: إذا أوقفته، يتوقف Google Analytics فيه وتُحذف هذه الأرقام.",
+          ),
+          bi(
+            "A store can show a video from YouTube or Vimeo. Your browser then loads it from that company, which gets your IP address and browser details, even if you refused Google Analytics.",
+            "قد يعرض المتجر فيديو من YouTube أو Vimeo. عندها يحمّله متصفحك من تلك الشركة، فيصل إليها عنوان IP وبيانات متصفحك، حتى لو رفضت Google Analytics.",
+          ),
+          bi(
+            "If you are in Europe or the UK, a store that uses Meta Pixel, an advertising tool, asks you first, and nothing of Meta's is loaded unless you allow it. Elsewhere it runs when you open the store, until you turn it off. Meta's script keeps two codes in your browser (_fbp and _fbc, for about 90 days) to recognise it. They are kept for that store only, so other stores on Bastah never get them. Your choice is remembered in your browser, for that store only. If you leave it off in Europe or the UK, the store may ask you again when you come back a day or more later. You can change it at any time from “Cookie choices” at the bottom of the store: if you turn it off, Meta's script stops there and these codes are removed. If the store stops using Meta Pixel, they are removed on your next visit to it.",
+            "إذا كنت في أوروبا أو المملكة المتحدة، فإن المتجر الذي يستخدم بكسل ميتا، وهو أداة إعلانية، يسألك أولًا، ولا يُحمَّل أي شيء من ميتا إلا إذا سمحت به. وفي غيرهما يعمل عندما تفتح المتجر، إلى أن توقفه. ويحفظ برنامج ميتا رمزين في متصفحك (_fbp و_fbc، لنحو 90 يومًا) ليتعرّف إليه. ويُحفظان لذلك المتجر وحده، فلا تصل إليهما المتاجر الأخرى على بسطة. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. وإذا تركته متوقفًا في أوروبا أو المملكة المتحدة، فقد يسألك المتجر مرة أخرى عندما تعود بعد يوم أو أكثر. ويمكنك تغييره في أي وقت من «خيارات الكوكيز» أسفل المتجر: إذا أوقفته، يتوقف برنامج ميتا فيه ويُحذف هذان الرمزان. وإذا توقف المتجر عن استخدام بكسل ميتا، يُحذفان عند زيارتك التالية له.",
+          ),
         ],
       },
       {
@@ -373,12 +400,12 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التزم بقانون حماية المستهلك الأردني مع عملائك، بما في ذلك الاسترداد والإعلان الصادق.",
             ),
             bi(
-              "Publish a return policy and keep to it. Your store starts with return, terms and privacy pages that you can edit; what they say is your responsibility.",
-              "انشر سياسة إرجاع والتزم بها. يبدأ متجرك بصفحات للإرجاع والشروط والخصوصية يمكنك تعديلها، وأنت مسؤول عن مضمونها.",
+              "Publish a return policy and keep to it. Bastah gives you return, terms and privacy pages that you can use or write yourself; what your store publishes is your responsibility.",
+              "انشر سياسة إرجاع والتزم بها. تعطيك بسطة صفحات للإرجاع والشروط والخصوصية يمكنك استخدامها أو كتابتها بنفسك، وأنت مسؤول عمّا ينشره متجرك.",
             ),
             bi(
-              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page.",
-              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك.",
+              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page. If you use Meta Pixel, what your store tells Meta about its visitors is used for advertising, and your store's privacy page must say so.",
+              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك. وإذا استخدمت بكسل ميتا، فإن ما يخبر به متجرك ميتا عن زواره يُستخدم لأغراض إعلانية، ويجب أن تذكر صفحة الخصوصية في متجرك ذلك.",
             ),
             bi(
               "Your store's link can't be offensive or look like one of Bastah's own pages.",

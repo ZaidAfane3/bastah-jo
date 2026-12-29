@@ -6,7 +6,8 @@ import { arCount, countNum, spanText } from "./arCount";
 import { type Lang } from "./content";
 import { dkBtn } from "./dash/Button";
 import { Skeleton } from "./Skeleton";
-import { askPlanHref, PLAN_NAMES, type MerchantPlan, type PlanAsk } from "./plans";
+import { payPlanHref } from "./planPay";
+import { PLAN_NAMES, type MerchantPlan } from "./plans";
 import { refreshPlan, usePlan, usePlanFailed } from "./planClient";
 import { onServer } from "./merchantApi";
 import { useDemo } from "./demoSandbox";
@@ -15,9 +16,9 @@ import { jodText } from "./moneyText";
 import { Jod } from "./Jod";
 
 /* «باقتك» / "Your plan" (owner, 22 Dec 2026): in Settings, his plan, its price, how long it is paid and what he used of
-   its limits; on the free start, how many of his free orders are used. Nothing is paid here: Bastah has no online
-   payment, so "renew" and "upgrade" open a support ticket already written (components/Support.tsx). A first plan is
-   picked on the plans page (owner, 28 Dec 2026: no button that only writes to support). The same file has the home
+   its limits; on the free start, how many of his free orders are used. "Renew" and "Upgrade"
+   open the payment page with the plan picked (components/PayPlan.tsx). A first plan is picked on the plans page, whose
+   buttons lead there too (owner, 28 Dec 2026: a plan is paid for, never asked for with a ticket). The same file has the home
    page's calm notice. */
 
 const words = {
@@ -27,12 +28,10 @@ const words = {
     since: "Since",
     until: "Paid until",
     noDate: "No date set yet",
-    late: "Your plan's paid time has ended. Your store keeps working; renew when you can.",
-    ending: (stops: string | null) => `Renew it so your store keeps taking orders.${stops ? ` If it isn't renewed, new orders pause on ${stops}.` : ""}`,
-    lateStops: (stops: string) => `Your store still takes orders, but new ones pause on ${stops} if it isn't renewed.`,
-    paused: "Your customers still see your store, but they can't place new orders. Renew your plan and orders start again. Your orders, products, design and reports stay open to you.",
+    ending: (last: string) => `It is paid until the end of ${last}. If it isn't renewed by then, your store closes: customers can't open it until you renew.`,
+    closedTitle: "Your store is closed because your plan ended",
+    closed: "Customers can't open it until you renew your plan. Your orders, products, design and reports stay open to you.",
     endingTitle: (left: number) => (left === 0 ? "Your plan ends today" : left === 1 ? "Your plan ends tomorrow" : `Your plan ends in ${left} days`),
-    lateBasic: "Your plan's paid time has ended, so the Basic plan's limits count until you renew. Nothing you made is deleted, and your customers can keep ordering.",
     free: "Free start",
     freeUsed: (n: number, of: number) => `${countNum(n)} of ${countNum(of)} free ${of === 1 ? "order" : "orders"} used`,
     freeLine: (price: string) => `Your first orders are free. After that, plans start from ${price} a month.`,
@@ -46,11 +45,19 @@ const words = {
     over: "You have more than your plan holds. Nothing is deleted; you can't add more until there is room.",
     full: "You've reached your plan's limit.",
     renew: "Renew",
-    upgrade: "Ask to upgrade",
+    upgrade: "Upgrade",
     see: "See the plans",
     of: (a: string, b: string) => `${a} of ${b}`,
     freeTitle: "Your free orders are used",
-    lateTitle: "Time to renew your plan",
+    /* his transfer waits for staff: the words of the emails that say it (server/emailWords.ts pausedCheckingEmail,
+       planClosedEmail), and what it means for his store meanwhile */
+    checkingTitle: "We're checking your transfer",
+    checking: "We got the number of the transfer for your plan and are checking it now.",
+    checkingPaused: "New orders in your store are paused until it is confirmed, then they start again by themselves.",
+    checkingHeld: "Your plan's last paid day has passed, and your store stays open until your transfer is answered. If it isn't confirmed, your store closes.",
+    checkingClosed: "Your plan ended, so your store is closed to customers. It can open again as soon as the transfer is confirmed.",
+    noNeed: "There's no need to send the money again.",
+    openPay: "Open the payment page",
     failed: "Your plan couldn't be loaded. Check your connection and try again.",
     retry: "Try again",
   },
@@ -60,12 +67,10 @@ const words = {
     since: "منذ",
     until: "مدفوعة حتى",
     noDate: "لم يُحدد تاريخ بعد",
-    late: "انتهت المدة المدفوعة من باقتك. متجرك يعمل كما هو؛ جدّدها حين تستطيع.",
-    ending: (stops: string | null) => `جدّدها ليبقى متجرك يستقبل الطلبات.${stops ? ` إن لم تُجدَّد، تتوقف الطلبات الجديدة مؤقتًا يوم ${stops}.` : ""}`,
-    lateStops: (stops: string) => `ما زال متجرك يستقبل الطلبات، لكن الجديدة تتوقف مؤقتًا يوم ${stops} إن لم تُجدَّد.`,
-    paused: "ما زال عملاؤك يرون متجرك، لكن لا يمكنهم إرسال طلبات جديدة. جدّد باقتك لتعود الطلبات. تبقى طلباتك ومنتجاتك وتصميمك وتقاريرك مفتوحة لك.",
+    ending: (last: string) => `مدفوعة حتى نهاية يوم ${last}. إن لم تُجدَّد قبل ذلك يُغلق متجرك، ولا يستطيع العملاء فتحه حتى تجدّدها.`,
+    closedTitle: "متجرك مغلق لأن باقتك انتهت",
+    closed: "لا يستطيع العملاء فتحه حتى تجدّد باقتك. تبقى طلباتك ومنتجاتك وتصميمك وتقاريرك مفتوحة لك.",
     endingTitle: (left: number) => (left === 0 ? "تنتهي باقتك اليوم" : left === 1 ? "تنتهي باقتك غدًا" : `تنتهي باقتك بعد ${spanText(left, "day", "ar")}`),
-    lateBasic: "انتهت المدة المدفوعة من باقتك، فتسري حدود الباقة الأساسية حتى تجدّدها. لا يُحذف شيء مما أنشأته، ويستطيع عملاؤك الطلب كالمعتاد.",
     free: "البداية المجانية",
     freeUsed: (n: number, of: number) => `استخدمت ${countNum(n)} من ${arCount(of, { one: "طلب مجاني واحد", two: "طلبين مجانيين", few: "طلبات مجانية", many: "طلبًا مجانيًا" })}`,
     freeLine: (price: string) => `أول طلباتك مجانية. بعدها تبدأ الباقات من ${price} في الشهر.`,
@@ -79,11 +84,17 @@ const words = {
     over: "لديك أكثر مما تسعه باقتك. لا يُحذف شيء، لكن لا يمكنك إضافة المزيد حتى تتوفر مساحة.",
     full: "وصلت إلى حد باقتك.",
     renew: "جدّد",
-    upgrade: "اطلب الترقية",
+    upgrade: "رقِّ باقتك",
     see: "شاهد الباقات",
     of: (a: string, b: string) => `${a} من ${b}`,
     freeTitle: "استخدمت طلباتك المجانية",
-    lateTitle: "حان وقت تجديد باقتك",
+    checkingTitle: "نتحقق من تحويلك",
+    checking: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن.",
+    checkingPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها.",
+    checkingHeld: "انقضى آخر يوم مدفوع من باقتك، ويبقى متجرك مفتوحًا حتى الرد على تحويلك. إن لم يُؤكَّد، يُغلق متجرك.",
+    checkingClosed: "انتهت باقتك، فمتجرك مغلق أمام العملاء. يمكن أن يُفتح من جديد فور تأكيد التحويل.",
+    noNeed: "لا داعي لإرسال المبلغ مرة أخرى.",
+    openPay: "افتح صفحة الدفع",
     failed: "تعذّر تحميل باقتك. تحقق من اتصالك وحاول مجددًا.",
     retry: "حاول مجددًا",
   },
@@ -97,15 +108,34 @@ const freeText = (w: (typeof words)["en"], free: NonNullable<MerchantPlan["free"
       ? w.freeDone(jodText(from, lang), dateText(free.endsAt, lang, "weekdayDayMonthTime"))
       : w.freeLine(jodText(from, lang));
 
-/* his plan ends soon, or ended: a title and what happens next */
-function renewText(w: (typeof words)["en"], p: MerchantPlan, lang: Lang): { title: string; text: string } | null {
-  const r = p.renewal;
-  if (!r) return null;
-  const stops = r.stopsOn && dateText(r.stopsOn, lang, "weekdayDayMonth");
-  if (r.state === "paused") return { title: w.pausedTitle, text: w.paused };
-  if (r.state === "ending") return { title: w.endingTitle(r.left), text: w.ending(stops) };
-  return { title: w.lateTitle, text: stops ? w.lateStops(stops) : p.active !== p.plan ? w.lateBasic : w.late };
+type PlanText = { title: string; text: string; button: string; href: string };
+
+/** His plan ends soon, or ended: a title, what happens next, and the button to pay. Said the same on the home page, in
+    Settings, in the pop-up (PlanEndPopup.tsx) and wherever he would open his closed store (StoreStatus.tsx). Null: neither,
+    or a transfer of his is being checked (checkingText). */
+export function renewText(p: MerchantPlan | null, lang: Lang): PlanText | null {
+  const r = p?.renewal;
+  if (!p || !r || p.checking) return null;
+  const w = words[lang];
+  const pay = { button: w.renew, href: payPlanHref(p.plan) };
+  if (r.state === "ending") return { ...pay, title: w.endingTitle(r.left), text: w.ending(dateText(p.paidUntil ?? "", lang, "weekdayDayMonth")) };
+  return { ...pay, title: w.closedTitle, text: w.closed };
 }
+
+/** His transfer waits for staff: said in place of everything that asks him to pay, or he could pay twice; with what it
+    means for his store meanwhile, and the button to the transfer */
+function checkingText(p: MerchantPlan, lang: Lang): PlanText | null {
+  if (!p.checking) return null;
+  const w = words[lang];
+  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.renewal?.state === "held" ? w.checkingHeld : p.free?.paused ? w.checkingPaused : "";
+  return { title: w.checkingTitle, text: [w.checking, store, w.noNeed].filter(Boolean).join(" "), button: w.openPay, href: payPlanHref() };
+}
+
+/** What he is told about his plan now: his transfer is being checked, or it ends soon or ended. Null: nothing. */
+const planText = (p: MerchantPlan | null, lang: Lang): PlanText | null => p && (checkingText(p, lang) ?? renewText(p, lang));
+
+/** The same, only while his store is closed because its plan ended */
+export const endedText = (p: MerchantPlan | null, lang: Lang) => (p?.renewal?.state === "closed" ? planText(p, lang) : null);
 
 /** A size in MB, or GB from a thousand up (1 MB is a million bytes, as components/mediaRules.ts counts) */
 const roomText = (bytes: number): string =>
@@ -131,30 +161,39 @@ function Usage({ label, used, limit, text, note }: { label: string; used: number
   );
 }
 
-const PLAN_ICON = (
+export const PLAN_ICON = (
   <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="var(--icon-line)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" fill="var(--icon-tint)" stroke="none" />
     <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3ZM3.5 12 12 16.5l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />
   </svg>
 );
 
-/* what his button asks for: renewing, or the next plan up; nothing on the free start, where he picks one on the plans page */
-function mainAsk(p: MerchantPlan, w: (typeof words)["en"]): { label: string; href: string } | null {
+/* what his button pays for: renewing, or the next plan up; the transfer being checked, while one is; nothing on the free
+   start, where he picks one on the plans page */
+function mainPay(p: MerchantPlan, lang: Lang): { button: string; href: string } | null {
+  if (p.checking) return checkingText(p, lang);
   if (p.free) return null;
-  if (p.renewal) return { label: w.renew, href: askPlanHref("renew", p.plan) };
+  if (p.renewal) return renewText(p, lang);
   const more = p.more.products ?? p.more.pictureMb ?? p.more.campaignEmails;
-  const about: PlanAsk = p.more.products ? "products" : p.more.pictureMb ? "pictures" : "campaignEmails";
-  return more ? { label: w.upgrade, href: askPlanHref(about, more) } : null;
+  return more ? { button: words[lang].upgrade, href: payPlanHref(more) } : null;
 }
 
-/** The page with the plans, where each one has its own button (components/site/pricing.tsx) */
-function SeePlans({ lang, main }: { lang: Lang; main: boolean }) {
+/** The page with the plans, where each one has its own button (components/site/pricing.tsx). It opens in this same tab: its
+    buttons come back to the payment page, which in a new tab would say Bastah is open in another one (oneTab.ts). Something
+    typed here and not saved is asked about first (leaveWatch.ts). */
+export function PlansLink({ lang, className, children }: { lang: Lang; className: string; children: React.ReactNode }) {
   return (
-    <a href={lang === "en" ? "/en/pricing" : "/pricing"} target="_blank" rel="noopener" className={dkBtn(main ? "ink" : "ghost")}>
-      {words[lang].see}
+    <a href={lang === "en" ? "/en/pricing" : "/pricing"} className={className}>
+      {children}
     </a>
   );
 }
+
+const SeePlans = ({ lang, main }: { lang: Lang; main: boolean }) => (
+  <PlansLink lang={lang} className={dkBtn(main ? "ink" : "ghost")}>
+    {words[lang].see}
+  </PlansLink>
+);
 
 export function PlanCard({ lang, className }: { lang: Lang; className: string }) {
   const w = words[lang];
@@ -167,8 +206,8 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
   useEffect(() => setShown(demo || onServer()), [demo]);
   if (!shown) return null;
   const date = (d: string) => dateText(d, lang, "day");
-  const ask = p ? mainAsk(p, w) : null;
-  const renew = p ? renewText(w, p, lang) : null;
+  const pay = p ? mainPay(p, lang) : null;
+  const said = planText(p, lang);
   const noteOf = (used: number, limit: number) => (used > limit ? w.over : used === limit ? w.full : undefined);
   return (
     <section id="plan" aria-labelledby="plan-title" className={`${className} scroll-mt-24`}>
@@ -211,7 +250,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
               </dl>
             )}
           </div>
-          {p.free ? (
+          {p.free && !p.checking ? (
             p.free.done ? (
               <p role="status" className="rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
                 {p.free.paused && <b className="block">{w.pausedTitle}</b>}
@@ -221,10 +260,10 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
               <p className="text-[13px] leading-relaxed text-muted">{freeText(w, p.free, p.fromPrice, lang)}</p>
             )
           ) : (
-            renew && (
+            said && (
               <p role="status" className="rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
-                <b className="block">{renew.title}</b>
-                {renew.text}
+                <b className="block">{said.title}</b>
+                {said.text}
               </p>
             )
           )}
@@ -240,12 +279,12 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {ask && (
-              <Link href={ask.href} className={dkBtn("ink")}>
-                {ask.label}
+            {pay && (
+              <Link href={pay.href} className={dkBtn("ink")}>
+                {pay.button}
               </Link>
             )}
-            <SeePlans lang={lang} main={!!p.free} />
+            <SeePlans lang={lang} main={!!p.free && !p.checking} />
           </div>
         </div>
       )}
@@ -254,13 +293,14 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
 }
 
 /** The home page's line about his plan: how many free orders he used; then, calmly, how long he has to choose a plan, that
-    new orders are paused, or that his plan ends soon or has ended. It stays until a plan or a payment is recorded. */
+    new orders are paused, or that his plan ends soon, or that it ended and his store is closed. It stays until a plan or a
+    payment is recorded. While a transfer of his waits for staff it says that it is being checked, never to pay. */
 export function PlanNotice({ lang }: { lang: Lang }) {
   const w = words[lang];
   const p = usePlan();
-  if (!p || (!p.free && !p.renewal)) return null;
-  const free = p.free;
-  const renew = renewText(w, p, lang);
+  if (!p || (!p.free && !p.renewal && !p.checking)) return null;
+  const free = p.checking ? null : p.free;
+  const said = planText(p, lang);
   if (free && !free.done)
     return (
       <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
@@ -273,16 +313,18 @@ export function PlanNotice({ lang }: { lang: Lang }) {
       <div className="flex min-w-0 flex-1 basis-[260px] items-start gap-3.5">
         <span className="mt-0.5">{PLAN_ICON}</span>
         <div className="min-w-0">
-          <h2 id="plan-notice" className="text-base font-bold">{free ? (free.paused ? w.pausedTitle : w.freeTitle) : renew?.title}</h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">{free ? freeText(w, free, p.fromPrice, lang) : renew?.text}</p>
+          <h2 id="plan-notice" className="text-base font-bold">{free ? (free.paused ? w.pausedTitle : w.freeTitle) : said?.title}</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{free ? freeText(w, free, p.fromPrice, lang) : said?.text}</p>
         </div>
       </div>
       {free ? (
         <SeePlans lang={lang} main />
       ) : (
-        <Link href={askPlanHref("renew", p.plan)} className={dkBtn("ink")}>
-          {w.renew}
-        </Link>
+        said && (
+          <Link href={said.href} className={dkBtn("ink")}>
+            {said.button}
+          </Link>
+        )
       )}
     </section>
   );

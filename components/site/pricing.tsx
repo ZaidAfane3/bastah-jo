@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
-import { askPlanHref, isPlanId } from "@/components/plans";
+import { payPlanHref } from "@/components/planPay";
+import { isPlanId } from "@/components/plans";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq } from "./parts";
@@ -26,7 +27,9 @@ const icons: Record<PlanIcon, React.ReactNode> = {
   globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18Z" />,
   headset: <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1v-4ZM20 14h-3v5h2a1 1 0 0 0 1-1v-4ZM18 19c0 1.500-2 2-5 2" />,
   setup: <path d="m5 13 4 4L19 7" />,
+  target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12h.01" /></>,
   spark: <path d="M11 4c1 4.5 2.500 6 7 7-4.500 1-6 2.500-7 7-1-4.500-2.500-6-7-7 4.500-1 6-2.500 7-7ZM19 16v5M16.500 18.500h5" />,
+  trend: <path d="m4 16 5-5 4 4 7-8M15 7h5v5" />,
   file: <path d="M6 3h8l5 5v13H6V3ZM14 3v5h5M9 13h6M9 17h6" />,
 };
 
@@ -79,8 +82,8 @@ function ZeroBalloons() {
 /** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
 export function PricingSky() {
   const lang = useSiteLang();
-  /* signed in, a button opens a ready support ticket naming the plan (staff change plans), and the plan he is on opens
-     his plan in Settings */
+  /* signed in, a button opens the payment page with that plan picked (components/PayPlan.tsx), and the plan he is on
+     opens his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
@@ -89,7 +92,7 @@ export function PricingSky() {
       ? { href: "/signup", label: p.go }
       : p.id === current
         ? { href: "/settings#plan", label: w.current }
-        : { href: askPlanHref("start", p.id), label: p.id === "basic" ? w.goBasic : p.go };
+        : { href: payPlanHref(p.id), label: p.id === "basic" ? w.goBasic : p.go };
   const w = PRICING_WORDS;
   return (
     <section className="pr-sky">

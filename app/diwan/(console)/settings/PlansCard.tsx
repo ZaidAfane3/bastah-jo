@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { latin } from "@/components/digits";
 import { typedCount, typedMoney } from "@/components/records";
 import Link from "next/link";
-import { cleanPlans, FEATURE_NAMES, FIXED_FEATURES, GRACE_DAYS_MAX, PLAN_IDS, PLAN_NAMES, type FixedFeature, type PlanId, type PlanNumber, type PlansSetting } from "@/components/plans";
+import { cleanPlans, FEATURE_NAMES, FIXED_FEATURES, PLAN_IDS, PLAN_NAMES, PLANS_DEFAULT, type FixedFeature, type PlanId, type PlanNumber, type PlansSetting } from "@/components/plans";
 import { Select } from "@/components/diwan/shopBits";
 import { field, useT } from "@/components/diwan/ui";
 import { type Entry, Section, useBox, useSaver } from "./parts";
@@ -22,7 +22,7 @@ const PLAN_ROWS: { k: PlanNumber; en: string; ar: string }[] = [
   { k: "reportMonths", en: "Months of reports (0: all)", ar: "أشهر التقارير (0: كلها)" },
 ];
 
-type PlansTyped = { plans: Record<PlanId, Record<PlanNumber, string>>; features: Record<FixedFeature, PlanId>; freeOrders: string; chooseDays: string; fallback: PlanId; overdue: PlansSetting["overdue"]; warnDays: string; graceDays: string };
+type PlansTyped = { plans: Record<PlanId, Record<PlanNumber, string>>; features: Record<FixedFeature, PlanId>; freeOrders: string; chooseDays: string; fallback: PlanId; warnDays: string };
 
 const typedPlans = (v: PlansSetting): PlansTyped => ({
   plans: Object.fromEntries(PLAN_IDS.map((p) => [p, Object.fromEntries(PLAN_ROWS.map((r) => [r.k, String(v.plans[p][r.k])]))])) as PlansTyped["plans"],
@@ -30,15 +30,11 @@ const typedPlans = (v: PlansSetting): PlansTyped => ({
   freeOrders: String(v.freeOrders),
   chooseDays: String(v.chooseDays),
   fallback: v.fallback,
-  overdue: v.overdue,
   warnDays: String(v.warnDays),
-  graceDays: String(v.graceDays),
 });
 
 /* an empty box is not a 0 */
 const numberIn = (s: string) => (/^\d+(\.\d+)?$/.test(s.trim()) ? Number(s.trim()) : NaN);
-
-const graceOk = (s: string) => Number.isInteger(numberIn(s)) && numberIn(s) <= GRACE_DAYS_MAX;
 
 export function PlansCard({ e }: { e: Entry<"plans"> }) {
   const t = useT();
@@ -55,10 +51,7 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
     freeOrders: numberIn(v.freeOrders),
     chooseDays: numberIn(v.chooseDays),
     fallback: v.fallback,
-    overdue: v.overdue,
     warnDays: numberIn(v.warnDays),
-    /* its box shows only while the store pauses: hidden, a number typed wrong in it never refuses the save */
-    graceDays: v.overdue !== "pause" && !graceOk(v.graceDays) ? s.fill.value.graceDays : numberIn(v.graceDays),
   };
   const bad = cleanPlans(next) === null;
   const name = (p: PlanId) => t(PLAN_NAMES[p].en, PLAN_NAMES[p].ar);
@@ -136,29 +129,13 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
           <Select label={t("A store with no plan has the features of", "المتجر بلا باقة له مزايا")} className="w-full" value={v.fallback} onChange={(x) => setV((o) => ({ ...o, fallback: x as PlanId }))} options={PLAN_IDS.map((p) => ({ value: p, label: name(p) }))} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-muted">{t("When “paid until” has passed", "عند انتهاء المدة المدفوعة")}</span>
-          <Select
-            label={t("When “paid until” has passed", "عند انتهاء المدة المدفوعة")}
-            className="w-full"
-            value={v.overdue}
-            onChange={(x) => setV((o) => ({ ...o, overdue: x as PlansSetting["overdue"] }))}
-            options={[
-              { value: "pause", label: t("Pause new orders after some days", "إيقاف الطلبات الجديدة بعد أيام") },
-              { value: "notice", label: t("Lock nothing, only a notice", "لا يُقفل شيء، تنبيه فقط") },
-              { value: "basic", label: t("Basic's limits until he pays", "حدود الأساسية حتى يدفع") },
-            ]}
-          />
-        </label>
-        <label className="block">
           <span className="mb-1 block text-xs font-semibold text-muted">{t("Days of daily reminders before the plan ends", "أيام التذكير اليومي قبل انتهاء الباقة")}</span>
           <input dir="ltr" type="text" inputMode="numeric" maxLength={2} className={`${field} w-full`} value={v.warnDays} onChange={(x) => setV((o) => ({ ...o, warnDays: latin(x.target.value) }))} />
+          {/* what merchants are told goes by the saved number, so one that isn't the agreed 3 is never quiet */}
+          {s.fill.value.warnDays !== PLANS_DEFAULT.warnDays && (
+            <span className="mt-1 block text-xs font-semibold text-amber-800">{t(`Saved now: ${s.fill.value.warnDays}. The agreed number is ${PLANS_DEFAULT.warnDays}.`, `المحفوظ الآن: ${s.fill.value.warnDays}. الرقم المتفق عليه: ${PLANS_DEFAULT.warnDays}.`)}</span>
+          )}
         </label>
-        {v.overdue === "pause" && (
-        <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-muted">{t("Days the store keeps selling after it ends", "أيام يبيع فيها المتجر بعد انتهائها")}</span>
-          <input dir="ltr" type="text" inputMode="numeric" maxLength={2} className={`${field} w-full`} value={v.graceDays} onChange={(x) => setV((o) => ({ ...o, graceDays: latin(x.target.value) }))} />
-        </label>
-        )}
       </div>
       {bad && (
         <p className="text-xs text-red-600">
@@ -166,7 +143,8 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
         </p>
       )}
       <p className="text-xs text-muted">
-        {t("When those days end with no plan, new customer orders pause until you give the store one.", "عند انتهاء هذه الأيام بلا باقة، تتوقف طلبات العملاء الجديدة مؤقتًا حتى تعطي المتجر باقة.")}{" "}
+        {t("When the days to choose a plan end with none, new customer orders pause until the store has one.", "عند انتهاء أيام اختيار الباقة بلا باقة، تتوقف طلبات العملاء الجديدة مؤقتًا حتى يصبح للمتجر باقة.")}{" "}
+        {t("A paid plan that isn't renewed closes the store to customers after its last paid day. A recorded payment opens it again.", "والباقة المدفوعة التي لا تُجدَّد يُغلق متجرها أمام العملاء بعد آخر يوم مدفوع، ويُفتح من جديد عند تسجيل الدفعة.")}{" "}
         <Link href="/diwan/plans" className="font-semibold text-primary hover:underline">{t("See the stores by plan", "عرض المتاجر حسب الباقة")}</Link>
       </p>
     </Section>

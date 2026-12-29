@@ -130,8 +130,10 @@ describe.skipIf(!ok)("two staff saving the same thing", () => {
     expect((await setPlan(id, "basic", "2099-01-31", none)).status).toBe(200);
     expect(await row(id)).toEqual({ until: "2099-01-31", day: 31 });
     let last: object = {};
+    /* three payments of the same amount on one day: he says each is another one */
+    const others = async () => (await pool.query(`SELECT id::text AS id FROM payments WHERE account_id = $1`, [id])).rows.map((r) => r.id);
     for (const [from, to] of [["2099-01-31", "2099-02-28"], ["2099-02-28", "2099-03-31"], ["2099-03-31", "2099-04-30"]]) {
-      last = { months: 1, plan: "basic", was: { plan: "basic", paidUntil: from }, until: to, reference: to, key: key() };
+      last = { months: 1, plan: "basic", was: { plan: "basic", paidUntil: from }, until: to, reference: `${to} ${id}`, key: key(), others: await others() };
       expect((await pay(id, last)).body).toEqual({ result: "ok" });
       expect(await row(id)).toEqual({ until: to, day: 31 });
     }
@@ -139,7 +141,7 @@ describe.skipIf(!ok)("two staff saving the same thing", () => {
     expect((await pay(id, last)).body).toEqual({ result: "ok" });
     expect(await row(id)).toEqual({ until: "2099-04-30", day: 31 });
     /* the form showed another date than this payment gives: nothing saved */
-    expect(await pay(id, { months: 1, plan: "basic", was: { plan: "basic", paidUntil: "2099-04-30" }, until: "2099-05-30" })).toMatchObject({ status: 409, body: { result: "changed" } });
+    expect(await pay(id, { months: 1, plan: "basic", was: { plan: "basic", paidUntil: "2099-04-30" }, until: "2099-05-30" })).toMatchObject({ status: 409, body: { result: "date", until: "2099-05-31" } });
     expect(await payments(id)).toBe(3);
     /* only the plan changed: the day stays; another date: its own day; no plan: none */
     await setPlan(id, "growth", "2099-04-30", { plan: "basic", paidUntil: "2099-04-30" });
@@ -184,7 +186,8 @@ describe.skipIf(!ok)("two staff saving the same thing", () => {
     expect(both.map((x) => x.status).sort()).toEqual([200, 409]);
     const lost = both.find((x) => x.status === 409)!;
     expect(lost?.body).toMatchObject({ result: "changed", by: "Staff" });
-    expect(await saved("plans")).toEqual(lost.body.value);
+    /* (kept with the two old choices, for the version of the site before 29 Dec 2026: components/plans.ts plansToKeep) */
+    expect(await saved("plans")).toEqual({ ...lost.body.value, overdue: "pause", graceDays: 0 });
     /* on top of the newer value it is saved */
     const last = { ...lost.body.value, warnDays: 2 };
     expect((await put({ key: "plans", value: last, was: lost.body.value })).status).toBe(200);

@@ -186,7 +186,8 @@ export type DesignOp =
   | { op: "drop"; kind: "draft"; id: "work" }
   | { op: "use"; kind: "themes"; id: string; v: string; kept?: Kept; config: StorefrontConfig }
   | { op: "customize"; kind: "themes"; id: string; v: string; kept?: Kept; copy: { id: string; name: string; look: ThemeLook }; config: StorefrontConfig }
-  | { op: "add"; kind: "themes"; id: string; name: string; look: ThemeLook; from?: string; copyOf?: string }
+  /** `theme`: the theme the design came from (one he tries, or his work was made from), never kept with it */
+  | { op: "add"; kind: "themes"; id: string; name: string; look: ThemeLook; from?: string; copyOf?: string; theme?: string }
   | { op: "rename"; kind: "themes"; id: string; was: string; set: string }
   /** `config`: the store's design after it, when the theme is in use */
   | { op: "reset"; kind: "themes"; id: string; v: string; look: ThemeLook; config?: StorefrontConfig }
@@ -343,6 +344,19 @@ const cleanLook = (v: unknown): ThemeLook => {
   const l = sanitizeDesign(v) as Row;
   return Object.fromEntries(LOOK_PARTS.flatMap((p) => (l[p] === undefined ? [] : [[p, l[p]]]))) as ThemeLook;
 };
+/* A design made by trying a paid theme he has not bought is his to go on with, not to use: neither on the store nor as a
+   theme of his own. The page says the theme it came from (`theme`); said or not, the unsaved work kept here knows its own,
+   and a design with exactly that look is that work. His other designs are never held back by work he left. */
+function fromUnbought({ themes, draft: { work } }: DesignValues, theme: string | undefined, look: ThemeLook, f: DesignAsk): Not | null {
+  const held = (id: string | undefined) => (id && has(themes, id, f) ? notBought(themes, id, f) : null);
+  /* (the footer's print of what the theme put in it is in a look the pages send, not in lookOf here) */
+  const plain = (l: ThemeLook) => {
+    const look = cleanLook(stripPaidLooks(l, f.owns));
+    return { ...look, footer: { ...look.footer, by: undefined } };
+  };
+  const its = held(work?.theme);
+  return held(theme) ?? (its && work && same(plain(lookOf(designFrom(work.config))), plain(look)) ? its : null);
+}
 const LOOK_NEEDS = ["theme", "nav", "texture", "sections", "cards", "footer"];
 const LOOK_PARTS = [...LOOK_NEEDS, "cart", "productPage", "categoryPage", "header", "identity", "drawer"];
 const isLook = (v: unknown) => isObj(v) && LOOK_NEEDS.every((p) => v[p] !== undefined) && LOOK_NEEDS.every((p) => (cleanLook(v) as Row)[p] !== undefined);
@@ -504,7 +518,7 @@ const RULES: Readonly<Record<DesignOp["kind"], Readonly<Record<string, Rule>>>> 
         if ("no" in mine) return mine;
         /* a theme he has no more changes nothing: the one in use stays */
         const themes = inUse(mine, op.theme, f);
-        const no = notBought(themes, themes.active, f);
+        const no = notBought(themes, themes.active, f) ?? fromUnbought(now, op.theme, lookOf(config), f);
         if (no) return no;
         const pages = withHisPages(now, op.pages, f);
         if ("no" in pages) return pages;
@@ -556,11 +570,11 @@ const RULES: Readonly<Record<DesignOp["kind"], Readonly<Record<string, Rule>>>> 
         const mine = keepIn(now.themes, op.kept, f);
         if ("no" in mine) return mine;
         const themes = inUse(mine, op.theme, f);
-        const no = op.theme ? notBought(themes, themes.active, f) : null;
+        const config = f.fit(designFrom(op.body.config), true);
+        const no = (op.theme ? notBought(themes, themes.active, f) : null) ?? fromUnbought(now, op.theme ?? op.body.theme, lookOf(config), f);
         if (no) return no;
         const pages = withHisPages(now, op.pages, f);
         if ("no" in pages) return pages;
-        const config = f.fit(designFrom(op.body.config), true);
         /* what the setup can't take waits in the draft */
         const { setup, waits, moved } = takeIdentity(now.setup, op.body.identity, now.setup.whatsapp ?? "");
         if (moved || whatsappMoved(now.setup, op.body.setupWhatsapp, savedPhone(config.footer.whatsapp ?? ""))) return changed("setup");
@@ -617,13 +631,16 @@ const RULES: Readonly<Record<DesignOp["kind"], Readonly<Record<string, Rule>>>> 
     }),
     add: rule<Of<"themes", "add">>({
       /* (`from` alone is the one copy "Customize" makes: that is another op) */
-      read: (v) => hasExactly(v, ["op", "kind", "id", "name", "look"], v.copyOf === undefined ? [] : ["from", "copyOf"]) && text(v.id) && OWN_ID.test(v.id) && isName(v.name) && isLook(v.look) && maybe(v, "from", (x) => isThemeId(x) && !x.startsWith("mine-")) && maybe(v, "copyOf", isName),
-      needs: () => ["themes"],
-      run({ themes }, op, f) {
+      read: (v) => hasExactly(v, ["op", "kind", "id", "name", "look"], v.copyOf === undefined ? ["theme"] : ["from", "copyOf", "theme"]) && text(v.id) && OWN_ID.test(v.id) && isName(v.name) && isLook(v.look) && maybe(v, "from", (x) => isThemeId(x) && !x.startsWith("mine-")) && maybe(v, "copyOf", isName) && maybe(v, "theme", isThemeId),
+      needs: () => ["themes", "draft"],
+      run(now, op, f) {
+        const { themes } = now;
         const made = newTheme(op.id, op, f.now, { ...(op.from ? { from: op.from } : {}), ...(op.copyOf ? { copyOf: op.copyOf.trim() } : {}) });
         made.look = f.plain(made.look);
         const there = themes.custom.find((c) => c.id === op.id);
         if (there) return same({ ...there, at: 0 }, { ...made, at: 0 }) ? {} : changed("themes");
+        const no = fromUnbought(now, op.theme, made.look, f);
+        if (no) return no;
         if (themes.custom.filter((c) => ownMade(c, f)).length >= MAX_SAVED) return { no: "limit" };
         return { themes: { ...themes, custom: [...themes.custom, made] } };
       },

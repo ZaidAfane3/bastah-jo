@@ -59,6 +59,7 @@ const { lammaTheme, ...t } = await import("./themes").then((m) => ({ ...m, lamma
 const { reload } = await import("./store/memory");
 const { defaultConfig } = await import("./storefront/config");
 const { DESIGNER_PATH } = await import("./designerPath");
+const { SEARCH_OPEN } = await import("./searchSources");
 const w = themeWords.en.mine;
 
 type Drawn = { type: unknown; key: string | null; props: Record<string, unknown> };
@@ -148,4 +149,15 @@ it("Customize on the bought theme in use, changed since: it opens as it is, and 
   await press("lamma", w.customize);
   await press("lamma", w.customizeYes);
   expect([active(), live(), t.loadThemeState().custom.length, tabs.length]).toEqual([copy.id, ["faq"], 1, 2]);
+});
+
+it("opened on a theme from the bell its card glows, and another one's does when the page is open already", async () => {
+  const glows = () => ["lamma", "mada"].filter((id) => String(draw().find((x) => x.key === id)!.props.className).split(" ").includes("border-brand"));
+  window.location.hash = "#theme-lamma";
+  await start({ active: "", custom: [], owned: [{ id: "lamma", at: 1, paid: 1 }] });
+  expect(glows()).toEqual(["lamma"]);
+  window.location.hash = "#theme-mada";
+  window.dispatchEvent(new Event(SEARCH_OPEN));
+  expect(glows()).toEqual(["mada"]);
+  window.location.hash = "";
 });

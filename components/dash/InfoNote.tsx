@@ -20,6 +20,11 @@ export const marketingNotes = {
     ar: "رسالة واحدة تكتبها أنت وترسلها إلى عملائك مرة واحدة، مثل عرض أو منتجات جديدة.",
     en: "One message you write and send to your customers at once, like an offer or new products.",
   },
+  results: {
+    title: { ar: "ما هي نتائج الحملات؟", en: "What are campaign results?" },
+    ar: "روابط خاصة لإعلاناتك ومنشوراتك، وتقرير يبيّن كم زيارة وطلبًا ومبيعات جاء من كل حملة.",
+    en: "Special links for your ads and posts, and a report of the visits, orders and sales each campaign brought.",
+  },
   repurchase: {
     title: { ar: "ما هي تذكيرات إعادة الشراء؟", en: "What are repurchase reminders?" },
     ar: "تذكير يصل تلقائيًا لمن اشترى من قبل، بعد مدة من تسليم طلبه، ليشتري مرة أخرى.",

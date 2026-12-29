@@ -99,3 +99,35 @@ export function CampaignTracking({ e }: { e: Entry<"campaign_tracking"> }) {
     />
   );
 }
+
+/* Google Analytics in merchants' stores (owner, 29 Dec 2026; components/googleAnalytics.ts): off, it stops in every store at
+   the next page opened, and what merchants saved stays for when it is back on. */
+export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="google_analytics"
+      e={e}
+      id="google-analytics"
+      name={t("Google Analytics in stores", "Google Analytics في المتاجر")}
+      sub={t(
+        "On: a merchant whose plan has it can connect their Google Analytics. Visitors in Europe and the UK are asked first. Off: it stops in every store, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
+        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. عند الإيقاف: يتوقف في كل المتاجر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
+      )}
+    />
+  );
+}
+
+/* Meta Pixel in stores (components/metaPixel.ts), for every store at once: off, no store asks about it or sends Meta anything */
+export function MetaPixelSetting({ e }: { e: Entry<"meta_pixel"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="meta_pixel"
+      e={e}
+      id="meta-pixel"
+      name={t("Meta Pixel", "بكسل ميتا")}
+      sub={t("Merchants on the plans that have it measure their Facebook and Instagram ads. Off: it stops in every store, and merchants keep their saved ID.", "يقيس التجار في الباقات التي تشمله إعلاناتهم على فيسبوك وإنستغرام. عند إيقافه يتوقف في كل المتاجر، ويبقى الرقم المحفوظ لدى التاجر.")}
+    />
+  );
+}

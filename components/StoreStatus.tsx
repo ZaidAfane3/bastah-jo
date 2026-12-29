@@ -6,6 +6,8 @@ import type { Lang } from "./content";
 import type { Outcome } from "./store/backend";
 import { change, kindNow, onItsWay, undone, useKind } from "./store/memory";
 import { KindFailed } from "./store/words";
+import { endedText } from "./PlanCard";
+import { refreshPlan, usePlan } from "./planClient";
 import { offerUndo } from "./undo";
 import { liveMissing, sellLines, SellNeeds, sellWords, setupComesFirst, useSellReady } from "./ReadyToSell";
 import type { SellWhy } from "./sellWhy";
@@ -82,6 +84,14 @@ export async function openStore(): Promise<Outcome> {
   return r.result === "changed" && kindNow("pause")?.on === false ? { result: "ok", data: {} } : r;
 }
 
+/* refused because his plan ended (server/store/rules/live.ts), on a page that did not know it yet: read again, so the page
+   says it, with the way to pay */
+export const planEndedIn = (r: Outcome): boolean => {
+  const ended = r.result === "refused" && r.code === "plan-ended";
+  if (ended) void refreshPlan();
+  return ended;
+};
+
 /* what the server said is missing, when this page did not know (changed on another device, or in Diwan) */
 type Needs = { missing: SellNeed[]; why?: SellWhy };
 const needsIn = (r: Outcome): Needs | null => (r.result === "refused" && r.missing ? { missing: r.missing, why: r.why } : null);
@@ -119,9 +129,11 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
   /* a paused store opens again only when it is ready to sell (safeOrder readyToSell; the server holds the switch to the
      same rule: server/store/rules/live.ts "not-ready"). Pausing is always allowed. */
   const sell = useOpenNeeds();
+  /* closed because his plan ended (components/plans.ts planClosed): only paying opens it, whichever way his switch is */
+  const ended = endedText(usePlan(), lang);
   /* what became of a switch he pressed; already as he wants it, changed elsewhere, nothing went wrong */
   const say = (r: Outcome, on: boolean) => {
-    if (r.result === "ok") return;
+    if (r.result === "ok" || planEndedIn(r)) return;
     setRefused(needsIn(r));
     setFailed(!needsIn(r) && kindNow("pause")?.on !== on);
   };
@@ -142,13 +154,14 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
      link to them. The server holds the same rule: a store's first design save, which publishes it, is refused until
      every step is done (server/store/rules/live.ts "not-ready", safeOrder readyToSell "setup"). */
   const setupFirst = sell.setupLeft > 0;
-  const open = !m.on && !setupFirst;
+  const planOver = !!ended && !setupFirst;
+  const open = !m.on && !setupFirst && !planOver;
   /* switched on but never published: visitors still can't see it */
   const waiting = open && !published;
-  const cantOpen = !open && !setupFirst && sell.needs.length > 0;
-  const needs: Needs | null = cantOpen ? { missing: sell.needs, why: sell.why } : !open && !setupFirst && !saving ? refused : null;
+  const cantOpen = !open && !setupFirst && !planOver && sell.needs.length > 0;
+  const needs: Needs | null = cantOpen ? { missing: sell.needs, why: sell.why } : !open && !setupFirst && !planOver && !saving ? refused : null;
   const flip = async (sure = false) => {
-    if (disabled || saving || cantOpen || setupFirst) return;
+    if (disabled || saving || cantOpen || setupFirst || planOver) return;
     /* open now: it pauses only once he says so */
     if (open && !sure) return setAsking(true);
     setAsking(false);
@@ -164,7 +177,7 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
       undo: () => undoStatus(on),
     });
   };
-  const off = disabled || saving || cantOpen || setupFirst;
+  const off = disabled || saving || cantOpen || setupFirst || planOver;
   return (
     <div className="px-5 py-3.5">
       <button
@@ -176,13 +189,13 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
         aria-expanded={open ? asking : undefined}
         title={disabled ? disabledTitle : undefined}
         onClick={() => (asking ? setAsking(false) : void flip())}
-        className={`flex w-full items-center justify-between gap-3 text-start text-sm ${disabled ? "cursor-not-allowed opacity-40" : cantOpen || setupFirst ? "cursor-not-allowed" : saving ? "cursor-wait" : ""}`}
+        className={`flex w-full items-center justify-between gap-3 text-start text-sm ${disabled ? "cursor-not-allowed opacity-40" : cantOpen || setupFirst || planOver ? "cursor-not-allowed" : saving ? "cursor-wait" : ""}`}
       >
         <span className="flex min-w-0 items-start gap-3">
           <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${open && !waiting ? "bg-success" : "bg-amber-500"}`} />
           <span className="min-w-0">
-            <span className="block font-semibold">{setupFirst ? w.setupFirst : waiting ? w.notLive : open ? w.open : w.paused}</span>
-            <span aria-live="polite" className="block text-xs text-muted">{saving ? w.saving : setupFirst ? w.stepsLeft(sell.setupLeft, SETUP_STEPS) : waiting ? w.notLiveHint : open ? w.openHint : w.pausedHint}</span>
+            <span className="block font-semibold">{setupFirst ? w.setupFirst : ended ? ended.title : waiting ? w.notLive : open ? w.open : w.paused}</span>
+            <span aria-live="polite" className="block text-xs text-muted">{saving ? w.saving : setupFirst ? w.stepsLeft(sell.setupLeft, SETUP_STEPS) : ended ? ended.text : waiting ? w.notLiveHint : open ? w.openHint : w.pausedHint}</span>
           </span>
         </span>
         {/* drawn as the dashboard's switch (mock-up glass-switch.js: a 46×22 track, Lavender when on, the line colour
@@ -225,6 +238,11 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
           {w.toSetup}
         </Link>
       )}
+      {ended && !setupFirst && !disabled && (
+        <Link href={ended.href} onClick={onLink} className="ms-5 me-4 mt-1.5 inline-block text-xs font-semibold text-primary hover:underline">
+          {ended.button}
+        </Link>
+      )}
       {!open && !setupFirst && !disabled && !saving && (
         <Link href="/store" target="_blank" onClick={onLink} className="ms-5 mt-1.5 inline-block text-xs font-semibold text-primary hover:underline">
           {w.see}
@@ -236,7 +254,8 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
 
 /** "Open your store now" on the page visitors see while his store is not live, when he looks at it himself
     (MaintenancePage.tsx `ownerAction`, app/(merchant)/store): makes it live by the same rules as the profile menu's switch (no
-    question first: only taking it offline asks). Not ready to sell: it says exactly what is missing instead. `onOpened`:
+    question first: only taking it offline asks). Not ready to sell: it says exactly what is missing instead; closed
+    because his plan ended: it says so, with the button to pay in its place. `onOpened`:
     the server kept it (the page then shows his store). */
 export function OpenStoreButton({ lang, onOpened }: { lang: Lang; onOpened: () => void }) {
   const w = words[lang];
@@ -246,6 +265,7 @@ export function OpenStoreButton({ lang, onOpened }: { lang: Lang; onOpened: () =
   const [tried, setTried] = useState(false);
   const [refused, setRefused] = useState<Needs | null>(null);
   const known = useKind("pause").state === "ready";
+  const ended = endedText(usePlan(), lang);
   const cantOpen = sell.read && sell.needs.length > 0;
   const go = async () => {
     setTried(true);
@@ -256,9 +276,20 @@ export function OpenStoreButton({ lang, onOpened }: { lang: Lang; onOpened: () =
     const r = await openStore();
     setBusy(false);
     if (r.result === "ok") return onOpened();
+    if (planEndedIn(r)) return;
     setRefused(needsIn(r));
     setFailed(!needsIn(r));
   };
+  if (ended)
+    return (
+      <div role="status" className="mt-8 rounded-2xl bg-card px-5 py-5 ring-1 ring-fg/10">
+        <p className="font-bold">{ended.title}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{ended.text}</p>
+        <Link href={ended.href} className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-bold text-onink shadow-sm transition hover:bg-deep">
+          {ended.button}
+        </Link>
+      </div>
+    );
   return (
     <div className="mt-8 flex flex-col items-center gap-3">
       <button type="button" onClick={() => void go()} aria-busy={busy || undefined} disabled={busy} className="inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-bold text-onink shadow-sm transition hover:bg-deep disabled:cursor-wait disabled:opacity-60">

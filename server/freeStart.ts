@@ -3,7 +3,8 @@ import { db } from "./db";
 import { emailNotice, queueNoticeEmail, sendQueuedNotices } from "./notify";
 import { sweepRenewals } from "./planRenewals";
 import { readSetting, type Reader } from "./settings";
-import { REAL_STORE_ORDER } from "./orderSql";
+import { FREE_START_ORDER } from "./orderSql";
+import { transferWaitsSql } from "./planTransfers";
 
 /* The free start of a store nobody gave a plan (owner, 22 Dec 2026; the rules in components/plans.ts freeStart):
 
@@ -18,9 +19,15 @@ import { REAL_STORE_ORDER } from "./orderSql";
    A suspended store is told none of it: its page is closed, so "your store is still visible" would be untrue. What it was
    not told waits: once staff open it again, the next sweep tells it what is true then, once.
 
-   Counted: the orders customers placed, as everywhere else (server/orderSql.ts REAL_STORE_ORDER): a cash order when it is
-   placed, whatever happens to it later; a card or CliQ one once its payment was received. Orders the merchant adds
-   himself are never counted and never stopped. A store that already had them all before this existed gets its days from
+   A store whose transfer for a plan staff have not answered yet (server/planTransfers.ts transferWaitsSql) is never told
+   to choose one. Its days run and its orders pause as for any other: at the end of 2 it is told nothing, and at 3 that
+   its transfer is being checked. shops.free_untold keeps that it was not told: refused, the next sweep
+   tells it what is true then, once.
+
+   Counted: the orders customers placed (server/orderSql.ts FREE_START_ORDER): a cash order when it is placed, whatever
+   happens to it later; a card or CliQ one once its payment was received or it was delivered, whichever comes first, and
+   once only. So every place that takes a payment as received or marks an order delivered calls noteFreeUsed. Orders the
+   merchant adds himself are never counted and never stopped. A store that already had them all before this existed gets its days from
    the first time it is seen here (an order, his dashboard, or the sweep), so no store stops at once.
 
    A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. */
@@ -50,11 +57,11 @@ export async function noteFreeUsed(accountId: string | null, q?: Reader): Promis
   const params = { orders: s.freeOrders, days: s.chooseDays };
   const { rows } = await on.query(
     `WITH told AS (
-       UPDATE shops s SET free_used_at = now(), free_used_of = $1, free_paused_told = false
+       UPDATE shops s SET free_used_at = now(), free_used_of = $1, free_paused_told = false, free_untold = ${transferWaitsSql("s")}
         WHERE ${accountId === null ? "" : "s.account_id = $3 AND "}s.plan IS NULL AND s.status <> 'suspended' AND NOT COALESCE(${usedSql(s, "s")}, false)
-          AND (SELECT count(*) FROM (SELECT 1 FROM store_orders o WHERE o.account_id = s.account_id AND ${REAL_STORE_ORDER()} LIMIT $1) x) >= $1
-        RETURNING s.account_id)
-     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freeUsed', $2::jsonb FROM told RETURNING id, account_id`,
+          AND (SELECT count(*) FROM (SELECT 1 FROM store_orders o WHERE o.account_id = s.account_id AND ${FREE_START_ORDER()} LIMIT $1) x) >= $1
+        RETURNING s.account_id, s.free_untold)
+     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freeUsed', $2::jsonb FROM told WHERE NOT free_untold RETURNING id, account_id`,
     [s.freeOrders, JSON.stringify(params), ...(accountId === null ? [] : [accountId])],
   );
   const told = (rows ?? []).map((r: Record<string, unknown>) => ({ accountId: String(r.account_id), noticeId: String(r.id), params }));
@@ -71,21 +78,40 @@ export function freeUsedNotice(told: FreeNotice[]): void {
     how many were told orders paused. Their emails are queued: the caller then awaits notify.ts sendQueuedNotices. */
 export async function sweepFreeStarts(): Promise<number> {
   const pool = await db();
-  /* by the time an email goes: still no plan, not suspended, and his days still run (or his orders are still paused) */
-  const running = "free_used_at IS NOT NULL AND NOT free_paused_told";
-  const still = (accountId: string, mark: typeof running | "free_paused_told") => async () =>
-    (await pool.query(`SELECT 1 FROM shops WHERE account_id = $1 AND plan IS NULL AND status <> 'suspended' AND ${mark}`, [accountId])).rows.length > 0;
-  for (const n of await noteFreeUsed(null)) queueNoticeEmail({ ...n, kind: "freeUsed", still: still(n.accountId, running) });
+  /* by the time an email goes: still no plan, not suspended, his days still run (or his orders are still paused), and his
+     transfer is still being checked, or none is */
+  const still = (accountId: string, paused: boolean, checking = false) => async () =>
+    (
+      await pool.query(
+        `SELECT 1 FROM shops s WHERE s.account_id = $1 AND s.plan IS NULL AND s.status <> 'suspended' AND s.free_used_at IS NOT NULL AND s.free_paused_told = $2 AND ${transferWaitsSql("s")} = $3`,
+        [accountId, paused, checking],
+      )
+    ).rows.length > 0;
+  for (const n of await noteFreeUsed(null)) queueNoticeEmail({ ...n, kind: "freeUsed", still: still(n.accountId, false) });
   const s = await readSetting("plans", pool);
   const paused = freePausedSql(s, "s");
   /* no longer paused (a plan, or more days or orders from Diwan): he is told again if it ever pauses again */
   await pool.query(`UPDATE shops s SET free_paused_told = false WHERE s.free_paused_told AND NOT COALESCE(${paused}, false)`);
   const { rows } = await pool.query(
-    `WITH told AS (UPDATE shops s SET free_paused_told = true WHERE NOT s.free_paused_told AND s.status <> 'suspended' AND ${paused} RETURNING s.account_id)
-     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freePaused', '{}'::jsonb FROM told RETURNING id, account_id`,
+    `WITH told AS (UPDATE shops s SET free_paused_told = true, free_untold = ${transferWaitsSql("s")}
+                    WHERE NOT s.free_paused_told AND s.status <> 'suspended' AND ${paused} RETURNING s.account_id, s.free_untold)
+     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freePaused', CASE WHEN free_untold THEN '{"checking": 1}' ELSE '{}' END::jsonb FROM told RETURNING id, account_id, params`,
   );
-  for (const r of rows) queueNoticeEmail({ accountId: String(r.account_id), kind: "freePaused", params: {}, noticeId: String(r.id), still: still(String(r.account_id), "free_paused_told") });
-  return rows.length;
+  for (const r of rows) queueNoticeEmail({ accountId: String(r.account_id), kind: "freePaused", params: r.params, noticeId: String(r.id), still: still(String(r.account_id), true, !!r.params.checking) });
+  /* the ones whose transfer was not confirmed after all: what they were not told, as it is now (`days`: the ones left) */
+  const { rows: late } = await pool.query(
+    `WITH told AS (
+       UPDATE shops s SET free_untold = false, free_paused_told = COALESCE(${paused}, false)
+        WHERE s.free_untold AND s.plan IS NULL AND s.status <> 'suspended' AND ${usedSql(s, "s")} AND NOT ${transferWaitsSql("s")}
+        RETURNING s.account_id, s.free_paused_told AS paused, s.free_used_at + make_interval(hours => ${days(s) * 24}) - now() AS remaining)
+     INSERT INTO notifications (account_id, kind, params)
+       SELECT account_id, CASE WHEN paused THEN 'freePaused' ELSE 'freeUsed' END,
+              CASE WHEN paused THEN '{}'::jsonb ELSE jsonb_build_object('orders', $1::int, 'days', GREATEST(1, CEIL(EXTRACT(EPOCH FROM remaining) / 86400))::int) END
+         FROM told RETURNING id, account_id, kind, params`,
+    [s.freeOrders],
+  );
+  for (const r of late) queueNoticeEmail({ accountId: String(r.account_id), kind: r.kind, params: r.params, noticeId: String(r.id), still: still(String(r.account_id), r.kind === "freePaused") });
+  return rows.length + late.filter((r) => r.kind === "freePaused").length;
 }
 
 /* one loop per server process, kept across Next's reloads of this file in development (as server/storeCarts.ts) */

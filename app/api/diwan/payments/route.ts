@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 import { answer, readJson, tooManyFor } from "@/server/auth";
 import { EXPORT_MAX } from "@/components/diwan/exportCut";
-import { THEME_CHECKOUT_CHARGES } from "@/components/diwan/platformSettings";
 import { lookupKeys } from "@/server/crypto";
 import { db } from "@/server/db";
 import { dayOf } from "@/server/shopActions";
@@ -14,16 +13,15 @@ import { jordanDate } from "@/server/jordanSql";
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
-/* Marked payments use bank, cliq, cash and card; the theme checkout takes card and cliq */
 const METHODS = ["bank", "cliq", "cash", "card"];
 const KINDS = ["payment", "theme"];
-/* the rows that are money received: the marked payments, and a theme bought only once its checkout takes money */
-const MONEY = THEME_CHECKOUT_CHARGES ? "true" : "x.kind = 'payment'";
+/* the rows that are money received: every payment (a theme's too), and not a theme taken before themes were paid for */
+const MONEY = "x.charged";
 
 /* Every payment to Bastah in one list: the payments staff marked as received (a store's page, "Mark as paid") and the
-   themes merchants bought in the theme store. A free theme is no payment, so only purchases with a price are listed.
-   While the theme checkout takes no money (THEME_CHECKOUT_CHARGES), a theme bought is listed with its price but is not
-   money received: the total and the summary by method count the marked payments only. A purchase's day is its day in Jordan, so it sorts and
+   themes merchants bought in the theme store. A theme paid for is one row, its payment, of kind "theme". A theme taken
+   before themes were paid for has no payment: it is listed with the price it had, `charged` false, and is not money
+   received, so the total and the summary by method leave it out. A free theme is not listed. A purchase's day is its day in Jordan, so it sorts and
    filters with the marked payments' paid-on days. Newest first.
    Filters: kind (payment or theme), shop (one store's account id), method, from/to (paid on, yyyy-mm-dd), q (store name, owner email or mobile, the
    payment's reference, the theme, or the store number the merchant wrote in his transfer note, server/storeNumber.ts). Gives the total of what matches, and how each method was used (payments, JOD and
@@ -54,16 +52,17 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
                    no === null ? "" : ` OR s.store_number = ${add(no)}`
                  })`);
   }
-  /* both kinds as one set of rows with the same columns; a purchase has no reference, note or staff member */
+  /* both kinds as one set of rows with the same columns; a theme with no payment has no reference, note or staff member */
   const joins = `FROM (
-        SELECT 'payment' AS kind, pay.id, pay.account_id, pay.amount, pay.method, pay.reference, pay.paid_on, pay.note,
-               st.name AS marked_by, pay.created_at, NULL::text AS theme_id, NULL::jsonb AS theme_name
+        SELECT CASE WHEN tp.id IS NULL THEN 'payment' ELSE 'theme' END AS kind, true AS charged, pay.id, pay.account_id, pay.amount, pay.method,
+               pay.reference, pay.paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name
           FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by
+               LEFT JOIN theme_purchases tp ON tp.payment_id = pay.id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id
         UNION ALL
-        SELECT 'theme', tp.id, tp.account_id, tp.price, tp.method, '', ${jordanDate("tp.paid_at")}, '',
+        SELECT 'theme', false, tp.id, tp.account_id, tp.price, tp.method, '', ${jordanDate("tp.paid_at")}, '',
                NULL, tp.paid_at, tp.theme_id, ct.name
           FROM theme_purchases tp LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id
-         WHERE tp.price > 0
+         WHERE tp.price > 0 AND tp.payment_id IS NULL
       ) x JOIN accounts a ON a.id = x.account_id LEFT JOIN shops s ON s.account_id = x.account_id`;
   /* how many of each kind match the rest of the filters, for the page's tabs (before the kind is chosen) */
   const kindSql = `SELECT x.kind, count(*)::int AS n ${joins} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} GROUP BY x.kind`;
@@ -73,10 +72,10 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   /* the summary by method (and, as the ROLLUP row, every method together: GROUPING tells it apart from purchases made
      before the way to pay was recorded, whose method is empty too): before the method filter is added, with the
      parameters as they are now */
-  const methodWhere = THEME_CHECKOUT_CHARGES ? where : [...where, MONEY];
+  const methodWhere = [...where, MONEY];
   const methodSql = `SELECT x.method, GROUPING(x.method) = 1 AS every, count(*)::int AS n, COALESCE(sum(x.amount), 0)::numeric(14, 3) AS total,
                             count(DISTINCT x.account_id)::int AS stores
-                       ${joins} WHERE ${methodWhere.join(" AND ") || "true"} GROUP BY ROLLUP (x.method)`;
+                       ${joins} WHERE ${methodWhere.join(" AND ")} GROUP BY ROLLUP (x.method)`;
   const methodParams = [...params];
   const method = p.get("method");
   if (method && METHODS.includes(method)) where.push(`x.method = ${add(method)}`);
@@ -85,9 +84,9 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   const pool = await db();
   const [rows, sum, byMethod, byKind, shopRow] = await Promise.all([
     pool.query(
-      `SELECT x.kind, x.id, x.account_id AS shop_id, s.name AS shop, s.store_number, a.name AS owner, ${exporting ? "a.email, " : ""}x.amount, x.method, x.reference,
+      `SELECT x.kind, x.charged, x.id, x.account_id AS shop_id, s.name AS shop, s.store_number, a.name AS owner, ${exporting ? "a.email, " : ""}x.amount, x.method, x.reference,
               x.paid_on::text AS paid_on, x.note, x.marked_by, x.theme_id, x.theme_name, x.created_at
-         ${fromSql} ORDER BY x.paid_on DESC, x.created_at DESC, x.kind, x.id DESC
+         ${fromSql} ORDER BY x.paid_on DESC, x.created_at DESC, x.kind, x.charged, x.id DESC
          LIMIT ${exporting ? EXPORT_MAX : PAGE} OFFSET ${exporting ? 0 : (page - 1) * PAGE}`,
       params,
     ),

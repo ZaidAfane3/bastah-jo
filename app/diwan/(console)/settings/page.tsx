@@ -13,16 +13,17 @@ import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { Fold, FoldGroup } from "@/components/diwan/Fold";
 import MediaTakedown from "@/components/diwan/MediaTakedown";
 import { Payments } from "./Payments";
+import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard } from "./marketingCards";
 import { ArrivedReminderCard } from "./orderCards";
 import { type Entry, Section, useBox, useSaver } from "./parts";
-import { CampaignTracking, CartReminders, CustomDomains, InstagramImport, TwoStepPhone } from "./switchCards";
+import { CampaignTracking, CartReminders, CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the
    starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
-   the eight in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
+   the ten in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
    its own form and its own Save, checked again by the server, and every save is written to the activity log with what it
    was before. Bastah Ship has its own page
    (/diwan/ship); the free themes and the search engine defaults are set in the code (components/platformDefaults.ts).
@@ -32,7 +33,7 @@ import { CampaignTracking, CartReminders, CustomDomains, InstagramImport, TwoSte
 type Data = {
   settings: { [K in SettingKey]: Entry<K> };
   template: { updatedAt: string; by: string | null; version: string } | null;
-  /* whether the signed-in staff member could unlock the legal pages: an owner, with a password of his own */
+  /* whether the signed-in staff member could unlock the locked settings: an owner, with a password of his own */
   legal: { owner: boolean; hasPassword: boolean };
   /* WhatsApp is set up on the server (server/whatsapp.ts) */
   whatsapp: boolean;
@@ -51,6 +52,8 @@ export default function SettingsPage() {
               <Payments e={d.settings.payment_methods} />
               {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
               <PlansCard e={d.settings.plans} />
+              {/* the CliQ name the plans and themes are paid to, changed only by an owner with his password */}
+              <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
               {/* the sales tax rates merchants registered for sales tax choose for their products, and the standard one */}
               <SalesTaxCard e={d.settings.sales_tax} />
             </FoldGroup>
@@ -58,6 +61,8 @@ export default function SettingsPage() {
               <TemplateCard info={d.template} onChange={s.reload} />
               <InstagramImport e={d.settings.instagram_import} />
               <CustomDomains e={d.settings.custom_domains} />
+              <GoogleAnalyticsSetting e={d.settings.google_analytics} />
+              <MetaPixelSetting e={d.settings.meta_pixel} />
               {/* how long an order is out for delivery before the merchant is asked if it arrived */}
               <ArrivedReminderCard e={d.settings.arrived_reminder} />
               {/* the delivered orders each Bastah Card needs, the same for every store */}

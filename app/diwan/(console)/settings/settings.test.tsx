@@ -14,7 +14,7 @@ vi.mock("@/components/diwan/ui", async (real) => ({
 }));
 
 const page = async (change: object = {}) => {
-  const saved = { ...SETTING_DEFAULTS, ...change };
+  const saved = { ...SETTING_DEFAULTS, plan_cliq: { cliq: "BASTAH", name: "Bastah" }, ...change };
   const settings = Object.fromEntries(Object.entries(saved).map(([k, value]) => [k, { value, saved: false, updatedAt: null, by: null }]));
   now.data = { settings, template: null, legal: { owner: true, hasPassword: true }, whatsapp: true };
   return renderToStaticMarkup(createElement((await import("./page")).default));
@@ -24,9 +24,9 @@ const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*ari
 beforeEach(() => void (now.lang = "en"));
 
 describe("Diwan's settings page", () => {
-  it("has the eight switches and no other", async () => {
+  it("has the ten switches and no other", async () => {
     const names = [...(await page()).matchAll(/role="switch"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Automatic cart reminders", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Count email opens and clicks", "Import from Instagram"].sort());
+    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Automatic cart reminders", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Count email opens and clicks", "Google Analytics in stores", "Import from Instagram", "Meta Pixel"].sort());
     expect(names).toHaveLength(DIWAN_SWITCHES.length);
   });
 
@@ -46,6 +46,12 @@ describe("Diwan's settings page", () => {
   it("support with no way to reach it starts open and says so", async () => {
     const list = cards(await page({ support_contact: { phone: "", whatsapp: "", email: "" } }));
     expect(list.filter((c) => c.open).map((c) => c.id)).toEqual(["support"]);
+    expect(list.find((c) => c.open)?.head).toContain("Needs filling in");
+  });
+
+  it("with no CliQ name for the plans and themes, its card starts open and says so", async () => {
+    const list = cards(await page({ plan_cliq: SETTING_DEFAULTS.plan_cliq }));
+    expect(list.filter((c) => c.open).map((c) => c.id)).toEqual(["plans-paid-to"]);
     expect(list.find((c) => c.open)?.head).toContain("Needs filling in");
   });
 

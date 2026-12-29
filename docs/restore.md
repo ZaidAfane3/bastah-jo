@@ -58,7 +58,7 @@ Two things to know first:
    from now on, closes the next-order code emails still waiting (the codes keep working), and signs everyone out:
    merchants, shoppers and staff. It also disconnects the apps merchants connected (Claude): each merchant connects again.
 
-   It does not cover the notices about a plan or the free start (ending, late, orders paused): a store that got one after
+   It does not cover the notices about a plan or the free start (ending, store closed, orders paused): a store that got one after
    the copy was made may get it once more.
 
 7. **Read the three lists it prints** and write down what is wrong in them: who can sign in to Diwan, the suspended

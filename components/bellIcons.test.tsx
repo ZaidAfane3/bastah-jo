@@ -14,6 +14,9 @@ it.each([
   ["documentStatus", { status: "waiting" }, "alert"],
   ["twoStepOn", { method: "email" }, "done"],
   ["twoStepOff", {}, "alert"],
+  ["planPaymentRefused", { plan: "growth", reason: "x" }, "alert"],
+  ["themePaid", { theme: "lamma", nameEn: "Lamma" }, "done"],
+  ["themePaymentRefused", { theme: "lamma", nameEn: "Lamma", reason: "x" }, "alert"],
 ] as [AppNotification["kind"], Record<string, string>, DkIconName][])("%s %o", (kind, params, icon) => {
   const items = [{ id: "1", kind, icon: answerIcon({ kind, params }), read: true, text: "x", when: "" }];
   const html = renderToStaticMarkup(createElement(BellPanel, { lang: "en", items, tab: 0, setTab: () => {}, unread: 0, onMarkAll: () => {}, onPick: () => {} }));

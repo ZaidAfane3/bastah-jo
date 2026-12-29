@@ -1,12 +1,14 @@
-import { allows, freeStart, isPlanId, merchantPlan, planNow, PLAN_IDS, planWith, renewalOf, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
+import { allows, freeStart, isPlanId, merchantPlan, planClosed, planIn, PLAN_IDS, planWith, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
 import { inBin } from "@/components/safeOrder";
 import { noteFreeUsed } from "./freeStart";
 import { db } from "./db";
 import { readSetting, type Reader } from "./settings";
 import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
-import { JORDAN_TODAY, jordanStart } from "./jordanSql";
-import { REAL_STORE_ORDER } from "./orderSql";
+import { jordanStart } from "./jordanSql";
+import { FREE_START_ORDER } from "./orderSql";
+import { sentInTimeSql } from "./planEnd";
+import { transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
 /* The plan each store is on (components/plans.ts), read where the server adds, sends or shows something a plan decides.
@@ -14,14 +16,12 @@ import { isObj } from "@/components/isObj";
    (server/settings.ts Reader). Read each time, so a change in Diwan counts at once. */
 
 export type StorePlan = {
-  /** the plan he has (the one given, else Diwan's fallback) and the one whose limits count now (components/plans.ts planNow) */
+  /** the plan he has: the one given, else Diwan's fallback */
   plan: PlanId;
-  active: PlanId;
   /** whether somebody gave it to him (false: the free start) */
   given: boolean;
   since: string | null;
   paidUntil: string | null;
-  overdue: boolean;
   limits: PlanNumbers;
   setting: PlansSetting;
   /** its row as saved */
@@ -32,34 +32,30 @@ export type StorePlan = {
 export async function planOf(accountId: string, q?: Reader): Promise<StorePlan> {
   const on = q ?? (await db());
   const setting = await readSetting("plans", on);
-  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of FROM shops WHERE account_id = $1`, [accountId]);
+  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1`, [accountId]);
   const r = rows[0] ?? {};
-  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null };
-  const now = planNow(setting, row, storeToday());
-  return { ...now, given: row.plan !== null, since: row.since, paidUntil: row.paidUntil, limits: setting.plans[now.active], setting, row };
+  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null, sentInTime: r.sent_in_time === true };
+  const plan = planIn(setting, row);
+  return { plan, given: row.plan !== null, since: row.since, paidUntil: row.paidUntil, limits: setting.plans[plan], setting, row };
 }
 
-/** Whether its new customer orders are paused: its free orders and its days to choose a plan are over and it has none, or
-    its plan's paid time and the days after it are over (the same rule in SQL: server/planRenewals.ts ordersPausedSql) */
-export const ordersPaused = (p: StorePlan): boolean =>
-  freeStart(p.setting, p.row, 0, Date.now())?.paused === true || renewalOf(p.setting, p.row, storeToday())?.state === "paused";
+/** Whether the store is closed to its customers because its plan ended (components/plans.ts planClosed) */
+export const planEnded = (p: StorePlan): boolean => planClosed(p.row, storeToday());
+
+/** Whether it takes no new customer orders because of its plan: its free orders and its days to choose a plan are over and
+    it has none, or its plan ended and the store is closed (the same rule in SQL: server/planRenewals.ts ordersPausedSql) */
+export const ordersPaused = (p: StorePlan): boolean => planEnded(p) || freeStart(p.setting, p.row, 0, Date.now())?.paused === true;
 
 /** Whether a store's plan has a feature now */
-export const planHas = (p: StorePlan, feature: PlanFeature): boolean => allows(p.setting, p.active, feature);
+export const planHas = (p: StorePlan, feature: PlanFeature): boolean => allows(p.setting, p.plan, feature);
 
-/** What a route answers (403) when the plan doesn't have a feature: the lowest plan that has it */
+/** What a route answers (403) when the plan doesn't have a feature: the plan to pay for to get it */
 export const planRefusal = (p: StorePlan, feature: PlanFeature) => ({ result: "plan" as const, feature, plan: planWith(p.setting, feature) });
 
-/** The plan whose limits count now, as SQL over a shops row (the same rule as components/plans.ts planNow), for a query
-    over many stores. Only fixed words go into the text. */
-function activePlanSql(s: PlansSetting, shop: string): string {
-  const own = `COALESCE(${shop}.plan, '${s.fallback}')`;
-  return s.overdue === "basic" ? `CASE WHEN ${shop}.plan_paid_until < ${JORDAN_TODAY} THEN 'basic' ELSE ${own} END` : own;
-}
-
-/** The most automatic reminders a cart gets by its store's plan, as SQL over a shops row */
+/** The most automatic reminders a cart gets by its store's plan (components/plans.ts planIn), as SQL over a shops row, for
+    a query over many stores. Only fixed words go into the text. */
 export const planRemindersSql = (s: PlansSetting, shop: string): string =>
-  `(CASE ${activePlanSql(s, shop)} ${PLAN_IDS.map((p) => `WHEN '${p}' THEN ${Number(s.plans[p].cartReminders)}`).join(" ")} END)`;
+  `(CASE COALESCE(${shop}.plan, '${s.fallback}') ${PLAN_IDS.map((p) => `WHEN '${p}' THEN ${Number(s.plans[p].cartReminders)}`).join(" ")} END)`;
 
 /* ---------------- products ---------------- */
 
@@ -114,11 +110,11 @@ export async function campaignEmailsUsed(accountId: string, q: Reader): Promise<
   return Number(rows[0]?.used) || 0;
 }
 
-/** The orders that use up the free start: the ones customers placed on the store's page, counted as Diwan and the
-    merchant's Home count them (server/orderSql.ts REAL_STORE_ORDER): a cash order whatever its status, a cancelled one too;
-    a card or CliQ one once its payment was received. Never the orders the merchant added himself. */
+/** The orders that use up the free start: the ones customers placed on the store's page, counted by the
+    rule Diwan and the pause go by (server/orderSql.ts FREE_START_ORDER): a cash order whatever its status, a cancelled one
+    too; a card or CliQ one once its payment was received or it was delivered. Never the orders the merchant added himself. */
 async function customerOrders(accountId: string, q: Reader): Promise<number> {
-  const { rows } = await q.query(`SELECT count(*)::int AS n FROM store_orders o WHERE o.account_id = $1 AND ${REAL_STORE_ORDER()}`, [accountId]);
+  const { rows } = await q.query(`SELECT count(*)::int AS n FROM store_orders o WHERE o.account_id = $1 AND ${FREE_START_ORDER()}`, [accountId]);
   return Number(rows[0]?.n) || 0;
 }
 
@@ -131,15 +127,13 @@ export async function planForMerchant(accountId: string): Promise<MerchantPlan> 
   /* a store that used its free orders before they were counted gets its days from now, the first time it is seen */
   await noteFreeUsed(accountId).catch((e) => console.error("[free start]", accountId, e));
   const p = await planOf(accountId);
-  const [products, media, emails, orders] = await Promise.all([
+  const [products, media, emails, orders, waits] = await Promise.all([
     savedValue(pool, accountId, "seen-products"),
     pool.query(`SELECT COALESCE(sum(bytes), 0)::bigint AS total FROM media WHERE account_id = $1`, [accountId]),
     campaignEmailsUsed(accountId, pool),
     p.given ? 0 : customerOrders(accountId, pool),
+    pool.query(`SELECT ${transferWaitsSql("s")} AS checking FROM shops s WHERE s.account_id = $1`, [accountId]),
   ]);
-  return merchantPlan(p.setting, p.row, storeToday(), orders, {
-    products: productsIn(products),
-    pictureBytes: Number(media.rows[0]?.total) || 0,
-    campaignEmails: emails,
-  });
+  const used = { products: productsIn(products), pictureBytes: Number(media.rows[0]?.total) || 0, campaignEmails: emails };
+  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true);
 }

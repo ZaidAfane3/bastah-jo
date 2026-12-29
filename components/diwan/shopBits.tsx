@@ -15,19 +15,22 @@ import { inLang, KNOWN_CITIES } from "../safeOrder";
 /* Small pieces the shop pages share (Overview, Shops, a shop, Payments). */
 
 /* server/shops.ts STATUS_SQL: a store is open, ready (its setup left it
-   closed and its merchant has not opened it yet, owner 15 Dec 2026), paused by its merchant, or suspended by Bastah */
-export type ShopStatus = "open" | "ready" | "paused" | "suspended";
+   closed and its merchant has not opened it yet, owner 15 Dec 2026), paused by its merchant, ended (closed because its
+   plan ended, owner 29 Dec 2026), or suspended by Bastah */
+export type ShopStatus = "open" | "ready" | "paused" | "ended" | "suspended";
 
 /* short: the word a narrow list column shows (the full one stays in its tooltip) */
 const STATUS: Record<ShopStatus, { en: string; ar: string; short: { en: string; ar: string }; tone: Tone }> = {
   open: { en: "Open", ar: "مفتوح", short: { en: "Open", ar: "مفتوح" }, tone: "green" },
   ready: { en: "Ready, not opened yet", ar: "جاهز، لم يُفتح بعد", short: { en: "Ready", ar: "جاهز" }, tone: "blue" },
   paused: { en: "Under maintenance", ar: "تحت الصيانة", short: { en: "Maintenance", ar: "صيانة" }, tone: "amber" },
+  ended: { en: "Closed, plan ended", ar: "مغلق، انتهت باقته", short: { en: "Plan ended", ar: "انتهت باقته" }, tone: "red" },
   suspended: { en: "Suspended", ar: "موقوف", short: { en: "Suspended", ar: "موقوف" }, tone: "red" },
 };
 
 /* each state's colours (a soft tint, a stronger edge and text) and its mark: an open shop's awning with a tick, a
-   wrench for a store its merchant paused for maintenance, a lock for a store Bastah suspended */
+   wrench for a store its merchant paused for maintenance, a calendar for one whose plan ended, a lock for a store
+   Bastah suspended */
 export const STATUS_LOOK: Record<ShopStatus, { pill: string; band: string; icon: string }> = {
   open: {
     pill: "bg-success-tint text-success ring-success/25",
@@ -43,6 +46,11 @@ export const STATUS_LOOK: Record<ShopStatus, { pill: string; band: string; icon:
     pill: "bg-amber-500/10 text-amber-800 ring-amber-500/30",
     band: "bg-amber-500/[0.09] ring-amber-500/30 text-amber-950",
     icon: "bg-amber-500 text-amber-950",
+  },
+  ended: {
+    pill: "bg-red-500/10 text-red-700 ring-red-500/25",
+    band: "bg-red-500/[0.08] ring-red-500/25 text-red-900",
+    icon: "bg-red-600 text-white",
   },
   suspended: {
     pill: "bg-red-500/10 text-red-700 ring-red-500/25",
@@ -70,6 +78,13 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: stri
         <path d="M10 19v-5h4v5" />
       </svg>
     );
+  if (status === "ended")
+    return (
+      <svg {...p}>
+        <rect x="4" y="5" width="16" height="15" rx="2" />
+        <path d="M4 10h16M8 3v4M16 3v4M10 13l4 4M14 13l-4 4" />
+      </svg>
+    );
   if (status === "paused")
     return (
       <svg {...p}>
@@ -86,7 +101,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: stri
 }
 
 /** A store's state the way every status in Diwan is shown (tickets, documents, the Ship list): its word with the small
-    diamond (ui.tsx Badge), green open, amber under maintenance, red suspended. compact: the short word, for a table
+    diamond (ui.tsx Badge), green open, amber under maintenance, red when its plan ended or suspended. compact: the short word, for a table
     column, so a store under maintenance doesn't push a wide table past its card (the full word in its tooltip). */
 export function StatusBadge({ status, compact = false }: { status: string; compact?: boolean }) {
   const t = useT();
@@ -172,13 +187,16 @@ export function Select({
 }
 
 /** A store's (or its owner's) name wherever Diwan lists one: a link to the store's page for staff who may open stores,
-    plain text for the others (the Marketing role), whose role would only be refused there. */
-export function ShopLink({ id, children, className = "font-semibold text-primary hover:underline" }: { id: string | number | null | undefined; children: React.ReactNode; className?: string }) {
+    plain text for the others (the Marketing role), whose role would only be refused there. `boxed`: it is already in a
+    <bdi dir="auto"> of its own, which takes its direction from the name and does not look inside another <bdi>: a long
+    Arabic name in one was cut at its start. */
+export function ShopLink({ id, children, className = "font-semibold text-primary hover:underline", boxed = false }: { id: string | number | null | undefined; children: React.ReactNode; className?: string; boxed?: boolean }) {
   const staff = useStaff();
-  if (!id || !staff || !can(staff, "shops.read")) return <bdi className="font-semibold">{children}</bdi>;
+  const Name = boxed ? "span" : "bdi";
+  if (!id || !staff || !can(staff, "shops.read")) return <Name className="font-semibold">{children}</Name>;
   return (
     <Link href={`/diwan/shops/${id}`} className={className} onClick={(e) => e.stopPropagation()}>
-      <bdi>{children}</bdi>
+      <Name>{children}</Name>
     </Link>
   );
 }
@@ -249,12 +267,12 @@ export function ShopAndOwner({ id, shop, owner, number, className = "", truncate
     return (
       <span className={`block min-w-0 ${className}`}>
         <span className="flex min-w-0">
-          {/* cut by the name's own box (ShopLink's bdi), which has its direction: an Arabic name keeps its start */}
-          <bdi dir="auto" className="min-w-0 [&_bdi]:block [&_bdi]:truncate" title={name || undefined}>
+          {/* cut by this box, which has the name's direction (ShopLink's own is a plain span: boxed): an Arabic name keeps its start */}
+          <bdi dir="auto" className="min-w-0 truncate" title={name || undefined}>
             {name ? (
-              <ShopLink id={id}>{name}</ShopLink>
+              <ShopLink id={id} boxed>{name}</ShopLink>
             ) : (
-              <ShopLink id={id} className="font-medium text-muted hover:text-primary hover:underline">
+              <ShopLink id={id} boxed className="font-medium text-muted hover:text-primary hover:underline">
                 {t("(no store name yet)", "(لا اسم للمتجر بعد)")}
               </ShopLink>
             )}

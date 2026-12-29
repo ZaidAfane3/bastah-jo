@@ -44,12 +44,12 @@ export type DashVariant =
 
 /* the menu holding the open page starts open (DashboardBar openKey): its place among the 8 rows and how many
    sub-pages it has (dashMenu.tsx; apps.test.tsx checks they agree) */
-export const GROUPS = { orders: [1, 3], products: [2, 2], marketing: [4, 5], store: [5, 6], pages: [6, 2] } as const;
+export const GROUPS = { orders: [1, 3], products: [2, 2], marketing: [4, 6], store: [5, 6], pages: [6, 2] } as const;
 type Group = keyof typeof GROUPS;
 /* the 8 rows: Home, Orders, Products, Wallet, Marketing, Store, Info pages, Reports (the 4 groups have a chevron) */
 const NAV_W = ["w-11", "w-12", "w-16", "w-12", "w-16", "w-10", "w-[4.5rem]", "w-14"];
 const HAS_SUB = [false, true, true, false, true, true, true, false];
-const SUB_W = ["w-28", "w-20", "w-24", "w-32", "w-28"];
+const SUB_W = ["w-28", "w-20", "w-24", "w-28", "w-32", "w-28"];
 /* an empty character keeps each row at the real row's line height (14px x 1.55, 13px x 1.55 for sub-pages) */
 const Z = "​";
 

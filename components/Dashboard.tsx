@@ -38,7 +38,7 @@ import { useLeaveGuard } from "./leaveGuard";
 import type { SellWhy } from "./sellWhy";
 import { StatefulButton } from "./StatefulButton";
 import { useSaid, useSending } from "./useSending";
-import { openStore } from "./StoreStatus";
+import { openStore, planEndedIn } from "./StoreStatus";
 import { usePageTitle } from "./pageTitle";
 import { amountTooBig, MERCHANT_MONEY, merchantMoney, moneyDecimals, jodText, currencyWord } from "./moneyText";
 import { inLang, KNOWN_CITIES, type SellNeed } from "./safeOrder";
@@ -219,6 +219,8 @@ export function Dashboard() {
   const shut = pause.state === "ready" && pause.value.on && storeIsLive();
   /* closed since the setup ended, never opened (maintenance.ts `ready`): the banner above the date with «افتح متجرك» */
   const ready = shut && pause.value.ready;
+  /* closed because his plan ended: the plan's own notice says so, with the button to pay, in place of the two below */
+  const planOver = usePlan()?.renewal?.state === "closed";
   /* «افتح متجرك» on its way to the server, or the server did not keep it */
   const [opening, setOpening] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
@@ -250,7 +252,7 @@ export function Dashboard() {
     const r = await openStore();
     setOpening(false);
     /* opened: the congratulations pop-up comes from the dashboard's bar (StoreOpenedPopup.tsx StoreOpenedGreeting), once */
-    if (r.result === "ok") return;
+    if (r.result === "ok" || planEndedIn(r)) return;
     if (r.result === "refused" && r.missing) setOpenRefused({ missing: r.missing, why: r.why });
     else setOpenFailed(true);
   };
@@ -439,7 +441,7 @@ export function Dashboard() {
         <AnnouncementBanner />
         {/* a paid theme in use that was never bought: the store goes back to the free theme, and this says so once */}
         <ThemeAccessNotice />
-        {/* his free orders are used, or his plan's paid time has ended: a calm note, nothing locks */}
+        {/* his free orders are used, his plan ends soon, or it ended and his store is closed: a calm note, nothing here locks */}
         <PlanNotice lang={lang} />
 
         {/* The launch journey bar (the setup card), above the greeting, until every task is done (the tour shows a store
@@ -473,7 +475,7 @@ export function Dashboard() {
             openStore, checked by the server: server/store/rules/live.ts). Opened, the congratulations pop-up shows once
             (StoreOpenedPopup.tsx, from the dashboard's bar, wherever he opens it). What it still
             needs to sell is listed under the greeting (SellNeeds), and the button waits for it. */}
-        {!tour && setupRead && ready && published && slug && (
+        {!tour && setupRead && ready && published && slug && !planOver && (
           <section role="status" aria-labelledby="dh-ready" className={`${rise} flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-[18px] border border-primary/30 bg-brand-mist p-5`}>
             <div className="flex min-w-0 flex-1 items-center gap-4">
               <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card ring-1 ring-primary/25" aria-hidden>
@@ -506,7 +508,7 @@ export function Dashboard() {
         )}
         {/* The store is not live: visitors can't see it until he makes it live again from the account menu ("not live" to
             him, never "maintenance": that is only the visitors' page) */}
-        {!tour && paused && !ready && (
+        {!tour && paused && !ready && !planOver && (
           <p role="status" className="flex items-start gap-2.5 rounded-xl bg-amber-500/15 px-4 py-3 text-sm font-medium text-amber-900">
             <span aria-hidden className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" />
             <span>

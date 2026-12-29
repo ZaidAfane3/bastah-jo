@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { demoActive, signedInAs } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
+import { getNotifications, onNotificationsChange } from "./notifications";
 import type { MerchantPlan } from "./plans";
 
 /* The signed-in merchant's plan (components/plans.ts) for his pages: read once (GET /api/plan) and shared by every page
@@ -46,6 +47,12 @@ export async function refreshPlan(): Promise<void> {
   return asking;
 }
 
+/** His plan as of the last minute: read again when it is older. Null: not known (a guest, or it could not be read). */
+export async function planLately(): Promise<MerchantPlan | null> {
+  if (!known || known.who !== whoNow() || Date.now() - known.at > STALE_MS) await refreshPlan();
+  return known && known.who === whoNow() ? known.plan : null;
+}
+
 /** True when the plan was asked for and could not be read, and no earlier answer is known */
 export const planFailed = (k: { who: string; plan: MerchantPlan | null } | null, who: string): boolean => !!k && !!who && k.who === who && !k.plan;
 export function usePlanFailed(): boolean {
@@ -59,6 +66,21 @@ export function usePlanFailed(): boolean {
   return failed;
 }
 
+/** Bastah's newest answer to a transfer for a plan in the bell's list, when it is not the one heard last (`heard`) */
+export const newAnswer = (list: { id: string; kind: string }[], heard: string): string | null => {
+  const id = list.find((n) => n.kind === "planPaymentRefused" || n.kind === "paymentReceived")?.id;
+  return id && id !== heard ? id : null;
+};
+let heard = "";
+/* the bell hears of the answer by itself, so a page left open does not go on saying "we're checking your transfer":
+   the plan is read again, once for each answer, after a read that began before it */
+function hear(): void {
+  const id = known?.plan?.checking ? newAnswer(getNotifications(), heard) : null;
+  if (!id) return;
+  heard = id;
+  void Promise.resolve(asking).then(refreshPlan);
+}
+
 /** His plan, or null while unknown (nothing is locked then). `fresh`: read it again as the page opens (its numbers). */
 export function usePlan(fresh = false): MerchantPlan | null {
   const [plan, setPlan] = useState<MerchantPlan | null>(null);
@@ -68,10 +90,13 @@ export function usePlan(fresh = false): MerchantPlan | null {
       if (document.visibilityState === "visible" && (!known || Date.now() - known.at > STALE_MS)) void refreshPlan();
     };
     show();
+    hear();
+    const off = onNotificationsChange(hear);
     window.addEventListener(CHANGED, show);
     document.addEventListener("visibilitychange", back);
     if (!known || known.who !== whoNow() || Date.now() - known.at > (fresh ? JUST_MS : STALE_MS)) void refreshPlan();
     return () => {
+      off();
       window.removeEventListener(CHANGED, show);
       document.removeEventListener("visibilitychange", back);
     };
