@@ -23,6 +23,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/payments", en: "Payments", ar: "المدفوعات", perm: "billing", group: "stores", badge: "payments", icon: "card" },
   { href: "/diwan/ship", en: "Bastah Ship", ar: "شحن بسطة", perm: "settings", group: "stores", badge: "ship", icon: "truck" },
   { href: "/diwan/themes", en: "Themes", ar: "الثيمات", perm: "marketplace", group: "stores", icon: "palette" },
+  /* the photos «حسّن الصورة» made (owner, 30 Dec 2026; server/photoAi.ts) */
+  { href: "/diwan/photos", en: "Photos", ar: "الصور", perm: "shops.read", group: "stores", icon: "image" },
   { href: "/diwan/funnel", en: "Onboarding funnel", ar: "مراحل البدء", perm: "shops.read", group: "stores", icon: "funnel" },
   { href: "/diwan/tickets", en: "Tickets", ar: "التذاكر", perm: "tickets", group: "support", badge: "tickets", icon: "chat" },
   { href: "/diwan/complaints", en: "Store reports", ar: "بلاغات المتاجر", perm: "complaints", group: "support", badge: "complaints", icon: "flag" },

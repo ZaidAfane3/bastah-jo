@@ -172,6 +172,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   arrived_reminder: ["“Did it arrive?” reminder", "تذكير «هل وصل الطلب؟»"],
   sales_tax: ["Sales tax rates", "نسب ضريبة المبيعات"],
   plans: ["Plans", "الباقات"],
+  photo_ai: ["Improve photo", "حسّن الصورة"],
   plan_cliq: ["CliQ for plans and themes", "كليك لدفع الباقات والثيمات"],
   instagram_import: ["Import from Instagram", "الاستيراد من إنستغرام"],
   custom_domains: ["Connect your own domain", "ربط نطاق خاص"],
@@ -235,6 +236,10 @@ const SETTING_PART: Record<string, Record<string, [en: string, ar: string]>> = {
     plans: ["prices and limits", "الأسعار والحدود"], fallback: ["features with no plan", "المزايا بلا باقة"], features: ["the plan each feature starts from", "الباقة التي تبدأ منها كل ميزة"],
     freeOrders: ["free orders for a new store", "الطلبات المجانية للمتجر الجديد"], chooseDays: ["days to choose a plan", "أيام اختيار باقة"], overdue: ["what happens when a plan ends", "ما يحدث عند انتهاء الباقة"],
     warnDays: ["days of reminders before a plan ends", "أيام التذكير قبل انتهاء الباقة"], graceDays: ["days the store keeps selling after it ends", "أيام يبيع فيها المتجر بعد انتهائها"],
+  },
+  photo_ai: {
+    model: ["AI model", "نموذج الذكاء الاصطناعي"], total: ["photos a month for all of Bastah", "الصور في الشهر لكل بسطة"],
+    limits: ["photos a month by plan", "الصور في الشهر لكل باقة"], keepDays: ["days unused photos are kept", "أيام حفظ الصور غير المستخدمة"],
   },
   plan_cliq: { cliq: ["CliQ name", "اسم كليك"], name: ["account holder", "اسم صاحب الحساب"] },
   sales_tax: { rates: ["rates", "النسب"], standard: ["standard rate", "النسبة الأساسية"] },

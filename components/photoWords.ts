@@ -1,0 +1,80 @@
+import { arCount, spanText } from "./arCount";
+import type { PhotoStyle } from "./photoAi";
+import { bi, type Bi } from "./site/words";
+
+/** The three styles of «حسّن الصورة» as the merchant and Diwan read them */
+export const PHOTO_STYLE_WORDS: Record<PhotoStyle, { name: Bi; hint: Bi }> = {
+  clean: { name: bi("Clean background", "خلفية نظيفة"), hint: bi("The product alone on plain white.", "المنتج وحده على خلفية بيضاء.") },
+  studio: { name: bi("Studio photo", "صورة استوديو"), hint: bi("Soft light and a quiet backdrop.", "إضاءة ناعمة وخلفية هادئة.") },
+  real: { name: bi("Real setting", "مكان حقيقي"), hint: bi("In a place where it is used.", "في مكان يُستخدم فيه.") },
+};
+
+/** The pop-up's words (components/ImprovePhoto.tsx) */
+export const PHOTO_WORDS = {
+  en: {
+    title: "Improve photo",
+    waiting: "See the new photo",
+    pick: "Pick a style",
+    make: "Improve photo",
+    use: "Use",
+    again: "Try again",
+    cancel: "Cancel",
+    close: "Close",
+    original: "Your photo",
+    result: "New photo",
+    check: "Check that the product looks exactly the same: its shape, color, logo, text and number of pieces. Use adds the new photo beside yours and doesn't change yours.",
+    making: (style: string) => `Making your photo: ${style}`,
+    wait: "It can take up to two minutes. You can close this and keep working: press the photo's button again to see it.",
+    outside: (days: number) => `Your photo is sent to an outside AI service to make the new one, without its location. Bastah's team can see both photos. A new photo you don't use is deleted after ${spanText(days, "day", "en")}.`,
+    left: (left: number, of: number) => `${left} of ${of} photos left this month`,
+    back: (day: string) => `They come back on ${day}.`,
+    noRoom: (max: number) => `This product already has ${max} photos. Remove one first.`,
+    added: "The new photo is with the product's photos. Save the product to show it in your store.",
+    notUsed: "The photo couldn't be added. Try again in a moment.",
+    problems: {
+      failed: "The photo couldn't be made this time, and it isn't counted. Try again in a moment.",
+      busy: "Another photo is still being made. Wait until it is ready.",
+      limit: "You have used all of this month's photos.",
+      full: "Bastah's photos for this month are used up. Try again next month.",
+      off: "Improve photo is off right now.",
+      invalid: "This photo can't be improved. Use a JPG, PNG or WebP photo saved in your store.",
+      accept: "Accept the line above first.",
+      "slow-down": "That's many photos in a short time. Try again in a few minutes.",
+      gone: "The new photo isn't there any more. Make another one.",
+      offline: "No connection right now. Try again in a moment.",
+    },
+  },
+  ar: {
+    title: "حسّن الصورة",
+    waiting: "شاهد الصورة الجديدة",
+    pick: "اختر نمطًا",
+    make: "حسّن الصورة",
+    use: "استخدمها",
+    again: "حاول مجددًا",
+    cancel: "إلغاء",
+    close: "إغلاق",
+    original: "صورتك",
+    result: "الصورة الجديدة",
+    check: "تأكد من أن المنتج بقي كما هو تمامًا: شكله ولونه وشعاره وكتابته وعدد قطعه. «استخدمها» تضيف الصورة الجديدة إلى جانب صورتك ولا تغيّر صورتك.",
+    making: (style: string) => `نُنشئ صورتك الآن: ${style}`,
+    wait: "قد يستغرق ذلك حتى دقيقتين. يمكنك إغلاق النافذة ومتابعة عملك، ثم اضغط زر الصورة مجددًا لتراها.",
+    outside: (days: number) => `تُرسل صورتك إلى خدمة ذكاء اصطناعي خارجية لإنشاء الصورة الجديدة، دون موقع التقاطها. يستطيع فريق بسطة رؤية الصورتين. وتُحذف الصورة الجديدة التي لا تستخدمها بعد ${spanText(days, "day", "ar")}.`,
+    left: (left: number, of: number) => `بقي ${left} من ${of} صورة هذا الشهر`,
+    back: (day: string) => `تعود في ${day}.`,
+    noRoom: (max: number) => `لهذا المنتج ${arCount(max, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة" })}. احذف واحدة أولًا.`,
+    added: "أصبحت الصورة الجديدة مع صور المنتج. احفظ المنتج لتظهر في متجرك.",
+    notUsed: "تعذّرت إضافة الصورة. حاول مجددًا بعد قليل.",
+    problems: {
+      failed: "تعذّر إنشاء الصورة هذه المرة، ولم تُحسب عليك. حاول مجددًا بعد قليل.",
+      busy: "هناك صورة أخرى قيد الإنشاء. انتظر حتى تجهز.",
+      limit: "استخدمت كل صور هذا الشهر.",
+      full: "نفدت صور بسطة لهذا الشهر. حاول مجددًا الشهر القادم.",
+      off: "«حسّن الصورة» متوقفة الآن.",
+      invalid: "لا يمكن تحسين هذه الصورة. استخدم صورة JPG أو PNG أو WebP محفوظة في متجرك.",
+      accept: "وافق على السطر أعلاه أولًا.",
+      "slow-down": "صور كثيرة في وقت قصير. حاول مجددًا بعد بضع دقائق.",
+      gone: "الصورة الجديدة لم تعد موجودة. أنشئ صورة أخرى.",
+      offline: "لا يوجد اتصال الآن. حاول مجددًا بعد قليل.",
+    },
+  },
+};

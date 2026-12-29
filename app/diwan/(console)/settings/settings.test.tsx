@@ -16,7 +16,7 @@ vi.mock("@/components/diwan/ui", async (real) => ({
 const page = async (change: object = {}) => {
   const saved = { ...SETTING_DEFAULTS, plan_cliq: { cliq: "BASTAH", name: "Bastah" }, ...change };
   const settings = Object.fromEntries(Object.entries(saved).map(([k, value]) => [k, { value, saved: false, updatedAt: null, by: null }]));
-  now.data = { settings, template: null, legal: { owner: true, hasPassword: true }, whatsapp: true };
+  now.data = { settings, template: null, legal: { owner: true, hasPassword: true }, whatsapp: true, photoKey: true };
   return renderToStaticMarkup(createElement((await import("./page")).default));
 };
 const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*aria-expanded="(true|false)"[^>]*aria-controls="([\w-]+)-body"[^>]*>([\s\S]*?)<\/button>/g)].map(([, open, id, head]) => ({ id, open: open === "true", head: head.replace(/<[^>]+>/g, " ") }));
@@ -24,9 +24,9 @@ const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*ari
 beforeEach(() => void (now.lang = "en"));
 
 describe("Diwan's settings page", () => {
-  it("has the eight switches and no other", async () => {
+  it("has the nine switches and no other", async () => {
     const names = [...(await page()).matchAll(/role="switch"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Google Analytics in stores", "Import from Instagram", "Meta Pixel"].sort());
+    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Google Analytics in stores", "Import from Instagram", "Improve photo", "Meta Pixel"].sort());
     expect(names).toHaveLength(DIWAN_SWITCHES.length);
   });
 

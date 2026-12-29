@@ -2058,6 +2058,35 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
   CREATE UNIQUE INDEX IF NOT EXISTS theme_purchases_payment ON theme_purchases (payment_id) WHERE payment_id IS NOT NULL;
 
+  /* ---------- «حسّن الصورة» / "Improve photo" (owner, 30 Dec 2026; server/photoAi.ts) ----------
+     One row a press: what was sent to the model and what came of it. photo: the store's own picture it was made from
+     (media.id); prompt and model: exactly what was sent; product_name: sealed, as every product's words are; picture:
+     the new photo until he uses it (then it is a file of his store: result_id) or its days are over (owner: 30, set in
+     Diwan; server/endedRows.ts). The row stays as the record, and goes with the account. One is made at a time in a
+     store: a double press meets the first one. */
+  CREATE TABLE IF NOT EXISTS photo_edits (
+    id           BIGSERIAL PRIMARY KEY,
+    account_id   BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    photo        TEXT NOT NULL,
+    product_id   TEXT,
+    product_name TEXT NOT NULL DEFAULT '',
+    style        TEXT NOT NULL,
+    prompt       TEXT NOT NULL,
+    model        TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'done', 'used', 'dropped', 'failed')),
+    problem      TEXT NOT NULL DEFAULT '',
+    cost         NUMERIC(12, 6),
+    picture      BYTEA,
+    result_id    TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    done_at      TIMESTAMPTZ
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS photo_edits_running ON photo_edits (account_id) WHERE status = 'running';
+  CREATE INDEX IF NOT EXISTS photo_edits_account ON photo_edits (account_id, id DESC);
+  CREATE INDEX IF NOT EXISTS photo_edits_created ON photo_edits (created_at);
+  /* when he accepted what he must before his first one (components/photoAi.ts PHOTO_ACCEPT) */
+  ALTER TABLE accounts ADD COLUMN IF NOT EXISTS photo_ai_accepted_at TIMESTAMPTZ;
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

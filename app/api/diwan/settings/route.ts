@@ -17,6 +17,7 @@ import { storePaysFrom } from "@/server/storeOrders";
 import { plainParams } from "@/server/crypto";
 import { sameFields } from "@/server/sameSetting";
 import { publishedPayState } from "@/server/wallet";
+import { photoModelReady } from "@/server/photoModel";
 import { whatsappOn } from "@/server/whatsapp";
 import { isObj } from "@/components/isObj";
 
@@ -45,7 +46,7 @@ export const GET = staffRoute("settings", async (_req, me) => {
     }),
   );
   const legal = { owner: me.role === "owner", hasPassword: await hasRealPassword(me.id) };
-  return answer({ settings, template: tpl.rows[0] ? { updatedAt: tpl.rows[0].updated_at, by: tpl.rows[0].by, version: tpl.rows[0].version } : null, legal, whatsapp: whatsappOn() });
+  return answer({ settings, template: tpl.rows[0] ? { updatedAt: tpl.rows[0].updated_at, by: tpl.rows[0].by, version: tpl.rows[0].version } : null, legal, whatsapp: whatsappOn(), photoKey: photoModelReady() });
 });
 
 /** Saves one setting: { key, value, reason? }, or only some fields of it: { key, part, reason? }. Checked against its rules; the log keeps what it was and what it became.

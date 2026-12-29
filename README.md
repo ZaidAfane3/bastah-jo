@@ -115,6 +115,15 @@ PostgreSQL.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
   plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+- **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
+  product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
+  studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new
+  one. He accepts once that he may use the photo and will check the result (the date is on `accounts`). Every photo made
+  counts, up to his plan's a month (Basic 30, Growth 75, Pro 300) and Bastah's (3,000); a failed one doesn't. Only a photo of
+  his own store is sent, drawn again without its hidden data. **Off** until staff turn it on in Diwan > Settings (setting
+  `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
+  shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
+  30 days and its record stays.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it
@@ -209,6 +218,7 @@ Put them in `.env.local` for local work. The main ones:
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
+| `OPENROUTER_API_KEY` | Optional: the AI service of "Improve photo" (`server/photoModel.ts`). Without it merchants don't have it, whatever Diwan says. `OPENROUTER_URL` sends the calls elsewhere, for tests with a fake service |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |

@@ -1,3 +1,4 @@
+import { cleanPhotoAi, PHOTO_AI_DEFAULT, type PhotoAiSetting } from "../photoAi";
 import { latin, plainAmount } from "../digits";
 import { cleanEmail, cleanLine, cleanMoney, noLongDash, visibleLength } from "../safe";
 import { cleanPlans, PLANS_DEFAULT, type PlansSetting } from "../plans";
@@ -171,6 +172,10 @@ export type PlatformSettings = {
   /* the CliQ name merchants send their plan's money to, and whose name the bank shows (components/planPay.ts). Not public:
      only a signed-in merchant reads it (GET /api/plan/pay). Empty: paying is not open. Only an owner changes it. */
   plan_cliq: PlanCliq;
+  /* the product editor's «حسّن الصورة» / "Improve photo" (owner, 30 Dec 2026; components/photoAi.ts): the switch, the AI
+     model, the photos a month of each plan and of all of Bastah, and the days an unused one is kept. Not public. Its key
+     is the server's (OPENROUTER_API_KEY). */
+  photo_ai: PhotoAiSetting;
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
@@ -189,7 +194,7 @@ export type SettingKey = keyof PlatformSettings;
    depends on another company, costs money or isn't finished, and what sends by itself. Everything else a
    merchant has is simply on for every store: a new feature gets no switch here unless the owner asks for one
    (platformSettings.test.ts keeps the list). */
-export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel"] as const;
+export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel", "photo_ai"] as const;
 
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults", and the switches and limits taken out on 29 Dec 2026: "invoice_printing", "invoice_marks", "invoice_emails",
@@ -198,7 +203,7 @@ export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "p
    "best_selling", "coupon_guesses", "sales_tax", "bastah_card", "arrived_reminder", "cart_reminders",
    "campaign_limits", "campaign_tracking", "heard_about", "support_reply_hours", "store_legal_templates") is never read, sent or shown; the free themes and the search engine defaults are set in
    the code (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
    whether merchants can connect a domain.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
@@ -272,6 +277,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   /* on as a SAMPLE (16 Dec 2026), not decided: merchants can connect a domain they own */
   custom_domains: { on: true },
   google_analytics: { on: true },
+  photo_ai: PHOTO_AI_DEFAULT,
 };
 
 /* The info pages a store starts with, from the legal pages' text (LEGAL_TEMPLATES): the return policy, the terms and the
@@ -590,6 +596,8 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       return cleanPlans(v);
     case "plan_cliq":
       return cleanPlanCliq(v);
+    case "photo_ai":
+      return cleanPhotoAi(v);
   }
   return null;
 }

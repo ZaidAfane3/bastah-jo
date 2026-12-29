@@ -11,6 +11,7 @@ import type { Bi } from "./siteContent";
      60 days, one device at a time (server/auth.ts)
    - sealed data: AES-256-GCM, "e1:" values, the key in the server's environment only (server/crypto.ts, the tables in
      server/encryptData.ts SEALED)
+   - photos merchants improve: OpenRouter (server/photoModel.ts); kept as long as server/photoAi.ts says
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
@@ -75,7 +76,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -233,6 +234,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "شركات تساعدنا في تشغيل بسطة: Cloudflare التي تنقل حركة الزيارات إلى بسطة وتحميها من الهجمات، وResend التي توصل رسائل بسطة البريدية. ولا تحصل إلا على ما تحتاجه لذلك.",
             ),
             bi(
+              "OpenRouter, an outside AI service, and the AI company it passes the photo to, only when you press “Improve photo” on a product photo (where it is available). They get that photo, without its location or other hidden details, and our instructions, never your name, your store or your customers' details. We ask that the photo isn't kept to train AI, and their own terms apply to it.",
+              "OpenRouter، وهي خدمة ذكاء اصطناعي خارجية، وشركة الذكاء الاصطناعي التي تمرّر إليها الصورة، فقط عندما تضغط «حسّن الصورة» على صورة منتج (حيث تكون متاحة). تصل إليهما تلك الصورة، دون موقعها أو بياناتها المخفية الأخرى، مع تعليماتنا، ولا يصل إليهما اسمك أو متجرك أو بيانات عملائك. ونطلب ألا تُحفظ الصورة لتدريب الذكاء الاصطناعي، وتنطبق عليها شروطهما.",
+            ),
+            bi(
               "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
               "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
             ),
@@ -312,6 +317,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Customers' names, emails, phone numbers and addresses on orders: 3 years from the order, then they are erased. The order's items, amounts and date stay, so the store's records and reports still add up.",
               "أسماء العملاء وبريدهم الإلكتروني وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
+            ),
+            bi(
+              "Photos made with “Improve photo”: Bastah's team can see the original and the new one, to check the service and its cost. A new photo you don't use is deleted after the number of days shown before you start (30, unless we tell you otherwise there), and only its record stays: the style, the time, the cost and the product's name. One you use stays with your store's photos.",
+              "الصور التي تُنشأ عبر «حسّن الصورة»: يستطيع فريق بسطة رؤية الصورة الأصلية والجديدة، للتحقق من الخدمة وتكلفتها. تُحذف الصورة الجديدة التي لا تستخدمها بعد عدد الأيام الظاهر قبل أن تبدأ (30 يومًا ما لم نذكر غير ذلك هناك)، ويبقى سجلها فقط: النمط والوقت والتكلفة واسم المنتج. أما التي تستخدمها فتبقى مع صور متجرك.",
             ),
             bi("Baskets left without an order: 30 days.", "السلال المتروكة دون طلب: 30 يومًا."),
             bi("Detailed visit records: 2 days; after that only daily totals.", "سجلات الزيارة التفصيلية: يومان، ثم المجاميع اليومية فقط."),
