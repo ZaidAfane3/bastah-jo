@@ -32,8 +32,10 @@ const LOOK_ICONS: Record<ChatLook, React.ReactNode> = {
 
 const SearchIcon = () => <Icon><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" /></Icon>;
 
-/* nine dots that light up one after another while it thinks (claudeChat.css) */
-const Dots = () => <span className="chat__dots">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>;
+/* Claude's star, beside what it says and while it thinks: always still, the light is on the words (owner, 29 Dec 2026) */
+const Star = () =>
+  /* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */
+  SHOW_CLAUDE_ICON && <img className="chat__star" src={CLAUDE_STAR} alt="" width={22} height={22} />;
 
 /** Over the empty chat: Claude's own icon, or the website's chat icon (SHOW_CLAUDE_ICON). An answer has Claude's star alone,
     beside its search line (owner, 29 Dec 2026) */
@@ -124,7 +126,7 @@ const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang
         {busy ? (
           <>
             <div className="chat__step chat__think">
-              <Dots />
+              <Star />
               <b className="chat__shine">{W.thinking[lang]}</b>
               <span data-seconds>{secondsWords(1)[lang]}</span>
             </div>
@@ -133,21 +135,20 @@ const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang
             <div className="chat__steps">
               <div data-part>
                 <SearchIcon />
-                <span>{turn.step[lang]}</span>
+                <span className="chat__shine">{turn.step[lang]}</span>
               </div>
               <div className="chat__looks">
                 {turn.looks.map((k) => <span key={k} data-part>{LOOK_ICONS[k]}{W[k][lang]}</span>)}
               </div>
               <div data-part>
                 <i />
-                <span>{W.comparing[lang]}</span>
+                <span className="chat__shine">{W.comparing[lang]}</span>
               </div>
             </div>
           </>
         ) : (
           <div className="chat__step">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */}
-            {SHOW_CLAUDE_ICON && <img className="chat__star" src={CLAUDE_STAR} alt="" width={22} height={22} />}
+            <Star />
             <b>{turn.step[lang]}</b>
             <CheckIcon />
           </div>

@@ -29,20 +29,13 @@
 .lp .chat__step{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--chat-muted);font-size:15px}
 .lp .chat__star{flex:none;width:22px;height:22px;object-fit:contain}
 .lp .chat__step>svg{flex:none;width:17px;height:17px;color:var(--chat-done)}
-/* thinking (owner, 29 Dec 2026): dots that twinkle, a light that passes over the words, and what it reads in small labels.
+/* thinking (owner, 29 Dec 2026): Claude's star, a light that passes over the words themselves, and what it reads in small labels.
    The chat's clock stops these with everything else (ClaudeChat.tsx hold) */
 .lp .chat__think>span[data-seconds]{font-variant-numeric:tabular-nums;opacity:.8}
-.lp .chat__dots{flex:none;display:grid;grid-template-columns:repeat(3,4px);gap:3px;width:22px;place-content:center}
-.lp .chat__dots i{width:4px;height:4px;border-radius:1px;background:var(--brand-deep);animation:chat-dot 1.2s ease-in-out infinite both}
-.lp .chat__dots i:is(:nth-child(2),:nth-child(4)){animation-delay:.12s}
-.lp .chat__dots i:is(:nth-child(3),:nth-child(5),:nth-child(7)){animation-delay:.24s}
-.lp .chat__dots i:is(:nth-child(6),:nth-child(8)){animation-delay:.36s}
-.lp .chat__dots i:nth-child(9){animation-delay:.48s}
-@keyframes chat-dot{0%,60%,100%{opacity:.22}25%{opacity:1}}
 .lp .chat__shine{padding-block:.2em;background:linear-gradient(100deg,var(--chat-shade) 38%,var(--ink) 50%,var(--chat-shade) 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:chat-shine 1.5s linear infinite}
 .lp .chat[dir=rtl] .chat__shine{animation-direction:reverse}
 @keyframes chat-shine{from{background-position:100% 0}to{background-position:0 0}}
-/* the steps, on a line that runs down from the dots */
+/* the steps, on a line that runs down from the star */
 .lp .chat__steps{position:relative;display:flex;flex-direction:column;gap:9px;margin-top:-4px;color:var(--chat-muted);font-size:15px;line-height:24px}
 .lp .chat__steps::before{content:"";position:absolute;inset-block:28px 24px;inset-inline-start:10.5px;width:1px;background:var(--chat-field)}
 .lp .chat__steps>[data-part]{display:flex;align-items:center;gap:9px}

@@ -40,7 +40,7 @@ function Opening({ kind }: { kind: LegalKind }) {
   const lang = useSiteLang();
   const doc = LEGAL_DOCS[kind];
   /* the date as the rest of Bastah writes it (Gregorian, Latin digits), read as a calendar day so no time zone moves it */
-  const updated = <>{LEGAL_WORDS.updated[lang]}: <time dateTime={doc.updated}>{dateText(doc.updated, lang, "day")}</time></>;
+  const updated = <>{`${LEGAL_WORDS.updated[lang]}: `}<time dateTime={doc.updated}>{dateText(doc.updated, lang, "day")}</time></>;
   const min = readMinutes(doc, lang);
   const look = LEGAL_LOOK[kind];
   return (
