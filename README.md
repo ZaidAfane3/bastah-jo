@@ -169,7 +169,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, pages, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one icon in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography

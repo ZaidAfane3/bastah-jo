@@ -14,6 +14,7 @@ import { FilterBar } from "@/components/diwan/Filters";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
 import { storeToday } from "@/components/jordanTime";
+import { PaymentMark } from "@/components/PaymentMethodIcon";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
 type Pay = {
@@ -305,6 +306,15 @@ export default function PaymentsPage() {
                       </button>
                     );
                   })}
+                  {/* Apple Pay can't be paid with yet: greyed, with nothing to press */}
+                  <div className={`${tile} opacity-50 grayscale`}>
+                    <span className="flex min-h-9 items-center justify-between gap-2">
+                      <PaymentMark method="apple" name="Apple Pay" size={26} />
+                      <Badge>{t("Soon", "قريبًا")}</Badge>
+                    </span>
+                    <span className="mt-3 block text-2xl font-extrabold tabular-nums tracking-tight">{f.jod(0)}</span>
+                    <span className="mt-1 block text-xs text-muted">{t("Not available yet", "غير متاحة بعد")}</span>
+                  </div>
                 </div>
               </section>
 

@@ -14,7 +14,7 @@ import { jordanDate } from "@/server/jordanSql";
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
-const METHODS = ["cliq", "cash", "card"] as const;
+const METHODS = ["cash", "cliq", "card"] as const;
 const KINDS = ["payment", "theme"];
 /* the rows that are money received: every payment (a theme's too), and not a theme taken before themes were paid for */
 const MONEY = "x.charged";

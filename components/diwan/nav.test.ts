@@ -19,6 +19,9 @@ describe("Diwan's menu", () => {
     expect(logs.map((i) => i.href)).toEqual(["/diwan/activity", "/diwan/merchant-log"]);
     expect(new Set(logs.map((i) => i.icon)).size).toBe(1);
     expect(icons).not.toContain(logs[0].icon);
+    /* each section has one too, that no page has */
+    const all = [...icons, logs[0].icon, ...Object.values(NAV_GROUPS).map((g) => g.icon)];
+    expect(new Set(all).size).toBe(all.length);
   });
   it("has no section with a single page, and each page knows its item", () => {
     for (const g of Object.keys(NAV_GROUPS)) expect(DIWAN_NAV.filter((i) => i.group === g).length, g).toBeGreaterThan(1);
