@@ -219,8 +219,8 @@ export function ImprovePhoto({
         </>
       )}
 
-      {problem && <p role="alert" className="pp-err">{problem}</p>}
-      {!making && over && problem !== over && <p className="pp-err">{over}{left === 0 ? ` ${w.back(dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth"))}` : ""}</p>}
+      {problem && (making || problem !== over) && <p role="alert" className="pp-err">{problem}</p>}
+      {!making && over && <p role={problem === over ? "alert" : undefined} className="pp-err">{over}{left === 0 ? ` ${w.back(dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth"))}` : ""}</p>}
       {!making && full && <p className="pp-err">{w.noRoom(max)}</p>}
 
       <div className="pp-ai-foot">
