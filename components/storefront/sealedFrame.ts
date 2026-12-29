@@ -47,28 +47,52 @@ export function openSealed({ page, title, keep, start, onFail }: { page: string;
   let waiting: object[] | null = [];
   /* (a sealed frame has no origin to name, so "*": only this frame's own window is written to) */
   const post = (m: object) => frame.contentWindow?.postMessage(m, "*");
+  /* Two tabs of the store are one visitor: with nothing kept yet, one tab at a time starts the script, and the next waits
+     until this one's cookies are kept, to start from them */
+  let kept: () => void = () => {};
+  const begin = () => {
+    if (!waiting) return;
+    post({ ...start, jar: keptJar(keep) });
+    waiting.forEach(post);
+    waiting = null;
+  };
+  const turn = () => {
+    if (Object.keys(keptJar(keep)).length || !navigator.locks) return begin();
+    navigator.locks
+      .request(keep, () => {
+        if (!waiting) return;
+        const first = !Object.keys(keptJar(keep)).length;
+        begin();
+        return first ? new Promise<void>((done) => ((kept = done), window.setTimeout(done, 4000))) : undefined;
+      })
+      .catch(begin);
+  };
+  /* the cookies as another tab left them */
+  const other = (e: StorageEvent) => void (e.key === keep && e.newValue && !waiting && post({ jar: keptJar(keep) }));
   const heard = (e: MessageEvent) => {
     if (!frame.contentWindow || e.source !== frame.contentWindow) return;
     const m = (e.data ?? {}) as { k?: unknown; v?: unknown };
-    if (m.k === "ready" && waiting) {
-      post({ ...start, jar: keptJar(keep) });
-      waiting.forEach(post);
-      waiting = null;
-    } else if (m.k === "jar" && m.v && typeof m.v === "object") {
+    if (m.k === "ready" && waiting) turn();
+    else if (m.k === "jar" && m.v && typeof m.v === "object") {
       try {
         pageLocal.setItem(keep, JSON.stringify({ at: Date.now(), jar: cleanJar(m.v) }));
       } catch {
         /* storage full or blocked: he counts as new next time */
       }
+      kept();
     } else if (m.k === "failed") onFail();
   };
   window.addEventListener("message", heard);
+  window.addEventListener("storage", other);
   frame.src = page;
   document.body.appendChild(frame);
   return {
     send: (m) => void (waiting ? waiting.length < 50 && waiting.push(m) : post(m)),
     stop() {
+      waiting = null;
+      kept();
       window.removeEventListener("message", heard);
+      window.removeEventListener("storage", other);
       frame.remove();
     },
   };

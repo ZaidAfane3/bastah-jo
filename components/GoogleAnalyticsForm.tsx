@@ -210,7 +210,9 @@ export function GoogleAnalyticsForm({ lang, state, onRetry, onSaved }: { lang: L
 
 function IdForm({ lang, state, onSaved }: { lang: Lang; state: AnalyticsReady; onSaved: (saved: GaSaved) => void }) {
   const c = copy[lang];
-  const [draft, setDraft] = useState(state.id);
+  /* what he types stays as he typed it (capitals by its look alone), or the caret would jump to the end; `draft` is the ID it stands for */
+  const [typed, setDraft] = useState(state.id);
+  const draft = typedGaId(typed);
   const [problem, setProblem] = useSaid([draft, state.on]);
   const saving = useSending();
   const removing = useSending();
@@ -229,7 +231,7 @@ function IdForm({ lang, state, onSaved }: { lang: Lang; state: AnalyticsReady; o
     if (r?.status === 200 && r.data.result === "ok") {
       setProblem("");
       /* what he typed while it was on its way stays */
-      if (form !== flipping) setDraft((d) => (next.id && d !== next.id ? d : next.id));
+      if (form !== flipping) setDraft((d) => (next.id && typedGaId(d) !== next.id ? d : next.id));
       return onSaved(next);
     }
     if (r?.status === 401) void bounceIfSuspended();
@@ -266,12 +268,13 @@ function IdForm({ lang, state, onSaved }: { lang: Lang; state: AnalyticsReady; o
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            value={draft}
+            value={typed}
             disabled={off || !may}
-            onChange={(e) => setDraft(typedGaId(e.target.value))}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => setDraft(draft)}
             aria-invalid={!!problem}
             aria-describedby="ga-note"
-            className={`h-[46px] min-w-0 flex-1 basis-[220px] rounded-xl border bg-card px-3.5 font-mono text-[15px] outline-none transition focus:border-fg focus:ring-[3px] focus:ring-fg/10 disabled:bg-soft disabled:text-muted ${problem ? "!border-rose-600" : "border-control"}`}
+            className={`h-[46px] min-w-0 flex-1 basis-[220px] rounded-xl border bg-card px-3.5 font-mono text-[15px] uppercase outline-none transition focus:border-fg focus:ring-[3px] focus:ring-fg/10 disabled:bg-soft disabled:text-muted ${problem ? "!border-rose-600" : "border-control"}`}
           />
           {may && (
             <StatefulButton type="submit" state={saving.state} disabled={off || !changed || !draft} title={tour ? demoOffText(lang) : undefined} className={dkBtn("ink", "md", "min-h-[46px] disabled:cursor-not-allowed disabled:opacity-40")}>

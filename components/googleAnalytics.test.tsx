@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { emailLabelled } from "./emailLabels";
+import { emailLabelled, withoutLabels } from "./emailLabels";
 import type { AnalyticsReady } from "./GoogleAnalyticsForm";
 import { gaIdOf, gaIdProblem, typedGaId } from "./googleAnalytics";
 
@@ -52,5 +52,11 @@ describe("the campaign labels of the emails' links", () => {
     expect(emailLabelled("https://bastah.co/shop?p=3#x", "e12")).toBe("https://bastah.co/shop?p=3&utm_source=bastah&utm_medium=email&utm_campaign=e12#x");
     const own = "https://bastah.co/shop?utm_campaign=eid";
     expect([emailLabelled(own, "e12"), emailLabelled("", "e12")]).toEqual([own, ""]);
+  });
+
+  it("a page is passed on without the labels of the email it was opened from, or its private code", () => {
+    const sent = emailLabelled("https://bastah.co/shop?p=5&lang=en", "back-in-stock");
+    expect(sent).toContain("utm_medium=email");
+    expect(withoutLabels(`${sent}&cart=12-SECRET#top`)).toBe("https://bastah.co/shop?p=5&lang=en#top");
   });
 });

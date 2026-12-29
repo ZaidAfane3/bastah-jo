@@ -48,16 +48,17 @@ export type MerchantAction =
   /* an app allowed to read his store, or stopped (server/connect): its name */
   | "app.connected"
   | "app.disconnected"
-  /* he turned Google Analytics on in his store, or off (server/googleAnalytics.ts) */
+  /* he turned Google Analytics on in his store, or off, or changed only its ID (server/googleAnalytics.ts) */
   | "analytics.on"
-  | "analytics.off";
+  | "analytics.off"
+  | "analytics.id";
 
 export const MERCHANT_ACTIONS: readonly MerchantAction[] = [
   "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "profile.change",
   "twostep.on", "twostep.off", "twostep.recovery-used",
   "store.setup-step", "store.setup-done", "store.ready", "store.opened", "store.live", "store.offline", "store.paused", "store.resumed", "store.name", "store.link",
   "store.theme", "store.delivery", "store.first-product", "store.first-order",
-  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "analytics.on", "analytics.off",
+  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "analytics.on", "analytics.off", "analytics.id",
 ];
 
 export type MerchantMeta = Record<string, string | number | boolean | null>;

@@ -116,6 +116,10 @@ describe.skipIf(!ok)("Google Analytics on a local Postgres", { timeout: 30_000 }
     await s.put({ id: ID, on: true });
     await s.put({ id: ID, on: false });
     await expect.poll(s.logged).toEqual(["analytics.on", "analytics.off"]);
+    /* only the ID changed, or one that was off taken away: nothing was turned on or off */
+    await s.put({ id: "G-ZZ12CD34EF", on: false });
+    await s.put({ id: "", on: false });
+    await expect.poll(s.logged).toEqual(["analytics.on", "analytics.off", "analytics.id", "analytics.id"]);
   });
 
   it("a visit can be counted as coming from an email, on a table made before that too", async () => {

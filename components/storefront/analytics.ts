@@ -3,6 +3,7 @@ import { latin } from "../digits";
 import { GA_ID } from "../googleAnalytics";
 import { roundFils } from "../moneyText";
 import { pageLocal } from "../pageStorage";
+import { fromFils, splitFils, toFils } from "../storeNumbers";
 import { forgetJar, openSealed, type SealedFrame } from "./sealedFrame";
 
 /* A merchant's Google Analytics in his public store (owner, 29 Dec 2026). What holds it:
@@ -60,20 +61,35 @@ export function cameFrom(referrer: string, hostname: string): string {
 
 /* ---------- the events ---------- */
 
-export type Line = { id: number; name: string; qty: number; price: number | null };
-type Item = { item_id: string; item_name: string; quantity: number; price?: number };
+/** `name`: the product's main name, whatever language the store is shown in, or one product becomes two in the merchant's
+    reports. `off`: what its own discounts took off the whole line (JOD). */
+export type Line = { id: number; name: string; qty: number; price: number | null; off?: number };
+type Item = { item_id: string; item_name: string; quantity: number; price?: number; discount?: number };
 export type ShopEvent = { event: "page_view" | "view_item" | "add_to_cart" | "begin_checkout" | "purchase" | "user_engagement"; data: { items?: Item[]; value?: number; currency?: "JOD"; shipping?: number; transaction_id?: string } };
 
 /* only these go in, whatever else the caller's objects hold */
 const items = (lines: readonly Line[]): Item[] =>
-  lines.slice(0, 200).map((l) => ({ item_id: String(Number(l.id)), item_name: String(l.name).slice(0, 100), quantity: Number(l.qty), ...(l.price === null ? {} : { price: roundFils(l.price) }) }));
+  lines.slice(0, 200).map((l) => ({ item_id: String(Number(l.id)), item_name: String(l.name).slice(0, 100), quantity: Number(l.qty), ...(l.price === null ? {} : pieceOf(l.price, Number(l.qty), l.off ?? 0)) }));
+/* Google's rule: the price is one piece's after the discount, which is told beside it */
+function pieceOf(price: number, qty: number, off: number): { price: number; discount?: number } {
+  const paid = off > 0 && qty > 0 ? Math.max(0, roundFils(price - off / qty)) : roundFils(price);
+  return { price: paid, ...(paid < roundFils(price) ? { discount: roundFils(price - paid) } : {}) };
+}
+/* the products of a checkout or an order, which come to `value` together: what is off the order as a whole is spread over
+   them by their worth, as the merchant's reports do (storeNumbers.ts lineShares) */
+function itemsFor(lines: readonly Line[], value: number): Item[] {
+  const left = lines.map((l) => Math.max(0, toFils(l.price ?? 0) * Number(l.qty) - toFils(l.off ?? 0)));
+  const more = left.reduce((n, x) => n + x, 0) - toFils(value);
+  const share = more > 0 ? splitFils(more, left) : [];
+  return items(lines.map((l, i) => ({ ...l, off: (l.off ?? 0) + fromFils(share[i] ?? 0) })));
+}
 const money = (value: number | null) => (value !== null && Number.isFinite(value) ? { currency: "JOD" as const, value: roundFils(value) } : {});
 
 export const pageView = (): ShopEvent => ({ event: "page_view", data: {} });
 export const viewItem = (l: Omit<Line, "qty">): ShopEvent => ({ event: "view_item", data: { ...money(l.price), items: items([{ ...l, qty: 1 }]) } });
 export const addToCart = (l: Line): ShopEvent => ({ event: "add_to_cart", data: { ...money(l.price === null ? null : l.price * l.qty), items: items([l]) } });
 /** `value`: the products after discounts. Google's rule: delivery is never in it. */
-export const beginCheckout = (lines: readonly Line[], value: number): ShopEvent => ({ event: "begin_checkout", data: { ...money(value), items: items(lines) } });
+export const beginCheckout = (lines: readonly Line[], value: number): ShopEvent => ({ event: "begin_checkout", data: { ...money(value), items: itemsFor(lines, value) } });
 
 /* ---------- Google's script, in its frame ---------- */
 
@@ -181,5 +197,5 @@ export function trackPurchase(o: { number: number; total: number; delivery: numb
   if (!live) return;
   const number = String(Number(o.number));
   if (!firstTime(live.slug, number)) return;
-  track({ event: "purchase", data: { transaction_id: number, ...money(o.total - o.delivery), shipping: roundFils(o.delivery), items: items(o.lines) } });
+  track({ event: "purchase", data: { transaction_id: number, ...money(o.total - o.delivery), shipping: roundFils(o.delivery), items: itemsFor(o.lines, o.total - o.delivery) } });
 }

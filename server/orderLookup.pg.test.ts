@@ -47,6 +47,17 @@ describe.skipIf(!ok)("an order found again by its checkout's key", () => {
     expect((await so.findStoreAttempt(slug, key)).body).toMatchObject({ result: "ok", order: { feeOpen: open, pay: "cash" } });
   }, 30_000);
 
+  it("a product's own discount is said on its line, in the answer and when the order is found again", async () => {
+    const slug = await store(2);
+    const id = String((await pool.query(`SELECT account_id FROM shops WHERE slug = $1`, [slug])).rows[0].account_id);
+    const off = { id: "c1", code: "HALF", type: 0, dtype: "prod", kind: "percent", picks: [1], value: 50, minOrder: 0, validDays: 0, active: true, limit: 0, used: 0, start: "", end: "", name: "" };
+    await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-coupons', $2)`, [id, JSON.stringify([off])]);
+    const key = `lookup-key-${++n}-offline`;
+    const order = { discount: 10, items: [{ id: 1, qty: 2, price: 10, off: 10 }] };
+    expect((await place(slug, key, "delivery", undefined, 2, {}, { coupon: "HALF" })).body).toMatchObject({ result: "ok", order });
+    expect((await so.findStoreAttempt(slug, key)).body).toMatchObject({ result: "ok", order });
+  }, 30_000);
+
   it("details corrected after an answer that was lost are written on that order: one order, one bell, its discount counted once", async () => {
     const slug = await store(2);
     const { open } = await import("./crypto");
