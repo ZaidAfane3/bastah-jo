@@ -486,7 +486,9 @@ export function CustomerEmails() {
                 {kind === "newsletter" ? newsletter(NO_STATS) : backInStock(NO_BACK)}
               </>
             ) : live === null || loading ? (
-              <p className="mt-5 py-6 text-center text-sm text-muted" aria-live="polite">{c.loading}</p>
+              <div role="status" aria-label={c.loading} className="mt-5 grid animate-pulse gap-3 motion-reduce:animate-none">
+                {["w-1/3", "w-full", "w-full", "w-2/3"].map((width, i) => <div key={i} className={`h-9 rounded-xl bg-fg/[0.06] ${width}`} />)}
+              </div>
             ) : failed ? (
               <div className="mt-5 py-6 text-center">
                 <p role="alert" className="text-sm text-rose-600">{c.loadFail}</p>

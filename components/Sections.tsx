@@ -10,7 +10,7 @@ import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
-import { CursorCircle } from "./CursorCircle";
+import { CursorGlow } from "./CursorGlow";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -19,14 +19,15 @@ import "./glassCertificate.css";
 
 /* ---------- what the sections share ---------- */
 
-/** A heading with its one calligraphic word (home.css .calli); a heading with no such word is plain */
+/** A heading with its one calligraphic word (home.css .calli); one stretched with «ـ» is in the headings' own font; a
+    heading with no such word is plain */
 export function Headline({ h }: { h: Localized<HeadlineParts> }) {
   if (!h.highlight) return <>{h.before}</>;
   return (
     <>
       {h.before}
       {partGap(h.before, h.highlight)}
-      <span className="calli">{h.highlight}</span>
+      <span className={h.highlight.includes("ـ") ? "calli calli--long" : "calli"}>{h.highlight}</span>
       {partGap(h.highlight, h.after)}
       {h.after}
     </>
@@ -729,7 +730,7 @@ export function Footer() {
   ].filter(Boolean);
   return (
     <div className="lp lp--part">
-      <CursorCircle />
+      <CursorGlow />
       <footer className="ftr pattern" data-lang-fade>
         <div className="wrap">
           <div className="ftr__grid">

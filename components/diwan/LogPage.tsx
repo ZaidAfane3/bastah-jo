@@ -7,7 +7,7 @@ import { shownGroups, type LogGroups } from "./logGroups";
 import { DIWAN_NAV } from "./nav";
 import { ShopOnly, useUrlParam } from "./shopBits";
 import { ActivitySkeleton } from "./skeletons";
-import { Accent, Btn, chip, field, Loaded, LoadMore, PageHead, segBox, segTab, Timeline, useMore, useT, type MoreState } from "./ui";
+import { ListTop, Accent, Btn, chip, field, Loaded, LoadMore, PageHead, segBox, segTab, Timeline, useMore, useT, type MoreState } from "./ui";
 import { shaped, useListScroll, useListState, type ListField } from "./useListState";
 
 /* What Diwan's two logs share (Staff log, Merchant log): the chips for what to see (?show=, several at once, applied at
@@ -78,8 +78,10 @@ type Log<D extends LogData> = {
 
 /** `href`: the log's own page, its tab; `id`: starts the boxes' ids; `groups`: the chips; `hides`: the group left out until it is asked for;
     `actions`: the exact kinds of line, with their words; `choices`: the page's own lists, first; `buttons`: the place of Show and Clear */
-export function LogPage<D extends LogData>({ title, href, id, log, groups, hides, actions, choices, buttons = "", line }: {
+export function LogPage<D extends LogData>({ title, href, id, log, groups, hides, actions, choices, buttons = "", line, bar }: {
   title: string; href: string; id: string; log: Log<D>; groups: LogGroups; hides?: string; actions: { value: string; label: string }[]; choices?: React.ReactNode; buttons?: string;
+  /** the filters' row in grey, while the page doesn't know yet whether the log has a line */
+  bar: React.ReactNode;
   line: (row: D["rows"][number]) => Omit<Line, "id" | "at">;
 }) {
   const t = useT();
@@ -126,7 +128,7 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
 
       {/* hidden while the log has nothing at all (no filter used and no line), only the empty state then (owner, 16 Dec 2026);
           a log that leaves a group out may still have that one, so its chips stay */}
-      {!(s.data && s.data.rows.length === 0 && !used && !hides) && (
+      <ListTop s={s} none={s.data?.rows.length === 0 && !used && !hides} skeleton={bar}>
         <FilterBar
           count={log.on}
           onClear={log.clear}
@@ -161,7 +163,7 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
             </div>
           </form>
         </FilterBar>
-      )}
+      </ListTop>
 
       <Loaded s={s} skeleton={<ActivitySkeleton />}>
         {(d) => (

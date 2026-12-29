@@ -7,7 +7,7 @@ import "./cartsList.css";
 import Link from "next/link";
 import { demoActive } from "./demoSandbox";
 import { readTourCarts, type TourCart } from "./demoData";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { brandName, content } from "./content";
 import { hoursAgoText } from "./jordanTime";
 import { DashboardBar } from "./DashboardBar";
@@ -19,6 +19,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { CART_REMINDER_LIMITS } from "./diwan/platformSettings";
 import { PIC_SIZES, pictureProps } from "./picture";
 import { maskEmail } from "./safeEmail";
+import { customerEmail, HiddenEmail } from "./HiddenEmail";
 import { merchantMoney } from "./moneyText";
 import { cartRangeStart, wholePercent } from "./storeNumbers";
 import { EmptyState } from "./dash/EmptyState";
@@ -294,45 +295,6 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 /** A count in its counted form (the page's words), {n} filled with it, and any other {name} from `v` */
 const counted = (w: Record<Form, string>, n: number, v: Record<string, string | number> = {}) => fill(w[arForm(n)], { n: countNum(n), ...v });
 
-/* «?» beside the title: opens the list of limits under it; Esc or a press outside closes it */
-function LimitsHelp({ label, lines }: { label: string; lines: readonly string[] }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      btn.current?.focus();
-    };
-    document.addEventListener("pointerdown", out);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", out);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  return (
-    <span ref={box} className="cz-help">
-      <button ref={btn} type="button" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)}>
-        ?
-      </button>
-      {open && (
-        <span role="dialog" aria-label={label} className="cz-helpbox">
-          <b>{label}</b>
-          <ul>
-            {lines.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </span>
-      )}
-    </span>
-  );
-}
-
 /* The owner's top card (16 Dec 2026, components/cartsFrames.css): the money on the Dark side, and the road a cart takes as
    three framed pictures (the stall with baskets, the reminder reaching the house, the customer back at the stall), each
    with its count. The root's classes say what the frames show (has-left, has-reminded, has-returned; is-zero on a frame
@@ -425,9 +387,10 @@ function HeroFrames({ lang, top, rate, line, status, statusOn, autoLabel, replay
    amount, how long ago, and the three steps with the stage's name. The entrance (is-waiting, then is-playing for 1.6 s)
    plays the first time the list is on screen and again each time the filter changes; with less motion asked for,
    nothing moves. The owner's clPlay/clWatch did it with classList; here the same classes are React state. No reminder
-   button and no arrow: reminders are automatic only (owner, 16 Dec 2026), and a cart has no page of its own. */
-function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
+   button and no arrow: reminders are automatic only (owner, 16 Dec 2026), and a cart has no page of its own: pressing its row opens its products. */
+function CartsList({ lang, tour, carts, counts, ago, pieces, hoursOf, footer }: {
   lang: "ar" | "en";
+  tour: boolean;
   /* the carts loaded so far (the first page, and any "Show more" added) */
   carts: Cart[];
   /* the period's carts at each stage, and all of them */
@@ -465,6 +428,9 @@ function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
   }, [play, setPhase]);
 
   const shown = filter === "all" ? carts : carts.filter((c) => stageOf(c) === filter);
+  /* the row pressed: its products under it, one row at a time (owner, 29 Dec 2026) */
+  const [open, setOpen] = useState<string | null>(null);
+  const uid = useId();
   const name = (f: Filter) => (f === "all" ? t.all : t.steps[STAGES.indexOf(f)][0]);
   return (
     <section ref={ref} className={`cl${phase ? ` ${phase}` : ""}`} dir={ar ? "rtl" : "ltr"} lang={lang}>
@@ -495,10 +461,12 @@ function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
           {shown.map((c, i) => {
             const stage = stageOf(c);
             const contact = contactOf(c);
+            /* an email is hidden until it is pressed; the tour's have nothing behind them */
+            const mail = contact.includes("@") ? <HiddenEmail lang={lang} email={contact} ask={tour ? undefined : () => customerEmail(lang, "cart", String(c.id))} /> : null;
             /* the products' own pictures, three at most (none: the number alone) */
             const pics = c.lines.map((x) => x.image.trim()).filter(Boolean).slice(0, 3);
             return (
-              <li key={c.id} className={`cl-row ${stage}`} style={{ "--i": Math.min(i, 10) } as CSSProperties}>
+              <li key={c.id} className={`cl-row ${stage}${open === c.id ? " is-open" : ""}`} style={{ "--i": Math.min(i, 10) } as CSSProperties}>
                 <span className="cl-avatar" aria-hidden="true">{c.name ? initialOf(c.name) : <Person />}</span>
                 <div className="cl-who">
                   {/* the name (typed by the customer, maybe in the other language) and the contact are isolated, so they
@@ -506,10 +474,10 @@ function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
                   {c.name ? (
                     <>
                       <span className="cl-name"><bdi>{c.name}</bdi></span>
-                      {contact && <span className="cl-contact" dir="ltr">{contact}</span>}
+                      {contact && <span className="cl-contact" dir="ltr">{mail ?? contact}</span>}
                     </>
                   ) : (
-                    <span className="cl-name"><bdi dir="ltr">{contact}</bdi></span>
+                    <span className="cl-name"><bdi dir="ltr">{mail ?? contact}</bdi></span>
                   )}
                 </div>
                 <div className="cl-items">
@@ -521,7 +489,11 @@ function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
                       ))}
                     </span>
                   )}
-                  <span className="cl-count">{pieces(c.items)}</span>
+                  {/* covers the whole row (cartsList.css), so pressing anywhere on it opens the products */}
+                  <button type="button" className="cl-count" aria-expanded={open === c.id} aria-controls={`${uid}-${c.id}`} onClick={() => setOpen(open === c.id ? null : c.id)}>
+                    {pieces(c.items)}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
                 </div>
                 <Jod num={money(c.total)} lang={lang} className="cl-amount" numAs="b" curAs="span" />
                 <span className="cl-time">{ago(hoursOf(c))}</span>
@@ -535,6 +507,18 @@ function CartsList({ lang, carts, counts, ago, pieces, hoursOf, footer }: {
                   </span>
                   <span className="cl-status">{t.steps[STAGES.indexOf(stage)][0]}</span>
                 </div>
+                <ul id={`${uid}-${c.id}`} className="cl-goods" hidden={open !== c.id}>
+                  {c.lines.map((x, k) => (
+                    <li key={k}>
+                      {x.image.trim() && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className="cl-thumb" alt="" {...pictureProps(x.image.trim(), PIC_SIZES.thumb)} loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                      )}
+                      <bdi>{x.name}</bdi>
+                      <span dir="ltr">× {countNum(x.qty)}</span>
+                    </li>
+                  ))}
+                </ul>
               </li>
             );
           })}
@@ -756,8 +740,7 @@ export function AbandonedCarts() {
             <h1>
               {t.title[0]}
               <em>{t.title[1]}</em>
-              <LimitsHelp label={t.limitsOpen} lines={limits} />
-              <InfoNote title={marketingNotes.carts.title[lang]} text={marketingNotes.carts[lang]} />
+              <InfoNote title={marketingNotes.carts.title[lang]} text={marketingNotes.carts[lang]} more={{ title: t.limitsOpen, lines: limits }} />
             </h1>
             <p>{t.sub}</p>
           </div>
@@ -796,6 +779,7 @@ export function AbandonedCarts() {
             ) : (
               <CartsList
                 lang={lang}
+                tour={tour}
                 carts={all}
                 counts={counts}
                 ago={ago}

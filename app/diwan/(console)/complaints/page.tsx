@@ -3,12 +3,12 @@
 import { ShopAndOwner, ShopLink, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { useSaid, useSending } from "@/components/useSending";
 import { useEffect, useState } from "react";
-import { Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { ListTop, Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useAskUnsaved } from "@/components/diwan/useUnsaved";
 import { useLeaveCheck, useLeaveGuard } from "@/components/leaveGuard";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
-import { ComplaintsSkeleton } from "@/components/diwan/skeletons";
+import { ComplaintsBarSkeleton, ComplaintsSkeleton } from "@/components/diwan/skeletons";
 import { FilterBar } from "@/components/diwan/Filters";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { REASON_WORDS, REPORT_LIMITS, REPORT_REASONS, type ReportReason } from "@/components/storeReports";
@@ -87,7 +87,7 @@ export default function ComplaintsPage() {
 
       {/* the status chips at the start of the row, the filters at its end (FilterBar); hidden while there is no report at
           all (the counts are every status's, whatever the filters), only the empty state then (owner, 16 Dec 2026) */}
-      {!(s.data && Object.values(s.data.counts).every((n) => !n)) && (
+      <ListTop s={s} none={!!s.data && Object.values(s.data.counts).every((n) => !n)} skeleton={<ComplaintsBarSkeleton />}>
       <FilterBar
         count={(reason ? 1 : 0) + (from ? 1 : 0)}
         onClear={() => ask(() => setList({ reason: "", from: "" }))}
@@ -117,7 +117,7 @@ export default function ComplaintsPage() {
           </select>
         </div>
       </FilterBar>
-      )}
+      </ListTop>
 
       <Loaded s={s} skeleton={<ComplaintsSkeleton />}>
         {(d) =>

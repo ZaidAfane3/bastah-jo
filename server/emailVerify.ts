@@ -1,3 +1,4 @@
+import { maskEmail } from "@/components/safeEmail";
 import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
@@ -681,9 +682,5 @@ export async function pendingEmailChange(accountId: string): Promise<string | nu
 /** A per-connection limit on the code routes' requests, before anything else is looked at */
 export const codeRouteBusy = (req: NextRequest, what: string) => tooMany(req, `email-code-${what}`, 60, 15);
 
-/** "a••••@example.com": an address shown to someone who may not have typed it (signing in with a mobile number) */
-export function maskEmail(email: string): string {
-  const [user, domain] = email.split("@");
-  if (!domain) return email;
-  return `${user.slice(0, Math.min(2, user.length))}${"•".repeat(Math.max(2, Math.min(6, user.length - 2)))}@${domain}`;
-}
+/* an address shown to someone who may not have typed it (signing in with a mobile number): hidden the one way */
+export { maskEmail };

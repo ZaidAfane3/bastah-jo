@@ -11,6 +11,7 @@ import { loadFailScript } from "@/components/loadFailScript";
 import { PageFont } from "@/components/PageFont";
 import { PrefsProvider } from "@/components/Prefs";
 import { PressFeel } from "@/components/PressFeel";
+import { ErrorShake } from "@/components/ErrorShake";
 import { SkeletonOverlay } from "@/components/Skeleton";
 import "./globals.css";
 
@@ -117,6 +118,7 @@ export default async function RootLayout({
           <SkeletonOverlay />
           <FieldCheck />
           <PressFeel />
+          <ErrorShake />
           {children}
         </PrefsProvider>
         <noscript>

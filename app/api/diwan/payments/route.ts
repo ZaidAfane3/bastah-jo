@@ -14,12 +14,12 @@ import { jordanDate } from "@/server/jordanSql";
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
-const METHODS = ["cliq", "cash", "card"] as const;
+const METHODS = ["cash", "cliq", "card"] as const;
 const KINDS = ["payment", "theme"];
 /* the rows that are money received: every payment (a theme's too), and not a theme taken before themes were paid for */
 const MONEY = "x.charged";
 
-/* Every payment to Bastah in one list: the payments staff marked as received (a store's page, "Mark as paid") and the
+/* Every payment to Bastah in one list: the payments staff recorded (a transfer confirmed) and the
    themes merchants bought in the theme store. A theme paid for is one row, its payment, of kind "theme". A theme taken
    before themes were paid for has no payment: it is listed with the price it had, `charged` false, and is not money
    received, so the total and the summary by method leave it out. A free theme is not listed. A purchase's day is its day in Jordan, so it sorts and

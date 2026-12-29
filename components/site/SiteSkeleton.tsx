@@ -11,19 +11,20 @@ import { BLOG_META, BLOG_WORDS, blogCards } from "./blogContent";
 import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
-import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE } from "./industriesContent";
+import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER } from "./industriesContent";
 import { MARKETING, MARKETING_META } from "./marketingContent";
 import { PAYMENTS } from "./paymentsContent";
 import { PricingSky } from "./pricing";
 import { SHIPPING } from "./shippingContent";
 import { STORE_DESIGN, STORE_DESIGN_META } from "./storeDesignContent";
-import { THEMES_META, THEMES_PAGE } from "./themesContent";
+import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE } from "./themesContent";
 import { BLOG_SLUGS, CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
 import type { Bi } from "./words";
 import "@/components/home.css";
 import "./resources.css";
 import "./blog.css";
 import "./claude.css";
+import "./themeCards.css";
 import "./siteSkeleton.css";
 
 /* The loading screens of the website's pages (components/site/sitePages.ts), each drawn from its own page: the website's
@@ -57,8 +58,8 @@ function ShotPart({ url }: { url: string }) {
   );
 }
 
-/** A row's words (solutionsB.tsx RowText, solutionsAParts.tsx TextRow, the industry page's list) */
-function RowWords({ eyebrow, title, lead, points }: { eyebrow: Bi; title: Bi; lead?: Bi; points?: Bi[] }) {
+/** A row's words (solutionsB.tsx RowText, solutionsAParts.tsx TextRow) */
+function RowWords({ eyebrow, title, lead }: { eyebrow: Bi; title: Bi; lead?: Bi }) {
   return (
     <div>
       <span className="eyebrow">
@@ -71,16 +72,6 @@ function RowWords({ eyebrow, title, lead, points }: { eyebrow: Bi; title: Bi; le
         <p className="lead">
           <W t={lead} />
         </p>
-      )}
-      {points && (
-        <ul className="ticks">
-          {points.map((p, i) => (
-            <li key={i}>
-              <svg />
-              <W t={p} />
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );
@@ -101,8 +92,8 @@ function ThemesPart() {
         <div className="row">
           <div>
             <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
-            <p className="muted" style={{ marginTop: 14 }}>
-              <W t={c.price.label} />
+            <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
+              <W t={THEME_CARD_WORDS.price} />
             </p>
           </div>
           <Picture />
@@ -135,14 +126,34 @@ function CardsPart() {
   );
 }
 
-/** /industries/<slug>: the soft band with what a store of it gets, and its picture (industries.tsx IndustryPage) */
+/** /industries/<slug>: the first row of its themes, with their title (industries.tsx IndustryPage, themeCards.tsx) */
 function IndustryPart({ slug }: { slug: IndustrySlug }) {
-  const d = INDUSTRIES[slug];
   return (
-    <section className="sec sec--soft">
-      <div className="wrap row">
-        <RowWords eyebrow={INDUSTRY_PAGE.listEyebrow} title={d.listTitle} points={d.points} />
-        <Picture />
+    <section className="sec thp-sec">
+      <div className="wrap">
+        <h2 className="h2" style={WIDE_TITLE}>
+          <W t={INDUSTRIES[slug].themesTitle} />
+        </h2>
+        <ul className="thp">
+          {INDUSTRY_THEMES[slug].slice(0, 2).map((id) => (
+            <li key={id}>
+              <div className="thp__card">
+                <span className="thp__pic sk-fill" />
+                <span className="thp__top">
+                  <b>
+                    <W t={THEME_CARDS[id].name} />
+                  </b>
+                  <span className="thp__price">
+                    <W t={THEME_CARD_WORDS.price} />
+                  </span>
+                </span>
+                <span className="thp__line">
+                  <W t={THEME_CARDS[id].line} />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

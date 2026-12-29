@@ -8,9 +8,11 @@ import { pressDepth, PRESS_MS, releaseFrames, RELEASE_MS } from "./pressMotion";
    before the scripts arrive, from the keyboard and for people who ask for less motion, and the shade while pressed.
    - a button that opens a menu or a dialog (aria-haspopup) keeps its size, so what it opens doesn't jump: only its shade
      changes
-   - a merchant's store (.store-preview) keeps its theme's own buttons */
+   - a merchant's store (.store-preview) keeps its theme's own buttons
+   - a button whose ::after covers its whole row (.cl-count) stays still: shrinking pulls the cover back to its words, and
+     a press elsewhere on the row would do nothing */
 const BUTTONS = 'button, [role="button"], input[type="submit"], input[type="button"], summary, a.dk-btn, a.ob-btn, .dk-press';
-const STILL = ':disabled, [aria-disabled="true"], [aria-haspopup]:not([aria-haspopup="false"]), .store-preview *, .rp-split > *';
+const STILL = ':disabled, [aria-disabled="true"], [aria-haspopup]:not([aria-haspopup="false"]), .store-preview *, .rp-split > *, .cl-count';
 
 export function PressFeel() {
   useEffect(() => {

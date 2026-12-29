@@ -442,7 +442,7 @@ export function Wallet() {
         )}
 
         {!d ? (
-          !failed && <div className="wl-panel h-[420px] animate-pulse" aria-busy="true" />
+          !failed && <WalletWait />
         ) : (
           <>
             {/* the store's card beside the period's money */}
@@ -494,6 +494,28 @@ export function Wallet() {
         />
       )}
       <WalletToast msg={toast} />
+    </div>
+  );
+}
+
+/* ---------- loading: the store's card beside its figures, and the ways to pay under them, as grey shapes ---------- */
+function WalletWait() {
+  return (
+    <div aria-busy="true" className="animate-pulse motion-reduce:animate-none [&_i]:block [&_i]:rounded-xl [&_i]:bg-fg/[0.07]">
+      <div className="wl-panel wl-hero">
+        <div className="wl-hero-top">
+          <i className="h-[164px] w-full max-w-[260px]" />
+          <div className="grid gap-5">
+            <i className="h-6 w-40 max-w-full" />
+            <i className="h-10 w-56 max-w-full" />
+            <div className="grid grid-cols-3 gap-4">{[0, 1, 2].map((k) => <i key={k} className="h-14" />)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="wl-panel mt-[18px] p-6">
+        <i className="h-5 w-36 max-w-full" />
+        <div className="wl-methods mt-5">{[0, 1, 2, 3].map((k) => <i key={k} className="h-[132px]" />)}</div>
+      </div>
     </div>
   );
 }

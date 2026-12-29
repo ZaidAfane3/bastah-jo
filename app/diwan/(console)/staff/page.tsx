@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { usePrefs } from "@/components/Prefs";
+import { HiddenEmail } from "@/components/HiddenEmail";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useSaid, useSending } from "@/components/useSending";
 import { useState } from "react";
@@ -32,6 +34,7 @@ type Shown = { name: string; password: string; self?: boolean };
 
 export default function StaffPage() {
   const t = useT();
+  const { lang } = usePrefs();
   const f = useFmt();
   const router = useRouter();
   const s = useApi<Data>("/api/diwan/staff");
@@ -200,7 +203,7 @@ export default function StaffPage() {
                       {(m.name || m.email || "?").trim().charAt(0).toUpperCase()}
                     </span>
                     <b className="font-display font-semibold">{m.name}{self && <span className="ms-1.5 text-xs font-normal text-muted">{t("(you)", "(أنت)")}</span>}</b>
-                    <p dir="ltr" className="max-w-full truncate text-[12.5px] text-dk-muted">{m.email}</p>
+                    <HiddenEmail lang={lang} email={m.email} className="text-[12.5px] text-dk-muted" />
                     <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
                       {m.active ? <Badge tone="green">{t("Active", "نشط")}</Badge> : <Badge tone="red">{t("No access", "بلا دخول")}</Badge>}
                       {/* confirmed: a code sent to it was typed (at a sign-in, or when it was changed) */}

@@ -836,6 +836,8 @@ export const DIWAN_SCHEMA = `
      what he kept of an order whose every piece came back. A row counted by
      an older rule is counted again by prepareShops, in batches. */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS counts_v SMALLINT NOT NULL DEFAULT 0;
+  /* the little shop front in Diwan's list of stores (server/storeFront.ts; filled with counts_v 3) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS front JSONB;
   /* the store's delivery way, for Diwan's store page (filled with counts_v 1): its own courier's name (ship_mode 'own';
      a company or person the merchant works with, made safe like the store's name) and whether customers may pick up */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS ship_name TEXT NOT NULL DEFAULT '';

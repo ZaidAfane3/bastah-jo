@@ -466,10 +466,10 @@ label:has(> .sr-only) { position: relative; }
   font-size: 14px;
   line-height: 1.55;
 }
-/* Diwan's two-tone icons have a dark purple shape where the merchant's pages have a light one, so staff see at a glance
+/* Diwan's two-tone icons have a Lavender shape where the merchant's pages have its pale tint, so staff see at a glance
    which of the two they are in (owner, 29 Dec 2026). On the whole page, for the windows drawn outside the frame too */
-body:has(.diwan-frame) { --icon-tint: rgb(var(--purple-text)); }
-/* the merchant dashboard drawn inside Diwan keeps the merchant's own Lavender */
+body:has(.diwan-frame) { --icon-tint: rgb(var(--lavender)); }
+/* the merchant dashboard drawn inside Diwan keeps the merchant's own pale tint */
 .dash-mock { --icon-tint: rgb(var(--lavender-tint)); }
 .diwan-frame :is(h1, h2, h3, button, .font-display) { font-family: var(--font-sans), var(--font-plex), system-ui, sans-serif; }
 /* every block of a page rises in when the page opens, one after another, .05s apart; cards in a

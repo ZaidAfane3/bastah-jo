@@ -14,6 +14,7 @@ import { freeStart, isPlanId, PLANS_DEFAULT, type FreeStart, type PlanId, type P
 import { freePausedSql, freeUsedSql } from "./freeStart";
 import { planClosedSql, sentInTimeSql } from "./planEnd";
 import { planEndingSql } from "./planRenewals";
+import { storeFrontOf } from "./storeFront";
 import { savedValues } from "./store/values";
 import { JORDAN_TODAY } from "./jordanSql";
 import { STORE_ORDERS_SQL } from "./orderSql";
@@ -23,7 +24,8 @@ import { isObj } from "@/components/isObj";
 
 /* The shops table: one row per merchant account, worked out on the server from what the merchant's pages sync to
    store_data. Diwan reads only this row (names, counts and totals), never the products, orders or customers
-   themselves: the counting happens in countShop and only the numbers are saved. The shop's phone and pickup address
+   themselves: the counting happens in countShop and only the numbers are saved, with the store's colour and the
+   addresses of up to four of its public pictures for the little shop front of the list (server/storeFront.ts). The shop's phone and pickup address
    are stored encrypted.
 
    What counts:
@@ -110,8 +112,8 @@ export function countShop(data: Map<string, string>, back: ReadonlyMap<number, B
 
 /** The rule order_count and total_sales are counted by (schema.ts shops.counts_v): a row counted by an older one is
     counted again by prepareShops. 1: the merchant's own rule (storeNumbers.ts isTestOrder / saleState); also fills
-    ship_name and pickup. 2: what he kept of an order whose every piece came back (keptOf). */
-const SHOP_COUNTS_VERSION = 2;
+    ship_name and pickup. 2: what he kept of an order whose every piece came back (keptOf). 3: fills `front`. */
+const SHOP_COUNTS_VERSION = 3;
 
 /** Works the shops row out again from the account's saved data, and saves it. `fresh`: what a save just wrote (the
     values, plain) and removed, so those keys are not read and opened again (the products and orders can be megabytes). */
@@ -169,19 +171,20 @@ export async function syncShop(
     !!setup?.pickup,
     /* his note for Bastah Ship's courier at pickup (sealed), for Diwan > Bastah Ship's orders */
     seal(ship?.mode === "seen" ? ship.courierNote ?? "" : ""),
+    JSON.stringify(storeFrontOf(parsed(data.get("seen-storefront")), parsed(data.get("seen-products")), setup?.color ?? "")),
   ];
   const sql = `
     INSERT INTO shops (account_id, name, slug, phone, color, setup_done, published, paused, ship_mode, pickup_city, pickup_address,
-                       product_count, order_count, total_sales, published_at, first_product_at, first_order_at, theme_id, store_pays, counts_v, ship_name, pickup, opened_at, courier_note, updated_at)
+                       product_count, order_count, total_sales, published_at, first_product_at, first_order_at, theme_id, store_pays, counts_v, ship_name, pickup, opened_at, courier_note, front, updated_at)
     VALUES ($1, $2, $3::text, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
             CASE WHEN $7 THEN now() END, COALESCE($17::timestamptz, CASE WHEN $12 > 0 THEN now() END),
-            COALESCE($15::timestamptz, CASE WHEN $13 > 0 THEN now() END), $16, $18::text, $19, $20, $21, CASE WHEN $7 AND NOT $8 THEN now() END, $22, now())
+            COALESCE($15::timestamptz, CASE WHEN $13 > 0 THEN now() END), $16, $18::text, $19, $20, $21, CASE WHEN $7 AND NOT $8 THEN now() END, $22, $23::jsonb, now())
     ON CONFLICT (account_id) DO UPDATE SET
       name = EXCLUDED.name, slug = EXCLUDED.slug, phone = EXCLUDED.phone, color = EXCLUDED.color, setup_done = EXCLUDED.setup_done,
       published = EXCLUDED.published, paused = EXCLUDED.paused, ship_mode = EXCLUDED.ship_mode, pickup_city = EXCLUDED.pickup_city,
       pickup_address = EXCLUDED.pickup_address, product_count = EXCLUDED.product_count, order_count = EXCLUDED.order_count,
       total_sales = EXCLUDED.total_sales, theme_id = EXCLUDED.theme_id, store_pays = EXCLUDED.store_pays, counts_v = EXCLUDED.counts_v,
-      ship_name = EXCLUDED.ship_name, pickup = EXCLUDED.pickup, courier_note = EXCLUDED.courier_note,
+      ship_name = EXCLUDED.ship_name, pickup = EXCLUDED.pickup, courier_note = EXCLUDED.courier_note, front = EXCLUDED.front,
       published_at = COALESCE(shops.published_at, EXCLUDED.published_at),
       opened_at = COALESCE(shops.opened_at, EXCLUDED.opened_at),
       /* the oldest of: what was kept, the oldest saved time, and now when this is the first time it has any (LEAST skips
@@ -386,6 +389,9 @@ export const STORE_PAGE_SQL = `so.n AS store_orders, so.free_used AS free_orders
     choice saved has no home delivery, safeOrder checkoutShipMode). Diwan's Bastah Ship list and count go by this. */
 export const SHIP_SQL = (s = "s") => `(${s}.ship_mode = 'seen')`;
 
+/** How many stores have each status, all of them, whatever is searched or filtered (Diwan's Stores page) */
+export const SHOP_TOTALS_SQL = `SELECT (${STATUS_SQL}) AS status, count(*)::int AS n FROM shops s GROUP BY 1`;
+
 /* ---------------- the shop list (Diwan's Shops page and its CSV) ---------------- */
 
 const SORTS: Record<string, string> = {
@@ -454,10 +460,7 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
     search still finds an owner by the full email or mobile typed (their fingerprints, shopListSql). */
 export const SHOP_LIST_COLUMNS = `s.account_id AS id, s.name, s.slug, s.store_number, a.name AS owner,
   (${STATUS_SQL}) AS status, s.setup_done, s.published, (s.opened_at IS NOT NULL) AS opened, s.paused, s.ship_mode, s.product_count, ${STORE_PAGE_SQL},
-  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue,
-  /* the theme the store uses, for the list's «الثيم» column (the redesign mock-up, html:1312): its id, and the theme
-     store's name when it is a theme made in Diwan (Bastah's built-in ones are named by the page) */
-  s.theme_id, (SELECT ct.name FROM catalog_themes ct WHERE ct.id = s.theme_id) AS theme_name`;
+  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue`;
 /** Where a listed store is on its free start (components/plans.ts freeStart), or null with a plan */
 export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; free_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
   freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of }, Number(r.free_orders), now);

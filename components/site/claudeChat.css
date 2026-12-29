@@ -5,6 +5,7 @@
 .lp .chat{
   /* the kit's shades that are not in the palette */
   --chat-muted:#64566f;        /* quiet words and icons in the window */
+  --chat-shade:#a497b0;        /* words waiting for the light, while it thinks */
   --chat-field:#d9cfe3;        /* the message box's edge */
   --chat-edge:#e3dceb;         /* the pause button's edge */
   --chat-done:#137a46;         /* the check after a search */
@@ -28,7 +29,21 @@
 .lp .chat__step{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--chat-muted);font-size:15px}
 .lp .chat__star{flex:none;width:22px;height:22px;object-fit:contain}
 .lp .chat__step>svg{flex:none;width:17px;height:17px;color:var(--chat-done)}
-.lp .chat__step.is-busy>svg{visibility:hidden}
+/* thinking (owner, 29 Dec 2026): Claude's star, a light that passes over the words themselves, and what it reads in small labels.
+   The chat's clock stops these with everything else (ClaudeChat.tsx hold) */
+.lp .chat__think>span[data-seconds]{font-variant-numeric:tabular-nums;opacity:.8}
+.lp .chat__shine{padding-block:.2em;background:linear-gradient(100deg,var(--chat-shade) 38%,var(--ink) 50%,var(--chat-shade) 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:chat-shine 1.5s linear infinite}
+.lp .chat[dir=rtl] .chat__shine{animation-direction:reverse}
+@keyframes chat-shine{from{background-position:100% 0}to{background-position:0 0}}
+/* the steps, on a line that runs down from the star */
+.lp .chat__steps{position:relative;display:flex;flex-direction:column;gap:9px;margin-top:-4px;color:var(--chat-muted);font-size:15px;line-height:24px}
+.lp .chat__steps::before{content:"";position:absolute;inset-block:28px 24px;inset-inline-start:10.5px;width:1px;background:var(--chat-field)}
+.lp .chat__steps>[data-part]{display:flex;align-items:center;gap:9px}
+.lp .chat__steps>[data-part]>svg{flex:none;width:18px;height:18px;margin-inline:2px}
+.lp .chat__steps>[data-part]>i{flex:none;width:7px;height:7px;margin-inline:7.5px;border-radius:50%;background:var(--chat-shade)}
+.lp .chat__looks{display:flex;flex-wrap:wrap;gap:8px;padding-inline-start:31px}
+.lp .chat__looks span{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:14px;line-height:1.6}
+.lp .chat__looks svg{width:16px;height:16px;color:var(--brand-deep)}
 
 /* who answers: the website's chat icon, or Claude's own (components/claudeConnect.ts SHOW_CLAUDE_ICON) */
 .lp .chat__who{flex:none;width:32px;height:32px;object-fit:contain}

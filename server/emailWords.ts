@@ -1253,8 +1253,8 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
     { label: ar ? "الرسالة" : "Message", value: message, long: true },
   ];
   return ar
-    ? { subject: "رسالة جديدة من نموذج التواصل في متجرك", heading: "رسالة جديدة من نموذج التواصل", text: `أرسل لك زائر رسالة من نموذج التواصل في متجرك. اسمه ورسالته أدناه كما كتبهما. للرد عليه اضغط «الرد من بسطة»: يصله ردّك من بسطة باسم متجرك ويبقى بريده مخفيًا${p.phone ? "، أو اتصل بهاتفه" : ""}.`, details, button }
-    : { subject: "New message from your store's contact form", heading: "New message from your contact form", text: `A visitor sent you a message from your store's contact form. Their name and message are below as they wrote them. To reply, press "Reply in Bastah": your reply reaches them from Bastah under your store's name, and their email stays hidden${p.phone ? ", or call their phone" : ""}.`, details, button };
+    ? { subject: "رسالة جديدة من نموذج التواصل في متجرك", heading: "رسالة جديدة من نموذج التواصل", text: `أرسل لك زائر رسالة من نموذج التواصل في متجرك. اسمه ورسالته أدناه كما كتبهما. للرد عليه اضغط «الرد من بسطة»: يصله ردّك من بسطة باسم متجرك${p.phone ? "، أو اتصل بهاتفه" : ""}.`, details, button }
+    : { subject: "New message from your store's contact form", heading: "New message from your contact form", text: `A visitor sent you a message from your store's contact form. Their name and message are below as they wrote them. To reply, press "Reply in Bastah": your reply reaches them from Bastah under your store's name${p.phone ? ", or call their phone" : ""}.`, details, button };
 };
 
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines

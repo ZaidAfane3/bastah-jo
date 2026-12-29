@@ -364,6 +364,8 @@ export function Dashboard() {
   const month = jo.m - 1;
   const monthYear = dateText(today, lang, "month");
   /* today, as the mock-up's pill writes it: «الجمعة 4 ديسمبر» / "Friday 4 December" (no comma) */
+  /* the page is sent before the day is known: until then the date keeps its place, unseen (it showed 1 January for a moment) */
+  const dated = data.at || now ? undefined : "invisible";
   const todayText = `${dateText(today, lang, "weekday")} ${dateText(today, lang, "dayMonth")}`;
 
   const current = mode === "daily" ? jo.d - 1 : month;
@@ -527,7 +529,7 @@ export function Dashboard() {
               <path className="tn" stroke="none" d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
               <path d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><path d="M9.5 21v-5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21" />
             </svg>
-            {todayText}
+            <span className={dated}>{todayText}</span>
           </span>
           <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -589,7 +591,7 @@ export function Dashboard() {
           {/* Month summary: the chart across the card, the four figures in a row under it, the goal, then Reports */}
           <section className={`${card} ${rise} lg:col-span-8`} style={reveal(".08s")}>
             <div className={head}>
-              <h2 className="text-base font-semibold">{h.summaryTitle.replace("{month}", monthYear)}</h2>
+              <h2 className={`text-base font-semibold ${dated ?? ""}`}>{h.summaryTitle.replace("{month}", monthYear)}</h2>
               <div className="flex items-center gap-2.5">
                 <span className="text-xs text-muted">{h.monthNote}</span>
                 <RefreshButton busy={!!busy.summary} onClick={() => refresh("summary")} label={r.refresh} title={refreshTitle("summary")} />

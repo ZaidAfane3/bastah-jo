@@ -20,7 +20,10 @@ export const PRICING_WORDS = {
   start: bi("Start free. Your first 5 orders are free.", "ابدأ مجانًا، وأول 5 طلبات مجانية."),
   currency: bi("JOD", "د.أ"),
   per: bi("/ month", "/ شهريًا"),
-  free: bi("First 5 orders free", "أول 5 طلبات مجانًا"),
+  /* a plan's free first orders (Plan.freeOrders), on the green sheet behind its card, and the word before the price that
+     comes after them. "طلبات" is right for 3 to 10 */
+  free: bi("First {n} orders free", "أول {n} طلبات مجانًا"),
+  then: bi("then", "ثم"),
   popular: bi("Most popular", "الأكثر اختيارًا"),
   /* a signed-in merchant's buttons: Basic is a choice for him, not a start, and the plan he is on says so */
   goBasic: bi("Choose Basic", "اختر الأساسية"),
@@ -30,13 +33,14 @@ export const PRICING_WORDS = {
 };
 
 export type PlanIcon = "store" | "box" | "cash" | "truck" | "tag" | "mail" | "cart" | "chart" | "globe" | "headset" | "setup" | "file" | "spark" | "target" | "trend";
-export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean };
+export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean; freeOrders?: number };
 
 export const PLANS: Plan[] = [
   {
     id: "basic",
     name: bi("Basic", "الأساسية"),
     price: 9.99,
+    freeOrders: 5,
     blurb: bi("Try 5 orders for free, then subscribe.", "جرّب 5 طلبات مجانًا، ثم اشترك."),
     go: bi("Start free", "ابدأ مجانًا"),
     listTitle: bi("Basic includes:", "تشمل الأساسية:"),

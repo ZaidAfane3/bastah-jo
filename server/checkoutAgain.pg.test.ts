@@ -171,7 +171,7 @@ describe.skipIf(!ok)("a checkout sent again after a lost answer", () => {
     /* the merchant works on it already, whoever holds the key */
     await pool.query(`UPDATE store_orders SET status = 'processing' WHERE account_id = $1`, [id]);
     expect(await again({ phone: "0794444444" })).toMatchObject({ status: 200, body: kept });
-    expect((await again({ phone: first.phone, email: "other@example.test" })).body.order?.contact).toEqual({ phone: first.phone, email: expect.stringMatching(/^sa\*\*\*@gmial\.test$/) });
+    expect((await again({ phone: first.phone, email: "other@example.test" })).body.order?.contact).toEqual({ phone: first.phone, email: expect.stringMatching(/^sar\*\*\*@gmial\.test$/) });
     expect(await order()).toMatchObject({ address: "Street 5", email: first.email });
     /* a reloaded page asks with what it holds now */
     expect((await post({ lookup: key, customer: { phone: "0794444444", email: first.email } })).body).toMatchObject(kept);

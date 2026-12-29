@@ -1,56 +1,33 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Select, statusOptions, storeLink } from "@/components/diwan/shopBits";
-import { Accent, Btn, card, chip, downloadCsv, Empty, field, Loaded, PageHead, send, LoadMore, useFmt, useMore, useT } from "@/components/diwan/ui";
+import { Accent, downloadCsv, Empty, ListTop, Loaded, LoadMore, PageHelp, send, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
-import { PLAN_STATES, type FreeStart, type PlanId } from "@/components/plans";
-import { PLAN_STATE_WORDS, PlanCell } from "@/components/diwan/planBits";
-import { StoresTable } from "@/components/diwan/overviewBits";
+import { PLAN_STATES } from "@/components/plans";
+import { PLAN_STATE_WORDS } from "@/components/diwan/planBits";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
-import { ShopsSkeleton } from "@/components/diwan/skeletons";
-import { FilterBar } from "@/components/diwan/Filters";
+import { FilterGlyph } from "@/components/diwan/Filters";
+import { DkIcon } from "@/components/dash/Icon";
+import { StoreRows, StoreRowsSkeleton, StoreTotals, StoreTotalsSkeleton, type StoreRow } from "@/components/diwan/StoresList";
 import { oneOf, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
 import { storeToday } from "@/components/jordanTime";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
-type Row = {
-  id: string;
-  name: string;
-  slug: string | null;
-  /* the store number (server/storeNumber.ts): what the merchant writes in his transfer note */
-  store_number: number | null;
+/* a row of the list (StoresList.tsx StoreRow), and what only the export's rows hold (behind the password) */
+type ExportRow = StoreRow & {
   owner: string;
-  /* only in the export's rows (behind the password), never in the list's */
   email?: string;
   phone?: string;
-  status: string;
-  setup_done: number;
-  published: boolean;
   /* opened to customers at least once: what the list's «منشور» filter and the export's "published" mean (server/shops.ts) */
   opened: boolean;
-  paused: boolean;
   ship_mode: string;
-  product_count: number;
-  /* through the store page (counted by the server) and added by the merchant himself (server/shops.ts STORE_PAGE_SQL) */
-  store_orders: number;
-  store_sales: string;
-  hand_orders: number;
   hand_sales: string;
-  last_seen_at: string | null;
-  created_at: string;
-  theme_id: string | null;
-  theme_name: { en?: string; ar?: string } | null;
-  /* its plan (null: none given, the free start), its last paid day and whether that has passed */
-  plan: PlanId | null;
   plan_paid_until: string | null;
-  overdue: boolean;
-  /* where it is on the free start (components/plans.ts freeStart), null once it has a plan; not in the export's rows */
-  free?: FreeStart | null;
 };
-type List = { rows: Row[]; total: number; page: number; pages: number; canExport: boolean };
+/* totals: how many stores have each status, never searched or filtered */
+type List = { rows: StoreRow[]; total: number; page: number; pages: number; canExport: boolean; totals: Record<string, number> };
 
 type FilterKey = "status" | "setup" | "published" | "ship" | "plan" | "sort";
 type Filters = Record<FilterKey, string>;
@@ -65,20 +42,22 @@ const LIST = {
   sort: oneOf(["newest", "seen", "name", "products", "orders", "sales"]),
 };
 
-/* Every shop, searched and filtered by the server (the redesign mock-up's Stores): the heading, the status
-   chips, then the mock-up's table (store, contact, theme, status, steps). The app's own figures (products, orders, sales,
-   dates) stay as columns after those five, and the search, filters, sort, CSV and Load more stay as they were. A click
-   anywhere on a row opens the store's page. */
+/* Every shop, searched and filtered by the server, in the owner's design SL1 (29 Dec 2026): the numbers of the stores by
+   status are the filter, one line holds the search, the filters and the sort, and each row starts with the store's little
+   front (components/diwan/StoresList.tsx, stores.css). Pressing anywhere on a row opens the store's page, which has the
+   phone (behind the password) and the theme. */
 export default function ShopsPage() {
   const t = useT();
   const f = useFmt();
-  const router = useRouter();
   const [list, setList] = useListState(LIST);
   const typed = list.q;
   const setTyped = (q: string) => setList({ q });
   const [q, setQ] = useState(typed.trim());
   const filters: Filters = { status: list.status, setup: list.setup, published: list.published, ship: list.ship, plan: list.plan, sort: list.sort };
   const [exporting, setExporting] = useState(false);
+  /* the filters open and close under the search line */
+  const [open, setOpen] = useState(false);
+  const panel = useId();
 
   /* the search runs a moment after typing stops */
   useEffect(() => {
@@ -111,7 +90,7 @@ export default function ShopsPage() {
     }
     downloadCsv(`bastah-stores-${storeToday()}.csv`, [
       ["id", "store number", "store", "link", "owner", "email", "phone", "status", "plan", "paid until", "setup", "published", "bastah ship", "products", "store page orders", "store page sales JOD", "orders added by merchant", "sales added by merchant JOD", "last seen", "signed up"],
-      ...(j.rows as Row[]).map((r) => [
+      ...(j.rows as ExportRow[]).map((r) => [
         r.id,
         r.store_number ?? "",
         r.name,
@@ -141,48 +120,40 @@ export default function ShopsPage() {
   const all = t("All", "الكل");
   /* no store has signed up at all (not "none match"): the chips, the search, the filters and the sort hide until there
      is one (owner, 16 Dec 2026: nothing to filter, only the empty state) */
-  const nothingAtAll = !!s.data && s.data.total === 0 && !q && !typed && !Object.entries(filters).some(([k, v]) => k !== "sort" && v);
+  /* by the counts, which no search or filter changes: the search box and the counts stay while he clears a search */
+  const nothingAtAll = !!s.data && !Object.values(s.data.totals).some(Boolean);
+  /* what "Clear" clears, and what the matches line follows: the chosen status has its own number above */
+  const chosen = (["status", "setup", "published", "ship", "plan"] as const).filter((k) => filters[k]).length;
+  const narrowed = !!q || chosen > (filters.status ? 1 : 0);
   return (
-    <>
-      <PageHead
-        title={t("Stores", "المتاجر")}
-        headline={
-          <>
-            {t("Every ", "كل ")}
-            <Accent>{t("store", "متجر")}</Accent>
-            {t(" in one place", " في مكان واحد")}
-          </>
-        }
-        sub={t("Click a store to see its history and notes.", "انقر على متجر لترى سجله وملاحظاته.")}
-        actions={
-          s.data?.canExport ? (
-            <Btn kind="ghost" onClick={exportCsv} disabled={exporting || !s.data.total}>
-              {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}
-            </Btn>
-          ) : undefined
-        }
-      />
-
-      {/* the status chips. The states stay the app's three (open, under maintenance, suspended): the mock-up's
-          «مباشر / بانتظار الإثبات / قيد التجهيز / متوقف» mix publishing and setup, which waits for the owner's decision.
-          They set the same status filter as the list in «التصفية». */}
-      {!nothingAtAll && (
-      <>
-      <div role="group" aria-label={t("Status", "الحالة")} className="mb-3.5 flex flex-wrap gap-2">
-        {[{ value: "", label: all }, ...statusOptions(t)].map((o) => (
-          <button key={o.value || "all"} type="button" aria-pressed={filters.status === o.value} onClick={() => setFilter("status")(o.value)} className={chip(filters.status === o.value)}>
-            {o.label}
+    <div className="stores">
+      <div className="stores__top">
+        <div>
+          <div className="relative flex items-center gap-2.5">
+            <h1>
+              {t("Every ", "كل ")}
+              <Accent>{t("store", "متجر")}</Accent>
+              {t(" in one place", " في مكان واحد")}
+            </h1>
+            <PageHelp />
+          </div>
+          <p>{t("Click a store to see its history and notes.", "انقر على متجر لترى سجله وملاحظاته.")}</p>
+        </div>
+        {(!s.data || s.data.canExport) && (
+          <button type="button" className="plain" onClick={exportCsv} disabled={exporting || !s.data?.total}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+            </svg>
+            {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}
           </button>
-        ))}
+        )}
       </div>
 
-      <FilterBar
-        className="mb-4"
-        count={(["status", "setup", "published", "ship", "plan"] as const).filter((k) => filters[k]).length}
-        onClear={() => {
-          setList({ status: "", setup: "", published: "", ship: "", plan: "" });
-        }}
-        search={
+      <ListTop s={s} none={nothingAtAll} skeleton={<StoreTotalsSkeleton />}>
+      {s.data && <StoreTotals totals={s.data.totals} value={filters.status} onPick={setFilter("status")} />}
+      <div className="find">
+        <label className="find__box">
+          <DkIcon name="search" size={21} />
           <input
             type="search"
             value={typed}
@@ -190,10 +161,36 @@ export default function ShopsPage() {
             maxLength={SEARCH_BOX_MAX}
             placeholder={t("Store name, link or number, owner's name, or the full email or mobile", "اسم المتجر أو رابطه أو رقمه، اسم المالك، أو البريد أو الجوال كاملًا")}
             aria-label={t("Search stores", "البحث في المتاجر")}
-            className={field}
           />
-        }
-      >
+        </label>
+        <button type="button" className="plain" aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
+          <FilterGlyph size={19} />
+          {t("Filters", "التصفية")}
+          {chosen > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold tabular-nums text-onink">{chosen}</span>}
+        </button>
+        {chosen > 0 && (
+          <button type="button" className="plain" onClick={() => setList({ status: "", setup: "", published: "", ship: "", plan: "" })}>
+            {t("Clear", "مسح")}
+          </button>
+        )}
+        <label className="sort">
+          {t("Sort by", "الترتيب حسب")}
+          <select aria-label={t("Sort by", "الترتيب حسب")} value={filters.sort} onChange={(e) => setFilter("sort")(e.target.value)}>
+            {[
+              { value: "newest", label: t("Newest", "الأحدث") },
+              { value: "seen", label: t("Last seen", "آخر ظهور") },
+              { value: "name", label: t("Name", "الاسم") },
+              { value: "products", label: t("Products", "المنتجات") },
+              { value: "orders", label: t("Orders through the store page", "الطلبات عبر صفحة المتجر") },
+              { value: "sales", label: t("Sales through the store page", "المبيعات عبر صفحة المتجر") },
+            ].map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          <DkIcon name="chev" size={18} />
+        </label>
+      </div>
+      <div id={panel} hidden={!open} className="mb-2 mt-1 rounded-2xl bg-page p-4">
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <Select label={t("Status", "الحالة")} value={filters.status} onChange={setFilter("status")} options={[{ value: "", label: `${t("Status", "الحالة")}: ${all}` }, ...statusOptions(t)]} />
         <Select
@@ -237,86 +234,37 @@ export default function ShopsPage() {
           ]}
         />
       </div>
-      </FilterBar>
-      <div className="mb-4 flex items-center gap-2 text-sm">
-        <span className="text-muted">{t("Sort by", "الترتيب حسب")}</span>
-        <Select
-          label={t("Sort by", "الترتيب حسب")}
-          value={filters.sort}
-          onChange={setFilter("sort")}
-          options={[
-            { value: "newest", label: t("Newest", "الأحدث") },
-            { value: "seen", label: t("Last seen", "آخر ظهور") },
-            { value: "name", label: t("Name", "الاسم") },
-            { value: "products", label: t("Products", "المنتجات") },
-            { value: "orders", label: t("Orders through the store page", "الطلبات عبر صفحة المتجر") },
-            { value: "sales", label: t("Sales through the store page", "المبيعات عبر صفحة المتجر") },
-          ]}
-        />
       </div>
-      </>
-      )}
+      </ListTop>
 
-      <Loaded s={s} skeleton={<ShopsSkeleton />}>
+      <Loaded s={s} skeleton={<StoreRowsSkeleton />}>
         {(d) => (
           <>
-            {/* how many match, the line the heading had before (the mock-up's heading has its own line now) */}
-            <p className="mb-2 text-[12.5px] text-dk-muted">
-              {f.count(d.total, ["store matches", "stores match"], { one: "متجر واحد مطابق", two: "متجران مطابقان", few: "متاجر مطابقة", many: "متجرًا مطابقًا" })}
-            </p>
-            <div className={d.rows.length ? card : undefined}>
-              {d.rows.length ? (
-                <StoresTable
-                  rows={d.rows}
-                  onOpen={(id) => router.push(`/diwan/shops/${id}`)}
-                  more={{
-                    head: [t("Plan", "الباقة"), t("Products", "المنتجات"), t("Orders (store page / added)", "الطلبات (صفحة المتجر / مضافة)"), t("Sales (store page / added)", "المبيعات (صفحة المتجر / مضافة)"), t("Dates", "التواريخ")],
-                    cells: (r) => [
-                      <PlanCell key="plan" plan={r.plan} free={r.free ?? null} paidUntil={r.plan_paid_until} overdue={r.overdue} />,
-                      f.num(r.product_count),
-                      /* through the store page, and under it what the merchant added himself */
-                      <>
-                        {f.num(r.store_orders)}
-                        <p className="mt-0.5 text-xs text-dk-muted">
-                          {t("Added", "مضافة")} {f.num(r.hand_orders)}
-                        </p>
-                      </>,
-                      <>
-                        {f.jod(r.store_sales)}
-                        <p className="mt-0.5 text-xs text-dk-muted">
-                          {t("Added", "مضافة")} {f.jod(r.hand_sales)}
-                        </p>
-                      </>,
-                      <span className="text-xs">
-                        <span className="block">
-                          <span className="text-dk-muted">{t("Seen", "ظهر")}</span> {f.ago(r.last_seen_at)}
-                        </span>
-                        <span className="mt-0.5 block">
-                          <span className="text-dk-muted">{t("Joined", "سجّل")}</span> {f.date(r.created_at)}
-                        </span>
-                      </span>,
-                    ],
-                  }}
-                />
-              ) : (
-                <Empty
-                  title={
-                    q || Object.entries(filters).some(([k, v]) => k !== "sort" && v)
-                      ? q
-                        ? t(
-                            "No stores found. You can search by store name, link, the owner's name (full words), the full email, or the full mobile number.",
-                            "لا توجد متاجر. يمكنك البحث باسم المتجر أو الرابط أو اسم المالك (كلمات كاملة) أو البريد الإلكتروني كاملًا أو رقم الجوال كاملًا.",
-                          )
-                        : t("No stores match these filters.", "لا توجد متاجر مطابقة لهذه الفلاتر.")
-                      : t("No stores have signed up yet.", "لم يسجّل أي متجر بعد.")
-                  }
-                />
-              )}
-            </div>
+            {narrowed && d.rows.length > 0 && (
+              <p role="status" className="matches">
+                {f.count(d.total, ["store matches", "stores match"], { one: "متجر واحد مطابق", two: "متجران مطابقان", few: "متاجر مطابقة", many: "متجرًا مطابقًا" })}
+              </p>
+            )}
+            {d.rows.length ? (
+              <StoreRows rows={d.rows} />
+            ) : (
+              <Empty
+                title={
+                  q || Object.entries(filters).some(([k, v]) => k !== "sort" && v)
+                    ? q
+                      ? t(
+                          "No stores found. You can search by store name, link, the owner's name (full words), the full email, or the full mobile number.",
+                          "لا توجد متاجر. يمكنك البحث باسم المتجر أو الرابط أو اسم المالك (كلمات كاملة) أو البريد الإلكتروني كاملًا أو رقم الجوال كاملًا.",
+                        )
+                      : t("No stores match these filters.", "لا توجد متاجر مطابقة لهذه الفلاتر.")
+                    : t("No stores have signed up yet.", "لم يسجّل أي متجر بعد.")
+                }
+              />
+            )}
             <LoadMore s={s} total={d.total} />
           </>
         )}
       </Loaded>
-    </>
+    </div>
   );
 }

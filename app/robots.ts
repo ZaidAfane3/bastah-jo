@@ -61,6 +61,10 @@ const PRIVATE = [
   "/*&account=",
 ];
 
+/* the themes' pictures on the industries' pages are files under /themes/ (public/themes): open, unlike the merchant's page
+   at that address (the longer line wins, for Google and Bing) */
+const OPEN = ["/", "/themes/*.webp$"];
+
 const AI_CRAWLERS = ["GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended"];
 
 /* Only the real, launched site may be crawled. Any other copy (the pre-launch demo at bastah.co today, a test server,
@@ -75,8 +79,8 @@ export default function robots(): MetadataRoute.Robots {
   if (process.env.SEARCH_INDEXING !== "on") return { rules: [{ userAgent: "*", allow: "/SKILL.md", disallow: "/" }] };
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: PRIVATE },
-      { userAgent: AI_CRAWLERS, allow: "/", disallow: PRIVATE },
+      { userAgent: "*", allow: OPEN, disallow: PRIVATE },
+      { userAgent: AI_CRAWLERS, allow: OPEN, disallow: PRIVATE },
     ],
     sitemap: `https://${SITE_HOST}/sitemap.xml`,
   };

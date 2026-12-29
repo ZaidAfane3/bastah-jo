@@ -18,7 +18,7 @@ import { usePrefs } from "@/components/Prefs";
 /* Bastah's pages for merchants (guides, news, rules), read in the merchant dashboard at /from-bastah. Written here in
    English and Arabic, for every store, new stores or chosen stores; Draft → Live → Hidden. "In the menu" pins a page at the top
    of their list. Every change is in the activity log.
-   The list is the redesign mock-up's table (V.dpages): «الصفحة / الحالة / آخر تعديل», with a green «منشورة» or
+   The list is the redesign mock-up's table (V.dpages): «المقال / الحالة / آخر تعديل», with a green «منشورة» or
    a grey «مسودة» pill; the app's own columns (how many stores opened it) and buttons follow. */
 
 type Row = {
@@ -105,14 +105,14 @@ export default function PagesPage() {
   return (
     <div>
       <PageHead
-        title={t("Pages", "الصفحات")}
+        title={t("Articles for merchants", "مقالات للتجار")}
         headline={
           <>
-            {t("Pages ", "صفحات ")}
-            <Accent>{t("from Bastah", "بسطة")}</Accent>
+            {t("Articles for ", "مقالات ")}
+            <Accent>{t("merchants", "للتجار")}</Accent>
           </>
         }
-        actions={!form && <Btn onClick={() => setForm(blank())}>{t("New page", "صفحة جديدة")}</Btn>}
+        actions={!form && <Btn onClick={() => setForm(blank())}>{t("New article", "مقال جديد")}</Btn>}
       />
       <Loaded s={s} skeleton={<PagesSkeleton />}>
         {(raw) => {
@@ -124,11 +124,11 @@ export default function PagesPage() {
                 <SavedNote note={form ? null : js.note} />
                 {js.rows(d.pages).length === 0 && !form ? (
                   <Empty
-                    title={t("No pages yet.", "لا توجد صفحات بعد.")}
-                    sub={t("Write a guide or a piece of news for merchants. It starts as a draft.", "اكتب دليلًا أو خبرًا للتجار. تبدأ الصفحة كمسودة.")}
+                    title={t("No articles yet.", "لا توجد مقالات بعد.")}
+                    sub={t("Write a guide or a piece of news for merchants. It starts as a draft.", "اكتب دليلًا أو خبرًا للتجار. يبدأ المقال كمسودة.")}
                   />
                 ) : (
-                  <DataTable head={[t("Page", "الصفحة"), t("Status", "الحالة"), t("Last edited", "آخر تعديل"), t("Opened by", "فتحها"), ""]} opens>
+                  <DataTable head={[t("Article", "المقال"), t("Status", "الحالة"), t("Last edited", "آخر تعديل"), t("Opened by", "فتحها"), ""]} opens>
                     {js.rows(d.pages, byListOrder).map((r) => <PageRow key={r.id} r={r} d={d} ring={js.note?.id === r.id ? "dk-flash" : ""} onEdit={() => askUnsaved(() => edit(r, d))} beforeDelete={(then) => (form?.id === r.id ? askUnsaved(then) : then())} onDeleted={() => setForm((cur) => (cur?.id === r.id ? null : cur))} reload={s.reload} />)}
                   </DataTable>
                 )}
@@ -275,8 +275,8 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
     titleAr: t("Write the title in Arabic.", "اكتب العنوان بالعربية."),
     sort: t("The place must be a whole number.", "يجب أن يكون الترتيب رقمًا صحيحًا."),
     audience: t("Choose who it is for (at least one store).", "اختر لمن هي (متجر واحد على الأقل)."),
-    bodyEn: t("This page is published, so its text in English can't be empty.", "هذه الصفحة منشورة، فلا يمكن أن يكون نصها بالإنجليزية فارغًا."),
-    bodyAr: t("This page is published, so its text in Arabic can't be empty.", "هذه الصفحة منشورة، فلا يمكن أن يكون نصها بالعربية فارغًا."),
+    bodyEn: t("This article is published, so its text in English can't be empty.", "هذا المقال منشور، فلا يمكن أن يكون نصه بالإنجليزية فارغًا."),
+    bodyAr: t("This article is published, so its text in Arabic can't be empty.", "هذا المقال منشور، فلا يمكن أن يكون نصه بالعربية فارغًا."),
   };
 
   const save = async (e: React.FormEvent) => {
@@ -305,7 +305,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
       setForm({ ...form, id: null, was: null });
       return onGone();
     }
-    if (r.data?.result === "taken") return setErr(t("Another page has this address.", "توجد صفحة أخرى بهذا العنوان."));
+    if (r.data?.result === "taken") return setErr(t("Another article has this address.", "يوجد مقال آخر بهذا العنوان."));
     setErr(fields[r.data?.field] ?? saveFailWords(t, saveFail(r)));
   };
 
@@ -350,7 +350,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
 
   return (
     <form ref={saving.hold} onSubmit={save} className={`${card} mb-6`}>
-      <h2 className="mb-4 text-lg font-bold">{form.id ? t("Edit page", "تعديل الصفحة") : t("New page", "صفحة جديدة")}</h2>
+      <h2 className="mb-4 text-lg font-bold">{form.id ? t("Edit article", "تعديل المقال") : t("New article", "مقال جديد")}</h2>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <div className="grid gap-4 md:grid-cols-2">
@@ -403,8 +403,8 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
             setLook={setLook}
             tools={<PreviewTabs value={view} onChange={setView} label={t("View", "العرض")} items={[["list", t("In the list", "في القائمة")], ["page", t("Opened", "مفتوحة")]]} />}
             caption={view === "list"
-              ? t("In the list of Bastah's pages, opened from “From Bastah” at the bottom of their notifications or in their profile menu.", "في قائمة صفحات بسطة، تُفتح من «من بسطة» أسفل الإشعارات أو من قائمة الحساب.")
-              : t("The page, when they open it from the list.", "الصفحة عندما يفتحونها من القائمة.")}
+              ? t("In the list of Bastah's articles, opened from “From Bastah” at the bottom of their notifications or in their profile menu.", "في قائمة مقالات بسطة، تُفتح من «من بسطة» أسفل الإشعارات أو من قائمة الحساب.")
+              : t("The article, when they open it from the list.", "المقال عندما يفتحونه من القائمة.")}
           >
             <Screens phone={look.phone}>
               {view === "list" && look.phone ? dash("bell", true, list) : null}

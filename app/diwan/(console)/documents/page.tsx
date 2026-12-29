@@ -6,8 +6,8 @@ import { useSaid, useSending } from "@/components/useSending";
 import { ContactButton } from "@/components/diwan/Contact";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
-import { Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
-import { DocumentsSkeleton } from "@/components/diwan/skeletons";
+import { ListTop, Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { DocumentsBarSkeleton, DocumentsSkeleton } from "@/components/diwan/skeletons";
 import { FilterBar } from "@/components/diwan/Filters";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { STAFF_TEXT } from "@/components/limits";
@@ -96,7 +96,7 @@ export default function DocumentsPage() {
 
       {/* the status chips at the start of the row, the filters at its end (FilterBar); hidden while there is no document at
           all (the counts are every status's, whatever the kind), only the empty state then (owner, 16 Dec 2026) */}
-      {!(s.data && Object.values(s.data.counts).every((n) => !n)) && (
+      <ListTop s={s} none={!!s.data && Object.values(s.data.counts).every((n) => !n)} skeleton={<DocumentsBarSkeleton />}>
       <FilterBar
         count={kind ? 1 : 0}
         onClear={() => setKind("")}
@@ -119,7 +119,7 @@ export default function DocumentsPage() {
           ))}
         </select>
       </FilterBar>
-      )}
+      </ListTop>
 
       {gone && (
         <p role="alert" className="mb-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-500/30">

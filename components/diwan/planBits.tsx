@@ -2,7 +2,7 @@
 
 import { spanText } from "../arCount";
 import { PLAN_NAMES, type FreeStart, type PlanId, type PlanState } from "../plans";
-import { Badge, useFmt, useT } from "./ui";
+import { type useFmt, type useT } from "./ui";
 
 /* What Diwan's pages say of a store's plan (components/plans.ts): the Plans page, the Stores list, a store's page. */
 
@@ -26,29 +26,11 @@ export function timeLeftText(t: T, iso: string | null): string {
   return t(`${spanText(n, unit, "en")} left`, `${unit === "hour" && n <= 2 ? "بقيت" : "بقي"} ${spanText(n, unit, "ar", { subject: true })}`);
 }
 
-/** A store's plan in a table's cell: its name and last paid day, or where it is on the free start */
-export function PlanCell({ plan, free, paidUntil, overdue }: { plan: PlanId | null; free: FreeStart | null; paidUntil: string | null; overdue: boolean }) {
-  const t = useT();
-  const f = useFmt();
-  if (plan)
-    return (
-      <>
-        {t(PLAN_NAMES[plan].en, PLAN_NAMES[plan].ar)}
-        {paidUntil && (
-          <p className={`mt-0.5 text-xs ${overdue ? "font-semibold text-dk-bad" : "text-dk-muted"}`}>
-            {overdue ? t("Ended", "انتهت") : t("Until", "حتى")} {f.date(paidUntil)}
-          </p>
-        )}
-      </>
-    );
-  return (
-    <>
-      {free?.paused ? <Badge tone="red">{t("Orders paused", "الطلبات متوقفة")}</Badge> : free?.done ? <Badge tone="amber">{timeLeftText(t, free.endsAt)}</Badge> : <span className="text-dk-muted">{t("Free start", "بداية مجانية")}</span>}
-      {free && (
-        <p className="mt-0.5 text-xs text-dk-muted">
-          {t(`${f.num(free.used)} of ${f.num(free.total)} free orders`, `${f.num(free.used)} من ${f.count(free.total, ["order", "orders"], { one: "طلب مجاني واحد", two: "طلبين مجانيين", few: "طلبات مجانية", many: "طلبًا مجانيًا" })}`)}
-        </p>
-      )}
-    </>
-  );
+/** A store's plan in one line: its name, or where it is on the free start with the free orders it used */
+export function planLine(t: T, f: ReturnType<typeof useFmt>, plan: PlanId | null, free: FreeStart | null): string {
+  if (plan) return t(PLAN_NAMES[plan].en, PLAN_NAMES[plan].ar);
+  const state = free?.paused ? PLAN_STATE_WORDS.paused : free?.done ? null : PLAN_STATE_WORDS.free;
+  const where = state ? t(state.en, state.ar) : timeLeftText(t, free?.endsAt ?? null);
+  if (!free) return where;
+  return `${where}${t(", ", "، ")}${t(`${f.num(free.used)} of ${f.num(free.total)} free orders`, `${f.num(free.used)} من ${f.count(free.total, ["order", "orders"], { one: "طلب مجاني واحد", two: "طلبين مجانيين", few: "طلبات مجانية", many: "طلبًا مجانيًا" })}`)}`;
 }

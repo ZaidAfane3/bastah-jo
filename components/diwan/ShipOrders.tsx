@@ -1,10 +1,11 @@
 "use client";
 
+import { HiddenEmail } from "../HiddenEmail";
 import { STAFF_TEXT } from "../limits";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { askConfirm, Dialog } from "./dialogs";
-import { area, Badge, Btn, card, Empty, field, ListBar, Loaded, LoadMore, refusedWords, send, useFmt, useMore, useT, type Tone } from "./ui";
+import { area, Badge, Bone, Btn, Busy, card, Empty, field, ListBar, ListTop, Loaded, LoadMore, refusedWords, send, SkelBar, useFmt, useMore, useT, type Tone } from "./ui";
 import { ShipOrderCardsSkeleton } from "./skeletons";
 import { LEVEL_NAMES, SHIP_LEVELS, type ShipLevel } from "./platformSettings";
 import { arCount } from "../arCount";
@@ -119,7 +120,9 @@ export function ShipOrders() {
           </p>
         </div>
         {/* the speed filter: every order, or one speed (beside the heading, as the mock-up has it) */}
-        {!nothingAtAll && (
+        {!s.data && !s.error ? (
+          <Busy className="flex gap-1.5">{[46, 87, 79, 91].map((w) => <Bone key={w} className="h-9" style={{ width: w }} />)}</Busy>
+        ) : !nothingAtAll && (
         <div role="group" aria-label={t("Speed", "السرعة")} className="flex flex-wrap gap-1.5">
           {(["all", ...SHIP_LEVELS] as const).map((k) => (
             <button
@@ -138,7 +141,7 @@ export function ShipOrders() {
 
       {/* one row: the delivery tabs at the start, the search at the end (ListBar). Only the words on the tabs: the owner
           wants no numbers beside tabs in Diwan */}
-      {!nothingAtAll && (
+      <ListTop s={s} none={nothingAtAll} skeleton={<SkelBar tabs={[96, 94, 122, 156, 45]} chips={false} search="w-72" filters={false} className="mb-4" />}>
       <ListBar
         tabs={
           <div role="tablist" aria-label={t("Delivery state", "حالة التوصيل")} className="flex flex-wrap gap-2">
@@ -167,7 +170,7 @@ export function ShipOrders() {
           />
         }
       />
-      )}
+      </ListTop>
 
       {done && <p role="status" className="mb-3 rounded-xl bg-success-tint px-4 py-2.5 text-sm text-success ring-1 ring-success/25">{done}</p>}
 
@@ -314,7 +317,7 @@ function Details({ o }: { o: ShipOrder }) {
         <dl>
           <Row label={t("Customer", "العميل")}><span dir="auto">{o.customer.name || dash}</span></Row>
           <Row label={t("Phone", "الهاتف")}>{o.customer.phone ? <a dir="ltr" href={tel(o.customer.phone)} className="text-primary hover:underline">{o.customer.phone}</a> : dash}</Row>
-          <Row label={t("Email", "البريد")}>{o.customer.email ? <a dir="ltr" href={`mailto:${o.customer.email}`} className="text-primary hover:underline">{o.customer.email}</a> : dash}</Row>
+          <Row label={t("Email", "البريد")}>{o.customer.email ? <HiddenEmail lang={lang} email={o.customer.email} className="text-primary" /> : dash}</Row>
           <Row label={t("City", "المدينة")}>{cityName(t, o.customer.city) || dash}</Row>
           <Row label={t("Address", "العنوان")}><span dir="auto">{o.customer.address || dash}</span></Row>
           {o.customer.note && <Row label={t("Customer's note", "ملاحظة العميل")}><span dir="auto" className="whitespace-pre-line">{o.customer.note}</span></Row>}

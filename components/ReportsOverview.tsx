@@ -6,7 +6,7 @@ import { payPlanHref } from "./planPay";
 import { FEATURE_NAMES, type PlanId } from "./plans";
 import { usePlan } from "./planClient";
 import { LockIcon, PlanLock, planLockWords } from "./PlanLock";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "./dash/EmptyState";
 import { GooeyMenu, Select } from "./dash/Select";
 import { brandName } from "./content";
@@ -20,7 +20,7 @@ import { periodSpans, salesSeries, sharesOf, type CountedOrder, type PayKey, typ
 import { jordanDayKey, jordanDayStart, jordanParts, dateText } from "./jordanTime";
 import { useStoreOrders, type StoreOrders } from "./useStoreOrders";
 import { usePageTitle } from "./pageTitle";
-import { Change, changeOf, pointed } from "./reportBits";
+import { Change, changeOf } from "./reportBits";
 import { merchantMoney, jodText, MERCHANT_MONEY } from "./moneyText";
 import { countNum } from "./arCount";
 import { reportsCopy } from "./reportsContent";
@@ -35,6 +35,7 @@ import { cutNote } from "./orderCut";
 import { Jod } from "./Jod";
 import { PAY_WORDS, PAY_UNKNOWN } from "./orderWords";
 import { HelpTip } from "./reportCards";
+import { LineChart } from "./LineChart";
 
 /* ====================================================================
    The Reports page (Reports.tsx), as in the owner's mock-up: the heading
@@ -57,15 +58,13 @@ const ICON = {
 } as const;
 const Ico = ({ k, size }: { k: keyof typeof ICON; size: number }) => <TwoTone d={ICON[k].d} tint={ICON[k].tint} size={size} />;
 
-/* «المبيعات اليومية»: this month's sales day by day over their shade, last month's dashed behind (the mock-up's
-   lineChart), time running left to right in both languages. A pointer or a tap on the chart shows a day's two amounts.
+/* «المبيعات اليومية»: this month's sales day by day beside last month's (LineChart.tsx: a pointer or a tap
+   shows a day's two amounts, the strip under it a part of the days).
    A picked month, quarter or year (closed months, owner 20 Dec 2026): its own days as they were saved (sectionNumbers
    days) against the period before's, each named for what it is. */
 type PickedDays = { cur: { day: number; sales: number }[]; prev: { day: number; sales: number }[]; curName: string; prevName: string };
 function DailySales({ orders, now, lang, picked }: { orders: CountedOrder[]; now: Date; lang: "ar" | "en"; picked?: PickedDays | null }) {
   const w = reportsCopy[lang];
-  const gradient = useId();
-  const [said, setHover] = useState<number | null>(null);
   /* this Jordan month's net sales day by day, and last month's (any day of it: its 15th) */
   const today = jordanParts(now.getTime());
   const thisMonth = picked ? picked.cur.map((d) => d.sales) : salesSeries(orders, now, "daily").sales;
@@ -74,79 +73,34 @@ function DailySales({ orders, now, lang, picked }: { orders: CountedOrder[]; now
   const prevName = picked ? picked.prevName : w.lastMonth;
   /* this month's line stops at today (a picked period's days end where its figures do) */
   const shown = picked ? thisMonth : thisMonth.slice(0, today.d);
-  const hover = pointed(said, shown.length);
-  const n = Math.max(thisMonth.length, lastMonth.length);
   const max = Math.max(...shown, ...lastMonth, 0);
-  const W = 600;
-  const H = 200;
-  const x = (i: number) => (n > 1 ? (i * W) / (n - 1) : 0);
-  /* a little room above the top day, so the line never touches the card's edge */
-  const y = (v: number) => H - (max > 0 ? (v / max) * H * 0.92 : 0);
-  const line = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-  const p = line(shown);
-  const p2 = line(lastMonth);
   const money = (v: number) => jodText(v, lang, MERCHANT_MONEY);
-  const dayName = (i: number) => dateText(picked ? (picked.cur[i]?.day ?? 0) : jordanDayStart(today.y, today.m, i + 1), lang, "dayMonth");
-  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const i = Math.round(((e.clientX - box.left) / box.width) * (n - 1));
-    setHover(Math.max(0, Math.min(shown.length - 1, i)));
-  };
+  /* a day past this period's end (the period before was longer) is counted on from its start */
+  const dayAt = (i: number) => (picked ? (picked.cur[i]?.day ?? (picked.cur[0]?.day ?? 0) + i * 86_400_000) : jordanDayStart(today.y, today.m, i + 1));
+  /* the other month can be longer (31 beside 30): its last days have no date in this one, only their number */
+  const inMonth = (i: number) => i < thisMonth.length;
+  const dayName = (i: number) => (inMonth(i) ? dateText(dayAt(i), lang, "dayMonth") : countNum(i + 1));
+  const shortDay = (i: number) => (inMonth(i) ? dateText(dayAt(i), lang, "dayMonthShort") : "");
   return (
     <section className="rp-card rp-s8 rp-reveal" style={{ animationDelay: "0.1s" }}>
       <div className="rp-chead">
         <h2>{w.dailySales}</h2>
-        <span className="rp-muted rp-legend">
-          <span><i aria-hidden />{curName}</span>
-          <span className="is-prev"><i aria-hidden />{prevName}</span>
-        </span>
       </div>
       {max === 0 ? (
         <EmptyState compact icon={<Ico k="trend" size={32} />} hint={w.noData} className="rp-chartempty" />
       ) : (
-        <div className="rp-chartwrap">
-          <svg
-            className="rp-chart"
-            viewBox={`0 0 ${W} ${H}`}
-            preserveAspectRatio="none"
-            style={{ direction: "ltr" }}
-            role="img"
-            aria-label={`${w.dailySales}: ${curName} ${money(shown.reduce((a, b) => a + b, 0))} · ${prevName} ${money(lastMonth.reduce((a, b) => a + b, 0))}`}
-            onPointerMove={pick}
-            onPointerDown={pick}
-            onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
-          >
-            <defs>
-              <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopOpacity=".28" style={{ stopColor: "rgb(var(--brand))" }} />
-                <stop offset="1" stopOpacity="0" style={{ stopColor: "rgb(var(--brand))" }} />
-              </linearGradient>
-            </defs>
-            {[0, 1, 2, 3].map((i) => (
-              <line key={i} className="gl" x1="0" x2={W} y1={(i * H) / 3} y2={(i * H) / 3} />
-            ))}
-            {shown.length > 1 && <path fill={`url(#${gradient})`} d={`${p} L${x(shown.length - 1).toFixed(1)} ${H} L0 ${H}Z`} />}
-            <path className="ln2" d={p2} />
-            <path className="ln" d={p} pathLength={1} />
-          </svg>
-          {hover !== null && (
-            <>
-              <span className="rp-cdot" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(shown[hover]) / H) * 100}%` }} aria-hidden />
-              <div className="rp-ctip" style={{ left: `${Math.min(88, Math.max(12, (x(hover) / W) * 100))}%`, top: `${(y(shown[hover]) / H) * 100}%` }} aria-hidden>
-                <b>{dayName(hover)}</b>
-                <span>
-                  {curName}: {money(shown[hover])}
-                </span>
-                {/* a shorter month before has no such day (31 December beside November): no made-up 0.00 */}
-                {hover < lastMonth.length && (
-                  <span>
-                    {prevName}: {money(lastMonth[hover])}
-                  </span>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        <LineChart
+          /* another period: a new chart, drawn again and with all its days */
+          key={`${curName}-${shown.length}`}
+          legend
+          zoom
+          lang={lang}
+          lines={[{ name: curName, values: shown }, { name: prevName, values: lastMonth }]}
+          dayName={dayName}
+          shortDay={shortDay}
+          show={money}
+          label={`${w.dailySales}: ${curName} ${money(shown.reduce((a, b) => a + b, 0))} · ${prevName} ${money(lastMonth.reduce((a, b) => a + b, 0))}`}
+        />
       )}
     </section>
   );
@@ -731,6 +685,12 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
               </div>
             ))}
           </div>
+          {data.state === "loading" && (
+            <div className="rp-grid">
+              <WaitCard title={w.dailySales} className="rp-s8" />
+              <WaitCard title={w.payments} className="rp-s4" />
+            </div>
+          )}
           {data.state === "ready" && (
             /* the daily sales, the payments and the best sellers are the period's (a grey card while a month, quarter or
                year loads; the daily sales of a picked one against the period before it, named so); the activity is

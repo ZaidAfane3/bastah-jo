@@ -12,13 +12,12 @@ import { askShopContacts, ContactCell, ContactDialog, type ContactInfo } from "@
 import { ShopNotes } from "@/components/diwan/ShopNotes";
 import { DkIcon } from "@/components/dash/Icon";
 import { ticketHref } from "@/components/diwan/TicketChat";
-import { cityName, MethodBadge, MethodSelect, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
+import { cityName, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
 import { timeLeftText } from "@/components/diwan/planBits";
 import { ShopSkeleton } from "@/components/diwan/skeletons";
 import { useSaveHold } from "@/components/saveHold";
-import { creditWords, dismissed, type Dismissed, foundWords, type FoundPayment, moneyKey } from "@/components/diwan/foundPayment";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { OwnPasswordField, passwordAgainWords } from "@/components/diwan/passwordAgain";
@@ -26,13 +25,10 @@ import { REASON_WORDS, type ReportReason } from "@/components/storeReports";
 import type { Bi } from "@/components/storefront/config";
 import { domainForPeople, type DomainError, type DomainState } from "@/components/customDomain";
 import { findTheme } from "@/components/themes";
-import { typedMoney } from "@/components/records";
 import { storeToday, dateText, jordanDaysAgo } from "@/components/jordanTime";
-import { payMonths } from "@/components/planPay";
-import { isPlanId, PLAN_IDS, PLAN_NAMES, type FreeStart, type MerchantPlan, type PlanId, type PlansSetting } from "@/components/plans";
+import { PLAN_IDS, PLAN_NAMES, type FreeStart, type MerchantPlan, type PlanId } from "@/components/plans";
 import { RETURN_STATE_WORDS } from "@/components/returnsContent";
 import type { ReturnState } from "@/components/returnRules";
-import { spanText } from "@/components/arCount";
 import { STAFF_TEXT } from "@/components/limits";
 
 type Shop = {
@@ -122,7 +118,6 @@ type Detail = {
   /* its plan as the merchant sees it (server/plans.ts planForMerchant) */
   plan: MerchantPlan | null;
   /* the plans as they are set now: what a payment by hand gives is worked out with their prices */
-  plansSetting: PlansSetting;
   /* where its free start would stand without its plan (null: it has none now) */
   noPlan: FreeStart | null;
   /* who changed its plan and when, newest first */
@@ -140,7 +135,7 @@ type Detail = {
   can: { status: boolean; billing: boolean; themes?: boolean };
 };
 
-type Panel = null | "suspend" | "reactivate" | "paid" | "plan" | "totp";
+type Panel = null | "suspend" | "reactivate" | "plan" | "totp";
 
 const docTone: Record<DocRow["status"], Tone> = { waiting: "amber", approved: "green", rejected: "red" };
 const reportTone: Record<ReportRow["status"], Tone> = { new: "red", checking: "amber", closed: "grey" };
@@ -268,8 +263,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                       )
                   : key === "ended"
                     ? t(
-                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once a payment is recorded`,
-                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. يُفتح وحده عند تسجيل دفعة`,
+                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once its transfer is confirmed in Payments or its plan is extended here`,
+                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. يُفتح وحده عند تأكيد تحويله في المدفوعات أو تمديد باقته من هنا`,
                       )
                   : key === "paused"
                     ? t("Under maintenance: its merchant paused the store", "تحت الصيانة: أوقف التاجر متجره مؤقتًا")
@@ -315,14 +310,6 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   if (got) setContact(got);
                 }}
               />
-              {d.can.billing && (
-                <ActionCard
-                  icon="cash"
-                  title={t("Mark a payment as received", "تسجيل دفعة مستلمة")}
-                  line={t("Record money the store paid Bastah.", "سجّل مبلغًا دفعه المتجر لبسطة.")}
-                  onClick={() => openPanel("paid")}
-                />
-              )}
               {d.can.billing && (
                 <ActionCard icon="plan" title={t("Change the plan", "تغيير الباقة")} line={t("The store's plan and how long it is paid.", "باقة المتجر والمدة المدفوعة.")} onClick={() => openPanel("plan")} />
               )}
@@ -999,13 +986,9 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   const base = `/api/diwan/shops/${sh.id}`;
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
-  const [pay, setPay] = useState({ amount: "", method: "cliq", reference: "", paidOn: storeToday() });
-  /* how many months a payment adds to "paid until" (0: none) and the plan it is for ("" while none is picked) */
-  const [months, setMonths] = useState("1");
-  const [payPlan, setPayPlan] = useState<string>(sh.plan ?? "");
   /* the plan as this form showed it when it opened, sent as `was`: the page can load again under an open form (a payment
      corrected), and what is typed here still goes by the older one, so a change made meanwhile is refused, not undone */
-  const [opened] = useState({ plan: sh.plan, paidUntil: sh.plan_paid_until, day: sh.plan_day });
+  const [opened] = useState({ plan: sh.plan, paidUntil: sh.plan_paid_until });
   const was = { plan: opened.plan, paidUntil: opened.paidUntil };
   /* the plan panel: the plan given ("" none) and its last paid day */
   const [planTo, setPlanTo] = useState<string>(sh.plan ?? "");
@@ -1017,46 +1000,15 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   const hold = useSaveHold<HTMLElement>(busy);
   /* a second press before the first answer is ignored at once (the busy state can arrive a frame late) */
   const sending = useRef(false);
-  /* this form's key for a payment: the server saves one payment per key, however many times it arrives */
-  const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
-  const [payKey, setPayKey] = useState(newKey);
-  /* the payments he was shown as maybe this same money: confirming it again says it is none of them */
-  const [others, setOthers] = useState<Dismissed | null>(null);
-  /* the plan the store's waiting transfer asks for, once he was told it is not the one picked: confirming that same
-     payment for another plan keeps the transfer waiting */
-  const [asksFor, setAsksFor] = useState<{ pay: string; plan: PlanId } | null>(null);
-  /* the last paid day the server said this payment gives, and the old plan's days kept in it (null: not said): for this
-     payment, plan and months only */
-  const [told, setTold] = useState<{ about: string; until: string; credit: number | null } | null>(null);
-  const about = (plan: string) => JSON.stringify([pay, plan, months]);
   const [error, setError] = useState("");
-  useUnsaved({ reason, note, pay, months, payPlan, planTo, until }, 0, busy, "panel");
+  useUnsaved({ reason, note, planTo, until }, 0, busy, "panel");
 
   const errors: Record<string, string> = {
     "reason-needed": t("Write a reason (at least 5 characters).", "اكتب السبب (5 أحرف على الأقل)."),
     invalid: t("Check the fields.", "تحقق من الحقول."),
     already: t("Already done.", "تم ذلك بالفعل."),
-    /* Mark a payment pressed again with other details after an answer that never came: the first one is saved */
-    "key-used": t("A payment from this form was already saved, with other details. Reload the page to see it, and edit it there if it is wrong.", "حُفظت دفعة من هذا النموذج من قبل بتفاصيل أخرى. أعد تحميل الصفحة لتراها، وعدّلها من هناك إن كانت خاطئة."),
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
-    "key-used-plan": t("This payment was already saved, with other months or another plan. Reload the page, then set the plan and “Paid until” with “Change the plan”.", "حُفظت هذه الدفعة من قبل بعدد أشهر آخر أو باقة أخرى. أعد تحميل الصفحة، ثم اضبط الباقة و«مدفوعة حتى» من «تغيير الباقة»."),
     changed: t("Someone changed this store's plan meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
-    "no-plan": t("Choose the plan this payment is for.", "اختر الباقة التي تخصها هذه الدفعة."),
-  };
-
-  /* the questions about a payment: answered by confirming again */
-  const asked = (r: { result?: string; payments?: FoundPayment[]; plan?: unknown; until?: unknown } | null) => {
-    if (r?.result === "same-payment" && r.payments?.length)
-      return `${r.payments.map((p) => foundWords(t, f, p)).join(" ")} ${t("If this is another payment, press Confirm again.", "إذا كانت هذه دفعة أخرى، فاضغط «تأكيد» مرة أخرى.")}`;
-    if ((r?.result !== "other-plan" && r?.result !== "date") || !isPlanId(r.plan) || typeof r.until !== "string") return null;
-    const name = t(PLAN_NAMES[r.plan].en, PLAN_NAMES[r.plan].ar);
-    const day = f.date(r.until);
-    if (r.result === "date")
-      return t(`The date changed: ${name} would now be paid until ${day}. Press Confirm again if that is right.`, `تغيّر التاريخ: ستكون باقة ${name} مدفوعة حتى ${day}. اضغط «تأكيد» مرة أخرى إذا كان ذلك صحيحًا.`);
-    return t(
-      `This store is waiting for ${name} with this transfer, so ${name} is now picked, paid until ${day}. Press Confirm again to record it and close the store's request. If this payment is for another plan, pick that plan and confirm: the request stays waiting.`,
-      `ينتظر هذا المتجر باقة ${name} بهذا التحويل، فاخترناها لك هنا، مدفوعة حتى ${day}. اضغط «تأكيد» مرة أخرى لتسجيل الدفعة وإغلاق طلب المتجر. إذا كانت هذه الدفعة عن باقة أخرى، فاخترها ثم أكّد: يبقى الطلب بانتظار الرد.`,
-    );
   };
 
   /* shop: what the store's state is once the server said yes, for the page to show before it has loaded again */
@@ -1068,19 +1020,8 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     const r = await send(url, "POST", { ...(body as object), myPassword });
     sending.current = false;
     setBusy(false);
-    if (r.data?.result === "same-payment" && r.data.payments?.length) setOthers(dismissed(others, moneyKey(pay), r.data.payments));
-    if (r.data?.result === "other-plan" && isPlanId(r.data.plan)) {
-      setAsksFor({ pay: JSON.stringify(pay), plan: r.data.plan });
-      setPayPlan(r.data.plan);
-    }
-    if (isPlanId(r.data?.plan) && typeof r.data?.until === "string") setTold({ about: about(r.data.plan), until: r.data.until, credit: typeof r.data.credit === "number" ? r.data.credit : null });
-    if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? asked(r.data) ?? errors[r.data?.about === "plan" ? "key-used-plan" : r.data?.result] ?? saveFailWords(t, saveFail(r)));
+    if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? errors[r.data?.result] ?? saveFailWords(t, saveFail(r)));
     setMyPassword("");
-    /* the next payment marked from this form is a new one */
-    setPayKey(newKey());
-    setOthers(null);
-    setAsksFor(null);
-    setTold(null);
     done(shop);
   };
 
@@ -1195,84 +1136,6 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
       </>
     );
     submit = () => go(`${base}/plan`, { plan: planTo || null, paidUntil: until || null, note, was });
-  } else if (panel === "paid") {
-    /* what this payment gives, by the one rule for all of them (payMonths; the server works it out again): shown, and
-       "paid until" sent with it (the server saves this date or nothing) */
-    const gives = months !== "0" && isPlanId(payPlan) ? payMonths(d.plansSetting, { plan: opened.plan, paidUntil: opened.paidUntil, planDay: opened.day }, payPlan, Number(months), storeToday()) : null;
-    const said = told?.about === about(payPlan) ? told : null;
-    const paidTo = said?.until ?? gives?.until;
-    const credit = said?.credit ?? gives?.credit ?? 0;
-    title = t("Mark a payment as received", "تسجيل دفعة مستلمة");
-    ok = /^\d{1,7}(\.\d{1,3})?$/.test(pay.amount) && Number(pay.amount) > 0 && !!pay.paidOn && pay.paidOn <= storeToday() && (months === "0" || isPlanId(payPlan));
-    const P = (k: keyof typeof pay) => (v: string) => setPay((x) => ({ ...x, [k]: v }));
-    body = (
-      <>
-        {/* the number the merchant writes in his transfer note, to check the money is from this store */}
-        {sh.store_number != null && (
-          <p className="text-sm text-muted">
-            {t("This store's number, to match the transfer note:", "رقم هذا المتجر، لمطابقته مع ملاحظة التحويل:")}{" "}
-            <bdi dir="ltr" className="font-semibold tabular-nums text-fg">
-              {sh.store_number}
-            </bdi>
-          </p>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">{t("Amount (JOD) *", "المبلغ (د.أ) *")}</span>
-            <input inputMode="decimal" dir="ltr" value={pay.amount} onChange={(e) => P("amount")(typedMoney(e.target.value))} className={field} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">{t("Method *", "الطريقة *")}</span>
-            <MethodSelect value={pay.method} onChange={P("method")} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">{t("Paid on *", "تاريخ الدفع *")}</span>
-            <input type="date" value={pay.paidOn} max={storeToday()} onChange={(e) => P("paidOn")(e.target.value)} className={field} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">{t("Reference", "المرجع")}</span>
-            <input maxLength={STAFF_TEXT.reference} dir="ltr" value={pay.reference} onChange={(e) => P("reference")(e.target.value)} className={field} />
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">{t("Pays for", "تدفع عن")}</span>
-            <Select
-              label={t("Pays for", "تدفع عن")}
-              value={months}
-              onChange={setMonths}
-              className="w-full"
-              options={[
-                { value: "0", label: t("Nothing on the plan", "لا شيء من الباقة") },
-                ...[1, 2, 3, 6, 12].map((n) => ({ value: String(n), label: t(spanText(n, "month", "en"), spanText(n, "month", "ar")) })),
-              ]}
-            />
-          </label>
-          {months !== "0" && (
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium">{t("Plan *", "الباقة *")}</span>
-              <Select
-                label={t("Plan", "الباقة")}
-                value={payPlan}
-                onChange={setPayPlan}
-                className="w-full"
-                options={[...(payPlan ? [] : [{ value: "", label: t("Choose the plan", "اختر الباقة") }]), ...PLAN_IDS.map((x) => ({ value: x, label: t(PLAN_NAMES[x].en, PLAN_NAMES[x].ar) }))]}
-              />
-            </label>
-          )}
-        </div>
-        {paidTo && (
-          <div className="text-sm text-muted">
-            <p>
-              {t("Paid until after this payment:", "مدفوعة حتى، بعد هذه الدفعة:")} <b className="text-fg">{f.date(paidTo)}</b>
-            </p>
-            {credit > 0 && <p className="mt-1 text-xs">{creditWords(t, f, credit)}</p>}
-          </div>
-        )}
-        <input maxLength={STAFF_TEXT.payNote} dir="auto" placeholder={t("Note (optional)", "ملاحظة (اختياري)")} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-      </>
-    );
-    submit = () => go(`${base}/payments`, { ...pay, note, key: payKey, ...(others?.about === moneyKey(pay) ? { others: others.ids } : {}), months: Number(months), ...(months !== "0" ? { plan: payPlan, was, until: paidTo, ...(asksFor?.pay === JSON.stringify(pay) ? { keep: asksFor.plan } : {}) } : {}) });
   }
 
   return (
