@@ -27,7 +27,7 @@ const PausedReturns = lazy(() => import("@/components/storefront/PausedReturns")
    `view`: the product, page or category of the address, as the server read it, so a shared ?p= link is drawn on that
    product from the start. `phone`: the server guessed a phone from the browser's name, so the first drawing is the
    phone layout (it follows the real width once the page's code runs). `lang`: the language the server drew it in. */
-function OpenStore({ store, view, phone, lang, skeleton = false, clock }: { store: PublicStoreOpen; clock?: number; view?: FirstView; phone?: boolean; lang?: "en" | "ar"; skeleton?: boolean }) {
+function OpenStore({ store, view, phone, lang, skeleton = false, clock, askFirst }: { store: PublicStoreOpen; askFirst?: boolean; clock?: number; view?: FirstView; phone?: boolean; lang?: "en" | "ar"; skeleton?: boolean }) {
   /* Bastah's own settings (the delivery line of the perks): the starting values on the server and the browser's first
      drawing, then the newest ones */
   const platform = usePublicSettings();
@@ -70,7 +70,7 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock }: { stor
               {(store.onlyLang ?? pageLang) === "ar" ? "الطلبات متوقفة مؤقتًا" : "Orders are paused for now"}
             </p>
           )}
-          <StorefrontTheme config={config} firstView={view} firstWidth={phone ? 390 : undefined} firstLang={lang} onlyLang={store.onlyLang} skeleton={skeleton} />
+          <StorefrontTheme config={config} firstView={view} firstWidth={phone ? 390 : undefined} firstLang={lang} onlyLang={store.onlyLang} skeleton={skeleton} askFirst={askFirst} />
         </div>
       </VisitorRefreshContext.Provider>
     </VisitorStoreContext.Provider>
@@ -80,7 +80,7 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock }: { stor
 /* `skeleton`: the store's loading screen (app/[slug]/page.tsx), drawn from what its rows already show while the server asks
    the rest; the store itself takes its place. `returns`: a paused store asked for its return page, which it still opens
    (server/publicStore.ts returnsWhilePaused) */
-export function PublicStore({ store, view, phone, lang: firstLang, skeleton = false, returns = null, clock }: { store: Store; /* the server's Jordan time as it drew the page (publicStore.ts storeClock) */ clock?: number; returns?: PublicStoreOpen | null; view?: FirstView; phone?: boolean; /* the language the server drew the store in */ lang?: "en" | "ar"; skeleton?: boolean }) {
+export function PublicStore({ store, view, phone, lang: firstLang, skeleton = false, returns = null, clock, askFirst }: { store: Store; /* he is where stores ask before cookies (storefront/cookieCountries.ts) */ askFirst?: boolean; /* the server's Jordan time as it drew the page (publicStore.ts storeClock) */ clock?: number; returns?: PublicStoreOpen | null; view?: FirstView; phone?: boolean; /* the language the server drew the store in */ lang?: "en" | "ar"; skeleton?: boolean }) {
   const { lang, setLang } = usePrefs();
   /* a store in one language, Arabic or English (its «لغة المتجر» / "Store language": components/storeEnglish.ts), puts the
      page itself in it too (its language and direction), quietly: the visitor's own choice of language is kept for the
@@ -101,5 +101,5 @@ export function PublicStore({ store, view, phone, lang: firstLang, skeleton = fa
       );
     return <MaintenancePage lang={said} name={store.name} message={store.message[said]} />;
   }
-  return <OpenStore store={store} view={view} phone={phone} lang={firstLang} skeleton={skeleton} clock={clock} />;
+  return <OpenStore store={store} view={view} phone={phone} lang={firstLang} skeleton={skeleton} clock={clock} askFirst={askFirst} />;
 }

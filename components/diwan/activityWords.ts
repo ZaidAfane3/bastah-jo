@@ -146,6 +146,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
+  meta_pixel: ["Meta Pixel", "بكسل ميتا"],
   /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],
   info_pages: ["Info pages editor", "محرر الصفحات التعريفية"],
@@ -179,6 +180,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   mega_menu: ["Mega menu and category links", "القائمة الكبيرة والروابط للتصنيفات"],
   claude_connect: ["Bastah in Claude", "بسطة في Claude"],
   best_selling: ["“Best selling” sort in stores", "ترتيب «الأكثر مبيعًا» في المتاجر"],
+  google_analytics: ["Google Analytics in stores", "Google Analytics في المتاجر"],
   starter_template: ["Starter store", "المتجر المبدئي"],
   domain_prices: ["Domain prices", "أسعار النطاقات"],
   trial_days: ["Free trial days", "أيام التجربة المجانية"],

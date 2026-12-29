@@ -4,7 +4,7 @@ import { bi, type Bi } from "./words";
 /* The words and prices of the pricing page (/pricing, components/site/pricing.tsx), in both languages.
 
    The plans, their prices and what each one holds are the split the owner approved (22 Dec 2026), shortened to five lines a
-   card (Growth has a sixth: Claude, owner, 27 Dec 2026). (Soon) / (قريبًا): not ready in the app yet. */
+   card (Growth has three more: Claude, owner, 27 Dec 2026, Meta Pixel, 28 Dec, and Google Analytics, 29 Dec). (Soon) / (قريبًا): not ready in the app yet. */
 
 export const PRICING_META = {
   title: bi("Pricing", "الأسعار"),
@@ -29,7 +29,7 @@ export const PRICING_WORDS = {
   zero: { title: bi("No commission on your sales", "بدون عمولة على مبيعاتك"), text: bi("Everything you sell is yours, whatever your plan.", "كل ما تبيعه لك، مهما كانت باقتك.") },
 };
 
-export type PlanIcon = "store" | "box" | "cash" | "truck" | "tag" | "mail" | "cart" | "chart" | "globe" | "headset" | "setup" | "file" | "spark";
+export type PlanIcon = "store" | "box" | "cash" | "truck" | "tag" | "mail" | "cart" | "chart" | "globe" | "headset" | "setup" | "file" | "spark" | "target" | "trend";
 export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean };
 
 export const PLANS: Plan[] = [
@@ -62,6 +62,8 @@ export const PLANS: Plan[] = [
       { icon: "cart", text: bi("Automatic cart reminders", "تذكير تلقائي بالسلات المتروكة") },
       { icon: "chart", text: bi("Full reports, profit and files", "تقارير كاملة مع الأرباح والملفات") },
       { icon: "spark", text: bi("Ask Claude about your store", "اسأل Claude عن متجرك") },
+      { icon: "trend", text: bi("Google Analytics for your store", "Google Analytics لمتجرك") },
+      { icon: "target", text: bi("Meta Pixel for your ads", "بكسل ميتا لإعلاناتك") },
       { icon: "globe", text: bi("Your own domain (soon)", "نطاقك الخاص (قريبًا)") },
     ],
   },

@@ -31,6 +31,24 @@ export const CLAUDE_Q: SiteQuestion = {
   ),
 };
 
+/** Asked before it: Meta Pixel (components/metaPixel.ts) */
+export const PIXEL_Q: SiteQuestion = {
+  q: bi("Can I use Meta Pixel for my Facebook and Instagram ads?", "هل يمكنني استخدام بكسل ميتا لإعلاناتي على فيسبوك وإنستغرام؟"),
+  a: bi(
+    "Yes, on the Growth and Pro plans. Add your Pixel ID in Connect Apps, with no code. Meta Pixel is for advertising: it measures your ads and helps you choose who sees them. Meta then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. أضف رقم البكسل من «ربط التطبيقات» دون أي كود. بكسل ميتا أداة إعلانية: يقيس إعلاناتك ويساعدك على اختيار من يراها. وعندها تصل إلى ميتا زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماء الزوار أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+  ),
+};
+
+/** Asked before it: Google Analytics (components/googleAnalytics.ts) */
+export const ANALYTICS_Q: SiteQuestion = {
+  q: bi("Can I use Google Analytics with my store?", "هل يمكنني استخدام Google Analytics مع متجري؟"),
+  a: bi(
+    "Yes, on the Growth and Pro plans. Paste your Google Analytics ID in Connect Apps, with no code. Google then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. عندها تصل إلى Google زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+  ),
+};
+
 /** The questions, in order */
 export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,

@@ -173,6 +173,24 @@ export function BestSellingSetting({ e }: { e: Entry<"best_selling"> }) {
   );
 }
 
+/* Google Analytics in merchants' stores (owner, 29 Dec 2026; components/googleAnalytics.ts): off, it stops in every store at
+   the next page opened, and what merchants saved stays for when it is back on. */
+export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="google_analytics"
+      e={e}
+      name={t("Google Analytics in stores", "Google Analytics في المتاجر")}
+      feminine={false}
+      sub={t(
+        "On: a merchant whose plan has it can connect their Google Analytics. Visitors in Europe and the UK are asked first. Off: it stops in every store, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
+        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. عند الإيقاف: يتوقف في كل المتاجر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
+      )}
+    />
+  );
+}
+
 /* The product editor's Alerts section (Products.tsx): on, merchants set when they are warned of low stock and how
    customers hear it is back; off, the section is gone and the server keeps the alert values each product already has
    (components/store/products.ts). Owner's rule (13 Dec 2026): every new option has a switch here. */
@@ -220,6 +238,20 @@ export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
         "Campaigns to merchants show how many opened them. Counts only: Diwan never sees who opened one. Some mail apps open every email by themselves, so the share is a rough guide.",
         "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى Diwan من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
       )}
+      feminine={false}
+    />
+  );
+}
+
+/* Meta Pixel in stores (components/metaPixel.ts), for every store at once: off, no store asks about it or sends Meta anything */
+export function MetaPixelSetting({ e }: { e: Entry<"meta_pixel"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="meta_pixel"
+      e={e}
+      name={t("Meta Pixel", "بكسل ميتا")}
+      sub={t("Merchants on the plans that have it measure their Facebook and Instagram ads. Off: it stops in every store, and merchants keep their saved ID.", "يقيس التجار في الباقات التي تشمله إعلاناتهم على فيسبوك وإنستغرام. عند إيقافه يتوقف في كل المتاجر، ويبقى الرقم المحفوظ لدى التاجر.")}
       feminine={false}
     />
   );
