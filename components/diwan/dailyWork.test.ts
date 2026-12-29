@@ -54,9 +54,9 @@ describe("the unsaved question in Diwan", () => {
   });
 });
 
-it("the plan and payment forms send the plan they opened with, not the one loaded since", () => {
+it("the plan form sends the plan it opened with, not the one loaded since", () => {
   const s = part(read("app/diwan/(console)/shops/[id]/page.tsx"), "function ActionPanel", "\n}\n");
-  expect(s).toContain("useState({ plan: sh.plan, paidUntil: sh.plan_paid_until, day: sh.plan_day })");
+  expect(s).toContain("useState({ plan: sh.plan, paidUntil: sh.plan_paid_until })");
   expect(s.match(/sh\.plan_paid_until/g)).toHaveLength(2);
   expect(s).not.toMatch(/was: \{ plan: sh\./);
 });

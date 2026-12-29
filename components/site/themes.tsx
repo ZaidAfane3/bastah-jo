@@ -5,12 +5,15 @@ import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageHero } from "./parts";
 import { FloatPhone, Pic, RowText } from "./solutionsB";
+import { ThemePrice, type ThemePrices } from "./themeCards";
 import { THEMES_META, THEMES_PAGE as C } from "./themesContent";
+
+const PRICE = { marginTop: 18, font: "600 18px/1.4 var(--display)" };
 
 /* /solutions/themes (and its English twin): three of the store's themes, each in a row with its picture and a link to
    price (Lamma, Misk) or a link to the demo store (/store?theme=mada), then the closing banner.
-   Words: themesContent.ts. */
-export function ThemesPage() {
+   Words: themesContent.ts. `prices`: the theme store's own (server/websitePrices.ts). */
+export function ThemesPage({ prices }: { prices: ThemePrices }) {
   const lang = useSiteLang();
   return (
     <>
@@ -19,9 +22,11 @@ export function ThemesPage() {
         <div className="wrap">
           <div className="row">
             <RowText eyebrow={C.lamma.eyebrow} title={C.lamma.title} lead={C.lamma.lead} side="r">
-              <p className="muted" style={{ marginTop: 14 }}>
-                {C.lamma.price.label[lang]} <span className="sb-ph">{C.lamma.price.value[lang]}</span>
-              </p>
+              {"lamma" in prices && (
+                <p style={PRICE}>
+                  <ThemePrice n={prices.lamma} />
+                </p>
+              )}
             </RowText>
             <div className="row__media sb-media" data-rv="l">
               <div className="frame frame--crop">
@@ -33,7 +38,11 @@ export function ThemesPage() {
           </div>
           <div className="row row--flip">
             <RowText eyebrow={C.misk.eyebrow} title={C.misk.title} points={C.misk.points} side="l">
-              <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>{C.misk.price[lang]}</p>
+              {"atelier" in prices && (
+                <p style={PRICE}>
+                  <ThemePrice n={prices.atelier} />
+                </p>
+              )}
             </RowText>
             <div className="row__media" data-rv="r">
               <div className="frame frame--crop">

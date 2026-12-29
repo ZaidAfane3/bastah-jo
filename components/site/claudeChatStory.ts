@@ -28,12 +28,15 @@ export type ChatAnswer =
   /* the products about to run out, how many are left on each photo */
   | { form: "stock"; say: ChatWords; items: { bag: ChatBag; left: number }[] };
 
-export type ChatTurn = { question: Bi; step: Bi; answer: ChatAnswer };
+/** What Claude reads in the store before it answers, as small labels under its search line */
+export type ChatLook = "orders" | "products";
+export type ChatTurn = { question: Bi; step: Bi; looks: ChatLook[]; answer: ChatAnswer };
 
 export const CHAT_STORY: ChatTurn[] = [
   {
     question: bi("Which bag sold the most this week?", "ما أكثر حقيبة بيعًا هذا الأسبوع؟"),
     step: bi("Searching your products", "بحث في منتجات متجرك"),
+    looks: ["products", "orders"],
     answer: {
       form: "best",
       say: [{ text: bi("The burgundy bag.", "الحقيبة العنابية."), bold: true }, { text: bi(" You sold 14.", " بعت منها 14 قطعة.") }],
@@ -47,6 +50,7 @@ export const CHAT_STORY: ChatTurn[] = [
   {
     question: bi("And how much did I sell today?", "وكم بعت اليوم؟"),
     step: bi("Searching your sales", "بحث في مبيعات متجرك"),
+    looks: ["orders", "products"],
     answer: {
       form: "total",
       say: [{ text: bi("So far:", "حتى الآن:") }],
@@ -61,6 +65,7 @@ export const CHAT_STORY: ChatTurn[] = [
   {
     question: bi("What is about to run out?", "ما الذي سينفد قريبًا؟"),
     step: bi("Searching your stock", "بحث في مخزون متجرك"),
+    looks: ["products"],
     answer: {
       form: "stock",
       say: [
@@ -78,6 +83,10 @@ export const CHAT_STORY: ChatTurn[] = [
 export const CHAT_WORDS = {
   jod: bi("JOD", "دينار"),
   best: bi("Best seller", "الأكثر مبيعًا"),
+  thinking: bi("Thinking", "يفكّر"),
+  comparing: bi("Comparing the numbers", "يقارن الأرقام"),
+  orders: bi("Orders", "الطلبات"),
+  products: bi("Products", "المنتجات"),
   hello: bi("Hi, what do you want to know about your store?", "أهلًا، ماذا تريد أن تعرف عن متجرك؟"),
   ask: bi("Ask about your store", "اسأل عن متجرك"),
   pause: bi("Pause animation", "إيقاف الحركة"),
@@ -93,6 +102,9 @@ export const CHAT_WORDS = {
 const pieces = (n: number) => (n === 1 ? "قطعة واحدة" : n === 2 ? "قطعتان" : `${n} ${n <= 10 ? "قطع" : "قطعة"}`);
 export const soldWords = (n: number) => bi(`${n} sold`, pieces(n));
 export const leftWords = (n: number) => bi(`${n} left`, `بقي ${pieces(n)}`);
+
+/** The seconds it has been thinking: "2s", «2 ث» */
+export const secondsWords = (n: number) => bi(`${n}s`, `${n} ث`);
 
 /** Every picture of the story, once each */
 export const CHAT_PICTURES = Object.values(CHAT_BAGS).map((b) => b.photo);

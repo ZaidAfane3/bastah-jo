@@ -22,6 +22,7 @@ import { PIC_SIZES } from "./picture";
 import { noPhotoHue, ProductPhoto } from "./storefront/NoPhoto";
 import { CopyButton } from "./CopyButton";
 import { PaymentMark } from "./PaymentMethodIcon";
+import { customerEmail, HiddenEmail } from "./HiddenEmail";
 import { maskEmail } from "./safeEmail";
 import { ToastHost, toast as showToast } from "./dash/Toast";
 import { StatefulButton } from "./StatefulButton";
@@ -375,9 +376,12 @@ export function OrderPanel({
   invoice,
   payAction,
   extras,
+  tour = false,
 }: {
   row: Row;
   lang: Lang;
+  /* the tour's customers have no whole email to show */
+  tour?: boolean;
   onClose: () => void;
   /* «نقل إلى: X» (one stage on); left out once delivered, cancelled or refunded, or on the Archive page */
   onMove?: (to: StatusKey) => void;
@@ -443,13 +447,12 @@ export function OrderPanel({
                   <CopyButton value={row.phone} label={o.phone} size="icon" />
                 </>
               )}
-              {/* an order placed with his email alone (pickup, or nothing delivered): the email in the phone's place, masked
-                  and with nothing to copy (owner, 18 Dec 2026: the merchant never sees a customer's full email,
-                  components/safeEmail.ts) */}
+              {/* an order placed with his email alone (pickup, or nothing delivered): the email in the phone's place, hidden until
+                  it is pressed (components/HiddenEmail.tsx) */}
               {!shown && maskEmail(row.email) && (
                 <>
                   <span aria-hidden>·</span>
-                  <bdi dir="ltr" className="min-w-0 truncate">{maskEmail(row.email)}</bdi>
+                  <HiddenEmail key={row.serverId ?? row.id} lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId ?? "") : undefined} />
                 </>
               )}
             </div>

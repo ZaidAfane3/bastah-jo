@@ -3,6 +3,7 @@ import { SitePage, sitePageMeta } from "@/components/site/SitePage";
 import { IndustryPage } from "@/components/site/industries";
 import { industryMeta } from "@/components/site/industriesContent";
 import { INDUSTRY_SLUGS, type IndustrySlug } from "@/components/site/sitePages";
+import { websitePrices } from "@/server/websitePrices";
 
 export const revalidate = 3600;
 /* only the industries in sitePages.ts; any other address is "not found" */
@@ -24,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const m = industryMeta(slug);
   return (
     <SitePage title={m.title} description={m.description}>
-      <IndustryPage slug={slug} />
+      <IndustryPage slug={slug} prices={await websitePrices()} />
     </SitePage>
   );
 }

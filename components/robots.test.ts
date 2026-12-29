@@ -12,8 +12,8 @@ it("before the launch: only the guide", () => {
 });
 it("launched: open, with the private pages closed", () => {
   vi.stubEnv("SEARCH_INDEXING", "on");
-  const rules = robots().rules as { allow: string; disallow: string[] }[];
-  expect(rules.every((r) => r.allow === "/" && !r.disallow.includes("/") && r.disallow.includes("/settings/"))).toBe(true);
+  const rules = robots().rules as { allow: string[]; disallow: string[] }[];
+  expect(rules.every((r) => r.allow.includes("/") && r.allow.includes("/themes/*.webp$") && !r.disallow.includes("/") && r.disallow.includes("/settings/"))).toBe(true);
 });
 it("the guide itself is never a search result", async () => {
   expect((await GET()).headers.get("X-Robots-Tag")).toBe("noindex");

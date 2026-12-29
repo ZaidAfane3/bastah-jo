@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { customerEmail, HiddenEmail } from "./HiddenEmail";
+import { Fragment, useState } from "react";
 import type { Lang } from "./content";
 import { arCount } from "./arCount";
 import { CONTACT_REPLIES_MAX, CUSTOMER_MAIL_LIMITS } from "./customerMailRules";
@@ -25,12 +26,12 @@ import { field } from "./dash/looks";
 const words = {
   en: {
     orderTitle: (n: number | string) => `Message the customer of order #${n}`,
-    orderIntro: "Bastah emails your message to the customer under your store's name. Their email stays hidden from you. If they reply to it, the reply goes to Bastah's team, not to you: they reach you from your store's page.",
+    orderIntro: "Bastah emails your message to the customer under your store's name. If they reply to it, the reply goes to Bastah's team, not to you: they reach you from your store's page.",
     to: "To",
     subject: "Subject",
     message: "Message",
     replyTitle: "Reply to a message",
-    replyIntro: "Bastah emails your reply to the visitor under your store's name, so their email stays hidden. If they reply to it, the reply goes to Bastah's team, not to you: they can write again from your store's contact form.",
+    replyIntro: "Bastah emails your reply to the visitor under your store's name. If they reply to it, the reply goes to Bastah's team, not to you: they can write again from your store's contact form.",
     from: "From",
     theirMessage: "Their message",
     yourReply: "Your reply",
@@ -66,12 +67,12 @@ const words = {
   },
   ar: {
     orderTitle: (n: number | string) => `راسل عميل الطلب #${n}`,
-    orderIntro: "ترسل بسطة رسالتك إلى بريد العميل باسم متجرك. يبقى بريده مخفيًا عنك. إذا رد عليها يصل رده إلى فريق بسطة لا إليك: يتواصل معك من صفحة متجرك.",
+    orderIntro: "ترسل بسطة رسالتك إلى بريد العميل باسم متجرك. إذا رد عليها يصل رده إلى فريق بسطة لا إليك: يتواصل معك من صفحة متجرك.",
     to: "إلى",
     subject: "الموضوع",
     message: "الرسالة",
     replyTitle: "الرد على رسالة",
-    replyIntro: "ترسل بسطة ردّك إلى بريد الزائر باسم متجرك، فيبقى بريده مخفيًا. إذا رد عليه يصل رده إلى فريق بسطة لا إليك: يمكنه الكتابة مجددًا من نموذج التواصل في متجرك.",
+    replyIntro: "ترسل بسطة ردّك إلى بريد الزائر باسم متجرك. إذا رد عليه يصل رده إلى فريق بسطة لا إليك: يمكنه الكتابة مجددًا من نموذج التواصل في متجرك.",
     from: "من",
     theirMessage: "رسالته",
     yourReply: "ردّك",
@@ -169,7 +170,7 @@ export function OrderMessageDialog({ lang, orderId, number, email, tour, onClose
         {tour && <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary">{w.tour}</p>}
         <p className="text-sm">
           <span className="font-semibold">{w.to}: </span>
-          <bdi dir="ltr" className="text-muted">{email}</bdi>
+          <HiddenEmail key={orderId} lang={lang} email={email} ask={tour ? undefined : () => customerEmail(lang, "order", orderId)} className="text-muted" />
         </p>
         <div>
           <label htmlFor="order-message-subject" className={label}>{w.subject}</label>
@@ -222,8 +223,13 @@ export function ContactReplyDialog({ lang, noticeId, name, contact, message, can
             <bdi dir="auto">{name}</bdi>
             {contact && (
               <>
-                {" · "}
-                <bdi dir="ltr" className="text-muted">{contact}</bdi>
+                {/* the email (hidden until it is pressed), the mobile, or both, as the message kept them */}
+                {contact.split(" · ").map((x) => (
+                  <Fragment key={x}>
+                    {" · "}
+                    {x.includes("@") ? <HiddenEmail key={noticeId} lang={lang} email={x} ask={tour || !canReply ? undefined : () => customerEmail(lang, "message", noticeId)} className="text-muted" /> : <bdi dir="ltr" className="text-muted">{x}</bdi>}
+                  </Fragment>
+                ))}
               </>
             )}
           </p>

@@ -1,7 +1,7 @@
 import { pageLocal } from "../pageStorage";
 
-/* What each staff member left open or closed in Diwan, kept in this browser: who (the signed-in email) -> a list of ids.
-   The settings page's cards (Fold.tsx) and the menu's sections (Shell.tsx). Storage off or broken: nothing is kept. */
+/* What each staff member left open in Diwan, kept in this browser: who (the signed-in email) -> a list of ids.
+   The settings page's cards (Fold.tsx). Storage off or broken: nothing is kept. */
 type Kept = Record<string, string[]>;
 
 export function keptPerStaff(key: string) {

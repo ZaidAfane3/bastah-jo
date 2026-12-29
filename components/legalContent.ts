@@ -69,6 +69,8 @@ export const LEGAL_WORDS = {
   terms: bi("Terms and conditions", "الشروط والأحكام"),
   /* the link at the end of each page to the other one */
   seeAlso: bi("See also:", "اطّلع أيضًا على:"),
+  details: bi("The details", "التفاصيل"),
+  contents: bi("Contents", "المحتويات"),
   /* the line under the "Create account" button on /signup: {terms} and {privacy} become links */
   signupAgree: bi("By creating an account you agree to the {terms} and the {privacy}.", "بإنشائك حسابًا فإنك توافق على {terms} و{privacy}."),
 };
@@ -559,4 +561,45 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
       },
     ],
   },
+};
+
+/** The words of the pages' opening pictures (components/LegalPage.tsx; owner, 29 Dec 2026). Short, and each one must be
+    true of the text under it: the three steps are "What we collect", "How we use it" and "Your rights" in a few words. */
+export const LEGAL_LOOK = {
+  privacy: {
+    line: bi("What we collect, why, and what you can ask of us.", "ما نجمعه، ولماذا، وما يحق لك أن تطلبه."),
+    small: bi("Privacy", "الخصوصية"),
+    card: bi("We never sell your data.", "لا نبيع بياناتك أبدًا."),
+    notes: [bi("your data", "بياناتك"), bi("your rights", "حقوقك"), bi("your choices", "خياراتك"), bi("your store", "متجرك")],
+    short: bi("The short version", "باختصار"),
+    steps: [
+      {
+        name: bi("What we collect", "ما نجمعه"),
+        title: bi("What your store needs", "ما يحتاجه متجرك"),
+        body: bi("Your name, email and mobile, what you put in your store, and your customers' orders.", "اسمك وبريدك ورقم هاتفك، وما تضعه في متجرك، وطلبات عملائك."),
+      },
+      {
+        name: bi("How we use it", "كيف نستخدمه"),
+        title: bi("To run your store", "لتشغيل متجرك"),
+        body: bi("To take and deliver orders, to reach you, and to keep Bastah safe. We do not sell personal data.", "لاستقبال الطلبات وتوصيلها، وللتواصل معك، وللحفاظ على أمان بسطة. لا نبيع البيانات الشخصية."),
+      },
+      {
+        name: bi("Your rights", "حقوقك"),
+        title: bi("Ask us any time", "اطلب متى شئت"),
+        body: bi("Ask for a copy of your data, a correction, or to have it deleted. One email is enough.", "اطلب نسخة من بياناتك أو تصحيحها أو حذفها. رسالة بريد واحدة تكفي."),
+      },
+    ],
+  },
+  terms: {
+    line: bi("the rules, in plain words", "القواعد بكلام واضح"),
+    small: bi("Legal", "قانوني"),
+    stamp: bi("Clear", "واضح"),
+    notes: [bi("plain language", "لغة بسيطة"), bi("no commission on sales", "بلا عمولة على المبيعات")],
+  },
+};
+
+/** How many minutes a page takes to read (200 words a minute, at least one) */
+export const readMinutes = (doc: LegalDoc, lang: "en" | "ar"): number => {
+  const text = [doc.intro[lang], ...doc.sections.flatMap((s) => [s.title[lang], ...s.body.flatMap((b) => ("list" in b ? b.list.map((x) => x[lang]) : [b[lang]]))])].join(" ");
+  return Math.max(1, Math.round(text.split(/\s+/).length / 200));
 };

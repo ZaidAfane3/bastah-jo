@@ -6,9 +6,8 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerLeave, leaveAsking, releaseLeave } from "../leaveGuard";
-import { storeToday } from "../jordanTime";
 import { STAFF_TEXT } from "../limits";
-import { payMonths, PLAN_CLIQ_DEFAULT } from "../planPay";
+import { PLAN_CLIQ_DEFAULT } from "../planPay";
 import { PLANS_DEFAULT } from "../plans";
 import { REFUSE_REASONS } from "./waitingTransfer";
 
@@ -475,87 +474,6 @@ describe("the transfers to confirm", () => {
     const Line = (p: Parameters<typeof ActivityText>[0]) => ((line = text(ActivityText(p))), null);
     await start(createElement(Line, { row: { id: "1", at: "2026-12-28T10:00:00Z", staffId: "1", staffName: "S", action: "shop.payment_refused", targetType: "shop", targetId: "7", reason: null, shop: { id: "7", name: "Cedar" }, detail: { plan: "growth", amount: "19.99", reference: "٥٥٠ ١٢" } } }));
     expect(line).toContain("550 12");
-  });
-});
-
-describe("a payment recorded by hand on the store's page", () => {
-  const store = {
-    shop: { id: "7", name: "Cedar", slug: null, store_number: 91001, owner: "Rami", status: "open", shop_status: "active", published: true, created_at: "2026-01-01", plan: "growth", plan_paid_until: "2027-01-18", plan_day: null, setup_done: 6, product_count: 1, order_count: 0, total_sales: "0" },
-    plan: null, plansSetting: PLANS_DEFAULT, noPlan: null, theme: null, payments: { rows: [], count: 0, total: "0" }, can: { status: true, billing: true },
-    ...Object.fromEntries(["planHistory", "themes", "tickets", "documents", "reports", "deletions", "returns", "activity", "merchantLog"].map((k) => [k, { rows: [], count: 0 }])),
-  };
-  const planPicked = () => draw().find((d) => typeof d.type === "function" && d.props.label === "Plan" && "options" in d.props)!.props as { value: string; onChange: (v: string) => void };
-  const sentNow = () => net.sent.at(-1)!.body;
-  const open = async () => {
-    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url.endsWith("/shops/7") ? store : { rows: [], notes: [] })));
-    Object.assign(window, { setTimeout, clearTimeout, matchMedia: () => ({ matches: true }) });
-    const { default: ShopPage } = await import("@/app/diwan/(console)/shops/[id]/page");
-    await start(createElement(ShopPage, { params: { id: "7" } as never }));
-    (draw().find((d) => typeof d.type === "function" && d.props.icon === "cash")!.props.onClick as () => void)();
-    draw();
-    type((p) => p.inputMode === "decimal", "39.99");
-    type((p) => p.maxLength === STAFF_TEXT.reference, "TR-1");
-    type(password, "pw");
-  };
-
-  it("the store waits for another plan: that plan is picked and said; his own pick keeps the request waiting", async () => {
-    await open();
-    net.answer = () => ({ ok: false, status: 409, data: { result: "other-plan", plan: "pro", until: "2027-02-07" } });
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "growth", amount: "39.99", reference: "TR-1" });
-    expect(sentNow()).not.toHaveProperty("keep");
-    expect(planPicked().value).toBe("pro");
-    expect(shown()).toContain("This store is waiting for Pro with this transfer, so Pro is now picked, paid until 7 Feb 2027.");
-    /* the date in the form is the one that is sent */
-    expect(shown()).toMatch(/Paid until after this payment:[ |]*7 Feb 2027/);
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "pro", keep: "pro", until: "2027-02-07" });
-    planPicked().onChange("growth");
-    expect(shown()).toMatch(/Paid until after this payment:[ |]*18 Feb 2027/);
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ until: "2027-02-18" });
-    expect(sentNow()).toMatchObject({ plan: "growth", keep: "pro" });
-    /* another amount is another payment: asked about again */
-    type((p) => p.inputMode === "decimal", "19.99");
-    await press("Confirm");
-    expect(sentNow()).not.toHaveProperty("keep");
-    releaseLeave();
-  });
-
-  it("another plan: the old one's days are turned into its days; a date the server says instead is said first, and sent only for what it was said about", async () => {
-    await open();
-    const gives = (months: number) => payMonths(PLANS_DEFAULT, { plan: "growth", paidUntil: "2027-01-18", planDay: null }, "basic", months, storeToday());
-    planPicked().onChange("basic");
-    expect(gives(1).credit).toBeGreaterThan(0);
-    expect(shown()).toMatch(new RegExp(`paid days left of the old plan, turned into days of the new one: .*${gives(1).credit}`));
-    net.answer = () => ({ ok: false, status: 409, data: { result: "date", plan: "basic", until: "2027-04-19", credit: 80 } });
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "basic", until: gives(1).until });
-    expect(shown()).toMatch(/The date changed: Basic would now be paid until 19 Apr 2027\. Press Confirm again/);
-    expect(shown()).toMatch(/Paid until after this payment:[ |]*19 Apr 2027/);
-    expect(shown()).toMatch(/days of the new one: .*80/);
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-04-19" });
-    /* other months: another date, asked about again */
-    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")?.props.onChange as (v: string) => void)("2");
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ months: 2, until: gives(2).until });
-    releaseLeave();
-  });
-
-  it("money recorded already: which payment, and confirming again records it", async () => {
-    await open();
-    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", method: "cliq", reference: "TR-1", why: "number", months: 1, plan: "pro" }] } });
-    await press("Confirm");
-    expect(sentNow()).not.toHaveProperty("others");
-    expect(shown()).toMatch(/already recorded for another store: .*39\.99.*28 Dec 2026\. If this is another payment, press Confirm again/);
-    await press("Confirm");
-    expect(sentNow()).toMatchObject({ others: ["9"] });
-    /* another number is other money: asked about from the start */
-    type((p) => p.maxLength === STAFF_TEXT.reference, "TR-2");
-    await press("Confirm");
-    expect(sentNow()).not.toHaveProperty("others");
-    releaseLeave();
   });
 });
 

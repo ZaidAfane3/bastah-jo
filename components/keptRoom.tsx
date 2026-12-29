@@ -59,7 +59,12 @@ export function useHomeRoom(settled: boolean, lang: Lang) {
   }, [settled, lang]);
   return {
     /* the space the next one keeps from it is taken back: with nothing kept it takes no room at all */
-    above: settled ? null : <div aria-hidden className="-mb-6 h-[var(--home-above,0px)]" />,
+    above: settled ? null : (
+      <div aria-hidden className="-mb-6 h-[var(--home-above,0px)]">
+        {/* drawn as a card on its way, not as an empty gap over the greeting (owner, 29 Dec 2026) */}
+        <div className="h-[max(0px,calc(100%-24px))] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />
+      </div>
+    ),
     greet: { ref, style: settled ? undefined : { minHeight: "var(--home-greet)" } },
   };
 }

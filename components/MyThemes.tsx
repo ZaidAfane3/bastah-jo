@@ -360,7 +360,8 @@ export function MyThemes() {
                 const n = g === "all" ? all.length : count(g);
                 return (
                   <button key={g} type="button" role="tab" aria-selected={show === g} onClick={() => showOnly(g)} className={`inline-flex h-9 items-center rounded-full border px-4 text-[13px] font-semibold transition duration-300 ${show === g ? "border-ink bg-ink text-onink" : `${line} bg-card text-dk-ink-2 hover:bg-soft`}`}>
-                    {w.filters[g]}<span className="ms-[7px] text-[11px] opacity-65">{n}</span>
+                    {w.filters[g]}{/* no count until his themes are read: a 0 would be wrong for a moment */}
+                    {state && <span className="ms-[7px] text-[11px] opacity-65">{n}</span>}
                   </button>
                 );
               })}

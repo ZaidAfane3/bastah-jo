@@ -1,5 +1,6 @@
 "use client";
 
+import { MerchantLogBarSkeleton } from "@/components/diwan/skeletons";
 import { useEffect, useState } from "react";
 import { usePrefs } from "@/components/Prefs";
 import { MERCHANT_GROUPS } from "@/components/diwan/logGroups";
@@ -26,6 +27,7 @@ export default function MerchantLogPage() {
 
   return (
     <LogPage
+      bar={<MerchantLogBarSkeleton />}
       title={t("Merchant log", "سجل التجار")}
       href="/diwan/merchant-log"
       id="ml"

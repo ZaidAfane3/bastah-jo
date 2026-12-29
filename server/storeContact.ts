@@ -78,10 +78,10 @@ export async function contactMessage(slug: unknown, body: Record<string, unknown
   if ((typeof body.website === "string" && body.website.trim()) || !Number.isFinite(took) || took < HUMAN_MS) return { status: 200, body: { result: "ok" }, kept: false };
   /* the notice's sealed free-text keys (server/crypto.ts PRIVATE_PARAMS: name, subject, note) carry the visitor's name, how
      to reach him and his message, so nothing private is stored plain. His email is masked in the bell and in the email
-     (the merchant never sees a customer's full email: owner, 18 Dec 2026). */
+     (the whole one is asked for with a press: app/api/customer-email, owner, 29 Dec 2026). */
   const contact = [maskEmail(email), phone].filter(Boolean).join(" · ");
   /* his full address is kept sealed too (`email`), only so Bastah can send the merchant's reply from the bell
-     (server/customerMail.ts; owner, 19 Dec 2026): it never reaches the merchant, and the email telling him about the
+     (server/customerMail.ts; owner, 19 Dec 2026) and the merchant can press to see it, and the email telling him about the
      message has no "Reply" to it. `lang`: the language the visitor wrote in, for the reply's own words. */
   const lang = langOr(body.lang);
   await notify(shop.account_id, "contactMessage", { name, subject: contact, note: message, email, lang }, undefined, { email: o.email !== false });
@@ -89,10 +89,10 @@ export async function contactMessage(slug: unknown, body: Record<string, unknown
 }
 
 /** A bell notice's params as the merchant's page gets them (GET /api/notifications, and one contact-form message by its
-    id: GET /api/notifications/<id>): a contact-form message's email masked ("sa***@gmail.com"), as the merchant never
-    gets a customer's full email (owner, 18 Dec 2026). New ones are kept masked; this also covers the ones kept before.
+    id: GET /api/notifications/<id>): a contact-form message's email masked ("sar***@gmail.com"); the whole one is
+    asked for with a press (app/api/customer-email). New ones are kept masked; this also covers the ones kept before.
     The visitor's full address (`email`, kept only so Bastah can send the merchant's reply: server/customerMail.ts) and
-    his language never leave the server: the page gets `canReply` (a reply can be sent) and `replied` (how many were)
+    his language are not in it: the page gets `canReply` (a reply can be sent) and `replied` (how many were)
     instead. Any other kind: as kept. */
 export function bellParams(kind: unknown, p: Record<string, unknown>): Record<string, unknown> {
   if (kind !== "contactMessage") return p;
