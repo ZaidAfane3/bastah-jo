@@ -101,7 +101,7 @@ export const beginCheckout = (lines: readonly Line[], value: number): ShopEvent 
 /* ---------- Google's script, in its frame ---------- */
 
 type Place = { address: string; title: string };
-let live: { id: string; slug: string; frame: SealedFrame; place: Place; from: string; since: number | null; seen: number; ten: number } | null = null;
+let live: { id: string; slug: string; frame: SealedFrame; place: Place; from: string; since: number | null; seen: number; /* in sight in all, as told so far */ all: number; ten: number } | null = null;
 
 /* how long the store was in sight since the last event: Google's script counts it by the page it runs in, which nobody sees */
 function seenMs(): number {
@@ -127,7 +127,7 @@ export function startAnalytics(id: string, slug: string, place: Place): void {
   stopAnalytics();
   if (!GA_ID.test(id)) return;
   const frame = openSealed({ page: FRAME, title: "Google Analytics", keep: jarKey(slug), start: { start: id }, onFail: stopAnalytics });
-  live = { id, slug, frame, place, from: cameFrom(document.referrer, window.location.hostname), since: document.visibilityState === "visible" ? Date.now() : null, seen: 0, ten: 0 };
+  live = { id, slug, frame, place, from: cameFrom(document.referrer, window.location.hostname), since: document.visibilityState === "visible" ? Date.now() : null, seen: 0, all: 0, ten: 0 };
   document.addEventListener("visibilitychange", sight);
   /* ten seconds are a real visit to Google: told then, for he may close the page before anything else happens */
   live.ten = window.setTimeout(() => live?.since != null && track({ event: "user_engagement", data: {} }), 10_500);
@@ -159,7 +159,12 @@ export function track({ event, data }: ShopEvent): void {
   if (!live) return;
   try {
     const { place, from, frame } = live;
-    frame.send({ event, data: { ...data, page_location: place.address, page_title: place.title.slice(0, 300), ...(from ? { page_referrer: from } : {}), engagement_time_msec: seenMs() } });
+    const ms = seenMs();
+    live.all += ms;
+    /* Google's script calls a visit a real one once its own clock passes ten seconds, and in a hidden frame that clock
+       never runs: after ten seconds in sight it is told to ask for no time at all */
+    const real = live.all >= 10_000 ? { session_engaged_time: -1 } : {};
+    frame.send({ event, data: { ...data, page_location: place.address, page_title: place.title.slice(0, 300), ...(from ? { page_referrer: from } : {}), engagement_time_msec: ms, ...real } });
   } catch {
     /* the store goes on without it */
   }
