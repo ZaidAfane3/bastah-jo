@@ -46,6 +46,58 @@ describe("who an email is from, and where a reply goes", () => {
   });
 });
 
+describe("a store's own address (its marketing emails)", () => {
+  const fromOf = async (more: Partial<Email>) => {
+    calls.length = 0;
+    await sendEmail(email(more));
+    return (calls[0].body as { from: string }).from;
+  };
+
+  it("its link on Bastah's domain, one by one and in a batch, and replies still to Bastah", async () => {
+    await sendEmail(email({ sender: "Sara Shop", mailbox: "sara-shop" }));
+    expect(calls[0].body).toMatchObject({ from: '"Sara Shop" <sara-shop@bastah.co>', reply_to: HELLO });
+    await sendEmailBatch([email({ sender: "Sara Shop", mailbox: "sara-shop" }), email({ sender: "Haqiba" })], "k1");
+    expect(calls[1].body).toMatchObject([{ from: '"Sara Shop" <sara-shop@bastah.co>', reply_to: HELLO }, { from: '"Haqiba" <noreply@bastah.co>' }]);
+  });
+
+  it.each(["hello", "noreply", "postmaster", "admin", "support", "bastah", "x@evil.com", "a> , <b@evil.com", "sara\r\nBcc: b@evil.com", "Sara", "متجر", "ab", ""])("%j is no store's address: the normal one", async (mailbox) => {
+    expect(await fromOf({ sender: "Sara Shop", mailbox })).toBe('"Sara Shop" <noreply@bastah.co>');
+  });
+
+  it("without a store's name nothing changes", async () => {
+    expect(await fromOf({ mailbox: "sara-shop" })).toBe(FROM);
+    expect(await fromOf({ sender: ' "<>" ', mailbox: "sara-shop" })).toBe(FROM);
+  });
+
+  it("STORE_EMAIL_DOMAIN moves the stores' addresses only; one badly written is not used", async () => {
+    vi.stubEnv("STORE_EMAIL_DOMAIN", " News.bastah.co ");
+    expect(await fromOf({ sender: "Sara Shop", mailbox: "sara-shop" })).toBe('"Sara Shop" <sara-shop@news.bastah.co>');
+    expect(await fromOf({ sender: "Sara Shop" })).toBe('"Sara Shop" <noreply@bastah.co>');
+    expect(await fromOf({ sender: "Sara Shop", mailbox: "hello" })).toBe('"Sara Shop" <noreply@bastah.co>');
+    expect(await fromOf({})).toBe(FROM);
+    for (const bad of ["", "bastah", "@news.bastah.co", "news.bastah.co>", "a b.co", "x.co\nBcc: y", "-a.co", "a..co"]) {
+      vi.stubEnv("STORE_EMAIL_DOMAIN", bad);
+      expect([bad, await fromOf({ sender: "Sara Shop", mailbox: "sara-shop" })]).toEqual([bad, '"Sara Shop" <sara-shop@bastah.co>']);
+    }
+  });
+
+  it("EMAIL_FROM without a name works the same", async () => {
+    vi.stubEnv("EMAIL_FROM", "noreply@bastah.co");
+    expect(await fromOf({ sender: "Sara Shop", mailbox: "sara-shop" })).toBe('"Sara Shop" <sara-shop@bastah.co>');
+  });
+
+  it("an Arabic name goes whole; a long one is cut without half an emoji", async () => {
+    expect(await fromOf({ sender: "متجر سارة للعطور 🌸", mailbox: "sara-shop" })).toBe('"متجر سارة للعطور 🌸" <sara-shop@bastah.co>');
+    /* the emoji is the 60th and 61st unit */
+    expect(await fromOf({ sender: `${"م".repeat(59)}🌸🌸`, mailbox: "sara-shop" })).toBe(`"${"م".repeat(59)}" <sara-shop@bastah.co>`);
+    expect(await fromOf({ sender: `${"م".repeat(58)}🌸🌸`, mailbox: "sara-shop" })).toBe(`"${"م".repeat(58)}🌸" <sara-shop@bastah.co>`);
+  });
+
+  it("a name can't add an address, a header or turn the line around", async () => {
+    expect(await fromOf({ sender: 'Sara" <x@evil.com>\r\nBcc: y@evil.com\u202e', mailbox: "sara-shop" })).toBe('"Sara x@evil.comBcc: y@evil.com" <sara-shop@bastah.co>');
+  });
+});
+
 describe("what an email says about replies", () => {
   it.each(["ar", "en"] as const)("no longer says they aren't read (%s)", async (lang) => {
     await sendEmail(email({ lang }));
