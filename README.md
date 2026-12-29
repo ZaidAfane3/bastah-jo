@@ -21,7 +21,7 @@ PostgreSQL.
 - **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
   and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
-- **Merchant dashboard:** orders (board, archive, invoices, return requests), products, wallet (what customers paid by way to pay, and the Bastah Card),
+- **Merchant dashboard:** orders (board, archive, invoices, return requests, a bell reminder for orders out for delivery too long), products, wallet (what customers paid by way to pay, and the Bastah Card),
   marketing (abandoned carts, discounts, campaigns, repurchase reminders, customer notifications), info pages, reports
   (the overview, «أقسام التقارير» / report sections: summary, sales and orders at `/reports?view=sections`, and report
   files: eight types as CSV or PDF, each with the columns the merchant picks, from one column list in

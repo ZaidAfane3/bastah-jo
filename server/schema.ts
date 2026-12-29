@@ -552,7 +552,7 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS accounts_created ON accounts (created_at);
 
   /* agent D: the rest of the merchant's profile from the settings page (all optional). dob, gender: no longer asked for,
-     written or read (28 Dec 2026); what was saved before stays */
+     written or read (28 Dec 2026), and what was saved before is erased below (owner, 29 Dec 2026) */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS city   TEXT NOT NULL DEFAULT '';
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS dob    DATE;
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT '' CHECK (gender IN ('', 'male', 'female'));
@@ -569,6 +569,7 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE staff    ADD COLUMN IF NOT EXISTS email_hash TEXT;
   ALTER TABLE accounts ALTER COLUMN dob TYPE TEXT USING dob::text;
   ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_gender_check;
+  UPDATE accounts SET dob = NULL, gender = '' WHERE dob IS NOT NULL OR gender <> '';
   ALTER TABLE store_data ADD COLUMN IF NOT EXISTS plain_len INT;
   /* the theme the store's design is built on (seen-themes: the active one, or the theme a saved copy came from) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS theme_id TEXT NOT NULL DEFAULT 'dukkan';
@@ -1519,6 +1520,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS board_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS archive_hours INTEGER CHECK (archive_hours IS NULL OR archive_hours BETWEEN 0 AND 8760);
+
+  /* The "did it arrive?" reminder (29 Dec 2026, server/arrivedReminders.ts): when the merchant was last asked about an
+     order out for delivery; NULL: never. Only a new column: no existing row is changed. */
+  ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS arrive_asked_at TIMESTAMPTZ;
+  CREATE INDEX IF NOT EXISTS store_orders_shipping ON store_orders (account_id) WHERE status = 'shipping';
 
   /* The Discounts page (13 Dec 2026): the discounts an order got, [{ id, code, name, dtype, amount }] (its code, if any,
      is also in "coupon" as before), so a cancel gives each one's use back; and fingerprints of the customer's mobile and

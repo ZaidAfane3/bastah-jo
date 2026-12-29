@@ -53,7 +53,7 @@ export type ShipOrder = {
   number: number;
   createdAt: string;
   status: string;
-  ship: { state: ShipState; note: string | null; at: string | null; by: string | null };
+  ship: { state: ShipState; note: string | null; at: string | null; by: string | null; /* the merchant marked it delivered himself */ byStore: boolean };
   /* courierNote: the merchant's standing note for the courier at pickup (Delivery options), "" when none */
   store: { id: string; name: string; slug: string | null; phone: string; pickupCity: string; pickupAddress: string; courierNote: string };
   /* note: the customer's note to the store; deliveryNote: his note for the courier, typed at checkout */
@@ -102,6 +102,7 @@ export async function listShipOrders(tab: ShipTab, q: string, before: string | n
       `SELECT o.id, o.number, o.created_at, o.status, o.items, o.delivery_fee, o.total, o.payment_method, o.payment_status,
               o.customer_name, o.customer_phone, o.customer_email, o.city, o.address, o.notes, o.delivery_note,
               o.ship_state, o.ship_note, o.ship_at, o.ship_level, ${RANK_SQL} AS rank, st.name AS ship_by_name,
+              (SELECT h.actor FROM order_status_history h WHERE h.store_order_id = o.id AND h.field = 'status' AND h.to_value = 'delivered' ORDER BY h.id DESC LIMIT 1) AS delivered_by,
               s.account_id AS shop_id, s.name AS shop_name, s.slug, s.phone AS shop_phone, s.pickup_city, s.pickup_address, s.courier_note
          ${from} LEFT JOIN staff st ON st.id = o.ship_staff ${where} AND ${TAB_SQL[tab]}${after}
         ORDER BY ${fastest ? `${RANK_SQL}, ` : ""}o.id DESC LIMIT ${PAGE + 1}`,
@@ -142,6 +143,7 @@ function shipRow(r: Record<string, any>): ShipOrder {
       note: r.ship_state === "failed" ? text(r.ship_note) : null,
       at: r.ship_at ? new Date(r.ship_at).toISOString() : null,
       by: text(r.ship_by_name),
+      byStore: r.ship_state === "delivered" && !r.ship_by_name && r.delivered_by === "merchant",
     },
     store: {
       id: String(r.shop_id),
@@ -166,7 +168,8 @@ function shipRow(r: Record<string, any>): ShipOrder {
 /** Marks one Bastah Ship order: "delivered" (the merchant's order becomes delivered too), "failed" (not delivered:
     `note` says why, 1 to 300 letters) or "waiting" (undoes a mark: a delivered order goes back to shipping). An order
     the merchant cancelled or refunded is not marked. The
-    merchant's bell hears of a delivered or failed one, once. `was`: the mark the page showed; "changed" when another staff
+    merchant's bell hears of a delivered or failed one, once, and of a delivered one put back to shipping (he may have
+    marked it himself). `was`: the mark the page showed; "changed" when another staff
     member marked it since (the same mark sent again is ok). */
 export async function markShipOrder(req: NextRequest, me: Staff, id: string, body: Record<string, unknown>): Promise<"ok" | "none" | "invalid" | "cancelled" | "return-open" | "changed"> {
   if (!/^\d{1,18}$/.test(id)) return "none";
@@ -239,6 +242,7 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
        and its own email goes within the hour (server/nextCodeEmails.ts) */
     if (status === "delivered") await giveNextCode(c, String(o.account_id), id);
     if (state === "delivered" && o.ship_state !== "delivered") await notify(o.account_id, "shipDelivered", { number: o.number }, c);
+    if (state === "waiting" && status !== o.status) await notify(o.account_id, "shipUndone", { number: o.number }, c);
     if (failedNow) await notify(o.account_id, "shipFailed", { number: o.number, note }, c);
     /* his products changed: the number of it last (store/values.ts bumpRev) */
     if (items !== null) await bumpRev(c, String(o.account_id));

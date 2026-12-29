@@ -83,6 +83,8 @@ type OrdersCopy = {
   cancelledPaid: string;
   payReceived: string;
   payReceivedAsk: string;
+  /* its pieces left the stock already: it was delivered */
+  payReceivedAskTaken: string;
   payReceivedYes: string;
   payReceivedNo: string;
   paySaving: string;
@@ -95,7 +97,8 @@ type OrdersCopy = {
   messageCustomer: string;
   waText: string;
   waTextNoStore: string;
-  /* an order Bastah Ship delivers: where its delivery is (Bastah's staff mark it) */
+  /* an order Bastah Ship delivers: where its delivery is. The merchant arranges it with Bastah Ship outside the site
+     (calls, WhatsApp) and marks it delivered; Bastah's staff can mark it too (owner, 29 Dec 2026) */
   shipTitle: string;
   shipStates: { waiting: string; delivered: string; failed: string };
   shipWhy: string;
@@ -197,17 +200,18 @@ export const ordersCopy: Record<Lang, OrdersCopy> = {
     cancelledPaid: "Cancelled after it was paid",
     payReceived: "Payment received",
     payReceivedAsk: "Mark this order as paid? This takes the pieces from your stock.",
+    payReceivedAskTaken: "Mark this order as paid?",
     payReceivedYes: "Yes, it's paid",
     payReceivedNo: "Not yet",
     paySaving: "Saving…",
     payFailed: "The payment couldn't be saved. Check your connection and try again.",
-    payNotYet: "Payment not received yet. The pieces stay in your stock until you press “Payment received”.",
+    payNotYet: "Payment not received yet. The pieces stay in your stock until you mark the order delivered or press “Payment received”.",
     whatsapp: "WhatsApp",
     messageCustomer: "Message customer",
     waText: "Hello, about your order #{n} from {store}",
     waTextNoStore: "Hello, about your order #{n}",
     shipTitle: "Bastah Ship delivery",
-    shipStates: { waiting: "Waiting for Bastah Ship to deliver it", delivered: "Delivered by Bastah Ship", failed: "Bastah Ship couldn't deliver it" },
+    shipStates: { waiting: "Arrange it with Bastah Ship, then mark it Delivered when it arrives", delivered: "Delivered by Bastah Ship", failed: "Bastah Ship couldn't deliver it" },
     shipWhy: "Why",
     statusFailed: "The status couldn't be saved. Check your connection and try again.",
     statusReturned: "Every product of this order was returned, so it stays Refunded.",
@@ -291,17 +295,18 @@ export const ordersCopy: Record<Lang, OrdersCopy> = {
     cancelledPaid: "أُلغي بعد أن دُفع",
     payReceived: "تم استلام الدفع",
     payReceivedAsk: "هل تريد تسجيل هذا الطلب كمدفوع؟ سيتم خصم القطع من مخزونك.",
+    payReceivedAskTaken: "هل تريد تسجيل هذا الطلب كمدفوع؟",
     payReceivedYes: "نعم، تم الدفع",
     payReceivedNo: "ليس بعد",
     paySaving: "جارٍ الحفظ…",
     payFailed: "تعذّر حفظ الدفع. تأكد من اتصالك وحاول مرة أخرى.",
-    payNotYet: "لم يُستلم الدفع بعد. تبقى القطع في مخزونك حتى تضغط «تم استلام الدفع».",
+    payNotYet: "لم يُستلم الدفع بعد. تبقى القطع في مخزونك حتى تحوّل الطلب إلى «تم التوصيل» أو تضغط «تم استلام الدفع».",
     whatsapp: "واتساب",
     messageCustomer: "راسل العميل",
     waText: "مرحبًا، بخصوص طلبك رقم {n} من {store}",
     waTextNoStore: "مرحبًا، بخصوص طلبك رقم {n}",
     shipTitle: "التوصيل عبر شحن بسطة",
-    shipStates: { waiting: "بانتظار أن يوصله شحن بسطة", delivered: "سلّمه شحن بسطة", failed: "تعذّر على شحن بسطة تسليمه" },
+    shipStates: { waiting: "نسّق مع شحن بسطة، ثم غيّر الحالة إلى «تم التوصيل» عند وصول الطلب", delivered: "سلّمه شحن بسطة", failed: "تعذّر على شحن بسطة تسليمه" },
     shipWhy: "السبب",
     statusFailed: "تعذّر حفظ الحالة. تأكد من اتصالك وحاول مرة أخرى.",
     statusReturned: "عادت كل منتجات هذا الطلب، فيبقى «مسترجع».",
