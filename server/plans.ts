@@ -7,6 +7,7 @@ import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
 import { JORDAN_TODAY, jordanStart } from "./jordanSql";
 import { REAL_STORE_ORDER } from "./orderSql";
+import { transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
 /* The plan each store is on (components/plans.ts), read where the server adds, sends or shows something a plan decides.
@@ -131,15 +132,13 @@ export async function planForMerchant(accountId: string): Promise<MerchantPlan> 
   /* a store that used its free orders before they were counted gets its days from now, the first time it is seen */
   await noteFreeUsed(accountId).catch((e) => console.error("[free start]", accountId, e));
   const p = await planOf(accountId);
-  const [products, media, emails, orders] = await Promise.all([
+  const [products, media, emails, orders, waits] = await Promise.all([
     savedValue(pool, accountId, "seen-products"),
     pool.query(`SELECT COALESCE(sum(bytes), 0)::bigint AS total FROM media WHERE account_id = $1`, [accountId]),
     campaignEmailsUsed(accountId, pool),
     p.given ? 0 : customerOrders(accountId, pool),
+    pool.query(`SELECT ${transferWaitsSql("s")} AS checking FROM shops s WHERE s.account_id = $1`, [accountId]),
   ]);
-  return merchantPlan(p.setting, p.row, storeToday(), orders, {
-    products: productsIn(products),
-    pictureBytes: Number(media.rows[0]?.total) || 0,
-    campaignEmails: emails,
-  });
+  const used = { products: productsIn(products), pictureBytes: Number(media.rows[0]?.total) || 0, campaignEmails: emails };
+  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true);
 }

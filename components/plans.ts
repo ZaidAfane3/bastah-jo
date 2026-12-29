@@ -318,6 +318,9 @@ export type MerchantPlan = {
   overdue: boolean;
   /** his plan ends soon, or ended (renewalOf) */
   renewal: Renewal | null;
+  /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
+      checked, never to pay */
+  checking: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
@@ -330,7 +333,7 @@ export type MerchantPlan = {
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now()): MerchantPlan {
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
   const { plan, active, overdue } = planNow(s, row, today);
   const more = (key: keyof MerchantPlan["more"]) => (s.plans[plan][key] > s.plans[active][key] ? plan : planWithMore(s, active, key));
   const each = <T>(f: (x: PlanFeature) => T) => Object.fromEntries(PLAN_FEATURES.map((x) => [x, f(x)])) as Record<PlanFeature, T>;
@@ -344,6 +347,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     paidUntil: row.paidUntil,
     overdue,
     renewal: renewalOf(s, row, today),
+    checking,
     limits: s.plans[active],
     pictureBytes: pictureBytes(s, active),
     reportsFrom: reportsFrom(s.plans[active].reportMonths, today),
