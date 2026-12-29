@@ -10,11 +10,14 @@ const mail = (lang: EmailLang, more = {}) => ({ lang, subject: "s", heading: "h"
 
 describe("links in emails", () => {
   it.each([["ar", "/contact"], ["en", "/en/contact"]] as const)("Bastah's contact page, in %s", (lang, path) => {
-    for (const more of [{}, { sender: "Shop", contact: at("/amal-perfumes") }]) {
-      expect(links(htmlOf(mail(lang, more)))).toContain(at(path));
-      expect(textOf(mail(lang, more))).toContain(at(path));
-      expect(links(htmlOf(mail(lang, more)))).not.toContain(at(lang === "en" ? "/contact" : "/en/contact"));
-    }
+    expect(links(htmlOf(mail(lang)))).toContain(at(path));
+    expect(textOf(mail(lang))).toContain(at(path));
+    expect(links(htmlOf(mail(lang)))).not.toContain(at(lang === "en" ? "/contact" : "/en/contact"));
+  });
+  it.each(["ar", "en"] as const)("a store's email leads to the store, never to Bastah's contact page, in %s", (lang) => {
+    const e = mail(lang, { sender: "Shop", contact: at("/amal-perfumes") });
+    expect(links(htmlOf(e))).toContain(at(`/amal-perfumes${lang === "en" ? "?lang=en" : ""}`));
+    for (const out of [htmlOf(e), textOf(e)]) expect(out).not.toContain("/contact");
   });
   it("a store's page names English in an English email only, beside what the address already says", () => {
     const store = (lang: EmailLang, url: string) => links(htmlOf(mail(lang, { sender: "Shop", contact: at("/amal-perfumes"), button: { label: "Open", url } })));
