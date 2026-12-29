@@ -3,8 +3,9 @@ import type { useFmt, useT } from "./ui";
 /** A recorded payment that may be the money staff are about to record or confirm (server/planTransfers.ts). `other`:
     another store's. `why`: it has the same transfer number; it is a CliQ payment of the same amount in the same days with
     no number; it came from a transfer of the same amount confirmed in those days; or its amount, method, date and
-    reference are all the same. `months`: what it added to the plan (0: nothing; null: recorded before this was kept) */
-export type FoundPayment = { id: string; other: boolean; amount: string; paidOn: string; why: "number" | "no-number" | "confirmed" | "same"; months: number | null; plan: string | null };
+    reference are all the same. `months`: what it added to the plan (0: nothing; null: recorded before this was kept).
+    `theme`: it bought a theme, so it can't be the money of anything else */
+export type FoundPayment = { id: string; other: boolean; amount: string; paidOn: string; why: "number" | "no-number" | "confirmed" | "same"; months: number | null; plan: string | null; theme?: boolean };
 
 /** Which payment it is, in one sentence */
 export function foundWords(t: ReturnType<typeof useT>, f: ReturnType<typeof useFmt>, p: FoundPayment): string {

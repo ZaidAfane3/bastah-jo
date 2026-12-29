@@ -5,9 +5,10 @@ import type { PlanId } from "@/components/plans";
 import { foldSql } from "./foldSql";
 import { jordanDate } from "./jordanSql";
 
-/* One transfer is never recorded as two payments: how a merchant's waiting CliQ transfer (plan_requests) and the payments
-   staff recorded are told to be the same money. Used by Diwan's answer to a transfer (app/api/diwan/plan-requests/[id])
-   and by "Mark as paid" (app/api/diwan/shops/[id]/payments). */
+/* One transfer is never recorded as two payments: how a merchant's waiting CliQ transfer (plan_requests for a plan,
+   theme_requests for a theme) and the payments staff recorded are told to be the same money. Used by Diwan's answer to a
+   transfer (app/api/diwan/plan-requests/[id] and theme-requests/[id]) and by "Mark as paid"
+   (app/api/diwan/shops/[id]/payments). */
 
 /* the same number is typed in Arabic or English digits, in groups, with dashes, or pasted with invisible marks: spaces,
    every dash and what foldText leaves of the invisible marks are dropped too */
@@ -27,14 +28,18 @@ export async function lockReference(c: PoolClient, folded: string): Promise<void
 /** Whether a store has a transfer staff have not answered yet, as SQL (`shop`: the shops row) */
 export const transferWaitsSql = (shop: string): string => `EXISTS (SELECT 1 FROM plan_requests waits WHERE waits.account_id = ${shop}.account_id AND waits.status = 'waiting')`;
 
+/** Whether a payment bought a theme, as SQL (`pay`: the payments row): that money is spent, it gives no plan and no other
+    theme */
+export const boughtThemeSql = (pay: string): string => `EXISTS (SELECT 1 FROM theme_purchases bought WHERE bought.payment_id = ${pay}.id)`;
+
 /** A payment marked by hand is often dated a day or two before the merchant sends its number */
 export const TWIN_DAYS = 3;
 
 /* this store's best match and another store's: the ones with the same number first, this store's before the other's */
-const FOUND = `p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.months, p.plan`;
+const FOUND = `p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.months, p.plan, ${boughtThemeSql("p")} AS theme`;
 const foundOf = (rows: Record<string, unknown>[]): FoundPayment[] =>
   rows
-    .map((p): FoundPayment => ({ id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null }))
+    .map((p): FoundPayment => ({ id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null, ...(p.theme === true ? { theme: true } : {}) }))
     .sort((a, b) => Number(b.why === "number") - Number(a.why === "number") || Number(a.other) - Number(b.other));
 
 /** The payments that may be this transfer: one with its number, of this store and of another (another store's use of the
@@ -50,7 +55,7 @@ export async function findTwins(c: PoolClient, r: { shop: string; amount: string
         WHERE ($6::bigint IS NULL OR p.id = $6::bigint)
           AND (($2 <> '' AND ${number} = $2)
             OR (p.account_id = $1 AND p.method = 'cliq' AND p.amount = $3::numeric AND ${number} = '' AND p.paid_on >= $4::date - $5::int
-                AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id)))) x
+                AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id) AND NOT ${boughtThemeSql("p")}))) x
       ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
     [r.shop, foldReference(r.reference), r.amount, r.sentOn, TWIN_DAYS, only],
   );
@@ -74,7 +79,9 @@ export async function findRecorded(c: PoolClient, p: ByHand): Promise<FoundPayme
           AND (($5 <> '' AND ${number} = $5)
             OR ($5 = '' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4
                 AND ((p.paid_on = $6::date AND ${number} = '')
-                  OR ($4 = 'cliq' AND EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id AND q.status = 'received'
+                  OR ($4 = 'cliq' AND EXISTS (SELECT 1 FROM (SELECT payment_id, status, created_at, decided_at FROM plan_requests
+                                                             UNION ALL SELECT payment_id, status, created_at, decided_at FROM theme_requests) q
+                      WHERE q.payment_id = p.id AND q.status = 'received'
                         AND $6::date BETWEEN ${jordanDate("q.created_at")} - $7::int AND ${jordanDate("q.decided_at")} + $7::int))))) ) x
       ORDER BY other, paid_on DESC, id DESC`,
     [p.shop, p.payment, p.amount, p.method, foldReference(p.reference), p.paidOn, TWIN_DAYS],
@@ -98,6 +105,6 @@ export async function transferOf(c: PoolClient, p: ByHand): Promise<{ id: string
 }
 
 /** Closes a transfer as received, with the payment that is its money */
-export async function closeTransfer(c: PoolClient, id: string, payment: string, staff: string): Promise<void> {
-  await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff, payment]);
+export async function closeTransfer(c: PoolClient, id: string, payment: string, staff: string, table: "plan_requests" | "theme_requests" = "plan_requests"): Promise<void> {
+  await c.query(`UPDATE ${table} SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [id, staff, payment]);
 }

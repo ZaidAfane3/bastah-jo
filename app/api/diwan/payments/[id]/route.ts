@@ -13,7 +13,8 @@ import { keptMoney } from "@/components/moneyText";
 export const dynamic = "force-dynamic";
 
 /* One payment staff marked as received (a store's page, "Mark a payment as received"), to correct it when it was
-   recorded wrong (testing D-5). A theme bought in the theme store is not one of these and can't be changed here.
+   recorded wrong (testing D-5). A theme's payment is one of these (the theme stays the store's); a theme taken before themes
+   were paid for has no payment to correct.
    - GET: the payment as it is now (with its version) and its history: when it was recorded and each correction, by whom,
      why, and the values before and after (from the activity log).
    - PATCH { version, amount, method, paidOn, reference?, note?, reason, myPassword }: saves the new values, only from the

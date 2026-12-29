@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /* Diwan's first page (the redesign mock-up's dhome). All live, counts and totals only (Diwan never looks at
    a merchant's products, orders or customers):
-   - the three "waiting" tiles: courier proofs to review, open tickets and new store reports, the plan transfers waiting for a check, and (for the figures kept from before) bug reports and ideas and documents;
+   - the three "waiting" tiles: courier proofs to review, open tickets and new store reports, the plan and theme transfers waiting for a check, and (for the figures kept from before) bug reports and ideas and documents;
    - the main numbers (stores, new this week, active, published: opened to customers at least once);
    - sales across all stores in the period (7 or 30 days: one bar a day; all: the last 12 months, one bar a month), the
      total over the same days or months as the bars. Each sale is on the day it became one and each refund on the day it
@@ -47,8 +47,8 @@ export const GET = staffRoute("shops.read", async (req) => {
              (SELECT count(*) FROM store_reports WHERE status IN ('new', 'checking'))::int AS reports,
              (SELECT count(*) FROM documents WHERE status = 'waiting' AND removed_at IS NULL AND NOT draft)::int AS documents,
              (SELECT count(*) FROM documents WHERE kind = 'courier_proof' AND status = 'waiting' AND removed_at IS NULL AND NOT draft)::int AS proofs,
-             /* merchants' CliQ transfers for a plan, waiting at the top of Payments */
-             (SELECT count(*) FROM plan_requests WHERE status = 'waiting')::int AS transfers`),
+             /* merchants' CliQ transfers for a plan or a theme, waiting at the top of Payments */
+             ((SELECT count(*) FROM plan_requests WHERE status = 'waiting') + (SELECT count(*) FROM theme_requests WHERE status = 'waiting'))::int AS transfers`),
     pool.query(
       `SELECT s.account_id AS id, s.name, s.slug, s.theme_id, ct.name AS theme_name, s.created_at, s.setup_done, (${STATUS_SQL}) AS status
          FROM shops s LEFT JOIN catalog_themes ct ON ct.id = s.theme_id

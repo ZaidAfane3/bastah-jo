@@ -12,7 +12,6 @@ import { useSaveState } from "@/components/saveState";
 import { OrderRow } from "@/components/dash/OrderRow";
 import { useAskUnsaved } from "@/components/diwan/useUnsaved";
 import { useLeaveGuard } from "@/components/leaveGuard";
-import { THEME_CHECKOUT_CHARGES } from "@/components/diwan/platformSettings";
 import { ThemesSkeleton } from "@/components/diwan/skeletons";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { ThemePreview } from "@/components/ThemePreview";
@@ -467,8 +466,8 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
               <div className="grid grid-cols-3 gap-2">
                 <Num label={t("Stores using it", "متاجر تستخدمه")} value={f.num(n.stores)} />
                 <Num label={t("Bought", "مرات الشراء")} value={f.num(n.bought)} />
-                {/* the theme checkout takes no money yet (THEME_CHECKOUT_CHARGES): a theme bought brought nothing in */}
-                <Num label={t("Money in", "الدخل")} value={THEME_CHECKOUT_CHARGES ? f.jod(n.revenue) : t("Not charged", "دون تحصيل")} />
+                {/* only what was paid: one taken before themes were paid for brought nothing in */}
+                <Num label={t("Money in", "الدخل")} value={f.jod(n.revenue)} />
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-bold">{t("Where it is", "أين هو الآن")}</p>

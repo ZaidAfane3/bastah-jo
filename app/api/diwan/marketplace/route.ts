@@ -5,7 +5,8 @@ import { staffRoute } from "@/server/staff";
 export const dynamic = "force-dynamic";
 
 /** The marketplace as it is: developers (with how many items each sent), every item with its step, and for each of Bastah's
-    own themes how many stores use it now, how many bought it and what it brought in */
+    own themes how many stores use it now, how many bought it and what it brought in
+    (the payments it was bought with: one taken before themes were paid for brought nothing) */
 export const GET = staffRoute("marketplace", async () => {
   const pool = await db();
   const [devs, items, use, sales] = await Promise.all([
@@ -22,7 +23,7 @@ export const GET = staffRoute("marketplace", async () => {
         ORDER BY i.updated_at DESC`,
     ),
     pool.query(`SELECT theme_id AS id, count(*)::int AS n FROM shops GROUP BY theme_id`),
-    pool.query(`SELECT theme_id AS id, count(*)::int AS n, COALESCE(sum(price), 0)::float AS total FROM theme_purchases GROUP BY theme_id`),
+    pool.query(`SELECT tp.theme_id AS id, count(*)::int AS n, COALESCE(sum(pay.amount), 0)::float AS total FROM theme_purchases tp LEFT JOIN payments pay ON pay.id = tp.payment_id GROUP BY tp.theme_id`),
   ]);
   const themes: Record<string, { stores: number; bought: number; revenue: number }> = {};
   const one = (id: string) => (themes[id] ??= { stores: 0, bought: 0, revenue: 0 });

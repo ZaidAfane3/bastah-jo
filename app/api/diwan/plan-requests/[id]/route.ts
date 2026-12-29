@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
      The transfer is closed as received and linked to it: no other payment, no message to the merchant. The plan stays as
      it is, unless that payment gave none (`months` 0): then it gives the plan as { until } above does, 409 "changed"
      included, or the merchant would have paid for a plan that never started. 409 "no-payment" when that payment is no
-     longer one it could be;
+     longer one it could be, or bought a theme;
    - { refuse: true, reason }: it did not. The merchant reads the reason word for word, in his bell and by email.
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -90,7 +90,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       tell = () => emailNotice(shop, "planPaymentRefused", said);
     } else if (same) {
       const [twin] = await findTwins(c, money, samePayment);
-      if (!twin || twin.other) return await stop({ result: "no-payment" });
+      if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
       if (twin.months === 0) {
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);
