@@ -144,6 +144,7 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .dd{position:relative}
 .lp .dd.open>button svg{transform:rotate(180deg)}
 .lp .dd__panel{position:absolute;top:calc(100% + 10px);inset-inline-start:0;width:560px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s var(--ease),transform .25s var(--ease),visibility .25s}
+.lp .dd__panel--narrow{width:340px;grid-template-columns:1fr}
 .lp .dd.open .dd__panel{opacity:1;visibility:visible;transform:none}
 .lp .dd__panel a{display:flex;gap:12px;padding:12px;border-radius:12px;text-decoration:none}
 .lp .dd__panel a:hover{background:var(--soft)}
@@ -856,7 +857,7 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
    Neutral; .lp's own --page is white, so it is written here), so there is no seam where they meet */
 .lp.lp--part .hdr{background:rgb(var(--neutral) / .86)}
 
-/* ---------- the circle that follows the mouse (CursorCircle.tsx) ---------- */
-.lp .cursor-circle{position:fixed;left:0;top:0;z-index:250;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent);pointer-events:none;opacity:0;transition:opacity .3s var(--ease)}
-.lp .cursor-circle.is-on{opacity:1}
-@media(prefers-reduced-motion:reduce){.lp .cursor-circle{display:none}}
+/* ---------- the soft light that follows the mouse (CursorGlow.tsx) ---------- */
+.lp .cursor-glow{position:fixed;left:0;top:0;z-index:250;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,rgb(var(--lavender)/.22),rgb(var(--lavender)/.11) 38%,transparent 68%);opacity:0;pointer-events:none;transition:opacity .5s;will-change:transform}
+.lp .cursor-glow.is-on{opacity:1}
+@media(prefers-reduced-motion:reduce){.lp .cursor-glow{display:none}}

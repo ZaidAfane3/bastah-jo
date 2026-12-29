@@ -574,18 +574,18 @@ export const LEGAL_LOOK = {
     short: bi("The short version", "باختصار"),
     steps: [
       {
-        name: bi("Collect", "نجمع"),
+        name: bi("What we collect", "ما نجمعه"),
         title: bi("What your store needs", "ما يحتاجه متجرك"),
         body: bi("Your name, email and mobile, what you put in your store, and your customers' orders.", "اسمك وبريدك ورقم هاتفك، وما تضعه في متجرك، وطلبات عملائك."),
       },
       {
-        name: bi("Use", "نستخدم"),
+        name: bi("How we use it", "كيف نستخدمه"),
         title: bi("To run your store", "لتشغيل متجرك"),
         body: bi("To take and deliver orders, to reach you, and to keep Bastah safe. We do not sell personal data.", "لاستقبال الطلبات وتوصيلها، وللتواصل معك، وللحفاظ على أمان بسطة. لا نبيع البيانات الشخصية."),
       },
       {
-        name: bi("Decide", "تقرّر"),
-        title: bi("You can always ask", "لك أن تطلب دائمًا"),
+        name: bi("Your rights", "حقوقك"),
+        title: bi("You can ask at any time", "يمكنك أن تطلب في أي وقت"),
         body: bi("Ask for a copy of your data, a correction, or to have it deleted. One email is enough.", "اطلب نسخة من بياناتك أو تصحيحها أو حذفها. رسالة بريد واحدة تكفي."),
       },
     ],

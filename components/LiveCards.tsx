@@ -507,7 +507,7 @@ const WA_ICON = (
   </svg>
 );
 
-/** «أسعد عملاءك بتجربة شراء سهلة»: the phone buys from our real Mada store, step by step, when it comes into view. Every
+/** «زبونك مبسوط، من أول ضغطة حتى باب بيته»: the phone buys from our real Mada store, step by step, when it comes into view. Every
     screen is a capture of the store at phone size (public/landing/products/flow). The finger swipes down the list, picks
     the top and skirt set, chooses a size and adds it (its picture flies along an arc into the cart, which dips to catch
     it), opens the cart and places the order: the screen dims and the receipt prints, and a line says it went to

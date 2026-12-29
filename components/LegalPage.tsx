@@ -54,8 +54,10 @@ function Opening({ kind }: { kind: LegalKind }) {
       </div>
       {kind === "privacy" ? (
         <div className="lgl-scene">
-          <div className="lgl-glass"><span><ShieldIcon /></span><b>{LEGAL_LOOK.privacy.card[lang]}</b></div>
-          {LEGAL_LOOK.privacy.notes.map((n, i) => <Note key={i} at={i}>{n[lang]}</Note>)}
+          <div className="lgl-around">
+            <div className="lgl-glass"><span><ShieldIcon /></span><b>{LEGAL_LOOK.privacy.card[lang]}</b></div>
+            {LEGAL_LOOK.privacy.notes.map((n, i) => <Note key={i} at={i}>{n[lang]}</Note>)}
+          </div>
         </div>
       ) : (
         <div className="lgl-scene" aria-hidden="true">
@@ -126,19 +128,31 @@ function Details({ kind }: { kind: LegalKind }) {
   const doc = LEGAL_DOCS[kind];
   const other: LegalKind = kind === "privacy" ? "terms" : "privacy";
   const text = useRef<HTMLDivElement>(null);
-  /* the part being read: the last one whose title has passed the top third of the screen */
+  const list = useRef<HTMLOListElement>(null);
+  /* the part being read: the last one whose title has passed the top third of the screen. The dot beside the contents goes
+     down with the reading (--at: 3.5 is halfway through the fourth part) */
   const [at, setAt] = useState(0);
   useEffect(() => {
     const parts = [...(text.current?.querySelectorAll("section") ?? [])];
-    const io = new IntersectionObserver(
-      () => {
-        const line = innerHeight * 0.35;
-        setAt(Math.max(0, parts.findLastIndex((p) => p.getBoundingClientRect().top <= line)));
-      },
-      { rootMargin: "-35% 0px -64% 0px" },
-    );
-    parts.forEach((p) => io.observe(p));
-    return () => io.disconnect();
+    let asked = 0;
+    const read = () => {
+      asked = 0;
+      const line = innerHeight * 0.35;
+      const i = Math.max(0, parts.findLastIndex((p) => p.getBoundingClientRect().top <= line));
+      const box = parts[i]?.getBoundingClientRect();
+      const done = box && i < parts.length - 1 ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
+      list.current?.style.setProperty("--at", (i + done).toFixed(3));
+      setAt(i);
+    };
+    const ask = () => void (asked ||= requestAnimationFrame(read));
+    ask();
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    return () => {
+      cancelAnimationFrame(asked);
+      removeEventListener("scroll", ask);
+      removeEventListener("resize", ask);
+    };
   }, []);
   return (
     <div className="lgl-details">
@@ -149,7 +163,7 @@ function Details({ kind }: { kind: LegalKind }) {
       </div>
       <nav className="lgl-toc" aria-label={LEGAL_WORDS.contents[lang]}>
         <p className="lgl-small">{LEGAL_WORDS.contents[lang]}</p>
-        <ol style={{ "--at": at, "--n": doc.sections.length } as React.CSSProperties}>
+        <ol ref={list} style={{ "--n": doc.sections.length } as React.CSSProperties}>
           {doc.sections.map((s, i) => (
             <li key={i}><a href={`#part-${i + 1}`} aria-current={i === at ? "true" : undefined}><i>{two(i)}</i>{s.title[lang]}</a></li>
           ))}

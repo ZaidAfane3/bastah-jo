@@ -36,16 +36,17 @@ html[lang="en"] .lp .lgl h1 { line-height: 1; }
 .lp .lgl-note { position: absolute; font: 700 24px/1.4 var(--hand); color: var(--ink); white-space: nowrap; }
 .lp .is-privacy .lgl-note:is(.is-0, .is-1) { color: var(--card); }
 .lp .lgl-note svg { width: 54px; margin: 2px auto 0; }
-/* the glass card in the middle, a note at each corner */
-.lp .lgl-glass { position: absolute; z-index: 1; top: 60px; left: 50%; display: flex; align-items: center; gap: 18px; padding: 26px 34px; border-radius: 28px; background: linear-gradient(135deg, color-mix(in srgb, var(--card) 88%, transparent), color-mix(in srgb, var(--card) 62%, transparent)); box-shadow: inset 0 0 0 1.5px var(--card), var(--shadow-glass); backdrop-filter: blur(10px); translate: -50% 0; rotate: 2deg; animation: lgl-float 7s ease-in-out infinite alternate; }
+/* the glass card in the middle, with a note close to each corner, its arrow at the card */
+.lp .lgl-around { position: absolute; top: 60px; left: 50%; width: max-content; max-width: 100%; translate: -50% 0; }
+.lp .lgl-glass { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; padding: 26px 34px; border-radius: 28px; background: linear-gradient(135deg, color-mix(in srgb, var(--card) 88%, transparent), color-mix(in srgb, var(--card) 62%, transparent)); box-shadow: inset 0 0 0 1.5px var(--card), var(--shadow-glass); backdrop-filter: blur(10px); rotate: 2deg; animation: lgl-float 7s ease-in-out infinite alternate; }
 .lp .lgl-glass b { font: 700 clamp(18px, 2vw, 24px)/1.5 var(--display); }
 .lp .lgl-glass span { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: var(--card); color: var(--brand-deep); box-shadow: 0 6px 18px -8px rgba(var(--shade), .5); }
 .lp .lgl-glass svg { width: 30px; height: 30px; }
 @keyframes lgl-float { from { transform: translateY(-5px); } to { transform: translateY(7px); } }
-.lp .is-privacy .lgl-note.is-0 { left: 5%; top: 6px; }
-.lp .is-privacy .lgl-note.is-1 { right: 5%; top: 6px; }
-.lp .is-privacy .lgl-note.is-2 { left: 9%; top: 150px; }
-.lp .is-privacy .lgl-note.is-3 { right: 9%; top: 150px; }
+.lp .is-privacy .lgl-note.is-0 { right: calc(100% + 12px); top: -36px; }
+.lp .is-privacy .lgl-note.is-1 { left: calc(100% + 12px); top: -36px; }
+.lp .is-privacy .lgl-note.is-2 { right: calc(100% + 12px); bottom: -36px; }
+.lp .is-privacy .lgl-note.is-3 { left: calc(100% + 12px); bottom: -36px; }
 .lp .is-privacy .lgl-note:is(.is-1, .is-3) svg { scale: -1 1; }
 .lp .is-privacy .lgl-note:is(.is-2, .is-3) { display: flex; flex-direction: column-reverse; }
 .lp .is-privacy .lgl-note.is-2 svg { scale: 1 -1; }
@@ -95,17 +96,15 @@ html[lang="en"] .lp .lgl h3 { line-height: 1.1; }
 .lp .lgl-intro { max-width: 60ch; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.75; }
 .lp .lgl-draft { max-width: 72ch; font-size: 15.5px; line-height: 1.7; color: var(--muted); }
 .lp .lgl-toc { position: sticky; top: 100px; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: thin; }
-/* a line down the side; the part read so far is Purple, with a dot where you are (every row is 40px) */
-.lp .lgl-toc ol { position: relative; margin-top: 14px; --row: 40px; }
-.lp .lgl-toc ol::before, .lp .lgl-toc ol::after { content: ""; position: absolute; top: calc(var(--row) / 2); inset-inline-start: 9px; width: 2px; border-radius: 2px; }
-.lp .lgl-toc ol::before { height: calc((var(--n) - 1) * var(--row)); background: rgb(var(--silver)); }
-.lp .lgl-toc ol::after { height: calc(var(--at) * var(--row)); background: var(--brand-deep); transition: height .4s var(--ease); }
+/* a line down the side; the part read so far is Purple, with a dot where you are (every row is 40px; --at: LegalPage.tsx) */
+.lp .lgl-toc ol { position: relative; margin-top: 14px; --row: 40px; --at: 0; }
+.lp .lgl-toc ol::before { content: ""; position: absolute; top: calc(var(--row) / 2); inset-inline-start: 9px; width: 2px; height: calc((var(--n) - 1) * var(--row)); border-radius: 2px; background: linear-gradient(var(--brand-deep) calc(var(--at) * var(--row)), rgb(var(--silver)) 0); }
+.lp .lgl-toc ol::after { content: ""; position: absolute; top: calc(var(--row) / 2 - 7px + var(--at) * var(--row)); inset-inline-start: 3px; width: 14px; height: 14px; border-radius: 50%; border: 3.5px solid var(--brand-deep); background: var(--card); box-shadow: 0 0 0 5px rgb(var(--lavender) / .28); pointer-events: none; }
 .lp .lgl-toc li { height: var(--row); }
 .lp .lgl-toc a { position: relative; display: flex; align-items: center; gap: 10px; height: 100%; padding-inline-start: 34px; font-size: 15px; line-height: 1.35; color: var(--muted); text-decoration: none; transition: color .2s; }
 .lp .lgl-toc a i { flex: none; width: 20px; font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
 .lp .lgl-toc a:hover { color: var(--brand-deep); }
 .lp .lgl-toc a[aria-current] { font-weight: 700; color: var(--ink); }
-.lp .lgl-toc a[aria-current]::before { content: ""; position: absolute; z-index: 1; inset-inline-start: 3px; top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; border: 3.5px solid var(--brand-deep); background: var(--card); box-shadow: 0 0 0 5px rgb(var(--lavender) / .28); }
 .lp .lgl-text section { position: relative; padding-bottom: 72px; scroll-margin-top: 104px; }
 .lp .lgl-text h2 { position: relative; padding-bottom: 16px; margin-bottom: 22px; font-size: clamp(27px, 3vw, 40px); line-height: 1.35; font-weight: 700; }
 html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
@@ -133,7 +132,7 @@ html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
 @media (max-width: 980px) {
   .lp .lgl-details { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 56px 72px; }
   .lp .lgl-toc { position: static; max-height: none; }
-  .lp .lgl-toc ol::before, .lp .lgl-toc ol::after, .lp .lgl-toc a[aria-current]::before { display: none; }
+  .lp .lgl-toc ol::before, .lp .lgl-toc ol::after { display: none; }
   .lp .lgl-toc a { padding-inline-start: 0; color: var(--ink-2); font-weight: 400; }
   .lp .lgl-toc li { height: 44px; border-bottom: 1px solid var(--line); }
   .lp .lgl-text section { padding-bottom: 52px; }
@@ -144,11 +143,13 @@ html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
   .lp .lgl-cloud.is-1 { right: -8%; top: 34%; }
   .lp .lgl-note { font-size: 19px; }
   .lp .lgl-note svg { width: 40px; }
-  .lp .lgl-glass { top: 92px; padding: 18px 22px; gap: 14px; width: max-content; max-width: 100%; }
+  .lp .lgl-around { top: 92px; }
+  .lp .lgl-glass { padding: 18px 22px; gap: 14px; }
   .lp .lgl-glass span { width: 48px; height: 48px; }
-  .lp .is-privacy .lgl-note:is(.is-0, .is-2) { left: 2%; }
-  .lp .is-privacy .lgl-note:is(.is-1, .is-3) { right: 2%; }
-  .lp .is-privacy .lgl-note:is(.is-2, .is-3) { top: 190px; }
+  .lp .is-privacy .lgl-note:is(.is-0, .is-2) { right: auto; left: 4px; }
+  .lp .is-privacy .lgl-note:is(.is-1, .is-3) { left: auto; right: 4px; }
+  .lp .is-privacy .lgl-note:is(.is-0, .is-1) { top: -78px; }
+  .lp .is-privacy .lgl-note:is(.is-2, .is-3) { bottom: -78px; }
   .lp .lgl-scene { min-height: 330px; }
   .lp .lgl-paper { inset-inline: 2%; }
   .lp .lgl-lines { padding: 26px 22px; }

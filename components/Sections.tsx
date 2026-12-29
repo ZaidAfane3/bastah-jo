@@ -10,7 +10,7 @@ import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
-import { CursorCircle } from "./CursorCircle";
+import { CursorGlow } from "./CursorGlow";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -729,7 +729,7 @@ export function Footer() {
   ].filter(Boolean);
   return (
     <div className="lp lp--part">
-      <CursorCircle />
+      <CursorGlow />
       <footer className="ftr pattern" data-lang-fade>
         <div className="wrap">
           <div className="ftr__grid">

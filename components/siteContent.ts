@@ -58,9 +58,10 @@ export type SiteContent = {
     home: Bi;
     skip: Bi;
     solutions: Bi;
+    resources: Bi;
     solutionLinks: MenuLink[];
     links: SiteLink[];
-    /** the pages under «الموارد» in the footer: in no menu, their words are the contact page's too */
+    /** the pages under «الموارد», in the header, the phone menu and the footer; their words are the contact page's too */
     resourceLinks: MenuLink[];
     /** the phone menu's second group */
     more: Bi;
@@ -199,6 +200,7 @@ export const SITE_DEFAULTS: SiteContent = {
     home: bi("Bastah home", "بسطة، الصفحة الرئيسية"),
     skip: bi("Skip to content", "تخطَّ إلى المحتوى"),
     solutions: bi("Solutions", "الحلول"),
+    resources: bi("Resources", "الموارد"),
     solutionLinks: SOLUTIONS,
     links: [THEMES, PRICING, CLAUDE],
     resourceLinks: RESOURCES,
@@ -213,7 +215,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   hero: {
     eyebrow: bi("Built for merchants in Jordan", "مُصمّم للتجّار في الأردن"),
-    title: head(bi("Commerce, made", "التِّجارة، بشكلٍ"), bi("simple", "بسيطٍ"), bi("and smart.", "وذكيٍّ.")),
+    title: head(bi("Lay out your goods. You're\u00a0", "ابسُط بضاعتك، ومتجرك\u00a0"), bi("open", "مفتوح"), bi(".", ".")),
     sub: bi(
       "Build your store in minutes and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
       "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
@@ -323,7 +325,7 @@ export const SITE_DEFAULTS: SiteContent = {
   experience: {
     buy: {
       eyebrow: bi("Checkout", "تجربة الشراء"),
-      title: head(bi("Delight your customers with an", "أسعد عملاءك بتجربة شراء"), bi("easy", "سهلة"), bi("buying experience.", ".")),
+      title: head(bi("A", "زبونك"), bi("happy", "مبسوط"), bi("customer, from first tap to doorstep.", "، من أول ضغطة حتى باب بيته.")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
@@ -363,7 +365,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   themes: {
     eyebrow: bi("Themes", "الثيمات"),
-    title: head(bi("Ready designs that become", "تصاميم جاهزة، تصبح"), bi("yours", "لك"), bi("in minutes.", "في دقائق.")),
+    title: head(bi("Every Bastah has its", "لكل بسطة"), bi("rug", "بساطها"), bi(". Pick your theme.", ". اختر ثيمك.")),
     sub: bi(
       "Pick a theme and use it, then make it yours in the store designer: change every text, image and colour, and your existing products are imported automatically.",
       "اختر ثيمًا واستخدمه، ثم اجعله لك في مصمّم المتجر: غيّر كل نص وكل صورة وكل لون، وتُستورد منتجاتك الحالية فيه تلقائيًا.",
@@ -376,7 +378,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   industries: {
     eyebrow: bi("Industries", "القطاعات"),
-    title: head(bi("Launch in", "انطلق بتجارتك مهما كان"), bi("any", "قطاعك"), bi("industry.", ".")),
+    title: head(bi("Whatever you sell, there is room for it on", "مهما كانت بضاعتك، لها مكان على"), bi("Bastah", "البسطة"), bi(".", ".")),
     items: [
       { icon: "fashion", name: bi("Fashion", "أزياء"), blurb: bi("A clothing store that looks like you.", "متجر ملابس يشبه ذوقك.") },
       { icon: "perfume", name: bi("Perfumes", "العطور"), blurb: bi("Smart tools for selling your perfumes.", "حلول ذكية لبيع عطورك.") },
@@ -416,7 +418,7 @@ export const SITE_DEFAULTS: SiteContent = {
     all: link("All questions", "كل الأسئلة", "/faq"),
   },
   finalCta: {
-    title: head(bi("Own a", "امتلك متجرًا"), bi("professional", "احترافيًا"), bi("store on Bastah", "مع بسطة")),
+    title: head(bi("Your Bastah is ready. It only needs your\u00a0", "البسطة جاهزة. تنقصها\u00a0"), bi("goods", "بضاعتك"), bi(".", ".")),
     body: bi("Build your store in minutes, or explore a ready demo store before you start.", "أنشئ متجرك في دقائق، أو جرّب متجرًا تجريبيًا جاهزًا قبل أن تبدأ."),
     cta1: CREATE,
     cta2: DEMO,
@@ -479,7 +481,8 @@ export const linkAttrs = (href: string) => (isOutside(href) ? { href, target: "_
 /** The headline is three parts (before, the highlighted words, after) with a space between two parts; a part that starts
     with a punctuation mark (a full stop, a comma, "!") sticks to the part before it. Gives the space to put between a and b. */
 export function partGap(a: string, b: string): string {
-  if (!a || !b) return "";
+  /* a part that ends in a space that never breaks (\u00a0) keeps its last word on the line of the next part */
+  if (!a || !b || a.endsWith("\u00a0")) return "";
   return /^[.,!?؟،؛:;)»]/.test(b) ? "" : " ";
 }
 
