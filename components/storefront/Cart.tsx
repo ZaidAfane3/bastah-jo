@@ -25,6 +25,7 @@ import { anyCategoryOf, type CategoryItem } from "./categories";
 import { lineStock } from "./basketKeys";
 import { attemptRefused, DETAILS, keepAttempt, keepNow, keptAttempt, onForgotten, orderAnswered, refusedChoice, type Attempt, type Checkout, type SentKey } from "./checkoutAttempt";
 import { accountEmail, useShopper } from "./ShopperAccount";
+import { campaignNow } from "./campaignNote";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
@@ -951,8 +952,9 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
              `cartLink`: the reminder's link it was brought back with, so the cart that link names is recovered too; `lang`:
              the language he shops in, which his order emails come in (server/orderNotices.ts); `quick`: "Buy it now", so
              the order leaves the basket's cart open (server/storeCarts.ts cartsRecovered); `feeOpen`: he was told the
-             store confirms the delivery fee, never "free" (the total is the same either way) */
-          body: JSON.stringify({ ...order, expect: shown, feeOpen, attempt: attempt.key, ...(prev.length ? { previous: prev } : {}), ...(orderTo && !quick ? { cart: cartKey(orderTo), ...(cartLinkOf(orderTo) ? { cartLink: cartLinkOf(orderTo) } : {}) } : {}), ...(quick ? { quick: true } : {}), lang }),
+             store confirms the delivery fee, never "free" (the total is the same either way); `campaign`: the merchant's
+             campaign that brought this browser here in the last 7 days (campaignNote.ts) */
+          body: JSON.stringify({ ...order, expect: shown, feeOpen, attempt: attempt.key, ...(prev.length ? { previous: prev } : {}), ...(orderTo && !quick ? { cart: cartKey(orderTo), ...(cartLinkOf(orderTo) ? { cartLink: cartLinkOf(orderTo) } : {}) } : {}), ...(quick ? { quick: true } : {}), ...(orderTo && campaignNow(orderTo) ? { campaign: campaignNow(orderTo) } : {}), lang }),
           signal: stop.signal,
         });
         const body = (await r.json().catch(() => null)) as typeof j | null;

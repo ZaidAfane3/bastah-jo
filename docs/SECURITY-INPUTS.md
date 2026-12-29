@@ -1,7 +1,7 @@
 # Every input the server takes, and how each is checked
 
 Security round of 17 Dec 2026 (branch cleanup-2026-12-17). Read with `docs/security-checklist.md` and
-`docs/forms-and-uploads-notes.md`. The table at the bottom lists all 185 API routes; the sections above it cover the
+`docs/forms-and-uploads-notes.md`. The table at the bottom lists all 187 API routes; the sections above it cover the
 inputs that are not API routes, and the checks every route shares.
 
 ## The checks every route shares
@@ -89,6 +89,8 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/auth/totp` | POST | sign-in in progress | yes | own | JSON max 500 B | - | zod + own |
 | `/api/auth/totp/setup` | GET, POST | merchant, own data | yes | own + account ceiling | JSON max 500 B | - | own |
 | `/api/badges` | GET, POST | merchant, own data | yes | account ceiling | JSON max 200 B | - | own |
+| `/api/campaign-results/[id]` | DELETE | merchant, own data | yes | account ceiling | - | URL part | own |
+| `/api/campaign-results` | GET, POST | merchant, own data | yes | account ceiling | JSON max 4_000 B | query | own |
 | `/api/campaigns/[id]` | GET, PUT, DELETE | merchant, own data | yes | account ceiling | JSON max 128_000 B | URL part | own |
 | `/api/campaigns/[id]/send` | POST | merchant, own data | yes | account ceiling | JSON max 64_000 B | URL part | own |
 | `/api/campaigns/audience` | GET | merchant, own data | read only | own + account ceiling | - | query | own |

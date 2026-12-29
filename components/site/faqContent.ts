@@ -6,7 +6,7 @@ import { bi } from "./words";
    read the title and description too.
 
    The questions and answers are the mock-up's, word for word (Dukkan-Dashboard-Redesign faq.html / faq-en.html), by the
-   owner's decision of 7 Dec 2026: the site is not public yet. The one `pending` note is the mock-up's own. */
+   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). The one `pending` note is the mock-up's own. */
 
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
@@ -28,6 +28,15 @@ export const CLAUDE_Q: SiteQuestion = {
   a: bi(
     "Yes, on the Growth and Pro plans. Connect Claude from Settings, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
     "نعم، في باقتَي النمو والاحترافية. اربط Claude من الإعدادات، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+  ),
+};
+
+/** Campaign results (components/CampaignResults.tsx) */
+const ADS_Q: SiteQuestion = {
+  q: bi("Can I see which ad brings me sales?", "هل يمكنني معرفة أي إعلان يجلب لي المبيعات؟"),
+  a: bi(
+    "Yes, on every plan. Make a link for each campaign and put it in your ad or post, and Bastah shows its visits, orders and sales. An order counts when the visitor buys from the same browser within 7 days of opening the link.",
+    "نعم، في كل الباقات. أنشئ رابطًا لكل حملة وضعه في إعلانك أو منشورك، وتعرض لك بسطة زياراته وطلباته ومبيعاته. يُحسب الطلب عندما يشتري الزائر من المتصفح نفسه خلال 7 أيام من فتح الرابط.",
   ),
 };
 
@@ -60,6 +69,7 @@ export const FAQ_ITEMS: SiteQuestion[] = [
   TECHNICAL_Q,
   NO_ACCOUNT_Q,
   TRY_Q,
+  ADS_Q,
   {
     q: bi("Is Bastah a registered company?", "هل بسطة شركة مسجّلة؟"),
     a: bi(

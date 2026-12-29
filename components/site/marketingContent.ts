@@ -4,13 +4,13 @@ import { bi } from "./words";
 
 /* The words of the marketing page (/solutions/marketing and /en/solutions/marketing), in both languages. Plain data,
    so the server reads the title and description for the page's metadata (components/site/marketing.tsx draws the rest).
-   Every line is the mock-up's, word for word. */
+   Every line is the mock-up's, word for word, but the campaign results (28 Dec 2026). */
 
 export const MARKETING_META = {
   title: bi("Marketing", "التسويق"),
   description: bi(
-    "Bastah marketing tools: discount coupons, full control of offers, abandoned cart recovery, customer campaigns and reports that show what happens in your store.",
-    "أدوات التسويق في بسطة: كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة، وحملات لعملائك، وتقارير تُريك ما يحدث في متجرك.",
+    "Bastah marketing tools: discount coupons, full control of offers, abandoned cart recovery, customer campaigns, results for each ad, and reports that show what happens in your store.",
+    "أدوات التسويق في بسطة: كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة، وحملات لعملائك، ونتائج كل إعلان، وتقارير تُريك ما يحدث في متجرك.",
   ),
 };
 
@@ -49,6 +49,7 @@ export const MARKETING = {
     points: [
       bi("Sales, orders, customers and visitors reports.", "تقارير المبيعات والطلبات والعملاء والزوار."),
       bi("Abandoned carts, their recovery rate and potential lost income.", "السلات المتروكة ومعدل استعادتها والدخل المحتمل فقدانه."),
+      bi("Campaign results: the visits, orders and sales each ad's link brings.", "نتائج الحملات: الزيارات والطلبات والمبيعات من رابط كل إعلان."),
       bi("Payments and inventory in one report.", "المدفوعات والمخزون في تقرير واحد."),
     ],
     alt: bi("The abandoned carts page in Bastah: who left a cart and whether a reminder was sent", "صفحة السلات المتروكة في بسطة: من ترك سلته وحالة التذكير"),
