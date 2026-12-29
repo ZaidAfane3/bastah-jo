@@ -21,9 +21,9 @@ import { SITE_HOST } from "@/components/siteAddress";
      the text (a paragraph per line), a small details box when there are facts to read at a glance (an order's number,
      an amount), an order's paper receipt when the email is about an order (receiptBox: its number and date, each
      product with its picture, quantity and price, the totals and how it is paid), and at most one Lavender button;
-   - at the card's foot, beside the lower corner piece, one link and no sentence (owner, 30 Dec 2026): "Contact support" to
-     Support for a signed-in merchant and to Bastah's contact page for anyone else, and nothing for Diwan's team. A store's
-     own email has "Contact the store" there, when the sender gave the store's page (`contact`);
+   - at the card's foot, beside the lower corner piece, "Need any help?" with one link under it and no sentence (owner, 30 Dec 2026):
+     "Contact support", to Support for a signed-in merchant and to Bastah's contact page for anyone else; nothing for Diwan's
+     team. A store's own email has "Contact the store" there, alone, when the sender gave the store's page (`contact`);
    - under the card: nothing on who sent it or why it came (owner, 30 Dec 2026), only the link that stops them on campaigns
      (a store's, or Bastah's own to merchants) and cart reminders: the caller passes `foot.link`;
    - at the very bottom, centred: a small B mark and «مدعوم من بسطة» / "Powered by Bastah" in muted text, linking to Bastah's
@@ -167,9 +167,9 @@ const POWERED = { ar: "مدعوم من بسطة", en: "Powered by Bastah" };
 /* Bastah's website in the email's language (the English pages are under /en) */
 const poweredUrl = (lang: EmailLang) => `https://${SITE_HOST}${lang === "en" ? "/en" : ""}`;
 
-/* the link at the card's foot (see `help` and `contact` on Email), alone. (Reporting a store to Bastah is on the store's own
+/* the link at the card's foot (see `help` and `contact` on Email), under "Need any help?" on Bastah's own emails. (Reporting a store to Bastah is on the store's own
    page: components/storefront/ReportStore.tsx.) */
-const HELP = { ar: { us: "تواصل مع الدعم", store: "تواصل مع المتجر" }, en: { us: "Contact support", store: "Contact the store" } };
+const HELP = { ar: { ask: "تحتاج مساعدة؟", us: "تواصل مع الدعم", store: "تواصل مع المتجر" }, en: { ask: "Need any help?", us: "Contact support", store: "Contact the store" } };
 function helpOf(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender">): Button | null {
   if (e.sender) {
     const url = e.contact ? linkIn(e.contact, lang) : null;
@@ -385,11 +385,11 @@ function headerOf(lang: EmailLang, sender: string | undefined, help?: Email["hel
 const cornerImg = (where: "top" | "bottom", lang: EmailLang) =>
   `<img class="dk-orn" src="${escapeHtml(cornerUrl(where, lang))}" width="${CORNER}" height="${CORNER}" alt="" style="display:block;width:${CORNER}px;height:${CORNER}px;border:0">`;
 
-/* the link at the card's foot, in Purple text, underlined */
+/* the question, then the link under it in Purple text, underlined; a store's email has the link alone */
 function helpBlock(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender">): string {
   const link = helpOf(lang, e);
   return link
-    ? `<p dir="${dirOf(lang)}" lang="${lang}" style="margin:0 0 10px;font-family:${DISPLAY};font-size:14px;line-height:1.7;color:${INK};text-align:${startOf(lang)}"><a href="${escapeHtml(link.url)}" target="_blank" style="color:${PURPLE};font-weight:700;text-decoration:underline;white-space:nowrap">${escapeHtml(link.label)}</a></p>`
+    ? `<p dir="${dirOf(lang)}" lang="${lang}" style="margin:0 0 10px;font-family:${DISPLAY};font-size:14px;line-height:1.7;color:${INK};text-align:${startOf(lang)}">${e.sender ? "" : `<b style="font-weight:700">${escapeHtml(HELP[lang].ask)}</b><br>`}<a href="${escapeHtml(link.url)}" target="_blank" style="color:${PURPLE};font-weight:700;text-decoration:underline;white-space:nowrap">${escapeHtml(link.label)}</a></p>`
     : "";
 }
 
@@ -651,7 +651,7 @@ export function textOf(e: Omit<Email, "to">): string {
     .filter(Boolean)
     .join("\n\n");
   const h = helpOf(lang, e);
-  const help = h ? `${h.label}: ${h.url}` : null;
+  const help = h ? `${e.sender ? "" : `${HELP[lang].ask}\n`}${h.label}: ${h.url}` : null;
   const own = e.foot;
   const ownUrl = own?.link ? safeUrl(own.link.url) : null;
   const foot = own ? [own.text, own.link && ownUrl ? `${own.link.label}: ${ownUrl}` : null].filter(Boolean).join("\n") : "";
