@@ -112,7 +112,8 @@ PostgreSQL.
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store then asks each visitor (`components/storefront/consent.ts`, `ConsentNotice.tsx`: one answer per
-  store and per tool, changed later from «خيارات الخصوصية» / "Privacy choices" in the footer), and only after "Accept"
+  store and per tool; after "Refuse" he is asked again when he comes back a day or more later; changed at any time from
+  «خيارات الخصوصية» / "Privacy choices" in the footer), and only after "Accept"
   runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
   own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout, purchase and user_engagement (how long he stays) (`components/storefront/analytics.ts`),

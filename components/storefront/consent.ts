@@ -5,32 +5,38 @@ import { pageLocal } from "../pageStorage";
 
 /* What a visitor of a public store allowed (owner, 29 Dec 2026): one answer for each tool that sends his visit to another
    company, in this store and this browser only. Yes to one is never yes to another, nor to another store. Nobody is asked
-   in a store with no tool. A tool is added with its words (ConsentNotice.tsx consentWords); whoever runs it reads
+   in a store with no tool. A yes is kept; after a no he is asked again when he comes back a day or more later (owner, 29 Dec
+   2026: he may only have been looking around, and few find «خيارات الخصوصية» in the footer). A tool is added with its words (ConsentNotice.tsx consentWords); whoever runs it reads
    `choices` and does nothing before "yes". */
 
 export type ConsentTool = "analytics" | "advertising";
 export type Choice = "yes" | "no";
-/* undefined: not read yet (nothing is asked or run meanwhile); null: never answered */
+/* undefined: not read yet (nothing is asked or run meanwhile); null: never answered, or his no is a day old */
 export type Choices = Partial<Record<ConsentTool, Choice | null>>;
 
+/** How long a no holds before he is asked again */
+export const ASK_AGAIN_MS = 24 * 60 * 60_000;
 export const consentKey = (slug: string, tool: ConsentTool) => `bastah-consent:${slug.toLowerCase()}:${tool}`;
 export function keptChoice(slug: string, tool: ConsentTool): Choice | null {
   try {
     const v = pageLocal.getItem(consentKey(slug, tool));
-    return v === "yes" || v === "no" ? v : null;
+    if (v === "yes") return v;
+    /* a no is kept with its time; one from later than now (the clock was wrong) is not trusted to end */
+    const since = Date.now() - Number(/^no:(\d{1,15})$/.exec(v ?? "")?.[1] ?? NaN);
+    return since >= 0 && since < ASK_AGAIN_MS ? "no" : null;
   } catch {
     return null;
   }
 }
 export function keepChoice(slug: string, tool: ConsentTool, choice: Choice): void {
   try {
-    pageLocal.setItem(consentKey(slug, tool), choice);
+    pageLocal.setItem(consentKey(slug, tool), choice === "no" ? `no:${Date.now()}` : choice);
   } catch {
     /* storage blocked: it holds for this page, and he is asked again next time */
   }
 }
 
-/** Which tools the notice asks about: the ones never answered, or all of them when he opened it again himself */
+/** Which tools the notice asks about: the ones with no answer now, or all of them when he opened it again himself */
 export const toolsAsked = (tools: readonly ConsentTool[], choices: Choices, again: boolean): ConsentTool[] => tools.filter((t) => (again ? choices[t] !== undefined : choices[t] === null));
 
 export type ConsentSeat = {
