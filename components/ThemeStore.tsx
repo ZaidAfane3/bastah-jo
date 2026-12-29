@@ -14,7 +14,7 @@ import { Glyph, KL, TwoTone } from "./themeIcons";
 import { btnGhost, btnInk, buyBtn, EASE, line, ownedBtn, pillFeatured, pillSoft, roundBtn, shadowLg, shine, SPRING, ThemesHead } from "./themeLook";
 import { refreshCatalog, useCatalog } from "./catalog";
 import { usePublicSettings } from "./platformPublic";
-import { themeCheckout } from "./themePay";
+import { themeCheckout, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, THEME_PAY_LEAVE, themePayWords, useThemePay, waitingTheme, type ThemePaying } from "./ThemePayPanel";
 import { change, useKind } from "./store/memory";
 import { buyTheme, catalogKnown, findTheme, isFeatured, themeFromAddress, themeReleasedAt, isFreeTheme, storeThemes, themeArrived, type ThemeInfo } from "./themes";
@@ -656,12 +656,23 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
   const { lang } = usePrefs();
   const w = themeWords[lang];
   const reduced = useReducedMotion() ?? false;
-  const { free, form } = themeCheckout(pay.state, theme.id, theme.price);
+  /* "Send another request": the id of the one that waits, while the form is open to replace it */
+  const [another, setAnother] = useState<string | null>(null);
+  const { free, form, replaced } = themeCheckout(pay.state, theme.id, theme.price, another);
   /* the transfer's number as he types it, and his request on its way (ThemePayPanel.tsx) */
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
   const [owned, setOwned] = useState(false);
   const request = pay.state.is === "ready" ? pay.state.info.request : null;
+  if (another !== null && pay.state.is === "ready" && !replaced) {
+    /* answered meanwhile, or replaced from another tab. Refused: what he typed is what he sends now. */
+    setAnother(null);
+    if (request?.status !== "refused") setTyped("");
+  }
+  const turn = (to: ThemeRequest | null) => {
+    setTyped("");
+    setAnother(to?.id ?? null);
+  };
   const [taking, setStep] = useState<"pick" | "paying" | "done">("pick");
   const step = owned || (request?.status === "received" && request.theme === theme.id) ? "done" : taking;
   const [refused, setRefused] = useState<Refusal | null>(null);
@@ -792,6 +803,9 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
             void themeArrived(theme.id);
           }}
           onSee={onSee}
+          replaced={replaced}
+          onAnother={turn}
+          onBack={() => leave(() => turn(null))}
         />
       ) : (
         <>

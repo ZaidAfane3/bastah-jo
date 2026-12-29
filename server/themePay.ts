@@ -9,7 +9,7 @@ import { storeNumberText } from "./storeNumber";
 import { inTransaction } from "./tickets";
 
 /* The merchant's side of paying for a theme by CliQ (components/themePay.ts): what the checkout shows, the request he sends
-   once he paid, and taking it back while it waits. Staff confirm or refuse it (app/api/diwan/theme-requests), and only
+   once he paid, and another one in its place while it waits. Staff confirm or refuse it (app/api/diwan/theme-requests), and only
    then is the theme his (theme_purchases). As server/planPay.ts for a plan. */
 
 /** Where a theme's price goes; empty: paying is not open (no CliQ name in Diwan, or CliQ is switched off there) */
@@ -20,7 +20,7 @@ async function cliqOf(q: Reader): Promise<PlanCliq> {
   return cliq && methods.cliq.on ? cliq : PLAN_CLIQ_DEFAULT;
 }
 
-/** The store's row, held until the transaction ends: a request is never sent, taken back or answered at the same moment as
+/** The store's row, held until the transaction ends: a request is never sent, replaced or answered at the same moment as
     another (Diwan's answer locks the same row). False: no store. */
 const holdShop = async (accountId: string, q: Reader): Promise<boolean> => (await q.query(`SELECT 1 FROM shops WHERE account_id = $1 FOR UPDATE`, [accountId])).rows.length > 0;
 
@@ -46,17 +46,24 @@ export async function themePayInfo(accountId: string): Promise<ThemePayInfo> {
 
 export type ThemeAsked =
   | { result: "ok"; request: ThemeRequest }
-  | { result: "waiting" | "not-open" | "no-store" | "cliq-changed" | "gone" | "owned" }
+  | { result: "waiting" | "decided" | "not-open" | "no-store" | "cliq-changed" | "gone" | "owned" }
   | { result: "price-changed"; price: number };
 
 /** "I've paid": `theme` at `price` to `cliq`, as the checkout showed them, with the transfer's number. One waits at a time,
-    whichever theme it is for. The price is the theme store's (server/catalog.ts livePrice), never the page's. */
-export const askTheme = (accountId: string, ask: { theme: string; price: number; reference: string; cliq: string }): Promise<ThemeAsked> =>
+    whichever theme it is for. The price is the theme store's (server/catalog.ts livePrice), never the page's.
+    `replaces`: the waiting request the checkout showed, which this one takes the place of, by the same rules as a plan's
+    (server/planPay.ts askPlan): a new row with its own id, so staff with the old one open can't confirm a number they did
+    not check, that keeps the moment the first was sent. "decided": staff answered that one meanwhile. Refused for any
+    reason: the first one stays as it was. */
+export const askTheme = (accountId: string, ask: { theme: string; price: number; reference: string; cliq: string; replaces?: string }): Promise<ThemeAsked> =>
   inTransaction(async (c): Promise<ThemeAsked> => {
     if (!(await holdShop(accountId, c))) return { result: "no-store" };
     const { cliq } = await cliqOf(c);
     if (!cliq) return { result: "not-open" };
-    if ((await requestOf(accountId, c))?.status === "waiting") return { result: "waiting" };
+    const last = await requestOf(accountId, c);
+    const old = last?.status === "waiting" ? last.id : null;
+    if (old !== null && old !== ask.replaces) return { result: "waiting" };
+    if (old === null && ask.replaces && (await c.query(`SELECT 1 FROM theme_requests WHERE account_id = $1 AND id = $2`, [accountId, ask.replaces])).rows.length) return { result: "decided" };
     if ((await c.query(`SELECT 1 FROM theme_purchases WHERE account_id = $1 AND theme_id = $2`, [accountId, ask.theme])).rows.length) return { result: "owned" };
     if (ask.cliq !== cliq) return { result: "cliq-changed" };
     const listed = await livePrice(ask.theme, c);
@@ -64,20 +71,22 @@ export const askTheme = (accountId: string, ask: { theme: string; price: number;
     const price = (FREE_THEME_IDS as readonly string[]).includes(ask.theme) ? 0 : listed;
     /* a theme made free meanwhile is told by its price too: it is taken, not paid for */
     if (!(price > 0) || !samePrice(ask.price, price)) return { result: "price-changed", price };
-    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference) VALUES ($1, $2, $3, $4)`, [accountId, ask.theme, price, plainText(ask.reference)]);
+    const sent = old === null ? null : (await c.query(`DELETE FROM theme_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
+    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()))`, [accountId, ask.theme, price, plainText(ask.reference), sent]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the theme request just saved can't be read");
     return { result: "ok", request };
   });
 
-/** Whether the request a kept answer names still stands (server/onceKey.ts): refused or withdrawn since, the same number sent
+/** Whether the request a kept answer names still stands (server/onceKey.ts): refused or replaced since, the same number sent
     again is a new request */
 export async function themeRequestStands(accountId: string, id: unknown): Promise<boolean> {
   const { rows } = await (await db()).query(`SELECT 1 FROM theme_requests WHERE account_id = $1 AND id::text = $2 AND status <> 'refused'`, [accountId, String(id)]);
   return rows.length > 0;
 }
 
-/** Takes back his request while it waits. False: staff answered it meanwhile. One already gone is what he asked for. */
+/** Takes back his request while it waits: only for a page opened before another request replaced withdrawing (DELETE in
+    app/api/themes/pay). False: staff answered it meanwhile. One already gone is what he asked for. */
 export const withdrawTheme = (accountId: string, id: string): Promise<boolean> =>
   inTransaction(async (c) => {
     await holdShop(accountId, c);

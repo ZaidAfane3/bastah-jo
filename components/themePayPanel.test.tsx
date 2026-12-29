@@ -1,5 +1,6 @@
 /* Paying for a theme in the theme store's checkout (ThemePayPanel.tsx) in each state, in both languages, and what it makes
    of the server's answer (themePay.ts) */
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { themeNameOf } from "./diwan/shopBits";
@@ -7,7 +8,7 @@ import { notificationLink, serverNotificationText } from "./notifications";
 import { copy } from "./PayPlan";
 import { PrefsProvider } from "./Prefs";
 import { THEME_NAMES } from "./themeNames";
-import { newThemePaid, payThemeHref, refusedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themeCheckout, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
+import { askedThemeAmount, newThemePaid, payThemeHref, sampleThemePay, themeAnswerNotice, themeChanged, themeCheckout, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
 import { findTheme, themes } from "./themes";
 
@@ -19,11 +20,11 @@ const NOTE = { en: "You get the theme within 5 to 60 minutes after you send the 
 const info = (more: Partial<ThemePayInfo> = {}): ThemePayInfo => ({ cliq: { cliq: "TESTNAME", name: "Test Holder" }, storeNumber: "10420", request: null, ...more });
 const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", ...more });
 const ready = (more: Partial<ThemePayInfo> = {}): ThemePayState => ({ is: "ready", info: info(more) });
-const paying = (state: ThemePayState, more: Partial<ThemePaying> = {}): ThemePaying => ({ state, local: false, going: false, first: new Map(), read: async () => {}, setRequest: none, withdraw: async () => {}, ...more });
-const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "") =>
+const paying = (state: ThemePayState, more: Partial<ThemePaying> = {}): ThemePaying => ({ state, local: false, first: new Map(), read: async () => {}, setRequest: none, ...more });
+const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "", another: string | null = null) =>
   renderToStaticMarkup(
     <PrefsProvider>
-      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} />
+      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={themeCheckout(pay.state, theme.id, theme.price, another).replaced} onAnother={none} onBack={none} />
     </PrefsProvider>,
   );
 const notice = (lang: "ar" | "en", r: ThemeRequest | null, listed = true) => renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />);
@@ -50,13 +51,31 @@ describe("the checkout of a theme that costs something", () => {
     expect(draw(lang, paying(ready()), lamma, "7".repeat(40))).not.toContain(words);
   });
 
-  it.each(LANGS)("%s: waiting: the request, when he gets it, and taking it back", (lang) => {
+  it.each(LANGS)("%s: waiting: the request, when he gets it, and another one in its place", (lang) => {
     const html = draw(lang, paying(ready({ request: request() })));
-    for (const x of ["REF-778", NOTE[lang], lang === "ar" ? "بانتظار التأكيد" : "Waiting for confirmation", lang === "ar" ? "سحب الطلب" : "Withdraw the request"]) expect(html).toContain(x);
+    for (const x of ["REF-778", NOTE[lang], lang === "ar" ? "بانتظار التأكيد" : "Waiting for confirmation", lang === "ar" ? "أرسل طلبًا آخر" : "Send another request"]) expect(html).toContain(x);
     expect(html).not.toContain("<input");
     /* the store's card and its notice say it too, in the same words */
     expect(notice(lang, request(), false)).toContain(NOTE[lang]);
     expect(notice(lang, request())).toBe("");
+  });
+
+  it.each(LANGS)("%s: another request: the form again, with the one it replaces and the way back to it", (lang) => {
+    const at = (r: ThemeRequest, more: Partial<ThemePayInfo> = {}, theme = lamma) => draw(lang, paying(ready({ request: r, ...more })), theme, "", "7");
+    const html = at(request());
+    for (const x of ["<input", "REF-778", copy[lang].replaces.split("'")[0], copy[lang].back, "TESTNAME"]) expect(html).toContain(x);
+    expect(html).not.toContain(copy[lang].another);
+    /* the price moved since the request he replaces: said before he sends */
+    expect(at(request({ amount: 30 }))).toContain(lang === "ar" ? "كان طلبك الأخير بمبلغ" : "Your last request was for");
+    /* nowhere to send another to, or nothing to pay any more: the request, and no button for one */
+    for (const gone of [at(request(), { cliq: { cliq: "", name: "" } }), at(request(), {}, { ...lamma, price: 0 })]) {
+      expect(gone).toContain("REF-778");
+      for (const x of ["<input", copy[lang].another]) expect(gone).not.toContain(x);
+    }
+  });
+
+  it("offers no withdrawing in either language", () => {
+    expect(readFileSync("components/ThemePayPanel.tsx", "utf8")).not.toMatch(/withdr|سحب|"DELETE"/i);
   });
 
   it.each(LANGS)("%s: not open yet: said, with nothing to send, no ticket and no time promised", (lang) => {
@@ -112,9 +131,11 @@ describe("the rules both sides share", () => {
     expect(themeChanged({ price: 39.0001, cliq: "A" }, now)).toBeNull();
     expect(themeChanged({ price: 39.001, cliq: "A" }, now)).toBe("price");
     expect(themeChanged({ price: 30, cliq: "B" }, now)).toBe("cliq");
-    expect(refusedThemeAmount(request({ status: "refused", amount: 30 }), "lamma", 39)).toBe(30);
-    expect(refusedThemeAmount(request({ status: "refused", amount: 30 }), "atelier", 39)).toBeNull();
-    expect(refusedThemeAmount(request({ amount: 30 }), "lamma", 39)).toBeNull();
+    expect(askedThemeAmount(request({ status: "refused", amount: 30 }), "lamma", 39)).toBe(30);
+    expect(askedThemeAmount(request({ status: "refused", amount: 30 }), "atelier", 39)).toBeNull();
+    /* waiting: he is about to replace it */
+    expect(askedThemeAmount(request({ amount: 30 }), "lamma", 39)).toBe(30);
+    expect(askedThemeAmount(request({ status: "received", amount: 30 }), "lamma", 39)).toBeNull();
   });
   it("reads again only for an answer to the request that waits", () => {
     const at = Date.parse(request().sentAt);
@@ -130,7 +151,19 @@ describe("the rules both sides share", () => {
 });
 
 describe("what the checkout shows", () => {
-  const at = (state: ThemePayState, price = 39) => themeCheckout(state, "lamma", price);
+  const at = (state: ThemePayState, price = 39, another: string | null = null) => {
+    const { free, form, replaced } = themeCheckout(state, "lamma", price, another);
+    return replaced ? { free, form, replaces: replaced.id } : { free, form };
+  };
+  it("another request: the form is open only in place of the one he saw, while that one waits for this theme", () => {
+    const waiting = ready({ request: request() });
+    expect(at(waiting, 39, "7")).toEqual({ free: false, form: true, replaces: "7" });
+    expect(at(waiting, 39, "6")).toEqual({ free: false, form: false });
+    expect(at(waiting, 0, "7")).toEqual({ free: false, form: false });
+    expect(at(ready({ request: request(), cliq: { cliq: "", name: "" } }), 39, "7")).toEqual({ free: false, form: false });
+    expect(at(ready({ request: request({ theme: "wahj" }) }), 39, "7")).toEqual({ free: false, form: false });
+    expect(at(ready({ request: request({ status: "refused" }) }), 39, "7")).toEqual({ free: false, form: true });
+  });
   it("a theme made free while his request waits keeps the request in reach; answered or for another theme, it is free", () => {
     expect(at(ready({ request: request() }), 0)).toEqual({ free: false, form: false });
     expect(at(ready({ request: request({ status: "refused" }) }), 0)).toEqual({ free: true, form: false });

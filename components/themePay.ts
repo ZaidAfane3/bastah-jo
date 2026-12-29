@@ -37,10 +37,10 @@ export const samePrice = (a: number, b: number): boolean => Math.abs(a - b) < 0.
 export const themeChanged = (first: ThemeSeen | undefined, now: ThemeSeen): "price" | "cliq" | null =>
   !first ? null : first.cliq !== now.cliq ? "cliq" : samePrice(first.price, now.price) ? null : "price";
 
-/** The amount of his refused request for this theme when it costs something else now, or null: sent again as it is, the new
-    price would be asked for a transfer of the old one */
-export const refusedThemeAmount = (r: ThemeRequest | null, theme: string, price: number): number | null =>
-  r?.status === "refused" && r.theme === theme && !samePrice(r.amount, price) ? r.amount : null;
+/** The amount of his last request for this theme, refused or about to be replaced by another, when it costs something else
+    now, or null: sent again as it is, the new price would be asked for a transfer of the old one */
+export const askedThemeAmount = (r: ThemeRequest | null, theme: string, price: number): number | null =>
+  r && r.status !== "received" && r.theme === theme && !samePrice(r.amount, price) ? r.amount : null;
 
 /** The bell's newest notice of an answer that came after `request` was sent, or null: the page then reads its own again */
 export const themeAnswerNotice = (list: { id: string; kind: string; at?: number }[], request: ThemeRequest | null): string | null =>
@@ -53,12 +53,16 @@ export const newThemePaid = (list: { id: string; kind: string; params?: Record<s
 };
 
 /** What a theme's checkout shows. `free`: it is taken at once; never while his request for it waits, even if it costs nothing
-    now: the request, and taking it back, must stay in reach. `form`: the box for the transfer's number is on the page */
-export function themeCheckout(state: ThemePayState, theme: string, price: number): { free: boolean; form: boolean } {
+    now: the request must stay in reach. `replaced`: the request of his that waits, while the form is open to send another in
+    its place (`another`: its id, from "Send another request"); never once it is answered or can't be paid for here any more.
+    `form`: the box for the transfer's number is on the page */
+export function themeCheckout(state: ThemePayState, theme: string, price: number, another: string | null = null): { free: boolean; form: boolean; replaced: ThemeRequest | null } {
   const info = state.is === "ready" ? state.info : null;
   const waits = info?.request?.status === "waiting";
   const free = !(price > 0) && !(waits && info?.request?.theme === theme);
-  return { free, form: !free && !!info?.cliq.cliq && !waits };
+  const open = !!info?.cliq.cliq;
+  const replaced = open && waits && price > 0 && info.request?.theme === theme && info.request.id === another ? info.request : null;
+  return { free, form: !free && open && (!waits || !!replaced), replaced };
 }
 
 /** The theme store, with this theme's checkout open */
