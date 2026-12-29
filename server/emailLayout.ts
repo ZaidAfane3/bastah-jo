@@ -107,7 +107,7 @@ export type Email = {
      cart reminders only; server/storeMailbox.ts says which store may use which). Not set, or not a link a store may use
      (components/safe.ts mailboxOf): Bastah's normal address. */
   mailbox?: string;
-  foot?: { lang: EmailLang; text: string; link?: Button };
+  foot?: { lang: EmailLang; text?: string; link?: Button };
   headers?: Record<string, string>;
   /* a store's campaign whose opens are counted: the address of its invisible 1×1 picture (an https address on Bastah's
      site, server/campaigns.ts; Bastah's own campaigns to merchants too, server/merchantCampaigns.ts) */
@@ -562,8 +562,8 @@ ${p(`font-size: 16px; line-height: 28px; color: ${MUTED};`, `${escapeHtml(h.text
   /* under the B: why it came and when it stops, with the link that stops it when the sender gives one */
   const stop = e.foot?.link ? safeUrl(e.foot.link.url) : null;
   const foot = e.foot
-    ? `<tr><td align="center" dir="${dirOf(e.foot.lang)}" style="padding: 0 20px 26px; font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(e.foot.text)}${
-        e.foot.link && stop ? `<br><a href="${escapeHtml(stop)}" target="_blank" style="color: ${MUTED}; text-decoration: underline;">${escapeHtml(e.foot.link.label)}</a>` : ""
+    ? `<tr><td align="center" dir="${dirOf(e.foot.lang)}" style="padding: 0 20px 26px; font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(e.foot.text ?? "")}${
+        e.foot.link && stop ? `${e.foot.text ? "<br>" : ""}<a href="${escapeHtml(stop)}" target="_blank" style="color: ${MUTED}; text-decoration: underline;">${escapeHtml(e.foot.link.label)}</a>` : ""
       }</td></tr>`
     : "";
   /* the line mail apps show next to the subject in the inbox: the text's first paragraph, as on every email */
@@ -654,7 +654,7 @@ export function htmlOf(e: Omit<Email, "to">): string {
   const own = e.foot;
   const ownUrl = own?.link ? safeUrl(own.link.url) : null;
   const foot = own
-    ? footP(own.lang, escapeHtml(own.text)) +
+    ? (own.text ? footP(own.lang, escapeHtml(own.text)) : "") +
       (own.link && ownUrl ? footP(own.lang, `<a href="${escapeHtml(ownUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline">${escapeHtml(own.link.label)}</a>`) : "")
     : footP(lang, escapeHtml(footLine(lang, e.help)));
   const site = `<p dir="ltr" style="margin:6px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};text-align:${startOf(lang)}"><a href="https://${escapeHtml(SITE_HOST)}" target="_blank" style="color:${MUTED};text-decoration:none">${escapeHtml(SITE_HOST)}</a></p>`;

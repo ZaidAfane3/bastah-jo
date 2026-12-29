@@ -32,7 +32,7 @@ import { dateText } from "@/components/jordanTime";
    - staffSigninCodeEmail, staffEmailApproveEmail, staffEmailCodeEmail, staffEmailChangedEmail   a staff member's own codes (server/staffSignin.ts)
    - cartReminderEmail     server/storeCarts.ts, to a store's customer: the cart he left, sent by the store's automatic reminders
    - backInStockEmail      server/storeSignups.ts, to a store's customer: the product he asked about is back, when the merchant says so
-   - campaignFoot          server/campaigns.ts, the line under a store's campaign email (the rest is the merchant's words)
+   - campaignStop          server/campaigns.ts, the unsubscribe link under a store's campaign email (the rest is the merchant's words)
    - bastahCampaignFoot    server/merchantCampaigns.ts, the line under Bastah's own campaign to merchants
    - orderNoticeFrame      server/orderNotices.ts, the parts of a store's order-step email the merchant doesn't write
    - invoiceEmail          server/invoiceEmails.ts, a store's invoice to its customer (a button to the invoice's page)
@@ -884,20 +884,9 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
   };
 }
 
-/** The line under a store's campaign email (server/campaigns.ts), in the reader's language, with the words of its link
-    that stops the store's campaigns. The rest of the email is the merchant's own words. */
-export function campaignFoot(lang: EmailLang, store: string): { text: string; unsubscribe: string } {
-  const s = line(store, 80);
-  return lang === "ar"
-    ? {
-        text: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه أو اشتركت في نشرته البريدية. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
-        unsubscribe: "إلغاء الاشتراك في رسائل هذا المتجر",
-      }
-    : {
-        text: `You got this email from ${s} because you ordered from it or joined its newsletter. Sent with Bastah; replies go to Bastah's team, not to the store.`,
-        unsubscribe: "Unsubscribe from this store's emails",
-      };
-}
+/** The link under a store's campaign email that stops the store's campaigns (server/campaigns.ts), in the reader's
+    language. The link alone: no line on why the email came or who sent it (owner, 29 Dec 2026). */
+export const campaignStop = (lang: EmailLang): string => (lang === "ar" ? "إلغاء الاشتراك في رسائل هذا المتجر" : "Unsubscribe from this store's emails");
 
 /** The parts around a merchant's own message to one customer, sent by Bastah from its address under the store's name
     (server/customerMail.ts; owner, 19 Dec 2026: the customer's email stays hidden from the merchant): «راسل العميل» on an
