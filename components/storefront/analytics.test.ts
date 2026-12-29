@@ -142,6 +142,23 @@ describe("nothing private", () => {
     expect((events(frames[0])[2].data?.items as object[])[0]).toEqual({ item_id: "4", item_name: "Oud", quantity: 1, price: 20 });
   });
 
+  it("ten seconds in sight, on one page too, are told as a real visit and not one that left at once", async () => {
+    const a = await load();
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    a.startAnalytics(ID, "shop", place);
+    say(frames[0], { k: "ready" });
+    a.track(pageView());
+    now += 6_000;
+    a.track(addToCart({ id: 3, name: "Mug", qty: 1, price: 5 }));
+    now += 4_500;
+    a.track({ event: "user_engagement", data: {} });
+    now += 1_000;
+    a.track(pageView());
+    clock.mockRestore();
+    expect(events(frames[0]).map((e) => [e.data?.engagement_time_msec, e.data?.session_engaged_time])).toEqual([[0, undefined], [6_000, undefined], [4_500, -1], [1_000, -1]]);
+  });
+
   it("an order names each product as the store's other events do, also in a store with one language", () => {
     const lines = [{ id: 1, name: "حقيبة", qty: 1 }, { id: 2, name: "كوب", qty: 1 }, { id: 3, name: "عطر", qty: 1 }];
     /* one language: only the name its pages show; both: the main name beside it; no longer sold: as the order has it */
