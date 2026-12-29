@@ -275,6 +275,20 @@ describe("Meta's script", () => {
     expect(f.on).toBe(false);
   });
 
+  it("an error in Meta's script never reaches the cart or the checkout", () => {
+    const f = start();
+    f.load();
+    arrive(f);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    f.win.fbq.callMethod = () => {
+      throw new Error("theirs");
+    };
+    expect(() => P.sendPixel(P.pageView())).not.toThrow();
+    expect(() => P.sendCheckout("basket", [{ id: 3, qty: 1 }], 5)).not.toThrow();
+    expect(() => P.sendPurchase(7, [{ id: 3, qty: 1 }], 5)).not.toThrow();
+    warn.mockRestore();
+  });
+
   it("blocked by the browser: it is taken away and the store goes on", () => {
     const f = start();
     f.load();

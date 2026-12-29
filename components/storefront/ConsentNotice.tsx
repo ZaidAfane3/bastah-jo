@@ -56,6 +56,8 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
   /* a new visitor is asked about one at a time: two together would cover most of a phone's screen */
   const asking = again ? seat.asking : seat.asking.slice(0, 1);
   const box = useRef<HTMLElement>(null);
+  /* the next question comes with its buttons where these were: a second press just after is not an answer to it */
+  const answeredAt = useRef(-Infinity);
   /* opened from the footer: the keyboard goes to it, and back to the footer's link once he is done */
   useEffect(() => {
     if (again) box.current?.focus();
@@ -82,7 +84,7 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
         {asking.map((tool) => {
           const was = again ? choices[tool] : null;
           return (
-            <div key={tool} className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <div key={again ? tool : "one"} className="flex flex-wrap items-center gap-x-8 gap-y-3">
               <p className="min-w-0 flex-1 basis-[320px] text-[13px] leading-relaxed">
                 {was && <strong className="block">{w.was[was]}</strong>}
                 {w.tools[tool].text}{" "}
@@ -97,7 +99,9 @@ export function ConsentNotice({ lang, seat, above }: { lang: Lang; seat: Consent
                     type="button"
                     /* several tools: each button says which one it answers */
                     aria-label={asking.length > 1 ? `${w[c]}: ${w.tools[tool].name}` : undefined}
-                    onClick={() => {
+                    onClick={(e) => {
+                      if (!again && e.timeStamp - answeredAt.current < 600) return;
+                      answeredAt.current = e.timeStamp;
                       seat.answer(tool, c);
                       /* the only one, or the last of them */
                       if (asking.length === 1) done();

@@ -75,10 +75,15 @@ type FrameWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 type Sent = { event: PixelEvent; address: string };
 let live: { id: string; slug: string; frame: HTMLIFrameElement; waiting: Sent[] | null } | null = null;
 
-/* the address goes in first: Meta's script reads the page's own at each event */
+/* the address goes in first: Meta's script reads the page's own at each event. An error in its script stays here: this
+   runs inside the cart and the checkout. */
 function give(win: FrameWindow, id: string, { event, address }: Sent) {
-  win.history.replaceState(null, "", address);
-  win.fbq?.("trackSingle", id, event.name, event.data ?? {}, ...(event.eventID ? [{ eventID: event.eventID }] : []));
+  try {
+    win.history.replaceState(null, "", address);
+    win.fbq?.("trackSingle", id, event.name, event.data ?? {}, ...(event.eventID ? [{ eventID: event.eventID }] : []));
+  } catch (e) {
+    console.warn("[meta pixel]", e);
+  }
 }
 
 /** Starts it for this store. Only usePixel.ts calls this, once he allowed it and the page is a public one. */
