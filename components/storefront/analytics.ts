@@ -1,3 +1,4 @@
+import type { Checkout } from "./checkoutAttempt";
 import { latin } from "../digits";
 import { GA_ID } from "../googleAnalytics";
 import { roundFils } from "../moneyText";
@@ -140,6 +141,18 @@ export function track({ event, data }: ShopEvent): void {
     /* the store goes on without it */
   }
 }
+
+/* the checkout already told as begun, of the basket and of "Buy it now" apart, with its store */
+const begun = new Map<Checkout, string>();
+/** A checkout begun: once until it is over, however often he goes back to the basket. One Google wasn't told of (he
+    hadn't accepted yet) isn't counted as told. */
+export function trackCheckout(which: Checkout, lines: readonly Line[], value: number): void {
+  if (!live || begun.get(which) === live.slug) return;
+  begun.set(which, live.slug);
+  track(beginCheckout(lines, value));
+}
+/** Its order is placed, or another "Buy it now" is opened */
+export const checkoutOver = (which: Checkout): void => void begun.delete(which);
 
 /* the orders already told, so a page opened again, or a second tab that finds the same order, never tells it twice */
 const told = new Set<string>();

@@ -167,6 +167,37 @@ describe("nothing private", () => {
   });
 });
 
+describe("a checkout begun is told once", () => {
+  const begins = () => frames.flatMap(events).filter((m) => m.event === "begin_checkout").length;
+  const lines = [{ id: 1, name: "Oud", qty: 1, price: 10 }];
+
+  it("begun before he accepted, it is told when he comes back to it after", async () => {
+    const a = await load();
+    a.trackCheckout("basket", lines, 10);
+    a.startAnalytics(ID, "shop", place);
+    say(frames[0], { k: "ready" });
+    expect(begins()).toBe(0);
+    a.trackCheckout("basket", lines, 10);
+    a.trackCheckout("basket", lines, 10);
+    expect(begins()).toBe(1);
+  });
+
+  it("the basket's and \"Buy it now\" apart: one over leaves the other told", async () => {
+    const a = await load();
+    a.startAnalytics(ID, "shop", place);
+    say(frames[0], { k: "ready" });
+    a.trackCheckout("basket", lines, 10);
+    a.trackCheckout("quick", lines, 10);
+    a.trackCheckout("basket", lines, 10);
+    expect(begins()).toBe(2);
+    a.checkoutOver("quick");
+    a.trackCheckout("basket", lines, 10);
+    expect(begins()).toBe(2);
+    a.trackCheckout("quick", lines, 10);
+    expect(begins()).toBe(3);
+  });
+});
+
 describe("an order is told once", () => {
   it("not again on the same page, on the page opened again, or in another tab", async () => {
     const buys = () => frames.flatMap(events).filter((m) => m.event === "purchase").map((m) => m.data?.transaction_id);

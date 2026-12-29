@@ -28,8 +28,8 @@ import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
-import { checkoutOver, sendCheckout, sendPurchase } from "./pixel";
-import { beginCheckout, track, trackPurchase } from "./analytics";
+import { checkoutOver, trackCheckout, trackPurchase } from "./analytics";
+import { checkoutOver as pixelOver, sendCheckout, sendPurchase } from "./pixel";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -458,7 +458,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     if (quickWas.current === quick) return;
     quickWas.current = quick;
     runs.current.quick++;
-    if (orderTo) checkoutOver(orderTo, "quick");
+    checkoutOver("quick");
+    if (orderTo) pixelOver(orderTo, "quick");
     setView("quick", freshView("details"));
     setQuickDrop(false);
     setQuickWhy(null);
@@ -467,8 +468,6 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* signed in to his account: its email is filled in when he wrote none, or in place of the last account's, and he can
      change it */
   const asksDetails = !!orderTo && open && step === "details";
-  /* the checkout already told as begun (analytics.ts) */
-  const begunFor = useRef("");
   const shopper = useShopper(asksDetails);
   const filled = useRef("");
   /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
@@ -874,11 +873,11 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       speedTime: speeds.find((x) => speedKey(x) === got.speed)?.time[lang] ?? "",
     };
     /* told once to the merchant's Google Analytics and Meta Pixel, when they run (analytics.ts, pixel.ts) */
-    begunFor.current = "";
+    checkoutOver(done);
     if (orderTo) {
       trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: items });
       sendPurchase(order.number, items, order.total);
-      checkoutOver(orderTo, done);
+      pixelOver(orderTo, done);
     }
     /* its thank-you shows in the checkout it came from, which starts again (its notes go). A "Buy it now" no longer open
        shows its thank-you the next time the cart opens, over the basket, whose own notes and lines stay as they are */
@@ -1349,12 +1348,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const begun = asksDetails && !nothing && !cantOrder;
   const tellBegun = useRef(() => {});
   tellBegun.current = () => {
+    trackCheckout(which, lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon);
     sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
-    /* once for this checkout, however often he goes back to the basket, until its order is placed */
-    const it = quick ? `quick:${lines[0]?.p.id}` : "basket";
-    if (begunFor.current === it) return;
-    begunFor.current = it;
-    track(beginCheckout(lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon));
   };
   useEffect(() => {
     if (begun) tellBegun.current();
