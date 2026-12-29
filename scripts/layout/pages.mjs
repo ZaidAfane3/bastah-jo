@@ -31,7 +31,7 @@ const site = (file, more = {}) => ({ file, at: `/${file}`, en: `en/${file}`, who
 const his = (file) => `(merchant)/${file}`;
 const tour = (file, press = 40, more = {}) => ({ file: his(file), at: `/${file}`, who: "tour", press, ...more });
 const diwan = (file, press = 30, more = {}) => ({ file: `diwan/(console)${file ? `/${file}` : ""}`, at: `/diwan${file ? `/${file}` : ""}`, who: "staff", press, ...more });
-const DASHBOARD = ["dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
+const DASHBOARD = ["apps", "dashboard", "delivery", "orders", "orders/archive", "orders/invoices", "orders/returns", "products", "marketing/abandoned-carts", "marketing/campaigns", "marketing/discounts", "marketing/emails", "marketing/reminders", "marketing/repurchase", "pages", "pages/mine", "reports", "settings", "settings/claude", "settings/notifications", "store-design", "store-link", "support", "themes", "themes/mine", "wallet"];
 
 export const PAGES = [
   /* the website */
@@ -50,6 +50,8 @@ export const PAGES = [
 
   /* the merchant's dashboard: a full store (the tour), and one that just signed up (the empty pages) */
   ...DASHBOARD.map((f) => tour(f)),
+  { file: his("apps/[app]"), at: "/apps/claude", who: "tour" },
+  { file: his("apps/[app]"), at: "/apps/google-analytics", who: "tour" },
   { file: his("from-bastah"), at: "/from-bastah", who: "merchant" },
   { file: his("from-bastah/[slug]"), at: "/from-bastah/photos-0", who: "merchant" },
   { file: his("orders"), at: "/orders?tab=table", who: "tour", press: 40 },
