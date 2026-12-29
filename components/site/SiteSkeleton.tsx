@@ -92,8 +92,8 @@ function ThemesPart() {
         <div className="row">
           <div>
             <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
-            <p className="muted" style={{ marginTop: 14 }}>
-              <W t={c.price.label} />
+            <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
+              <W t={THEME_CARD_WORDS.price} />
             </p>
           </div>
           <Picture />

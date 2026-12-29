@@ -119,7 +119,8 @@ PostgreSQL.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it
-  waits he can send another request in its place, as for a plan. A free theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
+  waits he can send another request in its place, as for a plan. A free theme is taken at once. The website says the same prices
+  (`server/websitePrices.ts`), drawn again as soon as staff change one. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
   says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
   Diwan shows them as "Not charged", never as income.
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its

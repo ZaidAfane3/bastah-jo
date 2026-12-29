@@ -17,10 +17,23 @@ const shot = (id: string) => ({
 /** How long the picture takes to run down to its end under the pointer: the same speed for a short page and a long one */
 const run = (tall: number) => ({ "--run": `${Math.max(2.5, (tall / 1440 - 1) / 0.8).toFixed(1)}s` }) as CSSProperties;
 
+/** What each theme costs in the theme store now, in JOD. A theme that is not for sale is not in it, and shows no price. */
+export type ThemePrices = Record<string, number>;
+
+/** "Price: 39 JOD", or "Price: Free" */
+export function ThemePrice({ n }: { n: number }) {
+  const lang = useSiteLang();
+  return (
+    <>
+      {C.price[lang]} {n === 0 ? C.free[lang] : jodText(n, lang)}
+    </>
+  );
+}
+
 /** Themes as cards, two in a row: a picture of its whole home page, which runs down to its end under the pointer, its
     name and price. A card opens the theme's demo store (/store?theme=<id>). On each industry's
-    page (industries.tsx). Words and prices: themesContent.ts. */
-export function ThemeCards({ ids }: { ids: ThemeId[] }) {
+    page (industries.tsx). Words: themesContent.ts. `prices`: the theme store's own (server/websitePrices.ts). */
+export function ThemeCards({ ids, prices }: { ids: ThemeId[]; prices: ThemePrices }) {
   const lang = useSiteLang();
   return (
     <ul className="thp">
@@ -35,9 +48,11 @@ export function ThemeCards({ ids }: { ids: ThemeId[] }) {
               </span>
               <span className="thp__top">
                 <b>{t.name[lang]}</b>
-                <span className="thp__price">
-                  {C.price[lang]} {t.price === null ? C.priceSoon[lang] : jodText(t.price, lang)}
-                </span>
+                {id in prices && (
+                  <span className="thp__price">
+                    <ThemePrice n={prices[id]} />
+                  </span>
+                )}
               </span>
               <span className="thp__line">{t.line[lang]}</span>
               <span className="thp__open">{C.open[lang]}</span>

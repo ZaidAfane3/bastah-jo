@@ -7,7 +7,7 @@ import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type IndustryPicture } from "./industriesContent";
 import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
-import { ThemeCards } from "./themeCards";
+import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
 
 /* /industries (every industry, a card each) and /industries/<slug> (one industry: every theme made for it, what a
@@ -77,7 +77,7 @@ function Picture({ pic }: { pic: IndustryPicture }) {
 }
 
 /** /industries/<slug>: one industry's page */
-export function IndustryPage({ slug }: { slug: IndustrySlug }) {
+export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: ThemePrices }) {
   const lang = useSiteLang();
   const homeLink = useHomeLink();
   const d = INDUSTRIES[slug];
@@ -95,7 +95,7 @@ export function IndustryPage({ slug }: { slug: IndustrySlug }) {
           <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
             {d.themesTitle[lang]}
           </h2>
-          <ThemeCards ids={INDUSTRY_THEMES[slug]} />
+          <ThemeCards ids={INDUSTRY_THEMES[slug]} prices={prices} />
         </div>
       </section>
       <section className="sec sec--soft">

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { cleanBi, cleanBiList, cleanColor, cleanPrice, listingProblem, liveProblem, LISTING_LIMITS, NEXT_STATUS, THEME_STATUSES, type ListingRow, type ThemeStatus } from "@/components/themeListing";
 import { answer, readJson } from "@/server/auth";
+import { redrawPrices } from "@/server/websitePrices";
 import { readListings } from "@/server/catalog";
 import type { PoolClient } from "pg";
 import { db } from "@/server/db";
@@ -31,6 +32,7 @@ export const PATCH = staffRoute("marketplace", async (req: NextRequest, me, { pa
     await c.query("BEGIN");
     const res = await edit(req, me.id, params.id, body, c);
     await c.query("COMMIT");
+    if (res.ok && ("price" in body || "status" in body)) redrawPrices();
     return res;
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
