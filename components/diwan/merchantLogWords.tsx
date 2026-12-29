@@ -3,6 +3,7 @@
 import { arCount } from "@/components/arCount";
 import { content } from "@/components/content";
 import { jodText } from "@/components/moneyText";
+import { PAY_WORDS } from "@/components/orderWords";
 import { themeNameOf } from "./shopBits";
 
 /* The merchant log's lines in words (app/api/diwan/merchant-log, server/merchantLog.ts), in the staff member's
@@ -46,6 +47,7 @@ export function merchantActionWords(t: T, action: string): string {
     "store.link": ["Changed the store link", "غيّر رابط المتجر"],
     "store.theme": ["Changed the theme", "غيّر الثيم"],
     "store.delivery": ["Changed the delivery way", "غيّر طريقة التوصيل"],
+    "store.pays": ["Changed how customers pay the store", "غيّر طرق الدفع في المتجر"],
     "store.first-product": ["Added the first product", "أضاف أول منتج"],
     "store.first-order": ["Got the first order", "استلم أول طلب"],
     "theme.bought": ["Got a theme", "حصل على ثيم"],
@@ -116,6 +118,11 @@ export function MerchantLineText({ row, t, lang }: { row: MerchantLine; t: T; la
     case "store.delivery":
       detail = fromTo(m.from ? delivery(m.from) : "", delivery(m.to));
       break;
+    case "store.pays": {
+      const ways = (v: unknown) => str(v).split(",").filter(Boolean).map((p) => (p in PAY_WORDS ? PAY_WORDS[p as keyof typeof PAY_WORDS][lang] : p)).join(t(", ", "، ")) || t("none", "لا شيء");
+      detail = fromTo(m.from === null || m.from === undefined ? "" : ways(m.from), ways(m.to));
+      break;
+    }
     case "theme.bought":
       detail = theme(m.theme) + (Number(m.price) > 0 ? t(` for ${jodText(Number(m.price), "en")}`, ` بسعر ${jodText(Number(m.price), "ar")}`) : t(" (free)", " (مجاني)"));
       break;

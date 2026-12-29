@@ -113,4 +113,4 @@ export const RIGHT_AS_IT_IS = [
 ];
 
 /** Buttons that leave the page or end the session: never pressed */
-export const NEVER_PRESS = "^(English|العربية|EN|ع|عربي)$|log ?out|sign out|تسجيل الخروج|end the tour|إنهاء الجولة|leave the tour|print|طباعة";
+export const NEVER_PRESS = "^(English|العربية|EN|ع|عربي)$|^switch language|^التبديل إلى اللغة|log ?out|sign out|تسجيل الخروج|end the tour|إنهاء الجولة|leave the tour|print|طباعة";

@@ -482,7 +482,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
             <div className="grid gap-3 sm:grid-cols-3">{selects}</div>
           </div>
         )}
-        {thread("min-h-[300px] flex-1 max-[1099px]:max-h-[470px]")}
+        {thread("min-h-[300px] flex-1 max-[1099px]:max-h-[470px] min-[1100px]:min-h-[100px]")}
         {composer}
         {cannedBox}
         {bigPicture}

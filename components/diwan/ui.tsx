@@ -232,11 +232,18 @@ export const chip = (on: boolean) =>
     on ? "border-dk-ink bg-dk-ink text-white" : "border-dk-line bg-white text-dk-ink-2 hover:border-brand"
   }`;
 
+/** The soft pill of Seg and one of its tabs, for tabs that are links to other pages (LogPage) */
+export const segBox = "inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]";
+export const segTab = (on: boolean) =>
+  `rounded-full px-[13px] py-[5px] text-[12.5px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+    on ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-dk-muted hover:text-dk-ink"
+  }`;
+
 /** Tabs in a soft pill (the mock-up's .tabs): the chosen one white with a small shadow. Overview's
     period («7 أيام / 30 يومًا / الكل»). */
 export function Seg<V extends string>({ value, options, onChange, label }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]">
+    <div role="tablist" aria-label={label} className={segBox}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -244,9 +251,7 @@ export function Seg<V extends string>({ value, options, onChange, label }: { val
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === o.value ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-dk-muted hover:text-dk-ink"
-          }`}
+          className={segTab(value === o.value)}
         >
           {o.label}
         </button>

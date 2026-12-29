@@ -115,7 +115,7 @@ export const PopupsSkeleton = () => (
             <Bone className="h-3 w-3/4" />
             <Bone className="h-3 w-1/3" />
           </div>
-          <div className="grid shrink-0 grid-cols-4 gap-2 sm:w-[312px]">
+          <div className="grid shrink-0 grid-cols-2 gap-2 min-[380px]:grid-cols-4 sm:w-[312px]">
             {[0, 1, 2, 3].map((n) => (
               <div key={n} className="h-[65px] rounded-xl bg-fg/[0.06]" />
             ))}
