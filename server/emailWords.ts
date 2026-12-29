@@ -452,14 +452,14 @@ const planNamed = (lang: EmailLang, plan: string) => (isPlanId(plan) ? planPhras
 const renewButton = (lang: EmailLang, plan: string) => ({ label: lang === "ar" ? "جدّد باقتك" : "Renew your plan", url: link(payPlanHref(isPlanId(plan) ? plan : null)) });
 
 /** His plan's last paid day is near, or today (server/planRenewals.ts) */
-export const planEndingEmail = (lang: EmailLang, p: { plan: string; days: number; until: string; stops: string | null }): EmailWords => {
+export const planEndingEmail = (lang: EmailLang, p: { plan: string; days: number; until: string }): EmailWords => {
   const button = renewButton(lang, p.plan);
   if (lang === "ar") {
     const when = p.days === 0 ? "اليوم" : p.days === 1 ? "غدًا" : `بعد ${spanText(p.days, "day", "ar")}`;
     return {
       subject: `تنتهي باقتك ${when}: جدّدها`,
       heading: `تنتهي باقتك ${when}`,
-      text: `آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}. جدّدها ليبقى متجرك يستقبل الطلبات.${p.stops ? `\nإن لم تُجدَّد، تتوقف الطلبات الجديدة مؤقتًا يوم ${planDay("ar", p.stops)}.` : ""}`,
+      text: `آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}. إن لم تُجدَّد قبل نهاية ذلك اليوم يُغلق متجرك، ولا يستطيع العملاء فتحه حتى تجدّدها.\nطلباتك ومنتجاتك وتصميمك تبقى لك.`,
       button,
     };
   }
@@ -467,43 +467,39 @@ export const planEndingEmail = (lang: EmailLang, p: { plan: string; days: number
   return {
     subject: `Your plan ends ${when}: renew it`,
     heading: `Your plan ends ${when}`,
-    text: `The last paid day of ${planNamed("en", p.plan)} is ${planDay("en", p.until)}. Renew it so your store keeps taking orders.${p.stops ? `\nIf it isn't renewed, new orders pause on ${planDay("en", p.stops)}.` : ""}`,
+    text: `The last paid day of ${planNamed("en", p.plan)} is ${planDay("en", p.until)}. If it isn't renewed by the end of that day, your store closes and customers can't open it until you renew.\nYour orders, products and design stay yours.`,
     button,
   };
 };
 
-/** That day passed, and the store still sells */
-export const planLateEmail = (lang: EmailLang, p: { plan: string; until: string; stops: string | null }): EmailWords => {
+/** That day passed and the store is closed to its customers; `checking`: the transfer he sent after it is being checked */
+export const planClosedEmail = (lang: EmailLang, p: { plan: string; until: string; checking: boolean }): EmailWords => {
+  if (p.checking)
+    return lang === "ar"
+      ? {
+          subject: "نتحقق من تحويلك، ومتجرك مغلق الآن",
+          heading: "نتحقق من تحويلك",
+          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلنا رقم تحويلك ونتحقق منه الآن، ويمكن أن يُفتح متجرك من جديد فور تأكيده.\nلا داعي لإرسال المبلغ مرة أخرى.`,
+          button: { label: "افتح صفحة الدفع", url: link(payPlanHref()) },
+        }
+      : {
+          subject: "We're checking your transfer, and your store is closed for now",
+          heading: "We're checking your transfer",
+          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We got the number of your transfer and are checking it now, and your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
+          button: { label: "Open the payment page", url: link(payPlanHref()) },
+        };
   const button = renewButton(lang, p.plan);
   return lang === "ar"
     ? {
-        subject: p.stops ? `انتهت باقتك: جدّدها قبل ${planDay("ar", p.stops)}` : "انتهت باقتك: جدّدها",
-        heading: "انتهت المدة المدفوعة من باقتك",
-        text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}. متجرك ما زال يستقبل الطلبات.${p.stops ? `\nإن لم تُجدَّد، تتوقف الطلبات الجديدة مؤقتًا يوم ${planDay("ar", p.stops)}. طلباتك ومنتجاتك وتصميمك تبقى لك.` : ""}`,
+        subject: "متجرك مغلق لأن باقتك انتهت",
+        heading: "متجرك مغلق الآن",
+        text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)} ولم تُجدَّد، فأُغلق متجرك أمام العملاء.\nجدّد باقتك لتفتح متجرك من جديد. تبقى طلباتك ومنتجاتك وتصميمك وتقاريرك مفتوحة لك في لوحة التحكم.`,
         button,
       }
     : {
-        subject: p.stops ? `Your plan ended: renew it before ${planDay("en", p.stops)}` : "Your plan ended: renew it",
-        heading: "Your plan's paid time has ended",
-        text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}. Your store still takes orders.${p.stops ? `\nIf it isn't renewed, new orders pause on ${planDay("en", p.stops)}. Your orders, products and design stay yours.` : ""}`,
-        button,
-      };
-};
-
-/** The days after it are over: new customer orders are paused */
-export const planPausedEmail = (lang: EmailLang, p: { plan: string }): EmailWords => {
-  const button = renewButton(lang, p.plan);
-  return lang === "ar"
-    ? {
-        subject: "الطلبات الجديدة في متجرك متوقفة مؤقتًا",
-        heading: "الطلبات الجديدة متوقفة مؤقتًا",
-        text: "لم تُجدَّد باقتك، فتوقفت الطلبات الجديدة مؤقتًا. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nجدّد باقتك ليعود متجرك إلى استقبال الطلبات.",
-        button,
-      }
-    : {
-        subject: "New orders in your store are paused",
-        heading: "New orders are paused",
-        text: "Your plan wasn't renewed, so new orders are paused. Your store and products are still visible, and your earlier orders carry on as usual.\nRenew your plan and your store takes orders again.",
+        subject: "Your store is closed because your plan ended",
+        heading: "Your store is closed",
+        text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)} and it wasn't renewed, so your store closed to customers.\nRenew your plan to open your store again. Your orders, products, design and reports stay open to you in your dashboard.`,
         button,
       };
 };
@@ -603,7 +599,14 @@ export const themePaymentRefusedEmail = (lang: EmailLang, p: { theme: string; na
       };
 };
 
-export const shopReactivatedEmail = (lang: EmailLang): EmailWords => {
+/** Bastah lifted his store's suspension. `planEnded`: customers still can't open it, as its plan ended */
+export const shopReactivatedEmail = (lang: EmailLang, planEnded = false): EmailWords => {
+  if (planEnded) {
+    const pay = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link("/settings/plan") };
+    return lang === "ar"
+      ? { subject: "انتهى إيقاف متجرك على بسطة", heading: "انتهى إيقاف متجرك", text: "رفعت بسطة الإيقاف عن متجرك، ويمكنك الدخول من جديد.\nانتهت باقتك، فيبقى متجرك مغلقًا أمام العملاء حتى تأكيد دفعتها.", button: pay }
+      : { subject: "Your Bastah store is no longer suspended", heading: "Your store is no longer suspended", text: "Bastah lifted your store's suspension, and you can sign in again.\nYour plan ended, so your store stays closed to customers until its payment is confirmed.", button: pay };
+  }
   const button = { label: lang === "ar" ? "افتح بسطة" : "Open Bastah", url: link("/dashboard") };
   return lang === "ar"
     ? { subject: "عاد متجرك للعمل على بسطة", heading: "عاد متجرك للعمل", text: "أعادت بسطة فتح متجرك، ويمكن للزبائن الطلب منه من جديد.", button }

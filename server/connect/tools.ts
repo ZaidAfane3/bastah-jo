@@ -15,7 +15,7 @@ import { backEntries, cleanPeriod, fromFils, isPaid, toFils, type Period } from 
 import { storeInputs } from "../closedMonths";
 import { db } from "../db";
 import { monthSource } from "../periodSource";
-import { ordersPaused, planOf, reportsStart } from "../plans";
+import { ordersPaused, planEnded, planOf, reportsStart } from "../plans";
 import { readSetting } from "../settings";
 import { savedValue } from "../store/values";
 import type { Q } from "../wallet";
@@ -213,8 +213,12 @@ export const TOOLS: readonly Tool[] = [
       return {
         store: s?.name || "",
         ...(s?.slug ? { link: `https://${storeAddress(s.slug)}` } : {}),
-        open: !!s?.published && !s?.paused,
-        ...(ordersPaused(plan) ? { new_orders: "paused: customers can't order until the store's plan is paid and Bastah confirms the payment" } : {}),
+        open: !!s?.published && !s?.paused && !planEnded(plan),
+        ...(planEnded(plan)
+          ? { closed: `the store's plan ended on ${plan.paidUntil} and wasn't renewed, so customers can't open the store. It opens again once the payment is confirmed${s?.paused ? " and the merchant opens it, as he had closed it himself too" : ""}` }
+          : ordersPaused(plan)
+            ? { new_orders: "paused: the free orders are used, so customers can't order until a plan is paid and Bastah confirms the payment" }
+            : {}),
         today: storeToday(),
         this_month: month.figures,
         orders_by_status: Object.fromEntries(STATUS_KEYS.map((k: StatusKey) => [k, orders.filter((o) => o.status === k).length])),

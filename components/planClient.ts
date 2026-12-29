@@ -47,6 +47,12 @@ export async function refreshPlan(): Promise<void> {
   return asking;
 }
 
+/** His plan as of the last minute: read again when it is older. Null: not known (a guest, or it could not be read). */
+export async function planLately(): Promise<MerchantPlan | null> {
+  if (!known || known.who !== whoNow() || Date.now() - known.at > STALE_MS) await refreshPlan();
+  return known && known.who === whoNow() ? known.plan : null;
+}
+
 /** True when the plan was asked for and could not be read, and no earlier answer is known */
 export const planFailed = (k: { who: string; plan: MerchantPlan | null } | null, who: string): boolean => !!k && !!who && k.who === who && !k.plan;
 export function usePlanFailed(): boolean {

@@ -1,4 +1,5 @@
 import { PUBLIC_PRODUCT_FIELDS, salesRanks, type PublicSetup, type PublicStore, type PublicStoreOpen } from "@/components/publicStore";
+import { shutSql } from "./planEnd";
 import { ordersPaused, planHas, planOf } from "./plans";
 import { pixelIdOf } from "@/components/metaPixel";
 import { pixelOnForAll } from "./metaPixel";
@@ -44,7 +45,8 @@ import { isObj } from "@/components/isObj";
    - no shop with that link: null (the page answers "not found")
    - suspended by Bastah: only "unavailable", nothing about the store
    - not published yet (its design was never saved): only its name and its one language, for a "not open yet" page
-   - paused by the merchant: its name, logo, colour, one language and his "back soon" message
+   - paused by the merchant, or closed because its plan ended (server/planEnd.ts, never said to visitors): its name, logo,
+     colour, one language and his "back soon" message
    - open: the store's public setup, design (with the free default theme in place of a paid theme it did not buy, and
      without the looks of one), visible products (with Diwan's «الأكثر مبيعًا» on, each one's place in the store's online
      sales, never how many sold), published pages (of a hidden block only its place: storefront/shownDesign.ts), free delivery offer and automatic discounts */
@@ -108,7 +110,7 @@ export async function storeRows(slug: string): Promise<StoreRows | null> {
      suspended shop's saved data is not read at all. */
   const { rows } = await pool.query(
     `SELECT s.account_id, s.name, s.slug, s.color, s.status, s.paused, s.published, s.meta_pixel, s.meta_pixel_on, s.ga, d.key, d.value
-       FROM (SELECT account_id, name, slug, color, status, paused, published, meta_pixel, meta_pixel_on, CASE WHEN ga_on THEN ga_id ELSE '' END AS ga FROM shops WHERE lower(slug) = $1 LIMIT 1) s
+       FROM (SELECT account_id, name, slug, color, status, ${shutSql("shops")} AS paused, published, meta_pixel, meta_pixel_on, CASE WHEN ga_on THEN ga_id ELSE '' END AS ga FROM shops WHERE lower(slug) = $1 LIMIT 1) s
        ${joinSavedKeys("d", "s.account_id", "$2")} AND s.status <> 'suspended'`,
     [name, READ_KEYS],
   );
@@ -209,7 +211,7 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
   return shaped;
 }
 
-/** What the return page of a store its merchant paused needs (app/[slug] ?account=returns): the store's look, language and
+/** What the return page of a closed store (by its merchant or its plan's end) needs (app/[slug] ?account=returns): the store's look, language and
     return policy as it has them open, with nothing to buy and no contact numbers. The days to return go on while it is
     paused, so its customers can still ask here. Null for any other store: open, suspended, or never opened yet. */
 export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOpen | null> {

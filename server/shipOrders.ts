@@ -5,6 +5,7 @@ import { seal } from "./crypto";
 import { db } from "./db";
 import { foldLike, foldSql } from "./foldSql";
 import { latin } from "@/components/digits";
+import { freeUsedNotice, noteFreeUsed, type FreeNotice } from "./freeStart";
 import { orderNoticeSoon } from "./orderNotices";
 import { giveNextCode } from "./nextOrderCodes";
 import { invoiceEmailSoon } from "./invoiceEmails";
@@ -244,9 +245,12 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
     if (state === "delivered" && o.ship_state !== "delivered") await notify(o.account_id, "shipDelivered", { number: o.number }, c);
     if (state === "waiting" && status !== o.status) await notify(o.account_id, "shipUndone", { number: o.number }, c);
     if (failedNow) await notify(o.account_id, "shipFailed", { number: o.number, note }, c);
+    /* a card or CliQ order counts from its delivery too, so it can be the one that used the last free order */
+    const freeUsed: FreeNotice[] = status === "delivered" && o.status !== status ? await noteFreeUsed(String(o.account_id), c) : [];
     /* his products changed: the number of it last (store/values.ts bumpRev) */
     if (items !== null) await bumpRev(c, String(o.account_id));
     await c.query("COMMIT");
+    freeUsedNotice(freeUsed);
     if (failedNow) emailNotice(o.account_id, "shipFailed", { number: o.number, note });
     emailStockNotices(o.account_id, alerts);
     /* Bastah delivered it: the customer's "delivered" email (server/orderNotices.ts), as when the merchant marks it */

@@ -21,6 +21,8 @@ import { OpenStoreButton } from "@/components/StoreStatus";
 import { Notice } from "@/components/StoreNotice";
 import { StoreOpenedGreeting } from "@/components/StoreOpenedPopup";
 import { demoActive } from "@/components/demoSandbox";
+import { onServer } from "@/components/merchantApi";
+import { usePlan, usePlanFailed } from "@/components/planClient";
 import { usePublicSettings } from "@/components/platformPublic";
 import { storeOnlyLang } from "@/components/storeEnglish";
 import { DESIGN_NOW_CHANGED, designFromOpener, inDesignerFrame, type DesignNow } from "@/components/storefront/designNow";
@@ -126,6 +128,10 @@ export function StorePreview({ preview = false, address }: { preview?: boolean; 
     window.addEventListener("message", changed);
     return () => window.removeEventListener("message", changed);
   }, [preview]);
+  /* closed because his plan ended (components/plans.ts planClosed): his own store shows the visitors' closed page */
+  const plan = usePlan();
+  const planUnread = usePlanFailed();
+  const planOver = own && plan?.renewal?.state === "closed";
   /* he opened his store here («افتح متجرك الآن»): the congratulations, if it is the first time (StoreOpenedPopup.tsx) */
   const [opened, setOpened] = useState(false);
   /* his own store in one language (its «لغة المتجر» / "Store language" while Diwan's store_english is on): in it, as his
@@ -225,7 +231,7 @@ export function StorePreview({ preview = false, address }: { preview?: boolean; 
      storefront's own code with its words and pictures held back (StorefrontTheme `skeleton`), when the server could tell
      which (a ready theme, the original design); his own design lives in this browser only, so nothing is drawn for it
      (no made-up store shape). The preview's bar is drawn as it will be, so nothing moves when the store comes. */
-  if (!ready || !stocked || !courierKnown || (own && pause.state === "loading") || (mine && setup.state === "loading")) {
+  if (!ready || !stocked || !courierKnown || (own && !plan && !planUnread && onServer()) || (own && pause.state === "loading") || (mine && setup.state === "loading")) {
     return (
       <div role="status" aria-label="Loading" className="min-h-screen bg-white">
         {early && <StorefrontTheme skeleton config={early.config} products={early.products} store={early.store} />}
@@ -243,7 +249,8 @@ export function StorePreview({ preview = false, address }: { preview?: boolean; 
   }
 
   const title = <TabTitle title={preview ? `${b.preview} | ${name}` : name} />;
-  if (paused) {
+  if (paused || planOver) {
+    /* (closed because his plan ended too: the button is the one to pay then) */
     /* the visitors' page as they see it (no logo: Bastah's maintenance mark), with his bar on top and "Open your store
        now", which makes it live by the profile menu switch's rules and then shows his store here */
     return <>{title}<MaintenancePage lang={lang} name={name} message="" owner ownerAction={<OpenStoreButton lang={lang} onOpened={() => setOpened(true)} />} /></>;

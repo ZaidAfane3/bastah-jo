@@ -211,9 +211,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                 <StoreNo n={sh.store_number} className="block text-[12px] text-dk-muted" />
               </div>
               <span className="flex flex-wrap items-center gap-1.5">
-                {/* its free start ended with no plan, or its plan's days after the paid date did: the store is open, but takes
-                    no new orders */}
-                {(d.plan?.free?.paused || d.plan?.renewal?.state === "paused") && <Badge tone="red">{t("Orders paused", "الطلبات متوقفة")}</Badge>}
+                {/* its free start ended with no plan: the store is open, but takes no new orders */}
+                {d.plan?.free?.paused && <Badge tone="red">{t("Orders paused", "الطلبات متوقفة")}</Badge>}
                 <StatusBadge status={sh.status} />
               </span>
             </header>
@@ -255,13 +254,23 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
             {/* where the store stands, said in one line with its mark: open since when, under maintenance, or suspended
                 and why (the merchant reads that reason word for word) */}
             {(() => {
-              const key = (["open", "ready", "paused", "suspended"].includes(sh.status) ? sh.status : "open") as ShopStatus;
+              const key = (["open", "ready", "paused", "ended", "suspended"].includes(sh.status) ? sh.status : "open") as ShopStatus;
               const look = STATUS_LOOK[key];
               const line =
                 key === "suspended"
                   ? t(`Suspended by Bastah on ${f.date(sh.suspended_at)}`, `أوقفته بسطة في ${f.date(sh.suspended_at)}`)
                   : key === "ready"
                     ? t(`Ready, not opened yet: set up on ${f.date(sh.published_at)}, waiting for its merchant to open it`, `جاهز، لم يُفتح بعد: أنهى التاجر إعداده في ${f.date(sh.published_at)} ولم يفتحه بعد`)
+                  : key === "ended" && !sh.published
+                    ? t(
+                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It was never published, so a payment alone doesn't open it`,
+                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. لم يُنشر بعد، فلا تفتحه الدفعة وحدها`,
+                      )
+                  : key === "ended"
+                    ? t(
+                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once a payment is recorded`,
+                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. يُفتح وحده عند تسجيل دفعة`,
+                      )
                   : key === "paused"
                     ? t("Under maintenance: its merchant paused the store", "تحت الصيانة: أوقف التاجر متجره مؤقتًا")
                     : sh.published
@@ -282,6 +291,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                         {sh.not_ready.map((m) => (m === "pay" ? t("no way to pay is on", "لا طريقة دفع مفعّلة") : m === "setup" ? t("setup steps not all done", "خطوات الإعداد لم تكتمل") : t("no delivery or pickup", "لا توصيل ولا استلام"))).join(t(" · ", " · "))}
                       </p>
                     )}
+                    {/* he had closed it himself too: a payment alone does not open it then */}
+                    {key === "ended" && sh.paused && <p className="mt-0.5 text-sm font-semibold opacity-90">{t("Its merchant has closed it too, so he opens it himself after paying.", "أغلقه التاجر أيضًا، فيفتحه بنفسه بعد الدفع.")}</p>}
                     {key === "suspended" && <p className="mt-1 text-xs opacity-75">{t("The merchant sees this reason when they try to sign in.", "يرى التاجر هذا السبب عند محاولة الدخول.")}</p>}
                     {updating && (
                       <p role="status" className="mt-1 text-xs opacity-75">
@@ -328,7 +339,11 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   <ActionCard
                     icon="unlock"
                     title={t("Reactivate the store", "إعادة تفعيل المتجر")}
-                    line={t("The merchant can sign in and sell again.", "يستطيع التاجر الدخول والبيع من جديد.")}
+                    line={
+                      d.plan?.renewal?.state === "closed"
+                        ? t("The merchant can sign in again. The store stays closed until its plan is paid.", "يستطيع التاجر الدخول من جديد. يبقى المتجر مغلقًا حتى تُدفع باقته.")
+                        : t("The merchant can sign in and sell again.", "يستطيع التاجر الدخول والبيع من جديد.")
+                    }
                     onClick={() => openPanel("reactivate")}
                   />
                 ) : (
@@ -841,11 +856,11 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
               <span className="inline-flex flex-wrap items-center gap-1.5">
                 {p.paidUntil ? f.date(p.paidUntil) : t("Not set", "غير محدد")}
                 {p.renewal?.state === "ending" && <Badge tone="amber">{t("Ending soon", "تنتهي قريبًا")}</Badge>}
-                {p.overdue && <Badge tone="red">{p.renewal?.state === "paused" ? t("Orders paused", "الطلبات متوقفة") : t("Overdue", "متأخرة")}</Badge>}
+                {p.renewal?.state === "closed" && <Badge tone="red">{t("Ended, store closed", "انتهت، والمتجر مغلق")}</Badge>}
+                {p.renewal?.state === "held" && <Badge tone="amber">{t("Ended, transfer to check", "انتهت، وتحويلها بانتظار التأكيد")}</Badge>}
               </span>
             }
           />
-          {p.active !== p.plan && <Line k={t("Limits now", "الحدود الآن")} v={t(PLAN_NAMES[p.active].en, PLAN_NAMES[p.active].ar)} />}
         </>
       )}
       <Line k={t("Products", "المنتجات")} v={of(f.num(p.used.products), f.num(p.limits.products))} />
@@ -1114,7 +1129,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     title = t("Reactivate this store", "إعادة تفعيل هذا المتجر");
     body = reasonBox(t("Note (optional)", "ملاحظة (اختياري)"), false);
     submit = () =>
-      go(`${base}/status`, { action: "reactivate", reason }, { shop_status: "active", status: sh.paused ? "paused" : "open", suspend_reason: null, suspended_at: null });
+      go(`${base}/status`, { action: "reactivate", reason }, { shop_status: "active", status: d.plan?.renewal?.state === "closed" ? "ended" : sh.paused ? "paused" : "open", suspend_reason: null, suspended_at: null });
   } else if (panel === "totp") {
     title = t("Turn off the merchant's 2-step code", "إيقاف رمز التحقق للتاجر");
     ok = visibleLength(reason) >= STAFF_TEXT.reasonMin;
@@ -1133,8 +1148,15 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   } else if (panel === "plan") {
     title = t("Change the store's plan", "تغيير باقة المتجر");
     ok = (planTo || null) !== opened.plan || (until || null) !== opened.paidUntil;
+    /* a last day already passed closes the store as soon as it is saved (server/planEnd.ts): a mistyped year would too */
+    danger = !!until && until < storeToday() && until !== opened.paidUntil;
     body = (
       <>
+        {danger && (
+          <p role="alert" className="text-sm font-semibold text-red-600">
+            {t("This last day has already passed. Once you save, the store is closed to its customers.", "هذا اليوم الأخير انقضى. بمجرد الحفظ يصبح المتجر مغلقًا أمام عملائه.")}
+          </p>
+        )}
         {!planTo && d.noPlan?.done && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {d.noPlan.paused

@@ -13,7 +13,6 @@ import { toast } from "./dash/Toast";
 import { demoActive } from "./demoSandbox";
 import { dateText, storeToday } from "./jordanTime";
 import { Jod } from "./Jod";
-import { ConfirmBox } from "./LeaveAsk";
 import { merchantCall, onServer } from "./merchantApi";
 import { jodText, moneyText } from "./moneyText";
 import { useLeaveGuard } from "./leaveGuard";
@@ -23,7 +22,7 @@ import { PaymentMark, PaymentMethodIcon } from "./PaymentMethodIcon";
 import { PLAN_ICON, PlansLink } from "./PlanCard";
 import { refreshPlan } from "./planClient";
 import { cleanReference, cliqTimeNote, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
-import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, refusedAmount, samplePay, showPlan, type PayState } from "./planPayPage";
+import { answerNotice, askedAmount, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PLAN_NAMES, planPhrase, type PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { field, SettingsTop, TwoTone } from "./Settings";
@@ -83,14 +82,10 @@ export const copy = {
     waitingText: "Bastah's team confirms your payment once they see the transfer. The answer will be in your notifications.",
     plan: "Plan",
     sentAt: "Sent",
-    withdraw: "Withdraw the request",
-    ask: "Withdraw this request?",
-    askNote: "Withdraw it only if you didn't send the money or typed the wrong number. You can send another one right after.",
-    yes: "Withdraw",
-    cancel: "Keep it",
-    withdrawn: "Request withdrawn",
-    decided: "Bastah's team already answered this request.",
-    notWithdrawn: "It wasn't withdrawn. Try again.",
+    another: "Send another request",
+    replaces: "Your new request replaces the one that is waiting. If you already sent the money, don't send it again: just type the right number.",
+    back: "Back to my waiting request",
+    decided: "It wasn't sent: Bastah's team already answered the request it would replace.",
     refused: "Your last transfer wasn't confirmed",
     refusedText: "Check the transfer number and the amount, then send it again.",
     closed: "Paying here isn't open yet",
@@ -143,14 +138,10 @@ export const copy = {
     waitingText: "يؤكد فريق بسطة دفعتك حين يصله التحويل. ستجد الرد في إشعاراتك.",
     plan: "الباقة",
     sentAt: "أُرسل",
-    withdraw: "سحب الطلب",
-    ask: "سحب هذا الطلب؟",
-    askNote: "اسحبه فقط إن لم تحوّل المبلغ أو كتبت رقمًا خاطئًا. يمكنك إرسال طلب آخر بعده مباشرة.",
-    yes: "سحب الطلب",
-    cancel: "إبقاء",
-    withdrawn: "سُحب الطلب",
-    decided: "سبق أن رد فريق بسطة على هذا الطلب.",
-    notWithdrawn: "لم يُسحب الطلب. حاول مجددًا.",
+    another: "أرسل طلبًا آخر",
+    replaces: "يحل طلبك الجديد محل الطلب المنتظر. إن كنت قد حوّلت المبلغ، فلا ترسله مرة أخرى: اكتب الرقم الصحيح فقط.",
+    back: "العودة إلى طلبي المنتظر",
+    decided: "لم يُرسل: سبق أن رد فريق بسطة على الطلب الذي كان سيحل محله.",
     refused: "لم يتأكد تحويلك الأخير",
     refusedText: "راجع رقم التحويل والمبلغ، ثم أرسله مرة أخرى.",
     closed: "الدفع من هنا غير متاح بعد",
@@ -174,8 +165,6 @@ export function PayPlan() {
   /* the tour or a guest: nothing is asked or sent */
   const [local, setLocal] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [asking, setAsking] = useState<PlanRequest | null>(null);
-  const [going, setGoing] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
   /* the reads and changes are counted: an answer older than what is shown is dropped */
   const turn = useRef(0);
@@ -197,7 +186,7 @@ export function PayPlan() {
     if (state.is !== "ready") return;
     const waited = shown.current?.status === "waiting";
     shown.current = state.info.request;
-    /* sent, taken back or answered while the page was open: the plan every page shares is read again, as it says whether
+    /* sent or answered while the page was open: the plan every page shares is read again, as it says whether
        a transfer is being checked */
     if (waited !== (state.info.request?.status === "waiting")) void refreshPlan();
   }, [state]);
@@ -244,28 +233,10 @@ export function PayPlan() {
     };
   }, [attempt, read]);
 
-  const setRequest = (request: PlanRequest | null) => {
+  const setRequest = (request: PlanRequest) => {
     from.current = ++turn.current;
     setState((s) => (s.is === "ready" ? { is: "ready", info: { ...s.info, request } } : s));
     moved.current = true;
-  };
-
-  const withdraw = async (r: PlanRequest) => {
-    if (going) return;
-    if (!local) {
-      setGoing(true);
-      const said = await merchantCall(API, "DELETE", { id: r.id });
-      setGoing(false);
-      if (said?.status !== 200 || said.data.result !== "ok") {
-        if (said?.status === 401) void bounceIfSuspended();
-        const decided = said?.data.result === "decided";
-        if (decided) void read();
-        toast({ key: "plan-pay", tone: "bad", title: decided ? c.decided : whyRefused(lang, said) || c.notWithdrawn, role: "alert" });
-        return;
-      }
-    }
-    setRequest(null);
-    toast({ key: "plan-pay", title: c.withdrawn });
   };
 
   return (
@@ -279,28 +250,13 @@ export function PayPlan() {
           state={state}
           asked={asked}
           local={local}
-          going={going}
           topRef={top}
           onPick={showPlan}
           onSent={setRequest}
           onStale={() => void read()}
-          onWithdraw={setAsking}
           onRetry={() => setAttempt((n) => n + 1)}
         />
       </main>
-      {asking && (
-        <ConfirmBox
-          text={c.ask}
-          note={c.askNote}
-          yes={c.yes}
-          cancel={c.cancel}
-          danger
-          onAnswer={(yes) => {
-            setAsking(null);
-            if (yes) void withdraw(asking);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -310,31 +266,53 @@ type BodyProps = {
   state: PayState;
   asked: string | null;
   local?: boolean;
-  going?: boolean;
-  topRef?: React.Ref<HTMLHeadingElement>;
+  topRef?: React.RefObject<HTMLHeadingElement | null>;
   onPick: (plan: PlanId) => void;
   onSent: (r: PlanRequest) => void;
   onStale: () => void;
-  onWithdraw: (r: PlanRequest) => void;
   onRetry: () => void;
 };
 
 /** What is under the tabs, in each state */
-export function PayPlanBody({ lang, state, asked, local = false, going = false, topRef, onPick, onSent, onStale, onWithdraw, onRetry }: BodyProps) {
+export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick, onSent, onStale, onRetry }: BodyProps) {
   const c = copy[lang];
   /* what he typed stays when he picks another plan, and the page as he first saw it: he may have paid by it */
   const [typed, setTyped] = useState("");
   const [first, setFirst] = useState<PlanPayInfo | null>(null);
   const seen = state.is === "ready" ? firstSeen(first, state.info) : first;
   if (seen !== first) setFirst(seen);
+  /* "Send another request": the one that waits, while the form is open to replace it (null: its own screen shows) */
+  const [another, setAnother] = useState<string | null>(null);
+  const last = state.is === "ready" ? state.info.request : null;
+  const waits = last?.status === "waiting" ? last : null;
+  const replaced = waits && waits.id === another ? waits : null;
+  if (another !== null && state.is === "ready" && !replaced) {
+    /* answered meanwhile, or replaced from another tab. Refused: what he typed is what he sends now. */
+    setAnother(null);
+    if (last && last.status !== "refused") setTyped("");
+  }
+  /* what he pressed is gone once the other screen is drawn: the focus goes to its head */
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    topRef?.current?.focus();
+  }, [another, topRef]);
+  const turn = (to: PlanRequest | null) => {
+    turned.current = true;
+    setTyped("");
+    setAnother(to?.id ?? null);
+    if (to) onPick(to.plan);
+  };
   /* a number typed and not sent is asked about before the page is left. Watched here and not in the form: Back changes the
      plan in the address first, and a fresh form would take the question away with the last one. */
   const [sending, setSending] = useState(false);
-  const formShown = state.is === "ready" && state.info.request?.status !== "waiting" && !!state.info.cliq.cliq;
-  useLeaveGuard(!local && formShown && typed.trim() !== "", sending, LEAVE);
+  const formShown = state.is === "ready" && (!waits || !!replaced) && !!state.info.cliq.cliq;
+  const leaveForm = useLeaveGuard(!local && formShown && typed.trim() !== "", sending, LEAVE);
   const sent = (r: PlanRequest) => {
     setTyped("");
     setFirst(null);
+    setAnother(null);
     onSent(r);
   };
   if (state.is === "failed")
@@ -362,11 +340,25 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
     );
   const { info } = state;
   const { request } = info;
-  if (request?.status === "waiting") return <Waiting lang={lang} request={request} renews={request.plan === info.plan} local={local} going={going} topRef={topRef} onWithdraw={() => onWithdraw(request)} />;
+  if (waits && !replaced) return <Waiting lang={lang} request={waits} renews={waits.plan === info.plan} local={local} topRef={topRef} onAnother={info.cliq.cliq ? () => turn(waits) : null} />;
   const picked = pickedPlan(asked, info);
   const plan = info.plans.find((p) => p.id === picked) ?? null;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
+      {replaced && (
+        <section className={`${card} flex items-start gap-3`}>
+          <DkIcon name="clock" size={22} />
+          <div className="min-w-0 text-[13px] leading-relaxed">
+            <p>{c.replaces}</p>
+            <p className="mt-1 text-muted">
+              {c.ref}: <bdi className="break-all">{replaced.reference}</bdi>
+            </p>
+            <button type="button" onClick={() => leaveForm(() => turn(null))} className={dkBtn("ghost", "sm", "mt-3")}>
+              {c.back}
+            </button>
+          </div>
+        </section>
+      )}
       {request?.status === "refused" && (
         <section role="status" className={`${card} flex items-start gap-3`}>
           <TwoTone name="alert" />
@@ -394,7 +386,7 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
       )}
       <Pick lang={lang} info={info} plan={plan} topRef={topRef} onPick={onPick} />
       {/* a fresh form for each plan: nothing said about the last one stays, only the number he typed */}
-      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSending={setSending} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
+      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} replaces={replaced?.id} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSending={setSending} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
     </div>
   );
 }
@@ -491,7 +483,7 @@ export function Line({ label, hint, value, copyLabel, children }: { label: strin
   );
 }
 
-function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; typed: string; onType: (s: string) => void; changed: "price" | "cliq" | null; onSending: (on: boolean) => void; onSent: (r: PlanRequest) => void; onStale: () => void }) {
+function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSending, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; /* the waiting request this one takes the place of */ replaces?: string; typed: string; onType: (s: string) => void; changed: "price" | "cliq" | null; onSending: (on: boolean) => void; onSent: (r: PlanRequest) => void; onStale: () => void }) {
   const c = copy[lang];
   const id = useId();
   const save = useSaveState();
@@ -500,7 +492,7 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSen
   const box = useRef<HTMLInputElement>(null);
   /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
   const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
-  const asked = refusedAmount(info, plan.id);
+  const asked = askedAmount(info, plan.id);
   const now = jodText(plan.price, lang);
   /* what stands against sending: his last amount and the price now, said once */
   const against = problem || (changed === "cliq" ? c.cliqChanged : changed === "price" ? c.priceChanged(now) : "");
@@ -519,7 +511,7 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSen
     if (local) return onSent({ id: "sample", plan: plan.id, amount: plan.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "" });
     save.start();
     onSending(true);
-    const r = await merchantCall(API, "POST", { plan: plan.id, price: plan.price, reference, cliq: info.cliq.cliq });
+    const r = await merchantCall(API, "POST", { plan: plan.id, price: plan.price, reference, cliq: info.cliq.cliq, ...(replaces ? { replaces } : {}) });
     const said = r?.data.result;
     onSending(false);
     save.finish(said === "ok");
@@ -532,11 +524,11 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSen
     if (r?.status === 401) void bounceIfSuspended();
     if (said === "invalid") setBad(true);
     /* the page turns to the one that waits, so this is said over it */
-    else if (said === "waiting") toast({ key: "plan-pay", tone: "bad", title: c.otherWaits, role: "alert" });
+    else if (said === "waiting" || said === "decided") toast({ key: "plan-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
     else if (said === "cliq-changed") setProblem(c.cliqChanged);
     else setProblem(said === "price-changed" ? c.priceChanged(jodText(Number(r?.data.price), lang)) : whyRefused(lang, r) || c.notDone);
-    /* the page is out of date: another tab sent one, or Bastah changed the price or closed paying */
-    if (said === "waiting" || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
+    /* the page is out of date: another tab sent one, or Bastah answered it, changed the price or closed paying */
+    if (said === "waiting" || said === "decided" || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
   };
 
   return (
@@ -588,7 +580,8 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSending, onSen
   );
 }
 
-function Waiting({ lang, request, renews, local, going, topRef, onWithdraw }: { lang: Lang; request: PlanRequest; renews: boolean; local: boolean; going: boolean; topRef?: React.Ref<HTMLHeadingElement>; onWithdraw: () => void }) {
+/** `onAnother`: he typed a wrong number, say, and sends another request in this one's place (null: no CliQ name to send to) */
+function Waiting({ lang, request, renews, local, topRef, onAnother }: { lang: Lang; request: PlanRequest; renews: boolean; local: boolean; topRef?: React.Ref<HTMLHeadingElement>; onAnother: (() => void) | null }) {
   const c = copy[lang];
   const rows: [string, React.ReactNode][] = [
     [c.plan, PLAN_NAMES[request.plan][lang]],
@@ -613,10 +606,11 @@ function Waiting({ lang, request, renews, local, going, topRef, onWithdraw }: { 
         ))}
       </dl>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {/* never `disabled` while it goes: the keyboard would lose its place */}
-        <button type="button" onClick={() => !going && onWithdraw()} aria-disabled={going || undefined} className={dkBtn("ghost", "md", "min-h-11 aria-disabled:cursor-wait aria-disabled:opacity-60")}>
-          {c.withdraw}
-        </button>
+        {onAnother && (
+          <button type="button" onClick={onAnother} className={dkBtn("ghost", "md", "min-h-11")}>
+            {c.another}
+          </button>
+        )}
         {local && <span className="text-[12.5px] text-muted">{c.sample}</span>}
       </div>
     </section>

@@ -87,7 +87,7 @@ const MERCHANTS: [readonly [string, string], ArForms] = [["merchant", "merchants
 function useAudienceWords() {
   const t = useT();
   return {
-    stores: { all: t("All merchants", "كل التجار"), live: t("Live stores", "المتاجر المنشورة"), notLive: t("Not live yet", "غير منشورة بعد"), paused: t("Paused", "متوقفة مؤقتًا") },
+    stores: { all: t("All merchants", "كل التجار"), live: t("Live stores", "المتاجر المنشورة"), notLive: t("Not live yet", "غير منشورة بعد"), paused: t("Closed now", "مغلقة الآن") },
     joined: { 0: t("Any time", "في أي وقت"), 7: t("Last 7 days", "آخر 7 أيام"), 30: t("Last 30 days", "آخر 30 يومًا"), 90: t("Last 90 days", "آخر 90 يومًا") } as Record<number, string>,
     orders: { any: t("Any", "الكل"), some: t("Has orders", "لديه طلبات"), none: t("No orders yet", "بلا طلبات بعد") },
     lang: { any: t("Any language", "أي لغة"), ar: t("Arabic", "العربية"), en: t("English", "الإنجليزية") },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allows, cleanPlans, extendPaidUntil, planDayOf, FIXED_FEATURES, freeStart, merchantPlan, planNow, planStateOf, planWith, planWithMore, PLAN_IDS, PLANS_DEFAULT, renewalOf, renewalStep, reportsFrom, type PlansSetting, type StorePlanRow } from "./plans";
+import { allows, cleanPlans, extendPaidUntil, planDayOf, FIXED_FEATURES, freeStart, merchantPlan, planClosed, planIn, plansToKeep, planStateOf, planWith, planWithMore, PLAN_IDS, PLANS_DEFAULT, renewalOf, renewalStep, reportsFrom, type PlansSetting, type StorePlanRow } from "./plans";
 
 /* The plans' own rules (components/plans.ts), as the owner approved them on 22 Dec 2026 */
 
@@ -49,7 +49,7 @@ describe("what Diwan saves", () => {
       { ...PLANS_DEFAULT, chooseDays: 366 },
       { ...PLANS_DEFAULT, fallback: "gold" },
       { ...PLANS_DEFAULT, warnDays: 0 },
-      { ...PLANS_DEFAULT, graceDays: 91 },
+      { ...PLANS_DEFAULT, warnDays: 31 },
       { ...PLANS_DEFAULT, features: { ...PLANS_DEFAULT.features, instagram: "gold" } },
       { ...PLANS_DEFAULT, features: undefined },
       { ...PLANS_DEFAULT, plans: { ...PLANS_DEFAULT.plans, basic: { ...PLANS_DEFAULT.plans.basic, products: 5000 } } },
@@ -61,15 +61,20 @@ describe("what Diwan saves", () => {
 
 describe("a store's plan now", () => {
   it("none given: Diwan's plan; given: his own", () => {
-    expect(planNow(PLANS_DEFAULT, row(), "2026-12-22")).toEqual({ plan: "basic", active: "basic", overdue: false });
-    expect(planNow({ ...PLANS_DEFAULT, fallback: "pro" }, row(), "2026-12-22").active).toBe("pro");
-    expect(planNow(PLANS_DEFAULT, row({ plan: "growth" }), "2026-12-22").active).toBe("growth");
+    expect(planIn(PLANS_DEFAULT, row())).toBe("basic");
+    expect(planIn({ ...PLANS_DEFAULT, fallback: "pro" }, row())).toBe("pro");
+    expect(planIn(PLANS_DEFAULT, row({ plan: "growth" }))).toBe("growth");
   });
-  it("past its paid date the plan stays his, unless Diwan chose Basic; the last paid day still counts", () => {
+  it("its last paid day still counts; the store closes the day after, until a payment", () => {
     const r = row({ plan: "pro", paidUntil: "2026-12-21" });
-    expect(planNow(PLANS_DEFAULT, r, "2026-12-21").overdue).toBe(false);
-    expect(planNow(PLANS_DEFAULT, r, "2026-12-22")).toEqual({ plan: "pro", active: "pro", overdue: true });
-    expect(planNow({ ...PLANS_DEFAULT, overdue: "basic" }, r, "2026-12-22").active).toBe("basic");
+    expect(["2026-12-20", "2026-12-21", "2026-12-22", "2027-12-22"].map((d) => planClosed(r, d))).toEqual([false, false, true, true]);
+    expect(planClosed({ ...r, paidUntil: "2027-01-21" }, "2026-12-22")).toBe(false);
+    /* no date never ends, and the free start is not a plan */
+    expect([planClosed(row({ plan: "pro" }), "2030-01-01"), planClosed(row({ paidUntil: "2020-01-01" }), "2030-01-01")]).toEqual([false, false]);
+  });
+  it("a transfer sent by the last paid day keeps it open until staff answer; one sent after does not open it", () => {
+    const on = (sentInTime: boolean) => planClosed(row({ plan: "pro", paidUntil: "2026-12-21", sentInTime }), "2026-12-25");
+    expect([true, false].map(on)).toEqual([false, true]);
   });
   it("paid until: months added from the date, or from today when it passed", () => {
     expect(extendPaidUntil("2027-01-31", 1, "2026-12-22")).toBe("2027-02-28");
@@ -146,19 +151,17 @@ describe("the free start", () => {
     expect(at(used, 5, T0)).toBe("choosing");
     expect(at(used, 5, T0 + 3 * DAY)).toBe("paused");
     expect(at({ ...used, plan: "growth" }, 5, T0 + 3 * DAY)).toBe("growth");
-    expect(at(row({ plan: "pro", paidUntil: "2026-12-21" }), 5, T0)).toBe("pro");
-    expect(at(row({ plan: "pro", paidUntil: "2026-12-10" }), 5, T0)).toBe("paused");
+    expect(at(row({ plan: "pro", paidUntil: "2026-12-22" }), 5, T0)).toBe("pro");
+    expect(at(row({ plan: "pro", paidUntil: "2026-12-21" }), 5, T0)).toBe("closed");
+    /* open until its transfer is answered */
+    expect(at(row({ plan: "pro", paidUntil: "2026-12-21", sentInTime: true }), 5, T0)).toBe("pro");
   });
 });
 
 describe("what the pages get", () => {
-  it("a plan whose paid days ended is renewed, never sent to a lower one", () => {
-    const s: PlansSetting = { ...PLANS_DEFAULT, overdue: "basic" };
-    const p = merchantPlan(s, row({ plan: "pro", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
-    expect([p.active, p.features.reportProfit]).toEqual(["basic", false]);
-    expect([p.from.reportProfit, p.from.instagram, p.more.products, p.more.campaignEmails]).toEqual(["pro", "pro", "pro", "pro"]);
-    const basic = merchantPlan(s, row({ plan: "basic", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
-    expect([basic.from.instagram, basic.more.products]).toEqual(["growth", "growth"]);
+  it("a plan that ended keeps all it has in the dashboard: only the store is closed", () => {
+    const p = merchantPlan(PLANS_DEFAULT, row({ plan: "pro", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
+    expect([p.plan, p.features.reportProfit, p.limits, p.renewal?.state]).toEqual(["pro", true, PLANS_DEFAULT.plans.pro, "closed"]);
   });
   it("a locked feature says the plan that has it", () => {
     const p = merchantPlan(PLANS_DEFAULT, row({ plan: "basic" }), "2026-12-22", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
@@ -171,47 +174,32 @@ describe("what the pages get", () => {
 describe("renewal", () => {
   const until = "2027-01-10";
   const day = (n: number) => new Date(Date.parse(`${until}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-  const paid = row({ plan: "growth", paidUntil: until });
-  const on = (s: PlansSetting, n: number) => {
-    const r = renewalOf(s, paid, day(n));
-    return r && [r.state, r.left, renewalStep(s, r)];
+  const on = (s: PlansSetting, n: number, sent: number | null = null) => {
+    const r = renewalOf(s, row({ plan: "growth", paidUntil: until, sentInTime: sent !== null && sent <= 0 }), day(n));
+    return r && [r.state, r.left, renewalStep(r, sent !== null)];
   };
 
-  it("settings saved before the two numbers existed still load, with the defaults; wrong numbers are refused", () => {
-    const { warnDays, graceDays, ...old } = PLANS_DEFAULT;
-    expect([warnDays, graceDays]).toEqual([3, 7]);
-    expect(cleanPlans({ ...old, overdue: "notice" })).toEqual({ ...PLANS_DEFAULT, overdue: "notice" });
-    expect(cleanPlans({ ...PLANS_DEFAULT, graceDays: 0 })?.graceDays).toBe(0);
-    for (const bad of [{ warnDays: 0 }, { warnDays: 31 }, { warnDays: 1.5 }, { warnDays: "3" }, { graceDays: -1 }, { graceDays: 91 }, { graceDays: NaN }, { overdue: "stop" }])
-      expect(cleanPlans({ ...PLANS_DEFAULT, ...bad })).toBe(null);
+  it("what Diwan saved while it still chose what happens after the end is read, and the one rule counts", () => {
+    const { warnDays, ...old } = PLANS_DEFAULT;
+    expect(warnDays).toBe(3);
+    for (const was of [{}, { overdue: "pause" }, { overdue: "notice", graceDays: 7 }, { overdue: "basic", graceDays: 90 }, { overdue: "x", graceDays: "?" }]) expect(cleanPlans({ ...old, ...was })).toEqual(PLANS_DEFAULT);
+    /* and what is saved now can be read by the version before, which refused a setting without the old choice */
+    expect(plansToKeep(PLANS_DEFAULT)).toEqual({ ...PLANS_DEFAULT, overdue: "pause", graceDays: 0 });
+    expect(cleanPlans(plansToKeep(PLANS_DEFAULT))).toEqual(PLANS_DEFAULT);
+    for (const bad of [{ warnDays: 0 }, { warnDays: 31 }, { warnDays: 1.5 }, { warnDays: "3" }]) expect(cleanPlans({ ...PLANS_DEFAULT, ...bad })).toBe(null);
   });
-  it("day by day: 3 days of warnings, 7 more days of selling, then paused", () => {
+  it("day by day: 3 days of warnings and the last day, then closed", () => {
     expect(on(PLANS_DEFAULT, -4)).toBe(null);
     expect([-3, -2, -1, 0].map((n) => on(PLANS_DEFAULT, n))).toEqual([3, 2, 1, 0].map((left) => ["ending", left, `ending ${left}`]));
-    expect([1, 2, 3, 4, 5, 6, 7].map((n) => on(PLANS_DEFAULT, n))).toEqual([
-      ["late", -1, "late 7"],
-      ["late", -2, null],
-      ["late", -3, null],
-      ["late", -4, null],
-      ["late", -5, "late 3"],
-      ["late", -6, "late 2"],
-      ["late", -7, "late 1"],
-    ]);
-    expect(renewalOf(PLANS_DEFAULT, paid, day(7))?.stopsOn).toBe(day(8));
-    for (const n of [8, 9, 400]) expect(on(PLANS_DEFAULT, n)).toEqual(["paused", -n, "paused"]);
+    for (const n of [1, 2, 400]) expect(on(PLANS_DEFAULT, n)).toEqual(["closed", -n, "closed"]);
+    expect(renewalOf(PLANS_DEFAULT, row({ plan: "growth", paidUntil: until }), day(0))?.closesOn).toBe(day(1));
   });
-  it("no days after the end: paused the next day", () => {
-    const s = { ...PLANS_DEFAULT, graceDays: 0 };
-    expect(on(s, 0)).toEqual(["ending", 0, "ending 0"]);
-    expect(on(s, 1)).toEqual(["paused", -1, "paused"]);
-  });
-  it("\"notice\" and \"basic\" never pause, and say one thing after the end", () => {
-    for (const overdue of ["notice", "basic"] as const) {
-      const s = { ...PLANS_DEFAULT, overdue };
-      expect(on(s, -1)).toEqual(["ending", 1, "ending 1"]);
-      for (const n of [1, 8, 400]) expect(on(s, n)).toEqual(["late", -n, "late"]);
-      expect(renewalOf(s, paid, day(1))?.stopsOn).toBe(null);
-    }
+  it("while his transfer waits he is never told to renew", () => {
+    expect(on(PLANS_DEFAULT, -2, -3)).toEqual(["ending", 2, null]);
+    /* sent in time: open, and nothing to say */
+    expect(on(PLANS_DEFAULT, 5, 0)).toEqual(["held", -5, null]);
+    /* sent after the store closed */
+    expect(on(PLANS_DEFAULT, 5, 1)).toEqual(["closed", -5, "closed checking"]);
   });
   it("no plan or no paid date: nothing", () => {
     expect(renewalOf(PLANS_DEFAULT, row({ plan: "pro" }), "2030-01-01")).toBe(null);

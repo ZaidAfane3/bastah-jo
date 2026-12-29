@@ -257,7 +257,8 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       can be taken.
 - [ ] A database made before 22 Dec 2026 still holds the old commission tables, unused, until it is reset.
 - [ ] **The terms say nothing about what Bastah charges.** The commission sections were taken out; the subscription needs
-      its own section (price, renewal, non-payment, cancelling, refunds), checked by a lawyer.
+      its own section (price, renewal, non-payment, cancelling, refunds), checked by a lawyer. Non-payment is decided (owner,
+      29 Dec 2026): the store closes to customers when its last paid day ends, and opens again once a payment is confirmed.
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)

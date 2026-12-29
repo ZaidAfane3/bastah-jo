@@ -38,7 +38,6 @@ const words = {
     cancelling: "Cancelling…",
     later: "You can disconnect it at any time in Settings, under “Bastah in Claude”.",
     lock: "Your plan doesn't have this yet, so the app can't be connected now.",
-    lockEnded: "The app can't be connected now.",
     loading: "Opening the request…",
     expired: "This request is no longer valid",
     expiredBody: "If you already pressed Allow, the app is connected: you will find it in Settings. If not, go back to the AI app and start connecting again.",
@@ -58,7 +57,6 @@ const words = {
     cancelling: "جارٍ الإلغاء…",
     later: "يمكنك فصله في أي وقت من الإعدادات، في «بسطة في Claude».",
     lock: "باقتك لا تشمل هذه الميزة بعد، لذلك لا يمكن ربط التطبيق الآن.",
-    lockEnded: "لا يمكن ربط التطبيق الآن.",
     loading: "جارٍ فتح الطلب…",
     expired: "لم يعد هذا الطلب صالحًا",
     expiredBody: "إذا ضغطت «السماح» من قبل فالتطبيق مرتبط، وستجده في الإعدادات. وإلا فارجع إلى تطبيق الذكاء الاصطناعي وابدأ الربط من جديد.",
@@ -219,7 +217,7 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
           <bdi className="min-w-0 truncate">{store}</bdi>
         </p>
       )}
-      {allowed ? <Access lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} renewText={w.lockEnded} className="mt-6" />}
+      {allowed ? <Access lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} className="mt-6" />}
       <div id="connect-goes" className="mt-5 grid gap-3">
         {allowed && onThisComputer(host) && <p className="rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-medium leading-relaxed text-amber-900">{w.here}</p>}
         <p className="text-[13px] leading-relaxed text-muted">

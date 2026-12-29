@@ -3,7 +3,7 @@ import { db } from "./db";
 import { emailNotice, queueNoticeEmail, sendQueuedNotices } from "./notify";
 import { sweepRenewals } from "./planRenewals";
 import { readSetting, type Reader } from "./settings";
-import { REAL_STORE_ORDER } from "./orderSql";
+import { FREE_START_ORDER } from "./orderSql";
 import { transferWaitsSql } from "./planTransfers";
 
 /* The free start of a store nobody gave a plan (owner, 22 Dec 2026; the rules in components/plans.ts freeStart):
@@ -21,12 +21,13 @@ import { transferWaitsSql } from "./planTransfers";
 
    A store whose transfer for a plan staff have not answered yet (server/planTransfers.ts transferWaitsSql) is never told
    to choose one. Its days run and its orders pause as for any other: at the end of 2 it is told nothing, and at 3 that
-   its transfer is being checked. shops.free_untold keeps that it was not told: refused or taken back, the next sweep
+   its transfer is being checked. shops.free_untold keeps that it was not told: refused, the next sweep
    tells it what is true then, once.
 
-   Counted: the orders customers placed, as everywhere else (server/orderSql.ts REAL_STORE_ORDER): a cash order when it is
-   placed, whatever happens to it later; a card or CliQ one once its payment was received. Orders the merchant adds
-   himself are never counted and never stopped. A store that already had them all before this existed gets its days from
+   Counted: the orders customers placed (server/orderSql.ts FREE_START_ORDER): a cash order when it is placed, whatever
+   happens to it later; a card or CliQ one once its payment was received or it was delivered, whichever comes first, and
+   once only. So every place that takes a payment as received or marks an order delivered calls noteFreeUsed. Orders the
+   merchant adds himself are never counted and never stopped. A store that already had them all before this existed gets its days from
    the first time it is seen here (an order, his dashboard, or the sweep), so no store stops at once.
 
    A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. */
@@ -58,7 +59,7 @@ export async function noteFreeUsed(accountId: string | null, q?: Reader): Promis
     `WITH told AS (
        UPDATE shops s SET free_used_at = now(), free_used_of = $1, free_paused_told = false, free_untold = ${transferWaitsSql("s")}
         WHERE ${accountId === null ? "" : "s.account_id = $3 AND "}s.plan IS NULL AND s.status <> 'suspended' AND NOT COALESCE(${usedSql(s, "s")}, false)
-          AND (SELECT count(*) FROM (SELECT 1 FROM store_orders o WHERE o.account_id = s.account_id AND ${REAL_STORE_ORDER()} LIMIT $1) x) >= $1
+          AND (SELECT count(*) FROM (SELECT 1 FROM store_orders o WHERE o.account_id = s.account_id AND ${FREE_START_ORDER()} LIMIT $1) x) >= $1
         RETURNING s.account_id, s.free_untold)
      INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freeUsed', $2::jsonb FROM told WHERE NOT free_untold RETURNING id, account_id`,
     [s.freeOrders, JSON.stringify(params), ...(accountId === null ? [] : [accountId])],

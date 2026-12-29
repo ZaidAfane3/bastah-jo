@@ -241,7 +241,7 @@ export async function putMedia(pool: Pool, accountId: string | null, kind: Media
           [accountId],
         );
         const u = used.rows[0];
-        if (u.n + 1 > MEDIA_LIMITS.accountFiles || Number(u.total) + bytes.length > pictureBytes(plan.setting, plan.active)) {
+        if (u.n + 1 > MEDIA_LIMITS.accountFiles || Number(u.total) + bytes.length > pictureBytes(plan.setting, plan.plan)) {
           return { ok: false, problem: "full" };
         }
         if (Number(u.day) + bytes.length > MEDIA_LIMITS.accountDayBytes) return { ok: false, problem: "day" };

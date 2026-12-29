@@ -25,6 +25,7 @@ import { catalogOf, findShop, isOpen } from "./storeOrders";
 import { langIn, storeLangOf } from "./storeEnglish";
 import type { StoreLanguage } from "@/components/storeEnglish";
 import { ordersPaused, planHas, planOf, planRefusal, planRemindersSql } from "./plans";
+import { shutSql } from "./planEnd";
 import { ordersPausedSql } from "./planRenewals";
 import { savedValue } from "./store/values";
 import { takeMailbox } from "./storeMailbox";
@@ -468,8 +469,8 @@ export async function listStoreCarts(
   const most = Math.min(limits.max, plan.limits.cartReminders);
   const steps = mine ? cartSteps(mine, { ...limits, max: most }) : [];
   const autoOn = limits.on && most > 0 && !!mine?.on;
-  /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended), or
-     it sent its most for these 24 hours (Diwan's storeDay) */
+  /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended, its
+     plan ended), or it sent its most for these 24 hours (Diwan's storeDay) */
   /* (or its new orders are paused: a reminder would bring the customer to a cart he can't order) */
   const closed = autoOn && (!shop?.open || ordersPaused(plan));
   const full = autoOn && !closed && (Number(today.rows[0]?.n) || 0) >= limits.storeDay;
@@ -666,7 +667,7 @@ export async function saveCartAuto(accountId: string, body: unknown): Promise<Ca
 
 /* the store's name as its emails say it, and its link name */
 async function storeOf(q: Q, accountId: string): Promise<{ slug: string; store: string; open: boolean } | null> {
-  const shop = await q.query(`SELECT slug, name, status, paused, published FROM shops WHERE account_id = $1`, [accountId]);
+  const shop = await q.query(`SELECT slug, name, status, ${shutSql("shops")} AS paused, published FROM shops WHERE account_id = $1`, [accountId]);
   const s = shop.rows[0] as { slug: string; name: string; status: string; paused: boolean; published: boolean } | undefined;
   if (!s) return null;
   const setup = await savedValue(q, accountId, "seen-setup");

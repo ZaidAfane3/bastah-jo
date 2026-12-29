@@ -243,6 +243,46 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     expect(await paid(a.shop)).toMatchObject([{ amount: 39 }]);
   });
 
+  it("another request takes the place of the one that waits: a new id, the first one's moment, and only that one", async () => {
+    const [a, b] = [await ask({}, "WRONG 1"), await ask({}, "THEIRS")];
+    await pool.query(`UPDATE theme_requests SET created_at = now() - interval '2 hours' WHERE id = $1`, [a.request]);
+    const at = (await pay("GET", a)).data.request.sentAt;
+    const kept = async (shop: string) => (await rowsOf(`SELECT id, reference, status FROM theme_requests WHERE account_id = $1 ORDER BY id`, [shop])).map((r) => [String(r.id), r.reference, r.status]);
+
+    /* refused for any reason: the first stays as it was */
+    for (const [o, status, result] of [
+      [{ replaces: b.request }, 409, "waiting"], [{}, 409, "waiting"], [{ replaces: "1; DROP" }, 400, "invalid"], [{ replaces: 7 }, 400, "invalid"],
+      [{ price: 5, replaces: a.request }, 409, "price-changed"], [{ cliq: "OLDNAME", replaces: a.request }, 409, "cliq-changed"], [{ theme: "no-such-theme", replaces: a.request }, 409, "gone"],
+    ] as const)
+      expect(await pay("POST", a, form("RIGHT 1", o)), JSON.stringify(o)).toMatchObject({ status, data: { result } });
+    expect(await kept(a.shop)).toEqual([[a.request, "WRONG 1", "waiting"]]);
+
+    /* sent twice, its first answer lost, and from another tab: one new request */
+    const { REQUEST_KEY } = await import("@/components/sendChange");
+    const right = form("RIGHT 1", { replaces: a.request });
+    const key = { [REQUEST_KEY]: `again-theme-${a.id}-0123456789` };
+    const both = await Promise.all([pay("POST", a, right, key), pay("POST", a, right, key)]);
+    for (const r of both) expect(r).toMatchObject({ status: 200, data: { result: "ok", request: { theme: "lamma", amount: 39, reference: "RIGHT 1", sentAt: at, status: "waiting" } } });
+    const id = both[0].data.request.id as string;
+    expect([both[1].data.request.id, id === a.request]).toEqual([id, false]);
+    expect(await pay("POST", a, { ...right, reference: "OTHER TAB" })).toMatchObject({ status: 409, data: { result: "waiting" } });
+    expect(await kept(a.shop)).toEqual([[id, "RIGHT 1", "waiting"]]);
+    expect(await kept(b.shop)).toEqual([[b.request, "THEIRS", "waiting"]]);
+
+    /* staff with the old one open confirm nothing; the new one gives the theme once */
+    expect((await answerTo(a.request, { confirm: true })).status).toBe(404);
+    await nothing(a.shop);
+    expect((await answerTo(id, { confirm: true })).status).toBe(200);
+    expect(await paid(a.shop)).toMatchObject([{ amount: 39, reference: "RIGHT 1" }]);
+    expect(await owned(a.shop)).toHaveLength(1);
+
+    /* staff answered it meanwhile: nothing is saved */
+    expect((await answerTo(b.request, { refuse: true, reason: "No such transfer" })).status).toBe(200);
+    expect(await pay("POST", b, form("RIGHT 2", { replaces: b.request }))).toMatchObject({ status: 409, data: { result: "decided" } });
+    expect(await kept(b.shop)).toEqual([[b.request, "THEIRS", "refused"]]);
+  });
+
+  /* DELETE: only for pages opened before another request replaced withdrawing (app/api/themes/pay) */
   it("another merchant's request: never read or taken back, and only its own waiting one", async () => {
     const [a, b] = [await ask(), await store()];
     expect((await pay("GET", b)).data.request).toBeNull();

@@ -7,7 +7,6 @@ import { DkIcon } from "./dash/Icon";
 import { toast } from "./dash/Toast";
 import { dateText } from "./jordanTime";
 import { Jod } from "./Jod";
-import { ConfirmBox } from "./LeaveAsk";
 import { merchantCall, onServer } from "./merchantApi";
 import { jodText, moneyText } from "./moneyText";
 import { getNotifications, onNotificationsChange } from "./notifications";
@@ -19,7 +18,7 @@ import { Skeleton } from "./Skeleton";
 import { StatefulButton } from "./StatefulButton";
 import { bounceIfSuspended } from "./suspended";
 import { useSaveState } from "./saveState";
-import { refusedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest, type ThemeSeen } from "./themePay";
+import { askedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest, type ThemeSeen } from "./themePay";
 import { btnInk } from "./themeLook";
 import { findTheme, themeArrived, type ThemeInfo } from "./themes";
 import { whyRefused } from "./whyRefused";
@@ -71,12 +70,10 @@ export type ThemePaying = {
   state: ThemePayState;
   /** the tour or a guest: nothing is asked or sent */
   local: boolean;
-  going: boolean;
   /** what each checkout showed first, which he may have paid by; until his request is sent */
   first: Map<string, ThemeSeen>;
   read: () => Promise<void>;
-  setRequest: (r: ThemeRequest | null) => void;
-  withdraw: (r: ThemeRequest, lang: Lang) => Promise<void>;
+  setRequest: (r: ThemeRequest) => void;
 };
 
 /** His request for a theme, for the whole theme store: asked when the page opens, when he is back from his bank's app, and
@@ -84,7 +81,6 @@ export type ThemePaying = {
 export function useThemePay(): ThemePaying {
   const [state, setState] = useState<ThemePayState>({ is: "loading" });
   const [local, setLocal] = useState(false);
-  const [going, setGoing] = useState(false);
   const [first] = useState(() => new Map<string, ThemeSeen>());
   /* the reads and changes are counted: an answer older than what is shown is dropped */
   const turn = useRef(0);
@@ -136,31 +132,12 @@ export function useThemePay(): ThemePaying {
     };
   }, [read]);
 
-  const setRequest = useCallback((request: ThemeRequest | null) => {
+  const setRequest = useCallback((request: ThemeRequest) => {
     from.current = ++turn.current;
     setState((s) => (s.is === "ready" ? { is: "ready", info: { ...s.info, request } } : s));
   }, []);
 
-  const withdraw = async (r: ThemeRequest, lang: Lang) => {
-    if (going) return;
-    const c = themePayWords(lang);
-    if (!local) {
-      setGoing(true);
-      const said = await merchantCall(API, "DELETE", { id: r.id });
-      setGoing(false);
-      if (said?.status !== 200 || said.data.result !== "ok") {
-        if (said?.status === 401) void bounceIfSuspended();
-        const decided = said?.data.result === "decided";
-        if (decided) void read();
-        toast({ key: "theme-pay", tone: "bad", title: decided ? c.decided : whyRefused(lang, said) || c.notWithdrawn, role: "alert" });
-        return;
-      }
-    }
-    setRequest(null);
-    toast({ key: "theme-pay", title: c.withdrawn });
-  };
-
-  return { state, local, going, first, read, setRequest, withdraw };
+  return { state, local, first, read, setRequest };
 }
 
 /** The request waiting for staff, or null */
@@ -209,17 +186,24 @@ type Props = {
   onOwned: () => void;
   /** opens the checkout of the theme whose request waits */
   onSee: (theme: string) => void;
+  /** the waiting request the form is open to replace (themeCheckout) */
+  replaced: ThemeRequest | null;
+  /** "Send another request": opens the form in place of this one; null: another was sent, the form closes */
+  onAnother: (r: ThemeRequest | null) => void;
+  /** back to the request that waits, once what he typed is asked about */
+  onBack: () => void;
 };
 
 /** The body and the foot of the checkout for a theme that costs something, in each state */
-export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, onSee }: Props) {
+export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, onSee, replaced, onAnother, onBack }: Props) {
   const c = themePayWords(lang);
   const { state } = pay;
-  const [asking, setAsking] = useState<ThemeRequest | null>(null);
   const request = state.is === "ready" ? state.info.request : null;
   const waits = request?.status === "waiting" ? (request.theme === theme.id ? "mine" : "other") : null;
-  const view = state.is !== "ready" ? state.is : waits ?? (state.info.cliq.cliq ? "form" : "closed");
+  const view = state.is !== "ready" ? state.is : replaced ? "form" : waits ?? (state.info.cliq.cliq ? "form" : "closed");
 
+  /* a wrong number, say: while there is a CliQ name to send to, and the theme still costs something */
+  const another = state.is === "ready" && !!state.info.cliq.cliq && theme.price > 0;
   /* what he pressed is gone once another view is drawn: the focus goes to its heading */
   const top = useRef<HTMLHeadingElement>(null);
   const was = useRef(view);
@@ -232,7 +216,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
   const foot = "border-t border-dk-line px-[22px] py-3.5";
 
   if (view === "form" && state.is === "ready")
-    return <Form key={theme.id} {...{ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned }} info={state.info} topRef={top} heading={heading} body={body} foot={foot} />;
+    return <Form key={theme.id} {...{ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack }} info={state.info} topRef={top} heading={heading} body={body} foot={foot} />;
 
   return (
     <>
@@ -298,31 +282,15 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
           )}
         </div>
       </div>
-      {request && waits && (
+      {request && waits && (waits === "other" || another || pay.local) && (
         <footer className={`${foot} flex flex-wrap items-center gap-3`}>
           {waits === "other" ? (
             <button type="button" onClick={() => onSee(request.theme)} className={dkBtn("ghost", "md", "min-h-11")}>{c.see}</button>
           ) : (
-            /* never `disabled` while it goes: the keyboard would lose its place */
-            <button type="button" onClick={() => !pay.going && setAsking(request)} aria-disabled={pay.going || undefined} className={dkBtn("ghost", "md", "min-h-11 aria-disabled:cursor-wait aria-disabled:opacity-60")}>
-              {c.withdraw}
-            </button>
+            another && <button type="button" onClick={() => onAnother(request)} className={dkBtn("ghost", "md", "min-h-11")}>{c.another}</button>
           )}
           {pay.local && <span className="text-[12.5px] text-muted">{c.sample}</span>}
         </footer>
-      )}
-      {asking && (
-        <ConfirmBox
-          text={c.ask}
-          note={c.askNote}
-          yes={c.yes}
-          cancel={c.cancel}
-          danger
-          onAnswer={(yes) => {
-            setAsking(null);
-            if (yes) void pay.withdraw(asking, lang);
-          }}
-        />
       )}
     </>
   );
@@ -330,7 +298,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
 
 type FormProps = Omit<Props, "onSee"> & { info: ThemePayInfo; topRef: React.Ref<HTMLHeadingElement>; heading: string; body: string; foot: string };
 
-function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, info, topRef, heading, body, foot }: FormProps) {
+function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack, info, topRef, heading, body, foot }: FormProps) {
   const c = themePayWords(lang);
   const { local, first } = pay;
   const id = useId();
@@ -347,7 +315,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
   }, [first, theme.id, theme.price, info.cliq.cliq]);
   const changed = themeChanged(first.get(theme.id), now);
   const refused = info.request?.status === "refused" && info.request.theme === theme.id ? info.request : null;
-  const asked = refusedThemeAmount(info.request, theme.id, theme.price);
+  const asked = askedThemeAmount(info.request, theme.id, theme.price);
   const price = jodText(theme.price, lang);
   /* what stands against sending: his last amount and the price now, said once */
   const against = problem || (changed === "cliq" ? c.cliqChanged : changed === "price" ? c.priceChanged(price) : "");
@@ -358,6 +326,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
   const sent = (r: ThemeRequest) => {
     first.delete(theme.id);
     onType("");
+    onAnother(null);
     pay.setRequest(r);
   };
   const send = async (e: FormEvent) => {
@@ -373,7 +342,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
     if (local) return sent({ id: "sample", theme: theme.id, amount: theme.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "" });
     save.start();
     onBusy(true);
-    const r = await merchantCall(API, "POST", { theme: theme.id, price: theme.price, reference, cliq: info.cliq.cliq });
+    const r = await merchantCall(API, "POST", { theme: theme.id, price: theme.price, reference, cliq: info.cliq.cliq, ...(replaced ? { replaces: replaced.id } : {}) });
     onBusy(false);
     const said = r?.data.result;
     save.finish(said === "ok");
@@ -386,17 +355,20 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
     if (r?.status === 401) void bounceIfSuspended();
     if (said === "invalid") setBad(true);
     /* the checkout turns to the one that waits, so this is said over it */
-    else if (said === "waiting") toast({ key: "theme-pay", tone: "bad", title: c.otherWaits, role: "alert" });
+    else if (said === "waiting" || said === "decided") toast({ key: "theme-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
     else if (said === "price-changed") {
       /* the new price is in the checkout, with what to do about the old one (`changed`; free now: ThemeStore.tsx) */
-      onPrice(Number(r?.data.price));
+      const price = Number(r?.data.price);
+      if (replaced && !(price > 0)) toast({ key: "theme-pay", tone: "bad", title: c.nowFree, role: "alert" });
+      onPrice(price);
     } else if (said === "owned") onOwned();
     else if (said === "gone") {
       setProblem(c.gone);
       onGone();
-    } else setProblem(said === "cliq-changed" ? c.cliqChanged : whyRefused(lang, r) || c.notDone);
-    /* the page is out of date: another tab sent one, or Bastah changed where to pay or closed paying */
-    if (said === "waiting" || said === "not-open" || said === "cliq-changed" || said === "owned") void pay.read();
+    } else if (replaced && said === "not-open") toast({ key: "theme-pay", tone: "bad", title: c.closed, role: "alert" });
+    else setProblem(said === "cliq-changed" ? c.cliqChanged : whyRefused(lang, r) || c.notDone);
+    /* the page is out of date: another tab sent one, or Bastah answered it, changed where to pay or closed paying */
+    if (said === "waiting" || said === "decided" || said === "not-open" || said === "cliq-changed" || said === "owned") void pay.read();
   };
 
   return (
@@ -405,6 +377,20 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
       <div className={body}>
         {tile}
         {note && <p role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{note}</p>}
+        {replaced && (
+          <div className="mt-4 flex items-start gap-3 rounded-[14px] border border-dk-line p-4">
+            <DkIcon name="clock" size={22} />
+            <div className="min-w-0 text-[13px] leading-relaxed">
+              <p>{c.replaces}</p>
+              <p className="mt-1 text-muted">
+                {c.ref}: <bdi className="break-all">{replaced.reference}</bdi>
+              </p>
+              <button type="button" onClick={onBack} className={dkBtn("ghost", "sm", "mt-3")}>
+                {c.back}
+              </button>
+            </div>
+          </div>
+        )}
         {refused && (
           <div role="status" className="mt-4 flex items-start gap-3 rounded-[14px] border border-dk-line p-4">
             <TwoTone name="alert" />

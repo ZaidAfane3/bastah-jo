@@ -1,7 +1,7 @@
 /* What no form can say itself (SaveNotice.tsx): which notes show after each thing said, and that each has its words and its
    way out. */
 import { expect, it } from "vitest";
-import { endedWords, heldText, notesAfter, PLAN_WHY, words, type Shown } from "./SaveNotice";
+import { heldText, notesAfter, PLAN_WHY, words, type Shown } from "./SaveNotice";
 
 type Said = Parameters<typeof notesAfter>[1];
 /* each said a second after the one before, from 1000 */
@@ -14,13 +14,10 @@ it("each has its words in both languages, with no long dashes; what the plan hel
   expect(PLAN_WHY).toEqual({ "plan-next": "nextOrder", "plan-video": "backgroundVideo" });
 });
 
-it("says renew, not upgrade, when his own plan has it and only its paid time ended", () => {
+it("what his plan held back offers the upgrade", () => {
   for (const why of ["plan-next", "plan-video"] as const) {
-    expect(heldText("en", why, "growth", "growth")).toEqual({ text: endedWords.en[why], button: "Renew" });
-    expect(heldText("ar", why, "growth", "growth")).toEqual({ text: endedWords.ar[why], button: "جدّد باقتك" });
-    expect(heldText("en", why, "growth", "basic")).toEqual({ text: words.en[why], button: "Upgrade" });
-    for (const w of [endedWords.en[why], endedWords.ar[why]]) expect(w).toMatch(/^[^\u2013\u2014]{4,}$/);
-    expect(endedWords.en[why]).not.toContain("isn't in your plan");
+    expect(heldText("en", why)).toEqual({ text: words.en[why], button: "Upgrade" });
+    expect(heldText("ar", why)).toEqual({ text: words.ar[why], button: "رقِّ باقتك" });
   }
 });
 

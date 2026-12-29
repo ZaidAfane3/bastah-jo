@@ -18,6 +18,7 @@ import { backInStockEmail, type EmailLang } from "./emailWords";
 import { findShop, isOpen } from "./storeOrders";
 import { iso, parsed } from "./rowValues";
 import { unclear } from "./sendUnderKey";
+import { shutSql } from "./planEnd";
 import { ordersPaused, planHas, planOf, planRefusal } from "./plans";
 import { langIn, mailLangOf, storeLangOf } from "./storeEnglish";
 import type { StoreLanguage } from "@/components/storeEnglish";
@@ -365,7 +366,7 @@ type ShopRow = { slug: string; name: string; status: string; paused: boolean; pu
 /* the merchant's store (open or not) and his saved product, or why "Tell them it's back" can't go now */
 async function sellable(accountId: string, product: number, size: string): Promise<{ s: ShopRow; p: Record<string, unknown>; languages: StoreLanguage } | "none" | "closed" | "sold-out"> {
   const shop = await (await db()).query(
-    `SELECT s.slug, s.name, s.status, s.paused, s.published, d.value AS setup FROM shops s
+    `SELECT s.slug, s.name, s.status, ${shutSql("s")} AS paused, s.published, d.value AS setup FROM shops s
        ${joinSaved("d", "s.account_id", "seen-setup")} WHERE s.account_id = $1`,
     [accountId],
   );

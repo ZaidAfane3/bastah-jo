@@ -81,21 +81,26 @@ PostgreSQL.
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
   profit, busiest times, report files, Bastah in Claude, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
-  **Renewing** (`server/planRenewals.ts`, until there is a payment gateway): from 3 days before the paid-until date the
-  merchant is told every day (bell and email, from 9 in the morning) to renew; after it the store keeps selling for 7
-  days, then new customer orders pause until staff record a payment. The days, and whether anything pauses, are Diwan
-  settings; a plan with no paid-until date never ends.
+  **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
+  the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
+  morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
+  (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
+  closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
+  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it. His dashboard stays open to him,
+  and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
-  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. Orders the merchant adds
-  himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
+  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. A cash order counts when
+  it is placed; a card or CliQ one once its payment is marked received or it is delivered, whichever comes first, and only
+  once (`server/orderSql.ts` `FREE_START_ORDER`). Orders the merchant adds himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
   and the button to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
   (`components/PlanLock.tsx`).
   **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
   "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
   CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
-  records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
-  days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
+  records the payment and starts, renews or changes the plan. While it waits he can send another request, with the right
+  number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
+  another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan or a theme, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
@@ -103,8 +108,8 @@ PostgreSQL.
   plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
-  and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). A free
-  theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
+  and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it
+  waits he can send another request in its place, as for a plan. A free theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
   says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
   Diwan shows them as "Not charged", never as income.
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its

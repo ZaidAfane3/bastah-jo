@@ -114,6 +114,7 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect([...(await kept(s.id)), ...(await kept(t.id))]).toEqual([]);
   });
 
+  /* DELETE: only for pages opened before another request replaced withdrawing (app/api/plan/pay) */
   it("takes back only his own waiting request; a refused one is shown with its reason and he sends another", async () => {
     const [s, other] = [await store(), await store()];
     const id = (await call("POST", s, paid())).data.request.id as string;
@@ -136,6 +137,41 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect((await call("GET", s)).data.request).toMatchObject({ reference: "REF 10", status: "received" });
     await pool.query(`UPDATE plan_requests SET decided_at = now() - interval '3 days' WHERE account_id = $1 AND status = 'received'`, [s.id]);
     expect((await call("GET", s)).data.request).toBeNull();
+  });
+
+  it("another request takes the place of the one that waits: a new id, the first one's moment, and only that one", async () => {
+    const [s, other] = [await store("growth", storeToday()), await store()];
+    const first = (await call("POST", s, paid("WRONG 1"))).data.request.id as string;
+    await pool.query(`UPDATE plan_requests SET created_at = now() - interval '2 days' WHERE id = $1`, [first]);
+    const at = (await call("GET", s)).data.request.sentAt;
+    const theirs = (await call("POST", other, paid("THEIRS"))).data.request.id as string;
+    const one = async () => (await kept(s.id)).map((r) => [String(r.id) === first, r.reference, r.status]);
+
+    /* refused for any reason: the first stays as it was */
+    for (const [b, status, result] of [
+      [{ ...paid("RIGHT 1"), replaces: theirs }, 409, "waiting"], [{ ...paid("RIGHT 1"), replaces: "1; DROP" }, 400, "invalid"], [{ ...paid("RIGHT 1"), replaces: 7 }, 400, "invalid"],
+      [{ ...paid("RIGHT 1", "growth", 5), replaces: first }, 409, "price-changed"], [{ ...paid("RIGHT 1"), cliq: "OLDNAME", replaces: first }, 409, "cliq-changed"], [{ ...paid("x"), replaces: first }, 400, "invalid"],
+    ] as const)
+      expect(await call("POST", s, b), JSON.stringify(b)).toMatchObject({ status, data: { result } });
+    expect(await one()).toEqual([[true, "WRONG 1", "waiting"]]);
+
+    /* sent twice, its first answer lost, and from another tab: one new request */
+    const { REQUEST_KEY } = await import("@/components/sendChange");
+    const right = { ...paid("RIGHT 1", "pro", 39.99), replaces: first };
+    const key = { [REQUEST_KEY]: `again-${s.id}-0123456789` };
+    const both = await Promise.all([call("POST", s, right, key), call("POST", s, right, key)]);
+    for (const r of both) expect(r).toMatchObject({ status: 200, data: { result: "ok", request: { plan: "pro", amount: 39.99, reference: "RIGHT 1", sentAt: at, status: "waiting" } } });
+    expect(both[0].data.request.id).toBe(both[1].data.request.id);
+    expect(await call("POST", s, { ...right, reference: "OTHER TAB" })).toMatchObject({ status: 409, data: { result: "waiting" } });
+    expect(await one()).toEqual([[false, "RIGHT 1", "waiting"]]);
+    expect((await kept(other.id)).map((r) => String(r.id))).toEqual([theirs]);
+
+    /* staff answered it meanwhile: nothing is saved */
+    for (const status of ["refused", "received"]) {
+      await pool.query(`UPDATE plan_requests SET status = $2, decided_at = now() WHERE id = $1`, [theirs, status]);
+      expect(await call("POST", other, { ...paid("RIGHT 2"), replaces: theirs })).toMatchObject({ status: 409, data: { result: "decided" } });
+      expect(await kept(other.id)).toHaveLength(1);
+    }
   });
 
   it("the same number sent again after a refusal is a new request, also when the first press never got its answer", async () => {

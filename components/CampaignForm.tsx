@@ -18,7 +18,6 @@ import { useMakeOnce } from "./useSending";
 import type { Copy } from "./campaignsWords";
 import { btn, call, dateOf, type Full, type Info, whyOf } from "./campaignParts";
 import { usePlan } from "./planClient";
-import { payKind } from "./PlanLock";
 
 /* The form of a campaign (Campaigns.tsx): a new one, or a draft opened again */
 
@@ -281,7 +280,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
       return onSaved(id);
     }
     if (r?.status === 400 && Array.isArray(r.data.problems)) show(r.data.problems as CampaignProblem[]);
-    else setMessage({ tone: "bad", text: whyOf(c, lang, r, plan ? payKind(plan.more.campaignEmails, plan.plan) : undefined), plan: r?.data.result === "orders-paused" });
+    else setMessage({ tone: "bad", text: whyOf(c, lang, r, plan ? !!plan.more.campaignEmails : undefined), plan: r?.data.result === "orders-paused" });
   };
 
   const onTest = async () => {

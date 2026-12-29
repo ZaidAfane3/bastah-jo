@@ -35,10 +35,12 @@ const ico = { viewBox: "0 0 24 24", "aria-hidden": true } as const;
 /** "Your store is ready", at the end of the setup (Onboarding.tsx LiveMoment): a white card with the two ends of a cut satin
     ribbon at its sides and the words between them (storeReadyCard.css, openRibbon.ts). `closed`: customers can't visit it yet, so its main button takes him to his home
     page to open it; once open, it opens the store (`href`). */
-export function StoreReadyCard({ slug, href, closed, words: t }: {
+export function StoreReadyCard({ slug, href, closed, closedHref = "/dashboard", words: t }: {
   slug: string;
   href: string;
   closed: boolean;
+  /** where its button leads while the store is closed */
+  closedHref?: string;
   words: { title: string; sub: string; readySub: string; readyGo: string; open: string; copy: string; copied: string; dashboard: string };
 }) {
   const { lang } = usePrefs();
@@ -56,7 +58,7 @@ export function StoreReadyCard({ slug, href, closed, words: t }: {
         <p className="rb-url" dir="ltr">{storeAddress(slug)}</p>
         <div className="rb-actions">
           {closed ? (
-            <a className="rb-btn rb-btn-main dk-press" href="/dashboard">
+            <a className="rb-btn rb-btn-main dk-press" href={closedHref}>
               {t.readyGo}
               <svg {...ico} className="rb-ico rb-arrow"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
             </a>

@@ -153,7 +153,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect([said.net_sales, said.sold_orders]).toEqual([r.figures.sum.figures.net, r.figures.sum.figures.orders]);
   }, 60_000);
 
-  it("orders not paid yet, a fee still open, nothing to deliver, and new orders paused by the plan are all said", async () => {
+  it("orders not paid yet, a fee still open, nothing to deliver, and a store closed by its plan are all said", async () => {
     const s = await store();
     const put = (number: number, over: Json) => {
       const o = { subtotal: 20, total: 20, delivery_fee: 0, fulfil: "delivery", customer_name: "x", payment_method: "cliq", payment_status: "test", status: "pending", ship_by: "own", fee_open: false, ...over };
@@ -177,7 +177,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect(sum).toMatchObject({ open: true, this_month: { card_or_cliq_orders_not_paid_yet: 2 } });
     expect(sum).not.toHaveProperty("new_orders");
     await pool.query(`UPDATE shops SET plan_paid_until = (now() - interval '60 days')::date WHERE account_id = $1`, [s.id]);
-    expect(String((await tool(t.access_token, "store_summary")).said.new_orders)).toMatch(/^paused/);
+    expect((await tool(t.access_token, "store_summary")).said).toMatchObject({ open: false, closed: expect.stringMatching(/plan ended on/) });
   });
 
   it("an app, address or question that isn't right is never sent an answer", async () => {
@@ -298,13 +298,12 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     const no = await tool(t.access_token, "store_summary");
     expect([no.status, no.bad]).toEqual([200, true]);
     expect(no.text).toContain("Growth");
-    /* his own plan has it and only its paid days ended (Diwan's "Basic's limits until he pays"): renew, not another plan */
-    await setting("plans", { ...PLANS_DEFAULT, overdue: "basic" });
+    /* his plan ended: Claude still reads his store, and is told that it is closed and why */
     await pool.query(`UPDATE shops SET plan = 'growth', plan_paid_until = (now() - interval '10 days')::date WHERE account_id = $1`, [s.id]);
     const late = await tool(t.access_token, "store_summary");
-    expect(late.text).toContain("renew the plan");
-    expect(late.text).not.toContain("does not include");
-    await setting("plans", PLANS_DEFAULT);
+    expect([late.status, late.bad]).toEqual([200, false]);
+    expect(late.text).toMatch(/"open":\s*false/);
+    expect(late.text).toMatch(/plan ended on \d{4}-\d\d-\d\d and wasn't renewed/);
     await pool.query(`UPDATE shops SET plan_paid_until = NULL WHERE account_id = $1`, [s.id]);
     await pool.query(`UPDATE shops SET plan = 'growth' WHERE account_id = $1`, [s.id]);
     expect((await mcp(t.access_token, "ping")).status).toBe(200);

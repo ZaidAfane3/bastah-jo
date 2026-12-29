@@ -255,10 +255,19 @@ export async function logInCode(code: string): Promise<CodeAnswer> {
   return "ok";
 }
 
+/* Just signed in, with a 2-step code or without: his first page says when his plan is about to end, or ended
+   (PlanEndPopup.tsx) */
+export const PLAN_ASK = "bastah-plan-ask";
+
 function signedIn(a: PublicAccount) {
   forgetSuspension();
   enter(a.email);
   rememberProfile(a);
+  try {
+    pageTab.setItem(PLAN_ASK, "1");
+  } catch {
+    /* storage blocked */
+  }
 }
 
 /* Just signed in or up without 2-step codes: the first page asks to turn them on, before the setup steps, once per
