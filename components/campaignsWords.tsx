@@ -158,6 +158,7 @@ export const copy = {
       notes: {
         dukkan: "Bastah stopped this campaign while it was sending. Customers it hadn't reached didn't get it. Contact support to know why.",
         suspended: "It stopped because your store was suspended.",
+        "plan-ended": "It stopped because your plan ended and your store closed. Customers it hadn't reached didn't get it.",
         "no-sender": "Email wasn't set up on the server, so it couldn't be sent.",
         "mobile-soon": "Sending by SMS or WhatsApp isn't available yet.",
         failed: "The emails couldn't be sent.",
@@ -304,6 +305,7 @@ export const copy = {
       notes: {
         dukkan: "أوقفت بسطة هذه الحملة أثناء إرسالها. لم تصل إلى العملاء الذين لم تصلهم بعد. تواصل مع الدعم لمعرفة السبب.",
         suspended: "توقفت لأن متجرك أُوقف.",
+        "plan-ended": "توقفت لأن باقتك انتهت وأُغلق متجرك. لم تصل إلى العملاء الذين لم تصلهم بعد.",
         "no-sender": "لم يكن إرسال البريد مفعّلًا على الخادم، فتعذّر إرسالها.",
         "mobile-soon": "الإرسال عبر الرسائل النصية أو واتساب غير متاح بعد.",
         failed: "تعذّر إرسال الرسائل.",

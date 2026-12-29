@@ -1148,8 +1148,15 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   } else if (panel === "plan") {
     title = t("Change the store's plan", "تغيير باقة المتجر");
     ok = (planTo || null) !== opened.plan || (until || null) !== opened.paidUntil;
+    /* a last day already passed closes the store as soon as it is saved (server/planEnd.ts): a mistyped year would too */
+    danger = !!until && until < storeToday() && until !== opened.paidUntil;
     body = (
       <>
+        {danger && (
+          <p role="alert" className="text-sm font-semibold text-red-600">
+            {t("This last day has already passed. Once you save, the store is closed to its customers.", "هذا اليوم الأخير انقضى. بمجرد الحفظ يصبح المتجر مغلقًا أمام عملائه.")}
+          </p>
+        )}
         {!planTo && d.noPlan?.done && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {d.noPlan.paused

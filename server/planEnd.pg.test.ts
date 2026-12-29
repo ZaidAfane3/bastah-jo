@@ -259,4 +259,22 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     await pool.query(`UPDATE shops SET free_used_at = now() - interval '10 days', free_used_of = 5 WHERE account_id = $1`, [free.id]);
     expect([await state(free), await order(free)]).toMatchObject(["open", { status: 409, result: "orders-paused" }]);
   });
+
+  it("a campaign being sent stops when the store closes, and goes on for one still open", async () => {
+    const { seal } = await import("./crypto");
+    const { kickCampaigns } = await import("./campaigns");
+    const send = async (until: string) => {
+      const s = await store("growth", until);
+      const id = String((await pool.query(`INSERT INTO store_campaigns (account_id, status, subject, body, recipients, started_at) VALUES ($1, 'sending', $2, $2, 1, now()) RETURNING id`, [s.id, seal("Offers")])).rows[0].id);
+      await pool.query(`INSERT INTO store_campaign_recipients (campaign_id, contact_hash, contact, lang) VALUES ($1, 'h', $2, 'en')`, [id, seal("reader@example.test")]);
+      return id;
+    };
+    const [closed, open] = [await send(day(-1)), await send(day(0))];
+    kickCampaigns();
+    const at = async (id: string) => (await pool.query(`SELECT status, note, sent, skipped FROM store_campaigns WHERE id = $1`, [id])).rows[0];
+    await vi.waitFor(async () => expect([await at(closed), await at(open)]).toEqual([
+      { status: "stopped", note: "plan-ended", sent: 0, skipped: 1 },
+      { status: "sent", note: null, sent: 1, skipped: 0 },
+    ]), { timeout: 20_000, interval: 300 });
+  }, 40_000);
 });
