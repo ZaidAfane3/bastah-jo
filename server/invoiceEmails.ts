@@ -152,7 +152,6 @@ async function invoiceEmailNow(accountId: string, orderId: string, status: strin
     sender: shop.store,
     contact: storeHome(shop.slug),
     button: { label: w.button, url: invoicePage(invoiceToken(accountId, orderId)) },
-    foot: { lang, text: w.foot },
   };
 }
 

@@ -269,8 +269,8 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
           </p>
         </div>
         {/* four boxes of one width (the widest label's), as tall as their words, the number over its label like the
-            Themes page's figures */}
-        <div className="grid shrink-0 grid-cols-4 gap-2 self-stretch text-center sm:self-start">
+            Themes page's figures (two by two on the narrowest phones, where four don't fit) */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 self-stretch min-[380px]:grid-cols-4 text-center sm:self-start">
           {[
             [r.reach == null ? "-" : f.num(r.reach), t("for", "موجهة لـ")],
             [f.num(r.seen), t("saw it", "شاهدها")],

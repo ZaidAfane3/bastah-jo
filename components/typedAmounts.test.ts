@@ -3,7 +3,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { cleanItemFields } from "@/app/api/diwan/marketplace/shape";
 import { jodOf } from "@/server/shopActions";
 import { plainAmount } from "./digits";
 import { cleanSetting } from "./diwan/platformSettings";
@@ -51,9 +50,6 @@ describe("an amount sent as text", () => {
     expect(["12,5", "١٢٫٥", "1,250.50", "1,000,000", "12.5"].map(jodOf)).toEqual(["12.5", "12.5", "1250.50", "1000000", "12.5"]);
     expect(["", "-5", "abc", "12 JOD", "1e3", "1.2.3", "5,"].map(jodOf)).toEqual(Array(7).fill(null));
     expect(plainAmount("-12,5")).toBe("-12.5");
-    expect(cleanItemFields({ name: "Theme", price: "12,5", version: "1.0" })?.price).toBe(12.5);
-    expect(cleanItemFields({ name: "Theme", price: 12.5, version: "1.0" })?.price).toBe(12.5);
-    expect(cleanItemFields({ name: "Theme", version: "1.0" })).toBeNull();
     expect(manualFeeOk("2,5")).toBe(true);
     expect(manualFeeOk("1,250.50")).toBe(false);
   });

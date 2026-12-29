@@ -71,6 +71,18 @@ function saveLang(l: Lang) {
   void sendChange("/api/prefs/lang", "POST", { lang: l }, { fresh: true, leaving: true });
 }
 
+/* Ignores the visitor's presses that `which` picks (a mouse, a finger or a key; not a click the page makes itself), until
+   the function it gives back is called */
+function ignorePresses(which: (e: MouseEvent) => boolean): () => void {
+  const guard = (e: MouseEvent) => {
+    if (!e.isTrusted || !which(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener("click", guard, true);
+  return () => window.removeEventListener("click", guard, true);
+}
+
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function PrefsProvider({ children }: { children: React.ReactNode }) {
@@ -149,8 +161,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const switching = useRef(false);
-  /* presses of a language switch made while the page is still moving from the last one: each asks for the other
-     language, so once the move ends an odd number of them switches once more (a quick double press comes back) */
+  /* presses of a language switch made once the page can be seen again but is still moving: each asks for the other
+     language, so once the move ends an odd number of them switches once more */
   const morePresses = useRef(0);
 
   /* Switch language. The top bar items glide to the middle and
@@ -204,13 +216,25 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     const slideOut = slides();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || items.length === 0 || typeof items[0].animate !== "function") {
+      /* no animation: the page changes under the pointer at once, so the second press of a double press is ignored */
+      const now = window.event as MouseEvent | undefined;
+      const press = now?.type === "click" && now.detail > 0 ? now : null;
+      if (press) window.setTimeout(ignorePresses((e) => Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 24), 400);
       apply();
       return;
     }
 
     switching.current = true;
+    /* Until the page is back a press lands on something he can't see (the corners swap with the language, so a second
+       press in the same place would open Diwan's logo or a menu): it does nothing, and a double press is one switch */
+    const unguard = ignorePresses(() => true);
+    /* whatever happens to the animation, the page can be pressed again */
+    window.setTimeout(unguard, 3000);
     const centerX = window.innerWidth / 2;
+    /* a button alone in its bar has nothing to gather with: it fades where it is, and comes back on its new side */
+    const alone = items.length === 1;
     const offsetToCenter = (el: HTMLElement) => {
+      if (alone) return 0;
       const r = el.getBoundingClientRect();
       return centerX - (r.left + r.width / 2);
     };
@@ -266,6 +290,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
          the heavy work finishes before any animation starts. */
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
+          /* the bar and the first blocks can be seen by now */
+          window.setTimeout(unguard, 400);
           /* the sliding blocks as drawn in the new language (the old ones may have been replaced) */
           const slideIn = slides();
           const ins = items.map((el) => {

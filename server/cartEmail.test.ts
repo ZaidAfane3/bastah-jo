@@ -11,7 +11,7 @@ const HOODIE = { name: "هودي", qty: 1, price: 32, size: "S", image: "/media/
 const MIST = { name: "معطّر", qty: 2, price: 14 };
 const auto = (o: Partial<CartAuto> = {}): CartAuto => ({ ...CART_AUTO_DEFAULT, message: true, text: { ar: "نسيت شيئًا جميلًا", en: "You left something" }, ...o });
 const mail = (lang: "ar" | "en", o: Partial<Parameters<typeof reminderEmail>[1]> = {}) =>
-  reminderEmail(lang, { store: "متجر عطور", slug: "shop", url: `https://${SITE_HOST}/shop?cart=1-abc`, items: [HOODIE, MIST], total: 60, auto: auto(), code: "WELCOME10", max: 2, ...o });
+  reminderEmail(lang, { store: "متجر عطور", slug: "shop", url: `https://${SITE_HOST}/shop?cart=1-abc`, items: [HOODIE, MIST], total: 60, auto: auto(), code: "WELCOME10", ...o });
 /* where each text first stands in the email's visible part (after the hidden inbox line) */
 const order = (html: string, parts: string[]) => {
   const card = html.slice(html.indexOf('class="outer"'));
@@ -22,7 +22,7 @@ describe("the cart email's look", () => {
   it("each sentence sits next to what it talks about, in the spec's order", () => {
     const at = order(htmlOf(mail("ar")), [
       EMAIL_CART_BASKET_URL, "سلتك بانتظارك</h1>", "نسيت شيئًا جميلًا", "ما زالت منتجاتك", "هودي", "معطّر", "المجموع", "60 د.أ", "استخدم كود الخصم", "أكمل طلبك</a>",
-      "اضغط الزر", "تحتاج مساعدة؟", "تواصل مع المتجر", "تواصل مع دعم بسطة", EMAIL_CART_MARK_URL, "وصلتك هذه الرسالة",
+      "اضغط الزر", "تحتاج مساعدة؟", "تواصل مع المتجر", "تواصل مع دعم بسطة", EMAIL_CART_MARK_URL,
     ]);
     expect(at.every((x) => x >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -104,6 +104,6 @@ describe("the cart email's values", () => {
   });
   it("the plain-text copy still has every sentence, the products, the code and the link", () => {
     const text = textOf(mail("ar"));
-    for (const x of ["نسيت شيئًا جميلًا", "ما زالت منتجاتك", "استخدم كود الخصم", "×2: 28 د.أ", "المجموع: 60 د.أ", `https://${SITE_HOST}/shop?cart=1-abc`, "وصلتك هذه الرسالة"]) expect(text).toContain(x);
+    for (const x of ["نسيت شيئًا جميلًا", "ما زالت منتجاتك", "استخدم كود الخصم", "×2: 28 د.أ", "المجموع: 60 د.أ", `https://${SITE_HOST}/shop?cart=1-abc`]) expect(text).toContain(x);
   });
 });

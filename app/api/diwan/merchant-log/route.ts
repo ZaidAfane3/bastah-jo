@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { groupOf, MERCHANT_GROUPS, shownGroups } from "@/components/diwan/logGroups";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
 import { MERCHANT_ACTIONS } from "@/server/merchantLog";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 /* The merchant log (server/merchantLog.ts): what merchants did with their accounts and stores, newest first, 50 at a
    time ("Load more" asks for the lines before the last one shown, ?before=). Filters: ?shop= (one store), ?action=
-   (one kind of line, or ?kind=account / ?kind=store for a group), ?from= and ?to= (days, both included). Every value
+   (one kind of line) or ?show= (groups of them, "account,store"; "all" for every line; without either, all but signing in
+   and out, which would fill the log), ?from= and ?to= (days, both included). Every value
    is a parameter of the query. */
 export const GET = staffRoute("shops.read", async (req: NextRequest) => {
   const q = req.nextUrl.searchParams;
@@ -23,10 +25,11 @@ export const GET = staffRoute("shops.read", async (req: NextRequest) => {
   const shop = q.get("shop") ?? "";
   if (ID.test(shop)) add("l.account_id = ?", shop);
   const action = q.get("action") ?? "";
-  const kind = q.get("kind") ?? "";
+  const show = q.get("show") ?? "";
+  const groups = shownGroups(show, MERCHANT_GROUPS);
   if ((MERCHANT_ACTIONS as readonly string[]).includes(action)) add("l.action = ?", action);
-  else if (kind === "store") add("l.action = ANY(?)", MERCHANT_ACTIONS.filter((a) => a.startsWith("store.")));
-  else if (kind === "account") add("l.action = ANY(?)", MERCHANT_ACTIONS.filter((a) => !a.startsWith("store.")));
+  else if (groups.length) add("l.action = ANY(?)", MERCHANT_ACTIONS.filter((a) => groups.includes(groupOf(MERCHANT_GROUPS, a) ?? "")));
+  else if (show !== "all") add("l.action <> ALL(?)", MERCHANT_ACTIONS.filter((a) => groupOf(MERCHANT_GROUPS, a) === "signin"));
   if (!addDays(q, "l.at", add)) return answer({ result: "invalid" }, 400);
   const before = q.get("before") ?? "";
   if (ID.test(before)) add("l.id < ?", before);

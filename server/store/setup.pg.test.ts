@@ -74,6 +74,14 @@ describe.skipIf(!ok)("the setup of a store on a local Postgres", () => {
   beforeEach(() => vi.restoreAllMocks());
   afterAll(() => pool?.end());
 
+  it("a new choice of how customers pay is a line in the merchant log, once, from what to what", async () => {
+    const s = await live({ ...SELLS, slug: named("pays") });
+    expect((await change(s, { pays: ["cash"] }, { pays: ["cliq", "cash"] })).status).toBe(200);
+    expect((await change(s, { name: "Test" }, { name: "Other" })).status).toBe(200);
+    const lines = async () => (await pool.query(`SELECT meta FROM merchant_log WHERE account_id = $1 AND action = 'store.pays'`, [s.id])).rows.map((r) => JSON.parse(String(r.meta)));
+    await vi.waitFor(async () => expect(await lines()).toEqual([{ from: "cash", to: "cliq,cash" }]));
+  });
+
   describe("a field", () => {
     it("is kept alone, cleaned, in the shape it always had; the shop's row and its page follow", async () => {
       const slug = named("field");

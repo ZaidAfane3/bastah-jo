@@ -427,7 +427,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
   const bigPicture = big && createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4" onClick={() => setBig(null)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={big} alt="" className="max-h-full max-w-full rounded-lg object-contain shadow-2xl" />
+      <img src={big} alt="" className="max-h-[calc(100dvh-2rem)] max-w-full rounded-lg object-contain shadow-2xl" />
     </div>,
     document.body,
   );
@@ -482,7 +482,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
             <div className="grid gap-3 sm:grid-cols-3">{selects}</div>
           </div>
         )}
-        {thread("min-h-[300px] flex-1 max-[1099px]:max-h-[470px]")}
+        {thread("min-h-[300px] flex-1 max-[1099px]:max-h-[470px] min-[1100px]:min-h-[100px]")}
         {composer}
         {cannedBox}
         {bigPicture}

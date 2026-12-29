@@ -99,15 +99,16 @@ export type Email = {
      Only when the sender has it at hand; without it the help line names the store and has no link. */
   contact?: string;
   /* a store's own email to its customers (a campaign, server/campaigns.ts): the store's name as the sender's name and on
-     top of the email instead of Bastah's, its own line under the email instead of Bastah's (why it came, with the link
-     that stops them), and mail headers (List-Unsubscribe and List-Unsubscribe-Post, so mail apps offer their own one-click
+     top of the email instead of Bastah's, only the link that stops them under the email, and mail headers (List-Unsubscribe and List-Unsubscribe-Post, so mail apps offer their own one-click
      "Unsubscribe") */
   sender?: string;
   /* with `sender`: the store's link, when the email comes from the store's own address, <link>@bastah.co (its campaigns and
      cart reminders only; server/storeMailbox.ts says which store may use which). Not set, or not a link a store may use
      (components/safe.ts mailboxOf): Bastah's normal address. */
   mailbox?: string;
-  foot?: { lang: EmailLang; text: string; link?: Button };
+  /* the line and link under the email. Not set: who sent it and where replies go, except on a store's email (`sender`),
+     which has no such line (owner, 29 Dec 2026) */
+  foot?: { lang: EmailLang; text?: string; link?: Button };
   headers?: Record<string, string>;
   /* a store's campaign whose opens are counted: the address of its invisible 1×1 picture (an https address on Bastah's
      site, server/campaigns.ts; Bastah's own campaigns to merchants too, server/merchantCampaigns.ts) */
@@ -559,11 +560,11 @@ ${p(`font-size: 16px; line-height: 28px; color: ${MUTED};`, `${escapeHtml(h.text
     ` align="center"`,
   );
 
-  /* under the B: why it came and when it stops, with the link that stops it when the sender gives one */
+  /* under the B: the link that stops it, when the sender gives one */
   const stop = e.foot?.link ? safeUrl(e.foot.link.url) : null;
   const foot = e.foot
-    ? `<tr><td align="center" dir="${dirOf(e.foot.lang)}" style="padding: 0 20px 26px; font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(e.foot.text)}${
-        e.foot.link && stop ? `<br><a href="${escapeHtml(stop)}" target="_blank" style="color: ${MUTED}; text-decoration: underline;">${escapeHtml(e.foot.link.label)}</a>` : ""
+    ? `<tr><td align="center" dir="${dirOf(e.foot.lang)}" style="padding: 0 20px 26px; font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(e.foot.text ?? "")}${
+        e.foot.link && stop ? `${e.foot.text ? "<br>" : ""}<a href="${escapeHtml(stop)}" target="_blank" style="color: ${MUTED}; text-decoration: underline;">${escapeHtml(e.foot.link.label)}</a>` : ""
       }</td></tr>`
     : "";
   /* the line mail apps show next to the subject in the inbox: the text's first paragraph, as on every email */
@@ -654,9 +655,11 @@ export function htmlOf(e: Omit<Email, "to">): string {
   const own = e.foot;
   const ownUrl = own?.link ? safeUrl(own.link.url) : null;
   const foot = own
-    ? footP(own.lang, escapeHtml(own.text)) +
+    ? (own.text ? footP(own.lang, escapeHtml(own.text)) : "") +
       (own.link && ownUrl ? footP(own.lang, `<a href="${escapeHtml(ownUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline">${escapeHtml(own.link.label)}</a>`) : "")
-    : footP(lang, escapeHtml(footLine(lang, e.help)));
+    : e.sender
+      ? ""
+      : footP(lang, escapeHtml(footLine(lang, e.help)));
   const site = `<p dir="ltr" style="margin:6px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};text-align:${startOf(lang)}"><a href="https://${escapeHtml(SITE_HOST)}" target="_blank" style="color:${MUTED};text-decoration:none">${escapeHtml(SITE_HOST)}</a></p>`;
   /* Bastah's B alone + "Powered by Bastah", centred under everything; the B is 42×42, drawn 14×14 */
   const powered = `<p dir="${dir}" style="margin:0;font-family:${FONT};font-size:12px;line-height:14px;color:${MUTED};text-align:center"><a href="${escapeHtml(poweredUrl(lang))}" target="_blank" style="color:${MUTED};text-decoration:none"><img src="${escapeHtml(EMAIL_MARK_URL)}" width="14" height="14" alt="" style="display:inline-block;width:14px;height:14px;border:0;vertical-align:middle;margin:0 0 2px">&nbsp;&nbsp;<span style="vertical-align:middle;color:${MUTED}">${escapeHtml(POWERED[lang])}</span></a></p>`;
@@ -703,6 +706,6 @@ export function textOf(e: Omit<Email, "to">): string {
   const help = [`${h.title} ${h.text}`, h.link ? `${h.link.label}: ${h.link.url}` : null, h.report ? `${h.report.text} ${h.report.link.label}: ${h.report.link.url}` : null].filter(Boolean).join("\n");
   const own = e.foot;
   const ownUrl = own?.link ? safeUrl(own.link.url) : null;
-  const foot = own ? [own.text, own.link && ownUrl ? `${own.link.label}: ${ownUrl}` : null].filter(Boolean).join("\n") : footLine(lang, e.help);
-  return [block, help, foot, `${SITE_HOST}\n${POWERED[lang]}: ${poweredUrl(lang)}`].join("\n\n---\n\n");
+  const foot = own ? [own.text, own.link && ownUrl ? `${own.link.label}: ${ownUrl}` : null].filter(Boolean).join("\n") : e.sender ? "" : footLine(lang, e.help);
+  return [block, help, ...(foot ? [foot] : []), `${SITE_HOST}\n${POWERED[lang]}: ${poweredUrl(lang)}`].join("\n\n---\n\n");
 }

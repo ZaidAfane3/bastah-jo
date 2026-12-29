@@ -9,7 +9,6 @@ import { usePrefs } from "../Prefs";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { EmptyState } from "../dash/EmptyState";
 import { dkBtn } from "../dash/Button";
-import { ArchOutline } from "./icons";
 import { moreRows, rowKey } from "./moreRows";
 import { navItemFor } from "./nav";
 import type { Role } from "./perms";
@@ -233,11 +232,18 @@ export const chip = (on: boolean) =>
     on ? "border-dk-ink bg-dk-ink text-white" : "border-dk-line bg-white text-dk-ink-2 hover:border-brand"
   }`;
 
+/** The soft pill of Seg and one of its tabs, for tabs that are links to other pages (LogPage) */
+export const segBox = "inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]";
+export const segTab = (on: boolean) =>
+  `rounded-full px-[13px] py-[5px] text-[12.5px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+    on ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-dk-muted hover:text-dk-ink"
+  }`;
+
 /** Tabs in a soft pill (the mock-up's .tabs): the chosen one white with a small shadow. Overview's
     period («7 أيام / 30 يومًا / الكل»). */
 export function Seg<V extends string>({ value, options, onChange, label }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]">
+    <div role="tablist" aria-label={label} className={segBox}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -245,9 +251,7 @@ export function Seg<V extends string>({ value, options, onChange, label }: { val
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === o.value ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-dk-muted hover:text-dk-ink"
-          }`}
+          className={segTab(value === o.value)}
         >
           {o.label}
         </button>
@@ -320,12 +324,13 @@ export function Timeline({ rows, empty, className = "max-w-[820px]", compact = f
 }
 
 /** Nothing to show: the app's one empty state (components/dash/EmptyState.tsx, drawn as the merchant's Discounts page):
-    the big Silver card with Diwan's two-tone arch (or `icon`), the line, and the page's own action under it.
-    `compact`: the same card, smaller, inside a detail page's part or a narrow column. */
+    the big Silver card with the page's own icon from the menu (or `icon`), the line, and the page's own action under it.
+    `compact`: the same card, smaller, inside a detail page's part or a narrow column: the words alone. */
 export function Empty({ icon, title, sub, action, compact = false }: { icon?: DkIconName; title: string; sub?: string | false; action?: React.ReactNode; compact?: boolean }) {
+  const page = navItemFor(usePathname() ?? "");
   return (
     <EmptyState
-      icon={icon ?? <ArchOutline />}
+      icon={icon ?? (compact ? undefined : page?.icon)}
       title={title}
       hint={sub || undefined}
       action={action ? <>{action}</> : undefined}

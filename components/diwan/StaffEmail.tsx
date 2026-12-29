@@ -44,7 +44,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
     if (r === "same") return t("This is already your email.", "هذا بريدك الحالي.");
     if (r === "taken") return t("Someone on the staff already has this email.", "يوجد عضو في الفريق بهذا البريد.");
     if (r === "send-failed") return t("We couldn't send the code to this email. Check the address, or try again later.", "تعذّر إرسال الرمز إلى هذا البريد. تحقّق من العنوان، أو حاول مرة أخرى لاحقًا.");
-    if (r === "wrong") return t("That code isn't right. Use the code in the newest email from Diwan.", "الرمز غير صحيح. استخدم الرمز الموجود في أحدث رسالة من الديوان.");
+    if (r === "wrong") return t("That code isn't right. Use the code in the newest email from Diwan.", "الرمز غير صحيح. استخدم الرمز الموجود في أحدث رسالة من Diwan.");
     if (r === "expired" || r === "none-pending") return t("This code has expired. Send a new code.", "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.");
     if (r === "too-many") return t("Too many wrong tries for this code. Send a new code.", "محاولات خاطئة كثيرة لهذا الرمز. اطلب رمزًا جديدًا.");
     if (r === "locked") return t("Too many wrong codes. For your safety, wait an hour and try again.", "رموز خاطئة كثيرة. حفاظًا على الأمان، انتظر ساعة ثم حاول مرة أخرى.");
