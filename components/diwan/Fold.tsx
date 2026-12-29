@@ -1,40 +1,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { pageLocal } from "../pageStorage";
+import { keptPerStaff } from "./kept";
 import { Badge, card, useStaff, useT } from "./ui";
 
 /* A card of the settings page that opens and closes from its header (owner, 29 Dec 2026). It starts closed, then as this
    staff member left it in this browser. A closed card stays on the page, so what is typed in it is kept, the header says
    it is not saved, and the browser's find still reaches its words (hidden="until-found"). */
 
-const KEY = "diwan-settings-open";
+/* the cards each staff member left open */
+const left = keptPerStaff("diwan-settings-open");
 /* a closing card's words stay until it has folded (the transition below) */
 const FOLD_MS = 300;
 
-type Kept = Record<string, string[]>;
-/* who (the signed-in staff member's email) -> the cards left open; storage off or broken: none */
-function readAll(): Kept {
-  try {
-    const v = JSON.parse(pageLocal.getItem(KEY) ?? "{}") as Kept | null;
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return {};
-  }
-}
-const leftOpen = (who: string, id: string) => {
-  const mine = readAll()[who];
-  return Array.isArray(mine) && mine.includes(id);
-};
-function keepOpen(who: string, id: string, open: boolean) {
-  try {
-    const all = readAll();
-    const mine = (Array.isArray(all[who]) ? all[who] : []).filter((x) => x !== id);
-    pageLocal.setItem(KEY, JSON.stringify({ ...all, [who]: open ? [...mine, id] : mine }));
-  } catch {
-    /* not kept: the card only starts closed next time */
-  }
-}
 const linked = (id: string) => typeof window !== "undefined" && window.location.hash === `#${id}`;
 
 export type FoldFrame = {
@@ -55,7 +33,7 @@ export function Fold({ id, title, sub, word, needs, soon = false, typed, problem
 }) {
   const t = useT();
   const who = useStaff()?.email ?? "";
-  const [open, setOpen] = useState(() => !!needs || problem || linked(id) || leftOpen(who, id));
+  const [open, setOpen] = useState(() => !!needs || problem || linked(id) || left.of(who).includes(id));
   /* folded all the way: only then are its words put away */
   const [away, setAway] = useState(!open);
   const [unsaved, setUnsaved] = useState(false);
@@ -100,7 +78,7 @@ export function Fold({ id, title, sub, word, needs, soon = false, typed, problem
 
   const flip = () => {
     setOpen(!open);
-    keepOpen(who, id, !open);
+    left.set(who, id, !open);
   };
   return (
     <section ref={hold} className={`${card} !p-0`}>

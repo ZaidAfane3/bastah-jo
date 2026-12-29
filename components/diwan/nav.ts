@@ -2,8 +2,8 @@ import type { DkIconName } from "../dash/Icon";
 import type { Perm } from "./perms";
 
 /* Diwan's sidebar. Each page lives at app/diwan/(console)/<path>/page.tsx; a link shows only to staff whose role has
-   its permission (the API routes check it again). Overview stands alone at the top; the daily pages sit under three small
-   grey section names, every section always open. The rest are icons at the sidebar's foot (owner, 29 Dec 2026): the
+   its permission (the API routes check it again). Overview stands alone at the top; the daily pages sit under three
+   section names, each a button that opens and closes its section (Shell.tsx). The rest are icons at the sidebar's foot (owner, 29 Dec 2026): the
    platform's settings, the staff, and one icon for the logs, whose page has a tab for each log. Each page has a two-tone
    icon of its own (`icon`), the same one its page header's pill shows. */
 export type NavGroup = "stores" | "support" | "merchants";

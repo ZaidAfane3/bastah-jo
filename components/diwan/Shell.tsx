@@ -12,11 +12,15 @@ import { LangSwitch } from "../Prefs";
 import { NewBadge, useBadges, useNewWords } from "./badges";
 import { tell } from "./dialogs";
 import { DiwanLogo } from "./DiwanLogo";
+import { keptPerStaff } from "./kept";
 import { DIWAN_NAV, NAV_GROUPS, navItemFor, type NavGroup } from "./nav";
 import { can, type Role } from "./perms";
 import { DraftsBack, forgetDrafts } from "./signInAgain";
 import { leaveFirst, releaseLeave } from "../leaveGuard";
 import { Empty, send, StaffContext, useT } from "./ui";
+
+/* the menu's sections each staff member left closed */
+const leftClosed = keptPerStaff("diwan-menu-closed");
 
 export type ShellStaff = { name: string; email: string; role: Role };
 
@@ -68,6 +72,16 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
   const groups = (Object.keys(NAV_GROUPS) as NavGroup[]).filter((g) => items.some((i) => i.group === g));
 
+  /* The sections he closed (owner, 29 Dec 2026), remembered in this browser; all open for anyone new. Read once the page
+     is here, as the server can't know them. */
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => setClosed(leftClosed.of(staff.email)), [staff.email]);
+  const flip = (g: NavGroup) => {
+    const shut = !closed.includes(g);
+    setClosed(shut ? [...closed, g] : closed.filter((x) => x !== g));
+    leftClosed.set(staff.email, g, shut);
+  };
+
   /* a page in the menu: its two-tone icon and name; the chosen one on the Lavender wash with a thin Lavender bar on the
      sidebar's edge. Slim: the icon only, the name in the tooltip and for screen readers, the red number as a
      dot-sized badge on the icon's corner. */
@@ -100,22 +114,46 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     );
   };
 
-  /* The menu: Overview alone at the top, then every section always open under its small grey name. Slim:
-     the section names go and only the icons stay. It scrolls on its own between the logo and the foot when the window is
+  /* The menu: Overview alone at the top, then each section under its small grey name, a button that closes and opens it.
+     Closed, its name carries the red number of what is new inside, and is purple while the page he is on is inside. Slim:
+     the section names go and every icon stays, closed sections too. It scrolls on its own between the logo and the foot when the window is
      short (the padding is the sidebar's, so the chosen page's bar on its edge is not cut off), fading where there is more. */
-  const nav = (slim: boolean) => (
+  const nav = (slim: boolean, id: string) => (
     <MenuScroll at={`${path} ${slim}`} className={`flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto overflow-x-hidden pb-3 *:shrink-0 ${slim ? "-mx-3 px-3" : "-mx-3.5 px-3.5"}`} label={t("Diwan menu", "قائمة Diwan")}>
       {items.filter((i) => !i.group).map((i) => link(i, slim))}
-      {groups.map((g) => (
-        <div key={g} role="group" aria-label={t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)} className="flex flex-col gap-[2px]">
-          {slim ? (
-            <span aria-hidden className="mx-2 my-1 h-px bg-dk-line" />
-          ) : (
-            <p className="px-2.5 pb-1 pt-2.5 text-[11px] tracking-[.02em] text-dk-muted">{t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)}</p>
-          )}
-          {items.filter((i) => i.group === g).map((i) => link(i, slim))}
-        </div>
-      ))}
+      {groups.map((g) => {
+        const name = t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar);
+        const mine = items.filter((i) => i.group === g);
+        const shut = !slim && closed.includes(g);
+        return (
+          <div key={g} role="group" aria-label={name} className="flex flex-col">
+            {slim ? (
+              <span aria-hidden className="mx-2 my-1.5 h-px bg-dk-line" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => flip(g)}
+                aria-expanded={!shut}
+                aria-controls={`${id}-${g}`}
+                className={`mt-1 flex h-8 w-full items-center gap-2 rounded-[10px] px-2.5 text-[12px] tracking-[.02em] transition-colors hover:bg-dk-soft hover:text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${shut && mine.some((i) => active(i.href)) ? "font-semibold text-dk-brand-ink" : "text-dk-muted"}`}
+              >
+                <span className="min-w-0 flex-1 truncate text-start">{name}</span>
+                {shut && <NewBadge n={mine.reduce((sum, i) => sum + ((i.badge && counts[i.badge]) || 0), 0)} />}
+                <svg aria-hidden viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? "ltr:-rotate-90 rtl:rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            )}
+            {/* closed, its pages fold away and can't be reached with the keyboard. The padding leaves room for the chosen
+                page's bar and the focus ring, which the fold would cut off */}
+            <div id={`${id}-${g}`} className={`grid transition-[grid-template-rows,visibility] duration-300 [transition-timing-function:var(--dk-ease)] motion-reduce:transition-none ${shut ? "invisible grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
+              <div className="-mx-3.5 min-h-0 overflow-hidden px-3.5">
+                <div className="flex flex-col gap-[2px] py-0.5">{mine.map((i) => link(i, slim))}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </MenuScroll>
   );
 
@@ -215,14 +253,14 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
           }`}
         >
           {brand(rail)}
-          {nav(rail)}
+          {nav(rail, "diwan-side")}
           {foot(rail, true)}
         </aside>
         {open && (
           <div className="fixed inset-0 z-50 bg-fg/40 lg:hidden" onClick={() => setOpen(false)}>
             <aside id="diwan-menu" className="flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white px-3.5 py-[18px] shadow-xl" onClick={(e) => e.stopPropagation()}>
               {brand(false)}
-              {nav(false)}
+              {nav(false, "diwan-phone")}
               {foot(false, false)}
             </aside>
           </div>
