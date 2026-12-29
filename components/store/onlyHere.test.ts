@@ -44,6 +44,7 @@ const DIRECT: Record<string, string> = {
   "components/platformPublic.ts": "Bastah's own settings, the same for all",
   "components/storefront/storage.ts": "Diwan's starter design, for its designer's preview",
   "components/storefront/mediaStore.ts": "looks through everything for the pictures still used",
+  "components/storefront/frameStorage.ts": "gives Meta's hidden frame empty ones of its own, in place of the browser's",
   "components/unsubscribeParts.tsx": "a shopper's or a merchant's Undo from an email",
   "components/diwan/signInAgain.tsx": "Bastah's staff",
   "components/diwan/ticketDrafts.ts": "Bastah's staff",

@@ -39,6 +39,7 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/marketing/results", en: "Campaign results", ar: "نتائج الحملات", kw: "campaign results report ads links utm visits sales instagram facebook tiktok tracking marketing نتائج حملة حملات إعلانات إعلان روابط رابط زيارات مبيعات انستغرام فيسبوك تيك توك تسويق", icon: "campaigns" },
   { href: "/marketing/repurchase", en: "Repurchase reminders", ar: "تذكيرات إعادة الشراء", kw: "repurchase buy again reminder marketing تسويق", icon: "repurchase" },
   { href: "/marketing/emails", en: "Customer notifications", ar: "إشعارات العملاء", kw: "notifications order emails confirmed delivery delivered refund newsletter subscribers email back in stock remind sold out marketing إشعارات تأكيد الطلب توصيل استرجاع إيميلات العملاء نشرة بريدية مشتركين إيميل تذكير توفر نفدت تسويق", icon: "emails" },
+  { href: "/apps/meta-pixel", en: "Meta Pixel", ar: "بكسل ميتا", kw: "meta facebook instagram pixel ads tracking events marketing ميتا فيسبوك انستغرام إنستغرام بكسل بيكسل إعلانات تسويق", icon: "trend" },
   { href: "/store-design", en: "Store design", ar: "تصميم المتجر", kw: "design theme storefront colors header footer sections editor تصميم ثيم ألوان واجهة المتجر", icon: "design" },
   { href: "/store-link", en: "Store link", ar: "رابط المتجر", kw: "link address url domain رابط عنوان المتجر", icon: "storeLink" },
   { href: "/themes/mine", en: "My themes", ar: "ثيماتي", kw: "my themes bought owned ثيماتي ثيمات مشتريات", icon: "mythemes" },

@@ -22,10 +22,10 @@ export const dynamic = "force-dynamic";
      seems recorded already (server/planTransfers.ts sameMoney), until each of them is in { others: [ids] }: he was shown
      them and says this is another payment;
    - { confirm: true, same: true, payment, until? }: the payment just told (its id), of this same store, is this transfer.
-     The transfer is closed as received and linked to it: no other payment, no message to the merchant. The plan stays as
-     it is, unless that payment gave none (`months` 0): then it gives the plan as { until } above does, 409 "changed"
-     included, or the merchant would have paid for a plan that never started. 409 "no-payment" when that payment is no
-     longer one it could be;
+     The transfer is closed as received and linked to it: no other payment, and no message to the merchant, who was told
+     of that one. The plan stays as it is, unless that payment gave none (`months` 0): then it gives the plan as { until }
+     above does, 409 "changed" included, and the merchant is told, or he would have paid for a plan that never started. 409 "no-payment" when that payment is no
+     longer one it could be, or bought a theme;
    - { refuse: true, reason }: it did not. The merchant reads the reason word for word, in his bell and by email.
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -50,7 +50,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     await c.query("ROLLBACK");
     return answer(data, status);
   };
-  let tell: () => void;
+  let tell: () => void = () => {};
   try {
     await c.query("BEGIN");
     /* the store first, then the transfer, in the same order as every payment of a store (../../shops/[id]/payments): two
@@ -90,16 +90,18 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     } else if (same) {
       await lockReference(c, foldReference(r.reference));
       const [twin] = await sameMoney(c, money, { only: samePayment });
-      if (!twin || twin.other) return await stop({ result: "no-payment" });
+      if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
       if (twin.months === 0) {
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);
         await start(twin.id);
+        /* the payment was told of when it was recorded; that it pays for a plan is new */
+        const news = { amount: twin.amount, method: twin.method, plan: r.plan, until: gives.until };
+        await notify(shop, "paymentReceived", news, c);
+        tell = () => emailNotice(shop, "paymentReceived", news);
       }
       await closeTransfer(c, transfer, twin.id, String(staff.id));
       await audit(req, staff.id, "shop.payment_linked", target, null, { request: id, payment: twin.id, plan: r.plan, amount, method: "cliq", reference: r.reference, store }, c);
-      /* he was told of the payment when it was recorded */
-      tell = () => {};
     } else {
       if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
       await lockReference(c, foldReference(r.reference));
@@ -110,8 +112,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await start(payment);
       await closeTransfer(c, transfer, payment, String(staff.id));
       await audit(req, staff.id, "shop.payment", target, null, { payment, amount, method: "cliq", store }, c);
-      await notify(shop, "paymentReceived", { amount, method: "cliq" }, c);
-      tell = () => emailNotice(shop, "paymentReceived", { amount, method: "cliq" });
+      const news = { amount, method: "cliq", plan: r.plan, until: gives.until };
+      await notify(shop, "paymentReceived", news, c);
+      tell = () => emailNotice(shop, "paymentReceived", news);
     }
     await c.query("COMMIT");
   } catch (e) {

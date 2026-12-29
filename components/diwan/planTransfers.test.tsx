@@ -105,6 +105,7 @@ vi.mock("../sendChange", async (real) => ({
 vi.mock("../Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null }));
 vi.mock("../CopyButton", () => ({ CopyButton: () => null }));
+vi.mock("../StatefulButton", () => ({ StatefulButton: (p: object) => createElement("button", p) }));
 vi.mock("../ticketStream", () => ({ useTicketStream: () => {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/diwan/payments", useRouter: () => ({ replace() {} }), useSearchParams: () => new URLSearchParams() }));
 const his = vi.hoisted(() => ({ plan: null as unknown }));
@@ -129,8 +130,12 @@ const row = (id: string, o: object = {}) => ({
   id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
   current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
 });
-/* what the server has: the waiting transfers (null: it does not answer) and the red number */
-let server: { rows: object[] | null; asked: number; n: number };
+const theme = (id: string, o: object = {}) => ({
+  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z",
+  current: { plan: null, paidUntil: null }, suspended: false, ...o,
+});
+/* what the server has: the waiting transfers (null: it does not answer), the themes' too, and the red number */
+let server: { rows: object[] | null; themes?: object[]; asked: number; n: number };
 /* the elements of the page: a component's own props are not its page */
 const on = (type: string) => draw().filter((d) => d.type === type);
 const shown = () => {
@@ -184,7 +189,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.includes("badges")) return new Response(JSON.stringify({ counts: { payments: server.n } }));
     server.asked++;
-    return server.rows ? new Response(JSON.stringify({ rows: server.rows })) : new Response("{}", { status: 503 });
+    return server.rows ? new Response(JSON.stringify({ rows: server.rows, themes: server.themes })) : new Response("{}", { status: 503 });
   });
 });
 afterEach(() => {
@@ -359,8 +364,66 @@ describe("the transfers to confirm", () => {
     expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
   });
 
-  it("a suspended store is said to be, in its row and before its money is confirmed", async () => {
-    server.rows = [row("1", { suspended: true }), row("2")];
+  it("a theme's transfer waits in the same list, oldest first, and is answered at its own address", async () => {
+    server.rows = [row("1", { suspended: true })];
+    server.themes = [theme("1", { sentAt: "2026-12-28T09:00:00Z" })];
+    await start(createElement(Console));
+    expect(shown()).toMatch(/Theme: Lamma.*FT-T1.*Growth.*FT1/);
+    await press("Confirm");
+    expect(shown()).toContain("gives the store the theme");
+    expect(shown()).not.toContain("starts the plan");
+    type(password, "pw");
+    await enter();
+    expect(net.sent.at(-1)).toEqual({ url: "/api/diwan/theme-requests/1", method: "POST", body: { confirm: true, myPassword: "pw" } });
+    expect(dialog()).toBeUndefined();
+    await press("Refuse");
+    type((p) => p.maxLength === 500, "No transfer with this number");
+    type(password, "pw");
+    await enter();
+    expect(net.sent.at(-1)).toMatchObject({ url: "/api/diwan/theme-requests/1", body: { refuse: true, reason: "No transfer with this number" } });
+  });
+
+  it("a theme is given for a payment recorded already only when that one gave nothing yet", async () => {
+    const themeWith = async (payment: object) => {
+      server.themes = [theme("1")];
+      await start(createElement(Console));
+      await press("Confirm");
+      type(password, "pw");
+      net.answer = () => found(one({ why: "number", ...payment }));
+      await enter();
+      net.answer = () => ({ ok: true, status: 200, data: { result: "ok" } });
+    };
+    const answered = () => net.sent.at(-1)!.body;
+    await themeWith({ months: 0, plan: null, theme: false });
+    expect(on("button").map((d) => text(d.props.children))).toContain("It is this payment, give the theme");
+    await press("It is this payment, give the theme");
+    expect(answered()).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
+    /* it paid for a plan, or bought another theme: never closed as this one, and Enter answers nothing */
+    for (const spent of [{ months: 1, theme: false }, { months: null, theme: false }, { months: 0, plan: null, theme: true }]) {
+      await themeWith(spent);
+      expect(shown()).not.toContain("It is this payment");
+      const before = net.sent.length;
+      await enter();
+      expect(net.sent).toHaveLength(before);
+      await press("Another transfer, confirm");
+      expect(answered()).toEqual({ confirm: true, others: ["55"], myPassword: "pw" });
+    }
+  });
+
+  it("a payment that bought a theme never closes a plan's request", async () => {
+    await confirmWith(found(one({ why: "number", months: 0, plan: null, theme: true })));
+    expect(shown()).not.toContain("It is this payment");
+    const before = confirms().length;
+    await enter();
+    expect(confirms()).toHaveLength(before);
+    await press("Another transfer, confirm");
+    expect(confirms().at(-1)).toMatchObject({ others: ["55"] });
+  });
+
+  it.each(["plan", "theme"])("a suspended store is said to be, in its row and before its money is confirmed: a %s", async (bought) => {
+    const [first, second] = [{ suspended: true, sentAt: "2026-12-28T08:00:00Z" }, { sentAt: "2026-12-28T09:00:00Z" }];
+    if (bought === "plan") server.rows = [row("1", first), row("2", second)];
+    else server.themes = [theme("1", first), theme("2", second)];
     await start(createElement(Console));
     const badges = () => draw().filter((d) => typeof d.type === "function" && d.props.status === "suspended").length;
     expect(badges()).toBe(1);
@@ -503,12 +566,13 @@ describe("the merchant's own pages for his transfer", () => {
     const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
     const now = Date.parse("2026-12-29T09:00:00Z");
     const rows = {
-      paused: { plan: "growth", paidUntil: "2026-12-01" }, late: { plan: "growth", paidUntil: "2026-12-27" }, ending: { plan: "growth", paidUntil: "2026-12-30" }, paid: { plan: "growth", paidUntil: "2027-01-28" },
+      closed: { plan: "growth", paidUntil: "2026-12-27" }, held: { plan: "growth", paidUntil: "2026-12-27", sentInTime: true }, ending: { plan: "growth", paidUntil: "2026-12-30" }, paid: { plan: "growth", paidUntil: "2027-01-28" },
       "free start over": { plan: null, paidUntil: null, freeUsedAt: "2026-12-20T09:00:00Z", freeUsedOf: 5 }, "free start": { plan: null, paidUntil: null },
     };
     for (const [name, r] of Object.entries(rows))
       for (const lang of ["en", "ar"] as const)
-        for (const checking of [true, false]) {
+        /* (kept open only while its transfer waits) */
+        for (const checking of name === "held" ? [true] : [true, false]) {
           his.plan = merchantPlan(PLANS_DEFAULT, { since: null, ...r } as unknown as Parameters<typeof merchantPlan>[1], "2026-12-29", 5, used, now, checking);
           for (const page of [PlanCard, PlanNotice]) {
             await start(createElement(page as unknown as (p: { lang: "en" | "ar"; className: string }) => ReactElement, { key: `${name}${lang}${checking}`, lang, className: "" }));
@@ -528,10 +592,45 @@ describe("the merchant's own pages for his transfer", () => {
             const noNeed = email.text.split("\n")[1];
             expect(all, at).toContain(got);
             expect(all, at).toContain(noNeed);
-            expect(all.includes(paused), at).toBe(name === "paused" || name === "free start over");
+            expect(all.includes(paused), at).toBe(name === "free start over");
+            /* his plan ended and he sent it after: his store is closed, said beside it; sent in time: it stays open */
+            expect(/your store is closed|متجرك مغلق/.test(all), at).toBe(name === "closed");
+            expect(/your store stays open|يبقى متجرك مفتوحًا/.test(all), at).toBe(name === "held");
             expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
           }
         }
+  });
+});
+
+describe("the merchant's payment page while his transfer waits", () => {
+  it("sends another request in its place, or goes back without sending", async () => {
+    const { PayPlanBody } = await import("../PayPlan");
+    const { samplePay } = await import("../planPayPage");
+    const request = { id: "7", plan: "growth", amount: 19.99, reference: "WRONG 1", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "" };
+    const info = { ...samplePay("growth", "2026-12-28", "2026-12-29"), cliq: { cliq: "TESTNAME", name: "Test Holder" }, request };
+    const got: unknown[] = [];
+    const none = () => {};
+    await start(createElement(PayPlanBody as unknown as (p: Record<string, unknown>) => ReactElement, { lang: "en", state: { is: "ready", info }, asked: null, onPick: none, onSent: (r: unknown) => got.push(r), onStale: none, onRetry: none }));
+    const number = (p: Record<string, unknown>) => p.id === "id-ref";
+    const box = () => draw().find((d) => d.type === "input" && number(d.props));
+    expect([shown().includes("WRONG 1"), box()]).toEqual([true, undefined]);
+    await press("Send another request");
+    expect(shown()).toContain("replaces the one that is waiting");
+    expect(box()!.props.value).toBe("");
+    /* back: asked first when a number is typed */
+    type(number, "RIGHT 1");
+    await press("Back to my waiting request");
+    expect(leaveAsking()).toBeTruthy();
+    answerLeave(true);
+    await settle();
+    expect([box(), net.sent.filter((x) => x.url === "/api/plan/pay")]).toEqual([undefined, []]);
+    await press("Send another request");
+    type(number, "RIGHT 1");
+    net.answer = () => ({ ok: true, status: 200, data: { result: "ok", request: { ...request, id: "8", reference: "RIGHT 1" } } });
+    (on("form")[0].props.onSubmit as (e: object) => void)({ preventDefault: none });
+    await settle();
+    expect(net.sent.filter((x) => x.url === "/api/plan/pay").map((x) => x.body)).toEqual([{ plan: "growth", price: 19.99, reference: "RIGHT 1", cliq: "TESTNAME", replaces: "7" }]);
+    expect(got).toMatchObject([{ id: "8", reference: "RIGHT 1" }]);
   });
 });
 

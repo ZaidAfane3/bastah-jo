@@ -15,19 +15,22 @@ import { inLang, KNOWN_CITIES } from "../safeOrder";
 /* Small pieces the shop pages share (Overview, Shops, a shop, Payments). */
 
 /* server/shops.ts STATUS_SQL: a store is open, ready (its setup left it
-   closed and its merchant has not opened it yet, owner 15 Dec 2026), paused by its merchant, or suspended by Bastah */
-export type ShopStatus = "open" | "ready" | "paused" | "suspended";
+   closed and its merchant has not opened it yet, owner 15 Dec 2026), paused by its merchant, ended (closed because its
+   plan ended, owner 29 Dec 2026), or suspended by Bastah */
+export type ShopStatus = "open" | "ready" | "paused" | "ended" | "suspended";
 
 /* short: the word a narrow list column shows (the full one stays in its tooltip) */
 const STATUS: Record<ShopStatus, { en: string; ar: string; short: { en: string; ar: string }; tone: Tone }> = {
   open: { en: "Open", ar: "مفتوح", short: { en: "Open", ar: "مفتوح" }, tone: "green" },
   ready: { en: "Ready, not opened yet", ar: "جاهز، لم يُفتح بعد", short: { en: "Ready", ar: "جاهز" }, tone: "blue" },
   paused: { en: "Under maintenance", ar: "تحت الصيانة", short: { en: "Maintenance", ar: "صيانة" }, tone: "amber" },
+  ended: { en: "Closed, plan ended", ar: "مغلق، انتهت باقته", short: { en: "Plan ended", ar: "انتهت باقته" }, tone: "red" },
   suspended: { en: "Suspended", ar: "موقوف", short: { en: "Suspended", ar: "موقوف" }, tone: "red" },
 };
 
 /* each state's colours (a soft tint, a stronger edge and text) and its mark: an open shop's awning with a tick, a
-   wrench for a store its merchant paused for maintenance, a lock for a store Bastah suspended */
+   wrench for a store its merchant paused for maintenance, a calendar for one whose plan ended, a lock for a store
+   Bastah suspended */
 export const STATUS_LOOK: Record<ShopStatus, { pill: string; band: string; icon: string }> = {
   open: {
     pill: "bg-success-tint text-success ring-success/25",
@@ -43,6 +46,11 @@ export const STATUS_LOOK: Record<ShopStatus, { pill: string; band: string; icon:
     pill: "bg-amber-500/10 text-amber-800 ring-amber-500/30",
     band: "bg-amber-500/[0.09] ring-amber-500/30 text-amber-950",
     icon: "bg-amber-500 text-amber-950",
+  },
+  ended: {
+    pill: "bg-red-500/10 text-red-700 ring-red-500/25",
+    band: "bg-red-500/[0.08] ring-red-500/25 text-red-900",
+    icon: "bg-red-600 text-white",
   },
   suspended: {
     pill: "bg-red-500/10 text-red-700 ring-red-500/25",
@@ -70,6 +78,13 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: stri
         <path d="M10 19v-5h4v5" />
       </svg>
     );
+  if (status === "ended")
+    return (
+      <svg {...p}>
+        <rect x="4" y="5" width="16" height="15" rx="2" />
+        <path d="M4 10h16M8 3v4M16 3v4M10 13l4 4M14 13l-4 4" />
+      </svg>
+    );
   if (status === "paused")
     return (
       <svg {...p}>
@@ -86,7 +101,7 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: stri
 }
 
 /** A store's state the way every status in Diwan is shown (tickets, documents, the Ship list): its word with the small
-    diamond (ui.tsx Badge), green open, amber under maintenance, red suspended. compact: the short word, for a table
+    diamond (ui.tsx Badge), green open, amber under maintenance, red when its plan ended or suspended. compact: the short word, for a table
     column, so a store under maintenance doesn't push a wide table past its card (the full word in its tooltip). */
 export function StatusBadge({ status, compact = false }: { status: string; compact?: boolean }) {
   const t = useT();

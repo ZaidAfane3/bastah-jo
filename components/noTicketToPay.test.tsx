@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail } from "@/server/emailWords";
+import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaymentRefusedEmail, themePaymentRefusedEmail } from "@/server/emailWords";
 import { AppPage, Apps } from "./Apps";
 import { APPS } from "./appsList";
 import { PayPlanBody } from "./PayPlan";
@@ -16,6 +16,9 @@ import type { PlanPayInfo, PlanRequest } from "./planPay";
 import { samplePay, type PayState } from "./planPayPage";
 import { merchantPlan, PLANS_DEFAULT, type StorePlanRow } from "./plans";
 import { PrefsProvider } from "./Prefs";
+import { themeCheckout, type ThemePayState, type ThemeRequest } from "./themePay";
+import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
+import { findTheme } from "./themes";
 
 const his = vi.hoisted(() => ({ plan: null as unknown, lang: null as string | null }));
 vi.mock("./Prefs", async (real) => {
@@ -58,18 +61,19 @@ describe("no way to pay Bastah goes through a support ticket", () => {
     const found = LANGS.flatMap((lang) =>
       Object.entries(states).flatMap(([name, state]) =>
         ["pro", "growth", null].flatMap((asked) =>
-          offers(renderToStaticMarkup(<PrefsProvider><PayPlanBody lang={lang} state={state} asked={asked} onPick={none} onSent={none} onStale={none} onWithdraw={none} onRetry={none} /></PrefsProvider>)).map((x) => `${lang}, ${name}: ${x}`))));
+          offers(renderToStaticMarkup(<PrefsProvider><PayPlanBody lang={lang} state={state} asked={asked} onPick={none} onSent={none} onStale={none} onRetry={none} /></PrefsProvider>)).map((x) => `${lang}, ${name}: ${x}`))));
     expect([...new Set(found)]).toEqual([]);
   });
 
   it("the notice about his plan, and a locked feature", () => {
     const row = (plan: StorePlanRow["plan"], paidUntil: string | null) => ({ plan, since: null, paidUntil, planDay: null }) as unknown as StorePlanRow;
     const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
-    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), row("basic", "2027-01-20"), row(null, null)]) {
-      his.plan = merchantPlan(PLANS_DEFAULT, plan, today, 9, used);
-      for (const lang of LANGS)
-        expect(offers(renderToStaticMarkup(<><PlanNotice lang={lang} /><PlanLock lang={lang} feature="cartReminders" plan="growth" /></>))).toEqual([]);
-    }
+    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), { ...row("growth", "2026-12-28"), sentInTime: true }, row("basic", "2027-01-20"), row(null, null)])
+      for (const checking of [false, true]) {
+        his.plan = merchantPlan(PLANS_DEFAULT, plan, today, 9, used, undefined, checking);
+        for (const lang of LANGS)
+          expect(offers(renderToStaticMarkup(<><PlanNotice lang={lang} /><PlanLock lang={lang} feature="cartReminders" plan="growth" /></>))).toEqual([]);
+      }
   });
 
   it("Connect Apps: an app his plan doesn't have leads to the payment page", () => {
@@ -91,17 +95,40 @@ describe("no way to pay Bastah goes through a support ticket", () => {
 
   it("the emails and the bell about his plan lead to the payment page", () => {
     for (const lang of LANGS)
-      for (const e of [freeUsedEmail(lang, { orders: 5, days: 3 }), freePausedEmail(lang), pausedCheckingEmail(lang), planEndingEmail(lang, { plan: "pro", days: 3, until: today, stops: null }), planLateEmail(lang, { plan: "pro", until: today, stops: null }), planPausedEmail(lang, { plan: "pro" }), planPaymentRefusedEmail(lang, { plan: "pro", reason: "" })]) {
+      for (const e of [freeUsedEmail(lang, { orders: 5, days: 3 }), freePausedEmail(lang), pausedCheckingEmail(lang), planEndingEmail(lang, { plan: "pro", days: 3, until: today }), planClosedEmail(lang, { plan: "pro", until: today, checking: false }), planClosedEmail(lang, { plan: "pro", until: today, checking: true }), planPaymentRefusedEmail(lang, { plan: "pro", reason: "" })]) {
         expect(e.button?.url).toMatch(/\/settings\/plan(\?|$)/);
         expect(`${e.subject} ${e.heading} ${e.text}`).not.toMatch(ASKS);
       }
-    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planPaymentRefused"] as const)
+    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planClosed", "planPaymentRefused"] as const)
       for (const params of [{}, { checking: "1" }]) expect(notificationLink({ id: "s:1", kind, params } as unknown as AppNotification)).toMatch(/^\/settings(\/plan|#plan)/);
   });
 
-  /* what a test without a page can't draw (the plan card, the theme store's checkout), and what is added later */
+  it("a theme's checkout and its notice, in every state", () => {
+    const theme = { ...findTheme("lamma")!, price: 39 };
+    const request = (status: ThemeRequest["status"], more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "", ...more });
+    const ready = (cliq: string, r: ThemeRequest | null): ThemePayState => ({ is: "ready", info: { cliq: { cliq, name: cliq }, storeNumber: "10420", request: r } });
+    const requests = [null, request("waiting"), request("refused"), request("refused", { amount: 29 }), request("received"), request("waiting", { theme: "atelier" })];
+    const states: ThemePayState[] = [{ is: "loading" }, { is: "failed", said: null }, ...["", "TESTNAME"].flatMap((cliq) => requests.map((r) => ready(cliq, r)))];
+    for (const lang of LANGS) {
+      for (const state of states) {
+        const pay: ThemePaying = { state, local: false, first: new Map(), read: async () => {}, setRequest: none };
+        /* and with the form open to replace the request that waits */
+        for (const another of [null, "7"]) {
+          const { replaced } = themeCheckout(state, "lamma", 39, another);
+          expect(offers(renderToStaticMarkup(<PrefsProvider><ThemePay {...{ lang, theme, pay, replaced }} tile={null} typed="" onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} onAnother={none} onBack={none} /></PrefsProvider>))).toEqual([]);
+        }
+      }
+      for (const r of requests) for (const listed of [true, false]) expect(offers(renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />))).toEqual([]);
+      const e = themePaymentRefusedEmail(lang, { theme: "lamma", name: theme.name[lang], reason: "" });
+      expect(`${e.subject} ${e.heading} ${e.text}`).not.toMatch(ASKS);
+      expect(e.button?.url).toMatch(/\/themes\?theme=lamma&pay=1$/);
+    }
+    expect(notificationLink({ id: "s:1", kind: "themePaymentRefused", params: { theme: "lamma" } } as unknown as AppNotification)).toBe("/themes?theme=lamma&pay=1");
+  });
+
+  /* what a test without a page can't draw (the plan card), and what is added later */
   it("the files a merchant pays from never name it", () => {
-    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "themesContent.ts", "ThemeAccessNotice.tsx"];
+    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanEndPopup.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "ThemePayPanel.tsx", "themePay.ts", "themesContent.ts", "ThemeAccessNotice.tsx"];
     const found = files.flatMap((f) =>
       readFileSync(`components/${f}`, "utf8")
         .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")

@@ -93,6 +93,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 
 ## 3. Content that waits for the owner
 
+- [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
+      what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch,
       after the open pull requests that change them are merged (#72, #75, #83, #89).
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
@@ -250,14 +252,13 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       what happens when a plan isn't paid are built. A merchant pays by CliQ on `/settings/plan`
       and staff confirm the transfer in Diwan. **Before launch, an owner fills in Bastah's CliQ name and account holder in
       Diwan's settings**: until then the page takes no payment and says it opens there soon. Later: card payment.
-- [ ] **Before the payment gateway is linked: a paid theme can go live without being bought.** Trying a paid theme
-      (`/design?theme=atelier`), moving something, leaving, then opening `/design` again brings that work back, and
-      "Save as theme" then takes it (components/designer/Designer.tsx `unbought()` looks at the theme being tried and the
-      one in use, not at the one the brought-back work came from: `draft.theme`). Check that one too, there and on the
-      server.
+- [ ] **Paid themes are bought by CliQ too** (the theme store's checkout, confirmed by staff in Diwan > Payments): the same
+      CliQ name opens them. Until it is filled in, and while CliQ is switched off in Diwan's ways to pay, only free themes
+      can be taken.
 - [ ] A database made before 22 Dec 2026 still holds the old commission tables, unused, until it is reset.
 - [ ] **The terms say nothing about what Bastah charges.** The commission sections were taken out; the subscription needs
-      its own section (price, renewal, non-payment, cancelling, refunds), checked by a lawyer.
+      its own section (price, renewal, non-payment, cancelling, refunds), checked by a lawyer. Non-payment is decided (owner,
+      29 Dec 2026): the store closes to customers when its last paid day ends, and opens again once a payment is confirmed.
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
@@ -301,7 +302,7 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
       in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
-      too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`) asks everyone again.
+      too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`, and `advertising: true` for Meta Pixel) asks everyone again.
 - [ ] **Cloudflare tells the site the visitor's country:** Network > IP Geolocation is on for bastah.co. Without it every
       visitor is asked. Open a store with Google Analytics from Jordan: no cookie notice shows.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
@@ -318,6 +319,29 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
       with Google's Realtime report open. page_view, view_item, add_to_cart, begin_checkout and one purchase must come, with
       the store's address and none of the customer's details. Try it in Safari on an iPhone and in Firefox too.
 - [ ] **Check the steps** on the Google Analytics page (`components/GoogleAnalyticsForm.tsx`) against Google's own menus.
+
+## Meta Pixel in stores (owner, 28 Dec 2026)
+On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
+- [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked before Meta gets their visit.** The owner chose
+      (29 Dec 2026) to ask only in Europe and the UK, as for Google Analytics. It is advertising, so the answer may differ from
+      Google's. If they must: `advertising: true` in `ASKS_ALL` (`components/storefront/consent.ts`), and the texts that say who is asked.
+- [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
+      (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
+      sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and the same about the bar as for Google
+      Analytics above (switches that start on, no "Decline"), as Meta Pixel is for advertising, and whether it is enough
+      under Jordan's Personal Data Protection Law, and for visitors under 18.
+- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
+      about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
+      either: his Meta Pixel page tells him to add it.
+- [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Accept in the store, and place an order while Meta's
+      Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
+      with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
+      Pixel, and nothing was sent. Look at the amounts too: Meta's script warns that JOD is not on its own short list of
+      currencies (its ad accounts do support JOD), so check that Events Manager shows the orders in dinars.
+- [ ] **Turn on "automatic advanced matching"** for that Pixel in Events Manager and place another order: no name, phone or
+      email may show in the event (the script runs in an empty frame with nothing to read).
+- [ ] **Check the four steps** on Connect Apps > Meta Pixel against Events Manager's own menus (`components/MetaPixelForm.tsx`).
 
 ## Return requests (owner, 22 Dec 2026)
 - [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days

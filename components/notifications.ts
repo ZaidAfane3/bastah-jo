@@ -10,6 +10,7 @@ import { dateText } from "./jordanTime";
 import { howPaid } from "./orderWords";
 import { payPlanHref } from "./planPay";
 import { isPlanId, planPhrase } from "./plans";
+import { payThemeHref } from "./themePay";
 
 /* The bell's list. Two sources, shown as one list:
    - this browser session: pages add to it when something happens here (a task is finished, a coupon is created, ...).
@@ -22,10 +23,11 @@ import { isPlanId, planPhrase } from "./plans";
 
 /* remindAllSent: «ذكّر الكل» / "Remind all" sent reminders ({n}: how many carts) */
 export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindAllSent" | "ticketCreated" | "orderCreated";
-/* supportViewed is no longer sent ("Log in as merchant" was removed on 2026-11-16); kept so older messages still read */
+/* supportViewed is no longer sent ("Log in as merchant" was removed on 2026-11-16), nor planLate and planPaused (no days to
+   sell after a plan ends since 29 Dec 2026); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "planPaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -43,6 +45,8 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   shopReactivated: 1,
   paymentReceived: 4, /* Payments */
   planPaymentRefused: 4, /* staff did not confirm the transfer he sent for a plan */
+  themePaid: 4, /* staff confirmed the transfer he sent for a theme, or did not */
+  themePaymentRefused: 4,
   orderPlaced: 2, /* a customer's order on the public store (Orders) */
   shipDelivered: 2, /* Bastah Ship delivered one of his orders */
   shipFailed: 2, /* Bastah Ship could not deliver it */
@@ -59,7 +63,8 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   freeUsed: 1, /* his last free order came: he has some days to choose a plan */
   returnRequested: 2, /* a customer asked to return products of an order (Orders) */
   freePaused: 1, /* those days ended with no plan: new orders are paused */
-  planEnding: 1, /* his plan ends soon, its paid time ended, or new orders paused for it */
+  planEnding: 1, /* his plan ends soon, or his store is closed because it ended */
+  planClosed: 1,
   planLate: 1,
   planPaused: 1,
   storeBusy: 1, /* his store took as many orders as it can in an hour: new customers are asked to try again */
@@ -97,7 +102,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "themePaid", "themePaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -286,10 +291,13 @@ export function notificationLink(item: AppNotification): string | null {
   if (item.kind === "storeBusy") return "/orders";
   if (item.kind === "returnRequested") return "/orders/returns";
   /* his transfer is being checked: the page that says so */
-  if ((item.kind === "freePaused" || item.kind === "planPaused") && item.params.checking) return payPlanHref();
-  if (["freeUsed", "freePaused", "planEnding", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
+  if ((item.kind === "freePaused" || item.kind === "planClosed") && item.params.checking) return payPlanHref();
+  if (["freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
   /* where the transfer is sent again */
   if (item.kind === "planPaymentRefused") return payPlanHref();
+  if (item.kind === "themePaymentRefused" && item.params.theme) return payThemeHref(item.params.theme);
+  /* the theme he paid for, where he puts it on */
+  if (item.kind === "themePaid") return `/themes/mine${item.params.theme ? `#theme-${encodeURIComponent(item.params.theme)}` : ""}`;
   /* "Support ticket #1008 was created": Support, with that ticket open when it was sent to Bastah */
   if (item.kind === "ticketCreated") {
     const n = /^#(\d+)$/.exec(item.params.id ?? "")?.[1];
@@ -333,11 +341,14 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     case "shopSuspended":
       return fill(w.shopSuspended, { reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
     case "shopReactivated":
-      return w.shopReactivated;
+      return p.planEnded ? w.shopReactivatedEnded : w.shopReactivated;
     case "paymentReceived":
       return fill(w.paymentReceived, { amount: amount(p.amount), method: w.methods[p.method as keyof typeof w.methods] ?? p.method ?? "" });
     case "planPaymentRefused":
       return fill(w.planPaymentRefused, { plan: isPlanId(p.plan) ? planPhrase(p.plan, lang) : "", reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
+    case "themePaid":
+    case "themePaymentRefused":
+      return fill(w[item.kind], { name: iso((lang === "ar" ? p.nameAr : p.nameEn) || p.theme || ""), reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
     case "supportViewed":
       return w.supportViewed;
     case "orderPlaced": {
@@ -384,14 +395,12 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     case "freePaused":
       return p.checking ? w.pausedChecking : w.freePaused;
     case "planEnding":
-    case "planLate": {
-      const day = (d: unknown) => dateText(String(d ?? ""), lang, "dayMonth");
-      const stops = p.stops ? w.planStops.replace("{date}", day(p.stops)) : "";
-      const days = Number(p.days) || 0;
-      return (item.kind === "planLate" ? w.planLate : days === 0 ? w.planEndsToday : w.planEnding).replace("{date}", day(p.until)) + stops;
+    case "planClosed":
+    case "planLate":
+    case "planPaused": {
+      const said = item.kind === "planEnding" ? (Number(p.days) ? w.planEnding : w.planEndsToday) : item.kind === "planClosed" ? (p.checking ? w.planClosedChecking : w.planClosed) : w.planLate;
+      return said.replace("{date}", dateText(String(p.until ?? ""), lang, "dayMonth"));
     }
-    case "planPaused":
-      return p.checking ? w.pausedChecking : w.planPaused;
     case "storeBusy":
       /* the limit as a number with its thousands comma ("1,000"); 1,000 in a notice that somehow has none */
       return fill(w.storeBusy, { max: countNum(Number(p.max) || 1000) });

@@ -10,6 +10,7 @@ import type { Outcome } from "./backend";
 const kind = vi.hoisted(() => ({ slot: {} as Record<string, unknown>, job: null as Promise<unknown> | null, now: null as unknown }));
 vi.mock("./memory", async (real) => ({ ...(await real<object>()), useKind: () => kind.slot, onItsWay: () => kind.job, kindNow: () => kind.now }));
 vi.mock("../Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
+vi.mock("../planClient", async (real) => ({ ...(await real<object>()), usePlan: () => null }));
 vi.mock("../demoSandbox", async (real) => ({ ...(await real<object>()), useDemo: () => false }));
 vi.mock("../DashboardBar", () => ({ DashboardBar: () => null }));
 vi.mock("../ReadyToSell", async (real) => ({ ...(await real<object>()), useSellReady: () => ({ read: true, missing: [], why: {} }), setupComesFirst: () => false }));

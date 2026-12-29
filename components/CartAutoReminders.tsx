@@ -11,7 +11,7 @@ import { usePageTitle } from "./pageTitle";
 import { SITE_HOST } from "./siteAddress";
 import { usePrefs } from "./Prefs";
 import { usePlan } from "./planClient";
-import { payKind, PlanLock } from "./PlanLock";
+import { PlanLock } from "./PlanLock";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { loadSetup } from "./setup";
@@ -81,7 +81,6 @@ const words = {
       text: `Your message can be up to ${CART_MESSAGE_MAX} characters.`,
       coupon: "That discount code can't be used now. Pick another.",
       plan: "Your plan doesn't have automatic reminders, so they can't be turned on. Upgrade your plan first.",
-      planEnded: "Your plan's paid time has ended, so automatic reminders can't be turned on. Renew your plan first.",
     } as Record<string, string>,
     suspended: "Your store is suspended, so nothing can be saved.",
     loadFail: "Your reminders couldn't load. Check your connection and try again.",
@@ -141,7 +140,6 @@ const words = {
       text: `يمكن أن تصل رسالتك إلى ${CART_MESSAGE_MAX} حرف.`,
       coupon: "لا يمكن استخدام كود الخصم هذا الآن. اختر غيره.",
       plan: "باقتك لا تشمل التذكيرات التلقائية، فلا يمكن تشغيلها. رقِّ باقتك أولًا.",
-      planEnded: "انتهت المدة المدفوعة من باقتك، فلا يمكن تشغيل التذكيرات التلقائية. جدّد باقتك أولًا.",
     } as Record<string, string>,
     suspended: "متجرك موقوف، فلا يمكن حفظ شيء.",
     loadFail: "تعذّر تحميل تذكيراتك. تحقّق من اتصالك وحاول مجددًا.",
@@ -306,7 +304,7 @@ export function CartAutoReminders() {
     if (r?.status === 423) return setProblem(t.suspended);
     if (r?.status === 403 && r.data.result === "plan") {
       setLocked(true);
-      return setProblem(t.problems[payKind(plan?.from.cartReminders ?? null, plan?.plan) === "renew" ? "planEnded" : "plan"]);
+      return setProblem(t.problems.plan);
     }
     setProblem(whyRefused(lang, r) || t.saveFail);
   };
@@ -339,7 +337,6 @@ export function CartAutoReminders() {
             feature="cartReminders"
             plan={plan?.from.cartReminders ?? null}
             text={lang === "ar" ? "لا يُرسل أي تذكير الآن. ما اخترته هنا محفوظ ويعود كما هو مع الترقية." : "No reminder goes out for now. What you chose here is kept and comes back as it is when you upgrade."}
-            renewText={lang === "ar" ? "لا يُرسل أي تذكير الآن. ما اخترته هنا محفوظ." : "No reminder goes out for now. What you chose here is kept."}
             className="mb-5"
           />
         )}

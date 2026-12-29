@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
@@ -13,9 +13,11 @@ import { themeWords } from "./themesContent";
 import { Glyph, KL, TwoTone } from "./themeIcons";
 import { btnGhost, btnInk, buyBtn, EASE, line, ownedBtn, pillFeatured, pillSoft, roundBtn, shadowLg, shine, SPRING, ThemesHead } from "./themeLook";
 import { refreshCatalog, useCatalog } from "./catalog";
-import { payNote, themePays, usePublicSettings, type ThemePay } from "./platformPublic";
+import { usePublicSettings } from "./platformPublic";
+import { themeCheckout, type ThemeRequest } from "./themePay";
+import { ThemePay, ThemePayNotice, THEME_PAY_LEAVE, themePayWords, useThemePay, waitingTheme, type ThemePaying } from "./ThemePayPanel";
 import { change, useKind } from "./store/memory";
-import { buyTheme, catalogKnown, findTheme, isFeatured, themeFromAddress, themeReleasedAt, isFreeTheme, storeThemes, type ThemeInfo } from "./themes";
+import { buyTheme, catalogKnown, findTheme, isFeatured, themeFromAddress, themeReleasedAt, isFreeTheme, storeThemes, themeArrived, type ThemeInfo } from "./themes";
 import { applyFilters, countOf, filtersFrom, NO_FILTERS, pickedCount, PRICE_KEYS, writeFilters, type FilterItem, type ThemeFilters } from "./themeFilters";
 import { Drawer } from "./dash/Drawer";
 import { DkIcon } from "./dash/Icon";
@@ -29,17 +31,12 @@ import { onServer, type Said } from "./merchantApi";
 import { notKept } from "./store/words";
 import { loadSetup } from "./setup";
 import { storeUrl } from "./siteAddress";
-import { PaymentMark } from "./PaymentMethodIcon";
 import { jodText } from "./moneyText";
 import { useLeaveGuard } from "./leaveGuard";
 import { whyRefused } from "./whyRefused";
 
 /** A theme's price: "39 JOD" / «39 د.أ». A free theme says so. */
 const priceText = (n: number, lang: "en" | "ar", free: string) => (n === 0 ? free : jodText(Number(n), lang));
-
-/* The theme checkout's ways to pay, each shown by its logo; only the ones Bastah's staff have on in Diwan (platform
-   settings) are offered */
-const methods: ThemePay[] = ["card", "cliq"];
 
 /* The theme store: a side column with the price filter (on a phone, a Filters button opens it in a drawer; on a wide
    screen a small panel button folds it away and the themes take its room), and the themes beside it as short cards
@@ -51,7 +48,7 @@ export function ThemeStore() {
   const w = themeWords[lang];
   const fw = w.filters;
   const reduced = useReducedMotion() ?? false;
-  const { value: state } = useKind("themes");
+  const { value: state, state: known } = useKind("themes");
   const [buying, setBuying] = useState<ThemeInfo | null>(null);
   const [previewing, setPreviewing] = useState<ThemeInfo | null>(null);
   /* the theme being bought as the store's list has it now (its price and name follow Diwan while the checkout is open);
@@ -62,6 +59,11 @@ export function ThemeStore() {
   /* the list Bastah's staff run from Diwan (what is in the store, its order and prices), and the free designs */
   useCatalog();
   usePublicSettings();
+  /* his CliQ transfer for a paid theme, waiting for staff or answered (ThemePayPanel.tsx) */
+  const pay = useThemePay();
+  const c = themePayWords(lang);
+  const request = pay.state.is === "ready" ? pay.state.info.request : null;
+  const waits = waitingTheme(pay);
 
   usePageTitle(`${brandName(lang)} | ${w.store.title}`);
   /* the undo of "Use it now" goes when the page closes */
@@ -140,6 +142,28 @@ export function ThemeStore() {
     setServerPriced(false);
     setBuying(t);
   };
+  /* the server's price is not the one shown: the list is asked again so every card shows it, and the checkout stays open
+     at the server's price */
+  const reprice = async (id: string, price: number) => {
+    await refreshCatalog(true);
+    const now = findTheme(id);
+    if (!now) return;
+    setBuying({ ...now, price });
+    setServerPriced(true);
+  };
+  /* Opened on a theme's checkout (?theme=lamma&pay=1: the bell and the email about a transfer that was not confirmed); the
+     mark leaves the address, so a reload does not open it again. Opened from the bell on this same page too: the address
+     is followed, and changed with no state of the browser's own, or Next would not hear that the mark left it */
+  useSearchParams();
+  useEffect(() => {
+    if (!ready || known !== "ready" || pay.state.is === "loading") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("pay")) return;
+    url.searchParams.delete("pay");
+    window.history.replaceState(null, "", url);
+    const row = all.find((x) => x.theme.id === themeFromAddress(url.searchParams.get("theme")));
+    if (row && !row.owned && row.price > 0) buy(row.theme);
+  });
   /* a card's one button: bought (or free) themes lead to My themes (the pale button with an arrow that steps forward on
      hover), the others to the checkout (the Lavender button with a bag that hops on hover; the price is on the picture's
      tag). Both catch a soft light sweeping across once on hover. */
@@ -150,6 +174,12 @@ export function ThemeStore() {
         {w.store.goMine}
         <ArrowIcon />
       </Link>
+    ) : waits?.theme === t.id ? (
+      <button type="button" onClick={() => buy(t)} aria-label={`${c.see}: ${t.name[lang]}`} className={`${ownedBtn} ${cls}`}>
+        <span aria-hidden className={shine} />
+        {c.see}
+        <ArrowIcon />
+      </button>
     ) : (
       <button type="button" onClick={() => buy(t)} aria-label={`${t.price > 0 ? w.store.buy : w.checkout.getFree}: ${t.name[lang]}`} className={`${buyBtn} ${cls}`}>
         <span aria-hidden className={shine} />
@@ -173,6 +203,17 @@ export function ThemeStore() {
 
       <main data-lang-fade className="mx-auto max-w-[1280px] px-5 py-8 md:px-10">
         <ThemesHead icon="roller" chip={w.store.title} title={w.store.head} lang={lang} />
+        {ready && (
+          <ThemePayNotice
+            lang={lang}
+            request={request}
+            listed={all.some((x) => x.theme.id === request?.theme && !x.owned)}
+            onOpen={() => {
+              const t = findTheme(request?.theme);
+              if (t) buy(t);
+            }}
+          />
+        )}
 
         {/* the filter at the side (the right in Arabic), the themes beside it */}
         {/* the filter column sits on the far side, away from the dashboard's menu (owner, 18 Dec 2026) */}
@@ -252,8 +293,10 @@ export function ThemeStore() {
                           ) : (
                             <span dir="auto" className="text-[14px] text-muted [unicode-bidi:isolate] sm:text-[16px]">{priceText(t.price, lang, w.store.free)}</span>
                           )}
+                          {!owned && waits?.theme === t.id && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11.5px] font-semibold text-amber-800">{c.waiting}</span>}
                           {isFeatured(t.id) && <span className="rounded-full border border-control px-2 py-0.5 text-[11.5px] font-semibold text-muted">{w.store.featured}</span>}
                         </div>
+                        {!owned && waits?.theme === t.id && <p className="mt-1 text-[12px] leading-snug text-muted">{c.soonNote}</p>}
                         {/* on a phone the two buttons are one under the other: two cards share the row, and beside each other
                             «احصل عليه مجانًا» / "Get it free" did not fit */}
                         <div className="mt-auto flex gap-2 pt-3 max-sm:flex-col">
@@ -357,6 +400,15 @@ export function ThemeStore() {
                   )}
                   {previewRow.owned ? (
                     action(previewing, true, "h-12 px-[22px] text-sm")
+                  ) : waits?.theme === previewing.id ? (
+                    <>
+                      <p className="text-center text-[12.5px] leading-relaxed text-muted"><b className="block text-[13px] text-fg">{c.waiting}</b>{c.soonNote}</p>
+                      <button type="button" onClick={() => { const t = previewing; setPreviewing(null); buy(t); }} className={`${ownedBtn} h-12 px-[22px] text-sm`}>
+                        <span aria-hidden className={shine} />
+                        {c.see}
+                        <ArrowIcon />
+                      </button>
+                    </>
                   ) : (
                     <button type="button" onClick={() => { const t = previewing; setPreviewing(null); buy(t); }} className={`${buyBtn} h-12 px-[22px] text-sm`}>
                       <span aria-hidden className={shine} />
@@ -377,16 +429,19 @@ export function ThemeStore() {
             key="checkout"
             theme={buyingNow}
             onClose={() => setBuying(null)}
-            onDone={async (method) => {
-              const r = await buyTheme(buyingNow, method);
+            pay={pay}
+            onPrice={(price) => void reprice(buyingNow.id, price)}
+            onGone={() => void refreshCatalog(true)}
+            onSee={(id) => {
+              const t = findTheme(id);
+              if (t) buy(t);
+            }}
+            onDone={async () => {
+              const r = await buyTheme(buyingNow);
               if (r.ok) return null;
-              /* staff changed the price since this page got the theme store's list: the list is asked again so every card
-                 shows it, and the checkout stays open at the server's price (a free theme made paid now asks how to pay) */
+              /* staff gave it a price since this page got the theme store's list: the checkout now asks for the payment */
               if (r.why === "price-changed") {
-                await refreshCatalog(true);
-                const now = findTheme(buyingNow.id) ?? buyingNow;
-                setBuying({ ...now, price: r.price });
-                setServerPriced(true);
+                await reprice(buyingNow.id, r.price);
                 return "price-changed";
               }
               /* staff took it out of the store in Diwan since the page asked: the list is asked again so its card goes */
@@ -539,16 +594,18 @@ function SidePanel({ children, onClose, label }: { children: React.ReactNode; on
   const { lang } = usePrefs();
   const reduced = useReducedMotion() ?? false;
   const panel = useRef<HTMLDivElement>(null);
+  const shut = useRef(onClose);
+  shut.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     panel.current?.querySelector<HTMLElement>("[data-close]")?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && shut.current();
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       before?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
   /* it comes in from the page's end side: the right in English, the left in Arabic */
   const away = lang === "ar" ? "-105%" : "105%";
   return (
@@ -579,23 +636,45 @@ function SidePanel({ children, onClose, label }: { children: React.ReactNode; on
   );
 }
 
-type Refusal = "method-off" | "price-changed" | "gone" | { said: Said };
+type Refusal = "price-changed" | "gone" | { said: Said };
 
-/* The checkout. Prototype: it asks for nothing and takes nothing; it only adds the theme to My themes. Its last step puts
-   the theme on the store ("Use it now", as "Use this theme" in My themes does: themeUse.ts), then says what comes next. */
-function Checkout({ theme, onClose, onDone }: { theme: ThemeInfo; onClose: () => void; onDone: (method: ThemePay | undefined) => Promise<Refusal | null> }) {
+type CheckoutProps = {
+  theme: ThemeInfo;
+  pay: ThemePaying;
+  onClose: () => void;
+  /** takes a free theme; null: it is his */
+  onDone: () => Promise<Refusal | null>;
+  onPrice: (price: number) => void;
+  onGone: () => void;
+  onSee: (theme: string) => void;
+};
+
+/* The checkout. A free theme is taken at once; one that costs something is paid for by CliQ (ThemePayPanel.tsx), and is his when
+   staff confirm the transfer, here too if the checkout is open. Its last step puts the theme on the store ("Use it now", as
+   "Use this theme" in My themes does: themeUse.ts), then says what comes next. */
+function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: CheckoutProps) {
   const { lang } = usePrefs();
   const w = themeWords[lang];
   const reduced = useReducedMotion() ?? false;
-  const platform = usePublicSettings();
-  const open = themePays(platform);
-  const offered = methods.filter((m) => open.includes(m));
-  const [picked, setMethod] = useState<ThemePay>("card");
-  /* one switched off in Diwan while the window is open is never kept: the first one still on is chosen */
-  const method: ThemePay | null = open.includes(picked) ? picked : open[0] ?? null;
-  /* a free theme asks for no way to pay (the server takes none for it: app/api/themes/purchase) */
-  const free = !(theme.price > 0);
-  const [step, setStep] = useState<"pick" | "paying" | "done">("pick");
+  /* "Send another request": the id of the one that waits, while the form is open to replace it */
+  const [another, setAnother] = useState<string | null>(null);
+  const { free, form, replaced } = themeCheckout(pay.state, theme.id, theme.price, another);
+  /* the transfer's number as he types it, and his request on its way (ThemePayPanel.tsx) */
+  const [typed, setTyped] = useState("");
+  const [sending, setSending] = useState(false);
+  const [owned, setOwned] = useState(false);
+  const request = pay.state.is === "ready" ? pay.state.info.request : null;
+  if (another !== null && pay.state.is === "ready" && !replaced) {
+    /* answered meanwhile, or replaced from another tab. Refused: what he typed is what he sends now. */
+    setAnother(null);
+    if (request?.status !== "refused") setTyped("");
+  }
+  const turn = (to: ThemeRequest | null) => {
+    setTyped("");
+    setAnother(to?.id ?? null);
+  };
+  const [taking, setStep] = useState<"pick" | "paying" | "done">("pick");
+  const step = owned || (request?.status === "received" && request.theme === theme.id) ? "done" : taking;
   const [refused, setRefused] = useState<Refusal | null>(null);
   /* "Use it now": on its way, on the store, or in the designer's draft (the store is not live yet); `unused`: why it was
      not kept */
@@ -624,20 +703,30 @@ function Checkout({ theme, onClose, onDone }: { theme: ThemeInfo; onClose: () =>
   const storeHref = onServer() && slug ? storeUrl(slug) : "/store";
   const title = free ? w.checkout.titleFree : w.checkout.title;
 
-  const pay = () => {
-    if (!method && !free) return;
+  const take = () => {
     setStep("paying");
     setRefused(null);
     setTimeout(async () => {
       /* "done" only when the purchase went through; otherwise back to choosing, with the reason */
-      const why = await onDone(free ? undefined : method ?? undefined);
+      const why = await onDone();
       setRefused(why);
       setStep(why ? "pick" : "done");
     }, 1200);
   };
-  const close = step === "paying" ? () => {} : onClose;
-  /* nothing leaves the page before the purchase has its answer */
-  useLeaveGuard(false, step === "paying" || used === "going");
+  /* nothing leaves the page before the theme, or the request, has its answer; a number typed and not sent is asked about,
+     while its box is there: a request that waits may be that number, sent though its answer was lost */
+  const leave = useLeaveGuard(form && !pay.local && step !== "done" && typed.trim() !== "", step === "paying" || sending || used === "going", THEME_PAY_LEAVE);
+  const close = step === "paying" ? () => {} : () => leave(onClose);
+  /* the theme: its picture, its name and its line */
+  const tile = (
+    <div className="flex items-center gap-3.5 rounded-[18px] border border-dk-line p-2.5">
+      <ThemePreview theme={theme} height={92} still className="!w-[92px] shrink-0 !rounded-[14px]" />
+      <div className="min-w-0">
+        <b className="block text-base font-bold">{theme.name[lang]}</b>
+        <small className="text-[12.5px] leading-normal text-muted">{theme.tagline[lang]}</small>
+      </div>
+    </div>
+  );
 
   return (
     <SidePanel onClose={close} label={title}>
@@ -697,55 +786,49 @@ function Checkout({ theme, onClose, onDone }: { theme: ThemeInfo; onClose: () =>
             )}
           </footer>
         </>
+      ) : !free ? (
+        <ThemePay
+          lang={lang}
+          theme={theme}
+          pay={pay}
+          tile={tile}
+          note={refused === "price-changed" ? w.checkout.priceChanged : undefined}
+          typed={typed}
+          onType={setTyped}
+          onBusy={setSending}
+          onPrice={onPrice}
+          onGone={onGone}
+          onOwned={() => {
+            setOwned(true);
+            void themeArrived(theme.id);
+          }}
+          onSee={onSee}
+          replaced={replaced}
+          onAnother={turn}
+          onBack={() => leave(() => turn(null))}
+        />
       ) : (
         <>
           <div className="flex-1 overflow-auto px-[22px] py-5">
-            {/* the theme being bought: its picture, its name and its line */}
-            <div className="flex items-center gap-3.5 rounded-[18px] border border-dk-line p-2.5">
-              <ThemePreview theme={theme} height={92} still className="!w-[92px] shrink-0 !rounded-[14px]" />
-              <div className="min-w-0">
-                <b className="block text-base font-bold">{theme.name[lang]}</b>
-                <small className="text-[12.5px] leading-normal text-muted">{theme.tagline[lang]}</small>
-              </div>
-            </div>
-
-            {free ? (
-              <p className="mt-[22px] text-sm text-muted">{w.checkout.freeNote}</p>
-            ) : (
-              <>
-                <span id="theme-pay-label" className="mb-2.5 mt-[22px] block text-[13px] font-semibold">{w.checkout.method}</span>
-                {!offered.length && <p role="alert" className="text-sm text-dk-bad">{w.checkout.noMethod}</p>}
-                <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-labelledby="theme-pay-label">
-                  {offered.map((m) => (
-                    <button key={m} type="button" role="radio" aria-checked={method === m} disabled={step === "paying"} onClick={() => (setMethod(m), setRefused((x) => (x === "price-changed" ? x : null)))} className={`flex items-center gap-2.5 rounded-[18px] border bg-card p-3.5 text-start text-sm font-semibold transition duration-300 hover:bg-soft ${method === m ? "border-dk-ink shadow-[0_0_0_1px_rgb(var(--dark))]" : "border-dk-line"}`}>
-                      <PaymentMark method={m} name={w.checkout.methods[m]} size={24} />
-                      <span aria-hidden className={`ms-auto h-[18px] w-[18px] shrink-0 rounded-full transition-[border] duration-300 ${method === m ? "border-[6px] border-dk-ink" : "border-2 border-control"}`} />
-                    </button>
-                  ))}
-                </div>
-                {/* a note staff wrote in Diwan beside this way to pay, when there is one */}
-                {method && payNote(platform, method, lang) && <p dir="auto" className="mt-2 text-xs text-muted">{payNote(platform, method, lang)}</p>}
-              </>
-            )}
-            {refused && <p role="alert" className="mt-3 text-sm text-dk-bad">{refused === "method-off" ? w.checkout.methodOff : refused === "price-changed" ? w.checkout.priceChanged : refused === "gone" ? w.checkout.gone : whyRefused(lang, refused.said) || w.checkout.failed}</p>}
+            {tile}
+            {/* it had a price when he opened the checkout, or he sent a transfer for it: he may have paid it */}
+            <p className="mt-[22px] text-sm text-muted">{(pay.first.get(theme.id)?.price ?? 0) > 0 || (request?.status === "refused" && request.theme === theme.id) ? themePayWords(lang).nowFree : w.checkout.freeNote}</p>
+            {refused && <p role="alert" className="mt-3 text-sm text-dk-bad">{refused === "price-changed" ? w.checkout.priceChanged : refused === "gone" ? w.checkout.gone : whyRefused(lang, refused.said) || w.checkout.failed}</p>}
 
             <div className="mt-[22px] flex items-center justify-between border-t border-dashed border-dk-line pt-4">
               <span className="text-[13px] text-muted">{w.checkout.total}</span>
               <b dir="auto" className="text-lg font-bold">{priceText(theme.price, lang, w.store.free)}</b>
             </div>
-            {!free && <p className="mt-3 text-xs text-muted">{w.checkout.note}</p>}
           </div>
           <footer className="flex gap-2 border-t border-dk-line px-[22px] py-3.5">
-            <button type="button" onClick={pay} disabled={step === "paying" || (!method && !free)} className={`${btnInk} h-12 flex-1 text-sm disabled:!pointer-events-auto disabled:cursor-wait`}>
+            <button type="button" onClick={take} disabled={step === "paying"} className={`${btnInk} h-12 flex-1 text-sm disabled:!pointer-events-auto disabled:cursor-wait`}>
               {step === "paying" ? (
                 <>
                   <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-e-transparent" />
                   {w.checkout.paying}
                 </>
-              ) : free ? (
-                w.checkout.getFree
               ) : (
-                <>{w.checkout.pay} · <span dir="auto" className="[unicode-bidi:isolate]">{priceText(theme.price, lang, w.store.free)}</span></>
+                w.checkout.getFree
               )}
             </button>
           </footer>

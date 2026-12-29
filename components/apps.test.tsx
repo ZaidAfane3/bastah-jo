@@ -10,13 +10,15 @@ type Said = import("./merchantApi").Said;
 let claude: Conn;
 const made = (n: number, allowed = true): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
 vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
-let own: string | null = null;
-vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => ({ plan: own }) }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 type Ga = import("./GoogleAnalyticsForm").AnalyticsState;
 let ga: Ga;
 const google = (over: Partial<Extract<Ga, { is: "ready" }>> = {}): Ga => ({ is: "ready", allowed: true, from: null, offered: true, id: "", on: false, ...over });
 vi.mock("./GoogleAnalyticsForm", async (real) => ({ ...(await real<typeof import("./GoogleAnalyticsForm")>()), useGoogleAnalytics: () => ({ state: ga, retry: () => {}, onSaved: () => {} }) }));
+type Px = import("./MetaPixelForm").PixelState;
+let px: Px;
+const meta = (over: Partial<Extract<Px, { is: "ready" }>> = {}): Px => ({ is: "ready", allowed: true, from: null, live: true, id: "", on: true, ...over });
+vi.mock("./MetaPixelForm", async (real) => ({ ...(await real<typeof import("./MetaPixelForm")>()), usePixelSettings: () => ({ state: px, retry: () => {}, keep: () => {} }) }));
 const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
 const { agoText } = await import("./jordanTime");
@@ -35,21 +37,19 @@ describe("the Apps page", () => {
   };
   const soon = { en: "Coming soon", ar: "قريبًا" };
 
-  /* connected on its own page, or not yet */
-  const cant = (a: { id: string }) => a.id === "meta-pixel";
-
   beforeEach(() => {
     claude = made(0);
     ga = google();
+    px = meta();
   });
 
-  it("every card opens its app's page and says whether it can be connected yet", () => {
+  it("every card opens its app's page and none is only announced", () => {
     for (const l of ["en", "ar"] as const) {
       const cards = html(l, createElement(Apps)).split("<li ").slice(1);
       expect(cards).toHaveLength(APPS.length);
       APPS.forEach((a, i) => {
         for (const x of [a.name[l], a.line[l], `href="/apps/${a.id}"`]) expect(cards[i]).toContain(x);
-        expect(cards[i].includes(soon[l])).toBe(cant(a));
+        expect(cards[i]).not.toContain(soon[l]);
       });
     }
   });
@@ -60,11 +60,32 @@ describe("the Apps page", () => {
         const page = html(l, createElement(AppPage, { app: a }));
         for (const x of [a.name[l], a.about[l], ...a.gets[l]]) expect(page).toContain(x);
         const top = page.slice(0, page.indexOf("</section>"));
-        expect(top.includes(soon[l])).toBe(cant(a));
+        expect(top).not.toContain(soon[l]);
         expect(top.includes("dk-btn")).toBe(!!a.href);
         if (a.href) expect(top.includes(`href="${a.href}"`) && existsSync(`app/(merchant)${a.href}/page.tsx`)).toBe(true);
       }
     expect(appOf("nothing")).toBeUndefined();
+  });
+
+  it("Meta Pixel has its form on its own page, and stands by its own answer", () => {
+    const app = APPS.find((a) => a.id === "meta-pixel");
+    if (!app) throw new Error("no such app");
+    claude = made(1);
+    ga = google({ id: "G-AB12CD34EF", on: true });
+    expect(html("en", createElement(AppPage, { app }))).toContain('id="pixel-id"');
+    const id = "123456789012345";
+    for (const [state, said] of [
+      [meta(), "Ready to connect"],
+      [meta({ id }), "Connected"],
+      [meta({ id, on: false }), "Turned off"],
+      [meta({ id, live: false }), "Paused for now"],
+      [meta({ id, allowed: false, from: "growth" }), "In the Growth plan"],
+    ] as const) {
+      px = state;
+      expect(html("en", createElement(Apps)).split("<li ")[APPS.indexOf(app) + 1]).toContain(said);
+      const page = html("en", createElement(AppPage, { app }));
+      expect(page.slice(0, page.indexOf("</section>"))).toContain(said);
+    }
   });
 
   it("Google Analytics has its form on its own page, and stands by its own answer, not Claude's", () => {
@@ -117,11 +138,8 @@ describe("the Apps page", () => {
     /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
     claude = made(0, false);
     for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
-    /* the button pays for that plan; his own once more when its paid days ended */
+    /* the button pays for that plan (a plan that ended keeps what it has: never his own once more) */
     expect(top()).toMatch(/href="\/settings\/plan\?plan=growth"[^>]*>Upgrade</);
-    own = "growth";
-    expect(top()).toMatch(/href="\/settings\/plan\?plan=growth"[^>]*>Renew</);
-    own = null;
     claude = made(1, false);
     expect([top().includes(">Disconnect<"), top().includes("until your plan has this feature")]).toEqual([true, true]);
     /* being read, or not read: nothing is said that may be wrong */
@@ -138,7 +156,7 @@ describe("the Apps page", () => {
       for (const a of APPS.filter((x) => !x.href)) {
         const page = html(l, createElement(AppPage, { app: a }));
         const top = page.slice(0, page.indexOf("</section>"));
-        expect(top.includes(soon[l])).toBe(cant(a));
+        expect(top).not.toContain(soon[l]);
         for (const x of [connectionWords[l].used(agoText(Date.now() - 2 * 3_600_000, l)), connectionWords[l].unused, connectionWords[l].off]) expect(top).not.toContain(x);
       }
   });

@@ -4,9 +4,8 @@
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_renewals_test npx vitest run server/planRenewals.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanPlans, PLANS_DEFAULT, renewalOf, type PlanId, type PlansSetting } from "@/components/plans";
+import { PLANS_DEFAULT, renewalOf, type PlanId, type PlansSetting } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
-import { changeAs } from "./store/changeAs";
 
 const mails = vi.hoisted(() => [] as { to?: string; subject: string }[]);
 vi.mock("./email", async (real) => ({
@@ -64,12 +63,6 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
       await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, $2, $3)`, [id, key, JSON.stringify(value)]);
     return { id, slug, email: `t${k}@example.test` };
   }
-  const signIn = async (id: string) => {
-    const { startSession } = await import("./auth");
-    const res = NextResponse.json({});
-    await startSession(res, req("/"), id);
-    return cookieOf(res);
-  };
   let who = 0;
   const order = async (slug: string) => {
     const { placeStoreOrder } = await import("./storeOrders");
@@ -100,12 +93,12 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
   const sweep = async (now: Date) => (await import("./planRenewals")).sweepRenewals(now);
   const UNTIL = "2031-05-10";
 
-  it("tells him every day from 3 days before, in the morning, once however many sweep; then late, quiet days, the last 3, and the pause", async () => {
+  it("tells him every day from 3 days before, in the morning, once however many sweep; then, once, that the store closed", async () => {
     const s = await store("growth");
     await paidTo(s.id, UNTIL);
     const want: string[] = [];
-    const say: Record<number, string> = { [-3]: "planEnding 3", [-2]: "planEnding 2", [-1]: "planEnding 1", 0: "planEnding 0", 1: "planLate", 5: "planLate", 6: "planLate", 7: "planLate" };
-    for (let d = -4; d <= 7; d++) {
+    const say: Record<number, string> = { [-3]: "planEnding 3", [-2]: "planEnding 2", [-1]: "planEnding 1", 0: "planEnding 0" };
+    for (let d = -4; d <= 0; d++) {
       const day = plus(UNTIL, d);
       await sweep(at(day, 0, 5));
       await sweep(at(day, 8, 59));
@@ -115,12 +108,12 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
       if (say[d]) want.push(say[d]);
       expect(await kinds(s.id)).toEqual(want);
     }
-    /* the pause is told when it happens, at any hour, once */
-    await Promise.all([sweep(at(plus(UNTIL, 8), 0, 1)), sweep(at(plus(UNTIL, 8), 0, 1))]);
-    await sweep(at(plus(UNTIL, 8), 12));
+    /* that it closed is told when it happens, at any hour, once */
+    await Promise.all([sweep(at(plus(UNTIL, 1), 0, 1)), sweep(at(plus(UNTIL, 1), 0, 1))]);
+    await sweep(at(plus(UNTIL, 1), 12));
     await sweep(at(plus(UNTIL, 60), 12));
-    expect(await kinds(s.id)).toEqual([...want, "planPaused"]);
-    expect((await bell(s.id))[0].params).toEqual({ plan: "growth", days: 3, until: UNTIL, stops: plus(UNTIL, 8) });
+    expect(await kinds(s.id)).toEqual([...want, "planClosed"]);
+    expect((await bell(s.id))[0].params).toEqual({ plan: "growth", days: 3, until: UNTIL });
   });
 
   it("each notice is emailed", async () => {
@@ -149,7 +142,7 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
   }, 30_000);
 
   /* his transfer for a plan, waiting for staff; then answered */
-  const transfer = async (id: string) => String((await pool.query(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'pro', 39.99, 'TR-1') RETURNING id`, [id])).rows[0].id);
+  const transfer = async (id: string, sent: Date | null = null) => String((await pool.query(`INSERT INTO plan_requests (account_id, plan, amount, reference, created_at) VALUES ($1, 'pro', 39.99, 'TR-1', COALESCE($2, now())) RETURNING id`, [id, sent])).rows[0].id);
   const answered = (id: string, status: string) => pool.query(`UPDATE plan_requests SET status = $2, decided_at = now() WHERE id = $1`, [id, status]);
 
   it("while his transfer is checked he is never told to renew; refused, he is told what is true then", async () => {
@@ -160,26 +153,28 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
     expect(await kinds(s.id)).toEqual([]);
     await answered(t, "refused");
     await sweep(at(plus(UNTIL, 6), 11));
-    expect(await kinds(s.id)).toEqual(["planLate"]);
-    /* sent again: where orders pause he is told why, once; refused again: to renew */
-    const again = await transfer(s.id);
+    expect(await kinds(s.id)).toEqual(["planClosed"]);
+    /* sent again after the store closed, on a store not told yet: he is told why it is closed, once; refused again: to renew */
+    const other = await store("pro");
+    await paidTo(other.id, UNTIL);
+    const late = await transfer(other.id, at(plus(UNTIL, 1), 1));
     const { sendQueuedNotices } = await import("./notify");
     mails.length = 0;
-    for (const h of [1, 2, 12]) await sweep(at(plus(UNTIL, 8), h));
+    for (const h of [2, 3, 12]) await sweep(at(plus(UNTIL, 1), h));
     await sendQueuedNotices();
-    expect((await bell(s.id)).slice(1)).toEqual([{ kind: "planPaused", params: expect.objectContaining({ plan: "pro", checking: 1 }) }]);
-    const { pausedCheckingEmail, planPausedEmail } = await import("./emailWords");
-    const sent = (subject: string) => mails.filter((m) => m.to === s.email && m.subject.includes(subject)).length;
-    expect([sent(pausedCheckingEmail("ar").subject), sent(planPausedEmail("ar", { plan: "pro" }).subject)]).toEqual([1, 0]);
-    await answered(again, "refused");
-    await sweep(at(plus(UNTIL, 8), 13));
-    expect((await bell(s.id)).slice(2)).toEqual([{ kind: "planPaused", params: expect.not.objectContaining({ checking: 1 }) }]);
-    /* already told that orders paused: a transfer sent after that brings nothing new, sent or refused */
-    const last = await transfer(s.id);
-    await sweep(at(plus(UNTIL, 9), 10));
+    expect(await bell(other.id)).toEqual([{ kind: "planClosed", params: { plan: "pro", days: 0, until: UNTIL, checking: 1 } }]);
+    const { planClosedEmail } = await import("./emailWords");
+    const sent = (checking: boolean) => mails.filter((m) => m.to === other.email && m.subject.includes(planClosedEmail("ar", { plan: "pro", until: UNTIL, checking }).subject)).length;
+    expect([sent(true), sent(false)]).toEqual([1, 0]);
+    await answered(late, "refused");
+    await sweep(at(plus(UNTIL, 1), 13));
+    expect((await bell(other.id)).slice(1)).toEqual([{ kind: "planClosed", params: { plan: "pro", days: 0, until: UNTIL } }]);
+    /* already told that it closed: a transfer sent after that brings nothing new, sent or refused */
+    const last = await transfer(other.id, at(plus(UNTIL, 2), 9));
+    await sweep(at(plus(UNTIL, 2), 10));
     await answered(last, "refused");
-    await sweep(at(plus(UNTIL, 9), 11));
-    expect(await kinds(s.id)).toEqual(["planLate", "planPaused", "planPaused"]);
+    await sweep(at(plus(UNTIL, 2), 11));
+    expect(await kinds(other.id)).toEqual(["planClosed", "planClosed"]);
   }, 30_000);
 
   it("a transfer sent before the reminder's email goes: the email is dropped", async () => {
@@ -191,19 +186,6 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
     await (await import("./notify")).sendQueuedNotices();
     expect(mails.filter((m) => /بعد يومين|in 2 days/.test(m.subject))).toEqual([]);
   }, 30_000);
-
-  it("\"notice\" and \"basic\": told once that it ended, never paused", async () => {
-    for (const overdue of ["notice", "basic"] as const) {
-      await setPlans({ overdue });
-      const s = await store("pro");
-      await paidTo(s.id, UNTIL);
-      for (const d of [1, 2, 6, 8, 40]) await sweep(at(plus(UNTIL, d), 10));
-      expect(await kinds(s.id)).toEqual(["planLate"]);
-      expect((await bell(s.id))[0].params).not.toHaveProperty("stops");
-      await paidTo(s.id, real(-60));
-      expect((await order(s.slug)).status).toBe(200);
-    }
-  });
 
   it("no paid date, no plan or a suspended store: nothing is told", async () => {
     const [noDate, noPlan, stopped] = [await store("pro"), await store(null), await store("pro")];
@@ -223,81 +205,58 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
     const next = "2031-06-10";
     await paidTo(s.id, next);
     await sweep(at(plus(UNTIL, 10), 10));
-    expect(await kinds(s.id)).toEqual(["planEnding 1", "planPaused"]);
+    expect(await kinds(s.id)).toEqual(["planEnding 1", "planClosed"]);
     await sweep(at(plus(next, -1), 10));
-    await sweep(at(plus(next, 8), 1));
-    expect(await kinds(s.id)).toEqual(["planEnding 1", "planPaused", "planEnding 1", "planPaused"]);
-  });
-
-  it("orders come in for 7 days after the paid day, then are refused; the store page says so; a later date starts them again", async () => {
-    const { publicStore } = await import("./publicStore");
-    const paused = async (slug: string) => ((await publicStore(slug)) as { ordersPaused?: boolean }).ordersPaused === true;
-    const s = await store("growth");
-    for (const k of [2, 0, -1, -7]) {
-      await paidTo(s.id, real(k));
-      expect((await order(s.slug)).status).toBe(200);
-      expect(await paused(s.slug)).toBe(false);
-    }
-    await paidTo(s.id, real(-8));
-    const count = async () => (await pool.query(`SELECT count(*)::int AS n FROM store_orders WHERE account_id = $1`, [s.id])).rows[0].n;
-    const before = await count();
-    expect(await order(s.slug)).toEqual({ status: 409, body: { result: "orders-paused" } });
-    expect(await count()).toBe(before);
-    expect(await paused(s.slug)).toBe(true);
-    /* what he adds himself still goes in */
-    const cookie = await signIn(s.id);
-    const mine = { customer: "By hand", phone: "0791234567", way: "pickup", pay: "cash", lines: [{ id: 1, qty: 1 }] };
-    const res = await changeAs(cookie, [{ op: "add", kind: "orders", id: "nbyhand0001", value: mine, expect: 5 }]);
-    expect(res.status).toBe(200);
-    expect((await pool.query(`SELECT value FROM store_data WHERE account_id = $1 AND key = 'seen-orders'`, [s.id])).rows[0].value).toContain("By hand");
-    /* Diwan records that he paid */
-    const { POST } = await import("@/app/api/diwan/shops/[id]/plan/route");
-    const paid = await POST(req(`/api/diwan/shops/${s.id}/plan`, "POST", { plan: "growth", paidUntil: real(30), was: { plan: "growth", paidUntil: real(-8) }, myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id: s.id }) });
-    expect(paid.status).toBe(200);
-    expect((await order(s.slug)).status).toBe(200);
-    expect(await paused(s.slug)).toBe(false);
+    await sweep(at(plus(next, 1), 1));
+    expect(await kinds(s.id)).toEqual(["planEnding 1", "planClosed", "planEnding 1", "planClosed"]);
   });
 
   it("the SQL rules agree with the pages' rule on every day, and Diwan's lists follow them", async () => {
     const { ordersPausedSql, planEndingSql } = await import("./planRenewals");
+    const { planClosedSql } = await import("./planEnd");
     const { GET } = await import("@/app/api/diwan/plans/route");
     const s = await store("pro");
-    const settings: PlansSetting[] = [PLANS_DEFAULT, { ...PLANS_DEFAULT, warnDays: 10, graceDays: 0 }, { ...PLANS_DEFAULT, overdue: "notice" }, { ...PLANS_DEFAULT, overdue: "basic", warnDays: 1 }];
-    for (const set of settings) {
-      expect(cleanPlans(set)).toEqual(set);
-      for (const until of [null, ...Array.from({ length: 26 }, (_, i) => real(i - 13))]) {
-        await paidTo(s.id, until);
-        const { rows } = await pool.query(`SELECT ${ordersPausedSql(set, "s")} AS p, ${planEndingSql(set, "s")} AS e FROM shops s WHERE account_id = $1`, [s.id]);
-        const r = renewalOf(set, { plan: "pro", since: null, paidUntil: until }, storeToday());
-        expect([until, rows[0].p, rows[0].e]).toEqual([until, r?.state === "paused", r?.state === "ending"]);
+    for (const set of [PLANS_DEFAULT, { ...PLANS_DEFAULT, warnDays: 10 }, { ...PLANS_DEFAULT, warnDays: 1 }]) {
+      for (const sent of [null, -9, -2, 0]) {
+        await pool.query(`DELETE FROM plan_requests WHERE account_id = $1`, [s.id]);
+        if (sent !== null) await transfer(s.id, at(real(sent), 12));
+        for (const until of [null, ...Array.from({ length: 26 }, (_, i) => real(i - 13))]) {
+          await paidTo(s.id, until);
+          const { rows } = await pool.query(`SELECT ${ordersPausedSql(set, "s")} AS p, ${planClosedSql("s")} AS c, ${planEndingSql(set, "s")} AS e FROM shops s WHERE account_id = $1`, [s.id]);
+          const r = renewalOf(set, { plan: "pro", since: null, paidUntil: until, sentInTime: sent !== null && until !== null && real(sent) <= until }, storeToday());
+          expect([until, sent, rows[0].p, rows[0].c, rows[0].e]).toEqual([until, sent, r?.state === "closed", r?.state === "closed", r?.state === "ending"]);
+        }
       }
     }
+    await pool.query(`DELETE FROM plan_requests WHERE account_id = $1`, [s.id]);
     const listed = async (state: string) => {
       const res = await GET(req(`/api/diwan/plans?state=${state}&q=${s.slug}`, "GET", undefined, staffCookie), undefined as never);
       return ((await res.json()) as { rows: { id: string; state: string }[] }).rows.filter((x) => String(x.id) === s.id).map((x) => x.state);
     };
-    const all = async () => [await listed("ending"), await listed("overdue"), await listed("paused")];
+    const all = async () => [await listed("ending"), await listed("closed"), await listed("paused")];
     await paidTo(s.id, real(2));
     expect(await all()).toEqual([["pro"], [], []]);
-    await paidTo(s.id, real(-3));
-    expect(await all()).toEqual([[], ["pro"], []]);
-    await paidTo(s.id, real(-8));
-    expect(await all()).toEqual([[], ["paused"], ["paused"]]);
-  });
+    await paidTo(s.id, real(-1));
+    expect(await all()).toEqual([[], ["closed"], []]);
+    await transfer(s.id, at(real(-1), 23));
+    expect([await all(), await listed("pro")]).toEqual([[[], [], []], ["pro"]]);
+  }, 60_000);
 });
 
 describe("the bell while a transfer is checked", () => {
   it("says why orders are paused and opens the payment page, never to choose or renew", async () => {
     const { notificationLink, serverNotificationText } = await import("@/components/notifications");
-    for (const kind of ["freePaused", "planPaused"] as const) {
-      const item = (params: Record<string, string>) => ({ id: "1", kind, params, ts: 0, read: false });
-      const text = (lang: "ar" | "en", params = { checking: "1" } as Record<string, string>) => serverNotificationText(item(params), lang);
-      expect(text("en")).toBe("Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.");
-      expect(text("ar")).toContain("تتحقق بسطة من تحويلك");
-      expect(notificationLink(item({ checking: "1" }))).toBe("/settings/plan");
-      expect(text("en", {})).toMatch(/Choose a plan|Renew it/);
-      expect(notificationLink(item({}))).toBe("/settings#plan");
-    }
+    const item = (kind: "freePaused" | "planClosed" | "planLate" | "planPaused", params: Record<string, string>) => ({ id: "1", kind, params, ts: 0, read: false });
+    const says = (kind: Parameters<typeof item>[0], params: Record<string, string>) => [serverNotificationText(item(kind, params), "en"), serverNotificationText(item(kind, params), "ar"), notificationLink(item(kind, params))];
+    const free = says("freePaused", { checking: "1" });
+    expect(free[0]).toBe("Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.");
+    expect([free[1], free[2]]).toEqual([expect.stringContaining("تتحقق بسطة من تحويلك"), "/settings/plan"]);
+    expect(says("freePaused", {})).toEqual([expect.stringContaining("Choose a plan"), expect.any(String), "/settings#plan"]);
+    const until = "2027-01-10";
+    expect(says("planClosed", { until, checking: "1" })).toEqual(["Your store is closed because your plan ended on 10 January. Bastah is checking your transfer.", expect.stringContaining("تتحقق بسطة من تحويلك"), "/settings/plan"]);
+    expect(says("planClosed", { until })).toEqual(["Your store is closed because your plan ended on 10 January. Renew it to open your store again.", expect.stringContaining("متجرك مغلق"), "/settings#plan"]);
+    /* kept from before 29 Dec 2026 */
+    for (const kind of ["planLate", "planPaused"] as const) expect(says(kind, { until, stops: "2027-01-18" })[0]).toBe("Your plan's paid time ended on 10 January.");
   });
 });
 
@@ -305,15 +264,13 @@ describe("the renewal emails", () => {
   it("say every case in both languages, with no gap and no long dash", async () => {
     const w = await import("./emailWords");
     for (const lang of ["ar", "en"] as const)
-      for (const stops of [null, "2027-01-18"])
-        for (const plan of ["basic", "growth", "pro", "?"]) {
-          const all = [
-            ...[0, 1, 2, 3, 11].map((days) => w.planEndingEmail(lang, { plan, days, until: "2027-01-10", stops })),
-            w.planLateEmail(lang, { plan, until: "2027-01-10", stops }),
-            w.planPausedEmail(lang, { plan }),
-            w.pausedCheckingEmail(lang),
-          ];
-          for (const e of all) expect(JSON.stringify(e)).not.toMatch(/undefined|null|NaN|Invalid|[\u2013\u2014]/);
-        }
+      for (const plan of ["basic", "growth", "pro", "?"]) {
+        const all = [
+          ...[0, 1, 2, 3, 11].map((days) => w.planEndingEmail(lang, { plan, days, until: "2027-01-10" })),
+          ...[true, false].map((checking) => w.planClosedEmail(lang, { plan, until: "2027-01-10", checking })),
+          w.pausedCheckingEmail(lang),
+        ];
+        for (const e of all) expect(JSON.stringify(e)).not.toMatch(/undefined|null|NaN|Invalid|[\u2013\u2014]/);
+      }
   });
 });

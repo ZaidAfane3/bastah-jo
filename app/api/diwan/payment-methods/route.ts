@@ -11,9 +11,8 @@ export const dynamic = "force-dynamic";
 /* How much each way to pay was used, for the Payment methods card in Diwan's settings:
    - store checkouts: the orders customers placed on the stores' public pages (store_orders, where every checkout is
      saved with its way to pay, its status, its total and when it was placed). Cancelled and refunded orders are left out.
-   - buying themes: theme_purchases, which records the way to pay since it was asked at checkout (older ones have none).
-     The theme checkout takes no money yet (components/diwan/platformSettings.ts THEME_CHECKOUT_CHARGES): its total is
-     the listed prices, and the settings page says nothing was charged.
+   - buying themes: the payments themes were bought with (theme_purchases payment_id). One taken before themes were paid
+     for has none, and is not counted: nothing was charged for it.
    ?days=30|90|365 limits it to that many days back; anything else means all time.
    A store checkout paid by card or CliQ counts once the merchant marked its payment received (payment_status 'paid',
    server/orderSql.ts REAL_STORE_ORDER, the same rule as his own numbers); until then it is a test order: nothing was
@@ -47,8 +46,8 @@ export const GET = staffRoute("settings", async (req: NextRequest) => {
   }
 
   const themes = await pool.query(
-    `SELECT method, count(*)::int AS n, COALESCE(sum(price), 0)::float AS total, count(DISTINCT account_id)::int AS buyers
-       FROM theme_purchases WHERE method IS NOT NULL AND price > 0 AND paid_at >= to_timestamp($1 / 1000.0) GROUP BY method`,
+    `SELECT pay.method, count(*)::int AS n, COALESCE(sum(pay.amount), 0)::float AS total, count(DISTINCT pay.account_id)::int AS buyers
+       FROM theme_purchases tp JOIN payments pay ON pay.id = tp.payment_id WHERE tp.paid_at >= to_timestamp($1 / 1000.0) GROUP BY pay.method`,
     [since],
   );
   for (const r of themes.rows) {

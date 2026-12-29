@@ -4,10 +4,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { payMonths, payOutcome } from "@/components/planPay";
 import { extendPaidUntil, PLANS_DEFAULT, type PlanId } from "@/components/plans";
-import { storeToday } from "@/components/jordanTime";
+import { dateText, storeToday } from "@/components/jordanTime";
 
-const sent = vi.hoisted(() => [] as { subject: string; text: string }[]);
-vi.mock("./email", async (real) => ({ ...(await real<typeof import("./email")>()), emailOn: () => true, sendEmail: async () => undefined, sendEmailSoon: (m: { subject: string; text: string }) => void sent.push(m), sendEmailBatch: async () => 200 }));
+const sent = vi.hoisted(() => [] as { to: string; subject: string; text: string }[]);
+/* a confirmed plan is emailed too, after its answer: a test on a refusal looks at refusals only */
+const refusals = () => sent.filter((m) => /wasn't confirmed|لم يُؤكَّد/.test(m.subject));
+vi.mock("./email", async (real) => ({ ...(await real<typeof import("./email")>()), emailOn: () => true, sendEmail: async () => undefined, sendEmailSoon: (m: { to: string; subject: string; text: string }) => void sent.push(m), sendEmailBatch: async () => 200 }));
 /* every staff member is an owner today (components/diwan/perms.ts); the lock must hold if roles come back */
 const as = vi.hoisted(() => ({ role: "" }));
 vi.mock("./staff", async (real) => {
@@ -96,7 +98,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
   });
 
   it("confirmed: one payment, the plan, the log and the merchant's bell, all linked", async () => {
-    const a = await ask("basic");
+    const [a, b] = [await ask("basic"), await ask("basic")];
     expect(await answerTo(a.id, { confirm: true, until: a.until })).toEqual({ status: 200, body: { result: "ok" } });
     const [p, ...more] = await paid(a.shop);
     expect(more).toEqual([]);
@@ -105,7 +107,12 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(await shopNow(a.shop)).toMatchObject({ plan: "basic", until: a.until, since: today, plan_day: a.gives.planDay });
     expect(await requestNow(a.id)).toMatchObject({ status: "received", payment_id: p.id });
     expect(await log(a.shop)).toEqual(["shop.plan", "shop.payment"]);
-    expect((await bell(a.shop)).map((x) => x.kind)).toEqual(["paymentReceived"]);
+    expect(await bell(a.shop)).toEqual([{ kind: "paymentReceived", params: { amount: PLANS_DEFAULT.plans.basic.price.toFixed(3), method: "cliq", plan: "basic", until: a.until } }]);
+    /* and by email, in his language (Arabic while none is saved): the plan and its last paid day */
+    await pool.query(`UPDATE accounts SET lang = 'en' WHERE id = $1`, [b.shop]);
+    expect((await answerTo(b.id, { confirm: true, until: b.until })).status).toBe(200);
+    const says = (words: string) => sent.filter((m) => m.text.includes(words)).length;
+    await vi.waitFor(() => expect([says(`آخر يوم مدفوع هو ${dateText(a.until, "ar", "day")}.`), says(`the Basic plan.\nIts last paid day is ${dateText(b.until, "en", "day")}.`)]).toEqual([1, 1]));
   });
 
   it("a renewal goes on from the last paid day and keeps the day the plan began", async () => {
@@ -138,7 +145,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(await paid(a.shop)).toHaveLength(c.status === 200 ? 1 : 0);
     expect((await requestNow(a.id)).status).toBe(c.status === 200 ? "received" : "refused");
     /* a refusal's email goes after the answer: waited for, so it never lands in the next test */
-    if (r.status === 200) await vi.waitFor(() => expect(sent).toHaveLength(1));
+    if (r.status === 200) await vi.waitFor(() => expect(refusals()).toHaveLength(1));
   });
 
   it("refused: the reason to the merchant in his bell and email, nothing paid; after a confirm it is too late", async () => {
@@ -147,9 +154,9 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(await answerTo(a.id, { refuse: true, reason: "No transfer with this number arrived" })).toEqual({ status: 200, body: { result: "ok" } });
     expect(await requestNow(a.id)).toMatchObject({ status: "refused", reason: "No transfer with this number arrived", payment_id: null });
     expect(await bell(a.shop)).toEqual([{ kind: "planPaymentRefused", params: { plan: "growth", reason: "No transfer with this number arrived" } }]);
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
-    expect(JSON.stringify(sent[0])).toContain("No transfer with this number arrived");
-    expect(JSON.stringify(sent[0])).toContain("/settings/plan");
+    await vi.waitFor(() => expect(refusals()).toHaveLength(1));
+    expect(JSON.stringify(refusals()[0])).toContain("No transfer with this number arrived");
+    expect(JSON.stringify(refusals()[0])).toContain("/settings/plan");
     expect(await paid(a.shop)).toEqual([]);
     expect((await shopNow(a.shop)).plan).toBeNull();
     expect(await log(a.shop)).toEqual(["shop.payment_refused"]);
@@ -280,7 +287,8 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(await paid(a.shop)).toMatchObject([{ id: p.id, reference: a.reference }]);
     expect(await shopNow(a.shop)).toEqual(before);
     expect(await bell(a.shop)).toEqual([]);
-    expect(sent).toEqual([]);
+    const [{ email }] = await rowsOf(`SELECT email FROM accounts WHERE id = $1`, [a.shop]);
+    expect(sent.filter((m) => m.to === email)).toEqual([]);
     expect(await log(a.shop)).toEqual(["shop.payment_linked"]);
     /* the next month sent in the same days: asked about, and another payment once he says so */
     const next = String((await rowsOf(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'basic', 9.99, $2) RETURNING id`, [a.shop, `NEXT-${a.shop}`]))[0].id);
@@ -390,7 +398,9 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       expect(await paid(a.shop)).toMatchObject([{ id: p.id, months: 1, plan: "growth" }]);
       expect(await requestNow(a.id)).toMatchObject({ status: "received", payment_id: p.id });
       expect(await log(a.shop)).toEqual(["shop.payment", "shop.plan", "shop.payment_linked"]);
-      expect(await bell(a.shop)).toHaveLength(1);
+      /* told of the money when it was recorded, and now of the plan it pays for; by email too */
+      expect((await bell(a.shop)).map((x) => [x.kind, x.params.plan, x.params.until])).toEqual([["paymentReceived", undefined, undefined], ["paymentReceived", "growth", a.until]]);
+      await vi.waitFor(() => expect(sent.filter((m) => m.subject === "تأكدت دفعة باقتك" && m.text.includes(dateText(a.until, "ar", "day"))).length).toBeGreaterThan(0));
     }
     /* one that gave its month already gives no other */
     const b = await ask("basic");
@@ -449,8 +459,8 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const a = await ask("growth");
     const reason = `${"No transfer with this number arrived. ".repeat(12)}Send it again.`;
     expect((await answerTo(a.id, { refuse: true, reason })).status).toBe(200);
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0].text).toContain(reason);
+    await vi.waitFor(() => expect(refusals()).toHaveLength(1));
+    expect(refusals()[0].text).toContain(reason);
     const { rows } = (await call(await import("@/app/api/diwan/activity/route"), "GET")).body;
     expect(rows.find((r: { action: string; targetId: string }) => r.action === "shop.payment_refused" && r.targetId === a.shop).detail).toMatchObject({ plan: "growth", reference: a.reference, method: "cliq" });
   });

@@ -8,7 +8,7 @@ import { onCategoryRenames } from "../categoryChanges";
 import { refreshCatalog, useCatalog } from "../catalog";
 import { demoActive, setOwnCopy } from "../demoSandbox";
 import { pageLocal, pageTab } from "../pageStorage";
-import { adoptTheme, baseTheme, defaultTheme, findTheme, joinTried, keptBefore, themeAddress, loadThemeState, newThemeId, notBought, previewProducts, refreshThemeAccess, saveDesignAsTheme, themeInUse, tryOn, unboughtBase, withoutUnboughtLooks, type ThemeInfo } from "../themes";
+import { adoptTheme, baseTheme, defaultTheme, findTheme, joinTried, keptBefore, themeAddress, loadThemeState, newThemeId, previewProducts, refreshThemeAccess, saveDesignAsTheme, themeInUse, tryOn, unboughtBase, withoutUnboughtLooks, type ThemeInfo } from "../themes";
 import { NewPageDialog, OpenPage, pageLinksNote } from "./PageLink";
 import type { InfoPage } from "../InfoPages";
 import { load as loadPages, loadSaved as loadSavedPages, savePages, setDesignerPages } from "../infoPagesStore";
@@ -46,6 +46,7 @@ import { PageLookNow, PreviewProducts, HomeShopNow, SampleProducts, StoreColorNo
 import { OptionsPanel, PagesPanel, ProductPicturePanel, type OptionsScreen } from "./panels";
 import { hasStoreContact, pageAccess, visibleLength } from "../safe";
 import { SellNeeds, useSellReady } from "../ReadyToSell";
+import { usePlan } from "../planClient";
 import { usePublicSettings } from "../platformPublic";
 import { designMine, holdsBrowserFile, type DesignOp, type DraftBody } from "../store/design";
 import { same } from "../store/item";
@@ -555,9 +556,11 @@ export function Designer() {
   /* whether customers can see the store yet (it opens with its first save) */
   const isOpen = !!design.value.config;
   /* saved but closed: the bar says so, not "Published". "ready": the setup's end left it closed and it was never opened
-     (he opens it on his home page); "paused": he took it offline himself (the account menu's switch makes it live again) */
+     (he opens it on his home page); "paused": he took it offline himself (the account menu's switch makes it live again);
+     "ended": his plan ended, and paying opens it (components/plans.ts planClosed) */
   const { value: pause, state: pauseRead } = useKind("pause");
-  const closed = !pause.on ? null : pause.ready ? "ready" : "paused";
+  const planOver = usePlan()?.renewal?.state === "closed";
+  const closed = planOver ? "ended" : !pause.on ? null : pause.ready ? "ready" : "paused";
   /* Diwan's switch: whether the first save opens the store by itself (off: it stays closed until he opens it) */
   const autoOpen = usePublicSettings().setup_auto_open.on;
   /* His save of the design was not kept: the design was saved from another window or device since this page opened it
@@ -1548,9 +1551,12 @@ export function Designer() {
     </span>
   );
 
-  /* the paid theme he has not bought that saving this design would put on his store: the theme being tried, or (not
-     trying one) the theme in use or the theme under his copy in use; "" when there is none (themes.ts notBought) */
-  const unbought = (): string => (trying ? (notBought(trying.id) ? trying.id : "") : unboughtBase(loadThemeState().active) ?? "");
+  /* the theme this design came from, when it is not simply the one in use: the one being tried, or the one he tried when he
+     left the work this page brought back */
+  const cameFrom = (): string | undefined => trying?.id ?? draft.theme;
+  /* the paid theme he has not bought that saving this design would put on his store: the one it came from, or the one in use
+     or under his copy in use; "" when there is none (themes.ts notBought) */
+  const unbought = (): string => unboughtBase(cameFrom() ?? loadThemeState().active) ?? "";
   const tellNotBought = (theme: string) => tellNote("theme-not-bought", { theme });
 
   /* the store has never been saved (its first save opens it to customers) and it can't sell yet: Save keeps the work as
@@ -1972,8 +1978,8 @@ export function Designer() {
         /* open or closed is not known yet: neither is said */
         null
         ) : isOpen && closed ? (
-        <span title={closed === "ready" ? t.closedHint : t.pausedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
-          {closed === "ready" ? t.closed : t.paused}
+        <span title={closed === "ready" ? t.closedHint : closed === "ended" ? t.endedHint : t.pausedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
+          {closed === "ready" ? t.closed : closed === "ended" ? t.ended : t.paused}
         </span>
         ) : isOpen ? (
         <span title={t.publishedHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-tint px-3 py-1 text-xs font-bold text-success">
@@ -2336,8 +2342,14 @@ export function Designer() {
                           setFlash(what);
                           setTimeout(() => setFlash(null), 3500);
                         };
-                        void themeSave.send(() => saveDesignAsTheme(themeId.current, themeName.trim() || t.themeDefaultName, draft.config), (r) => r.result === "ok").then((r) => {
+                        void themeSave.send(() => saveDesignAsTheme(themeId.current, themeName.trim() || t.themeDefaultName, draft.config, cameFrom()), (r) => r.result === "ok").then((r) => {
                           if (r?.result === "ok") themeSave.afterSaved(() => said("theme"));
+                          /* only the server knew it came from a paid theme that is not his */
+                          else if (r?.result === "refused" && r.code === "theme-not-bought") {
+                            setThemeName(null);
+                            setMoreMenu(false);
+                            tellNotBought(String(r.said?.theme ?? ""));
+                          }
                           /* he has as many as he can */
                           else if (r?.result === "refused") said("themeFail");
                         });

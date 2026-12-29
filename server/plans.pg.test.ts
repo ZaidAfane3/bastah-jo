@@ -283,7 +283,108 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(await told(s.id)).toHaveLength(3);
   }, 30_000);
 
-  it("an unpaid card order doesn't count, a cancelled cash one does; a plan just past its date still sells", async () => {
+  /* an order placed on the store's page, its payment by CliQ or card, not received yet */
+  const unpaid = async (s: { id: string; slug: string }, pay: "cliq" | "card" = "cliq") => {
+    expect((await order(s.slug)).status).toBe(200);
+    return String((await pool.query(`UPDATE store_orders SET payment_method = $2, payment_status = 'test' WHERE id = (SELECT max(id) FROM store_orders WHERE account_id = $1) RETURNING id`, [s.id, pay])).rows[0].id);
+  };
+  const mark = async (s: { id: string }, order: string, status: string) => expect((await (await import("./storeOrders")).setStoreOrderStatus(s.id, order, status)).result).toBe("ok");
+  const paid = async (s: { id: string }, order: string) => expect((await (await import("./storeOrders")).confirmStoreOrderPayment(s.id, order)).result).toBe("ok");
+  /* the number wherever it is shown: his plan card, Diwan's list and page of stores; and the state Diwan lists it in */
+  const used = async (s: { id: string; slug: string }) => {
+    const { planForMerchant } = await import("./plans");
+    const { GET } = await import("@/app/api/diwan/plans/route");
+    const shops = (await import("@/app/api/diwan/shops/route")).GET;
+    const mine = (await planForMerchant(s.id)).free;
+    const listed = (await (await GET(req(`/api/diwan/plans?q=${s.slug}`, "GET", undefined, staffCookie))).json()).rows[0].free;
+    const shop = (await (await shops(req(`/api/diwan/shops?q=${s.slug}`, "GET", undefined, staffCookie))).json()).rows[0].free;
+    expect([listed.used, shop.used]).toEqual([mine?.used, mine?.used]);
+    const inState = async (state: string) => (await (await GET(req(`/api/diwan/plans?state=${state}&q=${s.slug}`, "GET", undefined, staffCookie))).json()).rows.length;
+    const state = (await inState("free")) ? "free" : (await inState("choosing")) ? "choosing" : (await inState("paused")) ? "paused" : "";
+    return `${mine?.used} ${state}`;
+  };
+
+  it("5 CliQ orders delivered and never marked paid use up the free start: the 5th starts the days and tells him, once", async () => {
+    const s = await store();
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i++) ids.push(await unpaid(s, i === 1 ? "card" : "cliq"));
+    expect([await used(s), (await free(s.id)).free_used_at]).toEqual(["0 free", null]);
+    for (const id of ids.slice(0, 4)) await mark(s, id, "delivered");
+    expect([await used(s), await bell(s.id)]).toEqual(["4 free", []]);
+    await mark(s, ids[4], "delivered");
+    /* saved with the mark itself, before anything reads his plan */
+    expect((await free(s.id)).free_used_at).not.toBe(null);
+    expect(await bell(s.id)).toEqual(["freeUsed"]);
+    expect([await used(s), (await order(s.slug)).status]).toEqual(["5 choosing", 200]);
+    await mark(s, ids[5], "delivered");
+    await paid(s, ids[5]);
+    expect(await bell(s.id)).toEqual(["freeUsed"]);
+    /* undone after the 5th: nothing moves back */
+    const at = (await free(s.id)).free_used_at.getTime();
+    for (const id of ids.slice(0, 5)) await mark(s, id, "shipping");
+    expect([(await free(s.id)).free_used_at.getTime(), await used(s)]).toEqual([at, "5 choosing"]);
+    await daysAgo(s.id, 3);
+    expect([await used(s), (await order(s.slug)).status]).toEqual(["5 paused", 409]);
+  }, 30_000);
+
+  it("each order counts once: delivered then paid, paid then delivered, a cash one; undone before the 5th it counts no more", async () => {
+    const s = await store();
+    const [a, b, c] = [await unpaid(s), await unpaid(s), await unpaid(s, "card")];
+    await mark(s, a, "delivered");
+    expect(await used(s)).toBe("1 free");
+    await paid(s, a);
+    expect(await used(s)).toBe("1 free");
+    await paid(s, b);
+    expect(await used(s)).toBe("2 free");
+    await mark(s, b, "delivered");
+    expect(await used(s)).toBe("2 free");
+    await mark(s, c, "delivered");
+    expect(await used(s)).toBe("3 free");
+    await mark(s, c, "shipping");
+    expect(await used(s)).toBe("2 free");
+    /* cash: from the moment it is placed, and once */
+    await order(s.slug);
+    const cash = String((await pool.query(`SELECT max(id) AS id FROM store_orders WHERE account_id = $1`, [s.id])).rows[0].id);
+    expect(await used(s)).toBe("3 free");
+    await mark(s, cash, "delivered");
+    expect(await used(s)).toBe("3 free");
+    /* one he added himself, delivered: never */
+    const cookie = await signIn(s.id);
+    const hand = { customer: "By hand", phone: "0791234567", way: "pickup", pay: "cliq", lines: [{ id: 1, qty: 1 }] };
+    expect((await changeAs(cookie, [{ op: "add", kind: "orders", id: "nbyhand0001", value: hand, expect: 5 }])).status).toBe(200);
+    await pool.query(`UPDATE store_data SET value = replace(value, '"status":"pending"', '"status":"delivered"') WHERE account_id = $1 AND key = 'seen-orders'`, [s.id]);
+    expect([await used(s), await bell(s.id)]).toEqual(["3 free", []]);
+  }, 30_000);
+
+  it("the 5th one delivered by Bastah Ship's staff starts the days and tells him too; staff's sales figures don't change", async () => {
+    const s = await store();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push(await unpaid(s));
+    for (const id of ids.slice(0, 4)) await mark(s, id, "delivered");
+    await pool.query(`UPDATE store_orders SET ship_by = 'dukkan', ship_state = 'waiting' WHERE id = $1`, [ids[4]]);
+    const me = (await pool.query(`SELECT id, name, email, role FROM staff ORDER BY id DESC LIMIT 1`)).rows[0];
+    const { markShipOrder } = await import("./shipOrders");
+    expect(await markShipOrder(req("/", "POST", {}, staffCookie), me, ids[4], { state: "delivered" })).toBe("ok");
+    expect((await free(s.id)).free_used_at).not.toBe(null);
+    expect(await bell(s.id)).toEqual(["freeUsed"]);
+    const shops = (await import("@/app/api/diwan/shops/route")).GET;
+    expect((await (await shops(req(`/api/diwan/shops?q=${s.slug}`, "GET", undefined, staffCookie))).json()).rows[0]).toMatchObject({ store_orders: 0, free_orders: 5 });
+  }, 30_000);
+
+  it("a store that already has 5 or more delivered on the day this arrives gets its days from then, and is told once", async () => {
+    const s = await store();
+    for (let i = 0; i < 8; i++) await unpaid(s);
+    await pool.query(`UPDATE store_orders SET status = 'delivered', created_at = now() - interval '30 days', delivered_at = now() - interval '20 days' WHERE account_id = $1`, [s.id]);
+    expect((await free(s.id)).free_used_at).toBe(null);
+    const { sweepFreeStarts } = await import("./freeStart");
+    await sweepFreeStarts();
+    expect(Date.now() - (await free(s.id)).free_used_at.getTime()).toBeLessThan(60_000);
+    expect([await used(s), (await order(s.slug)).status]).toEqual(["5 choosing", 200]);
+    await sweepFreeStarts();
+    expect(await bell(s.id)).toEqual(["freeUsed"]);
+  }, 30_000);
+
+  it("an unpaid card order doesn't count, a cancelled cash one does; a plan ends the free start, and past its date the store is closed", async () => {
     const s = await store();
     for (let i = 0; i < 5; i++) await order(s.slug);
     await pool.query(`UPDATE shops SET free_used_at = NULL, free_used_of = NULL WHERE account_id = $1`, [s.id]);
@@ -293,8 +394,10 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     await pool.query(`UPDATE store_orders SET payment_method = 'cash', status = 'cancelled' WHERE account_id = $1`, [s.id]);
     expect(await noteFreeUsed(s.id)).toHaveLength(1);
     await daysAgo(s.id, 30);
-    await pool.query(`UPDATE shops SET plan = 'basic', plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - 3 WHERE account_id = $1`, [s.id]);
+    await pool.query(`UPDATE shops SET plan = 'basic', plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date WHERE account_id = $1`, [s.id]);
     expect((await order(s.slug)).status).toBe(200);
+    await pool.query(`UPDATE shops SET plan_paid_until = plan_paid_until - 1 WHERE account_id = $1`, [s.id]);
+    expect(await order(s.slug)).toEqual({ status: 409, body: { result: "closed" } });
   });
 
   it("the orders he adds by hand are kept while paused and never counted", async () => {
@@ -397,7 +500,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(two.filter((r) => r.status === 200)).toHaveLength(1);
   });
 
-  it("while the plan pauses new orders: no back-in-stock email and no campaign, nothing claimed or counted; a batch already going finishes", async () => {
+  it("while new orders are paused, or the plan ended: no back-in-stock email and no campaign, nothing claimed or counted; a batch already going finishes", async () => {
     await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('campaign_limits', '{"gapDays":0}') ON CONFLICT (key) DO NOTHING`);
     const { startCampaign } = await import("./campaigns");
     const { backInStockSignup, notifyBackInStock, sweepBackInStock } = await import("./storeSignups");
@@ -409,10 +512,12 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     await pool.query(`INSERT INTO store_cart_auto (account_id, enabled, first_hours, on_since) VALUES ($1, true, 1, now())`, [s.id]);
     const auto = async () => (await listStoreCarts(s.id, 30)).auto;
     expect(await auto()).toMatchObject({ on: true, closed: false, paused: false });
-    const until = (days: number) => pool.query(`UPDATE shops SET plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - $2::int WHERE account_id = $1`, [s.id, days]);
+    /* its free start over with no plan (which has the features of Growth here), or on Growth */
+    await setPlans({ fallback: "growth" });
+    const pausedNow = (on: boolean) => pool.query(`UPDATE shops SET plan = $2, free_used_at = now() - interval '30 days', free_used_of = 5 WHERE account_id = $1`, [s.id, on ? null : "growth"]);
     const signups = async () => (await pool.query(`SELECT email, claim_key, notified_at FROM store_signups WHERE account_id = $1 ORDER BY id`, [s.id])).rows;
     const press = () => notifyBackInStock(s.id, { product: 1, size: "", colour: "" });
-    await until(60);
+    await pausedNow(true);
     const before = await signups();
     const draft = await campaign(s.id);
     expect(await press()).toEqual({ status: 409, body: { result: "orders-paused" } });
@@ -433,9 +538,14 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     await sweepBackInStock();
     expect((await signups()).map((r) => r.notified_at !== null)).toEqual([true, false]);
     /* paid again: both go */
-    await until(-20);
+    await pausedNow(false);
     expect((await press()).status).toBe(200);
     expect((await signups()).every((r) => r.notified_at !== null)).toBe(true);
+    /* his plan ended: the same refusals, and the store is closed */
+    await pool.query(`UPDATE shops SET plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - 1 WHERE account_id = $1`, [s.id]);
+    expect([await press(), await startCampaign(s.id, draft)]).toEqual(Array(2).fill({ status: 409, body: { result: "orders-paused" } }));
+    expect(await auto()).toMatchObject({ closed: true, paused: false });
+    await pool.query(`UPDATE shops SET plan_paid_until = NULL WHERE account_id = $1`, [s.id]);
     expect((await startCampaign(s.id, draft)).status).toBe(200);
   });
 
@@ -612,7 +722,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(await readSetting("plans")).toEqual(next);
   });
 
-  it("Diwan's Plans page: paused stores by when their orders paused, free start and paid plan together, with the setting's days", async () => {
+  it("Diwan's Plans page: paused stores and closed ones, each in its own list, the longest first", async () => {
     const { GET } = await import("@/app/api/diwan/plans/route");
     const name = `pausedsort${++n}`;
     const made: Record<string, string> = {};
@@ -620,21 +730,18 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
       made[k] = (await store(plan)).id;
       await pool.query(`UPDATE shops SET name = $2 WHERE account_id = $1`, [made[k], `${name} ${k}`]);
     }
-    const order4 = async () => {
-      const j = await (await GET(req(`/api/diwan/plans?state=paused&q=${name}`, "GET", undefined, staffCookie))).json();
+    const listed = async (state: string) => {
+      const j = await (await GET(req(`/api/diwan/plans?state=${state}&q=${name}`, "GET", undefined, staffCookie))).json();
       return j.rows.map((r: { id: string }) => Object.keys(made).find((k) => made[k] === String(r.id)));
     };
-    /* paused 1 and 4 days ago (3 days to choose); paid plans late for 7 days, then paused 2 and 60 days ago */
+    /* paused 1 and 4 days ago (3 days to choose); plans that ended 2 and 60 days ago */
     const freeAt = (k: string, d: number) => pool.query(`UPDATE shops SET free_used_at = now() - make_interval(days => $2), free_used_of = 5 WHERE account_id = $1`, [made[k], d]);
     const paidTo = (k: string, d: number) => pool.query(`UPDATE shops SET plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - $2::int WHERE account_id = $1`, [made[k], d]);
     await freeAt("free1", 4);
     await freeAt("free4", 7);
-    await paidTo("paid2", 10);
-    await paidTo("paid60", 68);
-    expect(await order4()).toEqual(["paid60", "free4", "paid2", "free1"]);
-    /* no late days and 1 day to choose: the paid ones paused 7 days earlier, the free ones 2 */
-    await setPlans({ graceDays: 0, chooseDays: 1 });
-    expect(await order4()).toEqual(["paid60", "paid2", "free4", "free1"]);
+    await paidTo("paid2", 2);
+    await paidTo("paid60", 60);
+    expect([await listed("paused"), await listed("closed")]).toEqual([["free4", "free1"], ["paid60", "paid2"]]);
   });
 
   it("Diwan's Plans page: each store in its state only", async () => {
@@ -644,10 +751,10 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     ids.choosing = (await store()).id;
     ids.paused = (await store()).id;
     for (const p of ["basic", "growth", "pro"] as const) ids[p] = (await store(p)).id;
-    ids.overdue = (await store("growth")).id;
+    ids.closed = (await store("growth")).id;
     await pool.query(`UPDATE shops SET free_used_at = now(), free_used_of = 5 WHERE account_id = $1`, [ids.choosing]);
     await pool.query(`UPDATE shops SET free_used_at = now() - interval '3 days', free_used_of = 5 WHERE account_id = $1`, [ids.paused]);
-    await pool.query(`UPDATE shops SET plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - 3 WHERE account_id = $1`, [ids.overdue]);
+    await pool.query(`UPDATE shops SET plan_paid_until = (now() AT TIME ZONE 'Asia/Amman')::date - 3 WHERE account_id = $1`, [ids.closed]);
     const inState = async (state: string) => {
       const out: string[] = [];
       for (let page = 1, pages = 1; page <= pages; page++) {
@@ -661,8 +768,8 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(await inState("choosing")).toEqual(["choosing"]);
     expect(await inState("paused")).toEqual(["paused"]);
     expect(await inState("basic")).toEqual(["basic"]);
-    expect(await inState("growth")).toEqual(["growth", "overdue"]);
-    expect(await inState("overdue")).toEqual(["overdue"]);
+    expect(await inState("growth")).toEqual(["growth", "closed"]);
+    expect(await inState("closed")).toEqual(["closed"]);
     expect(await inState("")).toEqual(Object.keys(ids));
   });
 

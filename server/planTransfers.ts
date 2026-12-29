@@ -9,7 +9,7 @@ import { jordanDate } from "./jordanSql";
 
 /* Bastah's own money is recorded once. Every way a payment is saved or changed goes through here, with one question and one
    lock, whatever page it comes from: "Mark as paid" (app/api/diwan/shops/[id]/payments), staff's answer to a merchant's
-   transfer (app/api/diwan/plan-requests/[id]) and a correction (app/api/diwan/payments/[id]):
+   transfer (app/api/diwan/plan-requests/[id], and theme-requests/[id] for a theme) and a correction (app/api/diwan/payments/[id]):
    1. the store's row FOR UPDATE, then lockReference: one payment of a store, and one of a number, at a time;
    2. sameMoney: is it recorded already? Staff are asked, and pass over only the payments they were shown (`others`);
    3. recordPayment (or renumber, for a correction): the only places that write a payment's number. The database refuses a
@@ -35,6 +35,10 @@ export async function lockReference(c: PoolClient, folded: string): Promise<void
 /** Whether a store has a transfer staff have not answered yet, as SQL (`shop`: the shops row) */
 export const transferWaitsSql = (shop: string): string => `EXISTS (SELECT 1 FROM plan_requests waits WHERE waits.account_id = ${shop}.account_id AND waits.status = 'waiting')`;
 
+/** Whether a payment bought a theme, as SQL (`pay`: the payments row): that money is spent, it gives no plan and no other
+    theme */
+export const boughtThemeSql = (pay: string): string => `EXISTS (SELECT 1 FROM theme_purchases bought WHERE bought.payment_id = ${pay}.id)`;
+
 /** A payment marked by hand is often dated a day or two before the merchant sends its number */
 export const TWIN_DAYS = 3;
 
@@ -54,14 +58,16 @@ export type Money = { shop: string; amount: string; reference: string; from: str
 export async function sameMoney(c: PoolClient, m: Money, { others = [], only = null, not = null }: { others?: string[]; only?: string | null; not?: string | null } = {}): Promise<FoundPayment[]> {
   const { rows } = await c.query(
     `SELECT * FROM (
-       SELECT p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.method, p.months, p.plan,
+       SELECT p.id, p.account_id <> $1 AS other, p.amount::text AS amount, p.paid_on::text AS paid_on, p.method, p.months, p.plan, ${boughtThemeSql("p")} AS theme,
               COALESCE(NULLIF(p.reference, ''), sent.reference, '') AS reference,
               CASE WHEN $3 <> '' AND ($3 = ${NUMBER} OR $3 = ANY(sent.numbers)) THEN 'number'
                    WHEN p.account_id = $1 AND p.amount = $2::numeric
                     AND LEAST(p.paid_on, sent.first) <= $5::date + $6::int AND GREATEST(p.paid_on, sent.last) >= $4::date - $6::int THEN 'amount' END AS why
          FROM payments p
          LEFT JOIN LATERAL (SELECT array_agg(${foldReferenceSql("q.reference")}) AS numbers, min(q.reference) AS reference, min(${jordanDate("q.created_at")}) AS first,
-                                   max(${jordanDate("COALESCE(q.decided_at, q.created_at)")}) AS last FROM plan_requests q WHERE q.payment_id = p.id) sent ON true
+                                   max(${jordanDate("COALESCE(q.decided_at, q.created_at)")}) AS last
+                              FROM (SELECT payment_id, reference, created_at, decided_at FROM plan_requests UNION ALL SELECT payment_id, reference, created_at, decided_at FROM theme_requests) q
+                             WHERE q.payment_id = p.id) sent ON true
         WHERE NOT p.id = ANY($7::bigint[]) AND ($8::bigint IS NULL OR p.id = $8::bigint) AND ($9::bigint IS NULL OR p.id <> $9::bigint)) x
       WHERE why IS NOT NULL
       ORDER BY (why = 'number') DESC, other, paid_on DESC, id DESC LIMIT ${ASK_MAX}`,
@@ -69,7 +75,7 @@ export async function sameMoney(c: PoolClient, m: Money, { others = [], only = n
   );
   return rows.map((p): FoundPayment => ({
     id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), method: String(p.method), reference: String(p.reference),
-    why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null,
+    why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null, ...(p.theme === true ? { theme: true } : {}),
   }));
 }
 
@@ -116,8 +122,8 @@ export async function transferOf(c: PoolClient, p: { shop: string; amount: strin
 
 /** Closes a transfer as received, with the payment that is its money; a payment kept with no number gets the transfer's
     (`version`: a correction open on it is told that it changed) */
-export async function closeTransfer(c: PoolClient, transfer: { id: string; reference: string }, payment: string, staff: string): Promise<void> {
-  await c.query(`UPDATE plan_requests SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [transfer.id, staff, payment]);
+export async function closeTransfer(c: PoolClient, transfer: { id: string; reference: string }, payment: string, staff: string, table: "plan_requests" | "theme_requests" = "plan_requests"): Promise<void> {
+  await c.query(`UPDATE ${table} SET status = 'received', decided_at = now(), decided_by = $2, payment_id = $3 WHERE id = $1`, [transfer.id, staff, payment]);
   const { rowCount } = await c.query(`UPDATE payments p SET version = p.version + 1 WHERE p.id = $1 AND ${NUMBER} = ''`, [payment]);
   if (rowCount) await renumber(c, payment, transfer.reference);
 }

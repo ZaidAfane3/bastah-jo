@@ -317,6 +317,24 @@ describe.skipIf(!ok)("the design, its draft, its pages and its themes on a local
       expect([t.active, t.custom[0].from, nameOf(t.custom[0].look), nameOf((await kept(s, "seen-storefront")) as StorefrontConfig)]).toEqual(["dukkan", "lamma", "live", "default"]);
     });
 
+    it("tried, left and brought back, it is neither saved nor kept as his own theme, said or not; bought, it is", async () => {
+      const s = await live();
+      await did(s, await work(s, design("tried"), { body: { config: design("tried"), theme: "lamma" } }));
+      const add = { op: "add", kind: "themes", id: "mine-tried123", name: "Mine", look: look("tried") };
+      await refused(s, { ...add, theme: "lamma" }, 409, NOT);
+      await refused(s, add, 409, NOT);
+      await refused(s, await publish(s, { config: design("tried"), theme: "lamma" }), 409, NOT);
+      await refused(s, await publish(s, { config: design("tried") }), 409, NOT);
+      /* he goes on with it, and another design of his own is kept */
+      await did(s, await work(s, design("tried more"), { body: { config: design("tried more"), theme: "lamma" } }));
+      await did(s, { ...add, id: "mine-other123", look: look("own") });
+
+      await buy(s, "lamma");
+      await did(s, { ...add, look: look("tried more"), theme: "lamma" });
+      await did(s, await publish(s, { config: design("tried more"), theme: "lamma" }));
+      expect((await kept(s, "seen-themes")).active).toBe("lamma");
+    });
+
     it("its looks leave a design, and a theme he keeps too", async () => {
       const s = await live();
       const paid = design("paid", { sections: [{ id: "hero-1", type: "hero", visible: true, settings: { layout: "pop", title: { en: "a", ar: "a" }, subtitle: { en: "", ar: "" } } }] });

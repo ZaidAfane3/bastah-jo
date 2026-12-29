@@ -110,13 +110,14 @@ async function edit(req: NextRequest, staffId: string, id: string, body: Record<
   return answer({ result: "ok", updatedAt: versionOf(rows[0]?.updated_at), was });
 }
 
-/** Deletes a design theme that is not in the store and that nobody bought. A theme someone bought is hidden instead, so
-    the merchants who have it keep it. Answers "ok", "missing", "not-allowed". */
+/** Deletes a design theme that is not in the store and that nobody bought, or paid for and waits. A theme someone bought is
+    hidden instead, so the merchants who have it keep it. Answers "ok", "missing", "not-allowed". */
 export const DELETE = staffRoute("marketplace", async (req: NextRequest, me, { params }) => {
   const pool = await db();
   const { rows } = await pool.query(
     `DELETE FROM catalog_themes c WHERE c.id = $1 AND c.source = 'design' AND c.status <> 'live'
         AND NOT EXISTS (SELECT 1 FROM theme_purchases p WHERE p.theme_id = c.id)
+        AND NOT EXISTS (SELECT 1 FROM theme_requests r WHERE r.theme_id = c.id AND r.status = 'waiting')
      RETURNING id, name`,
     [params.id],
   );

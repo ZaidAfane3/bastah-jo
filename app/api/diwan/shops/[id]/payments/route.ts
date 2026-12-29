@@ -30,7 +30,8 @@ const METHODS = ["bank", "cliq", "cash", "card"];
    number. When that transfer asks for another plan than this payment gives: 409 "other-plan" with `plan` (the one it asks
    for), `until` and `credit` (the date that plan would be paid until), nothing saved, unless { keep: that plan } is sent: then the
    payment is recorded as typed and the transfer keeps waiting. A payment that moves no plan leaves it waiting too:
-   closed, the merchant would have paid for a plan that never started. The merchant gets a message in their bell.
+   closed, the merchant would have paid for a plan that never started. The merchant gets a message in their bell, and by email
+   when the payment gave a plan.
    Needs the staff member's own password with it ({ myPassword }, server/staffConfirm.ts passwordAgain). */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const id = await shopId(ctx);
@@ -58,6 +59,8 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   /* the payment, the plan, the lines in the activity log and the merchant's message are kept together or not at all, so a
      retry after a failure never finds the payment saved without them */
   const c = await (await db()).connect();
+  /* what the merchant is told: with the plan and its last paid day when the payment gave them */
+  let news: Record<string, string> = { amount, method };
   const stop = async (data: Record<string, unknown>, status = 409) => {
     await c.query("ROLLBACK");
     return answer(data, status);
@@ -76,7 +79,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     if (key) {
       const { rows } = await c.query(
         `SELECT amount = $3::numeric AND method = $4 AND paid_on = $5::date AS same, reference, months IS NULL OR (months = $6 AND plan IS NOT DISTINCT FROM $7) AS same_plan,
-                EXISTS (SELECT 1 FROM plan_requests r WHERE r.payment_id = payments.id) AS closed
+                EXISTS (SELECT 1 FROM plan_requests r WHERE r.payment_id = payments.id) OR EXISTS (SELECT 1 FROM theme_requests r WHERE r.payment_id = payments.id) AS closed
            FROM payments WHERE account_id = $1 AND request_key = $2`,
         [id, key, amount, method, paidOn, months, plan],
       );
@@ -114,6 +117,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
 
     const payment = await recordPayment(c, { shop: id, amount, method, reference: number, paidOn, staff: String(staff.id), note: seal(note), key, months, plan });
     const store = await shopNameOf(id, c);
+    if (gives) news = { ...news, plan: gives.plan, until: gives.until };
     if (gives) {
       /* the store's plan and "paid until" moved with the payment, or not at all, with their own line in the log */
       await c.query(
@@ -124,7 +128,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     }
     if (closes) await closeTransfer(c, closes, payment, String(staff.id));
     await audit(req, staff.id, "shop.payment", { type: "shop", id }, note || null, { payment, amount, method, store, ...(closes ? { request: closes.id } : {}) }, c);
-    await notify(id, "paymentReceived", { amount, method }, c);
+    await notify(id, "paymentReceived", news, c);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
@@ -132,6 +136,6 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   } finally {
     c.release();
   }
-  emailNotice(id, "paymentReceived", { amount, method });
+  emailNotice(id, "paymentReceived", news);
   return answer({ result: "ok" });
 });

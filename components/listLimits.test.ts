@@ -102,6 +102,10 @@ describe("moreRows", () => {
     const got = await next([{ id: 99 }, ...list], list.slice(0, 3));
     expect(got).toEqual([99, 3, 4, 5]);
   });
+  it("Payments: a theme taken before themes were paid for is not the payment of the same number", async () => {
+    const paid = { kind: "theme", id: "60", charged: true }, free = { kind: "theme", id: "60", charged: false };
+    expect(await moreRows(async (q) => ({ rows: q === "page=1" ? [] : [paid, free] }), "page=2", [])).toEqual({ rows: [paid, free] });
+  });
   it("a list read by its last row asks once", async () => {
     const asked: string[] = [];
     await moreRows(async (q) => (asked.push(q), { rows: [] }), "before=12", list);

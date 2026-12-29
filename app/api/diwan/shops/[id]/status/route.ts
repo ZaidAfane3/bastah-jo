@@ -3,6 +3,7 @@ import { answer } from "@/server/auth";
 import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { notify } from "@/server/notify";
+import { planEnded, planOf } from "@/server/plans";
 import { body, notFound, reasonOf, shopId, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -61,7 +62,8 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
     }
     if (!rowCount) return answer({ result: "already" }, 409);
     await audit(req, staff.id, "shop.reactivate", { type: "shop", id }, reason || null, { store: await shopNameOf(id) });
-    await notify(id, "shopReactivated", {});
+    /* its plan ended: the suspension is over, but customers still can't open it (server/planEnd.ts) */
+    await notify(id, "shopReactivated", planEnded(await planOf(id)) ? { planEnded: 1 } : {});
     return answer({ result: "ok" });
   }
   return answer({ result: "invalid" }, 400);

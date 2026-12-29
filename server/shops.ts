@@ -12,7 +12,8 @@ import { inBin, SETUP_STEPS } from "@/components/safeOrder";
 import { ownValue } from "@/components/ownValue";
 import { freeStart, isPlanId, PLANS_DEFAULT, type FreeStart, type PlanId, type PlansSetting } from "@/components/plans";
 import { freePausedSql, freeUsedSql } from "./freeStart";
-import { ordersPausedSql, planEndingSql } from "./planRenewals";
+import { planClosedSql, sentInTimeSql } from "./planEnd";
+import { planEndingSql } from "./planRenewals";
 import { savedValues } from "./store/values";
 import { JORDAN_TODAY } from "./jordanSql";
 import { STORE_ORDERS_SQL } from "./orderSql";
@@ -366,10 +367,10 @@ export function touchShop(accountId: string | number): void {
 
 /* ---------------- what Diwan shows ---------------- */
 
-/** A shop's status for Diwan. It says nothing about paying (its plan is its own column): suspended (by
-    Bastah) wins, then ready (its setup left it closed and he has not opened it yet: opened_at), then paused (the
-    merchant closed the store for a while), else open */
-export const STATUS_SQL = `CASE WHEN s.status = 'suspended' THEN 'suspended' WHEN s.paused AND s.published AND s.opened_at IS NULL THEN 'ready' WHEN s.paused THEN 'paused' ELSE 'open' END`;
+/** A shop's status for Diwan: suspended (by Bastah) wins, then ended (its plan ended, so it is closed to its customers
+    until it is paid: server/planEnd.ts), then ready (its setup left it closed and he has not opened it yet: opened_at),
+    then paused (the merchant closed the store for a while), else open */
+export const STATUS_SQL = `CASE WHEN s.status = 'suspended' THEN 'suspended' WHEN ${planClosedSql("s")} THEN 'ended' WHEN s.paused AND s.published AND s.opened_at IS NULL THEN 'ready' WHEN s.paused THEN 'paused' ELSE 'open' END`;
 
 /** A shop's orders and sales as the merchant's Home shows them: the shops row's (the orders kept in store_data) and its
     store page's (STORE_ORDERS_SQL, joined as `so`) together */
@@ -377,8 +378,9 @@ export const ORDERS_SQL = `(s.order_count + so.n)`;
 export const SALES_SQL = `(s.total_sales + so.sales)::numeric(14, 3)`;
 /** The same apart, as Diwan shows them (two figures, each labelled): the orders and sales that came through the store's
     page, counted by the server from store_orders, and the ones the merchant added himself (his saved orders, by hand or
-    from his own preview: countShop), which the server cannot check. Platform figures go by the store page's only. */
-export const STORE_PAGE_SQL = `so.n AS store_orders, so.sales::numeric(14, 3) AS store_sales, s.order_count AS hand_orders, s.total_sales AS hand_sales`;
+    from his own preview: countShop), which the server cannot check. free_orders: the store page's that use up its free
+    start (orderSql.ts FREE_START_ORDER). Platform figures go by the store page's only. */
+export const STORE_PAGE_SQL = `so.n AS store_orders, so.free_used AS free_orders, so.sales::numeric(14, 3) AS store_sales, s.order_count AS hand_orders, s.total_sales AS hand_sales`;
 
 /** A shop that delivers with Bastah Ship: it chose it. Nothing delivers by default (owner, 16 Dec 2026: a store with no
     choice saved has no home delivery, safeOrder checkoutShipMode). Diwan's Bastah Ship list and count go by this. */
@@ -395,7 +397,7 @@ const SORTS: Record<string, string> = {
   orders: `so.n DESC, s.order_count DESC`,
   sales: `so.sales DESC, s.total_sales DESC`,
 };
-const SHOP_STATUSES = ["open", "ready", "paused", "suspended"] as const;
+const SHOP_STATUSES = ["open", "ready", "paused", "ended", "suspended"] as const;
 
 /** The WHERE and ORDER BY of the shop list from the page's search and filters. `plans`: Diwan's plans (the free start's orders and days). Only values from fixed lists are put in
     the SQL; everything typed goes in as a parameter. */
@@ -431,16 +433,16 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
   const ship = p.get("ship");
   if (ship === "yes") where.push(SHIP_SQL("s"));
   else if (ship === "no") where.push(`NOT ${SHIP_SQL("s")}`);
-  /* where it stands with its plan (components/plans.ts PLAN_STATES): on one of the three, near or past its last paid day,
-     or with none: free orders left, or its days to choose a plan running; or with its new orders paused */
+  /* where it stands with its plan (components/plans.ts PLAN_STATES): on one of the three, near its last paid day or closed
+     after it, or with none: free orders left, its days to choose a plan running, or its new orders paused after them */
   const plan = p.get("plan");
   /* its free orders are used: saved, or not saved yet (a suspended store is told nothing), as freeStart counts them */
-  const freeDone = `(COALESCE(${freeUsedSql(plans, "s")}, false) OR so.n >= ${Number(plans.freeOrders)})`;
+  const freeDone = `(COALESCE(${freeUsedSql(plans, "s")}, false) OR so.free_used >= ${Number(plans.freeOrders)})`;
   if (plan === "free") where.push(`s.plan IS NULL AND NOT ${freeDone}`);
   else if (plan === "choosing") where.push(`s.plan IS NULL AND ${freeDone} AND NOT COALESCE(${freePausedSql(plans, "s")}, false)`);
-  else if (plan === "paused") where.push(ordersPausedSql(plans, "s"));
+  else if (plan === "paused") where.push(freePausedSql(plans, "s"));
   else if (plan === "ending") where.push(planEndingSql(plans, "s"));
-  else if (plan === "overdue") where.push(`s.plan IS NOT NULL AND s.plan_paid_until < ${JORDAN_TODAY}`);
+  else if (plan === "closed") where.push(planClosedSql("s"));
   else if (isPlanId(plan)) where.push(`s.plan = ${add(plan)}`);
   const sql = `FROM shops s JOIN accounts a ON a.id = s.account_id LEFT JOIN LATERAL ${STORE_ORDERS_SQL("s")} so ON true ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
   return { sql, params, order: ownValue(SORTS, p.get("sort")) ?? SORTS.newest };
@@ -452,12 +454,12 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
     search still finds an owner by the full email or mobile typed (their fingerprints, shopListSql). */
 export const SHOP_LIST_COLUMNS = `s.account_id AS id, s.name, s.slug, s.store_number, a.name AS owner,
   (${STATUS_SQL}) AS status, s.setup_done, s.published, (s.opened_at IS NOT NULL) AS opened, s.paused, s.ship_mode, s.product_count, ${STORE_PAGE_SQL},
-  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue,
+  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue,
   /* the theme the store uses, for the list's «الثيم» column (the redesign mock-up, html:1312): its id, and the theme
      store's name when it is a theme made in Diwan (Bastah's built-in ones are named by the page) */
   s.theme_id, (SELECT ct.name FROM catalog_themes ct WHERE ct.id = s.theme_id) AS theme_name`;
 /** Where a listed store is on its free start (components/plans.ts freeStart), or null with a plan */
-export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; store_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
-  freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of }, Number(r.store_orders), now);
+export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; free_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
+  freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of }, Number(r.free_orders), now);
 /** The same with the owner's email and mobile, for the password-protected CSV export only */
 export const SHOP_EXPORT_COLUMNS = `${SHOP_LIST_COLUMNS}, a.email, a.phone`;

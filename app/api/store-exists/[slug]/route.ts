@@ -4,6 +4,7 @@ import { sanitizePages } from "@/components/safeDesign";
 import { pageAtParam } from "@/components/pageAddress";
 import { db } from "@/server/db";
 import { parsed } from "@/server/rowValues";
+import { shutSql } from "@/server/planEnd";
 import { readSettings } from "@/server/settings";
 import { storeOnlyLang } from "@/components/storeEnglish";
 import { pageOpensIn } from "@/components/storefront/pageLanguage";
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   try {
     const { rows } = await (await db()).query(
       asked
-        ? `SELECT s.status, s.published, s.paused, d.value AS pages, g.value AS design FROM shops s ${joinSaved("d", "s.account_id", "seen-pages")} AND s.status <> 'suspended' ${joinSaved("g", "s.account_id", "seen-storefront")} AND s.status <> 'suspended' WHERE lower(s.slug) = $1 LIMIT 1`
+        ? `SELECT s.status, s.published, ${shutSql("s")} AS paused, d.value AS pages, g.value AS design FROM shops s ${joinSaved("d", "s.account_id", "seen-pages")} AND s.status <> 'suspended' ${joinSaved("g", "s.account_id", "seen-storefront")} AND s.status <> 'suspended' WHERE lower(s.slug) = $1 LIMIT 1`
         : `SELECT status FROM shops WHERE lower(slug) = $1 LIMIT 1`,
       [name],
     );

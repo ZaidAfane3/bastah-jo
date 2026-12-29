@@ -41,12 +41,12 @@ export function firstSeen(first: PlanPayInfo | null, info: PlanPayInfo): PlanPay
   return !first || settled ? info : first;
 }
 
-/** The amount of his refused request when the same plan costs something else now, or null: sent again as it is, the new
-    price would be asked for a transfer of the old one */
-export function refusedAmount(info: PlanPayInfo, plan: PlanId): number | null {
+/** The amount of his last request, refused or about to be replaced by another, when the same plan costs something else now,
+    or null: sent again as it is, the new price would be asked for a transfer of the old one */
+export function askedAmount(info: PlanPayInfo, plan: PlanId): number | null {
   const r = info.request;
   const now = info.plans.find((p) => p.id === plan)?.price;
-  return r?.status === "refused" && r.plan === plan && now !== undefined && Math.abs(r.amount - now) >= 0.0005 ? r.amount : null;
+  return r && r.status !== "received" && r.plan === plan && now !== undefined && Math.abs(r.amount - now) >= 0.0005 ? r.amount : null;
 }
 
 /** What Bastah changed since he first saw the page, maybe after he sent the money: the price of this plan, or where to pay */

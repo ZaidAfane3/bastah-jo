@@ -4,7 +4,7 @@ import { PRIVATE_PARAMS, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
-  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
+  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -19,10 +19,14 @@ import type { StockAlert } from "./stockAlerts";
      ticketStatus    { number, status }         a ticket was resolved or closed
      documentStatus  { name, status, note }     a paper was approved or rejected
      shopSuspended   { reason }                 the store was suspended
-     shopReactivated {}                         the store is back
-     paymentReceived { amount, method }         Bastah marked a payment as received
+     shopReactivated { planEnded? }             the store is back; planEnded: still closed to customers, as its plan ended
+     paymentReceived { amount, method,          Bastah marked a payment as received; with the plan it paid for and that
+                       plan?, until? }          plan's last paid day, it is emailed too
      planPaymentRefused { plan, reason }        staff did not confirm the CliQ transfer he sent for a plan
                                                 (app/api/diwan/plan-requests); emailed too
+     themePaid       { theme, nameEn, nameAr, amount }  staff confirmed his CliQ transfer for a theme: it is his now
+                                                (app/api/diwan/theme-requests); emailed too
+     themePaymentRefused { theme, nameEn, nameAr, reason }  staff did not confirm it; emailed too
      orderPlaced     { number, total, name,     a customer placed an order on the store's page (server/storeOrders.ts);
                        pay, fulfil }            how it is paid (cash, card, cliq) and taken (delivery, pickup); older
                                                 notices have neither
@@ -57,23 +61,22 @@ import type { StockAlert } from "./stockAlerts";
      freeUsed        { orders, days }           his last free order came: he has `days` days to choose a plan
                                                 (server/freeStart.ts); emailed too
      freePaused      { checking }               those days ended with no plan: new customer orders are paused; emailed too.
-                                                checking (1, or left out; planPaused too): his transfer for a plan is
+                                                checking (1, or left out): his transfer for a plan is
                                                 being checked, so he is told that instead of "choose a plan"
      returnRequested { number, name, count }    a customer asked to return products of an order (server/returns.ts): his
                                                 first name (sealed) and how many pieces; emailed too
-     planEnding      { plan, days, until, stops }  his plan's last paid day (until) is `days` days away; stops: the first
-                                                day new orders pause, left out when Diwan pauses nothing. Every day
-                                                from Diwan's warning days on (server/planRenewals.ts); emailed too
-     planLate        { plan, days, until, stops }  that day passed and the store still sells; emailed too
-     planPaused      { plan, days, until, stops, checking }  the days after it are over: new orders are paused; emailed too
-   The old planChanged kind is no longer sent, and "Log in as merchant" was removed
+     planEnding      { plan, days, until }      his plan's last paid day (until) is `days` days away. Every day from Diwan's
+                                                warning days on (server/planRenewals.ts); emailed too
+     planClosed      { plan, days, until, checking }  that day passed and the store is closed to customers; checking (1, or
+                                                left out): the transfer he sent after it is being checked; emailed too
+   The old planChanged, planLate and planPaused kinds are no longer sent, and "Log in as merchant" was removed
    on 2026-11-16, so neither is the old supportViewed kind (the bell still words both for older messages). Announcements are not sent with
    this: they are rows in announcements, shown to whoever they are for. */
 export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
   | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
-  | "planEnding" | "planLate" | "planPaused" | "planPaymentRefused" | "returnRequested";
+  | "planEnding" | "planClosed" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "returnRequested";
 
 /* the free-text details (a ticket's subject, a staff note, a suspension reason) are stored encrypted; numbers, kinds
    and statuses stay plain so the bell can find a ticket's notices. db() opens them again on the way out. */
@@ -107,7 +110,7 @@ export function emailNotice(accountId: string | number, kind: NotifyKind, params
 /* The kinds that also go to the owner's email (their words: server/emailWords.ts). The others stay in the bell only.
    A new order's email goes only while the merchant has "New orders" on by email on Settings, Customize notifications
    (PREF_OF below). The stock notices (lowStock, outOfStock) are emailed together by emailStockNotices, not from here.
-   Each email is in the owner's saved language (accounts.lang, server/lang.ts), or in Arabic then English while none is saved.
+   Each email is in the owner's saved language (accounts.lang, server/lang.ts), or in Arabic while none is saved.
    Sent with sendEmailSoon: never waited for and never thrown, so an email can't slow down or undo what caused it. A
    sweep that tells many stores queues them instead (queueNoticeEmail below). */
 const EMAILED = new Set<NotifyKind>([
@@ -118,10 +121,12 @@ const EMAILED = new Set<NotifyKind>([
   "freeUsed", "freePaused",
   /* a customer waits for his answer */
   "returnRequested",
-  /* his plan is ending, its paid time ended, or his new orders paused for it */
-  "planEnding", "planLate", "planPaused",
-  /* the transfer he sent for a plan was not confirmed: his plan did not start */
-  "planPaymentRefused",
+  /* his plan is ending, or his store closed because it ended */
+  "planEnding", "planClosed",
+  /* staff confirmed the payment of his plan (a payment of anything else: the bell only), or did not confirm his transfer */
+  "paymentReceived", "planPaymentRefused",
+  /* staff answered the transfer he sent for a theme */
+  "themePaid", "themePaymentRefused",
 ]);
 
 type Params = Record<string, string | number>;
@@ -129,7 +134,7 @@ type Params = Record<string, string | number>;
 type Words = (lang: EmailLang) => EmailWords;
 
 /* the words of one notice in either language, or null when it isn't emailed (a document's status other than approved or
-   not accepted) */
+   not accepted, a payment that gave no plan) */
 function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Words | null {
   switch (kind) {
     case "ticketReplied":
@@ -140,7 +145,7 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
     case "shopSuspended":
       return (l) => shopSuspendedEmail(l, { reason: String(p.reason ?? "") });
     case "shopReactivated":
-      return (l) => shopReactivatedEmail(l);
+      return (l) => shopReactivatedEmail(l, !!p.planEnded);
     case "freeUsed":
       return (l) => freeUsedEmail(l, { orders: Number(p.orders) || 0, days: Number(p.days) || 0 });
     case "freePaused":
@@ -148,13 +153,18 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
     case "returnRequested":
       return (l) => returnRequestedEmail(l, { number: p.number, name: String(p.name ?? ""), count: Number(p.count) || 1 });
     case "planEnding":
-      return (l) => planEndingEmail(l, { plan: String(p.plan), days: Number(p.days) || 0, until: String(p.until ?? ""), stops: p.stops ? String(p.stops) : null });
-    case "planLate":
-      return (l) => planLateEmail(l, { plan: String(p.plan), until: String(p.until ?? ""), stops: p.stops ? String(p.stops) : null });
-    case "planPaused":
-      return (l) => (p.checking ? pausedCheckingEmail(l) : planPausedEmail(l, { plan: String(p.plan) }));
+      return (l) => planEndingEmail(l, { plan: String(p.plan), days: Number(p.days) || 0, until: String(p.until ?? "") });
+    case "planClosed":
+      return (l) => planClosedEmail(l, { plan: String(p.plan), until: String(p.until ?? ""), checking: !!p.checking });
+    case "paymentReceived":
+      if (!p.plan || !p.until) return null;
+      return (l) => planPaidEmail(l, { plan: String(p.plan), amount: p.amount, until: String(p.until) });
     case "planPaymentRefused":
       return (l) => planPaymentRefusedEmail(l, { plan: String(p.plan), reason: String(p.reason ?? "") });
+    case "themePaid":
+      return (l) => themePaidEmail(l, { theme: String(p.theme), name: String((l === "ar" ? p.nameAr : p.nameEn) ?? "") });
+    case "themePaymentRefused":
+      return (l) => themePaymentRefusedEmail(l, { theme: String(p.theme), name: String((l === "ar" ? p.nameAr : p.nameEn) ?? ""), reason: String(p.reason ?? "") });
     case "shipFailed":
       return (l) => shipFailedEmail(l, { number: p.number, note: String(p.note ?? "") });
     case "twoStepOff":

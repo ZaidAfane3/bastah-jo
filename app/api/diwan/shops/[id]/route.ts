@@ -128,15 +128,16 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
         WHERE s.account_id = $1`),
     part(
       billing,
-      `SELECT pay.id, pay.amount, pay.method, pay.reference, pay.paid_on::text AS paid_on, pay.note, st.name AS marked_by, pay.created_at
-         FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by WHERE pay.account_id = $1 ORDER BY pay.paid_on DESC, pay.id DESC`,
+      `SELECT pay.id, pay.amount, pay.method, pay.reference, pay.paid_on::text AS paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name
+         FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by LEFT JOIN theme_purchases tp ON tp.payment_id = pay.id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id WHERE pay.account_id = $1 ORDER BY pay.paid_on DESC, pay.id DESC`,
       `SELECT count(*)::int AS n, COALESCE(sum(amount), 0)::numeric(14, 3) AS total FROM payments WHERE account_id = $1`,
     ),
-    /* every theme it holds, free ones too (a free theme is no payment, so the Payments page lists only the paid ones) */
+    /* every theme it holds, free ones too (a free theme is no payment, so the Payments page lists only the paid ones).
+       What a paid one cost, and how it was paid, is its payment's: staff may have corrected it since */
     part(
       billing,
-      `SELECT tp.id, tp.theme_id, ct.name AS theme_name, tp.price, tp.method, tp.paid_at
-         FROM theme_purchases tp LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id WHERE tp.account_id = $1 ORDER BY tp.paid_at DESC, tp.id DESC`,
+      `SELECT tp.id, tp.theme_id, ct.name AS theme_name, COALESCE(pay.amount, tp.price) AS price, COALESCE(pay.method, tp.method) AS method, tp.paid_at, tp.payment_id IS NOT NULL AS charged
+         FROM theme_purchases tp LEFT JOIN payments pay ON pay.id = tp.payment_id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id WHERE tp.account_id = $1 ORDER BY tp.paid_at DESC, tp.id DESC`,
       `SELECT count(*)::int AS n FROM theme_purchases WHERE account_id = $1`,
     ),
     part(
@@ -247,7 +248,7 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
   const plan = shop[0] ? await planForMerchant(id) : null;
   /* where its free start would stand with no plan, said before staff take its plan away */
   const given = plan && !plan.free ? await planOf(id) : null;
-  const noPlan = given && freeStart(given.setting, { ...given.row, plan: null }, Number(shopRow.storefront_orders) || 0, Date.now());
+  const noPlan = given && freeStart(given.setting, { ...given.row, plan: null }, Number(shopRow.free_orders) || 0, Date.now());
   return answer({
     result: "ok",
     plan,

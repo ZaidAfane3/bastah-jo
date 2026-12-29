@@ -30,6 +30,7 @@ import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
 import { checkoutOver, storeNames, trackCheckout, trackPurchase } from "./analytics";
+import { checkoutOver as pixelOver, sendCheckout, sendPurchase } from "./pixel";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -459,6 +460,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     quickWas.current = quick;
     runs.current.quick++;
     checkoutOver("quick");
+    if (orderTo) pixelOver(orderTo, "quick");
     setView("quick", freshView("details"));
     setQuickDrop(false);
     setQuickWhy(null);
@@ -871,9 +873,13 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       /* the time the speed showed when it was picked (a reloaded page's order: the time offered now) */
       speedTime: speeds.find((x) => speedKey(x) === got.speed)?.time[lang] ?? "",
     };
-    /* told once to the merchant's Google Analytics, when it runs (analytics.ts) */
+    /* told once to the merchant's Google Analytics and Meta Pixel, when they run (analytics.ts, pixel.ts) */
     checkoutOver(done);
-    if (orderTo) trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: storeNames(items, products) });
+    if (orderTo) {
+      trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: storeNames(items, products) });
+      sendPurchase(order.number, items, order.total);
+      pixelOver(orderTo, done);
+    }
     /* its thank-you shows in the checkout it came from, which starts again (its notes go). A "Buy it now" no longer open
        shows its thank-you the next time the cart opens, over the basket, whose own notes and lines stay as they are */
     const shownIn: Checkout = done === "quick" && !live ? "basket" : done;
@@ -1340,10 +1346,13 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const cantOrder = (ordersPaused || !pays.length || noDelivery) && lines.length > 0 && step !== "done";
   const cantOrderText = ordersPaused ? w.ordersPaused : noDelivery ? w.noDelivery : w.noPay;
   const blocked = cantOrder && (step === "details" || ordersPaused);
-  /* his details asked for: a checkout begun, for the merchant's Google Analytics (analytics.ts) */
+  /* his details asked for: a checkout begun, for the merchant's Google Analytics (analytics.ts) and Meta Pixel (pixel.ts) */
   const begun = asksDetails && !nothing && !cantOrder;
   const tellBegun = useRef(() => {});
-  tellBegun.current = () => trackCheckout(which, lines.map((l, i) => ({ id: l.p.id, name: l.p.mainName ?? l.p.name, qty: l.qty, price: priceAt(l.p), off: dz.lineOff[i] })), afterCoupon);
+  tellBegun.current = () => {
+    trackCheckout(which, lines.map((l, i) => ({ id: l.p.id, name: l.p.mainName ?? l.p.name, qty: l.qty, price: priceAt(l.p), off: dz.lineOff[i] })), afterCoupon);
+    sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
+  };
   useEffect(() => {
     if (begun) tellBegun.current();
   }, [begun, which]);

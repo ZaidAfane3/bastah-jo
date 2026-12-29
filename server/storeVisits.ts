@@ -7,6 +7,7 @@ import { visitorIp } from "./auth";
 import { blind } from "./crypto";
 import { db } from "./db";
 import { storeToday } from "@/components/jordanTime";
+import { shutSql } from "./planEnd";
 import { JORDAN_TODAY, jordanMoment, jordanClock, jordanDate } from "./jordanSql";
 
 /* Visitors of the stores at their addresses (app/[slug]), counted for their merchants (GET /api/visits).
@@ -177,7 +178,7 @@ export async function recordVisit(
   const kind: VisitKind = VISIT_KINDS.includes(body.kind as VisitKind) ? (body.kind as VisitKind) : "home";
   const product = kind === "product" && typeof body.product === "number" && Number.isSafeInteger(body.product) && body.product > 0 ? body.product : null;
   const pool = await db();
-  const { rows } = await pool.query(`SELECT account_id, status, paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
+  const { rows } = await pool.query(`SELECT account_id, status, ${shutSql("shops")} AS paused, published FROM shops WHERE lower(slug) = $1 LIMIT 1`, [name]);
   const shop = rows[0] as Shop | undefined;
   if (!shop || shop.status === "suspended" || !shop.published || shop.paused) return false;
   /* the merchant looking at his own store */
