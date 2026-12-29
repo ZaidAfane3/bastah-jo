@@ -100,7 +100,7 @@ PostgreSQL.
   records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
   days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. One transfer is never recorded twice
-  (`server/planTransfers.ts`): "Mark as paid" on a store's page closes the waiting request it matches, and confirming a request
+  (`server/planTransfers.ts`): "Mark as paid" on a store's page closes the waiting request it matches and gives what confirming that request gives, and confirming a request
   whose money is already recorded asks first, whichever store it was recorded for.
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,

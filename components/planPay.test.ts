@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanPlanCliq, cleanReference, payOutcome } from "./planPay";
+import { cleanPlanCliq, cleanReference, payMonths, payOutcome } from "./planPay";
 import { PLANS_DEFAULT as S } from "./plans";
 
 describe("one month of a plan, paid today", () => {
@@ -20,6 +20,14 @@ describe("one month of a plan, paid today", () => {
     expect(payOutcome(S, { plan: "pro", paidUntil: "2027-01-07", planDay: 7 }, "basic", today).credit).toBe(40);
     expect(payOutcome(S, { plan: "growth", paidUntil: "2026-12-01", planDay: 1 }, "pro", today)).toMatchObject({ until: "2027-01-28", credit: 0 });
     expect(payOutcome(S, { plan: "growth", paidUntil: null, planDay: null }, "pro", today)).toMatchObject({ until: "2027-01-28", credit: 0 });
+  });
+  it("several months at once: the first as one month gives it, the others on from there", () => {
+    const growth = { plan: "growth", paidUntil: "2027-01-17", planDay: 17 } as const;
+    expect(payMonths(S, growth, "pro", 1, today)).toEqual({ until: "2027-02-06", planDay: null, credit: 9 });
+    expect(payMonths(S, growth, "pro", 3, today)).toEqual({ until: "2027-04-06", planDay: 6, credit: 9 });
+    /* the 31st stays the 31st after a short month */
+    expect(payMonths(S, { plan: "growth", paidUntil: "2027-01-31", planDay: 31 }, "growth", 2, today)).toEqual({ until: "2027-03-31", planDay: 31, credit: 0 });
+    expect(payMonths(S, { plan: null, paidUntil: null, planDay: null }, "basic", 12, today)).toEqual({ until: "2027-12-28", planDay: 28, credit: 0 });
   });
 });
 

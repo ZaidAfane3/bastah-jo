@@ -1,10 +1,12 @@
 import { latin } from "@/components/digits";
+import { payMonths } from "@/components/planPay";
 import { extendPaidUntil, isPlanId, planDayOf, type PlanId } from "@/components/plans";
 import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
 import { closeTransfer, findRecorded, foldReference, lockReference, transferOf } from "@/server/planTransfers";
+import { readSetting } from "@/server/settings";
 import { body, dayOf, jodOf, notFound, shopId, shopNameOf, textOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -24,10 +26,13 @@ const METHODS = ["bank", "cliq", "cash", "card"];
    amount, method, day and reference; or a transfer of this amount confirmed in those days): 409 "same-payment" with
    `payments` (which ones), nothing saved, unless { again: true } is sent. The merchant gets a message in their bell.
    With months it also closes the store's waiting CliQ transfer when this is clearly its money (transferOf), so nobody
-   confirms it a second time. When that transfer asks for another plan than this payment gives: 409 "other-plan" with
-   `plan` (the one it asks for), nothing saved, unless { keep: that plan } is sent: then the payment is recorded as typed
-   and the transfer keeps waiting. A payment that moves no plan leaves it waiting too: closed, the merchant would have
-   paid for a plan that never started.
+   confirms it a second time, and gives exactly what confirming that transfer gives (components/planPay.ts payMonths: the
+   worth of the days left of another plan, not the days themselves). When `until` is not that date: 409 "closes" with
+   `plan`, `until` and `credit` (the days kept), nothing saved: he confirms again with the date in front of him. When
+   that transfer asks for another plan than this payment gives: 409 "other-plan" with `plan` (the one it asks for) and
+   `until` (the date that plan would be paid until), nothing saved, unless { keep: that plan } is sent: then the payment
+   is recorded as typed and the transfer keeps waiting. A payment that moves no plan leaves it waiting too: closed, the
+   merchant would have paid for a plan that never started.
    Needs the staff member's own password with it ({ myPassword }, server/staffConfirm.ts passwordAgain). */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const id = await shopId(ctx);
@@ -82,7 +87,11 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       if (first && (!first.same || (first.reference ?? "") !== reference)) return answer({ result: "key-used" }, 409);
       return first && !first.same_plan ? answer({ result: "key-used", about: "plan" }, 409) : answer({ result: "ok" });
     }
-    let gives: PlanId | null = null;
+    const recorded = { shop: id, payment: String(rows[0].id), amount, method, reference, paidOn };
+    let transfer: Awaited<ReturnType<typeof transferOf>> = null;
+    let itsPlan = false;
+    /* the last paid day when the plan is the one the waiting transfer asks for */
+    let asksUntil = "";
     if (months) {
       /* the store's plan and "paid until" moved with the payment, or not at all, with their own line in the log */
       const { rows: s } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
@@ -97,23 +106,26 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
         await c.query("ROLLBACK");
         return answer({ result: "no-plan" }, 409);
       }
-      gives = next as PlanId;
       const day = s[0]?.plan_day == null ? null : Number(s[0].plan_day);
-      const after = { plan: next, paidUntil: extendPaidUntil(before.paidUntil, months, today, day) };
+      transfer = await transferOf(c, recorded);
+      itsPlan = transfer?.plan === next;
+      const asks = transfer && payMonths(await readSetting("plans", c), { plan: before.plan as PlanId | null, paidUntil: before.paidUntil, planDay: day }, transfer.plan, months, today);
+      asksUntil = asks?.until ?? "";
+      const to = asks && itsPlan ? asks : { until: extendPaidUntil(before.paidUntil, months, today, day), planDay: planDayOf(before.paidUntil, today, day) };
+      const after = { plan: next, paidUntil: to.until };
       /* the form promised another date (the day changed at midnight, say): never saved as something he did not see */
       if (typeof b?.until === "string" && b.until !== after.paidUntil) {
         await c.query("ROLLBACK");
-        return answer({ result: "changed", ...before }, 409);
+        return answer(asks && itsPlan ? { result: "closes", plan: next, until: asks.until, credit: asks.credit } : { result: "changed", ...before }, 409);
       }
       await c.query(
         `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END WHERE account_id = $1`,
-        [id, after.plan, after.paidUntil, today, planDayOf(before.paidUntil, today, day)],
+        [id, after.plan, after.paidUntil, today, to.planDay],
       );
       await audit(req, staff.id, "shop.plan", { type: "shop", id }, null, { before, after, payment: String(rows[0].id), store: await shopNameOf(id, c) }, c);
     }
     /* the same money recorded already under another key (the answer was lost and the page opened again, or another staff
        member recorded it): asked about once, saved only when he says it is another payment ({ again: true }) */
-    const recorded = { shop: id, payment: String(rows[0].id), amount, method, reference, paidOn };
     if (b?.again !== true) {
       const payments = await findRecorded(c, recorded);
       if (payments.length) {
@@ -121,11 +133,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
         return answer({ result: "same-payment", payments }, 409);
       }
     }
-    const transfer = gives ? await transferOf(c, recorded) : null;
-    const itsPlan = transfer?.plan === gives;
     if (transfer && !itsPlan && b?.keep !== transfer.plan) {
       await c.query("ROLLBACK");
-      return answer({ result: "other-plan", plan: transfer.plan }, 409);
+      return answer({ result: "other-plan", plan: transfer.plan, until: asksUntil }, 409);
     }
     const request = transfer && itsPlan ? transfer.id : null;
     if (request) await closeTransfer(c, request, recorded.payment, String(staff.id));

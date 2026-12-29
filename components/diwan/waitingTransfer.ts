@@ -8,6 +8,8 @@ export type WaitingTransfer = {
   shop: string | null;
   storeNumber: number | null;
   owner: string;
+  /** staff suspended the store: said before its money is confirmed */
+  suspended: boolean;
   plan: PlanId;
   amount: string;
   reference: string;

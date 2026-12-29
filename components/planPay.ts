@@ -51,6 +51,13 @@ export function payOutcome(s: PlansSetting, now: Paid, to: PlanId, today: string
   return { kind: "change", until: new Date(dayAt(month) + credit * 86_400_000).toISOString().slice(0, 10), planDay: null, credit };
 }
 
+/** The same for `months` months paid at once (staff recording a merchant's transfer by hand): the first as payOutcome
+    gives it, the others on from there */
+export function payMonths(s: PlansSetting, now: Paid, to: PlanId, months: number, today: string): { until: string; planDay: number | null; credit: number } {
+  const { until, planDay, credit } = payOutcome(s, now, to, today);
+  return months <= 1 ? { until, planDay, credit } : { until: extendPaidUntil(until, months - 1, today, planDay), planDay: planDayOf(until, today, planDay), credit };
+}
+
 /** A request as his page shows it: waiting for staff, or the last one's answer */
 export type PlanRequest = { id: string; plan: PlanId; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string };
 
