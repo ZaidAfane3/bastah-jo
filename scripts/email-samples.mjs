@@ -213,7 +213,7 @@ const EMAILS = [
     (l) => {
       const items = sampleOrder(l).items.slice(0, 2);
       const w = W.cartReminderEmail(l, { store: S.store[l], count: 3, products: S.products[l].slice(0, 2), url: site(`/${S.slug}?cart=sample`), items, code: "WINTER5" });
-      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`) };
+      return { lang: l, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, details: w.details, cart: w.cart, button: w.button, sender: S.store[l], contact: site(`/${S.slug}`), foot: { lang: l, link: { label: W.campaignStop(l), url: site("/unsubscribe?t=sample") } } };
     },
   ],
   /* server/storeSignups.ts emailsOf */
