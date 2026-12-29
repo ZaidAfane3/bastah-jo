@@ -336,7 +336,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
-| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
+| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button, each answer in the website's chat, and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |

@@ -20,13 +20,13 @@
 .lp :is(.chat__list,.chat__input){direction:ltr}
 .lp :is(.chat__q,.chat__body,.chat__typed){direction:var(--chat-words);text-align:start}
 .lp .chat__q{align-self:flex-end;max-width:85%;padding:11px 20px;border-radius:20px;background:var(--brand-tint);font-size:17px;line-height:1.65}
-.lp .chat__a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 14px;font-size:17px;line-height:1.75}
+.lp .chat__a{font-size:17px;line-height:1.75}
 .lp .chat__body{display:flex;flex-direction:column;gap:12px}
 .lp .chat__body p{margin:0}
 .lp .chat__body b{font-weight:600}
 .lp .chat__say span{display:inline-block;white-space:pre}
 .lp .chat__step{display:flex;align-items:center;gap:9px;min-height:32px;color:var(--chat-muted);font-size:15px}
-.lp .chat__b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--brand-deep);color:var(--card)}
+.lp .chat__star{flex:none;width:22px;height:22px;object-fit:contain}
 .lp .chat__step>svg{flex:none;width:17px;height:17px;color:var(--chat-done)}
 .lp .chat__step.is-busy>svg{visibility:hidden}
 
@@ -70,8 +70,6 @@
 .lp .chat__send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--brand-tint);color:var(--chat-muted);transition:background-color .2s ease,color .2s ease}
 .lp .chat__send svg{width:22px;height:22px}
 .lp .is-typing .chat__send{background:var(--brand);color:var(--on-brand)}
-.lp .chat__foot{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px 0;color:var(--chat-muted);font-size:13.5px}
-.lp .chat__foot svg{flex:none;width:16px;height:16px}
 /* under the window, at its end: the page leaves 58px for it */
 .lp button.chat__pause{position:absolute;inset-block-end:-58px;inset-inline-end:8px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--chat-edge);cursor:pointer}
 .lp .chat__pause svg{width:18px;height:18px}
@@ -83,10 +81,7 @@
 @container chat (max-width:560px){
   .lp .chat__window{padding:0 14px 14px;border-radius:26px}
   .lp :is(.chat__q,.chat__a){font-size:16px}
-  .lp .chat__a{grid-template-columns:28px minmax(0,1fr);column-gap:10px}
-  .lp .chat__a .chat__who{width:28px;height:28px}
   .lp .chat__input{height:62px;gap:10px;font-size:15px;padding:0 9px 0 14px}
-  .lp .chat__foot{padding-inline:4px;font-size:12px}
   .lp .chat__cards{gap:9px}
   .lp .chat__cards b{font-size:13.5px;line-height:1.4}
   .lp .chat__cards>div{font-size:13px}

@@ -680,14 +680,6 @@ export function FinalCta() {
 
 /* One icon per social network (siteContent.ts social gives each its address) */
 const socialIcons: Record<SocialKind, React.ReactNode> = {
-  tiktok: <path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.5 2 4 4.5 4.2" />,
-  x: <path d="M5 5l14 14M19 5 5 19" />,
-  youtube: (
-    <g>
-      <rect x="3" y="6" width="18" height="12" rx="3.5" />
-      <path d="m10.5 9.5 4 2.5-4 2.5Z" />
-    </g>
-  ),
   instagram: (
     <g>
       <rect x="4" y="4" width="16" height="16" rx="4.5" />
@@ -695,11 +687,10 @@ const socialIcons: Record<SocialKind, React.ReactNode> = {
       <path d="M16.8 7.2v.01" />
     </g>
   ),
-  facebook: <path d="M14.5 8H17V4.5h-2.5A3.5 3.5 0 0 0 11 8v2.5H8.5V14H11v6h3.5v-6H17l.5-3.5h-3V8.5a.5.5 0 0 1 .5-.5Z" />,
-  linkedin: (
+  whatsapp: (
     <g>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-      <path d="M8 10.5V16M8 7.7v.01M11.5 16v-5.5M11.5 13c0-1.5 1-2.5 2.3-2.5S16 11.3 16 13v3" />
+      <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3Z" />
+      <path d="M9 8.5c.3 2.8 2.7 5.2 5.5 5.5l1.2-1.3-1.8-1-.9.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.9-1-1.8L9 8.5Z" />
     </g>
   ),
 };
@@ -719,8 +710,10 @@ export function Footer() {
      industries of the section above and leads to it. */
   const cols = c.columns.map((col) => ({ title: col.title, links: col.links.map(fix).filter((l) => l.href && l.label) }));
   cols.splice(c.industriesAt, 0, { title: c.industriesTitle, links: s.industries.items.map((i) => ({ label: i.name, href: homeLink(`/industries/${industrySlug(i.icon)}`) })) });
-  /* the lines under the tagline: the place, then the ways to reach support that are set, then the registration */
+  /* the lines under the tagline: the registration, the place, then the ways to reach support that are set. WhatsApp is
+     among the social icons instead (owner, 29 Dec 2026) */
   const lines = [
+    s.legal.number && `${s.legal.label} ${s.legal.number}`,
     s.contact.place,
     support.mailto && (
       <a href={support.mailto} dir="ltr">
@@ -732,12 +725,6 @@ export function Footer() {
         {support.phone}
       </a>
     ),
-    support.whatsapp && (
-      <a href={support.whatsapp} target="_blank" rel="noreferrer">
-        {s.contact.whatsapp}
-      </a>
-    ),
-    s.legal.number && `${s.legal.label} ${s.legal.number}`,
   ].filter(Boolean);
   return (
     <div className="lp lp--part">
@@ -755,11 +742,13 @@ export function Footer() {
                   </span>
                 ))}
               </p>
-              {/* the social networks, always shown; each becomes a link once its address is filled in siteContent.ts */}
+              {/* Instagram and WhatsApp, always shown (owner, 29 Dec 2026); each becomes a link once its address is there: Instagram's
+                  in siteContent.ts, WhatsApp's from Diwan */}
               {s.social.length > 0 && (
                 <ul className="ftr__social">
                   {s.social.map((x) => {
                     const name = SOCIAL_NAMES[x.kind][lang];
+                    const href = x.kind === "whatsapp" ? support.whatsapp : x.href;
                     const icon = (
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         {socialIcons[x.kind]}
@@ -767,8 +756,8 @@ export function Footer() {
                     );
                     return (
                       <li key={x.kind}>
-                        {x.href ? (
-                          <a {...linkAttrs(x.href)} aria-label={name} title={name}>
+                        {href ? (
+                          <a {...linkAttrs(href)} aria-label={name} title={name}>
                             {icon}
                           </a>
                         ) : (
