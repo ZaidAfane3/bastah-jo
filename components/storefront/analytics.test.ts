@@ -11,10 +11,12 @@ const ID = "G-AB12CD34EF";
 const page = readFileSync("public/frames/google-analytics.html", "utf8");
 
 /* a browser's parts, as little as the code needs */
-type Frame = { attrs: Record<string, string>; src: string; removed: boolean; got: Record<string, any>[]; contentWindow: object; style: { cssText: string } };
+type Message = { start?: string; jar?: object; event?: string; data?: Record<string, unknown> };
+type Frame = { attrs: Record<string, string>; src: string; referrerPolicy: string; removed: boolean; got: Message[]; contentWindow: { postMessage: (m: Message) => void }; style: { cssText: string }; setAttribute: (k: string, v: string) => void; remove: () => void };
+type Listener = (e: { data: unknown; source: unknown }) => void;
 let frames: Frame[];
 let kept: Map<string, string>;
-let heard: ((e: unknown) => void)[];
+let heard: Listener[];
 let load: () => Promise<typeof import("./analytics")>;
 const say = (f: Frame, data: unknown, source: unknown = f.contentWindow) => heard.slice().forEach((l) => l({ data, source }));
 
@@ -25,15 +27,14 @@ beforeEach(() => {
   const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k), key: (i: number) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
   vi.stubGlobal("localStorage", store);
   vi.stubGlobal("sessionStorage", { ...store, getItem: () => null });
-  vi.stubGlobal("window", { location: { hostname: "bastah.co", origin: "https://bastah.co", search: "" }, addEventListener: (_: string, l: any) => heard.push(l), removeEventListener: (_: string, l: any) => (heard = heard.filter((x) => x !== l)), setTimeout: () => 1, clearTimeout: () => {} });
+  vi.stubGlobal("window", { location: { hostname: "bastah.co", origin: "https://bastah.co", search: "" }, addEventListener: (_: string, l: Listener) => heard.push(l), removeEventListener: (_: string, l: Listener) => (heard = heard.filter((x) => x !== l)), setTimeout: () => 1, clearTimeout: () => {} });
   vi.stubGlobal("document", {
     referrer: "https://www.instagram.com/somebody/?secret=1",
     visibilityState: "visible",
     addEventListener: () => {},
     removeEventListener: () => {},
     createElement: () => {
-      const f: any = { attrs: {}, src: "", removed: false, got: [], style: { cssText: "" }, setAttribute: (k: string, v: string) => (f.attrs[k] = v), remove: () => (f.removed = true) };
-      f.contentWindow = { postMessage: (m: any) => f.got.push(m) };
+      const f: Frame = { attrs: {}, src: "", referrerPolicy: "", removed: false, got: [], style: { cssText: "" }, contentWindow: { postMessage: (m) => void f.got.push(m) }, setAttribute: (k, v) => void (f.attrs[k] = v), remove: () => void (f.removed = true) };
       return f;
     },
     body: { appendChild: (f: Frame) => frames.push(f) },
@@ -129,14 +130,14 @@ describe("nothing private", () => {
     const a = await load();
     a.startAnalytics(ID, "shop", place);
     expect(frames[0].attrs.sandbox).toBe("allow-scripts");
-    expect([(frames[0] as any).referrerPolicy, frames[0].src]).toEqual(["no-referrer", "/frames/google-analytics.html"]);
-    const csp = /Content-Security-Policy" content="([^"]+)"/.exec(page)![1];
+    expect([frames[0].referrerPolicy, frames[0].src]).toEqual(["no-referrer", "/frames/google-analytics.html"]);
+    const csp = /Content-Security-Policy" content="([^"]+)"/.exec(page)?.[1] ?? "";
     expect(csp).toContain("default-src 'none'");
-    expect(csp.match(/https:\/\/[^\s;]+/g)!.every((x) => ["https://www.googletagmanager.com", "https://*.google-analytics.com"].includes(x))).toBe(true);
+    expect([...new Set(csp.match(/https:\/\/[^\s;]+/g))].sort()).toEqual(["https://*.google-analytics.com", "https://www.googletagmanager.com"]);
     /* Google's own switches: nothing for ads */
     const f = openFrame();
     f.send({ start: ID, jar: {} });
-    const said = JSON.stringify(f.layer().map((x: any) => [...x]));
+    const said = JSON.stringify(f.layer());
     expect(said).toContain('"ad_storage":"denied","ad_user_data":"denied","ad_personalization":"denied"');
     expect(said).toContain('"allow_google_signals":false');
     expect(said).toContain('"send_page_view":false');
@@ -168,11 +169,11 @@ describe("nothing private", () => {
 
 describe("an order is told once", () => {
   it("not again on the same page, on the page opened again, or in another tab", async () => {
-    const buys = () => frames.flatMap(events).filter((m) => m.event === "purchase").map((m) => m.data.transaction_id);
+    const buys = () => frames.flatMap(events).filter((m) => m.event === "purchase").map((m) => m.data?.transaction_id);
     const open = async (slug = "shop") => {
       const a = await load();
       a.startAnalytics(ID, slug, place);
-      say(frames.at(-1)!, { k: "ready" });
+      say(frames[frames.length - 1], { k: "ready" });
       return a;
     };
     const a = await open();
@@ -214,7 +215,7 @@ describe("the store never waits for Google", () => {
     b.trackPurchase(order);
     b.trackPurchase(order);
     expect(events(frames[1])).toHaveLength(1);
-    (frames[1] as any).contentWindow.postMessage = () => { throw new Error("gone"); };
+    frames[1].contentWindow.postMessage = () => { throw new Error("gone"); };
     expect(() => b.track(b.pageView())).not.toThrow();
     const f = openFrame();
     f.send({ start: ID, jar: {} });
@@ -225,13 +226,13 @@ describe("the store never waits for Google", () => {
 
 /* the frame's own page, its script run as a browser would */
 function openFrame() {
-  const scripts: any[] = [];
-  const told: any[] = [];
-  let listen: (e: unknown) => void = () => {};
-  const parent = { postMessage: (m: any) => told.push(JSON.parse(JSON.stringify(m))) };
-  const document: any = { createElement: () => ({}), head: { appendChild: (s: any) => scripts.push(s) } };
-  const win: any = { document, parent, location: { origin: "https://bastah.co" }, addEventListener: (_: string, l: any) => (listen = l), Object, String, Date, Array };
+  const scripts: { src: string; onerror: () => void }[] = [];
+  const told: unknown[] = [];
+  let listen: Listener = () => {};
+  const parent = { postMessage: (m: unknown) => told.push(JSON.parse(JSON.stringify(m))) };
+  const document = { cookie: "", createElement: () => ({}), head: { appendChild: (s: (typeof scripts)[number]) => scripts.push(s) } };
+  const win: Record<string, unknown> & { dataLayer?: ArrayLike<unknown>[] } = { document, parent, location: { origin: "https://bastah.co" }, addEventListener: (_: string, l: Listener) => (listen = l) };
   win.window = win.self = win;
-  vm.runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(page)![1], win);
-  return { document, told, get scripts() { return scripts.map((s) => s.src); }, layer: () => win.dataLayer, send: (data: object, source: unknown = parent) => listen({ data, source }), fail: () => scripts[0].onerror() };
+  vm.runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? "throw new Error('no script')", win);
+  return { document, told, get scripts() { return scripts.map((s) => s.src); }, layer: () => (win.dataLayer ?? []).map((x) => Array.from(x)), send: (data: object, source: unknown = parent) => listen({ data, source }), fail: () => scripts[0].onerror() };
 }

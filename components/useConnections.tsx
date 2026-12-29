@@ -25,6 +25,8 @@ export const connectionWords = {
     cancel: "Cancel",
     done: (app: string) => `${app} is disconnected`,
     notDone: "Couldn't disconnect it. Try again.",
+    failed: "Couldn't load your connected apps. Check your connection and try again.",
+    retry: "Try again",
   },
   ar: {
     used: (d: string) => `آخر استخدام: ${d}`,
@@ -36,6 +38,8 @@ export const connectionWords = {
     cancel: "إلغاء",
     done: (app: string) => `تم فصل «${app}»`,
     notDone: "تعذّر الفصل. حاول مجددًا.",
+    failed: "تعذّر تحميل التطبيقات المتصلة. تحقق من اتصالك وحاول مجددًا.",
+    retry: "حاول مجددًا",
   },
 };
 

@@ -10,27 +10,30 @@ import { dkBtn, TextLink } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
 import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
+import { analyticsWorks, GoogleAnalyticsForm, useGoogleAnalytics, type AnalyticsState } from "./GoogleAnalyticsForm";
 import { agoText } from "./jordanTime";
 import { usePageTitle } from "./pageTitle";
 import { planLockWords } from "./PlanLock";
-import { askPlanHref } from "./plans";
+import { askPlanHref, type PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
+import { whyRefused } from "./whyRefused";
 
 /* Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
-   (/apps/<id>) with what it does and the button that connects it. These are the pages only: Claude is connected on its
-   own settings page (ClaudeSettings.tsx), and an app that can't be connected yet says «قريبًا». */
+   (/apps/<id>) with what it does and the button that connects it. Claude is connected on its own settings page
+   (ClaudeSettings.tsx), Google Analytics here on its page (GoogleAnalyticsForm.tsx), and an app that can't be connected yet
+   says «قريبًا». */
 
 const words = {
   en: {
     page: "Connect Apps", title: "Your store's ", accent: "apps", note: "Connect the apps you use to your store.",
-    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", open: "Open", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
+    ready: "Ready to connect", on: "Connected", soon: "Coming soon", off: "Turned off", rest: "Paused for now", back: "All apps", connect: "Connect", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
     access: "What it can see", help: "Need help?", helpLine: "Bastah's team answers your questions about any app.", ask: "Contact support", others: "Other apps",
   },
   ar: {
     page: "ربط التطبيقات", title: "تطبيقات ", accent: "متجرك", note: "اربط متجرك بالتطبيقات التي تستخدمها.",
-    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", open: "فتح", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
+    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", off: "غير مفعّل", rest: "متوقف مؤقتًا", back: "كل التطبيقات", connect: "ربط", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
     access: "ما الذي يراه", help: "تحتاج مساعدة؟", helpLine: "يجيب فريق بسطة عن أسئلتك حول أي تطبيق.", ask: "تواصل مع الدعم", others: "تطبيقات أخرى",
   },
 };
@@ -61,26 +64,29 @@ const main = "mx-auto max-w-[1280px] px-5 pb-[60px] pt-[26px] md:px-7";
 
 const Logo = ({ id, size }: { id: AppId; size: string }) => <span className={`grid flex-none place-items-center rounded-2xl border border-fg/10 bg-white ${size}`}>{LOGOS[id]}</span>;
 
-/** Where an app stands: `null` while it isn't known (being read, or not read) */
-type Stands = "ready" | "on" | "soon" | "plan" | null;
-function standsOf(app: StoreApp, claude: ConnectionsState): Stands {
-  if (!app.href) return "soon";
-  if (claude.is !== "ready") return null;
-  return claude.answer.apps.length ? "on" : claude.answer.allowed ? "ready" : "plan";
-}
+/** Where an app stands: `null` while it isn't known (being read, or not read); `off`: he turned it off himself; `rest`:
+    paused for every store. `from`: the plan that has it, for `plan`. */
+type Stands = { is: "ready" | "on" | "soon" | "plan" | "off" | "rest" | null; from: PlanId | null };
+type AllStand = Record<AppId, Stands>;
+const claudeStands = (s: ConnectionsState): Stands =>
+  s.is !== "ready" ? { is: null, from: null } : { is: s.answer.apps.length ? "on" : s.answer.allowed ? "ready" : "plan", from: s.answer.from };
+const analyticsStands = (s: AnalyticsState): Stands =>
+  s.is !== "ready" ? { is: null, from: null } : { is: !s.allowed ? "plan" : !s.offered ? "rest" : analyticsWorks(s) ? "on" : s.id ? "off" : "ready", from: s.from };
+/** Each app by its own answer; one that can't be connected yet has none */
+const standsOf = (claude: ConnectionsState, analytics: AnalyticsState): AllStand => ({ claude: claudeStands(claude), "google-analytics": analyticsStands(analytics), "meta-pixel": { is: "soon", from: null } });
 /** The same in words: a plan without it names the plan that has it */
-const sayStands = (s: Exclude<Stands, null>, claude: ConnectionsState, lang: Lang) => (s === "plan" ? planLockWords[lang].chip(claude.is === "ready" ? claude.answer.from : null) : words[lang][s]);
+const sayStands = (s: Stands, lang: Lang) => (s.is === "plan" ? planLockWords[lang].chip(s.from) : s.is && words[lang][s.is]);
 
 /* connected is the green box a merchant's list says "Active" with (Reminders.tsx, InfoPages.tsx), for every app (owner, 29 Dec 2026) */
 const onBox = "inline-block rounded-[7px] bg-success-fill px-[9px] py-0.5 text-xs font-semibold leading-[18px] text-fg";
 
 /* the owner's picture of a card (29 Dec 2026): the logo, the name, a short line under it, a thin line, then what it does.
    His had stars and a price there: whether it can be connected stands in their place, as Bastah has no ratings of apps. */
-function Cards({ apps, lang, claude }: { apps: StoreApp[]; lang: Lang; claude: ConnectionsState }) {
+function Cards({ apps, lang, all }: { apps: StoreApp[]; lang: Lang; all: AllStand }) {
   const said = (a: StoreApp) => {
-    const s = standsOf(a, claude);
+    const s = all[a.id];
     /* not known: the line stays empty, at its height */
-    return !s ? "\u00a0" : s === "on" ? <span className={onBox}>{sayStands(s, claude, lang)}</span> : sayStands(s, claude, lang);
+    return !s.is ? "\u00a0" : s.is === "on" ? <span className={onBox}>{sayStands(s, lang)}</span> : sayStands(s, lang);
   };
   return (
     <ul className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
@@ -104,13 +110,14 @@ export function Apps() {
   const { lang } = usePrefs();
   const w = words[lang];
   const { state } = useConnections(lang);
+  const analytics = useGoogleAnalytics();
   usePageTitle(`${brandName(lang)} | ${w.page}`);
   return (
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="store" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
         <PageHead icon="grid" eyebrow={w.page} title={w.title} accent={w.accent} note={w.note} />
-        <Cards apps={APPS} lang={lang} claude={state} />
+        <Cards apps={APPS} lang={lang} all={standsOf(state, analytics.state)} />
       </main>
     </div>
   );
@@ -121,9 +128,12 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { lang } = usePrefs();
   const w = words[lang];
   const { id } = app;
-  const { state, going, home, askOff, box: question } = useConnections(lang);
-  const stands = standsOf(app, state);
-  const made = state.is === "ready" ? state.answer.apps : [];
+  const { state, going, home, askOff, retry, box: question } = useConnections(lang);
+  const analytics = useGoogleAnalytics();
+  const all = standsOf(state, analytics.state);
+  const stands = all[id];
+  /* the connections are Claude's: another app's page shows none of them */
+  const made = app.href && state.is === "ready" ? state.answer.apps : [];
   /* of several, the newest use; 0: none was used */
   const lastUsed = Math.max(0, ...made.map((a) => (a.usedAt ? Date.parse(a.usedAt) : 0)));
   const busy = made.length === 1 && going.includes(made[0].id);
@@ -146,14 +156,30 @@ export function AppPage({ app }: { app: StoreApp }) {
               </h1>
             </div>
             <div className="mt-4 flex h-6">
-              {stands && <span className={stands === "on" ? onBox : `rounded-full px-3 py-1 text-xs font-semibold leading-4 ${stands === "soon" ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, state, lang)}</span>}
+              {stands.is && <span className={stands.is === "on" ? onBox : `rounded-full px-3 py-1 text-xs font-semibold leading-4 ${["soon", "off", "rest"].includes(stands.is) ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, lang)}</span>}
             </div>
             {/* so one he removed inside Claude is easy to notice: an app may not tell Bastah it was removed */}
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
-            {stands === "on" && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
+            {made.length > 0 && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
             {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
-            {app.href && state.is !== "loading" && (
+            {app.href && state.is === "failed" && (
+              <div role="alert" className="mt-4 max-w-[460px]">
+                <p className="text-sm font-semibold leading-relaxed">{whyRefused(lang, state.said) || connectionWords[lang].failed}</p>
+                {/* the button goes while it is read again: the focus waits on the app's name */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    home.current?.focus();
+                    retry();
+                  }}
+                  className={dkBtn("ink", "md", "mt-4 min-w-[160px] justify-center")}
+                >
+                  {connectionWords[lang].retry}
+                </button>
+              </div>
+            )}
+            {app.href && state.is === "ready" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 {/* one connection is ended here; several are listed, each with its own Disconnect, on its settings page */}
                 {made.length === 1 && (
@@ -162,8 +188,8 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands === "plan" && state.is === "ready" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
-                    {made.length ? w.manage : stands === "plan" ? planLockWords[lang].ask : stands ? w.connect : w.open}
+                  <Link href={stands.is === "plan" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands.is === "plan" ? planLockWords[lang].ask : w.connect}
                   </Link>
                 )}
               </div>
@@ -177,6 +203,13 @@ export function AppPage({ app }: { app: StoreApp }) {
             <img src="/brand/bastah-app-icon-lavender.svg" alt="" className="h-20 w-20 rounded-2xl" />
           </div>
         </section>
+
+        {/* set up here, on its own page */}
+        {id === "google-analytics" && (
+          <div className="mt-[18px]">
+            <GoogleAnalyticsForm lang={lang} state={analytics.state} onRetry={analytics.retry} onSaved={analytics.onSaved} />
+          </div>
+        )}
 
         <div className="mt-[18px] grid items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1fr)_300px]">
           <section className={box}>
@@ -209,7 +242,7 @@ export function AppPage({ app }: { app: StoreApp }) {
         </div>
 
         <h2 className="mb-4 mt-9 text-xl !font-bold">{w.others}</h2>
-        <Cards apps={APPS.filter((a) => a.id !== id)} lang={lang} claude={state} />
+        <Cards apps={APPS.filter((a) => a.id !== id)} lang={lang} all={all} />
       </main>
       {question}
     </div>
