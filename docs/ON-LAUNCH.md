@@ -20,7 +20,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       bulk senders, and DKIM must sign them. Needs Zaid (server and DNS).
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`), and the sitemap names no store. It must also be added to docker-compose.yml's app `environment` first
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). The sitemap never names a store, after launch too (owner, 29 Dec 2026). It must also be added to docker-compose.yml's app `environment` first
       (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
 - [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked 24 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
@@ -191,7 +191,7 @@ www.example.com open the store: **the root is served and www.example.com is sent
 
 - [ ] An English /en/signup drawn on the server (today it answers 404 and /signup arrives in Arabic), and `lang="en"
       dir="ltr"` on the `<html>` tag of the /en pages (their content already arrives in English).
-- [ ] Readable product addresses (/store/product-name instead of ?p=), with the products in the sitemap.
+- [ ] Readable product addresses (/store/product-name instead of ?p=).
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading video files (links only until
