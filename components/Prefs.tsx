@@ -209,6 +209,23 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     }
 
     switching.current = true;
+    /* Until the page is back, a press lands on something he can't see: the corners swap with the language, so a second
+       press in the same place would open what came there (Diwan's logo, a menu). It counts as one more press of the
+       switch, and one elsewhere does nothing while the page is hidden. A key press goes to the button it is on. */
+    const by = window.event instanceof MouseEvent && window.event.detail > 0 ? window.event : null;
+    let hidden = true;
+    const guard = (e: MouseEvent) => {
+      if (e.detail === 0) return;
+      const again = !!by && Math.hypot(e.clientX - by.clientX, e.clientY - by.clientY) < 24;
+      if (!again && !hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (again) morePresses.current += 1;
+    };
+    window.addEventListener("click", guard, true);
+    const unguard = () => window.removeEventListener("click", guard, true);
+    /* whatever happens to the animation, the page can be pressed again */
+    window.setTimeout(unguard, 3000);
     const centerX = window.innerWidth / 2;
     /* a button alone in its bar has nothing to gather with: it fades where it is, and comes back on its new side */
     const alone = items.length === 1;
@@ -269,6 +286,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
          the heavy work finishes before any animation starts. */
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
+          window.setTimeout(() => (hidden = false), 350);
           /* the sliding blocks as drawn in the new language (the old ones may have been replaced) */
           const slideIn = slides();
           const ins = items.map((el) => {
@@ -334,6 +352,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
           });
 
           Promise.all(ins.map((a) => a.finished.catch(() => undefined))).then(() => {
+            unguard();
             switching.current = false;
             const again = morePresses.current % 2 === 1;
             morePresses.current = 0;

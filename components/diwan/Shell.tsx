@@ -349,7 +349,10 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
             {t("New announcement", "إعلان جديد")}
           </Link>
         )}
-        <LangSwitch iconOnly />
+        {/* an open panel closes first: it does not fade with the page, and would jump to the other side alone */}
+        <span className="contents" onClickCapture={() => setPop(null)}>
+          <LangSwitch iconOnly />
+        </span>
       </div>
     </header>
   );

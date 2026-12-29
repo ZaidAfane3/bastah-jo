@@ -31,6 +31,13 @@ export const logLabel = "mb-1 block text-xs font-medium text-muted";
 export function useLog<D extends LogData, K extends string = never>(address: string, list: Record<K | Shared, ListField>) {
   const [filters, setFilters] = useListState(list);
   const [draft, setDraft] = useState(filters);
+  /* a filter changed by the address (the log's own tab, a link to it) and not by its box: the box follows */
+  const [was, setWas] = useState(filters);
+  if (was !== filters) {
+    const moved = (Object.keys(filters) as (keyof typeof filters)[]).filter((k) => was[k] !== filters[k]);
+    setWas(filters);
+    if (moved.some((k) => draft[k] !== filters[k])) setDraft({ ...draft, ...Object.fromEntries(moved.map((k) => [k, filters[k]])) });
+  }
   /* one store's lines only, from its page's "See all" (?shop=) */
   const [shopParam, setShop] = useUrlParam("shop");
   const shop = /^\d+$/.test(shopParam) ? shopParam : "";
@@ -83,6 +90,10 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
   );
   /* one more group, or one less; the last one let go is the log as it opens */
   const toggle = (g: string) => log.setShow(Object.keys(groups).filter((k) => (k === g ? !shown.includes(k) : shown.includes(k))).join(","));
+  /* a log that had a line or a filter keeps its bar: while the next answer is on its way, the lines are still the last
+     choice's, and none of those says nothing about the log */
+  const [used, setUsed] = useState(false);
+  if (!used && (!!s.data?.rows.length || !!log.on || !!log.show)) setUsed(true);
   const plain = !log.action && !shown.length;
   const hidden = hides ? groups[hides] : undefined;
   const day = (k: Days, label: string) => (
@@ -113,9 +124,9 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
 
       <ShopOnly id={log.shop} name={s.data?.shopName} onClear={() => log.setShop("")} />
 
-      {/* hidden while the log has nothing at all (no filter set and no line), only the empty state then (owner, 16 Dec 2026);
+      {/* hidden while the log has nothing at all (no filter used and no line), only the empty state then (owner, 16 Dec 2026);
           a log that leaves a group out may still have that one, so its chips stay */}
-      {!(s.data && s.data.rows.length === 0 && !log.on && !log.show && !hides) && (
+      {!(s.data && s.data.rows.length === 0 && !used && !hides) && (
         <FilterBar
           count={log.on}
           onClear={log.clear}
