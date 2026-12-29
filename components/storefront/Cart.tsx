@@ -1348,7 +1348,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const begun = asksDetails && !nothing && !cantOrder;
   const tellBegun = useRef(() => {});
   tellBegun.current = () => {
-    trackCheckout(which, lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon);
+    trackCheckout(which, lines.map((l, i) => ({ id: l.p.id, name: l.p.mainName ?? l.p.name, qty: l.qty, price: priceAt(l.p), off: dz.lineOff[i] })), afterCoupon);
     sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
   };
   useEffect(() => {

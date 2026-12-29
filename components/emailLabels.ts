@@ -6,6 +6,14 @@
 /** What an email is to these counters: a campaign ("e" and its number, the code a report of campaigns reads), or its kind */
 export type EmailCampaign = `e${string}` | "cart-reminder" | "back-in-stock";
 
+/** The address of a page to pass on: without the labels of the link he came by (his friends didn't come from that email),
+    and without a cart reminder's private code */
+export function withoutLabels(url: string): string {
+  const u = new URL(url);
+  for (const k of [...u.searchParams.keys()]) if (/^(utm_.*|gclid|fbclid|cart)$/i.test(k)) u.searchParams.delete(k);
+  return u.toString();
+}
+
 /** The link with its labels. One the merchant labelled himself stays as he wrote it. */
 export function emailLabelled(url: string, campaign: EmailCampaign): string {
   try {

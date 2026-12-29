@@ -25,6 +25,7 @@ beforeEach(() => {
   kept = new Map();
   heard = [];
   const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k), key: (i: number) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+  vi.stubGlobal("navigator", {});
   vi.stubGlobal("localStorage", store);
   vi.stubGlobal("sessionStorage", { ...store, getItem: () => null });
   vi.stubGlobal("window", { location: { hostname: "bastah.co", origin: "https://bastah.co", search: "" }, addEventListener: (_: string, l: Listener) => heard.push(l), removeEventListener: (_: string, l: Listener) => (heard = heard.filter((x) => x !== l)), setTimeout: () => 1, clearTimeout: () => {} });
@@ -126,6 +127,21 @@ describe("nothing private", () => {
     for (const e of events(frames[0])) expect(e.data).toMatchObject({ page_location: place.address, page_title: place.title, page_referrer: "https://www.instagram.com/" });
   });
 
+  it("after a discount the products come to the order's value: a product's own on that product, the rest by worth", async () => {
+    const a = await load();
+    a.startAnalytics(ID, "shop", place);
+    say(frames[0], { k: "ready" });
+    /* buy 1 get 1 on the mug, and 3 off the order */
+    const lines = [{ id: 3, name: "Mug", qty: 2, price: 10, off: 10 }, { id: 4, name: "Oud", qty: 1, price: 20 }];
+    a.trackCheckout("basket", lines, 27);
+    a.trackPurchase({ number: 7, total: 30, delivery: 3, lines });
+    for (const e of events(frames[0]))
+      expect(e.data).toMatchObject({ value: 27, items: [{ item_name: "Mug", quantity: 2, price: 4.5, discount: 5.5 }, { item_name: "Oud", quantity: 1, price: 18, discount: 2 }] });
+    /* nothing off: the prices alone */
+    a.trackPurchase({ number: 8, total: 20, delivery: 0, lines: [lines[1]] });
+    expect((events(frames[0])[2].data?.items as object[])[0]).toEqual({ item_id: "4", item_name: "Oud", quantity: 1, price: 20 });
+  });
+
   it("the frame is sealed from the store's page, and may reach Google Analytics alone", async () => {
     const a = await load();
     a.startAnalytics(ID, "shop", place);
@@ -164,6 +180,26 @@ describe("nothing private", () => {
     f.document.cookie = "other=1; path=/";
     expect(f.document.cookie).toBe("_ga=one; _ga_AB12CD34EF=GS2.1.s1");
     expect(f.told.at(-1)).toEqual({ k: "jar", v: { _ga: "one", _ga_AB12CD34EF: "GS2.1.s1" } });
+  });
+});
+
+describe("two tabs of a store are one visitor", () => {
+  it("the second starts from the first one's cookies, and hears of later ones", async () => {
+    let last: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", { locks: { request: (_: string, f: () => unknown) => (last = last.then(f)) } });
+    const [one, two] = [await load(), await load()];
+    one.startAnalytics(ID, "shop", place);
+    two.startAnalytics(ID, "shop", place);
+    frames.forEach((f) => say(f, { k: "ready" }));
+    two.track(pageView());
+    await vi.waitFor(() => expect(frames[0].got).toHaveLength(1));
+    expect(frames[1].got).toEqual([]);
+    say(frames[0], { k: "jar", v: { _ga: "one" } });
+    await vi.waitFor(() => expect(frames[1].got.map((m) => m.event ?? m.jar)).toEqual([{ _ga: "one" }, "page_view"]));
+    const f = openFrame();
+    f.send({ start: ID, jar: { _ga: "one" } });
+    f.send({ jar: { _ga: "one", _ga_AB12CD34EF: "GS2.1.s2", other: "x" } });
+    expect(f.document.cookie).toBe("_ga=one; _ga_AB12CD34EF=GS2.1.s2");
   });
 });
 

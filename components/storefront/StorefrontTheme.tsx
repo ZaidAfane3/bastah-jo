@@ -443,7 +443,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     const more = cartQty(n, lineStock(p, size, colour)) - (qtyNow.current[key] ?? 0);
     if (more > 0) {
       const price = p.price === null ? null : priceOf(p);
-      track(addToCart({ id: p.id, name: p.name, qty: more, price }));
+      track(addToCart({ id: p.id, name: p.mainName ?? p.name, qty: more, price }));
       sendPixel(pixelAdd(p.id, more, price));
     }
     setQtyMap((m) => {
@@ -1038,9 +1038,10 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     id: gaId,
     slug: visitSlug,
     choice: consent.choices.analytics,
-    path: visitSlug && settled && !acct && !lost ? storeAddress(visitSlug, { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,
+    /* (a link to something no longer there still has the search and the cart: it counts as the store's home) */
+    path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,
     title: seenTitle,
-    product: seenProduct ? { id: seenProduct.id, name: seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
+    product: seenProduct ? { id: seenProduct.id, name: seenProduct.mainName ?? seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
   });
   usePixel({
     id: pixelId,

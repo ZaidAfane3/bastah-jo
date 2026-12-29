@@ -36,10 +36,13 @@
   /* Google's script does nothing where a page says it has no origin, as a sealed one does */
   self.origin = location.origin;
 
+  function keep(kept) {
+    for (var n in kept) if (/^_ga(_[A-Z0-9]+)?$/.test(n)) jar[n] = String(kept[n]);
+  }
   function start(id, kept) {
     if (started || !ID.test(id)) return;
     started = true;
-    for (var n in kept) if (/^_ga(_[A-Z0-9]+)?$/.test(n)) jar[n] = String(kept[n]);
+    keep(kept);
     window.dataLayer = [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
@@ -57,6 +60,8 @@
     if (e.source !== parent || !e.data) return;
     if (e.data.start) start(e.data.start, e.data.jar || {});
     else if (e.data.event && started) gtag("event", e.data.event, e.data.data || {});
+    /* the same visitor in another tab of this store */
+    else if (e.data.jar && started) keep(e.data.jar);
   });
   tell("ready");
 })();

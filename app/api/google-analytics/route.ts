@@ -19,6 +19,6 @@ export const PUT = merchantRoute(async (req, me) => {
   const r = await saveAnalytics(me.id, (await readJson(req, 1_000)) ?? {});
   if (r.result === "plan") return answer(planRefusal(await planOf(me.id), "googleAnalytics"), 403);
   if (r.result !== "ok") return answer({ result: r.result }, r.result === "off" ? 403 : 400);
-  if (r.changed) logMerchant(me.id, r.saved.on ? "analytics.on" : "analytics.off");
+  if (r.did) logMerchant(me.id, `analytics.${r.did}`);
   return answer({ result: "ok", ...r.saved });
 });
