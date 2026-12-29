@@ -1,6 +1,6 @@
 /* The "store not found" page (components/StoreNotice.tsx MissingPage, no store at the address): a big 404 whose 0 is a
    magnifying glass looking at the dashed outline of a missing stall, and the one link «سجّل متجرك الآن» drawn as a
-   raised Lavender key. The owner's brief (19 Dec 2026), its styles as given, with the
+   raised Lavender key. A still picture: nothing in it moves (owner, 29 Dec 2026). The owner's brief (19 Dec 2026), with the
    colours taken from the tokens of app/globals.css. Only this page uses these classes. Light only. */
 .nf {
   container-type: inline-size;
@@ -37,35 +37,6 @@
 .nf-ring { fill: none; stroke: rgb(var(--dark)); }
 .nf-handle { stroke: rgb(var(--dark)); }
 .nf-grip { stroke: rgb(var(--lavender)); }
-
-/* The glass looks left and right, finds only an outline, and stops as the zero. Then the two 4s slide out from behind it. */
-.nf-glass { animation: nf-sweep 1.9s cubic-bezier(0.45, 0.05, 0.3, 1) both; }
-.nf-ghost { animation: nf-hold 1.9s cubic-bezier(0.45, 0.05, 0.3, 1) both; }
-.nf-four { animation: nf-four 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.12) 1.75s both; }
-.nf-four-a { --nf-from: 0.4em; }
-.nf-four-b { --nf-from: -0.4em; }
-
-@keyframes nf-sweep {
-  0% { opacity: 0; transform: translate(-64px, 6px); }
-  12% { opacity: 1; transform: translate(-64px, 6px); }
-  45% { transform: translate(56px, -4px); }
-  75% { transform: translate(-26px, 3px); }
-  100% { opacity: 1; transform: translate(0, 0); }
-}
-/* The exact opposite of nf-sweep, so the outline stays still while the glass passes over it. Keep the two in step. */
-@keyframes nf-hold {
-  0%, 12% { transform: translate(64px, -6px); }
-  45% { transform: translate(-56px, 4px); }
-  75% { transform: translate(26px, -3px); }
-  100% { transform: translate(0, 0); }
-}
-@keyframes nf-four {
-  from { opacity: 0; transform: translateX(var(--nf-from)) scale(0.8); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nf-glass, .nf-ghost, .nf-four { animation: none; }
-}
 
 /* The button: a raised key. The link itself is the purple edge; the face sits on top of it and moves. */
 .nf-key {
