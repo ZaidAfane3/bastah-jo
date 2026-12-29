@@ -84,8 +84,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 
 ## 3. Content that waits for the owner
 
-- [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does on its website.** Its address is still
-      needed from the owner. Look at how Cidea lays them out and words them, then write Bastah's own text.
+- [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
+      what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
