@@ -275,7 +275,8 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Google lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Accept and Refuse are enough under
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day
+      after "Refuse" (`ASK_AGAIN_MS` in `components/storefront/consent.ts`), and whether Accept and Refuse are enough under
       Jordan's Personal Data Protection Law, for visitors under 18, and for data that goes to Google outside Jordan.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Google isn't in it. Add it there. Merchants who already wrote their own privacy page add it themselves.
