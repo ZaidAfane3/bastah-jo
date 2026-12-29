@@ -71,9 +71,11 @@
 /* ---- wiring (not the owner's art) ----
    The fonts: the app loads Readex Pro through next/font (app/layout.tsx), so its family name is not "Readex Pro". */
 .tv { font-family: var(--font-sans), system-ui, sans-serif; }
-/* "Turn on" is a link to the settings page (as before), drawn as the spec's button */
+/* the setup in the form's place (TwoStepSettings.tsx inAsk): the spec's button, as wide as its fields */
+.tv-wide { width: 100%; margin-top: 4px; }
+.tv-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .tv-btn { display: flex; align-items: center; justify-content: center; padding: 0 20px; text-align: center; text-decoration: none; }
-.tv-btn:hover { background: rgb(var(--lavender-hover)); }
+.tv-btn:not(:disabled):hover { background: rgb(var(--lavender-hover)); }
 .tv-skip:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* WhatsApp's own logo in its own green (owner, 16 Dec 2026: a third-party logo, so its hex is allowed here) */
 .tv-choice svg.tv-wa, .tv-choice.is-on svg.tv-wa { fill: #25D366; stroke: none; }

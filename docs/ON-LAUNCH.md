@@ -20,7 +20,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       bulk senders, and DKIM must sign them. Needs Zaid (server and DNS).
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co answers `Disallow: /`. It must also be added to docker-compose.yml's app `environment` first
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`), and the sitemap names no store. It must also be added to docker-compose.yml's app `environment` first
       (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
 - [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked 24 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
@@ -73,6 +73,9 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
 - [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
+- [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
+      while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
+      `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics: choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
@@ -86,7 +89,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
       - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
-        made with the first order that has it (name, mobile, birthday, gender), and its sign-in cookie (bastah-shopper).
+        made with the first order that has it (name, mobile), and its sign-in cookie (bastah-shopper).
       - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
         and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
@@ -180,7 +183,6 @@ www.example.com open the store: **the root is served and www.example.com is sent
 - [ ] **Decide: ownership proof.** Today a domain is the store's once its record (a root's A record, a sub-name's CNAME) points at Bastah's shared address and it is
       checked first. Someone could type another merchant's domain between that merchant adding the record and checking
       it. A per-store TXT record (`_bastah.<domain>` = a token) or Cloudflare's own hostname validation would close that.
-- [ ] Later: buy a domain inside Bastah through Name.com (reseller account; owner, 15 Dec 2026).
 
 ## 4. Later improvements (not needed for launch)
 
@@ -242,23 +244,27 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       separate report files.
 - [ ] **Perfume size on the card:** the Perfumes page says each card shows "notes and size" (`components/site/industriesContent.ts`).
       The notes show (the product's short description, once "Short line under the name" is switched on in the designer); the size does not.
+- [ ] **"Track every order from pickup to the doorstep"** («تتبّع كل طلب من الاستلام حتى باب البيت»): there is no live tracking. The
+      merchant arranges the delivery with Bastah Ship by phone or WhatsApp and marks the order himself (owner, 29 Dec 2026)
+      (`components/siteContent.ts`, `components/site/shippingContent.ts`).
 - [ ] **"Flat price per order" for Bastah Ship** («سعر ثابت لكل طلب»): each delivery speed has its own price since 22 Dec 2026
       (`components/siteContent.ts` for the FAQ, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
 ## Bastah in Claude (owner, 27 Dec 2026)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
-      2026). Until they say yes, the website's button and the settings tab keep a neutral icon. If the site opens to the
-      public before that, set `SHOW_CLAUDE_ICON` to false in `components/site/claudeChatStory.ts`: the chat on
-      `/solutions/claude` then shows the website's chat icon.
+      2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude` and on the landing
+      page's button. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
+      `components/claudeConnect.ts`: both then show Bastah's own icons. The settings tab keeps a neutral icon.
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
-- [ ] **`SEARCH_INDEXING=on` (section 1):** until then robots.txt keeps Claude from reading `/SKILL.md`, which the
-      website's button sends it to. Connecting from Settings works without it.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
       Claude and check that it leaves the list in Settings.
+- [ ] **Bastah's icon inside Claude:** the server sends it (`server/connect/rpc.ts`), but Claude takes a connector's icon from
+      the site's own as Google has it, so it may show a globe until Google has read the site. Check it some days after
+      `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.

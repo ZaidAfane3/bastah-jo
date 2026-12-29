@@ -1,5 +1,6 @@
 /* «بسطة في Claude» without a database: which apps may ask, what an answer may hold, and the protocol's words. The whole
    way through, on a real Postgres: connect.pg.test.ts. */
+import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Order, Product } from "@/components/records";
 import { serverRows } from "@/components/storeOrderRows";
@@ -135,6 +136,12 @@ describe("what an answer holds", () => {
 describe("the protocol", () => {
   const no = async () => ({ why: "not now" });
   const say = (method: string, params?: object, id: unknown = 1) => reply({ jsonrpc: "2.0", id, method, params }, no);
+
+  it("gives Bastah's own icon, from files that are there", async () => {
+    const { icons } = ((await say("initialize", { protocolVersion: "2025-11-25" }))?.result as { serverInfo: { icons: { src: string }[] } }).serverInfo;
+    expect(icons.map((x) => x.src)).toEqual(["https://bastah.co/icon-512.png", "https://bastah.co/icon.svg"]);
+    expect([existsSync("public/icon-512.png"), existsSync("app/icon.svg")]).toEqual([true, true]);
+  });
 
   it("says hello in the version asked for, or its newest", async () => {
     expect((await say("initialize", { protocolVersion: "2025-06-18" }))?.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "bastah" }, capabilities: { tools: {} } });

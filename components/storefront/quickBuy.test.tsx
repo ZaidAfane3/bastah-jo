@@ -35,12 +35,6 @@ const hand = vi.hoisted(() => {
 });
 vi.mock("react", async (real) => ({ ...(await real<object>()), ...hand.hooks }));
 vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true }));
-/* Diwan's email_checkout: the mobile is optional where nothing is delivered */
-const diwan = vi.hoisted(() => ({ optional: true }));
-vi.mock("../platformPublic", async (real) => {
-  const m = await real<typeof import("../platformPublic")>();
-  return { ...m, usePublicSettings: () => ({ ...m.usePublicSettings(), email_checkout: { on: diwan.optional } }) };
-});
 /* who the basket kept on the server is of, as the page last said it */
 const basketOf = vi.hoisted(() => ({ who: {} as { email?: string; phone?: string; unsaid?: boolean } }));
 vi.mock("./visitorCart", async (real) => ({ ...(await real<object>()), useServerCart: (_s: unknown, _l: unknown, who: object) => (Object.assign(basketOf, { who }), { restart() {} }) }));
@@ -126,7 +120,7 @@ beforeEach(() => {
   tab.clear();
   local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567", email: "sara@example.com" }));
   [sent, placed, lost, contact, refused] = [[], new Map(), true, undefined, undefined];
-  [shop, kept, store, shopper, diwan.optional] = [[product(1), product(2)], [], {}, undefined, true];
+  [shop, kept, store, shopper] = [[product(1), product(2)], [], {}, undefined];
 });
 
 describe("what the checkout asks", () => {
@@ -135,23 +129,26 @@ describe("what the checkout asks", () => {
   const him = (o: object) => local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", ...o }));
   const type = (id: string, value: string) => (field(id)?.props.onChange as (e: object) => void)({ target: { value } });
 
-  it("nothing delivered: the email is needed, the mobile optional", async () => {
+  it("nothing delivered: the email is needed, and so is the mobile", async () => {
     lost = false;
     him({ phone: "0791234567" });
-    expect(asked()).toEqual([["Phone number (optional)", false], ["Email *", true]]);
+    expect(asked()).toEqual([["Phone number *", true], ["Email *", true]]);
     expect(await buy(1)).toContain("Enter a valid email");
     expect(sent).toEqual([]);
     type("co-phone", "");
     type("co-email", "sara@example.com");
-    expect(await buy(1)).toMatch(/Thank you.*sara@example.com/);
-    expect(sent.map((b) => b.customer)).toEqual([expect.objectContaining({ email: "sara@example.com", phone: "" })]);
+    expect(await buy(1)).toContain("Enter a mobile number");
+    expect(sent).toEqual([]);
+    type("co-phone", "0791234567");
+    expect(await buy(1)).toMatch(/Thank you/);
+    expect(sent.map((b) => b.customer)).toEqual([expect.objectContaining({ email: "sara@example.com", phone: "0791234567" })]);
   });
 
-  it("the mobile is needed too when it is delivered, or while Diwan has it so", async () => {
+  it("the mobile is needed, delivered or not", async () => {
     him({ email: "sara@example.com" });
     for (const delivered of [true, false]) {
       reload();
-      [shop, store, diwan.optional] = [[product(1, { noShip: !delivered })], { ownFee: 2 }, delivered];
+      [shop, store] = [[product(1, { noShip: !delivered })], { ownFee: 2 }];
       expect(asked()).toEqual([["Phone number *", true], ["Email *", true]]);
       expect(await buy(1)).toContain("Enter a mobile number");
     }
@@ -162,7 +159,7 @@ describe("what the checkout asks", () => {
     him({ phone: "", email: "sara@example.com", city: "Amman" });
     const key = "checkout-key-0123456789";
     tab.setItem("bastah-checkout:s", JSON.stringify({ key, of: "", fp: JSON.stringify({ customer: { contact: "email", email: "sara@example.com", phone: "" } }), prev: [], now: { contact: "email", note: "Gift", fulfil: "pickup" } }));
-    expect(asked()).toEqual([["Phone number (optional)", false], ["Email *", true]]);
+    expect(asked()).toEqual([["Phone number *", true], ["Email *", true]]);
     expect([field("co-email")?.props.value, field("co-note")?.props.value]).toEqual(["sara@example.com", "Gift"]);
   });
 
@@ -237,7 +234,7 @@ describe("signed in: a basket left after an order", () => {
   /* his account's email filled in, and the order is in: of the basket, or of "Buy it now" */
   it.each([["the basket", null], ["Buy it now", 1]] as const)("%s: the next basket is not kept by the filled-in email until he goes on past it", async (_, quick) => {
     lost = false;
-    local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali" }));
+    local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567" }));
     shopper = { account: `b${quick}`, email: "fourth@example.com" };
     await refreshShopper();
     const page = () => draw(quick, {}, [1]);

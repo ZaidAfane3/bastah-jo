@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { isJordanMobile, savedMobile } from "@/components/phone";
-import { cleanDate, cleanLine, emailOf, visibleLength } from "@/components/safe";
-import { ACCOUNT_LIMITS, DOB_MIN } from "@/components/safeAccount";
+import { cleanLine, emailOf, visibleLength } from "@/components/safe";
+import { ACCOUNT_LIMITS } from "@/components/safeAccount";
 import { accountBusy, answer, checkPassword, clearFailures, currentAccount, failedTooOften, guarded, noteFailure, readJson, sameOrigin, signedOut, tooMany, otherAccount } from "@/server/auth";
 import { emailKey, NAME_KEYS_VERSION, nameKeys, phoneKey, seal } from "@/server/crypto";
 import { db } from "@/server/db";
@@ -9,13 +9,12 @@ import { emailOn } from "@/server/email";
 import { endCodes, pendingEmailChange, sendCodeEmail, verifyLang } from "@/server/emailVerify";
 import { logMerchant } from "@/server/merchantLog";
 import { emailTaken, newRef, oldRef, pendingOldStep, sendOldStep, sentState } from "./emailSteps";
-import { storeToday } from "@/components/jordanTime";
 import { PASSWORD } from "@/components/safe";
 
 export const dynamic = "force-dynamic";
 
 /* The merchant's own profile from the settings page: name, email and mobile (the same rules as signing up), and the
-   optional date of birth, gender and city. An email or mobile another account has is refused: "taken" (email) or
+   optional city. An email or mobile another account has is refused: "taken" (email) or
    "taken-phone". Changing the email or the mobile (what the account signs in with) also needs the account's password,
    sent as `password`: without it "password-needed", with a wrong one "wrong-password" (403), so someone at an unlocked
    screen can't quietly make the account his. A new email takes effect only once its code is typed
@@ -27,13 +26,14 @@ export const dynamic = "force-dynamic";
    - waiting: a code is waiting to be typed (or can be sent again): only then does the page ask for it.
    `check: true` only checks (the password, an email or mobile another account has) and keeps nothing: the page asks it
    before changing the password in the same save, so a refused email never leaves a changed password behind.
-   A field left out keeps its saved value (the page sends only what he changed); a date of birth, gender or city sent
-   empty is cleared.
+   A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
+   Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
+   what was saved before is erased (server/schema.ts).
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
-/* all stored encrypted (server/crypto.ts) and opened by db(); dob is kept as "YYYY-MM-DD" text */
-const PROFILE = `name, email, phone, city, gender, COALESCE(dob, '') AS dob`;
-const shape = (r: Record<string, string>) => ({ name: r.name, email: r.email, phone: r.phone, dob: r.dob, gender: r.gender, city: r.city });
+/* all stored encrypted (server/crypto.ts) and opened by db() */
+const PROFILE = `name, email, phone, city`;
+const shape = (r: Record<string, string>) => ({ name: r.name, email: r.email, phone: r.phone, city: r.city });
 
 export const GET = guarded(async (req: NextRequest) => {
   const a = await currentAccount(req);
@@ -57,16 +57,12 @@ export const PUT = guarded(async (req: NextRequest) => {
   const nameTooLong = cleanLine(body.name, 100_000).length > ACCOUNT_LIMITS.name;
   const name = cleanLine(body.name, ACCOUNT_LIMITS.name);
   const phone = typeof body.phone === "string" && isJordanMobile(body.phone) ? savedMobile(body.phone) : "";
-  const today = storeToday();
-  const dobIn = body.dob ?? "";
-  const dob = cleanDate(dobIn, DOB_MIN, today);
-  const gender = body.gender === "male" || body.gender === "female" ? body.gender : body.gender === "" || body.gender == null ? "" : null;
   const city = cleanLine(body.city ?? "", ACCOUNT_LIMITS.city);
-  if ((sent("email") && !email) || (sent("name") && (nameTooLong || visibleLength(name) < 2)) || (sent("phone") && !phone) || (dobIn !== "" && !dob) || gender === null) return answer({ result: "invalid" }, 400);
+  if ((sent("email") && !email) || (sent("name") && (nameTooLong || visibleLength(name) < 2)) || (sent("phone") && !phone)) return answer({ result: "invalid" }, 400);
 
   /* a new email or mobile: the password again first (a few wrong tries, then a wait, like signing in) */
   const pool = await db();
-  const cur = await pool.query(`SELECT email, email_hash, phone_hash, password_hash, name, dob, gender, city FROM accounts WHERE id = $1`, [a.id]);
+  const cur = await pool.query(`SELECT email, email_hash, phone_hash, password_hash, name, city FROM accounts WHERE id = $1`, [a.id]);
   if (!cur.rows[0]) return signedOut(req);
   const newEmail = sent("email") && cur.rows[0].email_hash !== emailKey(email);
   const newPhone = sent("phone") && cur.rows[0].phone_hash !== phoneKey(phone);
@@ -96,8 +92,6 @@ export const PUT = guarded(async (req: NextRequest) => {
   const set: [string, unknown][] = [
     ...(sent("name") ? ([["name", seal(name)], ["name_keys", nameKeys(name)], ["name_keys_v", NAME_KEYS_VERSION]] as [string, unknown][]) : []),
     ...(sent("phone") ? ([["phone", seal(phone)], ["phone_hash", phoneKey(phone)]] as [string, unknown][]) : []),
-    ...(sent("dob") ? ([["dob", seal(dob || null)]] as [string, unknown][]) : []),
-    ...(sent("gender") ? ([["gender", seal(gender)]] as [string, unknown][]) : []),
     ...(sent("city") ? ([["city", seal(city)]] as [string, unknown][]) : []),
     ...(setEmail ? ([["email", seal(email)], ["email_hash", emailKey(email)]] as [string, unknown][]) : []),
   ];
@@ -136,8 +130,6 @@ export const PUT = guarded(async (req: NextRequest) => {
     if (newPhone) logMerchant(a.id, "phone.change");
     const fields = [
       ["name", "name", String(was.name ?? ""), name],
-      ["birthday", "dob", String(was.dob ?? ""), dob || ""],
-      ["gender", "gender", String(was.gender ?? ""), gender],
       ["city", "city", String(was.city ?? ""), city],
     ].filter(([, k, from, to]) => sent(k as string) && from !== to).map(([label]) => label);
     if (fields.length) logMerchant(a.id, "profile.change", { fields: fields.join(",") });

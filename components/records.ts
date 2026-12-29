@@ -7,7 +7,7 @@
 import { INVOICE_SEND_AT, STATUS_KEYS, defaultInvoice, type InvoiceSettings, type StatusKey } from "./orderKeys";
 import { latin, plainAmount } from "./digits";
 import { foldText, searchMatches } from "./foldText";
-import { yearsBefore, storeToday, storeTime } from "./jordanTime";
+import { storeToday, storeTime } from "./jordanTime";
 import { emailMatches, maskedEmail } from "./safeEmail";
 import { percentOf, roundFils } from "./moneyText";
 import { PLAN_NUMBER_MAX } from "./plans";
@@ -78,9 +78,6 @@ export function cleanList<T>(raw: unknown, clean: (x: Record<string, unknown>) =
     return c ? [c] : [];
   });
 }
-
-/** The latest birthday a shopper may give: 10 years before today in Jordan (his page's calendar and the server) */
-export const latestBirthday = (today = storeToday()): string => yearsBefore(today, 10);
 
 /* ============================== products ============================== */
 

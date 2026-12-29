@@ -15,9 +15,9 @@ import { Payments } from "./Payments";
 import { PlansCard } from "./PlansCard";
 import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
-import { InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
+import { ArrivedReminderCard, InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
 import { type Entry, OnOffLine, Section, Switch, useBox, useSaver } from "./parts";
-import { BestSellingSetting, CampaignOpens, CustomDomains, EmailCheckout, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
+import { BestSellingSetting, CampaignOpens, CustomDomains, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the info pages editor's switches and the
    starter template (edited in the store designer). Each setting has its own form and its own Save, checked again by the
@@ -55,12 +55,13 @@ export default function SettingsPage() {
               <ReplyTime e={d.settings.support_reply_hours} />
               {/* the merchants' order archive: on or off, and the time delivered orders leave the board by default */}
               <OrderArchive e={d.settings.order_archive} />
+              {/* how long an order is out for delivery before the merchant is asked if it arrived */}
+              <ArrivedReminderCard e={d.settings.arrived_reminder} />
               <OrderReturnsCard e={d.settings.order_returns} />
               <InvoicePrinting e={d.settings.invoice_printing} />
               <InvoiceMarks e={d.settings.invoice_marks} />
               <InvoiceEmails e={d.settings.invoice_emails} />
               <NewOrderPopup e={d.settings.new_order_popup} />
-              <EmailCheckout e={d.settings.email_checkout} />
               <ProductAlerts e={d.settings.product_alerts} />
               <StoreQr e={d.settings.store_qr} />
               <SetupAutoOpen e={d.settings.setup_auto_open} />

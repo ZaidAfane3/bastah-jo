@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 vi.mock("./Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: page.lang, setLang: () => {} }) }));
 
 import { AGENT_WORDS, AgentButton, PromptByHand } from "./AgentButton";
-import { AGENT_PROMPT } from "./claudeConnect";
+import { AGENT_PROMPT, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import { FaqPage } from "./site/faq";
 import { CLAUDE_Q } from "./site/faqContent";
 import { PricingSky } from "./site/pricing";
@@ -23,6 +23,7 @@ describe("the button", () => {
     const w = AGENT_WORDS[lang];
     const html = button();
     expect(html).toContain(`aria-label="${w.rest}: ${w.go}"`);
+    expect(html.includes(CLAUDE_STAR)).toBe(SHOW_CLAUDE_ICON);
     for (const t of [w.rest, w.go, w.copied]) expect(html).toContain(t);
     expect(html).toMatch(/<span role="status"[^>]*><\/span>/);
     expect(html).not.toContain(AGENT_PROMPT[lang].slice(0, 20));

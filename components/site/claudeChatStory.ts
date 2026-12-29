@@ -6,13 +6,6 @@ import { bi, type Bi } from "./words";
    description" and "confirm the orders" are left out until a tool can do them. Another question is one more entry in
    CHAT_STORY; an answer of a new form also needs its drawing in ClaudeChat.tsx (Answer). */
 
-/** Claude's own icon beside its answers. ON since 27 Dec 2026 (owner) while the page is not public yet; Anthropic has been
-    asked and has not answered. Before the page opens to visitors (docs/ON-LAUNCH.md): with no approval, set this to false
-    and the website's chat icon shows instead. The file is the chat kit's, shown exactly as it is: never redrawn,
-    recoloured, cropped or animated. */
-export const SHOW_CLAUDE_ICON: boolean = true;
-export const CLAUDE_ICON = "/landing/claude-chat/claude-icon.webp";
-
 /* The products: bags the Haqiba theme sells (components/storefront/haqibaTheme.ts haqibaProducts), with that theme's names,
    prices and photos, so the chat and the theme's own preview tell the same thing (claudeChat.test.tsx checks it). */
 const bag = (photo: string, name: Bi, price: number) => ({ photo: `/demo/haqiba/${photo}.w480.webp`, name, price });

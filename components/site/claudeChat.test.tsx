@@ -11,7 +11,8 @@ vi.mock("@/components/useSiteContent", () => ({ useSiteLang: () => page.lang }))
 
 import { ClaudeChat } from "./ClaudeChat";
 import { haqibaProducts } from "@/components/storefront/haqibaTheme";
-import { CHAT_BAGS, CHAT_PICTURES, CHAT_STORY, CHAT_WORDS, CLAUDE_ICON, SHOW_CLAUDE_ICON } from "./claudeChatStory";
+import { CHAT_BAGS, CHAT_PICTURES, CHAT_STORY, CHAT_WORDS } from "./claudeChatStory";
+import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
 
 const html = (lang: "en" | "ar") => {
   page.lang = lang;

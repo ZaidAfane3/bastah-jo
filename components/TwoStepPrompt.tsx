@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { TWO_STEP_ASK, TWO_STEP_BACK } from "./accounts";
+import { TWO_STEP_ASK } from "./accounts";
+import { signedInAs } from "./demoSandbox";
 import { DashSkeleton } from "./DashSkeleton";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { isStaffPage } from "./diwan/nav";
@@ -14,6 +14,7 @@ import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { BastahLogo } from "./BastahLogo";
 import { holdScroll } from "./scrollLock";
+import { TwoStepSettings } from "./TwoStepSettings";
 import { guideOn } from "./welcomeGuideState";
 import "./twoStep.css";
 
@@ -21,10 +22,11 @@ import "./twoStep.css";
    full page over the dashboard asks to turn 2-step sign-in on, before the store setup's steps (owner, 15 Dec 2026: the
    order after signing in is the "How did you hear about us?" pop-up, then this, then the setup steps of /onboarding).
    The merchant picks how to get the code: by email, or by WhatsApp to his phone (only while it can be chosen:
-   Diwan's two_step_phone switch and WhatsApp set up, server/twoStep.ts; the server's answer says). Its button opens
-   TwoStepSettings on /settings#two-step-start (#two-step-start-phone for the phone), which opens the setup at once, and
-   brings him back to the page he was on once it is on (TWO_STEP_BACK). "Not now" (or Esc) hides it for this sign-in
-   only: it is back on the next sign-in, until the code is on.
+   Diwan's two_step_phone switch and WhatsApp set up, server/twoStep.ts; the server's answer says). Its button
+   turns this same page into the setup (TwoStepSettings `inAsk`: the password, or the number and its code, then his
+   recovery codes), with the picture beside it (owner, 29 Dec 2026: he does the steps here, never sent to the settings);
+   once it is on and the codes are saved it closes onto the page he was on. "Not now" (or Esc) hides it for this sign-in
+   only: it is back on the next sign-in, until the code is on. Esc in the setup goes back to the choice.
 
    When it shows. It never lands on top of something the merchant has started:
    - only as a page opens: it takes the tab's pop-up place (popupSlot) at once, before Bastah's pop-ups and the
@@ -223,7 +225,13 @@ export function TwoStepPrompt() {
     return () => window.clearTimeout(t);
   }, [leaving]);
   const box = useRef<HTMLDivElement>(null);
-  const yes = useRef<HTMLAnchorElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  /* the setup is open in place of the choice; `held`: his recovery codes are on their way or on screen, so Esc does not
+     close it over them */
+  const [setup, setSetup] = useState(false);
+  const inSetup = useRef(false);
+  inSetup.current = setup;
+  const held = useRef(false);
   /* whether this one holds the tab's pop-up place (read when the page goes away, after the state may have moved on) */
   const holds = useRef({ on: false });
   /* the page the app is on, checked again on every move inside the app (the bar may stay drawn across a move) */
@@ -326,17 +334,13 @@ export function TwoStepPrompt() {
     };
   }, [pathname, heardGate]);
 
-  /* "Turn on": the settings page sets it up, then brings him back here (TwoStepSettings.tsx) */
-  const turnOn = () => {
-    try {
-      pageTab.setItem(TWO_STEP_BACK, `${window.location.pathname}${window.location.search}`);
-    } catch {
-      /* storage blocked: he stays on the settings page */
-    }
-    close();
+  /* back from the setup to the choice, with the focus on its button again */
+  const back = () => {
+    setSetup(false);
+    requestAnimationFrame(() => yes.current?.focus({ preventScroll: true }));
   };
 
-  /* "Not now" and "Turn on" both end it for this sign-in; the place is free for the next pop-up */
+  /* "Not now", or it is on: both end it for this sign-in; the place is free for the next pop-up */
   const close = () => {
     forget();
     setShow(false);
@@ -350,13 +354,16 @@ export function TwoStepPrompt() {
   /* while it is open: Esc is "Not now", Tab stays inside it, the page under it does not scroll, and the focus comes back */
   useEffect(() => {
     if (!show) return;
+    setSetup(false);
+    held.current = false;
     const before = document.activeElement as HTMLElement | null;
-    const focusables = () => Array.from(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? []);
+    const focusables = () => Array.from(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled])") ?? []);
     (yes.current ?? focusables()[0])?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        return close();
+        if (held.current) return;
+        return inSetup.current ? back() : close();
       }
       if (e.key !== "Tab") return;
       const f = focusables();
@@ -401,7 +408,7 @@ export function TwoStepPrompt() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="two-step-prompt-title"
-          aria-describedby="two-step-prompt-why"
+          aria-describedby={setup ? undefined : "two-step-prompt-why"}
           className={`fixed inset-0 z-[110] overflow-y-auto overflow-x-hidden bg-page text-fg ${leaving ? "two-step-out" : "two-step-in"}`}
         >
           <div aria-hidden className="pointer-events-none fixed -bottom-[14vh] -end-[8vw] h-[92vh] w-[92vh] opacity-[0.16]">
@@ -420,8 +427,11 @@ export function TwoStepPrompt() {
                 phone={phone}
                 pick={(v) => setBy(v)}
                 yes={yes}
-                onYes={turnOn}
+                setup={setup}
+                onYes={() => setSetup(true)}
                 onLater={close}
+                onBack={back}
+                onHold={(h) => void (held.current = h)}
               />
             </main>
           </div>
@@ -434,7 +444,7 @@ export function TwoStepPrompt() {
 
 /* the page itself: the owner's markup (twoStep.css), attribute names converted, with
    today's logic: the way to get the code is a choice only while the phone can be chosen (otherwise it is email, as the
-   drop-down was), its two values are the drop-down's ("email", "phone"), "Turn on" is the link to the settings page,
+   drop-down was), its two values are the drop-down's ("email", "phone"), "Turn on" puts the setup in the form's place,
    "Not now" closes it */
 function TwoStepPage({
   lang,
@@ -442,16 +452,22 @@ function TwoStepPage({
   phone,
   pick,
   yes,
+  setup,
   onYes,
   onLater,
+  onBack,
+  onHold,
 }: {
   lang: "ar" | "en";
   phoneOk: boolean;
   phone: boolean;
   pick: (v: "email" | "phone") => void;
-  yes: RefObject<HTMLAnchorElement | null>;
+  yes: RefObject<HTMLButtonElement | null>;
+  setup: boolean;
   onYes: () => void;
   onLater: () => void;
+  onBack: () => void;
+  onHold: (held: boolean) => void;
 }) {
   const w = words[lang];
   const root = useRef<HTMLElement>(null);
@@ -473,6 +489,9 @@ function TwoStepPage({
   };
   return (
     <section ref={root} className={`tv${phone ? " is-whatsapp" : ""}`} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+      {setup ? (
+        <TwoStepSettings email={signedInAs() || undefined} inAsk={{ by: phone ? "phone" : "email", onBack, onDone: onLater, onWay: pick, onHold }} />
+      ) : (
       <div className="tv-form">
         <h1 id="two-step-prompt-title" className="tv-title">{w.title}</h1>
         <p id="two-step-prompt-why" className="tv-lead">{w.why}</p>
@@ -484,15 +503,16 @@ function TwoStepPage({
             {choice("phone", w.phone)}
           </fieldset>
         )}
-        <Link ref={yes} className="tv-btn" href={phone ? "/settings#two-step-start-phone" : "/settings#two-step-start"} onClick={onYes}>
+        <button ref={yes} type="button" className="tv-btn" onClick={onYes}>
           {w.yes}
-        </Link>
+        </button>
         <div className="tv-later">
           <button className="tv-skip" type="button" onClick={onLater}>
             {w.later}
           </button>
         </div>
       </div>
+      )}
       <aside className="tv-panel">
         <Art />
         <div className="tv-how">

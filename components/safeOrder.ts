@@ -751,23 +751,19 @@ export type CheckoutField = "name" | "phone" | "email" | "city" | "address" | "n
 export type CheckoutValue = { customer: string; phone: string; email: string; fulfil: Fulfil; city: string; address: string; note: string; deliveryNote: string; pay: Payment };
 
 /** Checks the checkout form. Returns the cleaned order details, or the fields that are wrong. Every order needs
-    an email (`email`), and a delivered one a Jordan mobile too (`phone`: the courier calls him). An order nobody delivers
-    (pickup, or `ships: false`) may leave the mobile out when `phoneOptional` (Diwan's email_checkout switch). One that is
-    given must be right: a wrong one is refused, never dropped. The city and the address are asked only for delivery; "pickup" counts only
+    an email (`email`) and a Jordan mobile (`phone`), delivered or not (owner, 29 Dec 2026). The city and the address are asked only for delivery; "pickup" counts only
     when the store allows it (`pickup`); `delivery: false` (no delivery choice yet, see storeDelivery) refuses a
     delivered order ("fulfil"). `pays`: the ways to pay this store takes now (orderPays: Bastah's and his own choice); one
     that is off is refused like one that does not exist. `ships: false`: nothing in the cart is delivered to an address
     (productShips), so no city, no address and no delivery choice are asked. */
-export function checkCheckout(f: Record<string, unknown>, opts: { pickup?: boolean; delivery?: boolean; pays?: readonly Payment[]; cities?: { en: readonly string[]; ar: readonly string[] }; ships?: boolean; phoneOptional?: boolean } = {}): { ok: true; value: CheckoutValue } | { ok: false; errors: CheckoutField[] } {
+export function checkCheckout(f: Record<string, unknown>, opts: { pickup?: boolean; delivery?: boolean; pays?: readonly Payment[]; cities?: { en: readonly string[]; ar: readonly string[] }; ships?: boolean } = {}): { ok: true; value: CheckoutValue } | { ok: false; errors: CheckoutField[] } {
   const errors: CheckoutField[] = [];
   const name = cleanText(f.name, ORDER_LIMITS.name).replace(/\s+/g, " ").trim();
   if (visible(name) < 2) errors.push("name");
-  const phoneIn = typeof f.phone === "string" ? f.phone.trim() : "";
-  const mobile = phoneIn ? jordanMobile(phoneIn) : "";
+  const mobile = typeof f.phone === "string" ? jordanMobile(f.phone.trim()) : "";
   const email = visitorEmail(f.email);
   const fulfil: Fulfil = opts.pickup && f.fulfil === "pickup" ? "pickup" : "delivery";
-  const needsPhone = (fulfil === "delivery" && opts.ships !== false) || !opts.phoneOptional;
-  if ((phoneIn && !mobile) || (needsPhone && !phoneIn)) errors.push("phone");
+  if (!mobile) errors.push("phone");
   if (!email) errors.push("email");
   /* pickup asked for at a store that no longer offers it (he turned it off while the page was open): refused ("fulfil",
      the delivery options changed), never quietly turned into a delivery the customer did not choose */
@@ -786,7 +782,7 @@ export function checkCheckout(f: Record<string, unknown>, opts: { pickup?: boole
   const pay = (opts.pays ?? PAYMENTS).find((p) => p === f.pay);
   if (!pay) errors.push("pay");
   if (errors.length || !pay) return { ok: false, errors };
-  return { ok: true, value: { customer: name, phone: mobile ? `+962${mobile}` : "", email, fulfil, city, address, note, deliveryNote, pay } };
+  return { ok: true, value: { customer: name, phone: `+962${mobile}`, email, fulfil, city, address, note, deliveryNote, pay } };
 }
 
 /* ============================== newsletter ============================== */
@@ -1003,9 +999,10 @@ export function stockTaken<T extends { id?: unknown; qty: number; size?: string;
 /* ============================== when an order takes its stock ==============================
    Placing an order takes no stock (anyone can place one, for free, F05): the store refuses only an order larger than the
    stock there is. The stock is taken when the order is really on: a cash order (on delivery or at pickup) once the
-   merchant confirms it (moves it to one of CONFIRMED_STATUSES), a card or CliQ order once its payment is confirmed. It is
+   merchant confirms it (moves it to one of CONFIRMED_STATUSES), a card or CliQ order once its payment is confirmed,
+   or once it is marked delivered before that (the pieces left; it stays unpaid, and this is never refused). It is
    checked again then, and the confirmation is refused when there is not enough left. Cancelling or refunding gives back
-   what was taken, once; an order that took nothing gives nothing back. A cash order moved back to New
+   what was taken, once; an order that took nothing gives nothing back. One not paid that is moved back to New
    (an undo of its confirmation) gives it back too. Orders placed before this rule took their stock when they were placed
    and keep it. The server (server/storeOrders.ts) and the merchant's own preview orders (Orders.tsx) both decide with
    holdsStockAfter. */
@@ -1018,7 +1015,10 @@ const stockOff = (status: string) => status === "cancelled" || status === "refun
     a card or CliQ order whose payment is confirmed. */
 export function holdsStockAfter(o: { pay?: string; paid?: boolean }, held: boolean, from: string, to: string): boolean {
   if (stockOff(to)) return false;
-  if (o.pay === "card" || o.pay === "cliq") return held || o.paid === true;
+  if (o.pay === "card" || o.pay === "cliq") {
+    if (o.paid === true || to === "delivered") return true;
+    return held && !(to === "pending" && CONFIRMED_STATUSES.includes(from));
+  }
   if (CONFIRMED_STATUSES.includes(to)) return true;
   /* back to New from a confirmed status: not confirmed any more */
   if (CONFIRMED_STATUSES.includes(from)) return false;

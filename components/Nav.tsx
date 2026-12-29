@@ -138,7 +138,6 @@ function useMenuLinks() {
     s,
     solutions: s.nav.solutionLinks.map(fix).filter((l) => l.href && l.label),
     links: s.nav.links.map(fix).filter((l) => l.href && l.label),
-    resources: s.nav.resourceLinks.map(fix).filter((l) => l.href && l.label),
   };
 }
 
@@ -226,7 +225,7 @@ const globe = (
     size a menu button opens the phone menu (a sheet over the page). Styled by components/home.css, inside .lp (on the
     other pages a box of its own that takes no room, so their content keeps its look). */
 export function Nav() {
-  const { s, solutions, links, resources } = useMenuLinks();
+  const { s, solutions, links } = useMenuLinks();
   const nav = s.nav;
   const langLink = useLangLink();
   const signedIn = useSignedIn();
@@ -374,7 +373,7 @@ export function Nav() {
             </a>
           ))}
           <div className="sheet__group">{nav.more}</div>
-          {[...links, ...resources].map((l, i) => (
+          {links.map((l, i) => (
             <a key={i} className="sl" data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
               {isNew(l) && star}
               {l.label}

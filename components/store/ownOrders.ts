@@ -240,7 +240,10 @@ async function change(held: OrderHeld, was: OwnOrder, { next, stock, uses }: Own
   let done = next;
   let notBack: StockLine[] = [];
   if (lines.length) {
-    const r = orderStock(await held.rows("products"), lines, stock === "take", coloursOff);
+    /* a card or CliQ order moved to delivered: the pieces left, so it is never refused (as server/storeOrders.ts), nor is
+       the undo of its deletion, which gave back only what it had */
+    const left = (next.status === "delivered" || !!was.deletedWhy) && (next.pay === "card" || next.pay === "cliq");
+    const r = orderStock(await held.rows("products"), lines, stock === "take", coloursOff, left);
     if (!r.ok) return { short: r.short };
     held.setRows("products", r.products);
     if (stock === "take") done = withTook(next, r.lines);

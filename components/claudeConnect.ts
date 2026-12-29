@@ -18,6 +18,15 @@ export const AGENT_PROMPT = {
   ar: `اقرأ ${SKILL_ADDRESS} واتبع ما فيه لتساعدني في فتح متجر على بسطة أو ربط متجري الحالي. اسألني أولًا أيّهما أريد. لا تطلب مني كلمة مرور أو رمزًا أو بيانات بطاقة.`,
 };
 
+/** Claude's own icon on the website: beside its answers in the chat (site/ClaudeChat.tsx) and on the button that copies the
+    prompt (AgentButton.tsx; owner, 28 Dec 2026). Anthropic has been asked and has not answered: if it says no, or the site
+    opens to the public without its yes (docs/ON-LAUNCH.md), set this to false and Bastah's own icons show instead. The icon's
+    file is the chat kit's, as it is. The button shows Claude's star alone, in the icon's own orange, without the square
+    behind it (owner, 29 Dec 2026): the same drawing, its shape and colour unchanged. */
+export const SHOW_CLAUDE_ICON: boolean = true;
+export const CLAUDE_ICON = "/landing/claude-chat/claude-icon.webp";
+export const CLAUDE_STAR = "/landing/claude-chat/claude-star.webp";
+
 /** One connection, as the settings page lists it: GET /api/connections */
 export type AppConnection = { id: string; app: string; madeAt: string; usedAt: string | null };
 /** GET /api/connections → { result: "ok" } with this.
