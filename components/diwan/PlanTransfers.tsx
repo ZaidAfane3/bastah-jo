@@ -6,12 +6,13 @@ import { latin } from "../digits";
 import { STAFF_TEXT } from "../limits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
+import { visibleLength } from "../safe";
 import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
 import { type FoundPayment, foundWords } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
-import { ShopAndOwner, StoreNo } from "./shopBits";
+import { ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import type { WaitingTransfer } from "./waitingTransfer";
 import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
@@ -65,6 +66,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
                   <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}</td>
                   <td className={`${cell} order-1 col-span-2`}>
                     <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} truncate />
+                    {r.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}
                   </td>
                   <td className={`${cell} order-4 font-medium`}>
                     <Label>{heads[2]}</Label>
@@ -130,7 +132,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   useUnsaved(gone ? null : reason.trim(), 0, busy, "plan-transfer");
   const ask = useAskUnsaved("plan-transfer");
   const leave = () => (gone ? onDone() : ask(onClose));
-  const ready = !gone && !busy && !!myPassword && (confirm || reason.trim().length >= STAFF_TEXT.reasonMin);
+  const ready = !gone && !busy && !!myPassword && (confirm || visibleLength(reason) >= STAFF_TEXT.reasonMin);
 
   /* this store's own payment: it can be the same money. One that gave no plan gives it now, or he would have paid for a
      plan that never started. */
@@ -170,7 +172,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const plan = PLAN_NAMES[row.plan][lang];
   const ownPlan = own && isPlanId(own.plan) && own.plan !== row.plan ? PLAN_NAMES[own.plan][lang] : null;
   const facts: [string, React.ReactNode][] = [
-    [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" /></span>],
+    [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" />{row.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}</span>],
     [t("Amount", "المبلغ"), f.jod(row.amount)],
     [t("Transfer number", "رقم التحويل"), <Reference key="r" value={row.reference} />],
     [t("Plan", "الباقة"), plan],
@@ -186,8 +188,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
       }
       tone={confirm ? "normal" : "danger"}
       onClose={leave}
-      /* Enter takes the answer that records nothing twice, when there is one */
-      onSubmit={() => answerIt(!!own)}
+      /* Enter takes the answer that records nothing twice, when there is one. A payment found for another plan leaves him
+         to choose: closed as it, the merchant stays without the plan he asked for. */
+      onSubmit={() => void (ownPlan || answerIt(!!own))}
       busy={busy}
       footer={
         gone ? (
@@ -196,7 +199,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           <>
             <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
             {own && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
-            <Btn type="submit" kind={confirm ? "primary" : "danger"} disabled={!ready}>
+            <Btn type={ownPlan ? "button" : "submit"} onClick={ownPlan ? () => answerIt(true) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
               {busy ? t("Saving…", "جارٍ الحفظ…") : own ? (gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>

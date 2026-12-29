@@ -16,7 +16,7 @@ export const GET = staffRoute("billing", async () => {
   const [setting, { rows }] = await Promise.all([
     readSetting("plans", pool),
     pool.query(
-      `SELECT r.id, r.account_id, r.plan, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, a.name AS owner,
+      `SELECT r.id, r.account_id, r.plan, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
               s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day
          FROM plan_requests r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
         WHERE r.status = 'waiting' ORDER BY r.created_at, r.id LIMIT 200`,
@@ -32,6 +32,7 @@ export const GET = staffRoute("billing", async () => {
       shop: r.shop,
       storeNumber: r.store_number == null ? null : Number(r.store_number),
       owner: r.owner,
+      suspended: r.suspended === true,
       plan: r.plan,
       amount: String(r.amount),
       reference: r.reference,

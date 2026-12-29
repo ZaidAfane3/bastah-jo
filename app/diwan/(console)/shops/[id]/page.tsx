@@ -6,6 +6,7 @@ import { useRef, useState, use } from "react";
 import type { ActivityRow } from "@/server/activityDetail";
 import { ActivityText } from "@/components/diwan/ActivityLine";
 import { MerchantLineText, type MerchantLine } from "@/components/diwan/merchantLogWords";
+import { visibleLength } from "@/components/safe";
 import { usePrefs } from "@/components/Prefs";
 import { askShopContacts, ContactCell, ContactDialog, type ContactInfo } from "@/components/diwan/Contact";
 import { ShopNotes } from "@/components/diwan/ShopNotes";
@@ -1006,6 +1007,10 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   /* the plan the store's waiting transfer asks for, once he was told it is not the one picked: confirming that same
      payment for another plan keeps the transfer waiting */
   const [asksFor, setAsksFor] = useState<{ pay: string; plan: PlanId } | null>(null);
+  /* the last paid day the server said this payment gives, as it closes the store's waiting transfer: for this payment,
+     plan and months only */
+  const [told, setTold] = useState<{ about: string; until: string } | null>(null);
+  const about = (plan: string) => JSON.stringify([pay, plan, months]);
   const [error, setError] = useState("");
   useUnsaved({ reason, note, pay, months, payPlan, planTo, until }, 0, busy, "panel");
 
@@ -1021,15 +1026,20 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     "no-plan": t("Choose the plan this payment is for.", "اختر الباقة التي تخصها هذه الدفعة."),
   };
 
-  /* the two questions about a payment: answered by confirming again */
-  const asked = (r: { result?: string; payments?: FoundPayment[]; plan?: unknown } | null) => {
+  /* the questions about a payment: answered by confirming again */
+  const asked = (r: { result?: string; payments?: FoundPayment[]; plan?: unknown; until?: unknown; credit?: unknown } | null) => {
     if (r?.result === "same-payment" && r.payments?.length)
       return `${r.payments.map((p) => foundWords(t, f, p)).join(" ")} ${t("If this is another payment, press Confirm again.", "إذا كانت هذه دفعة أخرى، فاضغط «تأكيد» مرة أخرى.")}`;
-    if (r?.result !== "other-plan" || !isPlanId(r.plan)) return null;
+    if ((r?.result !== "other-plan" && r?.result !== "closes") || !isPlanId(r.plan) || typeof r.until !== "string") return null;
     const name = t(PLAN_NAMES[r.plan].en, PLAN_NAMES[r.plan].ar);
+    const day = f.date(r.until);
+    if (r.result === "closes")
+      return `${t(`This payment also closes the store's waiting request for ${name}, so the plan will be paid until ${day}.`, `هذه الدفعة تُغلق أيضًا طلب المتجر المنتظر لباقة ${name}، فتكون الباقة مدفوعة حتى ${day}.`)} ${
+        r.credit ? `${t("That counts the paid days left of the old plan, turned into days of the new one.", "يشمل ذلك الأيام المدفوعة الباقية من الباقة السابقة بعد تحويلها إلى أيام من الجديدة.")} ` : ""
+      }${t("Press Confirm again if that is right.", "اضغط «تأكيد» مرة أخرى إذا كان ذلك صحيحًا.")}`;
     return t(
-      `This store is waiting for ${name} with this transfer, so ${name} is now picked. Press Confirm again to record it and close the store's request. If this payment is for another plan, pick that plan and confirm: the request stays waiting.`,
-      `ينتظر هذا المتجر باقة ${name} بهذا التحويل، فاخترناها لك هنا. اضغط «تأكيد» مرة أخرى لتسجيل الدفعة وإغلاق طلب المتجر. إذا كانت هذه الدفعة عن باقة أخرى، فاخترها ثم أكّد: يبقى الطلب بانتظار الرد.`,
+      `This store is waiting for ${name} with this transfer, so ${name} is now picked, paid until ${day}. Press Confirm again to record it and close the store's request. If this payment is for another plan, pick that plan and confirm: the request stays waiting.`,
+      `ينتظر هذا المتجر باقة ${name} بهذا التحويل، فاخترناها لك هنا، مدفوعة حتى ${day}. اضغط «تأكيد» مرة أخرى لتسجيل الدفعة وإغلاق طلب المتجر. إذا كانت هذه الدفعة عن باقة أخرى، فاخترها ثم أكّد: يبقى الطلب بانتظار الرد.`,
     );
   };
 
@@ -1047,12 +1057,14 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
       setAsksFor({ pay: JSON.stringify(pay), plan: r.data.plan });
       setPayPlan(r.data.plan);
     }
+    if (isPlanId(r.data?.plan) && typeof r.data?.until === "string") setTold({ about: about(r.data.plan), until: r.data.until });
     if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? asked(r.data) ?? errors[r.data?.about === "plan" ? "key-used-plan" : r.data?.result] ?? saveFailWords(t, saveFail(r)));
     setMyPassword("");
     /* the next payment marked from this form is a new one */
     setPayKey(newKey());
     setTwinTold("");
     setAsksFor(null);
+    setTold(null);
     done(shop);
   };
 
@@ -1076,7 +1088,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
   if (panel === "suspend") {
     title = t("Suspend this store", "إيقاف هذا المتجر");
     danger = true;
-    ok = reason.trim().length >= 5;
+    ok = visibleLength(reason) >= STAFF_TEXT.reasonMin;
     body = (
       <>
         <p className="text-sm text-muted">
@@ -1104,7 +1116,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
       go(`${base}/status`, { action: "reactivate", reason }, { shop_status: "active", status: sh.paused ? "paused" : "open", suspend_reason: null, suspended_at: null });
   } else if (panel === "totp") {
     title = t("Turn off the merchant's 2-step code", "إيقاف رمز التحقق للتاجر");
-    ok = reason.trim().length >= 5;
+    ok = visibleLength(reason) >= STAFF_TEXT.reasonMin;
     body = (
       <>
         <p className="text-sm text-muted">
@@ -1162,7 +1174,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d
     submit = () => go(`${base}/plan`, { plan: planTo || null, paidUntil: until || null, note, was });
   } else if (panel === "paid") {
     /* "paid until" after this payment: shown, and sent with it (the server saves this date or nothing) */
-    const paidTo = extendPaidUntil(opened.paidUntil, Number(months), storeToday(), opened.day);
+    const paidTo = told?.about === about(payPlan) ? told.until : extendPaidUntil(opened.paidUntil, Number(months), storeToday(), opened.day);
     title = t("Mark a payment as received", "تسجيل دفعة مستلمة");
     ok = /^\d{1,7}(\.\d{1,3})?$/.test(pay.amount) && Number(pay.amount) > 0 && !!pay.paidOn && pay.paidOn <= storeToday() && (months === "0" || isPlanId(payPlan));
     const P = (k: keyof typeof pay) => (v: string) => setPay((x) => ({ ...x, [k]: v }));

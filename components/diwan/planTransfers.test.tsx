@@ -120,7 +120,7 @@ const { LegalTemplates } = await import("@/app/diwan/(console)/settings/LegalTem
 const { SETTING_DEFAULTS } = await import("./platformSettings");
 
 const row = (id: string, o: object = {}) => ({
-  id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
+  id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
   current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
 });
 /* what the server has: the waiting transfers (null: it does not answer) and the red number */
@@ -319,8 +319,25 @@ describe("the transfers to confirm", () => {
     await confirmWith(found(one({ id: "9", other: true, why: "number" }), one({ plan: "basic" })));
     expect(shown()).toMatch(/recorded for another store.*same amount, with no transfer number/);
     expect(shown()).toContain("That payment was for Basic, not Growth.");
+    /* closed as it, he stays without the plan he asked for: chosen, never what Enter does */
+    const before = confirms().length;
     await enter();
+    expect(confirms()).toHaveLength(before);
+    expect(on("button").filter((d) => d.props.type === "submit")).toEqual([]);
+    await press("It is this payment, close the request");
     expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
+  });
+
+  it("a suspended store is said to be, in its row and before its money is confirmed", async () => {
+    server.rows = [row("1", { suspended: true }), row("2")];
+    await start(createElement(Console));
+    const badges = () => draw().filter((d) => typeof d.type === "function" && d.props.status === "suspended").length;
+    expect(badges()).toBe(1);
+    await press("Confirm");
+    expect(badges()).toBe(2);
+    await press("Cancel");
+    await press("Confirm", 1);
+    expect(badges()).toBe(1);
   });
 
   it("the transfer's number is shown and copied with digits 0-9", async () => {
@@ -359,21 +376,42 @@ describe("a payment recorded by hand on the store's page", () => {
 
   it("the store waits for another plan: that plan is picked and said; his own pick keeps the request waiting", async () => {
     await open();
-    net.answer = () => ({ ok: false, status: 409, data: { result: "other-plan", plan: "pro" } });
+    net.answer = () => ({ ok: false, status: 409, data: { result: "other-plan", plan: "pro", until: "2027-02-07" } });
     await press("Confirm");
     expect(sentNow()).toMatchObject({ plan: "growth", amount: "39.99", reference: "TR-1" });
     expect(sentNow()).not.toHaveProperty("keep");
     expect(planPicked().value).toBe("pro");
-    expect(shown()).toContain("This store is waiting for Pro with this transfer, so Pro is now picked.");
+    expect(shown()).toContain("This store is waiting for Pro with this transfer, so Pro is now picked, paid until 7 Feb 2027.");
+    /* the date in the form is the one that is sent */
+    expect(shown()).toMatch(/Paid until after this payment:[ |]*7 Feb 2027/);
     await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "pro", keep: "pro" });
+    expect(sentNow()).toMatchObject({ plan: "pro", keep: "pro", until: "2027-02-07" });
     planPicked().onChange("growth");
+    expect(shown()).toMatch(/Paid until after this payment:[ |]*18 Feb 2027/);
     await press("Confirm");
+    expect(sentNow()).toMatchObject({ until: "2027-02-18" });
     expect(sentNow()).toMatchObject({ plan: "growth", keep: "pro" });
     /* another amount is another payment: asked about again */
     type((p) => p.inputMode === "decimal", "19.99");
     await press("Confirm");
     expect(sentNow()).not.toHaveProperty("keep");
+    releaseLeave();
+  });
+
+  it("it closes the store's waiting request: the date that gives is said first, and sent only for what it was said about", async () => {
+    await open();
+    planPicked().onChange("basic");
+    net.answer = () => ({ ok: false, status: 409, data: { result: "closes", plan: "basic", until: "2027-04-19", credit: 80 } });
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-02-18" });
+    expect(shown()).toMatch(/closes the store's waiting request for Basic, so the plan will be paid until 19 Apr 2027.*paid days left of the old plan.*Press Confirm again/);
+    expect(shown()).toMatch(/Paid until after this payment:[ |]*19 Apr 2027/);
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-04-19" });
+    /* other months: another date, asked about again */
+    (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")!.props.onChange as (v: string) => void)("2");
+    await press("Confirm");
+    expect(sentNow()).toMatchObject({ months: 2, until: "2027-03-18" });
     releaseLeave();
   });
 
