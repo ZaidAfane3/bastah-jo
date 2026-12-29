@@ -393,7 +393,7 @@ function emailsOf({ s, p, languages }: { s: ShopRow; p: Record<string, unknown>;
       /* the store's own language when it has one only now, whatever page he signed up on */
       const lang = langIn(languages, x.lang) ?? "ar";
       const w = backInStockEmail(lang, { store, product: lineName(words, lang), size: variantOf(p, size).size, colour: c ? colourName(c, lang) : "", url });
-      return { to: x.email, lang, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: store, contact: storeHome(s.slug), foot: { lang, text: w.foot } };
+      return { to: x.email, lang, subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: store, contact: storeHome(s.slug) };
     });
 }
 
