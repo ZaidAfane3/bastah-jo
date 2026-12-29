@@ -139,8 +139,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "عند الطلب: اسمك وبريدك الإلكتروني ورقم هاتفك، ومدينتك وعنوان التوصيل، وأي ملاحظة تضيفها، وما اشتريته.",
             ),
             bi(
-              "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most). Baskets untouched for 30 days are deleted.",
-              "سلّتك، بعد أن تكتب بريدًا أو رقم هاتف عند إتمام الطلب، ليرى المتجر السلال التي تُركت دون طلب ويرسل إليك تذكيرًا بالبريد (3 مرات على الأكثر). تُحذف السلال التي لم تتغيّر منذ 30 يومًا.",
+              "Your basket, once you type an email or mobile at checkout, so the store can see baskets left without an order and email you a reminder (3 at most, each with a link to stop the store's emails). Baskets untouched for 30 days are deleted.",
+              "سلّتك، بعد أن تكتب بريدًا أو رقم هاتف عند إتمام الطلب، ليرى المتجر السلال التي تُركت دون طلب ويرسل إليك تذكيرًا بالبريد (3 مرات على الأكثر، وفي كل تذكير رابط لإيقاف رسائل المتجر). تُحذف السلال التي لم تتغيّر منذ 30 يومًا.",
             ),
             bi(
               "Your email, if you join a store's newsletter or ask to be told when a product is back in stock. The merchant sees only how many people signed up, never the addresses: Bastah uses them only to send the store's emails, and each email has a link to stop them.",
