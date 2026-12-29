@@ -18,6 +18,37 @@ const EVERY_MS = 45_000;
 const URL = "/api/diwan/badges";
 export type BadgeCounts = Partial<Record<BadgeTab, number>>;
 
+/* A page left open doesn't know what came in since: the sidebar raises this when a page's number went up, and when the
+   page's own link is pressed while it is open (which clears the number) */
+const NEWS = "diwan:news";
+const tellNews = (tab: BadgeTab) => window.dispatchEvent(new CustomEvent(NEWS, { detail: tab }));
+
+/** Runs `again` when the open page has something new to show: its number went up, its link was pressed, or the window came
+    back to the front */
+export function useNews(tab: BadgeTab, again: () => void) {
+  const live = useRef(again);
+  live.current = again;
+  useEffect(() => {
+    /* coming back raises both events, and often a new number too: asked once */
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => {
+      clearTimeout(soon);
+      soon = setTimeout(() => live.current(), 150);
+    };
+    const news = (e: Event) => (e as CustomEvent).detail === tab && ask();
+    const back = () => document.visibilityState === "visible" && ask();
+    window.addEventListener(NEWS, news);
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearTimeout(soon);
+      window.removeEventListener(NEWS, news);
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [tab]);
+}
+
 /** The numbers, and `seen(tab)` for a page just opened. `path`: the page on screen; opening a page's own list (not one
     ticket or one store inside it) is what clears it. */
 export function useBadges(path: string, items: NavItem[]) {
@@ -25,6 +56,13 @@ export function useBadges(path: string, items: NavItem[]) {
   /* each ask gets a number, and only the latest one's answer is used: a slow answer from before a page was opened can't
      bring back the number it just cleared */
   const asked = useRef(0);
+  const last = useRef<BadgeCounts>({});
+  const show = useCallback((now: BadgeCounts) => {
+    const was = last.current;
+    last.current = now;
+    setCounts(now);
+    for (const tab of Object.keys(now) as BadgeTab[]) if ((now[tab] ?? 0) > (was[tab] ?? 0)) tellNews(tab);
+  }, []);
   const stopped = useRef(false);
 
   const load = useCallback(async () => {
@@ -35,21 +73,23 @@ export function useBadges(path: string, items: NavItem[]) {
       /* signed out: the page's own requests take the staff member to the sign-in; the numbers just stop */
       if (r.status === 401) stopped.current = true;
       const j = r.ok ? await r.json().catch(() => null) : null;
-      if (n === asked.current && j?.counts) setCounts(j.counts);
+      if (n === asked.current && j?.counts) show(j.counts);
     } catch {
       /* no connection: the numbers stay as they were until the next ask */
     }
-  }, []);
+  }, [show]);
 
   const seen = useCallback(async (tab: BadgeTab) => {
     const n = ++asked.current;
+    last.current = { ...last.current, [tab]: 0 };
     setCounts((c) => ({ ...c, [tab]: 0 }));
+    tellNews(tab);
     /* (not saved: the number comes back at the next ask, and goes when the page is opened again) */
     const r = await sendChange(URL, "POST", { tab }, { fresh: true, wait: 15_000 });
     /* signed in again (in another tab): the numbers start asking again */
     if (r.ok) stopped.current = false;
-    if (r.ok && n === asked.current && r.data?.counts) setCounts(r.data.counts);
-  }, []);
+    if (r.ok && n === asked.current && r.data?.counts) show(r.data.counts);
+  }, [show]);
 
   /* every 45 seconds, when the window comes back to the front, and a moment after a change made in Diwan (several
      changes at once ask once) */

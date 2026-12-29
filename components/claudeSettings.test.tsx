@@ -54,7 +54,7 @@ describe("the settings tab", () => {
   it("a plan without it: the lock, no address or steps, and still the connections made before", () => {
     const html = body("en", ready(false));
     expect(html).toContain("Bastah in Claude: in the Growth plan");
-    expect(html).toContain("about=claudeConnect");
+    expect(html).toContain("/settings/plan?plan=growth");
     expect(html).not.toContain(MCP_ADDRESS);
     expect(html).not.toContain("Add custom connector");
     expect(html).toContain("Disconnect Claude");

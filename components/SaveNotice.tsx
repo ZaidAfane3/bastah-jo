@@ -7,9 +7,10 @@ import { usePrefs } from "./Prefs";
 import { SIGNED_OUT_NOTE, SIGNED_OUT_OTHER_ACCOUNT } from "./accountMarks";
 import { onAccountChange } from "./accountChange";
 import { signedInAs } from "./demoSandbox";
-import { askPlanHref, type PlanAsk } from "./plans";
+import { payPlanHref } from "./planPay";
+import type { PlanFeature, PlanId } from "./plans";
 import { usePlan } from "./planClient";
-import { planLockWords } from "./PlanLock";
+import { payKind, payWord } from "./PlanLock";
 import { signInAddress } from "./safe";
 import { NOTE, type Note, type Told } from "./session";
 import { notSavedText } from "./ReadyToSell";
@@ -60,8 +61,21 @@ export const words = {
 /* the button to the theme store, on the theme he has not bought (ThemeStore.tsx ?theme=) */
 const buyWords = { en: "Buy it", ar: "اشترِه" };
 type PlanWhy = "plan-next" | "plan-video";
-/* what his plan held back: the button to ask for the upgrade (components/plans.ts askPlanHref) */
-export const PLAN_ASK: Record<PlanWhy, PlanAsk> = { "plan-next": "nextOrder", "plan-video": "backgroundVideo" };
+/* what his plan held back: its button opens the payment page with the first plan that has it (components/planPay.ts) */
+export const PLAN_WHY: Record<PlanWhy, PlanFeature> = { "plan-next": "nextOrder", "plan-video": "backgroundVideo" };
+/* the same when his own plan has it and only its paid time ended: the button beside them says "Renew" */
+export const endedWords: Record<"en" | "ar", Record<PlanWhy, string>> = {
+  en: {
+    "plan-next": "Your plan's paid time has ended, so the next-order code was saved switched off.",
+    "plan-video": "Your plan's paid time has ended, so your store keeps the background it had, without the video.",
+  },
+  ar: {
+    "plan-next": "انتهت المدة المدفوعة من باقتك، فحُفظ كود الطلب القادم متوقفًا.",
+    "plan-video": "انتهت المدة المدفوعة من باقتك، فبقيت خلفية متجرك كما كانت دون الفيديو.",
+  },
+};
+/** What is said of a thing his plan held back, and its button; `to`: the plan to pay for it */
+export const heldText = (lang: "en" | "ar", why: PlanWhy, to: PlanId | null, own?: PlanId | null) => ({ text: (payKind(to, own) === "renew" ? endedWords : words)[lang][why], button: payWord(lang, to, own) });
 /* the button to sign in, on "You were signed out" when it shows anywhere but the sign-in page */
 const signInWords = { en: "Sign in", ar: "تسجيل الدخول" };
 
@@ -139,7 +153,6 @@ export function SaveNotice() {
   }, []);
 
   const w = words[lang];
-  const planFor = (about: PlanAsk) => (about === "products" ? (plan?.more.products ?? null) : about === "nextOrder" || about === "backgroundVideo" ? (plan?.from[about] ?? null) : null);
   const buy = note?.what === "theme-not-bought" ? `/themes${note.theme ? `?theme=${encodeURIComponent(note.theme)}` : ""}` : null;
   /* off the sign-in page, "You were signed out" carries the way to sign in, back to this page afterwards */
   const signInTo = signedOutNote && !pathname.startsWith("/signup") && typeof window !== "undefined" ? signInAddress(`${window.location.pathname}${window.location.search}`) : null;
@@ -153,10 +166,11 @@ export function SaveNotice() {
           tone="bad"
           version={`${held.join()}:${lang}`}
           title={held.map((h) => {
-            const about = PLAN_ASK[h];
+            const to = plan?.from[PLAN_WHY[h]] ?? null;
+            const said = heldText(lang, h, to, plan?.plan);
             return (
               <span key={h} className="block [&+&]:mt-2">
-                {w[h]} <a href={askPlanHref(about, planFor(about))} onClick={() => drop(isPlan)}>{planLockWords[lang].ask}</a>
+                {said.text} <a href={payPlanHref(to)} onClick={() => drop(isPlan)}>{said.button}</a>
               </span>
             );
           })}

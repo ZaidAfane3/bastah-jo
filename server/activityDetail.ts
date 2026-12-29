@@ -27,6 +27,8 @@ type Detail = {
   via?: "email" | "remembered";
   /* a Bastah Ship mark: the store's order number (its delivery state is the "shipState" change) */
   order?: string;
+  /* a plan's CliQ transfer refused, or closed as a payment recorded already: its plan and its number */
+  plan?: string; reference?: string;
 };
 export type ActivityRow = {
   id: string;
@@ -124,6 +126,10 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       const status = action === "document.review" ? str(after?.status) : null;
       return { changes, ...(before && after && !same(before[noteKey], after[noteKey]) ? { changedFields: [noteKey] } : {}), ...(status ? { status } : {}) };
     }
+    case "shop.payment_refused":
+    case "shop.payment_linked":
+      /* which transfer it was: once answered it is on no page, and the merchant asks about it by its number */
+      return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined, plan: str(m.plan) ?? undefined, reference: str(m.reference) ?? undefined };
     case "shop.payment":
       return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined };
     case "shop.plan":

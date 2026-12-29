@@ -51,6 +51,7 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/from-bastah", en: "From Bastah", ar: "من بسطة", kw: "bastah news guides rules help updates أخبار أدلة قواعد مساعدة تحديثات بسطة", icon: "mega", menu: false },
   { href: "/support", en: "Support tickets", ar: "تذاكر الدعم", kw: "support help ticket contact دعم مساعدة تذكرة", icon: "headset", menu: false },
   { href: "/settings", en: "Account settings", ar: "إعدادات الحساب", kw: "settings profile password phone email name إعدادات الملف الشخصي كلمة المرور", icon: "account", menu: false },
+  { href: "/settings/plan", en: "Pay for your plan", ar: "دفع باقتك", kw: "plan subscription renew upgrade pay cliq basic growth pro price باقة اشتراك تجديد ترقية دفع كليك الأساسية النمو الاحترافية سعر", icon: "pay", menu: false },
   { href: "/settings/notifications", en: "Notifications settings", ar: "إعدادات الإشعارات", kw: "notification email alerts إشعارات تنبيهات بريد", icon: "notifprefs", menu: false },
   { href: "/settings/claude", en: "Bastah in Claude", ar: "بسطة في Claude", kw: "claude ai app agent assistant connect connector mcp ذكاء اصطناعي مساعد تطبيق ربط كلود", icon: "chat", menu: false },
   { href: "/onboarding", en: "Complete store setup", ar: "إكمال إعداد المتجر", kw: "setup onboarding store link shipping identity إعداد هوية المتجر الشحن الرابط", icon: "prefs", menu: false },

@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { planFailed } from "./planClient";
+import { newAnswer, planFailed } from "./planClient";
 import type { MerchantPlan } from "./plans";
 import { turnOnUnsure, twoStepShown, wrongCodeWord } from "./TwoStepSettings";
 
@@ -38,6 +38,13 @@ describe("the plan card", () => {
     expect(planFailed(null, "a@b.co")).toBe(false);
     expect(planFailed({ who: "a@b.co", plan: null }, "c@d.co")).toBe(false);
     expect(planFailed({ who: "a@b.co", plan: {} as MerchantPlan }, "a@b.co")).toBe(false);
+  });
+  it("follows Bastah's answer to his transfer when the bell hears of it, once for each", () => {
+    const list = [{ id: "s:9", kind: "orderPlaced" }, { id: "s:8", kind: "planPaymentRefused" }, { id: "s:3", kind: "paymentReceived" }];
+    expect(newAnswer(list, "")).toBe("s:8");
+    expect(newAnswer(list, "s:8")).toBeNull();
+    expect(newAnswer([{ id: "s:12", kind: "paymentReceived" }, ...list], "s:8")).toBe("s:12");
+    expect(newAnswer([list[0]], "")).toBeNull();
   });
 });
 

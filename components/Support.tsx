@@ -1,7 +1,6 @@
 "use client";
 
 import { pageTab } from "./pageStorage";
-import { planTicket } from "./plans";
 import Link from "next/link";
 import { FileDrop } from "./FileDrop";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +8,7 @@ import { brandName, content } from "./content";
 import { searchMatches } from "./foldText";
 import { DashboardBar } from "./DashboardBar";
 import { pushNotification, serverMode } from "./notifications";
-import { usePrefs, usePrefsReady } from "./Prefs";
+import { usePrefs } from "./Prefs";
 import { cleanLine, cleanLines, visibleLength } from "./safe";
 import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required";
 import { ACCOUNT_LIMITS, cleanTickets, ticketKind, TICKET_MIN, TICKET_PICTURES, type Ticket } from "./safeAccount";
@@ -170,7 +169,6 @@ const maybeSentWords = {
 
 export function Support() {
   const { lang } = usePrefs();
-  const langRead = usePrefsReady();
   const s = content[lang].support;
   const sv = s.server;
 
@@ -289,23 +287,6 @@ export function Support() {
     setDrafts(loadDrafts());
     setReady(true);
   }, [reload]);
-
-  /* "Choose a plan", "Renew" and "Ask to upgrade" (components/plans.ts askPlanHref): a new ticket with its words written,
-     for him to read, change and send himself: in his language, so not before it is read. The address is cleaned, so a
-     reload doesn't write it again. */
-  useEffect(() => {
-    if (!langRead) return;
-    const q = new URLSearchParams(window.location.search);
-    const ask = planTicket(q.get("plan"), q.get("about"), lang);
-    if (ask) {
-      setSubject(ask.subject);
-      setMessage(ask.message);
-      setCategory(1); /* Payments */
-      setCreating(true);
-      window.history.replaceState(window.history.state, "", window.location.pathname);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [langRead]);
 
   useEffect(() => {
     if (!server) return;

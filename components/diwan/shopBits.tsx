@@ -172,13 +172,16 @@ export function Select({
 }
 
 /** A store's (or its owner's) name wherever Diwan lists one: a link to the store's page for staff who may open stores,
-    plain text for the others (the Marketing role), whose role would only be refused there. */
-export function ShopLink({ id, children, className = "font-semibold text-primary hover:underline" }: { id: string | number | null | undefined; children: React.ReactNode; className?: string }) {
+    plain text for the others (the Marketing role), whose role would only be refused there. `boxed`: it is already in a
+    <bdi dir="auto"> of its own, which takes its direction from the name and does not look inside another <bdi>: a long
+    Arabic name in one was cut at its start. */
+export function ShopLink({ id, children, className = "font-semibold text-primary hover:underline", boxed = false }: { id: string | number | null | undefined; children: React.ReactNode; className?: string; boxed?: boolean }) {
   const staff = useStaff();
-  if (!id || !staff || !can(staff, "shops.read")) return <bdi className="font-semibold">{children}</bdi>;
+  const Name = boxed ? "span" : "bdi";
+  if (!id || !staff || !can(staff, "shops.read")) return <Name className="font-semibold">{children}</Name>;
   return (
     <Link href={`/diwan/shops/${id}`} className={className} onClick={(e) => e.stopPropagation()}>
-      <bdi>{children}</bdi>
+      <Name>{children}</Name>
     </Link>
   );
 }
@@ -249,12 +252,12 @@ export function ShopAndOwner({ id, shop, owner, number, className = "", truncate
     return (
       <span className={`block min-w-0 ${className}`}>
         <span className="flex min-w-0">
-          {/* cut by the name's own box (ShopLink's bdi), which has its direction: an Arabic name keeps its start */}
-          <bdi dir="auto" className="min-w-0 [&_bdi]:block [&_bdi]:truncate" title={name || undefined}>
+          {/* cut by this box, which has the name's direction (ShopLink's own is a plain span: boxed): an Arabic name keeps its start */}
+          <bdi dir="auto" className="min-w-0 truncate" title={name || undefined}>
             {name ? (
-              <ShopLink id={id}>{name}</ShopLink>
+              <ShopLink id={id} boxed>{name}</ShopLink>
             ) : (
-              <ShopLink id={id} className="font-medium text-muted hover:text-primary hover:underline">
+              <ShopLink id={id} boxed className="font-medium text-muted hover:text-primary hover:underline">
                 {t("(no store name yet)", "(لا اسم للمتجر بعد)")}
               </ShopLink>
             )}

@@ -101,6 +101,8 @@ export const FORMS = {
     note: typed(4_000).optional(),
     photos: z.array(z.string().max(3_600_000)).max(3).optional(),
   }),
+  /* "I've paid" on the plan's payment page (app/api/plan/pay) */
+  planPay: z.looseObject({ plan: z.string().max(20), price: z.number(), reference: typed(200), cliq: z.string().max(100).optional() }),
   /* "Report this store" (app/api/store-reports) */
   storeReport: z.looseObject({ slug: z.string().max(100), reason: z.enum(REPORT_REASONS), body: z.string().max(20_000), contact: z.string().max(2_000).nullish() }),
 } as const;
