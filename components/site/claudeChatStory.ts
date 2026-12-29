@@ -80,7 +80,6 @@ export const CHAT_WORDS = {
   best: bi("Best seller", "الأكثر مبيعًا"),
   hello: bi("Hi, what do you want to know about your store?", "أهلًا، ماذا تريد أن تعرف عن متجرك؟"),
   ask: bi("Ask about your store", "اسأل عن متجرك"),
-  connected: bi("Your store is connected", "متجرك متصل"),
   pause: bi("Pause animation", "إيقاف الحركة"),
   play: bi("Play animation", "تشغيل الحركة"),
   /* what a screen reader says in place of the window: only what the questions above ask */

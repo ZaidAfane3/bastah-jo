@@ -31,14 +31,10 @@ export type FeatureKind = "launch" | "design" | "payments" | "shipping" | "marke
 /** Bastah's commercial registration number: written once here, used by the hero's note and the footer and legal line */
 const REGISTRATION_NUMBER = "016703";
 
-export type SocialKind = "tiktok" | "x" | "youtube" | "instagram" | "facebook" | "linkedin";
+export type SocialKind = "instagram" | "whatsapp";
 export const SOCIAL_NAMES: Record<SocialKind, Bi> = {
-  tiktok: { en: "TikTok", ar: "تيك توك" },
-  x: { en: "X", ar: "إكس" },
-  youtube: { en: "YouTube", ar: "يوتيوب" },
   instagram: { en: "Instagram", ar: "إنستغرام" },
-  facebook: { en: "Facebook", ar: "فيسبوك" },
-  linkedin: { en: "LinkedIn", ar: "لينكدإن" },
+  whatsapp: { en: "WhatsApp", ar: "واتساب" },
 };
 
 /** A link in a header menu: its words, a short line under them and its icon */
@@ -438,10 +434,9 @@ export const SITE_DEFAULTS: SiteContent = {
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },
   social: [
-    { kind: "tiktok", href: "" },
-    { kind: "x", href: "" },
-    { kind: "youtube", href: "" },
     { kind: "instagram", href: "" },
+    /* its number is the one staff set in Diwan (Platform settings > Support contact): components/Sections.tsx Footer */
+    { kind: "whatsapp", href: "" },
   ],
   contact: { place: bi("Amman, Jordan", "عمّان، الأردن"), whatsapp: bi("WhatsApp", "واتساب") },
   legal: {
