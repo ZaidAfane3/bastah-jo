@@ -318,7 +318,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-23",
+    updated: "2026-12-29",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
@@ -405,8 +405,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         body: [
           list(
             bi(
-              "Bastah Ship is Bastah's delivery service in the cities it serves, at the price shown in your dashboard. Bastah's team marks each order delivered or not delivered, and you see it on the order.",
-              "شحن بسطة هو خدمة التوصيل التابعة لبسطة في المدن التي يخدمها، بالسعر الظاهر في لوحة تحكمك. يحدّد فريق بسطة لكل طلب ما إذا سُلّم أو لم يُسلَّم، وتظهر لك الحالة على الطلب.",
+              "Bastah Ship is Bastah's delivery service in the cities it serves, at the price shown in your dashboard. You arrange each delivery with Bastah Ship and mark the order delivered when it arrives. Bastah's team can also mark it delivered or not delivered, and you see it on the order.",
+              "شحن بسطة هو خدمة التوصيل التابعة لبسطة في المدن التي يخدمها، بالسعر الظاهر في لوحة تحكمك. تنسّق كل توصيلة مع شحن بسطة، وتغيّر حالة الطلب إلى «تم التوصيل» عند وصوله. ويستطيع فريق بسطة أيضًا تحديد ما إذا سُلّم الطلب أو لم يُسلَّم، وتظهر لك الحالة على الطلب.",
             ),
             bi(
               "To offer home delivery with your own courier, send us proof for that courier first: customers can choose it once Bastah's team approves it. You are responsible for your own courier.",

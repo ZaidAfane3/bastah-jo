@@ -453,6 +453,8 @@ export function demoSeed(lang: Lang): { values: Record<string, string>; local: R
   const newest = orderList[0];
   const nameOf = (id: number) => (products.find((x) => x.id === id) ?? products[0]).name;
   const lastDelivered = orderList.find((o) => o.status === "delivered" && o.shipBy === "dukkan");
+  /* the order Bastah Ship has: the bell asks if it arrived */
+  const onWay = orderList.find((o) => o.status === "shipping" && o.shipBy === "dukkan");
   const notifications = [
     note("n1", "orderPlaced", { number: String(newest.id), name: newest.customer, total: keptMoney(newest.total), pay: "cash", fulfil: "delivery" }, 18),
     note("n2", "lowStock", { id: "3", name: nameOf(3), left: "3" }, 140),
@@ -461,6 +463,7 @@ export function demoSeed(lang: Lang): { values: Record<string, string>; local: R
     note("n9", "contactMessage", { name: people[2][ar ? 1 : 0], subject: "ra***@example.com", note: L("Hello, do you deliver to Irbid?", "مرحبًا، هل توصلون إلى إربد؟") }, 40),
     note("n4", "outOfStock", { id: "8", name: nameOf(8) }, 60 * 26, true),
     ...(lastDelivered ? [note("n5", "shipDelivered", { number: String(lastDelivered.id) }, 60 * 20, true)] : []),
+    ...(onWay ? [note("n11", "askArrived", { number: String(onWay.id), count: "1" }, 90)] : []),
     note("n6", "ticketReplied", { number: "1042", subject: L("Changing my pickup address", "تغيير عنوان الاستلام") }, 60 * 30, true),
     note("n8", "couponCreated", { code: "OILS20" }, 60 * 48, true),
   ];

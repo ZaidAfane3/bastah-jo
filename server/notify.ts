@@ -28,6 +28,9 @@ import type { StockAlert } from "./stockAlerts";
                                                 notices have neither
      shipDelivered   { number }                 Bastah Ship delivered one of the store's orders (server/shipOrders.ts)
      shipFailed      { number, note }           Bastah Ship could not deliver it, and why
+     shipUndone      { number }                 staff put a delivered order back to "Out for delivery"; bell only
+     askArrived      { number, count }          orders out for delivery for days: did they arrive? (number: the first, count:
+                                                how many). Written by server/arrivedReminders.ts itself; bell only
      shipCityGone    { city }                   Bastah Ship no longer picks up from the store's pickup city (Diwan took
                                                 it off the list: app/api/diwan/settings)
      payOff          {}                         Diwan switched off the last way to pay the store had on
@@ -68,7 +71,7 @@ import type { StockAlert } from "./stockAlerts";
    this: they are rows in announcements, shown to whoever they are for. */
 export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
+  | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
   | "planEnding" | "planLate" | "planPaused" | "planPaymentRefused" | "returnRequested";
 
