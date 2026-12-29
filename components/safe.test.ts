@@ -7,7 +7,7 @@ import { merchantMoney, moneyText, percentOf, roundFils } from "./moneyText";
 import { anyPhone, isJordanMobile, jordanMobile, jordanNumber, savedMobile, typedAnyPhone, typedPhone } from "./phone";
 import {
   cleanCount, cleanDate, cleanEmail, cleanFileName, cleanLine, cleanLines, cleanMoney, cleanText, dashboardNext, emailOf, hasArabic,
-  initialOf, isBlank, isNewSlug, isSlug, isWeakPassword, latinName, mayBeRude, normalizeHex, pageAccess, passwordProblem, safeColor, safeImage,
+  initialOf, isBlank, isNewSlug, isSlug, isWeakPassword, latinName, mailboxOf, mayBeRude, normalizeHex, pageAccess, passwordProblem, safeColor, safeImage,
   safeStoredImage, safeUrl, slugProblem, typedSlug, visibleLength,
 } from "./safe";
 
@@ -272,6 +272,20 @@ describe("store links (slugs)", () => {
     /* a store that already has a later-reserved name keeps it */
     expect(isSlug("wallet")).toBe(true);
     expect(isSlug("admin")).toBe(false);
+  });
+  it("mailboxes Bastah or a mail server uses: nobody can choose one, a store that has one keeps its link", () => {
+    for (const s of ["hello", "noreply", "no-reply", "info", "postmaster", "abuse", "webmaster", "mailer-daemon", "team", "news", "newsletter", "notifications"]) {
+      expect([s, slugProblem(s), isNewSlug(s), isSlug(s)]).toEqual([s, "reserved", false, true]);
+    }
+    /* refused before this too, by the other rules */
+    for (const s of ["billing", "security", "support", "admin", "help", "mail", "contact", "bastah"]) expect([s, slugProblem(s)]).toEqual([s, "reserved"]);
+    /* only the name itself */
+    for (const s of ["hello-shop", "info-tech", "teamwear", "newsstand"]) expect([s, slugProblem(s)]).toEqual([s, null]);
+  });
+  it("mailboxOf: a store's link, or nothing for a name Bastah keeps or anything that is not a link", () => {
+    for (const s of ["sara-shop", "abc", "ab--cd", "1st-shop"]) expect(mailboxOf(s)).toBe(s);
+    for (const s of ["hello", "noreply", "admin", "wallet", "secure-login", "bastah", "bastah-team"]) expect([s, mailboxOf(s)]).toEqual([s, ""]);
+    for (const s of ["", "ab", "Sara", "متجر", "a@evil.com", "sara shop", "sara\r\nBcc: x", "sara\n", "sara>", "-sara", "a".repeat(31), null, undefined, 5, {}]) expect(mailboxOf(s)).toBe("");
   });
 });
 

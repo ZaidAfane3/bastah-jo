@@ -1195,7 +1195,7 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines
    and total, the code (or ""), and how many reminders this cart can get in all (`max`). Sent by server/storeCarts.ts;
    the platform tour draws its preview with it too (components/CartAutoReminders.tsx), as no server has its store. */
-export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; max: number }): Omit<Email, "to"> {
+export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; max: number; /* the store's own sender address (server/storeMailbox.ts) */ mailbox?: string }): Omit<Email, "to"> {
   const words = cartReminderEmail(lang, {
     store: o.store,
     count: o.items.reduce((n, it) => n + (Number(it.qty) || 0), 0),
@@ -1228,6 +1228,7 @@ export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: strin
     cart: words.cart,
     button: words.button,
     sender: o.store,
+    ...(o.mailbox ? { mailbox: o.mailbox } : {}),
     contact: storeHome(o.slug),
     foot: { lang, text: words.foot },
   };

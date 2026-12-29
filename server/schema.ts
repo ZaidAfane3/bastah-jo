@@ -1508,6 +1508,19 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_campaign_recipients ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ;
   ALTER TABLE store_campaign_recipients ADD COLUMN IF NOT EXISTS clicked_at TIMESTAMPTZ;
 
+  /* ---------- the stores' own sender addresses (server/storeMailbox.ts) ----------
+     Added 2026-12-29. store_campaigns.mailbox: the store's link a campaign's emails come from (<link>@bastah.co), fixed when
+     it starts; NULL: Bastah's normal address (also every campaign started before).
+     store_mailboxes: the store that last sent marketing emails from an address, and when. A link given up is another
+     store's after 2 days (slug_holds), but its address only a month after used_at. No reference to accounts, on purpose: an
+     address stays held when its account is deleted. */
+  ALTER TABLE store_campaigns ADD COLUMN IF NOT EXISTS mailbox TEXT;
+  CREATE TABLE IF NOT EXISTS store_mailboxes (
+    mailbox    TEXT PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    used_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
   /* ---------- the order archive (components/orderArchive.ts, server/storeOrders.ts) ----------
      Added 2026-12-13. Only new columns: no existing row is changed. Archiving only takes a delivered order off the
      merchant's board: it stays a delivered order everywhere else (the home page, Reports).
