@@ -5,7 +5,7 @@ import { LEGAL_DOCS } from "./legalContent";
 import { pixelIdOf, typedPixelId } from "./metaPixel";
 import { MetaPixelForm, pixelState } from "./MetaPixelForm";
 import { cleanPlans, PLANS_DEFAULT } from "./plans";
-import type { ConsentTool } from "./storefront/consent";
+import type { Choices, ConsentTool } from "./storefront/consent";
 import { ConsentNotice, consentWords } from "./storefront/ConsentNotice";
 
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
@@ -62,20 +62,22 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(body(true, "", { live: false })).toContain({ en: "Bastah has paused", ar: "أوقفت بسطة" }[lang]);
   });
 
-  it("the notice: named as advertising, Details, Decline and Accept, one tool at a time, and each tool has its own switch", () => {
-    const seat = (asking: ConsentTool[], again = false) => draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again, choices: Object.fromEntries(asking.map((t) => [t, null])), answer: none, close: none }} />);
-    const { advertising, analytics } = consentWords[lang].tools;
-    for (const said of [advertising.name, advertising.ask]) expect(said).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
-    const two = seat(["analytics", "advertising"]);
-    expect([two.includes(analytics.ask), two.includes(advertising.ask)]).toEqual([true, false]);
-    const all = seat(["analytics", "advertising"], true);
-    expect([all.includes(analytics.text), all.includes(advertising.text)]).toEqual([true, true]);
-    /* nothing is allowed before he says so */
-    expect(all.match(/role="switch" aria-checked="false"/g)).toHaveLength(2);
-    const html = seat(["advertising"]);
-    const buttons = html.match(/<button.*?<\/button>/g) ?? [];
-    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].details, consentWords[lang].no, consentWords[lang].yes]);
-    expect(html).not.toMatch(/[\u2013\u2014]/);
+  it("the notice: one line that names Meta as advertising, with Modify and Accept, and a switch of its own that starts on", () => {
+    const seat = (asking: ConsentTool[], more: { again?: boolean; choices?: Choices } = {}) =>
+      draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again: false, choices: Object.fromEntries(asking.map((t) => [t, null])), answer: none, close: none, ...more }} />);
+    const w = consentWords[lang], { advertising, analytics } = w.tools;
+    expect(advertising.name).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
+    expect(advertising.use).toContain({ en: "for advertising", ar: "للإعلانات" }[lang]);
+    const both = seat(["analytics", "advertising"]);
+    expect([both.includes(analytics.use), both.includes(advertising.use)]).toEqual([true, true]);
+    /* Google Analytics answered before: only Meta is asked about */
+    const html = seat(["advertising"], { choices: { analytics: "yes", advertising: null } });
+    expect([html.includes(analytics.use), html.includes(advertising.use)]).toEqual([false, true]);
+    expect((html.match(/<button.*?<\/button>/g) ?? []).map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([w.modify, w.yes]);
+    const on = (choices: Choices) => [...seat(["analytics", "advertising"], { again: true, choices }).matchAll(/role="switch" aria-checked="(\w+)"/g)].map((m) => m[1]);
+    expect(on({ analytics: null, advertising: null })).toEqual(["true", "true"]);
+    expect(on({ analytics: "yes", advertising: "no" })).toEqual(["true", "false"]);
+    expect(both + html).not.toMatch(/[\u2013\u2014]/);
   });
 
   it("the privacy policy names Meta, and no longer says there are no such cookies at all", () => {

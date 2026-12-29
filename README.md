@@ -112,8 +112,8 @@ PostgreSQL.
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
-  `ConsentNotice.tsx`; the countries: `cookieCountries.ts`, from Cloudflare's `cf-ipcountry`; not known: asked). The bar has "Decline",
-  "Accept" and "Details" (a switch for each tool). After a no he is asked again when he comes back a day or more later. Elsewhere nobody is asked: it runs until he turns it off
+  `ConsentNotice.tsx`; the countries: `cookieCountries.ts`, from Cloudflare's `cf-ipcountry`; not known: asked). The bar has "Accept"
+  and "Modify" (a switch for each tool, on until he turns it off; nothing runs before he presses Accept). After a no he is asked again when he comes back a day or more later. Elsewhere nobody is asked: it runs until he turns it off
   from «خيارات الكوكيز» / "Cookie choices" in the footer. One answer per store and per tool. Allowed, the store
   runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
@@ -125,7 +125,7 @@ PostgreSQL.
 - **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
-  visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising (one tool at a time); elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
+  visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
   (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so it never sees the store's page or its forms and stores never share what Meta keeps. It sends PageView, ViewContent,
   AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
   never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
