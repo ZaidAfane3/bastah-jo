@@ -13,30 +13,31 @@ type Call = { args: unknown[]; at: string };
 type Fbq = { (...a: unknown[]): void; callMethod?: (...a: unknown[]) => void; queue: unknown[][]; disablePushState?: boolean };
 type Script = { src: string; onload: () => void; onerror: () => void };
 type Win = { at: string; fbq: Fbq; history: unknown; document: unknown };
-type Frame = { src: string; referrerPolicy: string; style: Record<string, string>; on: boolean; win: Win; load: () => void; script: Script; remove: () => void };
+type Frame = { src: string; referrerPolicy: string; style: Record<string, string>; on: boolean; win: Win; load: () => void; on_?: Record<string, (e: unknown) => void>; script: Script; remove: () => void };
 let frames: Frame[] = [];
 let calls: Call[] = [];
 let page = { href: HOME };
 const kept = new Map<string, string>();
 const cookies: string[] = [];
 
-/* a page and its frames, as much of them as pixel.ts touches. `arrive`: Meta's script has loaded. */
+/* a page and its frames, as much of them as pixel.ts touches. `arrive`: Meta's script has loaded, and the Pixel's settings after it. */
 function makeFrame() {
   const f = { src: "", referrerPolicy: "", style: {}, on: false } as unknown as Frame;
   let onload = () => {};
-  const win = { at: "about:blank", history: { replaceState: (_a: unknown, _b: string, url: string) => (win.at = url) }, document: { createElement: () => ({}), cookie: "shared=1", head: { appendChild: (s: Script) => (f.script = s) } } } as unknown as Win;
+  const win = { at: "about:blank", history: { replaceState: (_a: unknown, _b: string, url: string) => (win.at = url) }, document: { createElement: () => ({}), addEventListener: (when: string, fn: (e: unknown) => void) => void ((f.on_ ??= {})[when] = fn), cookie: "shared=1", head: { appendChild: (s: Script) => (f.script = s) } } } as unknown as Win;
   f.win = win;
   f.load = () => onload();
   f.remove = () => void (f.on = false);
   frames.push(f);
   return Object.assign(f, { contentWindow: win, setAttribute: () => {}, addEventListener: (_: string, fn: () => void) => (onload = fn) });
 }
-const arrive = (f: Frame) => {
+const arrive = (f: Frame, settings = true) => {
   const q = f.win.fbq;
   const take = (...args: unknown[]) => void calls.push({ args, at: f.win.at });
   q.callMethod = take;
   for (const args of q.queue.splice(0)) take(...args);
   f.script.onload();
+  if (settings) f.on_!.load({ target: { src: `https://connect.facebook.net/signals/config/${ID}` } });
 };
 const doc = (f: Frame) => f.win.document as { cookie: string };
 const sent = () => calls.filter((c) => c.args[0] === "trackSingle").map((c) => ({ name: c.args[2], more: c.args[4] as { eventID: string }, at: c.at }));
@@ -92,7 +93,8 @@ describe("the address Meta is given", () => {
     expect(at("/rose?p=12&lang=en")).toBe(`${HOME}?p=12`);
     expect(at("/rose?q=0791234567")).toBe(HOME);
     expect(at("/rose?page=about&fbclid=IwAR1&utm_source=ig&ref=x")).toBe(`${HOME}?page=about&fbclid=IwAR1&utm_source=ig`);
-    expect(at("/rose?utm_content=sara@example.com")).toBe(HOME);
+    /* a label that holds an email, also one encoded twice, or a mobile number */
+    for (const v of ["sara@example.com", "sara%2540example.com", "0791234567", "%2B962-79-123-4567"]) expect(at(`/rose?utm_content=${v}`), v).toBe(HOME);
     expect(at("/rose?p=x")).toBe(HOME);
   });
   it("none for a private one, or another page", () => {
@@ -161,6 +163,32 @@ describe("Meta's script", () => {
     expect(sent().map((x) => [x.name, x.at])).toEqual([["PageView", HOME], ["ViewContent", `${HOME}?p=3`], ["PageView", `${HOME}?page=about`]]);
   });
 
+  it("a quick tap before the Pixel's settings came: each event still has its own address; and they never wait for good", () => {
+    vi.useFakeTimers();
+    try {
+      P.startPixel(ID, "rose");
+      frames[0].load();
+      P.sendPixel(P.pageView());
+      arrive(frames[0], false);
+      page.href = `${HOME}?p=3`;
+      P.sendPixel(P.viewContent(3, 5));
+      expect(sent()).toEqual([]);
+      frames[0].on_!.load({ target: { src: "https://connect.facebook.net/en_US/other.js" } });
+      expect(sent()).toEqual([]);
+      frames[0].on_!.load({ target: { src: `https://connect.facebook.net/signals/config/${ID}?v=2` } });
+      expect(sent().map((c) => [c.name, c.at])).toEqual([["PageView", HOME], ["ViewContent", `${HOME}?p=3`]]);
+      P.stopPixel();
+      P.startPixel(ID, "rose");
+      frames[1].load();
+      P.sendPixel(P.pageView());
+      arrive(frames[1], false);
+      vi.advanceTimersByTime(8_000);
+      expect(sent()).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("nothing from a private page", () => {
     const f = start();
     f.load();
@@ -202,7 +230,8 @@ describe("Meta's script", () => {
     const [a, b] = sent();
     expect(a.more.eventID).toMatch(/^[0-9a-f]{32}$/);
     expect(a.more.eventID).not.toBe(b.more.eventID);
-    expect(JSON.stringify(sent())).not.toContain("104");
+    /* the ids are random letters and numbers, so 104 can be in one by chance: the rest of what was sent is looked at */
+    expect(JSON.stringify(calls).replace(/"eventID":"[0-9a-f]{32}"/g, "")).not.toContain("104");
     /* the page opened again, in the same browser */
     vi.resetModules();
     P = await import("./pixel");

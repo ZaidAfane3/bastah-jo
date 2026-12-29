@@ -138,7 +138,7 @@ PostgreSQL.
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
-  (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so it never sees the store's page or its forms and stores never share what Meta keeps. It sends PageView, ViewContent,
+  (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so the page it runs in has no forms and only the public address it is given, and stores never share what Meta keeps. The browser doesn't seal this frame as it does Google's, because Meta's script reads the address of the page it is in. It sends PageView, ViewContent,
   AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
   never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
   shopper's account or return pages.

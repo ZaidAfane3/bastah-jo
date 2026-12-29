@@ -2,6 +2,7 @@ import { roundFils } from "../moneyText";
 import { pageLocal } from "../pageStorage";
 import { PIXEL_ID } from "../metaPixel";
 import { productId } from "../safeOrder";
+import { cleanLabel } from "./analytics";
 import { forgetFrame, isolateFrame } from "./frameStorage";
 
 /* Meta Pixel in a public store (owner, 28 Dec 2026). Three rules hold it:
@@ -10,7 +11,9 @@ import { forgetFrame, isolateFrame } from "./frameStorage";
      order number or private link: the events below are built here alone, from numbers;
    - Meta's script runs in an empty hidden frame of its own (public/frames/meta-pixel.html), never in the store's page.
      There it finds no form and no address but the public one it is given, whatever is switched on in the merchant's
-     Events Manager (automatic advanced matching reads the forms of the page it runs in). The frame goes when the
+     Events Manager (automatic advanced matching reads the forms of the page it runs in). The frame is not sealed by the
+     browser as Google's is (sealedFrame.ts): Meta's script takes the address from the page it is in, and a sealed page
+     can't be given one. The frame goes when the
      visitor changes his mind, and while a private page of his is open. Its cookies (_fbp, _fbc) and storage are its own,
      one set for each store (frameStorage.ts): all stores are on one address, and would otherwise share them.
    fbq as Meta documents it: developers.facebook.com/docs/meta-pixel (autoConfig false: no button clicks or page details
@@ -24,7 +27,7 @@ const APP = "meta";
 /* ---------- the address Meta is given ---------- */
 
 /* what an ad's own link carries, so Meta and the merchant know which ad brought him */
-const AD_PARTS = ["fbclid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
+const LABELS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
 
 /** The public address of the page he is on: the store, its product, page or category, and the ad he came from. Anything
     else in it is left out (words he searched). null: the page is private (his account, a return, the link that brings a
@@ -37,9 +40,13 @@ export function pixelAddress(href: string, slug: string): string | null {
     const out = new URL(`/${encodeURIComponent(slug)}`, u.origin);
     const p = productId(u.searchParams.get("p"));
     if (p !== null) out.searchParams.set("p", String(p));
-    for (const k of ["page", "category", ...AD_PARTS]) {
+    for (const k of ["page", "category", "fbclid"]) {
       const v = u.searchParams.get(k);
-      if (v && v.length <= 1000 && !v.includes("@")) out.searchParams.set(k, v);
+      if (v && v.length <= 1000 && !/@|%(25)*40/i.test(v)) out.searchParams.set(k, v);
+    }
+    for (const k of LABELS) {
+      const v = cleanLabel(u.searchParams.get(k));
+      if (v) out.searchParams.set(k, v);
     }
     return out.href;
   } catch {
@@ -71,6 +78,9 @@ const purchase = (lines: readonly Line[], total: number, eventID: string): Pixel
 /* ---------- Meta's script, in its frame ---------- */
 
 type Fbq = { (...args: unknown[]): void; callMethod?: (...args: unknown[]) => void; queue: unknown[][]; push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean };
+/* how long the events wait at most for the Pixel's settings, once Meta's script is there */
+const SETTINGS_WAIT_MS = 8_000;
+
 type FrameWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 type Sent = { event: PixelEvent; address: string };
 let live: { id: string; slug: string; seat: string; frame: HTMLIFrameElement; waiting: Sent[] | null } | null = null;
@@ -112,13 +122,20 @@ export function startPixel(id: string, slug: string, seat = slug): void {
     const script = win.document.createElement("script");
     script.async = true;
     script.src = SCRIPT;
-    /* the events wait for it here, each with the address it happened at */
-    script.onload = () => {
-      if (live !== mine) return;
-      const waiting = mine.waiting ?? [];
+    /* the events wait here, each with the address it happened at: for the script, then for this Pixel's settings
+       (/signals/config/<id>), which it fetches by itself. Until those are there it holds every event and gives them all
+       the address of that later moment. Settings that never come: they go after SETTINGS_WAIT_MS. */
+    const go = () => {
+      if (live !== mine || !mine.waiting || !fbq.callMethod) return;
+      const waiting = mine.waiting;
       mine.waiting = null;
       for (const s of waiting) give(win, id, s);
     };
+    const settings = (e: Event) => {
+      if (String((e.target as Partial<HTMLScriptElement> | null)?.src ?? "").includes("/signals/config/")) go();
+    };
+    for (const when of ["load", "error"]) win.document.addEventListener(when, settings, true);
+    script.onload = () => void setTimeout(go, SETTINGS_WAIT_MS);
     /* blocked or offline: nothing waits for it */
     script.onerror = () => {
       if (live === mine) stopPixel();
