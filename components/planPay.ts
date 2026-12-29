@@ -55,7 +55,7 @@ export type PlanRequest = { id: string; plan: PlanId; amount: number; reference:
 
 /** GET /api/plan/pay */
 export type PlanPayInfo = {
-  /** where to send the money; empty: not open yet, the page leads to support */
+  /** where to send the money; empty: not open yet, the page says so */
   cliq: PlanCliq;
   /** his store number, for the transfer's note */
   storeNumber: string;

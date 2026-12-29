@@ -383,25 +383,6 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
 
-/* A plan is paid for on /settings/plan (components/planPay.ts). Only while Diwan has no CliQ name for it, that page leads
-   to support with a ticket already written; links in emails sent before 28 Dec 2026 lead to the same tickets. */
-const PLAN_ASKS = ["renew", "start"] as const;
-export type PlanAsk = (typeof PLAN_ASKS)[number];
-/** The Support page with that ticket written (components/Support.tsx): nothing is sent until he sends it */
-export const askPlanHref = (about: PlanAsk, plan: PlanId | null): string => `/support?plan=${plan ?? "any"}&about=${about}`;
-/** The ticket's words, or null for an address that is not one of ours */
-export function planTicket(plan: string | null, about: string | null, lang: Lang): { subject: string; message: string } | null {
-  if (!PLAN_ASKS.includes(about as PlanAsk) || !(plan === "any" || isPlanId(plan))) return null;
-  const ar = lang === "ar";
-  if (about === "renew") return ar ? { subject: "تجديد باقتي", message: "أريد تجديد باقتي. كيف أدفع؟" } : { subject: "Renew my plan", message: "I want to renew my plan. How do I pay?" };
-  /* the plan he picked is named, so staff know which one */
-  if (isPlanId(plan)) {
-    const name = planPhrase(plan, lang);
-    return ar ? { subject: `اختيار ${name}`, message: `أريد ${name} لمتجري. كيف أشترك؟` } : { subject: `Choose ${name}`, message: `I want ${name} for my store. How do I subscribe?` };
-  }
-  return ar ? { subject: "اختيار باقة لمتجري", message: "أريد اختيار باقة لمتجري. كيف أشترك؟" } : { subject: "Choose a plan for my store", message: "I want to choose a plan for my store. How do I subscribe?" };
-}
-
 /** The plan inside a sentence: "the Growth plan" / «باقة النمو» */
 export const planPhrase = (plan: PlanId, lang: Lang): string =>
   lang === "ar" ? (plan === "growth" ? `باقة ${PLAN_NAMES.growth.ar}` : `الباقة ${PLAN_NAMES[plan].ar}`) : `the ${PLAN_NAMES[plan].en} plan`;

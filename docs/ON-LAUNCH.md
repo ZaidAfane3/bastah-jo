@@ -239,7 +239,7 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **How merchants pay their plan.** The plans (9.99, 19.99 and 39.99 JOD a month), their limits, the free start and
       what happens when a plan isn't paid are built. A merchant pays by CliQ on `/settings/plan`
       and staff confirm the transfer in Diwan. **Before launch, an owner fills in Bastah's CliQ name and account holder in
-      Diwan's settings**: until then the page takes no payment and leads to a support ticket. Later: card payment.
+      Diwan's settings**: until then the page takes no payment and says it opens there soon. Later: card payment.
 - [ ] **Before the payment gateway is linked: a paid theme can go live without being bought.** Trying a paid theme
       (`/design?theme=atelier`), moving something, leaving, then opening `/design` again brings that work back, and
       "Save as theme" then takes it (components/designer/Designer.tsx `unbought()` looks at the theme being tried and the

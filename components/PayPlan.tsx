@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { spanText } from "./arCount";
@@ -25,7 +24,7 @@ import { PLAN_ICON, PlansLink } from "./PlanCard";
 import { refreshPlan } from "./planClient";
 import { cleanReference, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, refusedAmount, samplePay, showPlan, type PayState } from "./planPayPage";
-import { askPlanHref, PLAN_NAMES, planPhrase, type PlanId } from "./plans";
+import { PLAN_NAMES, planPhrase, type PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { field, SettingsTop, TwoTone } from "./Settings";
 import { Skeleton } from "./Skeleton";
@@ -94,8 +93,7 @@ const copy = {
     refused: "Your last transfer wasn't confirmed",
     refusedText: "Check the transfer number and the amount, then send it again.",
     closed: "Paying here isn't open yet",
-    closedText: "Write to Bastah's support and the team will arrange it with you. The message is ready.",
-    support: "Write to support",
+    closedText: "You can pay for your plan here soon.",
     sample: "This is a sample: nothing is sent.",
     sampleCliq: "Bastah's CliQ name shows here",
     sampleName: "The account holder's name shows here",
@@ -155,8 +153,7 @@ const copy = {
     refused: "لم يتأكد تحويلك الأخير",
     refusedText: "راجع رقم التحويل والمبلغ، ثم أرسله مرة أخرى.",
     closed: "الدفع من هنا غير متاح بعد",
-    closedText: "راسل دعم بسطة ليرتّب الفريق الدفع معك. الرسالة جاهزة.",
-    support: "راسل الدعم",
+    closedText: "سيتاح دفع الباقة من هنا قريبًا.",
     sample: "هذا مثال: لا يُرسل شيء.",
     sampleCliq: "يظهر هنا اسم بسطة على كليك",
     sampleName: "يظهر هنا اسم صاحب الحساب",
@@ -390,7 +387,7 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
       )}
       <Pick lang={lang} info={info} plan={plan} topRef={topRef} onPick={onPick} />
       {/* a fresh form for each plan: nothing said about the last one stays, only the number he typed */}
-      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSent={sent} onStale={onStale} /> : <Closed lang={lang} plan={plan} />}
+      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
     </div>
   );
 }
@@ -616,19 +613,16 @@ function Waiting({ lang, request, local, going, topRef, onWithdraw }: { lang: La
   );
 }
 
-/** No CliQ name in Diwan yet: no payment, only the way to support with the ticket written (plans.ts planTicket) */
-function Closed({ lang, plan }: { lang: Lang; plan: Offer | null }) {
+/** No CliQ name in Diwan yet: no payment, only that it opens here soon */
+function Closed({ lang }: { lang: Lang }) {
   const c = copy[lang];
   return (
-    <section className={`${card} [animation-delay:60ms] flex flex-wrap items-center gap-x-4 gap-y-3`}>
+    <section className={`${card} [animation-delay:60ms] flex items-center gap-4`}>
       <TwoTone name="info" size={28} />
-      <div className="min-w-0 flex-1 basis-[220px]">
+      <div className="min-w-0 flex-1">
         <h2 className="text-[15px] !font-bold">{c.closed}</h2>
         <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{c.closedText}</p>
       </div>
-      <Link href={askPlanHref(plan?.kind === "renew" ? "renew" : "start", plan?.id ?? null)} className={dkBtn("ink", "sm")}>
-        {c.support}
-      </Link>
     </section>
   );
 }

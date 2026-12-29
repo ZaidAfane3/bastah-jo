@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allows, askPlanHref, cleanPlans, extendPaidUntil, planDayOf, FIXED_FEATURES, freeStart, merchantPlan, planNow, planStateOf, planTicket, planWith, planWithMore, PLAN_IDS, PLANS_DEFAULT, renewalOf, renewalStep, reportsFrom, type PlansSetting, type StorePlanRow } from "./plans";
+import { allows, cleanPlans, extendPaidUntil, planDayOf, FIXED_FEATURES, freeStart, merchantPlan, planNow, planStateOf, planWith, planWithMore, PLAN_IDS, PLANS_DEFAULT, renewalOf, renewalStep, reportsFrom, type PlansSetting, type StorePlanRow } from "./plans";
 
 /* The plans' own rules (components/plans.ts), as the owner approved them on 22 Dec 2026 */
 
@@ -160,24 +160,11 @@ describe("what the pages get", () => {
     const basic = merchantPlan(s, row({ plan: "basic", paidUntil: "2026-12-26" }), "2026-12-28", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
     expect([basic.from.instagram, basic.more.products]).toEqual(["growth", "growth"]);
   });
-  it("a locked feature says the plan that has it, and while paying is not open the ticket is written for him", () => {
+  it("a locked feature says the plan that has it", () => {
     const p = merchantPlan(PLANS_DEFAULT, row({ plan: "basic" }), "2026-12-22", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 }, T0);
     expect(p.features.instagram).toBe(false);
     expect(p.from.instagram).toBe("growth");
     expect(p.free).toBe(null);
-    const q = new URL(askPlanHref("renew", "growth"), "https://x.test").searchParams;
-    for (const lang of ["ar", "en"] as const) {
-      const ticket = planTicket(q.get("plan"), q.get("about"), lang);
-      expect(ticket?.subject).toBeTruthy();
-      expect(`${ticket?.subject} ${ticket?.message}`).not.toMatch(/[\u2013\u2014]/);
-    }
-    /* the ticket names the plan he chose; with none chosen it asks in general */
-    const chosen = new URL(askPlanHref("start", "growth"), "https://x.test").searchParams;
-    expect(planTicket(chosen.get("plan"), chosen.get("about"), "en")?.message).toContain("Growth");
-    expect(planTicket(chosen.get("plan"), chosen.get("about"), "ar")?.message).toContain("النمو");
-    expect(planTicket("any", "start", "en")?.subject).toBe("Choose a plan for my store");
-    expect(planTicket("gold", "start", "en")).toBe(null);
-    expect(planTicket("pro", "<b>", "en")).toBe(null);
   });
 });
 

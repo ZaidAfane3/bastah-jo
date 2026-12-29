@@ -124,11 +124,14 @@ describe("the page", () => {
     expect(html).not.toContain("TESTNAME");
     expect(html).not.toContain("<form");
   });
-  it("takes no payment while Bastah has no CliQ name: only the way to support, the ticket naming the plan", () => {
-    const html = draw("en", ready(info({ cliq: { cliq: "", name: "" } })), "pro");
-    expect(html).not.toContain("<form");
-    expect(html).toContain("/support?plan=pro&amp;about=start");
-    expect(draw("en", ready(info({ cliq: { cliq: "", name: "" } })))).toContain("/support?plan=growth&amp;about=renew");
+  it("takes no payment while Bastah has no CliQ name: it says so, and never leads to a support ticket", () => {
+    for (const [lang, soon] of [["en", "You can pay for your plan here soon."], ["ar", "سيتاح دفع الباقة من هنا قريبًا."]] as const)
+      for (const asked of ["pro", null]) {
+        const html = draw(lang, ready(info({ cliq: { cliq: "", name: "" } })), asked);
+        expect(html).toContain(soon);
+        expect(html).not.toContain("<form");
+        expect(html).not.toContain("/support");
+      }
   });
   it("waits calmly with the request, and offers no second payment", () => {
     const html = draw("en", ready(info({ request: request() })), "basic");
