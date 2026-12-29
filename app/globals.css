@@ -469,6 +469,8 @@ label:has(> .sr-only) { position: relative; }
 /* Diwan's two-tone icons have an Emerald shape where the merchant's pages have a Lavender one, so staff see at a glance
    which of the two they are in (owner, 29 Dec 2026). On the whole page, for the windows drawn outside the frame too */
 body:has(.diwan-frame) { --icon-tint: rgb(var(--emerald)); }
+/* the merchant dashboard drawn inside Diwan keeps the merchant's own Lavender */
+.dash-mock { --icon-tint: rgb(var(--lavender-tint)); }
 .diwan-frame :is(h1, h2, h3, button, .font-display) { font-family: var(--font-sans), var(--font-plex), system-ui, sans-serif; }
 /* every block of a page rises in when the page opens, one after another, .05s apart; cards in a
    grid marked .diwan-stagger come in one after another too. "backwards", never "both": a block that kept the end of its
