@@ -63,12 +63,6 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
       await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, $2, $3)`, [id, key, JSON.stringify(value)]);
     return { id, slug, email: `t${k}@example.test` };
   }
-  const signIn = async (id: string) => {
-    const { startSession } = await import("./auth");
-    const res = NextResponse.json({});
-    await startSession(res, req("/"), id);
-    return cookieOf(res);
-  };
   let who = 0;
   const order = async (slug: string) => {
     const { placeStoreOrder } = await import("./storeOrders");

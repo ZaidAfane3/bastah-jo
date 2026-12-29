@@ -9,7 +9,7 @@ import { onAccountChange } from "./accountChange";
 import { signedInAs } from "./demoSandbox";
 import { payPlanHref } from "./planPay";
 import { payThemeHref } from "./themePay";
-import type { PlanFeature, PlanId } from "./plans";
+import type { PlanFeature } from "./plans";
 import { usePlan } from "./planClient";
 import { planLockWords } from "./PlanLock";
 import { signInAddress } from "./safe";
