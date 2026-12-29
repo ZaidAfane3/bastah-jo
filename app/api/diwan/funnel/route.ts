@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
    order they did things in.
    heard: how the same shops' merchants heard about Bastah (the «كيف سمعت عن بسطة؟» pop-up, components/HeardAbout.tsx):
    a count per answer, each with its words from Diwan's heard_about setting (null for a choice since removed: shown by
-   its id), how many skipped it and how many have not answered yet. Accounts made before the question are left out. */
+   its id), how many skipped it and how many have not answered yet. Accounts made before the question are left out.
+   notes: what the ones who picked "other" wrote (owner, 29 Dec 2026), newest first, each with its store. */
+const NOTES_MOST = 200;
 export const GET = staffRoute("shops.read", async (req) => {
   await prepareShops();
   const raw = req.nextUrl.searchParams.get("period");
@@ -32,7 +34,7 @@ export const GET = staffRoute("shops.read", async (req) => {
     [days],
   );
   const pool = await db();
-  const [heardRows, set] = await Promise.all([
+  const [heardRows, noteRows, set] = await Promise.all([
     pool.query(
       /* not answered yet: choice NULL, never a word that could also be a choice's id (Diwan may name one "waiting") */
       `SELECT a.heard_about AS choice, count(*)::int AS n
@@ -40,6 +42,16 @@ export const GET = staffRoute("shops.read", async (req) => {
         WHERE ($1::int IS NULL OR s.created_at > now() - make_interval(days => $1::int))
           AND (a.heard_about IS NOT NULL OR a.heard_about_at IS NULL)
         GROUP BY 1`,
+      [days],
+    ),
+    pool.query(
+      /* (his words are sealed; the pool gives them back opened, server/db.ts) */
+      `SELECT s.account_id AS id, s.name, s.store_number AS number, a.heard_about_note AS note
+         FROM shops s JOIN accounts a ON a.id = s.account_id
+        WHERE ($1::int IS NULL OR s.created_at > now() - make_interval(days => $1::int))
+          AND a.heard_about = 'other' AND a.heard_about_note IS NOT NULL
+        ORDER BY a.heard_about_at DESC, a.id DESC
+        LIMIT ${NOTES_MOST}`,
       [days],
     ),
     readSetting("heard_about"),
@@ -50,9 +62,10 @@ export const GET = staffRoute("shops.read", async (req) => {
   const listed = [...set.choices.map((c) => c.id), "other"];
   const choices = [
     ...set.choices.map((c) => ({ id: c.id, label: { en: c.en, ar: c.ar }, n: count(c.id) })),
-    ...(set.other || count("other") ? [{ id: "other", label: null, n: count("other") }] : []),
+    { id: "other", label: null, n: count("other") },
     ...picked.filter((r) => !listed.includes(r.choice)).map((r) => ({ id: String(r.choice), label: null, n: Number(r.n) })),
   ];
-  const heard = { on: set.on, choices, skipped: count("skip"), waiting: count(null) };
+  const notes = noteRows.rows.map((r) => ({ id: String(r.id), name: String(r.name ?? ""), number: r.number, note: String(r.note ?? "").trim() })).filter((r) => r.note);
+  const heard = { choices, notes, skipped: count("skip"), waiting: count(null) };
   return answer({ result: "ok", period: days ? String(days) : "all", ...rows[0], heard });
 });

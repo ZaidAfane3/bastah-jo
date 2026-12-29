@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Select } from "@/components/diwan/shopBits";
+import { Select, ShopLink } from "@/components/diwan/shopBits";
 import { FunnelBars } from "@/components/diwan/overviewBits";
-import { Accent, Empty, card, Loaded, PageHead, useApi, useFmt, useT } from "@/components/diwan/ui";
+import { Accent, Btn, Empty, card, Loaded, PageHead, useApi, useFmt, useT } from "@/components/diwan/ui";
 import { FunnelSkeleton } from "@/components/diwan/skeletons";
 import { ratePercent, sharesOf } from "@/components/storeNumbers";
 
 /* how the period's new merchants heard about Bastah (app/api/diwan/funnel `heard`) */
-type Heard = { on: boolean; choices: { id: string; label: { en: string; ar: string } | null; n: number }[]; skipped: number; waiting: number };
+type Heard = { choices: { id: string; label: { en: string; ar: string } | null; n: number }[]; notes: { id: string; name: string; number: number | string | null; note: string }[]; skipped: number; waiting: number };
 type Funnel = { period: string; signed_up: number; setup: number; product: number; published: number; ordered: number; heard: Heard };
 
 /* How far new shops get: of the shops that signed up in the period, how many reached each step. The redesign mock-up's
@@ -96,7 +96,7 @@ export default function FunnelPage() {
 
 /* «كيف سمعت عن بسطة؟» (components/HeardAbout.tsx): of the same new merchants, how many picked each answer, as plain bars
    (the share is of those who answered), then how many skipped it and how many have not been asked yet. Accounts made
-   before the question are not counted. Its switch and choices: Settings. */
+   before the question are not counted. Its choices: Settings. */
 function HeardCard({ h }: { h: Heard }) {
   const t = useT();
   const f = useFmt();
@@ -106,9 +106,7 @@ function HeardCard({ h }: { h: Heard }) {
     <section className={`${card} !mt-6`}>
       <h2 className="text-base font-bold">{t("How they heard about Bastah", "كيف سمعوا عن بسطة")}</h2>
       <p className="mt-0.5 text-sm text-muted">
-        {h.on
-          ? t("What new merchants answered after signing in. One answer each.", "ما أجاب به التجار الجدد بعد تسجيل دخولهم. إجابة واحدة لكل تاجر.")
-          : t("The question is switched off in Settings: nobody is asked now.", "السؤال متوقف من الإعدادات: لا يُسأل أحد الآن.")}
+        {t("What new merchants answered after signing in. One answer each.", "ما أجاب به التجار الجدد بعد تسجيل دخولهم. إجابة واحدة لكل تاجر.")}
       </p>
       <ul className="mt-4 space-y-2.5">
         {h.choices.map((c, i) => {
@@ -126,6 +124,7 @@ function HeardCard({ h }: { h: Heard }) {
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-fg/[.06]">
                 <div className="h-full rounded-full bg-brand" style={{ width: `${share * 100}%` }} />
               </div>
+              {c.id === "other" && <OtherNotes notes={h.notes} />}
             </li>
           );
         })}
@@ -134,5 +133,30 @@ function HeardCard({ h }: { h: Heard }) {
         {t(`Skipped: ${f.num(h.skipped)} · Not answered yet: ${f.num(h.waiting)}`, `تخطّوا السؤال: ${f.num(h.skipped)} · لم يجيبوا بعد: ${f.num(h.waiting)}`)}
       </p>
     </section>
+  );
+}
+
+/* What the merchants who picked "Other" wrote, under its bar, newest first; nothing when nobody wrote */
+const NOTES_FIRST = 5;
+function OtherNotes({ notes }: { notes: Heard["notes"] }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  if (!notes.length) return null;
+  return (
+    <div className="mt-2.5">
+      <ul className="space-y-1.5">
+        {(all ? notes : notes.slice(0, NOTES_FIRST)).map((n) => (
+          <li key={n.id} className="rounded-xl bg-soft/70 px-3 py-2 text-sm">
+            <p dir="auto" className="[overflow-wrap:anywhere] ltr:text-left rtl:text-right">{n.note}</p>
+            <p className="mt-0.5 text-xs [overflow-wrap:anywhere]">
+              <ShopLink id={n.id}>{n.name || (n.number ? t(`Store ${n.number}`, `المتجر ${n.number}`) : t("(no store name yet)", "(لا اسم للمتجر بعد)"))}</ShopLink>
+            </p>
+          </li>
+        ))}
+      </ul>
+      {!all && notes.length > NOTES_FIRST && (
+        <Btn kind="ghost" className="mt-2" onClick={() => setAll(true)}>{t("Show more", "عرض المزيد")}</Btn>
+      )}
+    </div>
   );
 }
