@@ -17,6 +17,7 @@ import { askPlanHref } from "./plans";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
+import { whyRefused } from "./whyRefused";
 
 /* Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
    (/apps/<id>) with what it does and the button that connects it. These are the pages only: Claude is connected on its
@@ -25,12 +26,12 @@ import { connectionWords, useConnections } from "./useConnections";
 const words = {
   en: {
     page: "Connect Apps", title: "Your store's ", accent: "apps", note: "Connect the apps you use to your store.",
-    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", open: "Open", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
+    ready: "Ready to connect", on: "Connected", soon: "Coming soon", back: "All apps", connect: "Connect", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
     access: "What it can see", help: "Need help?", helpLine: "Bastah's team answers your questions about any app.", ask: "Contact support", others: "Other apps",
   },
   ar: {
     page: "ربط التطبيقات", title: "تطبيقات ", accent: "متجرك", note: "اربط متجرك بالتطبيقات التي تستخدمها.",
-    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", open: "فتح", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
+    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", back: "كل التطبيقات", connect: "ربط", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
     access: "ما الذي يراه", help: "تحتاج مساعدة؟", helpLine: "يجيب فريق بسطة عن أسئلتك حول أي تطبيق.", ask: "تواصل مع الدعم", others: "تطبيقات أخرى",
   },
 };
@@ -121,9 +122,10 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { lang } = usePrefs();
   const w = words[lang];
   const { id } = app;
-  const { state, going, home, askOff, box: question } = useConnections(lang);
+  const { state, going, home, askOff, retry, box: question } = useConnections(lang);
   const stands = standsOf(app, state);
-  const made = state.is === "ready" ? state.answer.apps : [];
+  /* the connections are Claude's: a page of an app that can't be connected yet shows none of them */
+  const made = app.href && state.is === "ready" ? state.answer.apps : [];
   /* of several, the newest use; 0: none was used */
   const lastUsed = Math.max(0, ...made.map((a) => (a.usedAt ? Date.parse(a.usedAt) : 0)));
   const busy = made.length === 1 && going.includes(made[0].id);
@@ -153,7 +155,23 @@ export function AppPage({ app }: { app: StoreApp }) {
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
             {stands === "on" && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
             {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
-            {app.href && state.is !== "loading" && (
+            {app.href && state.is === "failed" && (
+              <div role="alert" className="mt-4 max-w-[460px]">
+                <p className="text-sm font-semibold leading-relaxed">{whyRefused(lang, state.said) || connectionWords[lang].failed}</p>
+                {/* the button goes while it is read again: the focus waits on the app's name */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    home.current?.focus();
+                    retry();
+                  }}
+                  className={dkBtn("ink", "md", "mt-4 min-w-[160px] justify-center")}
+                >
+                  {connectionWords[lang].retry}
+                </button>
+              </div>
+            )}
+            {app.href && state.is === "ready" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 {/* one connection is ended here; several are listed, each with its own Disconnect, on its settings page */}
                 {made.length === 1 && (
@@ -162,8 +180,8 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands === "plan" && state.is === "ready" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
-                    {made.length ? w.manage : stands === "plan" ? planLockWords[lang].ask : stands ? w.connect : w.open}
+                  <Link href={stands === "plan" ? askPlanHref("claudeConnect", state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {made.length ? w.manage : stands === "plan" ? planLockWords[lang].ask : w.connect}
                   </Link>
                 )}
               </div>

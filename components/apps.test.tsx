@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let lang: "en" | "ar" = "en";
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang }) }));
 type Conn = import("./claudeConnections").ConnectionsState;
+type Said = import("./merchantApi").Said;
 let claude: Conn;
 const made = (n: number, allowed = true): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
 vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
@@ -13,6 +14,8 @@ vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 const { Apps, AppPage } = await import("./Apps");
 const { APPS, appOf } = await import("./appsList");
 const { agoText } = await import("./jordanTime");
+const { connectionWords } = await import("./useConnections");
+const { whyRefused } = await import("./whyRefused");
 const { menuEntries } = await import("./dashMenu");
 const { GROUPS } = await import("./DashSkeleton");
 const { APP_PAGES, isPlatformPage, pageAccess } = await import("./safe");
@@ -83,6 +86,30 @@ describe("the Apps page", () => {
     for (const s of [{ is: "loading" }, { is: "failed", said: null }] as Conn[]) {
       claude = s;
       for (const x of [card(), top()]) expect(/>(Connected|Ready to connect|Connect|Disconnect)</.test(x)).toBe(false);
+    }
+  });
+
+  it("an app that can't be connected yet shows nothing of Claude's connection", () => {
+    claude = made(1);
+    if (claude.is === "ready") claude.answer.apps[0].usedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    for (const l of ["en", "ar"] as const)
+      for (const a of APPS.filter((x) => !x.href)) {
+        const page = html(l, createElement(AppPage, { app: a }));
+        const top = page.slice(0, page.indexOf("</section>"));
+        expect(top).toContain(soon[l]);
+        for (const x of [connectionWords[l].used(agoText(Date.now() - 2 * 3_600_000, l)), connectionWords[l].unused, connectionWords[l].off]) expect(top).not.toContain(x);
+      }
+  });
+
+  it("Claude's connection not read: its page says so with Try again, and the other apps' pages don't", () => {
+    /* no internet, then an answer that isn't the list: the reason is the known one, or the page's own */
+    for (const said of [null, { status: 500, data: {} }] as Said[]) {
+      claude = { is: "failed", said };
+      for (const l of ["en", "ar"] as const)
+        for (const a of APPS) {
+          const page = html(l, createElement(AppPage, { app: a }));
+          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(!!a.href);
+        }
     }
   });
 

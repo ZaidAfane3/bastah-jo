@@ -63,8 +63,6 @@ const copy = {
     lock: "Ask Claude about your orders, products and reports.",
     lockApps: "The apps connected below can't read your store until your plan has this.",
     loading: "Loading your connected apps…",
-    failed: "Couldn't load your connected apps. Check your connection and try again.",
-    retry: "Try again",
   },
   ar: {
     ...connectionWords.ar,
@@ -90,8 +88,6 @@ const copy = {
     lock: "اسأل Claude عن طلباتك ومنتجاتك وتقاريرك.",
     lockApps: "لا تستطيع التطبيقات المتصلة أدناه قراءة متجرك حتى تشمل باقتك هذه الميزة.",
     loading: "جارٍ تحميل التطبيقات المتصلة…",
-    failed: "تعذّر تحميل التطبيقات المتصلة. تحقق من اتصالك وحاول مجددًا.",
-    retry: "حاول مجددًا",
   },
 };
 
