@@ -30,7 +30,7 @@ const PASSED = "x-dukkan-store-checked";
    really serves under such a name (app/icon.svg's /icon.svg) is passed on untouched. Next's own addresses ("_...") are
    left alone, and so are /robots.txt, the sitemaps and /SKILL.md: they are the site's own files for search engines and AI
    apps (app/robots.ts, server/sitemaps.ts, app/SKILL.md), never a store page. */
-const SITE_FILES = new Set(["robots.txt", "sitemap.xml", "sitemap_ar.xml", "sitemap_en.xml", "sitemap_stores.xml", "SKILL.md"]);
+const SITE_FILES = new Set(["robots.txt", "sitemap.xml", "sitemap_ar.xml", "sitemap_en.xml", "SKILL.md"]);
 
 /* Asks this server for the page at the visitor's address (marked PASSED, so it comes straight to the page): its HTML and
    its headers, to be handed on with another status. null when it is not an HTML page or it can't be had within the
