@@ -742,7 +742,7 @@ async function returnMail(accountId: string, id: string, kind: ReturnMail["kind"
   const lines = cleanReturnLines(r.lines) ?? [];
   const w = returnEmail(lang, { kind, order: o, lines, reason: r.refuse_reason ? plainText(String(r.refuse_reason)) : "", amount: r.amount == null ? null : Number(r.amount), pay: returnPay(r.pay) });
   try {
-    await sendEmail({ to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) }, foot: { lang, text: w.foot } });
+    await sendEmail({ to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) } });
   } catch (e) {
     back();
     throw e;

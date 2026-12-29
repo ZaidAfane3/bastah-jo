@@ -242,7 +242,7 @@ async function noticeEmail(accountId: string, orderId: string, step: NoticeStep)
     sender: shop.store,
     contact: storeHome(shop.slug),
     button: { label: frame.button, url: storeHome(shop.slug) },
-    foot: { lang, text: frame.foot, ...(ret ? { link: { label: lang === "ar" ? "تريد إرجاع منتج؟ اطلب الإرجاع من هنا" : "Want to return a product? Ask from here", url: ret.url } } : {}) },
+    ...(ret ? { foot: { lang, link: { label: lang === "ar" ? "تريد إرجاع منتج؟ اطلب الإرجاع من هنا" : "Want to return a product? Ask from here", url: ret.url } } } : {}),
   };
 }
 
