@@ -217,7 +217,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || items.length === 0 || typeof items[0].animate !== "function") {
       /* no animation: the page changes under the pointer at once, so the second press of a double press is ignored */
-      const press = window.event instanceof MouseEvent && window.event.detail > 0 ? window.event : null;
+      const now = window.event as MouseEvent | undefined;
+      const press = now?.type === "click" && now.detail > 0 ? now : null;
       if (press) window.setTimeout(ignorePresses((e) => Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 24), 400);
       apply();
       return;
