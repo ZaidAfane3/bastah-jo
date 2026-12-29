@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail } from "@/server/emailWords";
+import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaymentRefusedEmail } from "@/server/emailWords";
 import { PayPlanBody } from "./PayPlan";
 import { PlanNotice } from "./PlanCard";
 import { PlanLock } from "./PlanLock";
@@ -56,7 +56,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
   it("the notice about his plan, and a locked feature", () => {
     const row = (plan: StorePlanRow["plan"], paidUntil: string | null) => ({ plan, since: null, paidUntil, planDay: null }) as unknown as StorePlanRow;
     const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
-    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), row("basic", "2027-01-20"), row(null, null)]) {
+    for (const plan of [row("growth", "2026-12-20"), row("growth", "2026-12-31"), { ...row("growth", "2026-12-28"), transferOn: "2026-12-28" }, row("basic", "2027-01-20"), row(null, null)]) {
       his.plan = merchantPlan(PLANS_DEFAULT, plan, today, 9, used);
       for (const lang of LANGS)
         expect(offers(renderToStaticMarkup(<><PlanNotice lang={lang} /><PlanLock lang={lang} feature="cartReminders" plan="growth" /></>))).toEqual([]);
@@ -65,17 +65,17 @@ describe("no way to pay Bastah goes through a support ticket", () => {
 
   it("the emails and the bell about his plan lead to the payment page", () => {
     for (const lang of LANGS)
-      for (const e of [freeUsedEmail(lang, { orders: 5, days: 3 }), freePausedEmail(lang), pausedCheckingEmail(lang), planEndingEmail(lang, { plan: "pro", days: 3, until: today, stops: null }), planLateEmail(lang, { plan: "pro", until: today, stops: null }), planPausedEmail(lang, { plan: "pro" }), planPaymentRefusedEmail(lang, { plan: "pro", reason: "" })]) {
+      for (const e of [freeUsedEmail(lang, { orders: 5, days: 3 }), freePausedEmail(lang), pausedCheckingEmail(lang), planEndingEmail(lang, { plan: "pro", days: 3, until: today }), planClosedEmail(lang, { plan: "pro", until: today, checking: false }), planClosedEmail(lang, { plan: "pro", until: today, checking: true }), planPaymentRefusedEmail(lang, { plan: "pro", reason: "" })]) {
         expect(e.button?.url).toMatch(/\/settings\/plan(\?|$)/);
         expect(`${e.subject} ${e.heading} ${e.text}`).not.toMatch(ASKS);
       }
-    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planPaymentRefused"] as const)
+    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planClosed", "planPaymentRefused"] as const)
       for (const params of [{}, { checking: "1" }]) expect(notificationLink({ id: "s:1", kind, params } as unknown as AppNotification)).toMatch(/^\/settings(\/plan|#plan)/);
   });
 
   /* what a test without a page can't draw (the plan card, the theme store's checkout), and what is added later */
   it("the files a merchant pays from never name it", () => {
-    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "themesContent.ts", "ThemeAccessNotice.tsx"];
+    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanEndPopup.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "themesContent.ts", "ThemeAccessNotice.tsx"];
     const found = files.flatMap((f) =>
       readFileSync(`components/${f}`, "utf8")
         .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
