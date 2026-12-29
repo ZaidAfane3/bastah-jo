@@ -3,7 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DIWAN_NAV, NAV_GROUPS, navItemFor } from "./nav";
+import { DIWAN_NAV, NAV_GROUPS, NAV_HELP, navItemFor } from "./nav";
 
 const CONSOLE = path.resolve(__dirname, "../../app/diwan/(console)");
 
@@ -22,6 +22,13 @@ describe("Diwan's menu", () => {
     /* each section has one too, that no page has */
     const all = [...icons, logs[0].icon, ...Object.values(NAV_GROUPS).map((g) => g.icon)];
     expect(new Set(all).size).toBe(all.length);
+  });
+  it("says what each page is for, in both languages, beside its title", () => {
+    expect(Object.keys(NAV_HELP).sort()).toEqual(DIWAN_NAV.map((i) => i.href).sort());
+    for (const [href, h] of Object.entries(NAV_HELP)) {
+      expect(h.en.length > 30 && /[\u0600-\u06ff]/.test(h.ar), href).toBe(true);
+      expect(h.en + h.ar, href).not.toMatch(/[\u2013\u2014]/);
+    }
   });
   it("has no section with a single page, and each page knows its item", () => {
     for (const g of Object.keys(NAV_GROUPS)) expect(DIWAN_NAV.filter((i) => i.group === g).length, g).toBeGreaterThan(1);

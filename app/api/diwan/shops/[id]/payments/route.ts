@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 const METHODS = ["cliq", "cash", "card"];
 
-/* Marks a payment as received: { amount (JOD), method, reference?, paidOn: "yyyy-mm-dd", note? }. With
+/* No page of Diwan calls this since 29 Dec 2026 (the owner took its form off the store's page).
+   Marks a payment as received: { amount (JOD), method, reference?, paidOn: "yyyy-mm-dd", note? }. With
    { months: 1 to 24 } it also pays for that many months of the store's plan, or of { plan } (needed for a store with none):
    what confirming a merchant's transfer gives (components/planPay.ts payMonths), so the paid days left of another plan
    become days of this one worth the same money. Without months the payment stands on its own. With months it sends

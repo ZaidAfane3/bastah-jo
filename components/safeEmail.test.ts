@@ -7,7 +7,7 @@ import { customerKey } from "./storeNumbers";
 
 describe("maskEmail", () => {
   it("keeps the first 2 characters and the whole domain", () => {
-    expect(maskEmail("sara.k@gmail.com")).toBe("sa***@gmail.com");
+    expect(maskEmail("sara.k@gmail.com")).toBe("sar***@gmail.com");
     expect(maskEmail("abcd@x.jo")).toBe("ab***@x.jo");
   });
   it("keeps 1 character of a short name (3 or fewer)", () => {
@@ -16,7 +16,7 @@ describe("maskEmail", () => {
     expect(maskEmail("a@x.jo")).toBe("a***@x.jo");
   });
   it("hides the +tag with the rest of the name", () => {
-    expect(maskEmail("sara+shop@gmail.com")).toBe("sa***@gmail.com");
+    expect(maskEmail("sara+shop@gmail.com")).toBe("sar***@gmail.com");
   });
   it("lower case, outer spaces gone", () => {
     expect(maskEmail("  SaRa@GMail.COM ")).toBe("sa***@gmail.com");
@@ -27,7 +27,7 @@ describe("maskEmail", () => {
     expect(maskEmail("user@xn--mgbh0fb.xn--mgbayh7gpa")).toBe("us***@xn--mgbh0fb.xn--mgbayh7gpa");
   });
   it("masks something with no @ without a domain", () => {
-    expect(maskEmail("sarakhalil")).toBe("sa***");
+    expect(maskEmail("sarakhalil")).toBe("sar***");
     expect(maskEmail("ab")).toBe("a***");
   });
   it("uses the last @ for the domain", () => {
@@ -51,11 +51,12 @@ describe("maskEmail", () => {
 describe("maskedEmail", () => {
   it("takes an address masked as maskEmail gives it", () => {
     expect(maskedEmail("sa***@gmail.com")).toBe("sa***@gmail.com");
+    expect(maskedEmail("sar***@gmail.com")).toBe("sar***@gmail.com");
     expect(maskedEmail("A***@X.JO")).toBe("a***@x.jo");
   });
   it("refuses a full address, odd stars and junk", () => {
     expect(maskedEmail("sara@gmail.com")).toBe("");
-    expect(maskedEmail("sar***@gmail.com")).toBe("");
+    expect(maskedEmail("sara***@gmail.com")).toBe("");
     expect(maskedEmail("sa**@gmail.com")).toBe("");
     expect(maskedEmail("sa***")).toBe("");
     expect(maskedEmail("sa***@<script>")).toBe("");
@@ -70,8 +71,8 @@ describe("emailMatches", () => {
     expect(emailMatches("sa***@gmail.com", "yahoo")).toBe(false);
   });
   it("finds a whole address typed by its masked form", () => {
-    expect(emailMatches("sa***@gmail.com", "Sara.K@gmail.com")).toBe(true);
-    expect(emailMatches("sa***@gmail.com", "sara@yahoo.com")).toBe(false);
+    expect(emailMatches("sar***@gmail.com", "Sara.K@gmail.com")).toBe(true);
+    expect(emailMatches("sar***@gmail.com", "sara@yahoo.com")).toBe(false);
   });
   it("a full address (an order he added himself) is found as before", () => {
     expect(emailMatches("sara@gmail.com", "sara@")).toBe(true);
@@ -87,14 +88,14 @@ describe("the search never uses the full address (server/storeOrders.ts findStor
   /* the order as the server gives it to the merchant: only the masked address */
   const o = { id: 5, customer: "Sara Khalid", phone: "", email: maskEmail("sara.k@gmail.com") };
   it("the right guess and a wrong one with the same masked form answer the same: a guess can't be confirmed", () => {
-    for (const guess of ["sara.k@gmail.com", "sami@gmail.com", "saad.x@gmail.com", "SARA.K@GMAIL.COM"]) expect(orderMatches(o, guess)).toBe(true);
+    for (const guess of ["sara.k@gmail.com", "sarah@gmail.com", "saraj.x@gmail.com", "SARA.K@GMAIL.COM"]) expect(orderMatches(o, guess)).toBe(true);
     expect(orderMatches(o, "sara.k@yahoo.com")).toBe(false);
   });
   it("a part of the hidden letters finds nothing: the address can't be rebuilt letter by letter", () => {
-    for (const q of ["sar", "sara", "sara.", "sara.k", "sara.k@", "ra.k@gmail.com", "sara.k@gmail.co"]) expect(orderMatches({ ...o, customer: "Ali" }, q)).toBe(false);
+    for (const q of ["sara", "sara.", "sara.k", "sara.k@", "ra.k@gmail.com", "sara.k@gmail.co"]) expect(orderMatches({ ...o, customer: "Ali" }, q)).toBe(false);
   });
   it("a part of what the merchant sees (the masked address, the name) still finds it", () => {
-    for (const q of ["sa", "gmail", "@gmail.com", "sa***", "sa***@gmail.com", "khalid"]) expect(orderMatches(o, q)).toBe(true);
+    for (const q of ["sa", "gmail", "@gmail.com", "sar", "sar***", "sar***@gmail.com", "khalid"]) expect(orderMatches(o, q)).toBe(true);
   });
 });
 

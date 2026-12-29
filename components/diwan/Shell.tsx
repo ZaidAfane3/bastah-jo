@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { HiddenEmail } from "../HiddenEmail";
 import { DkIcon } from "../dash/Icon";
 import { DashScrollbars } from "../DashScrollbars";
 import { latin } from "../digits";
 import { searchMatches } from "../foldText";
 import { usePageTitle } from "../pageTitle";
-import { LangSwitch } from "../Prefs";
+import { LangSwitch, usePrefs } from "../Prefs";
 import { NewBadge, useBadges, useNewWords } from "./badges";
 import { tell } from "./dialogs";
 import { DiwanLogo } from "./DiwanLogo";
@@ -29,6 +30,7 @@ export const PAPER = "bg-page";
 /** Diwan's frame: the sidebar (only the pages this role may open), the top bar and the page. */
 export function DiwanShell({ staff, children }: { staff: ShellStaff; children: React.ReactNode }) {
   const t = useT();
+  const { lang } = usePrefs();
   const path = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const items = DIWAN_NAV.filter((i) => can(staff, i.perm));
@@ -204,9 +206,9 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
           </span>
         )}
         {!slim && (
-          <div className="min-w-0 flex-1" title={staff.email}>
+          <div className="min-w-0 flex-1">
             <b className="block truncate font-semibold">{staff.name}</b>
-            <span dir="ltr" className="block truncate text-[12px] text-dk-muted rtl:text-end">{staff.email}</span>
+            <HiddenEmail lang={lang} email={staff.email} className="block text-[12px] text-dk-muted rtl:text-end" />
           </div>
         )}
         <button

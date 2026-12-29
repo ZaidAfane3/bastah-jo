@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { PLAN_STATES, type FreeStart, type PlanId, type PlanState, type Renewal } from "@/components/plans";
 import { PLAN_STATE_WORDS, timeLeftText } from "@/components/diwan/planBits";
 import { ShopAndOwner } from "@/components/diwan/shopBits";
-import { PlansSkeleton } from "@/components/diwan/skeletons";
-import { Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
+import { PlansBarSkeleton, PlansSkeleton } from "@/components/diwan/skeletons";
+import { ListTop, Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
@@ -52,6 +52,8 @@ export default function PlansPage() {
           </Link>
         }
       />
+      {/* hidden while there is no store at all, only the empty state then */}
+      <ListTop s={s} none={!list.state && !q.trim() && s.data?.rows.length === 0} skeleton={<PlansBarSkeleton />}>
       <ListBar
         tabs={["" as const, ...PLAN_STATES].map((x) => (
           <button key={x || "all"} type="button" aria-pressed={list.state === x} onClick={() => setList({ state: x })} className={chip(list.state === x)}>
@@ -70,6 +72,7 @@ export default function PlansPage() {
           />
         }
       />
+      </ListTop>
       <Loaded s={s} skeleton={<PlansSkeleton />}>
         {(d) => (
           <>

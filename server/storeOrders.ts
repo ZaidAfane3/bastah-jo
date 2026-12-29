@@ -746,8 +746,8 @@ export type MerchantStoreOrder = {
   feeOpen?: boolean;
   customer: string;
   phone: string;
-  /* masked ("sa***@gmail.com", components/safeEmail.ts): the merchant never gets a customer's full email (owner,
-     18 Dec 2026); `emailKey` tells two customers with the same masked address apart (a part of the order's fingerprint
+  /* masked ("sar***@gmail.com", components/safeEmail.ts); the whole one is asked for with a press
+     (app/api/customer-email, owner, 29 Dec 2026); `emailKey` tells two customers with the same masked address apart (a part of the order's fingerprint
      of the full address, customer_email_hash) */
   email?: string;
   emailKey?: string;

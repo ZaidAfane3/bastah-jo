@@ -29,47 +29,6 @@ export const CampaignsSkeleton = () => <SkelTable cols={7} />;
 /** Plans: the stores by where they stand with their plan */
 export const PlansSkeleton = () => <SkelTable cols={5} />;
 
-/** Stores: "N stores match", then the stores' table in its card (StoresTable: a small heading row, rows of two lines) */
-export const ShopsSkeleton = () => (
-  <>
-    <SkelLine text="mb-2 text-[12.5px]" bar="h-3 w-28" />
-    <div className={card}>
-      <div aria-hidden className="flex gap-3 border-b border-dk-line py-2.5">
-        {[24, 16, 14, 12, 10, 10, 10, 10].map((x, i) => (
-          <Bone key={i} className="h-3" style={{ width: `${x * 0.6}%` }} />
-        ))}
-      </div>
-      {Array.from({ length: 12 }, (_, r) => (
-        <div key={r} aria-hidden className="flex h-[60px] items-center gap-3 border-b border-dk-line last:border-0">
-          <div className="w-[14%] space-y-2">
-            <Bone className="h-3.5 w-24" />
-            <Bone className="h-2.5 w-16" />
-          </div>
-          {[10, 9, 8, 6, 6, 6, 6].map((x, i) => (
-            <Bone key={i} className="h-3" style={{ width: `${x}%`, marginInlineStart: i ? "2%" : "4%" }} />
-          ))}
-        </div>
-      ))}
-    </div>
-  </>
-);
-
-/** Stores' rows above the table while the route loads: the status chips, the search and Filters, then "Sort by" */
-export const ShopsBarSkeleton = () => (
-  <>
-    <div className="mb-3.5 flex flex-wrap gap-2">
-      {w(41, 58, 162, 143, 93).map((x, i) => (
-        <Bone key={i} className="h-[31px]" style={{ width: x }} />
-      ))}
-    </div>
-    <SkelBar search="w-80 lg:w-[28rem]" className="mb-4" />
-    <div className="mb-4 flex items-center gap-2">
-      <Bone className="h-3.5 w-11" />
-      <Bone className="h-10 w-[235px] !rounded-xl" />
-    </div>
-  </>
-);
-
 /** Staff: one card per member, four in a row: the round initial, the name and email, the labels, the last sign-in, then
     the member's buttons one under the other at the card's foot */
 export const StaffSkeleton = () => (
@@ -567,6 +526,16 @@ export function DeskSkeleton() {
 }
 
 /** The Tickets page's top row while its route loads: the status chips, the search with its Find button, Filters */
+/* The row above each list (its tabs, search and filters), in grey: on the route's loading page, and on the page itself until
+   it knows whether there is anything to filter (ui.tsx ListTop) */
+export const DocumentsBarSkeleton = () => <SkelBar tabs={w(83, 80, 70, 74, 41)} className="mb-4" />;
+export const ComplaintsBarSkeleton = () => <SkelBar tabs={w(58, 45, 95, 60, 41)} className="mb-4" />;
+export const CampaignsBarSkeleton = () => <SkelBar tabs={w(41, 75, 53, 77, 61)} filters={false} />;
+export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search="w-56" />;
+export const PaymentsBarSkeleton = () => <SkelBar tabs={w(45, 128, 150)} chips={false} search="w-10 rounded-full" />;
+export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 68)} />;
+export const MerchantLogBarSkeleton = () => <SkelBar tabs={w(104, 78, 68, 74, 88, 56, 132)} />;
+export const FeedbackBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} filters={false} end={w(113, 44, 50).map((x) => <Bone key={x} className="h-[31px]" style={{ width: x }} />)} />;
 export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search="w-56 2xl:w-64" />;
 
 /** A ticket or a bug report: the conversation */

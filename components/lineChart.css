@@ -1,0 +1,66 @@
+/* The merchant's line chart (LineChart.tsx) in Bastah's colours: the line that matters in Purple, the one before in Lavender */
+.lc { --lc-0: rgb(var(--primary)); --lc-1: rgb(var(--brand)); container-type: inline-size; }
+.lc [data-line="0"] { --lc: var(--lc-0); }
+.lc [data-line="1"] { --lc: var(--lc-1); }
+
+.lc-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-bottom: 14px; font-size: 12px; }
+.lc-legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; border-radius: 6px; color: rgb(var(--dk-ink)); transition: opacity .2s; }
+.lc-legend button:hover { color: rgb(var(--primary)); }
+.lc-legend button:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+.lc :is(.lc-legend, .lc-tip) i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--lc); }
+.lc .is-pale { opacity: .3; }
+
+.lc-plot { position: relative; padding-bottom: 26px; }
+.lc-area { position: relative; }
+.lc-plot svg { display: block; width: 100%; height: 220px; overflow: visible; touch-action: pan-y; }
+.lc-plot svg g { transition: opacity .2s; }
+.lc path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.lc .lc-line { stroke: var(--lc); stroke-width: 1.5; }
+.lc .lc-halo { stroke: rgb(var(--card)); stroke-width: 9; }
+.lc .lc-dots { stroke: var(--lc); stroke-width: 5.5; }
+.lc .lc-guide { stroke: rgb(var(--control)); stroke-width: 1; stroke-dasharray: 3 3; }
+/* drawn from the left, each dot as the line reaches it */
+.lc-draw { animation: lc-draw 1s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes lc-draw { from { clip-path: inset(-20px 100% -20px -12px); } to { clip-path: inset(-20px -12px -20px -12px); } }
+
+/* the day pointed at: an open ring over its dot */
+.lc-on { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid var(--lc); border-radius: 50%; background: rgb(var(--card)); pointer-events: none; }
+.lc-tip { position: absolute; top: 0; z-index: 2; display: grid; gap: 5px; min-width: 128px; padding: 8px 11px; border-radius: 10px; background: rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--dk-line)), var(--dk-shadow); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.lc-tip[data-side="after"] { transform: translateX(14px); }
+.lc-tip[data-side="before"] { transform: translateX(calc(-100% - 14px)); }
+.lc-tip b { font-weight: 600; }
+.lc-tip span { display: flex; align-items: center; gap: 7px; }
+.lc-tip em { font-style: normal; color: rgb(var(--dk-muted)); }
+.lc-tip strong { margin-inline-start: auto; padding-inline-start: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.lc-days span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; line-height: 16px; color: rgb(var(--dk-muted)); white-space: nowrap; }
+.lc-days span::before { content: ""; position: absolute; top: -6px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgb(var(--divider)); }
+.lc-days [data-edge="first"] { transform: none; }
+.lc-days [data-edge="last"] { transform: translateX(-100%); }
+.lc-days [data-edge="first"]::before { left: 1.5px; }
+.lc-days [data-edge="last"]::before { left: calc(100% - 1.5px); }
+
+/* the strip under it */
+.lc-strip { position: relative; height: 48px; margin: 14px 8px 0; touch-action: pan-y; }
+.lc-strip svg { width: 100%; height: 100%; opacity: .5; }
+.lc-strip .lc-line { stroke-width: 1; }
+.lc-out { position: absolute; inset-block: 0; background: rgb(var(--card) / .75); }
+.lc-window { position: absolute; inset-block: 0; border: 1px solid rgb(var(--divider)); border-radius: 6px; cursor: grab; }
+.lc-window:active { cursor: grabbing; }
+.lc-edge { position: absolute; inset-block: 0; width: 24px; margin-left: -12px; cursor: ew-resize; outline: none; }
+.lc-edge::before { content: ""; position: absolute; top: calc(50% - 9px); left: 9px; width: 6px; height: 18px; border-radius: 3px; background: rgb(var(--dk-muted)); transition: background-color .15s; }
+.lc-edge:hover::before { background: rgb(var(--primary)); }
+.lc-edge:focus-visible::before { background: rgb(var(--primary)); box-shadow: 0 0 0 2px rgb(var(--card)), 0 0 0 4px rgb(var(--primary)); }
+
+.lc.is-small { margin-top: 12px; }
+.lc.is-small .lc-plot svg { height: 90px; }
+.lc.is-small :is(.lc-halo, .lc-dots) { display: none; }
+/* many days in a narrow box: the dots would touch */
+@container (max-width: 480px) {
+  .lc[data-many] :is(.lc-halo, .lc-dots) { display: none; }
+  /* half the days, so their names have room */
+  .lc:not(.is-small) .lc-days span:nth-child(even) { display: none; }
+}
+/* beside the card's title when there is room */
+@container (min-width: 481px) { .rp-chead + .lc .lc-legend { margin-top: -36px; } }
+@media (prefers-reduced-motion: reduce) { .lc-draw { animation: none; } }

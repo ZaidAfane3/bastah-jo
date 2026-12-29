@@ -15,13 +15,13 @@
 import { usePlan } from "./planClient";
 import { PlanLock } from "./PlanLock";
 import Link from "next/link";
-import { useId, useState } from "react";
 import { EmptyState } from "./dash/EmptyState";
+import { LineChart } from "./LineChart";
 import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { ordersCopy, type StatusKey } from "./ordersContent";
 import { useCategoryItems } from "./productFields";
 import type { Product } from "./records";
-import { AnimatedNumber, Change, changeOf, InfoTip, Money, pctDecimals, pointed, type HelpInfo } from "./reportBits";
+import { AnimatedNumber, Change, changeOf, InfoTip, Money, pctDecimals, type HelpInfo } from "./reportBits";
 import { addRows, promotionName, SECTION_TOP, sortOptions, sortRows, summaryFigures, type Row, type Way } from "./sectionNumbers";
 import { reportsCopy } from "./reportsContent";
 import { ReportsActivity, type ActivityData } from "./ReportsActivity";
@@ -119,64 +119,14 @@ function List({ rows, empty, max = 6 }: { rows: { label: string; value: number; 
   );
 }
 
-/** A small line chart of the period, day by day (the Reports page's daily sales line, smaller); a pointer or a tap shows
+/** A small line chart of the period, day by day (LineChart.tsx, as the Reports page's daily sales, smaller); a pointer or a tap shows
     a day's value */
 function Spark({ values, days, show, label, lang }: { values: number[]; days: number[]; show: (v: number) => string; label: string; lang: Lang }) {
-  const gradient = useId();
-  const [said, setHover] = useState<number | null>(null);
   const n = values.length;
-  const hover = pointed(said, n);
-  const max = Math.max(...values, 0);
-  const W = 300;
-  const H = 90;
-  const x = (i: number) => (n > 1 ? (i * W) / (n - 1) : W / 2);
-  const y = (v: number) => H - (max > 0 ? (v / max) * H * 0.9 : 0);
-  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   /* each point is a Jordan day's first moment, so its name is written in Jordan time */
   const dayName = (t: number) => dateText(t, lang, "dayMonthShort");
-  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - box.left) / box.width) * (n - 1)))));
-  };
   if (!n) return null;
-  return (
-    <div className="rp-chartwrap rp-spark">
-      <svg
-        className="rp-chart"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        style={{ direction: "ltr" }}
-        role="img"
-        aria-label={`${label}: ${dayName(days[0])} - ${dayName(days[n - 1])}`}
-        onPointerMove={pick}
-        onPointerDown={pick}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
-      >
-        <defs>
-          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopOpacity=".26" style={{ stopColor: "rgb(var(--brand))" }} />
-            <stop offset="1" stopOpacity="0" style={{ stopColor: "rgb(var(--brand))" }} />
-          </linearGradient>
-        </defs>
-        <line className="gl" x1="0" x2={W} y1={H} y2={H} />
-        {n > 1 && <path fill={`url(#${gradient})`} d={`${line} L${W} ${H} L0 ${H}Z`} />}
-        <path className="ln" d={line} pathLength={1} />
-      </svg>
-      {hover !== null && (
-        <>
-          <span className="rp-cdot" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(values[hover]) / H) * 100}%` }} aria-hidden />
-          <div className="rp-ctip" style={{ left: `${Math.min(85, Math.max(15, (x(hover) / W) * 100))}%`, top: `${(y(values[hover]) / H) * 100}%` }} aria-hidden>
-            <b>{dayName(days[hover])}</b>
-            <span>{show(values[hover])}</span>
-          </div>
-        </>
-      )}
-      <div dir="ltr" className="rp-spark-ax">
-        <span>{dayName(days[0])}</span>
-        <span>{dayName(days[n - 1])}</span>
-      </div>
-    </div>
-  );
+  return <LineChart key={`${days[0]}-${n}`} small lang={lang} lines={[{ name: label, values }]} dayName={(i) => dayName(days[i])} show={show} label={`${label}: ${dayName(days[0])} - ${dayName(days[n - 1])}`} />;
 }
 
 /* ---------------------------------------------------------------- the sections */

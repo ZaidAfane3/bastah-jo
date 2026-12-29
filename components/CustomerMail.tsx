@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { customerEmail, HiddenEmail } from "./HiddenEmail";
+import { Fragment, useState } from "react";
 import type { Lang } from "./content";
 import { arCount } from "./arCount";
 import { CONTACT_REPLIES_MAX, CUSTOMER_MAIL_LIMITS } from "./customerMailRules";
@@ -169,7 +170,7 @@ export function OrderMessageDialog({ lang, orderId, number, email, tour, onClose
         {tour && <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary">{w.tour}</p>}
         <p className="text-sm">
           <span className="font-semibold">{w.to}: </span>
-          <bdi dir="ltr" className="text-muted">{email}</bdi>
+          <HiddenEmail lang={lang} email={email} ask={tour ? undefined : () => customerEmail(lang, "order", orderId)} className="text-muted" />
         </p>
         <div>
           <label htmlFor="order-message-subject" className={label}>{w.subject}</label>
@@ -222,8 +223,13 @@ export function ContactReplyDialog({ lang, noticeId, name, contact, message, can
             <bdi dir="auto">{name}</bdi>
             {contact && (
               <>
-                {" · "}
-                <bdi dir="ltr" className="text-muted">{contact}</bdi>
+                {/* the email (hidden until it is pressed), the mobile, or both, as the message kept them */}
+                {contact.split(" · ").map((x) => (
+                  <Fragment key={x}>
+                    {" · "}
+                    {x.includes("@") ? <HiddenEmail lang={lang} email={x} ask={tour || !canReply ? undefined : () => customerEmail(lang, "message", noticeId)} className="text-muted" /> : <bdi dir="ltr" className="text-muted">{x}</bdi>}
+                  </Fragment>
+                ))}
               </>
             )}
           </p>

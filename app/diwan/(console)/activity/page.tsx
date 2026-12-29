@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityBarSkeleton } from "@/components/diwan/skeletons";
 import { useEffect, useState } from "react";
 import type { ActivityRow } from "@/server/activityDetail";
 import { ActivityText } from "@/components/diwan/ActivityLine";
@@ -29,6 +30,7 @@ export default function ActivityPage() {
 
   return (
     <LogPage
+      bar={<ActivityBarSkeleton />}
       title={t("Staff log", "سجل الفريق")}
       href="/diwan/activity"
       id="ac"

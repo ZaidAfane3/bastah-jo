@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { askConfirm, Dialog, tell } from "@/components/diwan/dialogs";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { BACKGROUND } from "@/components/diwan/signInAgain";
-import { CampaignsSkeleton } from "@/components/diwan/skeletons";
-import { Accent, Badge, Btn, DataTable, Loaded, LoadMore, PageHead, refusedWords, send, td, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { CampaignsBarSkeleton, CampaignsSkeleton } from "@/components/diwan/skeletons";
+import { ListTop, Accent, Badge, Btn, DataTable, Loaded, LoadMore, PageHead, refusedWords, send, td, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { timeoutSignal } from "@/components/timeoutSignal";
 
@@ -147,7 +147,7 @@ export default function CampaignsPage() {
       <ShopOnly id={shop} name={s.data?.rows[0] ? s.data.rows[0].shop || s.data.rows[0].owner : null} onClear={() => setShop("")} />
       {/* no campaign at all ("All" chosen and none): the chips hide until there is
           one (owner, 16 Dec 2026: nothing to filter, only the empty state) */}
-      {!(status === "" && s.data && s.data.total === 0) && (
+      <ListTop s={s} none={status === "" && s.data?.total === 0} skeleton={<CampaignsBarSkeleton />}>
       <div className="mb-5 flex flex-wrap gap-2">
         {STATUSES.map((x) => (
           <button key={x || "all"} onClick={() => setList({ status: x })} className={chip(status === x)}>
@@ -155,7 +155,7 @@ export default function CampaignsPage() {
           </button>
         ))}
       </div>
-      )}
+      </ListTop>
 
       <Loaded s={s} skeleton={<CampaignsSkeleton />}>
         {(d) => (

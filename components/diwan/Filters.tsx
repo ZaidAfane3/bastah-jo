@@ -4,6 +4,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { DkIcon } from "../dash/Icon";
 import { ListBar, useT } from "./ui";
 
+/** The icon of "Filters" */
+export const FilterGlyph = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M3 5h18M6 12h12M10 19h4" />
+  </svg>
+);
+
 /* Diwan's filters: a "Filters" button that opens and closes the extra choices (lists, dates, ids), closed when the page
    opens. The button says how many are on, and "Clear" stays next to it while any is on, even when the panel is closed.
    A search box that is the page's main way to find things (`search`) stays in view, beside the button, or folds to a
@@ -74,9 +81,7 @@ export function FilterBar({
                 open || count > 0 ? "bg-primary/10 text-primary ring-1 ring-primary/30 hover:bg-primary/15" : "border border-fg/15 bg-card hover:bg-soft"
               }`}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M3 5h18M6 12h12M10 19h4" />
-              </svg>
+              <FilterGlyph />
               {t("Filters", "التصفية")}
               {count > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold tabular-nums text-onink">{count}</span>}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`}>
