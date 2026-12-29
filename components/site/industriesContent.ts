@@ -20,6 +20,8 @@ export type Industry = {
   /** one line: the card on /industries and the page's big title */
   blurb: Bi;
   lead: Bi;
+  /** over the themes made for it (themesContent.ts INDUSTRY_THEMES) */
+  themesTitle: Bi;
   listTitle: Bi;
   points: Bi[];
   picture: IndustryPicture;
@@ -42,6 +44,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
       "Hoodies, tees, caps or anything you can wear. Your store comes alive with bold colors, quick category buttons and a product page with sizes and reviews.",
       "هوديز وتيشيرتات وكابات وكل ما يُلبس. يصير متجرك مليان حياة بألوان جريئة، وأزرار تصنيفات سريعة، وصفحة منتج فيها مقاسات وتقييمات.",
     ),
+    themesTitle: bi("Themes for fashion stores", "ثيمات لمتاجر الأزياء"),
     listTitle: bi("Everything a fashion store needs.", "كل ما يحتاجه متجر أزياء."),
     points: [
       bi("Colorful quick buttons for Men, Women and more.", "أزرار ملوّنة سريعة لرجالي ونسائي وغيرها."),
@@ -64,6 +67,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
       "Whether you sell fine fragrances, oud or gift sets, your store shows every scent with elegance and takes orders without any technical fuss.",
       "سواء كنت تبيع عطورًا فاخرة أو دهن عود أو أطقم هدايا، يعرض متجرك كل عطر بأناقة ويستقبل الطلبات بدون أي تعقيدات تقنية.",
     ),
+    themesTitle: bi("Themes for perfume stores", "ثيمات لمتاجر العطور"),
     listTitle: bi("Everything a perfume store needs.", "كل ما يحتاجه متجر العطور."),
     points: [
       bi("Show each perfume's notes and size on its card.", "اعرض نوتات كل عطر وحجمه على بطاقته."),
@@ -83,6 +87,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
     name: bi("Jewelry", "المجوهرات"),
     blurb: bi("Premium presentation with secure checkout.", "عرض فاخر مع دفع آمن."),
     lead: bi("A store worthy of your pieces, with payment methods your customers trust.", "متجر يليق بقطعك، مع طرق دفع يثق بها عملاؤك."),
+    themesTitle: bi("Themes for jewelry stores", "ثيمات لمتاجر المجوهرات"),
     listTitle: bi("Everything a jewelry store needs.", "كل ما يحتاجه متجر المجوهرات."),
     points: COMMON,
     picture: {
@@ -97,6 +102,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
     name: bi("Digital products", "المنتجات الرقمية"),
     blurb: bi("Instant delivery for downloads, courses and licenses.", "تسليم فوري للملفات والدورات والتراخيص."),
     lead: bi("Sell what is downloaded and used right away, from your own store.", "بِع ما يُحمَّل ويُستخدم فورًا من متجرك."),
+    themesTitle: bi("Themes for digital products", "ثيمات لمتاجر المنتجات الرقمية"),
     listTitle: bi("Everything a digital products store needs.", "كل ما يحتاجه متجر المنتجات الرقمية."),
     points: COMMON,
     picture: { shot: "dash-dashboard", alt: bi("The Bastah dashboard", "لوحة تحكم بسطة") },
@@ -108,6 +114,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
       "A store for devices and accessories, with orders organised from the first click to delivery.",
       "متجر للأجهزة والإكسسوارات بطلبات مرتبة من أول نقرة حتى التسليم.",
     ),
+    themesTitle: bi("Themes for electronics stores", "ثيمات لمتاجر الإلكترونيات"),
     listTitle: bi("Everything an electronics store needs.", "كل ما يحتاجه متجر الإلكترونيات."),
     points: COMMON,
     picture: { shot: "dash-orders", alt: bi("Order management in Bastah", "إدارة الطلبات في بسطة") },
@@ -116,6 +123,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
     name: bi("Beauty", "العناية والتجميل"),
     blurb: bi("Routines, bundles and loyalty rewards.", "روتين وباقات ومكافآت ولاء لعملائك."),
     lead: bi("A store for care and beauty products that makes buying again easy.", "متجر لمنتجات العناية والتجميل يجعل الشراء المتكرر سهلًا."),
+    themesTitle: bi("Themes for beauty stores", "ثيمات لمتاجر العناية والتجميل"),
     listTitle: bi("Everything a beauty store needs.", "كل ما يحتاجه متجر العناية والتجميل."),
     points: COMMON,
     picture: products(bi("Product management in Bastah", "إدارة المنتجات في بسطة")),
@@ -124,6 +132,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
     name: bi("Home", "مستلزمات المنزل"),
     blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة."),
     lead: bi("A store for home goods with room for all your products.", "متجر لمستلزمات المنزل يتّسع لكل منتجاتك."),
+    themesTitle: bi("Themes for home goods stores", "ثيمات لمتاجر مستلزمات المنزل"),
     listTitle: bi("Everything a home goods store needs.", "كل ما يحتاجه متجر مستلزمات المنزل."),
     points: COMMON,
     picture: products(bi("Product management in Bastah", "إدارة المنتجات في بسطة")),

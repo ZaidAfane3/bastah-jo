@@ -7,9 +7,11 @@ import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type IndustryPicture } from "./industriesContent";
 import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
+import { ThemeCards } from "./themeCards";
+import { INDUSTRY_THEMES } from "./themesContent";
 
-/* /industries (every industry, a card each) and /industries/<slug> (one industry: what a store selling it gets, a
-   picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
+/* /industries (every industry, a card each) and /industries/<slug> (one industry: every theme made for it, what a
+   store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
 /* The landing page's line icons for the industries (components/Sections.tsx industryIcons), by page */
@@ -88,6 +90,14 @@ export function IndustryPage({ slug }: { slug: IndustrySlug }) {
         title={{ before: d.blurb, highlight: none, after: none }}
         lead={d.lead}
       />
+      <section className="sec thp-sec">
+        <div className="wrap">
+          <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
+            {d.themesTitle[lang]}
+          </h2>
+          <ThemeCards ids={INDUSTRY_THEMES[slug]} />
+        </div>
+      </section>
       <section className="sec sec--soft">
         <div className="wrap row">
           <div data-rv="r">
