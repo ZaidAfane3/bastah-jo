@@ -1,0 +1,54 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { SHAKE } from "./ErrorShake";
+import { LEGAL_DOCS, LEGAL_LOOK, readMinutes } from "./legalContent";
+
+/* Cheap guards for what the owner asked on 29 Dec 2026, read from the files: a later change that brings one back fails here */
+const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
+const pages = (dir: string): string[] => readdirSync(join(process.cwd(), dir), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx")).map((f) => `${dir}/${f}`);
+const DIWAN = pages("app/diwan/(console)");
+
+describe("Diwan's pages", () => {
+  it("draw the \"?\" once, beside the title: a page never adds its own", () => {
+    expect(DIWAN.length).toBeGreaterThan(15);
+    expect(DIWAN.filter((f) => (read(f).match(/<PageHelp\b/g) ?? []).length > 1)).toEqual([]);
+  });
+  it("the card that recorded a payment by hand is not back on Payments", () => {
+    expect(read("app/diwan/(console)/payments/page.tsx")).not.toMatch(/تسجيل دفعة مستلمة|Record a payment/);
+  });
+  it("the sign-in has the mark alone, without «للموظفين فقط»", () => {
+    expect(read("app/diwan/login/LoginForm.tsx")).not.toMatch(/للموظفين فقط|Staff only/i);
+  });
+});
+
+describe("a list with nothing in it", () => {
+  it("doesn't show its filters first on Orders and Products: grey shapes while loading", () => {
+    expect(read("components/Orders.tsx")).toMatch(/\{loading \? \(\s*<div[^>]*aria-hidden/);
+    expect(read("components/Products.tsx")).toMatch(/\{!ready && !failed \? \(\s*<div className="pp-lh" aria-hidden/);
+  });
+});
+
+describe("a form's error", () => {
+  it("shakes on every page and ends where it started", () => {
+    expect(read("app/layout.tsx")).toContain("<ErrorShake />");
+    expect(SHAKE.at(0)?.translate).toBe("0");
+    expect(SHAKE.at(-1)?.translate).toBe("0");
+  });
+});
+
+describe("the privacy policy and the terms", () => {
+  const words = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(words) : []);
+  it("the short words over them have both languages and no long dash", () => {
+    const all = words(LEGAL_LOOK);
+    expect(all.length).toBeGreaterThan(20);
+    expect(all.filter((w) => !w.trim() || /[–—]/.test(w))).toEqual([]);
+  });
+  it("what they promise in short is in the text itself", () => {
+    expect(JSON.stringify(LEGAL_DOCS.privacy)).toContain("We do not sell personal data");
+    expect(JSON.stringify(LEGAL_DOCS.terms)).toContain("Bastah takes no commission on your sales");
+  });
+  it("say how long they take to read", () => {
+    for (const lang of ["en", "ar"] as const) expect(readMinutes(LEGAL_DOCS.privacy, lang)).toBeGreaterThan(3);
+  });
+});

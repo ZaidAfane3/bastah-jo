@@ -1244,7 +1244,12 @@ export function Orders() {
             </h1>
             <p>{b.sub}</p>
           </div>
-          {!noOrders && (
+          {/* loading: grey shapes, as a store with no orders has none of these (owner, 29 Dec 2026) */}
+          {loading ? (
+          <div className="flex flex-wrap items-center gap-2.5" aria-hidden>
+            {["w-[92px]", "w-[66px]", "w-[112px]", "w-[98px]"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full ${width}`} />)}
+          </div>
+          ) : !noOrders && (
           <div className="flex flex-wrap items-center gap-2.5">
             {filterBox.button}
             <button type="button" className={`ob-btn ob-btn--ghost${selMode ? " ob-btn--on" : ""}`} aria-pressed={selMode} onClick={() => (selMode ? endSelection() : setSelMode(true))}>

@@ -134,7 +134,7 @@ PostgreSQL.
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
   (`components/AgentButton.tsx`, copies a prompt), a question in the FAQ and its page `/solutions/claude`
-  (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
+  (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
@@ -171,6 +171,13 @@ PostgreSQL.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
   pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
+  sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
+- **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
+  beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
+- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a day's amounts under the
+  pointer, a name pressed in the legend, a strip to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
+  not with reduced motion).
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography

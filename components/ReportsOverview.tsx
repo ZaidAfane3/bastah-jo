@@ -683,6 +683,12 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
               </div>
             ))}
           </div>
+          {data.state === "loading" && (
+            <div className="rp-grid">
+              <WaitCard title={w.dailySales} className="rp-s8" />
+              <WaitCard title={w.payments} className="rp-s4" />
+            </div>
+          )}
           {data.state === "ready" && (
             /* the daily sales, the payments and the best sellers are the period's (a grey card while a month, quarter or
                year loads; the daily sales of a picked one against the period before it, named so); the activity is
