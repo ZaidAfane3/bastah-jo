@@ -78,6 +78,8 @@ describe("a name in the other language", () => {
     /* a <bdi> inside it would hide the name from dir="auto", and an Arabic one would lose its beginning */
     const html = draw(ShopAndOwner, { id: "7", shop: "متجر العطور والبخور", owner: "نور", truncate: true });
     expect(html).toMatch(/<bdi dir="auto"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
+    /* and that box is the one that cuts it */
+    expect(html).toMatch(/<bdi dir="auto" class="min-w-0 truncate"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
     expect(draw(ShopAndOwner, { id: "7", shop: "متجر العطور", owner: "نور" })).toContain("<bdi");
   });
   it("a store's page and a ticket cut theirs at its own end, on the page's side; a phone shows the whole subject", async () => {

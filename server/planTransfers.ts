@@ -37,6 +37,11 @@ const foundOf = (rows: Record<string, unknown>[]): FoundPayment[] =>
     .map((p): FoundPayment => ({ id: String(p.id), other: p.other === true, amount: String(p.amount), paidOn: String(p.paid_on), why: p.why as FoundPayment["why"], months: p.months == null ? null : Number(p.months), plan: (p.plan as string | null) ?? null }))
     .sort((a, b) => Number(b.why === "number") - Number(a.why === "number") || Number(a.other) - Number(b.other));
 
+/* the payment `p` has this number: typed with it, or sent by the merchant in the transfer it closed (staff often leave the
+   number out, and the transfer keeps it) */
+const itsRequest = (is: string): string => `EXISTS (SELECT 1 FROM plan_requests sent WHERE sent.payment_id = p.id AND ${foldReferenceSql("sent.reference")} ${is})`;
+const hasNumber = (arg: string): string => `(${arg} <> '' AND (${foldReferenceSql("p.reference")} = ${arg} OR ${itsRequest(`= ${arg}`)}))`;
+
 /** The payments that may be this transfer: one with its number, of this store and of another (another store's use of the
     number is always told), or one of this store by CliQ, of the same amount, with no number, paid from TWIN_DAYS before
     it was sent on and not another transfer's already. At most one of this store and one of another. `only`: just that
@@ -45,10 +50,10 @@ export async function findTwins(c: PoolClient, r: { shop: string; amount: string
   const number = foldReferenceSql("p.reference");
   const { rows } = await c.query(
     `SELECT DISTINCT ON (other) x.* FROM (
-       SELECT ${FOUND}, CASE WHEN $2 <> '' AND ${number} = $2 THEN 'number' ELSE 'no-number' END AS why
+       SELECT ${FOUND}, CASE WHEN ${hasNumber("$2")} THEN 'number' ELSE 'no-number' END AS why
          FROM payments p
         WHERE ($6::bigint IS NULL OR p.id = $6::bigint)
-          AND (($2 <> '' AND ${number} = $2)
+          AND (${hasNumber("$2")}
             OR (p.account_id = $1 AND p.method = 'cliq' AND p.amount = $3::numeric AND ${number} = '' AND p.paid_on >= $4::date - $5::int
                 AND NOT EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id)))) x
       ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
@@ -61,22 +66,25 @@ export async function findTwins(c: PoolClient, r: { shop: string; amount: string
 type ByHand = { shop: string; payment: string; amount: string; method: string; reference: string; paidOn: string };
 
 /** The payments recorded already that may be the one just recorded by hand (`payment`, left out): one with its number,
-    whatever its date or store; one with the same amount, method, date and reference; or, by CliQ with no number typed,
+    whatever its date or store; with a number typed, a CliQ payment of the same amount and date that has none; one with
+    the same amount, method, date and reference; or, by CliQ with no number typed,
     a merchant's transfer of the same amount that staff confirmed, when this one is dated from TWIN_DAYS before it was
     sent to TWIN_DAYS after it was confirmed. At most one of this store and one of another. */
 export async function findRecorded(c: PoolClient, p: ByHand): Promise<FoundPayment[]> {
   const number = foldReferenceSql("p.reference");
   const { rows } = await c.query(
     `SELECT DISTINCT ON (other) x.* FROM (
-       SELECT ${FOUND}, CASE WHEN $5 <> '' THEN 'number' WHEN p.method = $4 AND p.paid_on = $6::date AND ${number} = '' THEN 'same' ELSE 'confirmed' END AS why
+       SELECT ${FOUND}, CASE WHEN ${hasNumber("$5")} THEN 'number' WHEN $5 <> '' THEN 'no-number' WHEN p.method = $4 AND p.paid_on = $6::date AND ${number} = '' THEN 'same' ELSE 'confirmed' END AS why
          FROM payments p
         WHERE p.id <> $2
-          AND (($5 <> '' AND ${number} = $5)
+          AND (${hasNumber("$5")}
+            OR ($5 <> '' AND $4 = 'cliq' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4 AND p.paid_on = $6::date
+                AND ${number} = '' AND NOT ${itsRequest("<> ''")})
             OR ($5 = '' AND p.account_id = $1 AND p.amount = $3::numeric AND p.method = $4
                 AND ((p.paid_on = $6::date AND ${number} = '')
                   OR ($4 = 'cliq' AND EXISTS (SELECT 1 FROM plan_requests q WHERE q.payment_id = p.id AND q.status = 'received'
                         AND $6::date BETWEEN ${jordanDate("q.created_at")} - $7::int AND ${jordanDate("q.decided_at")} + $7::int))))) ) x
-      ORDER BY other, paid_on DESC, id DESC`,
+      ORDER BY other, (why = 'number') DESC, paid_on DESC, id DESC`,
     [p.shop, p.payment, p.amount, p.method, foldReference(p.reference), p.paidOn, TWIN_DAYS],
   );
   return foundOf(rows);
