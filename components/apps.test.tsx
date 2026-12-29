@@ -1,0 +1,129 @@
+import { existsSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+let lang: "en" | "ar" = "en";
+vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang }) }));
+type Conn = import("./claudeConnections").ConnectionsState;
+type Said = import("./merchantApi").Said;
+let claude: Conn;
+const made = (n: number, allowed = true): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
+vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
+vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
+const { Apps, AppPage } = await import("./Apps");
+const { APPS, appOf } = await import("./appsList");
+const { agoText } = await import("./jordanTime");
+const { connectionWords } = await import("./useConnections");
+const { whyRefused } = await import("./whyRefused");
+const { menuEntries } = await import("./dashMenu");
+const { GROUPS } = await import("./DashSkeleton");
+const { APP_PAGES, isPlatformPage, pageAccess } = await import("./safe");
+const robots = (await import("@/app/robots")).default;
+
+/* the Apps page (owner, 29 Dec 2026): the pages only */
+describe("the Apps page", () => {
+  const html = (l: "en" | "ar", el: React.ReactElement) => {
+    lang = l;
+    return renderToStaticMarkup(el).replaceAll("&#x27;", "'");
+  };
+  const soon = { en: "Coming soon", ar: "قريبًا" };
+
+  beforeEach(() => void (claude = made(0)));
+
+  it("every card opens its app's page and says whether it can be connected yet", () => {
+    for (const l of ["en", "ar"] as const) {
+      const cards = html(l, createElement(Apps)).split("<li ").slice(1);
+      expect(cards).toHaveLength(APPS.length);
+      APPS.forEach((a, i) => {
+        for (const x of [a.name[l], a.line[l], `href="/apps/${a.id}"`]) expect(cards[i]).toContain(x);
+        expect(cards[i].includes(soon[l])).toBe(!a.href);
+      });
+    }
+  });
+
+  it("an app's page has its button only when it can be connected, and the button's page exists", () => {
+    for (const l of ["en", "ar"] as const)
+      for (const a of APPS) {
+        const page = html(l, createElement(AppPage, { app: a }));
+        for (const x of [a.name[l], a.about[l], ...a.gets[l]]) expect(page).toContain(x);
+        const top = page.slice(0, page.indexOf("</section>"));
+        expect(top.includes(soon[l])).toBe(!a.href);
+        expect(top.includes("dk-btn")).toBe(!!a.href);
+        if (a.href) expect(top.includes(`href="${a.href}"`) && existsSync(`app/(merchant)${a.href}/page.tsx`)).toBe(true);
+      }
+    expect(appOf("nothing")).toBeUndefined();
+  });
+
+  it("Claude connected: the card says so, and its page has Disconnect in place of Connect", () => {
+    const [c] = APPS;
+    const top = () => {
+      const page = html("en", createElement(AppPage, { app: c }));
+      return page.slice(0, page.indexOf("</section>"));
+    };
+    const card = () => html("en", createElement(Apps)).split("<li ")[1];
+    claude = made(1);
+    expect(card()).toContain(">Connected<");
+    /* in the green box, on the card and on the page */
+    for (const x of [card(), top()]) expect(x).toMatch(/bg-success-fill[^>]*>Connected</);
+    expect([top().includes(">Connected<"), top().includes(">Disconnect<"), top().includes(">Connect<")]).toEqual([true, true, false]);
+    /* when it was last used: the newest of them */
+    expect(top()).toContain("Not used yet");
+    claude = made(2);
+    const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    if (claude.is === "ready") claude.answer.apps.forEach((a, i) => (a.usedAt = hours(i ? 2 : 50)));
+    expect(top()).toContain(`Last used: ${agoText(Date.now() - 2 * 3_600_000, "en")}`);
+    /* several: each is ended on its settings page */
+    claude = made(2);
+    expect([top().includes(">Disconnect<"), top().includes(">Manage connections<")]).toEqual([false, true]);
+    /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
+    claude = made(0, false);
+    for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
+    expect(top()).toContain(">Ask to upgrade<");
+    claude = made(1, false);
+    expect([top().includes(">Disconnect<"), top().includes("until your plan has this feature")]).toEqual([true, true]);
+    /* being read, or not read: nothing is said that may be wrong */
+    for (const s of [{ is: "loading" }, { is: "failed", said: null }] as Conn[]) {
+      claude = s;
+      for (const x of [card(), top()]) expect(/>(Connected|Ready to connect|Connect|Disconnect)</.test(x)).toBe(false);
+    }
+  });
+
+  it("an app that can't be connected yet shows nothing of Claude's connection", () => {
+    claude = made(1);
+    if (claude.is === "ready") claude.answer.apps[0].usedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    for (const l of ["en", "ar"] as const)
+      for (const a of APPS.filter((x) => !x.href)) {
+        const page = html(l, createElement(AppPage, { app: a }));
+        const top = page.slice(0, page.indexOf("</section>"));
+        expect(top).toContain(soon[l]);
+        for (const x of [connectionWords[l].used(agoText(Date.now() - 2 * 3_600_000, l)), connectionWords[l].unused, connectionWords[l].off]) expect(top).not.toContain(x);
+      }
+  });
+
+  it("Claude's connection not read: its page says so with Try again, and the other apps' pages don't", () => {
+    /* no internet, then an answer that isn't the list: the reason is the known one, or the page's own */
+    for (const said of [null, { status: 500, data: {} }] as Said[]) {
+      claude = { is: "failed", said };
+      for (const l of ["en", "ar"] as const)
+        for (const a of APPS) {
+          const page = html(l, createElement(AppPage, { app: a }));
+          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(!!a.href);
+        }
+    }
+  });
+
+  it("the loading screens draw the menu with its real rows, so it does not jump", () => {
+    const rows = menuEntries("ar");
+    for (const [key, [at, subs]] of Object.entries(GROUPS)) expect([key, rows[at].key, rows[at].sub?.length]).toEqual([key, key, subs]);
+  });
+
+  it("is in the Store menu, for signed-in merchants only, and no store can take its address", () => {
+    for (const l of ["en", "ar"] as const) expect(menuEntries(l).find((e) => e.key === "store")?.sub?.some((s) => s.href === "/apps")).toBe(true);
+    expect([pageAccess("/apps", ""), pageAccess("/apps/claude", "")]).toEqual(["merchant", "merchant"]);
+    expect(APP_PAGES.has("apps") && isPlatformPage("apps")).toBe(true);
+    vi.stubEnv("SEARCH_INDEXING", "on");
+    expect(JSON.stringify(robots())).toContain('"/apps/"');
+    vi.unstubAllEnvs();
+  });
+});
