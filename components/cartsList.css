@@ -38,6 +38,8 @@
 /* pressing anywhere on a row opens its products; the hidden email stays a button of its own above it */
 .cl-row { position: relative; transition: background-color 0.15s ease; }
 .cl-count::after { content: ""; position: absolute; inset: 0; }
+/* no shrink while pressed (nor in components/PressFeel.tsx): it would pull the cover back to the words, and a press elsewhere on the row would do nothing */
+.cl-count:active { scale: none; filter: none; }
 .cl-count:focus-visible { outline: 0; }
 .cl-row:has(.cl-count:focus-visible) { outline: 2px solid #6D33D6; outline-offset: -2px; border-radius: 14px; }
 .cl-row:hover, .cl-row.is-open { background: #FAF8FC; }

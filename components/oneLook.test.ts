@@ -29,6 +29,15 @@ describe("a list with nothing in it", () => {
   });
 });
 
+describe("a row pressed anywhere", () => {
+  it("keeps its cover over the whole row while it is pressed: a shrinking button would pull it back to its words", () => {
+    const css = read("components/cartsList.css");
+    expect(css).toMatch(/\.cl-count::after \{[^}]*inset: 0/);
+    expect(css).toMatch(/\.cl-count:active \{ scale: none; filter: none; \}/);
+    expect(read("components/PressFeel.tsx")).toMatch(/const STILL = .*\.cl-count/);
+  });
+});
+
 describe("a customer's hidden email", () => {
   it("starts again for each order and message: one customer's address never shows under another", () => {
     for (const f of ["components/OrderBoard.tsx", "components/Orders.tsx", "components/CustomerMail.tsx"])
