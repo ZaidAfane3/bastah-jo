@@ -1,3 +1,4 @@
+import { isObj } from "../isObj";
 import { pageLocal } from "../pageStorage";
 
 /* An outside app's script (Meta Pixel: pixel.ts) runs in a hidden frame of a store, and that frame has Bastah's own address.
@@ -10,70 +11,65 @@ import { pageLocal } from "../pageStorage";
    - the other places a script can keep things in: not there.
    forgetFrame deletes all of it, when the visitor changes his mind. */
 
-type Kept = Record<string, { v: string; until: number }>;
+type Cookie = { v: string; until: number };
+type Jar = Map<string, Cookie>;
 const jarKey = (app: string, slug: string) => `bastah-app:${app}:${slug.toLowerCase()}`;
 /* a browser keeps about as many cookies of one site; each at most 4 KB */
 const COOKIES_MAX = 50;
 const COOKIE_MAX = 4096;
+const alive = (c: Cookie) => c.until > Date.now();
 
-function readJar(key: string): Kept {
-  const out: Kept = Object.create(null);
+function readJar(key: string): Jar {
+  const out: Jar = new Map();
   try {
     const kept: unknown = JSON.parse(pageLocal.getItem(key) ?? "{}");
-    if (typeof kept !== "object" || kept === null) return out;
-    for (const [name, c] of Object.entries(kept)) if (typeof c?.v === "string" && typeof c.until === "number" && c.until > Date.now()) out[name] = { v: c.v, until: c.until };
+    if (isObj(kept)) for (const [name, c] of Object.entries(kept)) if (isObj(c) && typeof c.v === "string" && typeof c.until === "number" && alive(c as Cookie)) out.set(name, { v: c.v, until: c.until });
   } catch {
     /* nothing kept, or storage blocked */
   }
   return out;
 }
-function writeJar(key: string, jar: Kept): void {
+function writeJar(key: string, jar: Jar): void {
   try {
-    if (Object.keys(jar).length) pageLocal.setItem(key, JSON.stringify(jar));
+    if (jar.size) pageLocal.setItem(key, JSON.stringify(Object.fromEntries(jar)));
     else pageLocal.removeItem(key);
   } catch {
     /* storage blocked or full: the cookies hold for this page */
   }
 }
 
+/* when a cookie ends, as the script wrote it: max-age wins over expires, as in a browser; neither: with the page */
+function endOf(parts: string[]): number {
+  const said = new Map(parts.map((p) => [p.split("=")[0].trim().toLowerCase(), p.slice(p.indexOf("=") + 1).trim()]));
+  const age = said.get("max-age");
+  if (age && /^-?\d+$/.test(age)) return Date.now() + Number(age) * 1000;
+  const at = Date.parse(said.get("expires") ?? "");
+  return Number.isNaN(at) ? Infinity : at;
+}
+
 /** document.cookie, for one app in one store: what a script writes, it reads back; the domain and path it asks for are not used */
 export function cookieJar(app: string, slug: string): { get: () => string; set: (cookie: string) => void } {
   const key = jarKey(app, slug);
-  /* cookies without an end live as long as the page; also the others, when the browser keeps nothing */
-  const here: Kept = Object.create(null);
-  const all = (): Kept => {
-    const jar = { ...here, ...readJar(key) };
-    for (const [name, c] of Object.entries(jar)) if (c.until <= Date.now()) delete jar[name];
-    return jar;
-  };
+  /* those that end with the page; also the others, when the browser keeps nothing */
+  const here: Jar = new Map();
   return {
-    get: () => Object.entries(all()).map(([name, c]) => `${name}=${c.v}`).join("; "),
+    get: () =>
+      Array.from(new Map([...Array.from(here), ...Array.from(readJar(key))]))
+        .filter(([, c]) => alive(c))
+        .map(([name, c]) => `${name}=${c.v}`)
+        .join("; "),
     set: (cookie) => {
       const [pair, ...rest] = String(cookie).split(";");
       const eq = pair.indexOf("=");
       const name = pair.slice(0, Math.max(eq, 0)).trim();
       if (!name || pair.length > COOKIE_MAX) return;
-      let until = Infinity;
-      let byAge = false;
-      for (const part of rest) {
-        const [k, ...v] = part.split("=");
-        const what = k.trim().toLowerCase();
-        const value = v.join("=").trim();
-        /* max-age wins over expires, as in a browser */
-        if (what === "max-age" && /^-?\d+$/.test(value)) {
-          until = Date.now() + Number(value) * 1000;
-          byAge = true;
-        } else if (what === "expires" && !byAge && !Number.isNaN(Date.parse(value))) until = Date.parse(value);
-      }
       const jar = readJar(key);
-      delete here[name];
-      delete jar[name];
-      if (until > Date.now()) {
-        const c = { v: pair.slice(eq + 1).trim(), until };
-        if (Object.keys(jar).length < COOKIES_MAX) {
-          here[name] = c;
-          if (until !== Infinity) jar[name] = c;
-        }
+      here.delete(name);
+      jar.delete(name);
+      const c = { v: pair.slice(eq + 1).trim(), until: endOf(rest) };
+      if (alive(c) && jar.size < COOKIES_MAX) {
+        here.set(name, c);
+        if (c.until !== Infinity) jar.set(name, c);
       }
       writeJar(key, jar);
     },

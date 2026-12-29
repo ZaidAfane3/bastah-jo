@@ -76,11 +76,13 @@ describe("when it may run", () => {
   });
 
   it("one place starts it, one file names Meta's script, and never a theme", () => {
-    const having = (re: RegExp) => execFileSync("git", ["grep", "--untracked", "-lE", re.source, "--", "app", "components", "public"], { encoding: "utf8" }).split("\n").filter((f) => /\.(tsx?|html|js)$/.test(f) && !/\.test\./.test(f)).sort();
+    /* one search of the files for all three */
+    const found = execFileSync("git", ["grep", "--untracked", "-E", "startPixel\\(|usePixel\\(|connect\\.facebook\\.net", "--", "app", "components", "public"], { encoding: "utf8" }).split("\n").map((l) => ({ file: l.slice(0, l.indexOf(":")), text: l.slice(l.indexOf(":") + 1) }));
+    const having = (re: RegExp) => Array.from(new Set(found.filter((l) => re.test(l.text) && /\.(tsx?|html|js)$/.test(l.file) && !/\.test\./.test(l.file)).map((l) => l.file))).sort();
     expect(having(/\bstartPixel\(/)).toEqual(["components/storefront/pixel.ts", "components/storefront/usePixel.ts"]);
     expect(having(/connect\.facebook\.net/)).toEqual(["components/storefront/pixel.ts"]);
     expect(having(/\busePixel\(/)).toEqual(["components/storefront/StorefrontTheme.tsx", "components/storefront/usePixel.ts"]);
-  });
+  }, 30_000);
 });
 
 describe("the address Meta is given", () => {
@@ -168,6 +170,25 @@ describe("Meta's script", () => {
       P.sendPixel(P.pageView());
     }
     expect(sent()).toEqual([]);
+  });
+
+  it("a checkout begun is told once, however often he goes back to the basket; the next one counts again", () => {
+    const names = () => sent().map((x) => x.name);
+    /* before Allow nothing goes, and it isn't counted as told */
+    P.sendCheckout("basket", [{ id: 3, qty: 1 }], 5);
+    const f = start();
+    f.load();
+    arrive(f);
+    for (let i = 0; i < 3; i++) P.sendCheckout("basket", [{ id: 3, qty: 1 + i }], 5);
+    expect(names()).toEqual(["InitiateCheckout"]);
+    /* "Buy it now" is a checkout of its own */
+    P.sendCheckout("quick", [{ id: 4, qty: 1 }], 5);
+    P.sendCheckout("basket", [{ id: 3, qty: 1 }], 5);
+    expect(names()).toHaveLength(2);
+    P.checkoutOver("rose", "basket");
+    P.sendCheckout("basket", [{ id: 3, qty: 1 }], 5);
+    P.sendCheckout("quick", [{ id: 4, qty: 1 }], 5);
+    expect(names()).toHaveLength(3);
   });
 
   it("an order once, with an id that is not its number; not again after a reload", async () => {

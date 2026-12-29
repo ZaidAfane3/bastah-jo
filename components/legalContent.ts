@@ -86,8 +86,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التجّار: من ينشئ حسابًا في بسطة ليدير متجرًا. بالنسبة لحسابك ومتجرك، تحدّد بسطة كيفية استخدام البيانات.",
             ),
             bi(
-              "Customers: people who visit a store on Bastah or order from it. Each store's merchant decides how their customers' data is used, and Bastah keeps and processes it on the merchant's behalf. Every store also has its own privacy page, and questions about an order go to that store first.",
-              "العملاء: من يزور متجرًا على بسطة أو يطلب منه. يحدّد تاجر كل متجر كيفية استخدام بيانات عملائه، وتحفظها بسطة وتعالجها نيابةً عنه. ولكل متجر صفحة خصوصية خاصة به، والأسئلة المتعلقة بطلبٍ ما توجَّه إلى المتجر أولًا.",
+              "Customers: people who visit a store on Bastah or order from it. Each store's merchant decides how their customers' data is used, and Bastah keeps and processes it on the merchant's behalf. A store can also publish its own privacy page, and questions about an order go to that store first.",
+              "العملاء: من يزور متجرًا على بسطة أو يطلب منه. يحدّد تاجر كل متجر كيفية استخدام بيانات عملائه، وتحفظها بسطة وتعالجها نيابةً عنه. ويمكن لكل متجر أن ينشر صفحة خصوصية خاصة به، والأسئلة المتعلقة بطلبٍ ما توجَّه إلى المتجر أولًا.",
             ),
           ),
         ],
@@ -262,8 +262,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           ),
           bi("Bastah itself has no advertising or analytics cookies.", "لا تضع بسطة نفسها أي ملفات تعريف ارتباط إعلانية أو تحليلية."),
           bi(
-            "A store that uses Meta Pixel, an advertising tool, asks you first. Nothing of Meta's is loaded unless you press “Allow”. Meta's script then keeps two codes in your browser (_fbp and _fbc, for about 90 days) to recognise it. They are kept for that store only, so other stores on Bastah never get them. Your choice is remembered in your browser, for that store only. You can change it at any time from “Privacy choices” at the bottom of the store: if you press “Decline”, Meta's script stops there and these codes are removed.",
-            "المتجر الذي يستخدم بكسل ميتا، وهو أداة إعلانية، يسألك أولًا. لا يُحمَّل أي شيء من ميتا إلا إذا ضغطت «السماح». عندها يحفظ برنامج ميتا رمزين في متصفحك (_fbp و_fbc، لنحو 90 يومًا) ليتعرّف إليه. ويُحفظان لذلك المتجر وحده، فلا تصل إليهما المتاجر الأخرى على بسطة. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. ويمكنك تغييره في أي وقت من «خيارات الخصوصية» أسفل المتجر: إذا ضغطت «الرفض»، يتوقف برنامج ميتا فيه ويُحذف هذان الرمزان.",
+            "A store that uses Meta Pixel, an advertising tool, asks you first. Nothing of Meta's is loaded unless you press “Allow”. Meta's script then keeps two codes in your browser (_fbp and _fbc, for about 90 days) to recognise it. They are kept for that store only, so other stores on Bastah never get them. Your choice is remembered in your browser, for that store only. You can change it from “Privacy choices” at the bottom of the store: if you press “Decline”, Meta's script stops there and these codes are removed. If the store stops using Meta Pixel, they are removed on your next visit to it.",
+            "المتجر الذي يستخدم بكسل ميتا، وهو أداة إعلانية، يسألك أولًا. لا يُحمَّل أي شيء من ميتا إلا إذا ضغطت «السماح». عندها يحفظ برنامج ميتا رمزين في متصفحك (_fbp و_fbc، لنحو 90 يومًا) ليتعرّف إليه. ويُحفظان لذلك المتجر وحده، فلا تصل إليهما المتاجر الأخرى على بسطة. يُحفظ خيارك في متصفحك، لذلك المتجر وحده. ويمكنك تغييره من «خيارات الخصوصية» أسفل المتجر: إذا ضغطت «الرفض»، يتوقف برنامج ميتا فيه ويُحذف هذان الرمزان. وإذا توقف المتجر عن استخدام بكسل ميتا، يُحذفان عند زيارتك التالية له.",
           ),
         ],
       },
@@ -383,12 +383,12 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "التزم بقانون حماية المستهلك الأردني مع عملائك، بما في ذلك الاسترداد والإعلان الصادق.",
             ),
             bi(
-              "Publish a return policy and keep to it. Your store starts with return, terms and privacy pages that you can edit; what they say is your responsibility.",
-              "انشر سياسة إرجاع والتزم بها. يبدأ متجرك بصفحات للإرجاع والشروط والخصوصية يمكنك تعديلها، وأنت مسؤول عن مضمونها.",
+              "Publish a return policy and keep to it. Bastah gives you return, terms and privacy pages that you can use or write yourself; what your store publishes is your responsibility.",
+              "انشر سياسة إرجاع والتزم بها. تعطيك بسطة صفحات للإرجاع والشروط والخصوصية يمكنك استخدامها أو كتابتها بنفسك، وأنت مسؤول عمّا ينشره متجرك.",
             ),
             bi(
-              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page.",
-              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك.",
+              "Use your customers' details only to serve their orders and for messages they can stop, in line with the law and your store's privacy page. If you use Meta Pixel, what your store tells Meta about visitors who allow it is used for advertising, and your store's privacy page must say so.",
+              "استخدم بيانات عملائك فقط لخدمة طلباتهم ولرسائل يمكنهم إيقافها، وفق القانون وصفحة الخصوصية في متجرك. وإذا استخدمت بكسل ميتا، فإن ما يخبر به متجرك ميتا عن الزوار الذين يسمحون بذلك يُستخدم لأغراض إعلانية، ويجب أن تذكر صفحة الخصوصية في متجرك ذلك.",
             ),
             bi(
               "Your store's link can't be offensive or look like one of Bastah's own pages.",

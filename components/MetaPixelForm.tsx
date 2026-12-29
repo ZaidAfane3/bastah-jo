@@ -1,29 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { brandName, type Lang } from "./content";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { Lang } from "./content";
 import { dkBtn } from "./dash/Button";
-import { PageHead } from "./dash/PageHead";
 import { DkIcon } from "./dash/Icon";
 import { Switch } from "./dash/Switch";
-import { DashboardBar } from "./DashboardBar";
 import { demoActive, demoOffText } from "./demoSandbox";
 import { isObj } from "./isObj";
 import { useLeaveGuard } from "./leaveGuard";
 import { merchantCall, onServer, type Said } from "./merchantApi";
 import { pixelIdOf, typedPixelId } from "./metaPixel";
-import { usePageTitle } from "./pageTitle";
 import { PlanLock } from "./PlanLock";
-import { FEATURE_NAMES, isPlanId, type PlanId } from "./plans";
-import { usePrefs } from "./Prefs";
+import { isPlanId, type PlanId } from "./plans";
 import { Skeleton } from "./Skeleton";
 import { StatefulButton } from "./StatefulButton";
 import { bounceIfSuspended } from "./suspended";
 import { useSaid, useSending } from "./useSending";
 import { whyRefused } from "./whyRefused";
 
-/* Marketing > «بكسل ميتا» / "Meta Pixel" (owner, 28 Dec 2026; metaPixel.ts): the merchant's Pixel ID with where to find
-   it, his own on/off switch, what his store then sends, and what it never does. A plan without it sees the lock; an ID
+/* Store > Connect Apps > «بكسل ميتا» / "Meta Pixel" (/apps/meta-pixel, in the app's own page: Apps.tsx; metaPixel.ts):
+   the merchant's Pixel ID with where to find it, his own on/off switch, what his store then sends, and what it never does. A plan without it sees the lock; an ID
    saved before stays and can still be removed. Diwan can stop it for every store (platform setting meta_pixel): the page
    says so. The tour shows a made-up ID, and nothing is saved there. */
 
@@ -39,11 +36,14 @@ function ManagerLink({ lang, children }: { lang: Lang; children: string }) {
   );
 }
 
+const policies = (words: string) => (
+  <Link href="/pages" className="font-semibold text-primary underline underline-offset-2">
+    {words}
+  </Link>
+);
+
 const copy = {
   en: {
-    group: "Marketing",
-    head: ["Meta ", "Pixel"],
-    note: "See which of your Facebook and Instagram ads bring visitors and orders to your store.",
     id: "Your Pixel ID",
     hint: "Numbers only, for example 123456789012345.",
     save: "Save",
@@ -68,6 +68,7 @@ const copy = {
     sends: "What Meta gets from your store",
     does: ["The pages and products a visitor opens", "Products added to the cart, a checkout started, and an order placed, with the amounts in dinars", "The visitor's browser details and IP address, as any website gets", "Nothing at all until the visitor presses “Allow” on a small notice in your store"],
     never: "Your store never sends Meta a customer's name, phone, email, address or notes.",
+    policy: <>Meta Pixel is for advertising, so your store's privacy policy must say that you use it. The automatic policy in {policies("Info pages > Policies")} already does. If you wrote your own, add it there.</>,
     count: "Because some visitors decline, Meta's numbers are lower than your orders here. Your reports in Bastah count them all.",
     lock: "See which of your Facebook and Instagram ads bring visitors and orders.",
     loading: "Loading…",
@@ -75,9 +76,6 @@ const copy = {
     retry: "Try again",
   },
   ar: {
-    group: "التسويق",
-    head: ["بكسل ", "ميتا"],
-    note: "اعرف أيّ إعلاناتك على فيسبوك وإنستغرام تجلب الزوار والطلبات إلى متجرك.",
     id: "رقم البكسل",
     hint: "أرقام فقط، مثل 123456789012345.",
     save: "حفظ",
@@ -102,6 +100,7 @@ const copy = {
     sends: "ما الذي يصل إلى ميتا من متجرك",
     does: ["الصفحات والمنتجات التي يفتحها الزائر", "المنتجات المضافة إلى السلة، وبدء إتمام الطلب، والطلب نفسه، مع المبالغ بالدينار", "بيانات متصفح الزائر وعنوان IP، كما يصل إلى أي موقع", "لا يصلها أي شيء قبل أن يضغط الزائر «السماح» في إشعار صغير في متجرك"],
     never: "لا يرسل متجرك إلى ميتا أبدًا اسم عميل أو رقم هاتفه أو بريده أو عنوانه أو ملاحظاته.",
+    policy: <>بكسل ميتا أداة إعلانية، لذلك يجب أن تذكر سياسة الخصوصية في متجرك أنك تستخدمه. السياسة التلقائية في {policies("الصفحات التعريفية > السياسات")} تذكر ذلك. وإن كتبت سياستك بنفسك فأضفه إليها.</>,
     count: "لأن بعض الزوار يرفضون، تكون أرقام ميتا أقل من طلباتك هنا. أما تقاريرك في بسطة فتحسبها كلها.",
     lock: "اعرف أيّ إعلاناتك على فيسبوك وإنستغرام تجلب الزوار والطلبات.",
     loading: "جارٍ التحميل…",
@@ -116,7 +115,8 @@ const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fad
 const head = "flex items-center gap-3 text-[17px] !font-bold";
 
 /* `on`: his own switch; `live`: Diwan has it on for the stores */
-type Ready = { is: "ready"; allowed: boolean; from: PlanId | null; id: string; on: boolean; live: boolean };
+type SavedPixel = { id: string; on: boolean };
+type Ready = { is: "ready"; allowed: boolean; from: PlanId | null; live: boolean } & SavedPixel;
 export type PixelState = { is: "loading" } | { is: "failed"; said: Said } | Ready;
 /** GET /api/meta-pixel, as the page shows it */
 export function pixelState(r: Said): PixelState {
@@ -124,13 +124,10 @@ export function pixelState(r: Said): PixelState {
   return { is: "ready", allowed: r.data.allowed === true, from: isPlanId(r.data.from) ? r.data.from : null, id: pixelIdOf(r.data.id) ?? "", on: r.data.on !== false, live: r.data.live !== false };
 }
 
-export function MetaPixelPage() {
-  const { lang } = usePrefs();
-  const c = copy[lang];
+/** His saved Pixel, read when the page opens. `keep`: what a save on the page changed, so all of the page says the same. */
+export function usePixelSettings(): { state: PixelState; retry: () => void; keep: (saved: SavedPixel) => void } {
   const [state, setState] = useState<PixelState>({ is: "loading" });
   const [attempt, setAttempt] = useState(0);
-  usePageTitle(`${brandName(lang)} | ${FEATURE_NAMES.metaPixel[lang]}`);
-
   useEffect(() => {
     if (!onServer()) return setState({ is: "ready", allowed: true, from: null, id: demoActive() ? TOUR_ID : "", on: true, live: true });
     let alive = true;
@@ -144,20 +141,15 @@ export function MetaPixelPage() {
       alive = false;
     };
   }, [attempt]);
-
-  return (
-    <div className="dash min-h-screen bg-page">
-      <DashboardBar active="marketing" subtabs={[FEATURE_NAMES.metaPixel[lang]]} activeSub={0} />
-      <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 md:px-10">
-        <PageHead icon="trend" eyebrow={c.group} title={c.head[0]} accent={c.head[1]} note={c.note} />
-        <PixelBody lang={lang} state={state} onRetry={() => setAttempt((n) => n + 1)} />
-      </main>
-    </div>
-  );
+  return {
+    state,
+    retry: useCallback(() => setAttempt((n) => n + 1), []),
+    keep: useCallback((saved: SavedPixel) => setState((s) => (s.is === "ready" ? { ...s, ...saved } : s)), []),
+  };
 }
 
-/** What is under the page's head, in each state */
-export function PixelBody({ lang, state, onRetry }: { lang: Lang; state: PixelState; onRetry: () => void }) {
+/** The form and what Meta gets, in each state */
+export function MetaPixelForm({ lang, state, onRetry, onSaved }: { lang: Lang; state: PixelState; onRetry: () => void; onSaved: (saved: SavedPixel) => void }) {
   const c = copy[lang];
   if (state.is === "failed")
     return (
@@ -183,7 +175,7 @@ export function PixelBody({ lang, state, onRetry }: { lang: Lang; state: PixelSt
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
       {!state.allowed && <PlanLock lang={lang} feature="metaPixel" plan={state.from} text={c.lock} />}
-      {(state.allowed || state.id) && <PixelForm lang={lang} state={state} />}
+      {(state.allowed || state.id) && <PixelForm lang={lang} state={state} onSaved={onSaved} />}
       <section className={`${card} [animation-delay:60ms]`}>
         <h2 className={`${head} mb-4`}>
           <DkIcon name="eye" size={22} />
@@ -198,6 +190,7 @@ export function PixelBody({ lang, state, onRetry }: { lang: Lang; state: PixelSt
           ))}
         </ul>
         <p className="mt-4 text-sm font-semibold leading-relaxed">{c.never}</p>
+        <p className="mt-3 text-sm leading-relaxed">{c.policy}</p>
         <p className="mt-4 flex items-start gap-2.5 rounded-[14px] bg-soft px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
           <DkIcon name="info" size={20} className="mt-0.5" />
           {c.count}
@@ -207,12 +200,13 @@ export function PixelBody({ lang, state, onRetry }: { lang: Lang; state: PixelSt
   );
 }
 
-function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
+function PixelForm({ lang, state, onSaved }: { lang: Lang; state: Ready; onSaved: (saved: SavedPixel) => void }) {
   const c = copy[lang];
-  /* what the server has, and what is in the box */
-  const [saved, setSaved] = useState(state.id);
+  /* what the server has, what is in the box, and the switch as he just moved it, until the answer comes */
+  const saved = state.id;
   const [draft, setDraft] = useState(state.id);
-  const [on, setOn] = useState(state.on);
+  const [moved, setMoved] = useState<boolean | null>(null);
+  const on = moved ?? state.on;
   const [problem, setProblem] = useSaid(draft);
   const saving = useSending();
   const removing = useSending();
@@ -226,13 +220,16 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
     const r = await form.send(() => merchantCall(API, "PUT", { id }));
     if (r === undefined) return;
     if (r?.status === 200 && r.data.result === "ok") {
-      setSaved(id);
-      setOn(r.data.on !== false);
-      setProblem("");
+      took(r);
       /* what he typed while it was on its way stays */
       return setDraft((d) => (id && d !== id ? d : id));
     }
     refused(r);
+  };
+  /* as the server has it now: another tab may have changed it too */
+  const took = (r: NonNullable<Said>) => {
+    onSaved({ id: pixelIdOf(r.data.id) ?? "", on: r.data.on !== false });
+    setProblem("");
   };
   const refused = (r: Said) => {
     if (r?.status === 401) void bounceIfSuspended();
@@ -242,10 +239,10 @@ function PixelForm({ lang, state }: { lang: Lang; state: Ready }) {
   /* the switch moves at once, and back when it wasn't saved */
   const flip = async (next: boolean) => {
     if (off || busy) return;
-    setOn(next);
+    setMoved(next);
     const r = await flipping.send(() => merchantCall(API, "PUT", { on: next }));
-    if (r?.status === 200 && r.data.result === "ok") return setProblem("");
-    setOn(!next);
+    setMoved(null);
+    if (r?.status === 200 && r.data.result === "ok") return took(r);
     /* undefined: the same press twice, nothing was sent */
     if (r !== undefined) refused(r);
   };

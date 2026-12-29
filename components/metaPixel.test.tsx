@@ -3,12 +3,12 @@ import { renderToStaticMarkup as draw } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LEGAL_DOCS } from "./legalContent";
 import { pixelIdOf, typedPixelId } from "./metaPixel";
-import { PixelBody, pixelState } from "./MetaPixelPage";
+import { MetaPixelForm, pixelState } from "./MetaPixelForm";
 import { cleanPlans, PLANS_DEFAULT } from "./plans";
 import { PixelNotice, pixelWords } from "./storefront/PixelNotice";
 
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }), usePathname: () => "/marketing/meta-pixel", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }), usePathname: () => "/apps/meta-pixel", useSearchParams: () => new URLSearchParams() }));
 const ID = "123456789012345";
 const none = () => {};
 
@@ -25,12 +25,15 @@ it("a plans setting saved before Meta Pixel existed keeps the rest and gets its 
 });
 
 describe.each(["ar", "en"] as const)("%s", (lang) => {
-  const body = (allowed: boolean, id: string, more: { on?: boolean; live?: boolean } = {}) => draw(<PixelBody lang={lang} state={{ is: "ready", allowed, from: "growth", id, on: true, live: true, ...more }} onRetry={none} />);
+  const body = (allowed: boolean, id: string, more: { on?: boolean; live?: boolean } = {}) => draw(<MetaPixelForm lang={lang} state={{ is: "ready", allowed, from: "growth", id, on: true, live: true, ...more }} onRetry={none} onSaved={none} />);
 
   it("the page: the box and its steps, or the lock; an ID saved before can still be removed", () => {
     const open = body(true, "");
     expect(open).toContain('id="pixel-id"');
     expect(open).toContain("business.facebook.com/events_manager2");
+    /* an advertising tool: his own privacy policy must say it, and where that is */
+    expect(open).toContain({ en: "privacy policy must say that you use it", ar: "يجب أن تذكر سياسة الخصوصية في متجرك" }[lang]);
+    expect(open).toContain('href="/pages"');
     const locked = body(false, "");
     expect(locked).toContain("about=metaPixel");
     expect(locked).not.toContain('id="pixel-id"');

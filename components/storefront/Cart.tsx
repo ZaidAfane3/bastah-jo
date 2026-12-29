@@ -28,7 +28,7 @@ import { accountEmail, useShopper } from "./ShopperAccount";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
-import { initiateCheckout, sendPixel, sendPurchase } from "./pixel";
+import { checkoutOver, sendCheckout, sendPurchase } from "./pixel";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -457,6 +457,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     if (quickWas.current === quick) return;
     quickWas.current = quick;
     runs.current.quick++;
+    if (orderTo) checkoutOver(orderTo, "quick");
     setView("quick", freshView("details"));
     setQuickDrop(false);
     setQuickWhy(null);
@@ -869,7 +870,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       /* the time the speed showed when it was picked (a reloaded page's order: the time offered now) */
       speedTime: speeds.find((x) => speedKey(x) === got.speed)?.time[lang] ?? "",
     };
-    if (orderTo) sendPurchase(order.number, items, order.total);
+    if (orderTo) {
+      sendPurchase(order.number, items, order.total);
+      checkoutOver(orderTo, done);
+    }
     /* its thank-you shows in the checkout it came from, which starts again (its notes go). A "Buy it now" no longer open
        shows its thank-you the next time the cart opens, over the basket, whose own notes and lines stay as they are */
     const shownIn: Checkout = done === "quick" && !live ? "basket" : done;
@@ -1338,10 +1342,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* his details asked for: a checkout begun, for the store's Meta Pixel (pixel.ts; nothing goes unless he allowed it) */
   const begun = asksDetails && !nothing && !cantOrder;
   const beginNow = useRef(() => {});
-  beginNow.current = () => sendPixel(initiateCheckout(lines.map((l) => ({ id: l.p.id, qty: l.qty })), total));
+  beginNow.current = () => sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
   useEffect(() => {
     if (begun) beginNow.current();
-  }, [begun]);
+  }, [begun, which]);
   const heading: CSSProperties = { fontFamily: "var(--sf-heading)" };
   /* in place of the checkout's details while orders are paused: nothing to fill in */
   const pausedView = <p role="status" className="py-10 text-center text-base font-semibold">{w.ordersPaused}</p>;

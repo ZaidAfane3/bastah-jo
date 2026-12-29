@@ -6,7 +6,7 @@ import { merchantRoute } from "@/server/tickets";
 
 export const dynamic = "force-dynamic";
 
-/* The signed-in merchant's Meta Pixel (components/MetaPixelPage.tsx). GET: what is saved, and `live`: Diwan has it on.
+/* The signed-in merchant's Meta Pixel (components/MetaPixelForm.tsx). GET: what is saved, and `live`: Diwan has it on.
    PUT { id }: another ID, or "" for none. PUT { on }: his own switch, the ID stays. */
 export const GET = merchantRoute(async (_req, me) => {
   const [plan, saved, live] = await Promise.all([planOf(me.id), pixelOf(me.id), pixelOnForAll()]);

@@ -278,7 +278,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
       starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Allow and Decline are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
-      about Meta isn't in it. Add it there.
+      about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
+      either: his Meta Pixel page tells him to add it.
 - [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Allow in the store, and place an order while Meta's
       Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
       with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
@@ -286,7 +287,7 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
       currencies (its ad accounts do support JOD), so check that Events Manager shows the orders in dinars.
 - [ ] **Turn on "automatic advanced matching"** for that Pixel in Events Manager and place another order: no name, phone or
       email may show in the event (the script runs in an empty frame with nothing to read).
-- [ ] **Check the four steps** on Marketing > Meta Pixel against Events Manager's own menus (`components/MetaPixelPage.tsx`).
+- [ ] **Check the four steps** on Connect Apps > Meta Pixel against Events Manager's own menus (`components/MetaPixelForm.tsx`).
 
 ## Return requests (owner, 22 Dec 2026)
 - [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days

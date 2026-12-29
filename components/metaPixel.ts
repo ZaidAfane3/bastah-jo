@@ -1,7 +1,7 @@
 import { latin } from "./digits";
 
 /* Meta Pixel in a merchant's store (owner, 28 Dec 2026): his Pixel ID alone, never code he pastes. The dashboard page
-   (MetaPixelPage.tsx), the server that keeps it (server/metaPixel.ts) and the public store (storefront/pixel.ts) check it
+   (MetaPixelForm.tsx), the server that keeps it (server/metaPixel.ts) and the public store (storefront/pixel.ts) check it
    with this one rule. The plans that have it: plans.ts metaPixel. */
 
 export const PIXEL_ID = /^\d{10,20}$/;

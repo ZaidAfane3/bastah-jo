@@ -25,6 +25,12 @@ export const pixelMayRun = (x: { id: string; choice: PixelChoice | null | undefi
 export function usePixel(id: string, slug: string, quiet: boolean, view: string, product: { id: number; price: number | null } | null): PixelSeat {
   /* undefined: not read yet. In a frame (a preview of the store in another page) it stays so: nothing is asked or sent */
   const [choice, setChoice] = useState<PixelChoice | null | undefined>(undefined);
+  /* the store has no Pixel now (he took it away, his plan ended, Diwan stopped it): what Meta's script kept here goes, as
+     the footer no longer has a way to ask for it */
+  const none = !id && !!slug && !quiet;
+  useEffect(() => {
+    if (none && window.top === window) forgetPixel(slug);
+  }, [none, slug]);
   const [again, setAgain] = useState(false);
   /* the address holds nothing private (read after each draw: a cart link leaves the address once it was used) */
   const [open, setOpen] = useState(false);

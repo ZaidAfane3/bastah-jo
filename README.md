@@ -99,7 +99,7 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
-- **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, its page at `/marketing/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+- **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   each visitor (`components/storefront/PixelNotice.tsx`; changed later from «خيارات الخصوصية» / "Privacy choices" in the

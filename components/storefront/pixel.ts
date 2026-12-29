@@ -156,15 +156,26 @@ export function forgetPixel(slug: string): void {
   forgetFrame(APP, slug);
 }
 
-/** Sends one event, when Meta's script is on (he allowed it) and the page is a public one; else nothing */
-export function sendPixel(event: PixelEvent): void {
-  if (!live) return;
-  const address = pixelAddress(window.location.href, live.slug);
-  if (!address) return;
-  if (live.waiting) return void live.waiting.push({ event, address });
+/** Sends one event, when Meta's script is on (he allowed it) and the page is a public one; else nothing, and false */
+export function sendPixel(event: PixelEvent): boolean {
+  const address = live && pixelAddress(window.location.href, live.slug);
+  if (!live || !address) return false;
   const win = live.frame.contentWindow as FrameWindow | null;
-  if (win) give(win, live.id, { event, address });
+  if (live.waiting) live.waiting.push({ event, address });
+  else if (win) give(win, live.id, { event, address });
+  return true;
 }
+
+/* the checkouts Meta was told of, in this page: the basket's and "Buy it now"'s are two */
+const begun = new Set<string>();
+const begunKey = (slug: string, which: string) => `${slug.toLowerCase()}:${which}`;
+/** A checkout begun, told once: back to the basket and to his details again is the same one, until `checkoutOver` */
+export function sendCheckout(which: string, lines: readonly Line[], total: number): void {
+  const key = live && begunKey(live.slug, which);
+  if (key && !begun.has(key) && sendPixel(initiateCheckout(lines, total))) begun.add(key);
+}
+/** Its order was placed, or another "Buy it now" opened: the next one counts again */
+export const checkoutOver = (slug: string, which: string): void => void begun.delete(begunKey(slug, which));
 
 /* the orders this browser already told Meta of (their numbers stay here), so a reload that finds the order again, or
    another tab, never counts it twice */
