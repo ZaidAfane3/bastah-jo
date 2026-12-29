@@ -29,7 +29,7 @@ describe("storeLangOf: the merchant's pages' rule (storeDesignLanguage)", () => 
 });
 
 describe("reminderEmail: never an empty message", () => {
-  const base = { store: "Shop", slug: "shop", url: "https://example.com/shop", items: [{ name: "Cup", qty: 1, price: 2 }], total: 2, code: "", max: 1 };
+  const base = { store: "Shop", slug: "shop", url: "https://example.com/shop", items: [{ name: "Cup", qty: 1, price: 2 }], total: 2, code: "" };
   it("a message written only in the other language goes as he wrote it", () => {
     const auto = { ...CART_AUTO_DEFAULT, message: true, text: { ar: "رسالتي", en: "" } };
     expect(JSON.stringify(reminderEmail("en", { ...base, auto }))).toContain("رسالتي");

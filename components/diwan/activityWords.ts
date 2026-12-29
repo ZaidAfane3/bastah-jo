@@ -126,6 +126,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "plan.delete": ["Deleted a plan", "حذف باقة"],
 };
 
+/** Every kind of line that has words */
+export const LOGGED_ACTIONS: readonly string[] = Object.keys(W);
+
 /** What a log line says happened, in plain words (an action without words shows as written) */
 export const actionWords = (t: (en: string, ar: string) => string, action: string) => {
   const w = W[action];
@@ -258,6 +261,3 @@ export const documentKindWords = (t: (en: string, ar: string) => string, kind: s
 
 /** A document's number among its store's documents of its kind, as the cards show it ("#002") */
 export const documentNumber = (seq: number) => `#${String(seq).padStart(3, "0")}`;
-
-/** Sign-in lines, for the "Sign-ins only" filter */
-export const SIGN_IN_ACTIONS = ["staff.login", "staff.logout", "staff.login_failed", "staff.code_failed", "staff.email_confirmed", "staff.setup_wrong_key", "staff.devices_forgotten"];

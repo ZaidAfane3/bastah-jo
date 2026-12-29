@@ -252,6 +252,8 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
     result: "ok",
     plan,
     noPlan,
+    /* the plans' prices, to show what a payment gives before it is recorded (components/planPay.ts payMonths) */
+    plansSetting: billing ? await readSetting("plans") : null,
     planHistory,
     shop: shop[0] && { ...shopRow, visitors_30: visitors30, not_ready: notReady, heard_label: heardLabel },
     theme,

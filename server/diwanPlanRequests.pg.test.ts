@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { payMonths, payOutcome } from "@/components/planPay";
-import { extendPaidUntil, planDayOf, PLANS_DEFAULT, type PlanId } from "@/components/plans";
+import { extendPaidUntil, PLANS_DEFAULT, type PlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
 
 const sent = vi.hoisted(() => [] as { subject: string; text: string }[]);
@@ -120,9 +120,9 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const a = await ask("basic");
     const go = { confirm: true, until: a.until };
     expect((await answerTo(a.id, go)).status).toBe(200);
-    expect(await answerTo(a.id, { ...go, again: true })).toEqual({ status: 409, body: { result: "decided", status: "received" } });
+    expect(await answerTo(a.id, { ...go, others: [] })).toEqual({ status: 409, body: { result: "decided", status: "received" } });
     const b = await ask("growth");
-    const all = await Promise.all([one, two, one, two].map((who) => answerTo(b.id, { confirm: true, until: b.until, again: true }, who)));
+    const all = await Promise.all([one, two, one, two].map((who) => answerTo(b.id, { confirm: true, until: b.until }, who)));
     expect(all.map((r) => r.body.result).sort()).toEqual(["decided", "decided", "decided", "ok"]);
     for (const x of [a, b]) {
       expect(await paid(x.shop)).toHaveLength(1);
@@ -190,10 +190,12 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const a = await ask("basic");
     await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on) VALUES ($1, 1, 'bank', $2, $3)`, [a.shop, ` ${a.reference.toLowerCase()} `, today]);
     const go = { confirm: true, until: a.until };
-    expect(await answerTo(a.id, go)).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: expect.any(String), other: false, amount: "1.000", paidOn: today, why: "number", months: null, plan: null }] } });
+    expect(await answerTo(a.id, go)).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: expect.any(String), other: false, amount: "1.000", paidOn: today, method: "bank", reference: ` ${a.reference.toLowerCase()} `, why: "number", months: null, plan: null }] } });
     expect((await requestNow(a.id)).status).toBe("waiting");
     expect((await shopNow(a.shop)).plan).toBeNull();
-    expect((await answerTo(a.id, { ...go, again: true })).status).toBe(200);
+    /* only the payments he was shown are passed over */
+    expect((await answerTo(a.id, { ...go, others: ["1"], again: true })).body.result).toBe("same-payment");
+    expect((await answerTo(a.id, { ...go, others: [(await paid(a.shop))[0].id] })).status).toBe(200);
     expect(await paid(a.shop)).toHaveLength(2);
   });
 
@@ -201,7 +203,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const [a, b] = [await ask("basic"), await ask("basic")];
     await pool.query(`UPDATE plan_requests SET reference = (SELECT reference FROM plan_requests WHERE id = $2) WHERE id = $1`, [b.id, a.id]);
     expect((await answerTo(a.id, { confirm: true, until: a.until })).status).toBe(200);
-    expect(await answerTo(b.id, { confirm: true, until: b.until })).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: (await paid(a.shop))[0].id, other: true, amount: "9.990", paidOn: today, why: "number", months: 1, plan: "basic" }] } });
+    expect(await answerTo(b.id, { confirm: true, until: b.until })).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: (await paid(a.shop))[0].id, other: true, amount: "9.990", paidOn: today, method: "cliq", reference: a.reference, why: "number", months: 1, plan: "basic" }] } });
     expect((await shopNow(b.shop)).plan).toBeNull();
     expect(await paid(b.shop)).toEqual([]);
   });
@@ -229,6 +231,29 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     }
   });
 
+  it("marked by hand without its number: the number typed or sent later is still that money", async () => {
+    const [a, b] = [await ask("basic"), await ask("basic")];
+    expect((await byHand(a)).status).toBe(200);
+    const [p] = await paid(a.shop);
+    const it_ = { id: p.id, amount: "9.990", paidOn: today, method: "cliq", reference: a.reference, months: 1, plan: "basic", why: "number" };
+    expect(p.reference).toBe(a.reference);
+    /* staff find the number at the bank, or another store sends it */
+    expect((await byHand(a, { reference: a.reference })).body).toEqual({ result: "same-payment", payments: [{ ...it_, other: false }] });
+    await pool.query(`UPDATE plan_requests SET reference = $2 WHERE id = $1`, [b.id, a.reference]);
+    expect((await answerTo(b.id, { confirm: true, until: b.until })).body).toEqual({ result: "same-payment", payments: [{ ...it_, other: true }] });
+    expect(await paid(a.shop)).toHaveLength(1);
+    /* another number, or another way, for the same amount in the same days: asked about, as numbers are mistyped */
+    for (const [i, o] of [{ reference: `OTHER-${++n}` }, { method: "bank" }, { paidOn: at(-3) }].entries()) {
+      expect((await byHand(a, o)).body, JSON.stringify(o)).toEqual({ result: "same-payment", payments: [{ ...it_, other: false, why: "amount" }] });
+      expect((await byHand(a, { ...o, amount: 11 + i })).body, JSON.stringify(o)).toEqual({ result: "ok" });
+    }
+    /* a payment of that day with no number at all */
+    const c = await ask("basic");
+    await pool.query(`DELETE FROM plan_requests WHERE id = $1`, [c.id]);
+    expect((await byHand(c)).status).toBe(200);
+    expect((await byHand(c, { reference: `BANK-${++n}` })).body).toMatchObject({ result: "same-payment", payments: [{ other: false, why: "amount" }] });
+  });
+
   it("marked as paid by hand: a transfer that may be other money keeps waiting", async () => {
     for (const o of [{ reference: `OTHER-${++n}` }, { method: "bank" }, { amount: 9 }, { paidOn: at(-4) }, { months: 0, plan: null, was: undefined }]) {
       const a = await ask("basic");
@@ -241,29 +266,30 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect((await requestNow(a.id)).status).toBe("waiting");
   });
 
-  it("the same money with no number is asked about, and can be closed as that payment", async () => {
+  it("the same money with no number is asked about, and can be closed as that payment, which gets the number", async () => {
     const a = await ask("basic");
     await pool.query(`INSERT INTO payments (account_id, amount, method, paid_on) VALUES ($1, 9.99, 'cliq', $2)`, [a.shop, at(-3)]);
     const [p] = await paid(a.shop);
     const go = { confirm: true, until: a.until };
-    expect(await answerTo(a.id, go)).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: p.id, other: false, amount: "9.990", paidOn: at(-3), why: "no-number", months: null, plan: null }] } });
+    expect(await answerTo(a.id, go)).toEqual({ status: 409, body: { result: "same-payment", payments: [{ id: p.id, other: false, amount: "9.990", paidOn: at(-3), method: "cliq", reference: "", why: "amount", months: null, plan: null }] } });
     expect((await answerTo(a.id, { confirm: true, same: true })).status).toBe(400);
     expect((await answerTo(a.id, { confirm: true, same: true, payment: p.id, myPassword: "wrong" })).status).toBe(403);
     const before = await shopNow(a.shop);
     expect(await answerTo(a.id, { confirm: true, same: true, payment: p.id })).toEqual({ status: 200, body: { result: "ok" } });
     expect(await requestNow(a.id)).toMatchObject({ status: "received", payment_id: p.id, reason: "" });
-    expect(await paid(a.shop)).toHaveLength(1);
+    expect(await paid(a.shop)).toMatchObject([{ id: p.id, reference: a.reference }]);
     expect(await shopNow(a.shop)).toEqual(before);
     expect(await bell(a.shop)).toEqual([]);
     expect(sent).toEqual([]);
     expect(await log(a.shop)).toEqual(["shop.payment_linked"]);
-    /* that payment is now this transfer's: the next month's is not taken for it */
+    /* the next month sent in the same days: asked about, and another payment once he says so */
     const next = String((await rowsOf(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'basic', 9.99, $2) RETURNING id`, [a.shop, `NEXT-${a.shop}`]))[0].id);
-    expect((await answerTo(next, go)).status).toBe(200);
+    expect((await answerTo(next, go)).body).toMatchObject({ result: "same-payment", payments: [{ id: p.id, why: "amount" }] });
+    expect((await answerTo(next, { ...go, others: [p.id] })).status).toBe(200);
   });
 
   it("no question about a payment that can't be it, and it can't be closed as one", async () => {
-    for (const [amount, method, reference, day] of [[9.99, "cliq", "", -4], [9.99, "bank", "", 0], [8, "cliq", "", 0], [9.99, "cliq", "OTHER-2", 0]]) {
+    for (const [amount, method, reference, day] of [[9.99, "cliq", "", -4], [8, "cliq", "", 0], [8, "bank", `OTHER-${++n}`, 0]]) {
       const a = await ask("basic");
       await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on) VALUES ($1, $2, $3, $4, $5)`, [a.shop, amount, method, reference, at(day as number)]);
       const [p] = await paid(a.shop);
@@ -282,7 +308,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       /* he paid for Pro; the form has the plan he is on */
       const a = await ask("pro", { plan: "growth", paidUntil: at(20) });
       const form = { amount: PLANS_DEFAULT.plans.pro.price, plan: "growth", reference: reference && a.reference.toLowerCase() };
-      expect(await byHand(a, form)).toEqual({ status: 409, body: { result: "other-plan", plan: "pro", until: a.until } });
+      expect(await byHand(a, form)).toEqual({ status: 409, body: { result: "other-plan", plan: "pro", until: a.until, credit: a.gives.credit } });
       expect([await paid(a.shop), await shopNow(a.shop), (await requestNow(a.id)).status]).toMatchObject([[], { plan: "growth", until: at(20) }, "waiting"]);
       /* the plan asked for closes it */
       expect((await byHand(a, { ...form, plan: "pro" })).status).toBe(200);
@@ -290,11 +316,11 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       expect(await shopNow(a.shop)).toMatchObject({ plan: "pro", until: a.until, plan_day: a.gives.planDay });
       /* his own choice is recorded, and the request waits on */
       const b = await ask("pro", { plan: "growth", paidUntil: at(20) });
-      expect((await byHand(b, { ...form, reference: "", keep: "basic" })).body).toEqual({ result: "other-plan", plan: "pro", until: b.until });
+      expect((await byHand(b, { ...form, reference: "", keep: "basic" })).body).toEqual({ result: "other-plan", plan: "pro", until: b.until, credit: b.gives.credit });
       expect((await byHand(b, { ...form, reference: "", keep: "pro" })).status).toBe(200);
       expect(await paid(b.shop)).toMatchObject([{ plan: "growth", months: 1 }]);
       expect(await requestNow(b.id)).toMatchObject({ status: "waiting", payment_id: null });
-      /* it closed nothing, so the plan he is on goes on as ever */
+      /* the plan he is on goes on as ever */
       expect((await shopNow(b.shop)).until).toBe(extendPaidUntil(at(20), 1, today));
     }
   });
@@ -309,20 +335,17 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       const { until, planDay, credit } = payMonths(PLANS_DEFAULT, { plan: now?.plan ?? null, paidUntil: now?.paidUntil ?? null, planDay: null }, plan, months, today);
       if (months === 1) expect([until, planDay], as).toEqual([a.until, a.gives.planDay]);
       const form = { plan, months, amount: PLANS_DEFAULT.plans[plan].price };
-      /* what the form shows before it knows of the transfer */
-      const plain = extendPaidUntil(now?.paidUntil ?? null, months, today);
-      if (plain !== until) {
-        expect(await byHand(a, { ...form, until: plain }), as).toEqual({ status: 409, body: { result: "closes", plan, until, credit } });
-        expect([await paid(a.shop), (await requestNow(a.id)).status, (await shopNow(a.shop)).until], as).toEqual([[], "waiting", now?.paidUntil ?? null]);
-      }
+      /* another date than he saw: nothing saved, and the right one told */
+      expect(await byHand(a, { ...form, until: at(400) }), as).toEqual({ status: 409, body: { result: "date", plan, until, credit } });
+      expect([await paid(a.shop), (await requestNow(a.id)).status, (await shopNow(a.shop)).until], as).toEqual([[], "waiting", now?.paidUntil ?? null]);
       expect(await byHand(a, { ...form, until }), as).toEqual({ status: 200, body: { result: "ok" } });
       expect(await shopNow(a.shop), as).toMatchObject({ plan, until, plan_day: planDay });
       expect((await requestNow(a.id)).status, as).toBe("received");
-      /* with no transfer waiting, the paid days left go on as days, as before */
+      /* and the same with no transfer waiting */
       const b = await ask(plan, now);
       await pool.query(`DELETE FROM plan_requests WHERE id = $1`, [b.id]);
-      expect((await byHand(b, { ...form, until: plain })).status, as).toBe(200);
-      expect(await shopNow(b.shop), as).toMatchObject({ plan, until: plain, plan_day: planDayOf(now?.paidUntil ?? null, today, null) });
+      expect((await byHand(b, { ...form, until })).status, as).toBe(200);
+      expect(await shopNow(b.shop), as).toMatchObject({ plan, until, plan_day: planDay });
     }
   });
 
@@ -331,23 +354,25 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     await pool.query(`UPDATE plan_requests SET created_at = created_at - interval '1 day' WHERE id = $1`, [a.id]);
     expect((await answerTo(a.id, { confirm: true, until: a.until })).status).toBe(200);
     const [p] = await paid(a.shop);
-    const it_ = { id: p.id, amount: "9.990", paidOn: today, months: 1, plan: "basic" };
+    const it_ = { id: p.id, amount: "9.990", paidOn: today, method: "cliq", reference: a.reference, months: 1, plan: "basic" };
     /* the bank's date is the day before, the number typed another way; a payment that moves no plan too */
     for (const o of [{ paidOn: at(-1) }, { paidOn: at(-60) }, { amount: 5, method: "bank" }, { months: 0, plan: null, was: undefined }])
       expect(await byHand(a, { reference: ` ${a.reference.toLowerCase()}`, ...o }), JSON.stringify(o)).toEqual({ status: 409, body: { result: "same-payment", payments: [{ ...it_, other: false, why: "number" }] } });
     /* no number typed */
-    for (const o of [{}, { paidOn: at(-1) }, { paidOn: at(-4) }]) expect((await byHand(a, o)).body, JSON.stringify(o)).toEqual({ result: "same-payment", payments: [{ ...it_, other: false, why: "confirmed" }] });
+    for (const o of [{}, { paidOn: at(-1) }, { paidOn: at(-4) }]) expect((await byHand(a, o)).body, JSON.stringify(o)).toEqual({ result: "same-payment", payments: [{ ...it_, other: false, why: "amount" }] });
     /* on another store */
     expect((await byHand(b, { reference: a.reference })).body).toEqual({ result: "same-payment", payments: [{ ...it_, other: true, why: "number" }] });
     expect([await paid(a.shop), await paid(b.shop), (await requestNow(b.id)).status, (await shopNow(a.shop)).until]).toMatchObject([[{ id: p.id }], [], "waiting", a.until]);
-    /* other money is not asked about: another amount or way, a date long before it was sent, or confirmed long ago */
-    for (const o of [{ amount: 9 }, { method: "bank" }, { paidOn: at(-5) }, { reference: `OTHER-${++n}` }]) expect((await byHand(a, { months: 0, plan: null, was: undefined, ...o })).status, JSON.stringify(o)).toBe(200);
+    /* other money is not asked about: another amount, a date long before it was sent, or confirmed long ago */
+    for (const o of [{ amount: 9 }, { paidOn: at(-5) }, { amount: 8, reference: `OTHER-${++n}` }]) expect((await byHand(a, { months: 0, plan: null, was: undefined, ...o })).status, JSON.stringify(o)).toBe(200);
     expect((await answerTo(c.id, { confirm: true, until: c.until })).status).toBe(200);
     await pool.query(`UPDATE plan_requests SET created_at = created_at - interval '30 days', decided_at = decided_at - interval '30 days' WHERE id = $1`, [c.id]);
     await pool.query(`UPDATE payments SET paid_on = $2 WHERE account_id = $1`, [c.shop, at(-30)]);
     expect((await byHand(c)).status).toBe(200);
     /* on purpose */
-    expect((await byHand(a, { reference: a.reference, again: true })).status).toBe(200);
+    const all = (await byHand(a, { reference: a.reference })).body.payments.map((x: { id: string }) => x.id);
+    expect((await byHand(a, { reference: a.reference, others: all })).status).toBe(200);
+    expect((await rowsOf(`SELECT repeats FROM payments WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [a.shop]))[0].repeats).toBe(true);
   });
 
   it("\"it is this payment\", one that gave no plan: the plan starts or goes on, without a second payment", async () => {
@@ -370,6 +395,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     /* one that gave its month already gives no other */
     const b = await ask("basic");
     expect((await byHand(b, { method: "bank" })).status).toBe(200);
+    expect((await requestNow(b.id)).status).toBe("waiting");
     await pool.query(`UPDATE payments SET reference = $2 WHERE account_id = $1`, [b.shop, b.reference]);
     const until = (await shopNow(b.shop)).until;
     expect((await answerTo(b.id, { confirm: true, same: true, payment: (await paid(b.shop))[0].id })).status).toBe(200);
@@ -380,9 +406,9 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const [a, b] = [await ask("basic"), await ask("basic")];
     await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on) VALUES ($1, 9.99, 'cliq', '', $3), ($2, 9.99, 'cliq', $4, $3)`, [b.shop, a.shop, at(-2), b.reference]);
     const seen = async () => (await answerTo(b.id, { confirm: true, until: b.until })).body.payments.map((p: { other: boolean; why: string }) => [p.other, p.why]);
-    expect(await seen()).toEqual([[true, "number"], [false, "no-number"]]);
-    await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on) VALUES ($1, 1, 'bank', $2, $3)`, [b.shop, b.reference, at(-90)]);
-    expect(await seen()).toEqual([[false, "number"], [true, "number"]]);
+    expect(await seen()).toEqual([[true, "number"], [false, "amount"]]);
+    await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on, repeats) VALUES ($1, 1, 'bank', $2, $3, true)`, [b.shop, b.reference, at(-90)]);
+    expect(await seen()).toEqual([[false, "number"], [true, "number"], [false, "amount"]]);
   });
 
   it("the number's digits are kept as 0-9, by hand and confirmed", async () => {

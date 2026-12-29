@@ -217,6 +217,7 @@ export async function syncShop(
       published: values[6] as boolean,
       paused: values[7] as boolean,
       ship_mode: values[8] as string,
+      store_pays: (values[17] as string | null) ?? null,
       theme_id: (values[15] as string | null) ?? null,
       product_count: Number(values[11]),
       order_count: Number(values[12]),
@@ -272,8 +273,8 @@ async function syncUnderLock(accountId: string | number, opts?: { log?: boolean 
   }
 }
 
-const SHOP_WAS = `SELECT name, slug, setup_done, published, paused, opened_at IS NOT NULL AS opened, ship_mode, theme_id, product_count, order_count FROM shops WHERE account_id = $1`;
-type ShopWas = { name: string; slug: string | null; setup_done: number; published: boolean; paused: boolean; opened?: boolean; ship_mode: string; theme_id: string | null; product_count: number; order_count: number };
+const SHOP_WAS = `SELECT name, slug, setup_done, published, paused, opened_at IS NOT NULL AS opened, ship_mode, store_pays, theme_id, product_count, order_count FROM shops WHERE account_id = $1`;
+type ShopWas = { name: string; slug: string | null; setup_done: number; published: boolean; paused: boolean; opened?: boolean; ship_mode: string; store_pays: string | null; theme_id: string | null; product_count: number; order_count: number };
 
 /* what a merchant's save changed in his store, as merchant log lines (server/merchantLog.ts) */
 function logShopChanges(id: string | number, was: ShopWas, now: Omit<ShopWas, "setup_done" | "opened"> & { setup_done: number; done: boolean[] }) {
@@ -296,6 +297,8 @@ function logShopChanges(id: string | number, was: ShopWas, now: Omit<ShopWas, "s
     if (was.paused && !now.paused) log("store.resumed");
   }
   if ((was.ship_mode ?? "") !== now.ship_mode && now.ship_mode) log("store.delivery", { from: was.ship_mode || null, to: now.ship_mode });
+  /* the ways his customers can pay him ("cliq,cash"; "" none; null: never chosen), written in one order (savedPays) */
+  if ((was.store_pays ?? null) !== now.store_pays && now.store_pays !== null && (was.store_pays || now.store_pays)) log("store.pays", { from: was.store_pays ?? null, to: now.store_pays });
   if ((was.theme_id ?? null) !== now.theme_id && now.theme_id) log("store.theme", { from: was.theme_id, to: now.theme_id });
   if (!Number(was.product_count) && now.product_count > 0) log("store.first-product");
   if (!Number(was.order_count) && now.order_count > 0) log("store.first-order");

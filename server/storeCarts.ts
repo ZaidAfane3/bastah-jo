@@ -698,7 +698,7 @@ export async function previewCartAuto(accountId: string, body: unknown): Promise
       ];
   const total = priced.items.length ? priced.subtotal : 28.5;
   const code = c.value.coupon ? ((await usableCoupons(pool, accountId)).find((x) => x.id === c.value.coupon)?.code ?? "") : "";
-  const email = reminderEmail(lang, { store: shop.store, slug: shop.slug, url: `https://${SITE_HOST}/${shop.slug}`, items, total, auto: c.value, code, max: cartSteps(c.value, limits).length });
+  const email = reminderEmail(lang, { store: shop.store, slug: shop.slug, url: `https://${SITE_HOST}/${shop.slug}`, items, total, auto: c.value, code });
   const html = htmlOf(email).split(`https://${SITE_HOST}/`).join("/");
   return { status: 200, body: { result: "ok", subject: email.subject, from: shop.store, html } };
 }
@@ -958,7 +958,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
   const { items, subtotal } = onShelf(row.items, ctx.shelf);
   /* the most it can still get: what its first reminder promised, or fewer if the store has fewer steps now */
   const max = row.promised ? Math.min(Number(row.promised), ctx.steps.length) : ctx.steps.length;
-  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: cartLink(ctx.slug, ctx.accountId, cartId), items, total: subtotal, auto: ctx.auto, code: ctx.code, max, mailbox: ctx.mailbox });
+  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: cartLink(ctx.slug, ctx.accountId, cartId), items, total: subtotal, auto: ctx.auto, code: ctx.code, mailbox: ctx.mailbox });
   /* whether the request left for Resend (before that, nothing can have gone) */
   let asked = false;
   try {

@@ -101,9 +101,11 @@ PostgreSQL.
   records the payment and starts, renews or changes the plan. While it waits he can send another request, with the right
   number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
-  the page takes no payment and says it opens there soon. One transfer is never recorded twice
-  (`server/planTransfers.ts`): "Mark as paid" on a store's page closes the waiting request it matches and gives what confirming that request gives, and confirming a request
-  whose money is already recorded asks first, whichever store it was recorded for.
+  the page takes no payment and says it opens there soon. Bastah's money is recorded once:
+  confirming a request, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
+  days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
+  request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
   link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
@@ -128,7 +130,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, pages, themes, Bastah Ship, staff and platform settings. It has its own logo, tab icon and tab titles («… · ديوان» / "… · Diwan").
+  pop-ups, pages, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one icon in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography
@@ -292,7 +294,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Logo | What it is | File |
 | --- | --- | --- |
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the one-line lockup in Diwan's side menu, the symbol alone when the menu is folded, the stacked lockup on the sign-in page, the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
+| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |

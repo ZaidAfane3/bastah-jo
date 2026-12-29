@@ -34,7 +34,7 @@ import { STAFF_TEXT } from "@/components/limits";
    - staffSigninCodeEmail, staffEmailApproveEmail, staffEmailCodeEmail, staffEmailChangedEmail   a staff member's own codes (server/staffSignin.ts)
    - cartReminderEmail     server/storeCarts.ts, to a store's customer: the cart he left, sent by the store's automatic reminders
    - backInStockEmail      server/storeSignups.ts, to a store's customer: the product he asked about is back, when the merchant says so
-   - campaignFoot          server/campaigns.ts, the line under a store's campaign email (the rest is the merchant's words)
+   - campaignStop          server/campaigns.ts, the unsubscribe link under a store's campaign email (the rest is the merchant's words)
    - bastahCampaignFoot    server/merchantCampaigns.ts, the line under Bastah's own campaign to merchants
    - orderNoticeFrame      server/orderNotices.ts, the parts of a store's order-step email the merchant doesn't write
    - invoiceEmail          server/invoiceEmails.ts, a store's invoice to its customer (a button to the invoice's page)
@@ -812,8 +812,7 @@ export function stockAlertEmail(lang: EmailLang, p: { out: readonly { id: number
     - `items`: the cart's products with their pictures, quantities and prices and the cart's total (left out: the first
       few products are named in the text instead);
     - `code`: one of his discount codes, in the green panel over the button;
-    and always the «أكمل طلبك» button back to the cart (`url` fills the basket again). `max`: the most reminders this cart
-    can get from the store, said in the line under the email. The store's and the products' names are the merchant's
+    and always the «أكمل طلبك» button back to the cart (`url` fills the basket again). The store's and the products' names are the merchant's
     words, each kept apart on one line (line). */
 export function cartReminderEmail(
   lang: EmailLang,
@@ -826,9 +825,8 @@ export function cartReminderEmail(
     total?: number | string;
     message?: string;
     code?: string;
-    max: number;
   },
-): EmailWords & { cart: EmailCart; foot: string } {
+): EmailWords & { cart: EmailCart } {
   const ar = lang === "ar";
   const store = line(p.store, 80);
   const shown = p.products.slice(0, 3).map((x) => line(x, 60)).filter(Boolean);
@@ -861,11 +859,8 @@ export function cartReminderEmail(
     ...(cart.code ? { details: [{ label: cart.code.label, value: cart.code.value }] } : {}),
     cart,
   });
-  /* at most `max` emails about this cart: "رسالة واحدة", "رسالتين", "3 رسائل" */
-  const max = Math.max(1, Math.floor(p.max) || 1);
   if (ar) {
     const names = shown.length ? `: ${shown.join("، ")}${more ? "…" : ""}` : "";
-    const most = arCount(max, { one: "رسالة واحدة", two: "رسالتين", few: "رسائل", many: "رسالة" });
     return {
       subject: `سلتك في ${store} بانتظارك`,
       heading: "سلتك بانتظارك",
@@ -876,7 +871,6 @@ export function cartReminderEmail(
         note: "اضغط الزر لتعود إلى سلتك وتكمل طلبك. قد تتغير الأسعار أو الكميات المتوفرة قبل أن تطلب.",
       }),
       button,
-      foot: `وصلتك هذه الرسالة لأنك كتبت بريدك الإلكتروني عند الطلب في هذا المتجر ولم تكمله. لن تصلك أكثر من ${most} عن هذه السلة، وتتوقف إذا أكملت طلبك أو أفرغت سلتك. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
     };
   }
   const names = shown.length ? `: ${shown.join(", ")}${more ? "…" : ""}` : "";
@@ -890,16 +884,14 @@ export function cartReminderEmail(
       note: "Press the button to go back to your cart and finish your order. Prices and stock may change before you order.",
     }),
     button,
-    foot: `You got this email because you typed it at checkout on this store and didn't finish your order. You'll get at most ${max === 1 ? "1 email" : `${max} emails`} about this cart, and they stop once you order or empty your cart. Sent through Bastah; replies go to Bastah's team, not to the store.`,
   };
 }
 
 /** "It's back": to a store's customer who pressed "Remind me when it's back" on a sold-out product (or a size of it),
     sent when the store's merchant says it is back (Marketing > Customer notifications, server/storeSignups.ts
     notifyBackInStock), in the language the customer asked in. `url`: the product's page on the store. The store's and
-    the product's names are the merchant's words, each kept apart on one short line (line). `foot`: the line under the
-    email (why it came: it is the one reminder they asked for, nothing more follows). */
-export function backInStockEmail(lang: EmailLang, p: { store: string; product: string; size: string; /* a colour's name ("" none) */ colour?: string; url: string }): EmailWords & { foot: string } {
+    the product's names are the merchant's words, each kept apart on one short line (line). */
+export function backInStockEmail(lang: EmailLang, p: { store: string; product: string; size: string; /* a colour's name ("" none) */ colour?: string; url: string }): EmailWords {
   const store = line(p.store, 80);
   const product = line(p.product, 80);
   const size = p.size ? line(p.size, 30) : "";
@@ -913,7 +905,6 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
         `${product}${size || colour ? ` (${[size ? `المقاس ${size}` : "", colour ? `اللون ${colour}` : ""].filter(Boolean).join("، ")})` : ""} متوفّر الآن في ${arStore(store)}.\n` +
         "اضغط الزر لتفتح صفحته وتطلبه. الكمية محدودة وقد تنفد مرة أخرى.",
       button,
-      foot: `وصلتك هذه الرسالة من ${arStore(store)} لأنك طلبت أن نخبرك عند توفّر هذا المنتج. هي رسالة واحدة ولن تصلك غيرها عنه. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
     };
   }
   return {
@@ -923,31 +914,18 @@ export function backInStockEmail(lang: EmailLang, p: { store: string; product: s
       `${product}${size || colour ? ` (${[size ? `size ${size}` : "", colour ? `colour ${colour}` : ""].filter(Boolean).join(", ")})` : ""} is available again at ${store}.\n` +
       "Press the button to open its page and order it. Stock is limited and may run out again.",
     button,
-    foot: `You got this email from ${store} because you asked to be told when this product is back. It's the only one you'll get about it. Sent through Bastah; replies go to Bastah's team, not to the store.`,
   };
 }
 
-/** The line under a store's campaign email (server/campaigns.ts), in the reader's language, with the words of its link
-    that stops the store's campaigns. The rest of the email is the merchant's own words. */
-export function campaignFoot(lang: EmailLang, store: string): { text: string; unsubscribe: string } {
-  const s = line(store, 80);
-  return lang === "ar"
-    ? {
-        text: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه أو اشتركت في نشرته البريدية. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
-        unsubscribe: "إلغاء الاشتراك في رسائل هذا المتجر",
-      }
-    : {
-        text: `You got this email from ${s} because you ordered from it or joined its newsletter. Sent with Bastah; replies go to Bastah's team, not to the store.`,
-        unsubscribe: "Unsubscribe from this store's emails",
-      };
-}
+/** The link under a store's campaign email that stops the store's campaigns (server/campaigns.ts), in the reader's
+    language. The link alone: no line on why the email came or who sent it (owner, 29 Dec 2026). */
+export const campaignStop = (lang: EmailLang): string => (lang === "ar" ? "إلغاء الاشتراك في رسائل هذا المتجر" : "Unsubscribe from this store's emails");
 
 /** The parts around a merchant's own message to one customer, sent by Bastah from its address under the store's name
     (server/customerMail.ts; owner, 19 Dec 2026: the customer's email stays hidden from the merchant): «راسل العميل» on an
     order (`order`: its number, shown in the details box) or his reply to a message from the store's contact form. The
-    subject of a reply, the button to the store and the line under the email (why it came; replies go to Bastah,
-    so the customer writes again from the store's page). The merchant's message is the email's text. */
-export function customerMailFrame(lang: EmailLang, store: string, o: { order?: number | string } = {}): { replySubject: string; details?: EmailDetail[]; button: string; foot: string } {
+    subject of a reply and the button to the store. The merchant's message is the email's text. */
+export function customerMailFrame(lang: EmailLang, store: string, o: { order?: number | string } = {}): { replySubject: string; details?: EmailDetail[]; button: string } {
   const s = line(store, 80);
   const details = o.order != null ? [{ label: lang === "ar" ? "الطلب" : "Order", value: orderNo(o.order) }] : undefined;
   return lang === "ar"
@@ -955,19 +933,11 @@ export function customerMailFrame(lang: EmailLang, store: string, o: { order?: n
         replySubject: `رد من ${arStore(s)}`,
         ...(details ? { details } : {}),
         button: "زيارة المتجر",
-        foot:
-          o.order != null
-            ? `وصلتك هذه الرسالة من ${arStore(s)} بخصوص طلبك ${orderNo(o.order)}. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر؛ للتواصل مع المتجر استخدم صفحته.`
-            : `وصلتك هذه الرسالة من ${arStore(s)} ردًّا على رسالتك من نموذج التواصل في متجره. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر؛ لتكتب له مجددًا استخدم نموذج التواصل في متجره.`,
       }
     : {
         replySubject: `Reply from ${s}`,
         ...(details ? { details } : {}),
         button: "Visit the store",
-        foot:
-          o.order != null
-            ? `You got this email from ${s} about your order ${orderNo(o.order)}. Sent with Bastah; replies go to Bastah's team, not to the store. To reach the store, use its page.`
-            : `You got this email from ${s} in reply to your message from its contact form. Sent with Bastah; replies go to Bastah's team, not to the store. To write again, use the store's contact form.`,
       };
 }
 
@@ -976,11 +946,11 @@ export const campaignTestSubject = (lang: EmailLang, subject: string) => (lang =
 
 /** The parts around a store's order email (server/orderNotices.ts) that the merchant doesn't write, in the customer's
     language: the order under his message (orderReceipt: the whole receipt on the "confirmed" email, the number, the
-    products and the total on the others), the button to the store, and the line under the email (why it came). The
+    products and the total on the others), and the button to the store. The
     "confirmed" email, the first the customer gets about his order, has a heading of its own too: "Thank you Sara for
     ordering from Perfume store" (the owner's example, 2026-12-14); the others keep the merchant's subject as their
     heading. His own subject and message are components/orderNoticeRules.ts. */
-export function orderNoticeFrame(lang: EmailLang, step: string, o: ReceiptOrder): { heading?: string; receipt: EmailReceipt; button: string; foot: string } {
+export function orderNoticeFrame(lang: EmailLang, step: string, o: ReceiptOrder): { heading?: string; receipt: EmailReceipt; button: string } {
   const s = line(o.store, 80);
   /* his first name only, as the subject's {name} (server/orderNotices.ts): the whole name is typed by anyone at checkout,
      and a heading in Bastah's email must not carry a sentence of a stranger's under the store's name */
@@ -993,13 +963,11 @@ export function orderNoticeFrame(lang: EmailLang, step: string, o: ReceiptOrder)
         ...(thanks ? { heading: thanks } : {}),
         receipt,
         button: "زيارة المتجر",
-        foot: `وصلتك هذه الرسالة من ${arStore(s)} لأنك طلبت منه. أُرسلت عبر بسطة، والرد عليها يصل إلى فريق بسطة لا إلى المتجر.`,
       }
     : {
         ...(thanks ? { heading: thanks } : {}),
         receipt,
         button: "Visit the store",
-        foot: `You got this email from ${s} because you ordered from it. Sent with Bastah; replies go to Bastah's team, not to the store.`,
       };
 }
 
@@ -1031,7 +999,7 @@ export function nextCodeEmail(lang: EmailLang, delivered = true): { subject: str
     (or the store opened it for him), it was refused and why, and his money was given back, how much and how. The
     products he returns are under the words. */
 export type ReturnMail = { kind: "requested" | "accepted" | "refused" | "refunded"; order: ReceiptOrder; lines: readonly { i: number; q: number }[]; reason: string; amount: number | null; pay: "cash" | "cliq" | null };
-export function returnEmail(lang: EmailLang, m: ReturnMail): { subject: string; heading: string; text: string; receipt: EmailReceipt; button: string; foot: string } {
+export function returnEmail(lang: EmailLang, m: ReturnMail): { subject: string; heading: string; text: string; receipt: EmailReceipt; button: string } {
   const ar = lang === "ar";
   const s = line(m.order.store, 80);
   const store = ar ? arStore(s) : s;
@@ -1045,7 +1013,6 @@ export function returnEmail(lang: EmailLang, m: ReturnMail): { subject: string; 
     title: ar ? "المنتجات المرتجعة" : "Returned products",
     total: m.kind === "refunded" && m.amount !== null ? { label: ar ? "المبلغ المُعاد" : "Money returned", value: jod(m.amount, lang) } : { label: ar ? "عدد القطع" : "Pieces", value: String(items.reduce((n, x) => n + Number(x.qty), 0)) },
   };
-  const foot = orderNoticeFrame(lang, "shipping", m.order).foot;
   const why = m.reason ? line(m.reason, 500) : "";
   const w: [string, string, string] = ar
     ? {
@@ -1060,7 +1027,7 @@ export function returnEmail(lang: EmailLang, m: ReturnMail): { subject: string; 
         refused: [`Your return for order ${no} wasn't accepted`, "Your return wasn't accepted", `${hi}\n${store} looked at your request and didn't accept the return.${why ? `\nReason: ${why}` : ""}\nFor questions, contact the store from its page.`],
         refunded: [`Your money for order ${no} was returned`, "Your money was returned", `${hi}\n${store} received the products and gave you back ${m.amount === null ? "your money" : jod(m.amount, lang)} ${by}.`],
       }[m.kind] as [string, string, string];
-  return { subject: w[0], heading: w[1], text: w[2], receipt, button: ar ? "زيارة المتجر" : "Visit the store", foot };
+  return { subject: w[0], heading: w[1], text: w[2], receipt, button: ar ? "زيارة المتجر" : "Visit the store" };
 }
 
 /** A shopper's sign-in code (app/api/shopper/code), for his account on every Bastah store */
@@ -1090,14 +1057,12 @@ export const returnRequestedEmail = (lang: EmailLang, p: { number: number | stri
 };
 
 /** A store's invoice email to its customer (server/invoiceEmails.ts): his order in short (orderReceipt "short") and a
-    button to his invoice's page, where he views it, prints it or saves it as a PDF. Sent from the store, with the same
-    line under it as the store's order emails. */
-export function invoiceEmail(lang: EmailLang, o: ReceiptOrder): { subject: string; heading: string; text: string; receipt: EmailReceipt; button: string; foot: string } {
+    button to his invoice's page, where he views it, prints it or saves it as a PDF. Sent from the store. */
+export function invoiceEmail(lang: EmailLang, o: ReceiptOrder): { subject: string; heading: string; text: string; receipt: EmailReceipt; button: string } {
   const s = line(o.store, 80);
   const first = line(firstName(o.name), 40);
   const no = orderNo(o.number);
   const receipt = orderReceipt(lang, o, "short");
-  const foot = orderNoticeFrame(lang, "shipping", o).foot;
   return lang === "ar"
     ? {
         subject: `فاتورة طلبك ${no} من ${arStore(s)}`,
@@ -1105,7 +1070,6 @@ export function invoiceEmail(lang: EmailLang, o: ReceiptOrder): { subject: strin
         text: `مرحبًا ${first || "عميلنا"}،\nفاتورة طلبك ${no} جاهزة. افتحها من الزر أدناه لتعرضها أو تطبعها أو تحفظها بصيغة PDF.\nالرابط خاص بطلبك، فلا تشاركه إلا مع من تريد.`,
         receipt,
         button: "عرض الفاتورة",
-        foot,
       }
     : {
         subject: `Your invoice for order ${no} from ${s}`,
@@ -1113,7 +1077,6 @@ export function invoiceEmail(lang: EmailLang, o: ReceiptOrder): { subject: strin
         text: `Hi ${first || "there"},\nThe invoice for your order ${no} is ready. Open it with the button below to view it, print it or save it as a PDF.\nThe link is private to your order, so share it only with people you choose.`,
         receipt,
         button: "View invoice",
-        foot,
       };
 }
 
@@ -1238,7 +1201,7 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines
    and total, the code (or ""), and how many reminders this cart can get in all (`max`). Sent by server/storeCarts.ts;
    the platform tour draws its preview with it too (components/CartAutoReminders.tsx), as no server has its store. */
-export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; max: number; /* the store's own sender address (server/storeMailbox.ts) */ mailbox?: string }): Omit<Email, "to"> {
+export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: string; url: string; items: Record<string, unknown>[]; total: number; auto: CartAuto; code: string; /* the store's own sender address (server/storeMailbox.ts) */ mailbox?: string }): Omit<Email, "to"> {
   const words = cartReminderEmail(lang, {
     store: o.store,
     count: o.items.reduce((n, it) => n + (Number(it.qty) || 0), 0),
@@ -1259,7 +1222,6 @@ export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: strin
        one (a cart kept in a language his reminders page did not ask him: the store's language changed since he wrote it) */
     message: o.auto.message ? (o.auto.text[lang].trim() ? o.auto.text[lang] : o.auto.text[lang === "ar" ? "en" : "ar"]) : "",
     code: o.code,
-    max: o.max,
   });
   return {
     lang,
@@ -1273,6 +1235,5 @@ export function reminderEmail(lang: "ar" | "en", o: { store: string; slug: strin
     sender: o.store,
     ...(o.mailbox ? { mailbox: o.mailbox } : {}),
     contact: storeHome(o.slug),
-    foot: { lang, text: words.foot },
   };
 }

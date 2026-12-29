@@ -519,9 +519,9 @@ function Editor({ form, setForm, onDone, onSaved, onGone }: { form: Form; setFor
             {side("en")}
             {side("ar")}
           </div>
-          <div dir="ltr">
+          <div>
             <label className={label} htmlFor="burl">{t("Button link (optional)", "رابط الزر (اختياري)")}</label>
-            <input id="burl" className={field} maxLength={M.buttonUrl} placeholder={`https://${SITE_HOST}/…`} value={form.buttonUrl} onChange={(e) => set("buttonUrl", e.target.value)} />
+            <input id="burl" dir="ltr" className={field} maxLength={M.buttonUrl} placeholder={`https://${SITE_HOST}/…`} value={form.buttonUrl} onChange={(e) => set("buttonUrl", e.target.value)} />
             <p className="mt-1 text-xs text-muted">{t(`A page on Bastah's own address (${SITE_HOST}). The button shows only with its words in both languages.`, `صفحة على عنوان بسطة نفسه (${SITE_HOST}). يظهر الزر فقط مع نصه باللغتين.`)}</p>
           </div>
 

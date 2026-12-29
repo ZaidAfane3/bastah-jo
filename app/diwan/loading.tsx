@@ -5,6 +5,8 @@
    Plain markup on purpose, with no client code (not even components/diwan/ui.tsx): coming from the website, Diwan's code
    isn't downloaded yet, and a loading picture that needs it would wait for it, so the website's picture showed instead.
    The words for screen readers come in both languages; the one not in use is hidden (the page's lang decides). */
+import { DiwanLogo } from "@/components/diwan/DiwanLogo";
+
 const bone = "block rounded-full bg-fg/10";
 
 export default function Loading() {
@@ -15,15 +17,14 @@ export default function Loading() {
       <div aria-hidden className="sticky top-0 hidden h-screen w-[268px] shrink-0 flex-col border-e border-dk-line px-3.5 py-[18px] lg:flex">
         {/* Diwan's logo already, where the frame shows it (a plain picture, no client code) */}
         <div className="flex items-center px-2 pb-[18px] pt-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/diwan/svg/diwan-lockup-horizontal.svg" alt="" width={192} height={40} draggable={false} className="block h-10 w-auto max-w-none select-none" />
+          <DiwanLogo />
         </div>
-        <div className="flex flex-col gap-[3px]">
-          {[0, 3, 3, 3, 3, 4].map((n, g) => (
-            <div key={g} className="flex flex-col gap-[3px]">
-              {g > 0 && <span className={`${bone} mx-2.5 mb-2 mt-4 h-2.5 w-14`} />}
+        <div className="flex flex-col gap-[2px]">
+          {[0, 6, 4, 5].map((n, g) => (
+            <div key={g} className="flex flex-col gap-[2px]">
+              {g > 0 && <span className={`${bone} mx-2.5 mb-2 mt-3.5 h-2.5 w-14`} />}
               {Array.from({ length: n || 1 }, (_, i) => (
-                <span key={i} className="flex h-9 items-center gap-2.5 px-2.5">
+                <span key={i} className="flex h-[34px] items-center gap-2.5 px-2.5">
                   <span className="h-5 w-5 shrink-0 rounded-md bg-fg/10" />
                   <span className={`${bone} h-3 ${(g + i) % 3 === 0 ? "w-28" : (g + i) % 3 === 1 ? "w-20" : "w-24"}`} />
                 </span>
@@ -31,7 +32,14 @@ export default function Loading() {
             </div>
           ))}
         </div>
-        <div className="mt-auto flex items-center gap-2.5 border-t border-dk-line pt-3">
+        <div className="mt-auto flex gap-1 border-t border-dk-line pt-2.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="grid h-10 w-10 place-items-center">
+              <span className="h-5 w-5 rounded-md bg-fg/10" />
+            </span>
+          ))}
+        </div>
+        <div className="mt-2.5 flex items-center gap-2.5 border-t border-dk-line pt-3">
           <span className="h-8 w-8 shrink-0 rounded-full bg-fg/10" />
           <span className="flex-1 space-y-1.5">
             <span className={`${bone} h-3 w-20`} />

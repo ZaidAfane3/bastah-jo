@@ -110,4 +110,27 @@ describe.skipIf(!ok)("Diwan's pages, pop-ups and a store's page", () => {
     expect(r.status).toBe(200);
     expect(r.body.activity.rows).toHaveLength(8);
   });
+
+  it("the logs show the groups asked for, and the merchant log leaves signing in out until then", async () => {
+    const k = ++n;
+    const id = String((await pool.query(`INSERT INTO accounts (name, email, phone, password_hash) VALUES ('T', $1, $2, 'none') RETURNING id`, [`l${k}@example.test`, `+9628${k}`])).rows[0].id);
+    for (const a of ["signup", "signin", "store.pays", "store.name", "signout"]) await pool.query(`INSERT INTO merchant_log (account_id, action) VALUES ($1, $2)`, [id, a]);
+    const { audit } = await import("./staff");
+    const me = String((await pool.query(`SELECT id FROM staff ORDER BY id DESC LIMIT 1`)).rows[0].id);
+    for (const a of ["shop.note", "shop.payment", "shop.suspend"]) await audit(req("/"), me, a, { type: "shop", id }, id, {});
+    const log = async (which: "merchant-log" | "activity", q: string) => {
+      const { GET } = which === "activity" ? await import("@/app/api/diwan/activity/route") : await import("@/app/api/diwan/merchant-log/route");
+      const r = await read(await GET(req(`/api/diwan/${which}?shop=${id}${q}`), at("")));
+      expect(r.status).toBe(200);
+      return r.body.rows.map((x: { action: string }) => x.action);
+    };
+    expect(await log("merchant-log", "")).toEqual(["store.name", "store.pays", "signup"]);
+    expect(await log("merchant-log", "&show=all")).toHaveLength(5);
+    expect(await log("merchant-log", "&show=signin")).toEqual(["signout", "signin"]);
+    expect(await log("merchant-log", "&show=paid,account")).toEqual(["store.pays", "signup"]);
+    expect(await log("merchant-log", "&show=paid&action=signin")).toEqual(["signin"]);
+    expect(await log("activity", "")).toEqual(["shop.suspend", "shop.payment", "shop.note"]);
+    expect(await log("activity", "&show=payments")).toEqual(["shop.payment"]);
+    expect(await log("activity", "&show=stores,team")).toEqual(["shop.suspend", "shop.note"]);
+  });
 });

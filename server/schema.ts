@@ -4,6 +4,7 @@
    account_id is the shop's id everywhere. Money is in JOD with 3 decimals (fils). */
 
 import { CONNECT_SCHEMA } from "./connect/schema";
+import { foldReferenceSql } from "./planTransfers";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
 export const DIWAN_SCHEMA = `
@@ -123,6 +124,14 @@ export const DIWAN_SCHEMA = `
   /* what it paid for: the months it added to the store's "paid until" (0: none) and the plan. Empty before this was kept. */
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS months INT;
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan TEXT;
+  /* one transfer number is one payment, whatever page or store records it (server/planTransfers.ts), refused by the
+     database itself. repeats: staff were shown the payment that has the number and said this is other money. Payments
+     kept before this that share a number stay as they are: the first holds it, the others repeat it. */
+  ALTER TABLE payments ADD COLUMN IF NOT EXISTS repeats BOOLEAN NOT NULL DEFAULT false;
+  UPDATE payments p SET repeats = true
+   WHERE NOT p.repeats AND ${foldReferenceSql("p.reference")} <> ''
+     AND EXISTS (SELECT 1 FROM payments q WHERE q.id < p.id AND NOT q.repeats AND ${foldReferenceSql("q.reference")} = ${foldReferenceSql("p.reference")});
+  CREATE UNIQUE INDEX IF NOT EXISTS payments_number ON payments ((${foldReferenceSql("reference")})) WHERE NOT repeats AND ${foldReferenceSql("reference")} <> '';
 
   /* ---------- tables gone on 2026-11-23 ----------
      Unused since 2026-11-16 and kept until now only for their old rows (a copy is taken before this goes live):

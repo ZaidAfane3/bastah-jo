@@ -153,7 +153,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect([said.net_sales, said.sold_orders]).toEqual([r.figures.sum.figures.net, r.figures.sum.figures.orders]);
   }, 60_000);
 
-  it("orders not paid yet, a fee still open, nothing to deliver, and new orders paused by the plan are all said", async () => {
+  it("orders not paid yet, a fee still open, nothing to deliver, and a store closed by its plan are all said", async () => {
     const s = await store();
     const put = (number: number, over: Json) => {
       const o = { subtotal: 20, total: 20, delivery_fee: 0, fulfil: "delivery", customer_name: "x", payment_method: "cliq", payment_status: "test", status: "pending", ship_by: "own", fee_open: false, ...over };
@@ -177,7 +177,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect(sum).toMatchObject({ open: true, this_month: { card_or_cliq_orders_not_paid_yet: 2 } });
     expect(sum).not.toHaveProperty("new_orders");
     await pool.query(`UPDATE shops SET plan_paid_until = (now() - interval '60 days')::date WHERE account_id = $1`, [s.id]);
-    expect(String((await tool(t.access_token, "store_summary")).said.new_orders)).toMatch(/^paused/);
+    expect((await tool(t.access_token, "store_summary")).said).toMatchObject({ open: false, closed: expect.stringMatching(/plan ended on/) });
   });
 
   it("an app, address or question that isn't right is never sent an answer", async () => {

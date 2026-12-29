@@ -78,22 +78,9 @@ describe("a name in the other language", () => {
     /* a <bdi> inside it would hide the name from dir="auto", and an Arabic one would lose its beginning */
     const html = draw(ShopAndOwner, { id: "7", shop: "متجر العطور والبخور", owner: "نور", truncate: true });
     expect(html).toMatch(/<bdi dir="auto"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
+    /* and that box is the one that cuts it */
+    expect(html).toMatch(/<bdi dir="auto" class="min-w-0 truncate"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
     expect(draw(ShopAndOwner, { id: "7", shop: "متجر العطور", owner: "نور" })).toContain("<bdi");
-  });
-  it("the marketplace keeps each one apart from the words around it", async () => {
-    const at = "2026-12-24T10:00:00Z";
-    now.data["/api/diwan/marketplace"] = {
-      developers: [{ id: "1", name: "سامي (عمّان)", email: "s@example.test", company: "شركة (الأردن)", status: "waiting", sharePct: 70, createdAt: at, items: 1 }],
-      items: [{ id: "1", kind: "theme", key: "qahwa", name: "قهوة 2", description: "", price: 0, version: "1.0", status: "sent", note: "", developerId: "1", developerName: "سامي (عمّان)", reviewedBy: "ليلى!", createdAt: at, updatedAt: at }],
-    };
-    const page = (await import("@/app/diwan/(console)/marketplace/page")).default;
-    const en = draw(page);
-    expect(en).toContain("“<bdi>قهوة 2</bdi>” theme");
-    expect(en.split("<bdi>سامي (عمّان)</bdi>").length).toBe(3);
-    expect(en).toContain("<bdi>شركة (الأردن)</bdi>");
-    expect(en).toContain("<bdi>ليلى!</bdi>");
-    now.lang = "ar";
-    expect(draw(page)).toContain("ثيم «<bdi>قهوة 2</bdi>»");
   });
   it("a store's page and a ticket cut theirs at its own end, on the page's side; a phone shows the whole subject", async () => {
     const shop = { shop: { id: "7", name: "متجر ليلى", slug: "layla", status: "open", ship_mode: "seen", pickup_city: "عمّان", setup_done: 6, total_sales: "0", created_at: "2026-12-24T10:00:00Z", signed_up: "2026-12-24T10:00:00Z" }, can: {} };

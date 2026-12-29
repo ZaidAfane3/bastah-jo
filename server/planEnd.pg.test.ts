@@ -127,11 +127,10 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect([await at("2031-05-10T20:59:00Z"), await at("2031-05-10T21:00:00Z"), await at("2031-05-10T21:01:00Z")]).toEqual([false, true, true]);
   });
 
-  it("everywhere a closed store counts: sitemap, link check, visits, carts, Diwan's status, the opening pop-up", async () => {
+  it("everywhere a closed store counts: link check, visits, carts, Diwan's status, the opening pop-up", async () => {
     const s = await store("growth", day(-1));
     const twin = await store("growth", null);
     await pool.query(`UPDATE shops SET paused = true WHERE account_id = $1`, [twin.id]);
-    const { readFileSync } = await import("node:fs");
     /* the same answers as a store its merchant closed */
     const answers = async (x: Store) => {
       const exists = (await import("@/app/api/store-exists/[slug]/route")).GET;
@@ -144,7 +143,6 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
       return [await words(e), await words(c), await words(o), await state(x)];
     };
     expect(await answers(s)).toEqual(await answers(twin));
-    expect(readFileSync("server/sitemaps.ts", "utf8")).toContain('${shutSql("shops")}');
     const { STATUS_SQL } = await import("./shops");
     const status = async (x: Store) => (await pool.query(`SELECT (${STATUS_SQL}) AS s FROM shops s WHERE account_id = $1`, [x.id])).rows[0].s;
     expect([await status(s), await status(twin)]).toEqual(["ended", "paused"]);

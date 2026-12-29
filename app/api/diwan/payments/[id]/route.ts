@@ -3,6 +3,7 @@ import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { body, dayOf, jodOf, reasonOf, shopNameOf, textOf } from "@/server/shopActions";
+import { foldReference, lockReference, othersOf, renumber, sameMoney } from "@/server/planTransfers";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
 import { latin } from "@/components/digits";
@@ -23,6 +24,8 @@ export const dynamic = "force-dynamic";
      ("shop.payment_edit"), written in the same step as the change, and in payment_edits. The
      store's totals are counted from the payments themselves, so they follow at once. The merchant is not told (a
      correction of Bastah's own record).
+   Another amount, number or date can make it the same money as another payment: asked about as when one is recorded (409
+   "same-payment" with `payments`, until each is in { others: [ids] }; server/planTransfers.ts sameMoney).
    Answers: "ok" { payment }, "invalid", "reason-needed", "same" (nothing changed), "changed" (409), "not-found",
    "password" (403), "slow-down" (429). */
 
@@ -82,6 +85,9 @@ export const PATCH = staffRoute("billing", async (req: NextRequest, staff, ctx) 
   const c = await (await db()).connect();
   try {
     await c.query("BEGIN");
+    /* the store, the number, then the payment: the same order as when one is recorded */
+    await c.query(`SELECT 1 FROM shops WHERE account_id = (SELECT account_id FROM payments WHERE id = $1) FOR UPDATE`, [id]);
+    await lockReference(c, foldReference(reference));
     const { rows } = await c.query(`${SELECT} FOR UPDATE`, [id]);
     const was = rows[0] as Row | undefined;
     if (!was) {
@@ -100,10 +106,18 @@ export const PATCH = staffRoute("billing", async (req: NextRequest, staff, ctx) 
       await c.query("ROLLBACK");
       return answer({ result: "same" }, 400);
     }
+    if (after.amount !== before.amount || after.paidOn !== before.paidOn || foldReference(reference) !== foldReference(before.reference)) {
+      const payments = await sameMoney(c, { shop: String(was.account_id), amount, reference, from: paidOn, to: paidOn }, { others: othersOf(b?.others), not: id });
+      if (payments.length) {
+        await c.query("ROLLBACK");
+        return answer({ result: "same-payment", payments }, 409);
+      }
+    }
+    await renumber(c, id, reference);
     const { rows: now } = await c.query(
-      `UPDATE payments SET amount = $2, method = $3, reference = $4, paid_on = $5, note = $6, version = version + 1, edited_at = now(), edited_by = $7
+      `UPDATE payments SET amount = $2, method = $3, paid_on = $4, note = $5, version = version + 1, edited_at = now(), edited_by = $6
         WHERE id = $1 RETURNING ${COLUMNS}`,
-      [id, amount, method, plainText(reference), paidOn, seal(note), staff.id],
+      [id, amount, method, paidOn, seal(note), staff.id],
     );
     /* the values before and after, one row for each correction. now() is the transaction's time, the same as edited_at. */
     await c.query(

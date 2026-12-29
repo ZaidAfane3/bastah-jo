@@ -6,8 +6,10 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerLeave, leaveAsking, releaseLeave } from "../leaveGuard";
+import { storeToday } from "../jordanTime";
 import { STAFF_TEXT } from "../limits";
-import { PLAN_CLIQ_DEFAULT } from "../planPay";
+import { payMonths, PLAN_CLIQ_DEFAULT } from "../planPay";
+import { PLANS_DEFAULT } from "../plans";
 
 /* ---------------- React, for components called by hand ---------------- */
 type Cell = { v?: unknown; deps?: unknown[]; stop?: unknown };
@@ -270,7 +272,7 @@ describe("the transfers to confirm", () => {
     expect(dialog()).toBeUndefined();
   });
 
-  const one = (o: object = {}) => ({ id: "55", other: false, amount: "19.990", paidOn: "2026-12-27", why: "no-number", months: 1, plan: "growth", ...o });
+  const one = (o: object = {}) => ({ id: "55", other: false, amount: "19.990", paidOn: "2026-12-27", method: "cliq", reference: "", why: "amount", months: 1, plan: "growth", ...o });
   const found = (...payments: object[]) => ({ ok: false, status: 409, data: { result: "same-payment", payments: payments.length ? payments : [one()] } });
   const confirms = () => net.sent.filter((x) => x.url.includes("plan-requests")).map((x) => x.body);
   const confirmWith = async (answer: ReturnType<typeof found>) => {
@@ -282,19 +284,43 @@ describe("the transfers to confirm", () => {
     await enter();
   };
 
-  it("money recorded already for this store: which payment, and Enter closes the request as it", async () => {
+  it("money recorded already for this store: which payment, and he says with a button that it is this one", async () => {
     await confirmWith(found());
-    expect(shown()).toMatch(/same amount, with no transfer number.*19\.99.*27 Dec/);
+    expect(shown()).toMatch(/same amount is already recorded for this store: .*19\.99.*\(CliQ, no number\), paid on 27 Dec/);
     net.answer = () => ({ ok: true, status: 200, data: { result: "ok" } });
+    /* Enter neither records it nor closes the request */
     await enter();
+    expect(confirms()).toHaveLength(1);
+    expect(on("button").filter((d) => d.props.type === "submit")).toEqual([]);
+    await press("It is this payment, close the request");
     expect(confirms()).toEqual([{ confirm: true, until: "2027-01-28", myPassword: "pw" }, { confirm: true, same: true, payment: "55", myPassword: "pw" }]);
     expect(dialog()).toBeUndefined();
   });
 
-  it("or it is another payment, and is recorded", async () => {
+  it("or it is another payment, and is recorded: only the payments he was shown are said to be others", async () => {
     await confirmWith(found());
+    /* another one was recorded meanwhile */
+    net.answer = () => found(one({ id: "56", method: "bank", reference: "٧٧ ١٢" }));
     await press("Another payment, confirm");
-    expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", again: true });
+    expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55"] });
+    expect(shown()).toContain("(Bank transfer, number \u206877 12\u2069)");
+    await press("Another payment, confirm");
+    expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55", "56"] });
+  });
+
+  it("said to be a payment that changed meanwhile: none of them counts as another until he is asked again", async () => {
+    await confirmWith(found());
+    net.answer = () => ({ ok: false, status: 409, data: { result: "no-payment" } });
+    await press("It is this payment, close the request");
+    await enter();
+    expect(confirms().at(-1)).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw" });
+  });
+
+  it("several payments of this store: which one \"it is this payment\" is about is said", async () => {
+    await confirmWith(found(one({ id: "61", why: "number", reference: "FT1", months: 0, plan: null }), one({ id: "62", reference: "FT8" })));
+    expect(shown()).toMatch(/“It is this payment” is about this one only: .*number \u2068FT1\u2069.*That payment gave no plan/);
+    await press("It is this payment, give the plan");
+    expect(confirms().at(-1)).toMatchObject({ same: true, payment: "61", until: "2027-01-28" });
   });
 
   it("another store's payment can't be closed as this one", async () => {
@@ -302,7 +328,9 @@ describe("the transfers to confirm", () => {
     expect(shown()).toContain("already recorded for another store");
     expect(shown()).not.toContain("close the request");
     await enter();
-    expect(confirms().at(-1)).toMatchObject({ again: true });
+    expect(confirms()).toHaveLength(1);
+    await press("Another transfer, confirm");
+    expect(confirms().at(-1)).toMatchObject({ others: ["55"] });
   });
 
   it("a payment that gave no plan: said, and closing gives the plan as shown, asked again when the date moved", async () => {
@@ -310,19 +338,18 @@ describe("the transfers to confirm", () => {
     expect(shown()).toMatch(/gave no plan.*Growth is given now, paid until 28 Jan 2027/);
     expect(shown()).not.toContain("the plan stays as it is now");
     net.answer = () => ({ ok: false, status: 409, data: { result: "changed", until: "2027-01-29" } });
-    expect(on("button").map((d) => text(d.props.children))).toContain("It is this payment, give the plan");
-    await enter();
+    await press("It is this payment, give the plan");
     expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", until: "2027-01-28", myPassword: "pw" });
     expect(shown()).toContain("29 Jan 2027");
     net.answer = () => ({ ok: true, status: 200, data: { result: "ok" } });
-    await enter();
+    await press("It is this payment, give the plan");
     expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", until: "2027-01-29", myPassword: "pw" });
     expect(dialog()).toBeUndefined();
   });
 
   it("another store's use of the number is said beside this store's own payment, and a payment for another plan is", async () => {
     await confirmWith(found(one({ id: "9", other: true, why: "number" }), one({ plan: "basic" })));
-    expect(shown()).toMatch(/recorded for another store.*same amount, with no transfer number/);
+    expect(shown()).toMatch(/recorded for another store.*same amount is already recorded for this store/);
     expect(shown()).toContain("That payment was for Basic, not Growth.");
     /* closed as it, he stays without the plan he asked for: chosen, never what Enter does */
     const before = confirms().length;
@@ -362,7 +389,7 @@ describe("the transfers to confirm", () => {
 describe("a payment recorded by hand on the store's page", () => {
   const store = {
     shop: { id: "7", name: "Cedar", slug: null, store_number: 91001, owner: "Rami", status: "open", shop_status: "active", published: true, created_at: "2026-01-01", plan: "growth", plan_paid_until: "2027-01-18", plan_day: null, setup_done: 6, product_count: 1, order_count: 0, total_sales: "0" },
-    plan: null, noPlan: null, theme: null, payments: { rows: [], count: 0, total: "0" }, can: { status: true, billing: true },
+    plan: null, plansSetting: PLANS_DEFAULT, noPlan: null, theme: null, payments: { rows: [], count: 0, total: "0" }, can: { status: true, billing: true },
     ...Object.fromEntries(["planHistory", "themes", "tickets", "documents", "reports", "deletions", "returns", "activity", "merchantLog"].map((k) => [k, { rows: [], count: 0 }])),
   };
   const planPicked = () => draw().find((d) => typeof d.type === "function" && d.props.label === "Plan" && "options" in d.props)!.props as { value: string; onChange: (v: string) => void };
@@ -403,31 +430,68 @@ describe("a payment recorded by hand on the store's page", () => {
     releaseLeave();
   });
 
-  it("it closes the store's waiting request: the date that gives is said first, and sent only for what it was said about", async () => {
+  it("another plan: the old one's days are turned into its days; a date the server says instead is said first, and sent only for what it was said about", async () => {
     await open();
+    const gives = (months: number) => payMonths(PLANS_DEFAULT, { plan: "growth", paidUntil: "2027-01-18", planDay: null }, "basic", months, storeToday());
     planPicked().onChange("basic");
-    net.answer = () => ({ ok: false, status: 409, data: { result: "closes", plan: "basic", until: "2027-04-19", credit: 80 } });
+    expect(gives(1).credit).toBeGreaterThan(0);
+    expect(shown()).toMatch(new RegExp(`paid days left of the old plan, turned into days of the new one: .*${gives(1).credit}`));
+    net.answer = () => ({ ok: false, status: 409, data: { result: "date", plan: "basic", until: "2027-04-19", credit: 80 } });
     await press("Confirm");
-    expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-02-18" });
-    expect(shown()).toMatch(/closes the store's waiting request for Basic, so the plan will be paid until 19 Apr 2027.*paid days left of the old plan.*Press Confirm again/);
+    expect(sentNow()).toMatchObject({ plan: "basic", until: gives(1).until });
+    expect(shown()).toMatch(/The date changed: Basic would now be paid until 19 Apr 2027\. Press Confirm again/);
     expect(shown()).toMatch(/Paid until after this payment:[ |]*19 Apr 2027/);
+    expect(shown()).toMatch(/days of the new one: .*80/);
     await press("Confirm");
     expect(sentNow()).toMatchObject({ plan: "basic", until: "2027-04-19" });
     /* other months: another date, asked about again */
     (draw().find((d) => typeof d.type === "function" && d.props.label === "Pays for")?.props.onChange as (v: string) => void)("2");
     await press("Confirm");
-    expect(sentNow()).toMatchObject({ months: 2, until: "2027-03-18" });
+    expect(sentNow()).toMatchObject({ months: 2, until: gives(2).until });
     releaseLeave();
   });
 
   it("money recorded already: which payment, and confirming again records it", async () => {
     await open();
-    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", why: "number", months: 1, plan: "pro" }] } });
+    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", method: "cliq", reference: "TR-1", why: "number", months: 1, plan: "pro" }] } });
     await press("Confirm");
-    expect(sentNow()).toMatchObject({ again: false });
+    expect(sentNow()).not.toHaveProperty("others");
     expect(shown()).toMatch(/already recorded for another store: .*39\.99.*28 Dec 2026\. If this is another payment, press Confirm again/);
     await press("Confirm");
-    expect(sentNow()).toMatchObject({ again: true });
+    expect(sentNow()).toMatchObject({ others: ["9"] });
+    /* another number is other money: asked about from the start */
+    type((p) => p.maxLength === STAFF_TEXT.reference, "TR-2");
+    await press("Confirm");
+    expect(sentNow()).not.toHaveProperty("others");
+    releaseLeave();
+  });
+});
+
+describe("a payment corrected", () => {
+  it("to a number or amount recorded already: which payment, and only a button says it is another, never Enter", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ payment: { id: "4", amount: "19.990", method: "cliq", paidOn: "2026-12-28", reference: "FT4", note: "", version: 3 }, history: [] })));
+    Object.assign(window, { setTimeout, clearTimeout });
+    const { EditPaymentDialog } = await import("./PaymentEdit");
+    await start(createElement(EditPaymentDialog, { id: "4", onClose: () => {}, onSaved: () => {} }));
+    const number = (p: Record<string, unknown>) => p.maxLength === STAFF_TEXT.reference;
+    type(number, "FT9");
+    type((p) => p.maxLength === STAFF_TEXT.reason, "Wrong number typed");
+    type(password, "pw");
+    const sentNow = () => net.sent.at(-1)!.body;
+    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "9", other: true, amount: "39.990", paidOn: "2026-12-28", method: "bank", reference: "FT9", why: "number", months: 1, plan: "pro" }] } });
+    await enter();
+    expect(sentNow()).toMatchObject({ reference: "FT9", version: 3 });
+    expect(sentNow()).not.toHaveProperty("others");
+    expect(shown()).toMatch(/recorded for another store: .*39\.99.*If this is really another payment, press “Another payment, save”/);
+    expect(shown()).not.toContain("Try again");
+    const before = net.sent.length;
+    await enter();
+    expect(net.sent).toHaveLength(before);
+    await press("Another payment, save");
+    expect(sentNow()).toMatchObject({ reference: "FT9", others: ["9"] });
+    type(number, "FT10");
+    await enter();
+    expect(sentNow()).not.toHaveProperty("others");
     releaseLeave();
   });
 });
@@ -435,7 +499,7 @@ describe("a payment recorded by hand on the store's page", () => {
 describe("the merchant's own pages for his transfer", () => {
   it("while it waits for staff, his plan card and Home say it is checked, and never ask him to pay again", async () => {
     const { PlanCard, PlanNotice } = await import("../PlanCard");
-    const { merchantPlan, PLANS_DEFAULT } = await import("../plans");
+    const { merchantPlan } = await import("../plans");
     const { pausedCheckingEmail } = await import("@/server/emailWords");
     const used = { products: 1, pictureBytes: 0, campaignEmails: 0 };
     const now = Date.parse("2026-12-29T09:00:00Z");
@@ -484,7 +548,7 @@ describe("the merchant's payment page while his transfer waits", () => {
     const info = { ...samplePay("growth", "2026-12-28", "2026-12-29"), cliq: { cliq: "TESTNAME", name: "Test Holder" }, request };
     const got: unknown[] = [];
     const none = () => {};
-    await start(createElement(PayPlanBody as unknown as (p: object) => ReactElement, { lang: "en", state: { is: "ready", info }, asked: null, onPick: none, onSent: (r: unknown) => got.push(r), onStale: none, onRetry: none }));
+    await start(createElement(PayPlanBody as unknown as (p: Record<string, unknown>) => ReactElement, { lang: "en", state: { is: "ready", info }, asked: null, onPick: none, onSent: (r: unknown) => got.push(r), onStale: none, onRetry: none }));
     const number = (p: Record<string, unknown>) => p.id === "id-ref";
     const box = () => draw().find((d) => d.type === "input" && number(d.props));
     expect([shown().includes("WRONG 1"), box()]).toEqual([true, undefined]);

@@ -217,7 +217,7 @@ export const TOOLS: readonly Tool[] = [
         ...(planEnded(plan)
           ? { closed: `the store's plan ended on ${plan.paidUntil} and wasn't renewed, so customers can't open the store. It opens again once the payment is confirmed${s?.paused ? " and the merchant opens it, as he had closed it himself too" : ""}` }
           : ordersPaused(plan)
-            ? { new_orders: "paused: the free orders are used and no plan was chosen, so customers can't order until there is one" }
+            ? { new_orders: "paused: the free orders are used, so customers can't order until a plan is paid and Bastah confirms the payment" }
             : {}),
         today: storeToday(),
         this_month: month.figures,
