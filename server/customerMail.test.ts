@@ -47,14 +47,14 @@ vi.mock("@/server/email", async (orig) => ({
     if (resend === "timeout") throw new Error("The operation was aborted due to timeout");
   },
 }));
-vi.mock("@/server/settings", () => ({ readSetting: async () => ({ perDay: 50 }) }));
-
 vi.mock("@/server/db", () => ({
   db: async () => ({
     query: async (sql: string, values: unknown[] = []) => {
       /* the answers kept under their keys (server/onceKey.ts) */
       if (sql.startsWith("SELECT status, body FROM request_answers")) return { rows: answers.has(values[0]) ? [answers.get(values[0])] : [] };
       if (sql.startsWith("INSERT INTO request_answers")) return answers.set(values[0], { status: values[1], body: open(String(values[2])) }), { rows: [] };
+      /* both stores are in Arabic and English, so an email goes in the language its order or message kept (server/storeEnglish.ts) */
+      if (sql.includes("FROM store_data")) return { rows: [{ key: "seen-storefront", value: JSON.stringify({ header: { storeLanguage: "both" } }) }] };
       if (sql.includes("FROM shops s")) return { rows: [{ slug: `store-${values[0]}`, name: `Store ${values[0]}`, status: "open", setup: null }] };
       if (sql.includes("FROM store_orders WHERE id = $1 AND account_id = $2"))
         return { rows: values[0] === "77" && values[1] === "1" ? [{ number: 1042, created_at: new Date(), items: [], subtotal: 10, discount: 0, delivery_fee: 0, total: 10, customer_name: "Sara", customer_email: "sara.k@gmail.com", lang: "en" }] : [] };
