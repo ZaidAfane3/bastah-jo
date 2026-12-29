@@ -61,7 +61,7 @@ export type PublicStoreOpen = {
   returnDays?: number;
   /* the merchant's Meta Pixel ID, while his plan has it (metaPixel.ts). Left out: none. */
   pixel?: string;
-  /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): each visitor is asked first. Left out: none. */
+  /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): who is asked first: storefront/consent.ts. Left out: none. */
   analytics?: string;
   /* the store itself, whatever its link is now: what a visitor's browser keeps for it (consent.ts, analytics.ts) is under
      this, so it stays when the store's link changes, and a store that takes an old link finds nothing of the one before */

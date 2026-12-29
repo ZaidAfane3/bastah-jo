@@ -62,17 +62,19 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(body(true, "", { live: false })).toContain({ en: "Bastah has paused", ar: "أوقفت بسطة" }[lang]);
   });
 
-  it("the notice: named as advertising, Accept and Refuse look the same, and a new visitor is asked about one tool at a time", () => {
-    const seat = (asking: ConsentTool[], again = false) => draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again, choices: {}, answer: none, close: none }} />);
-    const ad = consentWords[lang].tools.advertising.text, google = consentWords[lang].tools.analytics.text;
-    expect(ad).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
+  it("the notice: named as advertising, Accept and Modify look the same, one tool at a time, and each tool has its own switch", () => {
+    const seat = (asking: ConsentTool[], again = false) => draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again, choices: Object.fromEntries(asking.map((t) => [t, null])), answer: none, close: none }} />);
+    const { advertising, analytics } = consentWords[lang].tools;
+    for (const said of [advertising.name, advertising.ask]) expect(said).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
     const two = seat(["analytics", "advertising"]);
-    expect([two.includes(google), two.includes(ad)]).toEqual([true, false]);
+    expect([two.includes(analytics.ask), two.includes(advertising.ask)]).toEqual([true, false]);
     const all = seat(["analytics", "advertising"], true);
-    expect([all.includes(google), all.includes(ad)]).toEqual([true, true]);
+    expect([all.includes(analytics.text), all.includes(advertising.text)]).toEqual([true, true]);
+    /* nothing is allowed before he says so */
+    expect(all.match(/role="switch" aria-checked="false"/g)).toHaveLength(2);
     const html = seat(["advertising"]);
     const buttons = html.match(/<button.*?<\/button>/g) ?? [];
-    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].yes, consentWords[lang].no]);
+    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].yes, consentWords[lang].modify]);
     expect(new Set(buttons.map((b) => b.replace(/>[^<]*</, "><"))).size).toBe(1);
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
@@ -82,7 +84,7 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(text).toContain("_fbp");
     expect(text).toContain(consentWords[lang].label);
     /* the buttons by the names they have */
-    for (const old of ["“Allow”", "“Decline”", "«السماح»", "«الرفض»"]) expect(text).not.toContain(old);
+    for (const old of ["“Allow”", "“Decline”", "“Refuse”", "“Privacy choices”", "«السماح»", "«رفض»", "«خيارات الخصوصية»"]) expect(text).not.toContain(old);
     expect(text).not.toContain({ en: "There are no advertising or analytics cookies", ar: "لا توجد ملفات تعريف ارتباط إعلانية" }[lang]);
   });
 });

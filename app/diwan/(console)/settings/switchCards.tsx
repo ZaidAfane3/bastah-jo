@@ -184,8 +184,8 @@ export function GoogleAnalyticsSetting({ e }: { e: Entry<"google_analytics"> }) 
       name={t("Google Analytics in stores", "Google Analytics في المتاجر")}
       feminine={false}
       sub={t(
-        "On: a merchant whose plan has it can connect their Google Analytics, and their store asks each visitor first. Off: it stops in every store, nobody is asked, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
-        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويسأل متجره كل زائر أولًا. عند الإيقاف: يتوقف في كل المتاجر ولا يُسأل أي زائر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
+        "On: a merchant whose plan has it can connect their Google Analytics. Visitors in Europe and the UK are asked first. Off: it stops in every store, and merchants can't turn it on. Their saved IDs are kept for when it is back on.",
+        "عند التفعيل: يستطيع التاجر الذي تشمله باقته ربط حسابه في Google Analytics، ويُسأل الزوار في أوروبا والمملكة المتحدة أولًا. عند الإيقاف: يتوقف في كل المتاجر، ولا يستطيع التجار تفعيله. وتبقى المعرّفات التي حفظوها لحين إعادة التفعيل.",
       )}
     />
   );
@@ -236,7 +236,7 @@ export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
       name={t("Count email opens", "عدّ فتح الإيميلات")}
       sub={t(
         "Campaigns to merchants show how many opened them. Counts only: Diwan never sees who opened one. Some mail apps open every email by themselves, so the share is a rough guide.",
-        "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى الديوان من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
+        "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى Diwan من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
       )}
       feminine={false}
     />

@@ -214,7 +214,7 @@ function ThemeCard({ theme: th, row, nums: n, onOpen }: { theme: ThemeInfo; row?
       <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
         {row ? <Badge tone={statusTone[row.status]}>{w.status(row.status)}</Badge> : <Badge tone="grey">{t("Free for every store", "مجاني لكل متجر")}</Badge>}
         {row?.featured && <Badge tone="primary">★ {t("Featured", "مميّز")}</Badge>}
-        {row?.source === "design" && <Badge tone="blue">{t("Made in Diwan", "صُنع في الديوان")}</Badge>}
+        {row?.source === "design" && <Badge tone="blue">{t("Made in Diwan", "صُنع في Diwan")}</Badge>}
       </div>
       <p className="mt-1.5 px-1 text-xs text-muted">
         {f.count(n.stores, ["store uses it", "stores use it"], { one: "يستخدمه متجر واحد", two: "يستخدمه متجران", few: "متاجر تستخدمه", many: "متجرًا يستخدمه" })}
@@ -453,7 +453,7 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
             <Badge tone={statusTone[row.status]}>{w.status(row.status)}</Badge>
             <PriceBadge price={row.price} />
             {row.featured && <Badge tone="primary">★ {t("Featured", "مميّز")}</Badge>}
-            <Badge tone={row.source === "design" ? "blue" : "grey"}>{row.source === "design" ? t("Made in Diwan", "صُنع في الديوان") : t("In Bastah's code", "في كود بسطة")}</Badge>
+            <Badge tone={row.source === "design" ? "blue" : "grey"}>{row.source === "design" ? t("Made in Diwan", "صُنع في Diwan") : t("In Bastah's code", "في كود بسطة")}</Badge>
           </div>
           <div className="mx-5 mt-4 flex gap-1 rounded-xl bg-soft p-1" role="tablist">
             {(["release", "details"] as const).map((k) => (

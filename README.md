@@ -111,9 +111,10 @@ PostgreSQL.
 - **Google Analytics** (Store > «ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
-  store. His public store then asks each visitor (`components/storefront/consent.ts`, `ConsentNotice.tsx`: one answer per
-  store and per tool; after "Refuse" he is asked again when he comes back a day or more later; changed at any time from
-  «خيارات الخصوصية» / "Privacy choices" in the footer), and only after "Accept"
+  store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
+  `ConsentNotice.tsx`; the countries: `cookieCountries.ts`, from Cloudflare's `cf-ipcountry`; not known: asked). The notice has "Accept"
+  and "Modify" (a switch for each tool). After a no he is asked again when he comes back a day or more later. Elsewhere nobody is asked: it runs until he turns it off
+  from «خيارات الكوكيز» / "Cookie choices" in the footer. One answer per store and per tool. Allowed, the store
   runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
   own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout, purchase and user_engagement (how long he stays) (`components/storefront/analytics.ts`),
@@ -124,7 +125,7 @@ PostgreSQL.
 - **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
-  each visitor the same way, as a choice of its own named as advertising ("advertising" in `consent.ts`), and only after "Accept" runs Meta's script, in an empty hidden frame of its own
+  every visitor, wherever he is (`ASKS_ALL` in `consent.ts`), as a choice of its own named as advertising (one tool at a time), and only once he allows it runs Meta's script, in an empty hidden frame of its own
   (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so it never sees the store's page or its forms and stores never share what Meta keeps. It sends PageView, ViewContent,
   AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
   never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
@@ -136,7 +137,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, pages, themes, Bastah Ship, staff and platform settings. It has its own logo, tab icon and tab titles («… · ديوان» / "… · Diwan").
+  pop-ups, pages, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one icon in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography
@@ -300,7 +301,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Logo | What it is | File |
 | --- | --- | --- |
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the one-line lockup in Diwan's side menu, the symbol alone when the menu is folded, the stacked lockup on the sign-in page, the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
+| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
 | <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button and Connect Apps | `public/landing/claude-chat/claude-star.webp` |

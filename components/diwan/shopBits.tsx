@@ -249,7 +249,8 @@ export function ShopAndOwner({ id, shop, owner, number, className = "", truncate
     return (
       <span className={`block min-w-0 ${className}`}>
         <span className="flex min-w-0">
-          <bdi dir="auto" className="min-w-0 truncate" title={name || undefined}>
+          {/* cut by the name's own box (ShopLink's bdi), which has its direction: an Arabic name keeps its start */}
+          <bdi dir="auto" className="min-w-0 [&_bdi]:block [&_bdi]:truncate" title={name || undefined}>
             {name ? (
               <ShopLink id={id}>{name}</ShopLink>
             ) : (

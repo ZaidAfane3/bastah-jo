@@ -272,12 +272,18 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 
 ## Google Analytics in stores (owner, 29 Dec 2026)
 On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
+- [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
+      in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
+      too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`) asks everyone again.
+- [ ] **Cloudflare tells the site the visitor's country:** Network > IP Geolocation is on for bastah.co. Without it every
+      visitor is asked. Open a store with Google Analytics from Jordan: no cookie notice shows.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Google lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day
-      after "Refuse" (`ASK_AGAIN_MS` in `components/storefront/consent.ts`), and whether Accept and Refuse are enough under
-      Jordan's Personal Data Protection Law, for visitors under 18, and for data that goes to Google outside Jordan.
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether "Accept" and "Modify" are enough
+      in Europe with no "Refuse" beside them, whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
+      `components/storefront/consent.ts`), and what is needed for visitors under 18 and for data that goes to Google
+      outside Jordan.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Google isn't in it. Add it there. Merchants who already wrote their own privacy page add it themselves.
 - [ ] **Test it with a real Google Analytics account** on bastah.co: save its ID, press Accept in the store, and place an order
@@ -290,7 +296,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after "Refuse", for advertising too, and whether Accept and Refuse are enough
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and whether "Accept" and "Modify", with no
+      "Refuse" beside them and what Meta gets shown under "Modify", are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
