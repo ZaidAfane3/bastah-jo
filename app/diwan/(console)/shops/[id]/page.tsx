@@ -263,8 +263,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                       )
                   : key === "ended"
                     ? t(
-                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once a payment is recorded`,
-                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. يُفتح وحده عند تسجيل دفعة`,
+                        `Closed: its plan ended${d.plan?.paidUntil ? ` after ${f.date(d.plan.paidUntil)}` : ""}. It opens by itself once its transfer is confirmed in Payments or its plan is extended here`,
+                        `مغلق: انتهت باقته${d.plan?.paidUntil ? ` بعد ${f.date(d.plan.paidUntil)}` : ""}. يُفتح وحده عند تأكيد تحويله في المدفوعات أو تمديد باقته من هنا`,
                       )
                   : key === "paused"
                     ? t("Under maintenance: its merchant paused the store", "تحت الصيانة: أوقف التاجر متجره مؤقتًا")

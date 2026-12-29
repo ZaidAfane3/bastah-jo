@@ -34,6 +34,7 @@ describe("a row pressed anywhere", () => {
     const css = read("components/cartsList.css");
     expect(css).toMatch(/\.cl-count::after \{[^}]*inset: 0/);
     expect(css).toMatch(/\.cl-count:active \{ scale: none; filter: none; \}/);
+    expect(css).toMatch(/\.cl-journey \{ pointer-events: none; \}/);
     expect(read("components/PressFeel.tsx")).toMatch(/const STILL = .*\.cl-count/);
   });
 });

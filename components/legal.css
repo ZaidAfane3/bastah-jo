@@ -120,8 +120,8 @@ html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
 .lp .lgl-no { position: absolute; top: -34px; inset-inline-end: 0; font: 700 clamp(110px, 13vw, 190px)/1 var(--display); color: transparent; -webkit-text-stroke: 3px rgb(var(--lavender-tint)); opacity: .6; user-select: none; }
 .lp .lgl-also { padding-top: 26px; border-top: 1px solid var(--line-2); }
 
-/* the three steps one under the other: a phone, a low screen, less motion */
-@media (max-width: 820px), (max-height: 620px), (prefers-reduced-motion: reduce) {
+/* the three steps one under the other: a phone, a low screen, less motion, scripts off */
+@media (max-width: 820px), (max-height: 620px), (prefers-reduced-motion: reduce), (scripting: none) {
   .lp .lgl-short { height: auto; padding-block: 56px; }
   .lp .lgl-stay { position: static; height: auto; }
   .lp .lgl-window { height: auto; display: grid; gap: 14px; background: none; box-shadow: none; }

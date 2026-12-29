@@ -54,7 +54,7 @@ export function HiddenEmail({ lang, email, ask, className = "" }: { lang: Lang; 
       aria-busy={busy}
       title={label}
       onClick={(e) => void press(e)}
-      className={`relative min-w-0 max-w-full cursor-pointer rounded text-start underline decoration-dotted decoration-1 underline-offset-4 transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${open ? "select-text break-all" : "truncate"} ${busy ? "opacity-60" : ""} ${className}`}
+      className={`relative min-w-0 max-w-full cursor-pointer rounded text-start underline decoration-dotted decoration-1 underline-offset-4 transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${open ? "select-text whitespace-normal break-all" : "truncate"} ${busy ? "opacity-60" : ""} ${className}`}
     >
       {open ? known : hidden}
       <span className="sr-only"> ({label})</span>

@@ -77,8 +77,10 @@ function DailySales({ orders, now, lang, picked }: { orders: CountedOrder[]; now
   const money = (v: number) => jodText(v, lang, MERCHANT_MONEY);
   /* a day past this period's end (the period before was longer) is counted on from its start */
   const dayAt = (i: number) => (picked ? (picked.cur[i]?.day ?? (picked.cur[0]?.day ?? 0) + i * 86_400_000) : jordanDayStart(today.y, today.m, i + 1));
-  const dayName = (i: number) => dateText(dayAt(i), lang, "dayMonth");
-  const shortDay = (i: number) => dateText(dayAt(i), lang, "dayMonthShort");
+  /* the other month can be longer (31 beside 30): its last days have no date in this one, only their number */
+  const inMonth = (i: number) => i < thisMonth.length;
+  const dayName = (i: number) => (inMonth(i) ? dateText(dayAt(i), lang, "dayMonth") : countNum(i + 1));
+  const shortDay = (i: number) => (inMonth(i) ? dateText(dayAt(i), lang, "dayMonthShort") : "");
   return (
     <section className="rp-card rp-s8 rp-reveal" style={{ animationDelay: "0.1s" }}>
       <div className="rp-chead">

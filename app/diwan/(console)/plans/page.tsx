@@ -35,6 +35,9 @@ export default function PlansPage() {
   const s = useMore<Data>(url, (d, n) => (n < d.pages ? `page=${n + 1}` : null));
   useListScroll(s);
 
+  const [used, setUsed] = useState(false);
+  if (!used && (!!s.data?.rows.length || !!list.state || !!q.trim())) setUsed(true);
+
   return (
     <div>
       <PageHead
@@ -52,8 +55,9 @@ export default function PlansPage() {
           </Link>
         }
       />
-      {/* hidden while there is no store at all, only the empty state then */}
-      <ListTop s={s} none={!list.state && !q.trim() && s.data?.rows.length === 0} skeleton={<PlansBarSkeleton />}>
+      {/* hidden while there is no store at all, only the empty state then; never once it was used or a store was seen: the
+          last answer stays while the next one loads, and the box he types in must stay too */}
+      <ListTop s={s} none={!used && s.data?.rows.length === 0} skeleton={<PlansBarSkeleton />}>
       <ListBar
         tabs={["" as const, ...PLAN_STATES].map((x) => (
           <button key={x || "all"} type="button" aria-pressed={list.state === x} onClick={() => setList({ state: x })} className={chip(list.state === x)}>

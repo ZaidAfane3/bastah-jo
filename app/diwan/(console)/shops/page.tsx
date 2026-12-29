@@ -120,7 +120,8 @@ export default function ShopsPage() {
   const all = t("All", "الكل");
   /* no store has signed up at all (not "none match"): the chips, the search, the filters and the sort hide until there
      is one (owner, 16 Dec 2026: nothing to filter, only the empty state) */
-  const nothingAtAll = !!s.data && s.data.total === 0 && !q && !typed && !Object.entries(filters).some(([k, v]) => k !== "sort" && v);
+  /* by the counts, which no search or filter changes: the search box and the counts stay while he clears a search */
+  const nothingAtAll = !!s.data && !Object.values(s.data.totals).some(Boolean);
   /* what "Clear" clears, and what the matches line follows: the chosen status has its own number above */
   const chosen = (["status", "setup", "published", "ship", "plan"] as const).filter((k) => filters[k]).length;
   const narrowed = !!q || chosen > (filters.status ? 1 : 0);
