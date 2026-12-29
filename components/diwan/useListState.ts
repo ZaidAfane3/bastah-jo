@@ -109,9 +109,10 @@ export function useListState<S extends Record<string, ListField>>(
 /* ---------------- the scroll position, and how much of a growing list was loaded ---------------- */
 
 /* when the browser last went Back or Forward: a list opened right after it is put back where it was; a list opened
-   from a link or the menu starts at the top */
+   from a link or the menu starts at the top. Heard before Next's own listener ("capture"): that one draws the list at once,
+   and the list asks for this time as it is drawn. */
 let lastPop = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastPop = Date.now()));
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastPop = Date.now()), { capture: true });
 
 type Kept = { y: number; rows: number };
 const keyOf = (path: string) => `diwan-list:${path}`;

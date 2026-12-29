@@ -102,21 +102,21 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
   /* The menu: Overview alone at the top, then every section always open under its small grey name. Slim:
      the section names go and only the icons stay. It scrolls on its own between the logo and the foot when the window is
-     short (the padding is the sidebar's, so the chosen page's bar on its edge is not cut off). */
+     short (the padding is the sidebar's, so the chosen page's bar on its edge is not cut off), fading where there is more. */
   const nav = (slim: boolean) => (
-    <nav className={`flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto overflow-x-hidden pb-3 *:shrink-0 ${slim ? "-mx-3 px-3" : "-mx-3.5 px-3.5"}`} aria-label={t("Diwan menu", "قائمة Diwan")}>
+    <MenuScroll at={`${path} ${slim}`} className={`flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto overflow-x-hidden pb-3 *:shrink-0 ${slim ? "-mx-3 px-3" : "-mx-3.5 px-3.5"}`} label={t("Diwan menu", "قائمة Diwan")}>
       {items.filter((i) => !i.group).map((i) => link(i, slim))}
       {groups.map((g) => (
         <div key={g} role="group" aria-label={t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)} className="flex flex-col gap-[2px]">
           {slim ? (
-            <span aria-hidden className="mx-2 mb-1 mt-2.5 h-px bg-dk-line" />
+            <span aria-hidden className="mx-2 my-1 h-px bg-dk-line" />
           ) : (
             <p className="px-2.5 pb-1 pt-2.5 text-[11px] tracking-[.02em] text-dk-muted">{t(NAV_GROUPS[g].en, NAV_GROUPS[g].ar)}</p>
           )}
           {items.filter((i) => i.group === g).map((i) => link(i, slim))}
         </div>
       ))}
-    </nav>
+    </MenuScroll>
   );
 
   /* the brand at the top of the sidebar, a link to Overview: Diwan's logo (DiwanLogo.tsx), slim: the symbol alone */
@@ -137,7 +137,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
       title={railWord}
       aria-expanded={!rail}
       aria-controls="diwan-sidebar"
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-dk-muted transition-colors hover:bg-dk-soft hover:text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${slim ? "" : "ms-auto"}`}
+      className={`grid w-10 shrink-0 place-items-center rounded-[10px] text-dk-muted transition-colors hover:bg-dk-soft hover:text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${slim ? "h-8" : "ms-auto h-10"}`}
     >
       {/* a panel with its edge on the sidebar's side; it turns round when the sidebar is slim (mirrored in Arabic) */}
       <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform duration-[350ms] [transition-timing-function:var(--dk-spring)] ${rail ? "ltr:scale-x-100 rtl:-scale-x-100" : "ltr:-scale-x-100"}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -157,10 +157,11 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
   ];
 
   /* the sidebar's foot, always in view: the icons above with the fold button, then under a line who is signed in, a
-     round initial, the name and the email (no role: Diwan has no roles, the owner's decision of 19 Nov), and the way out */
+     round initial, the name and the email (no role: Diwan has no roles, the owner's decision of 19 Nov), and the way out.
+     Slim it is as short as it can be, to leave the room to the menu: smaller buttons, no initial. */
   const foot = (slim: boolean, fold: boolean) => (
     <div className="shrink-0 border-t border-dk-line pt-2.5">
-      <div className={`flex items-center gap-1 ${slim ? "flex-col" : ""}`}>
+      <div className={`flex items-center ${slim ? "flex-col" : "gap-1"}`}>
         {tools.map((x) => (
           <Link
             key={x.href}
@@ -168,17 +169,19 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
             aria-current={x.on ? "page" : undefined}
             aria-label={x.label}
             title={x.label}
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] transition-colors duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${x.on ? "bg-dk-tint text-dk-brand-ink" : "text-dk-ink-2 hover:bg-dk-soft"}`}
+            className={`grid ${slim ? "h-8" : "h-10"} w-10 shrink-0 place-items-center rounded-[10px] transition-colors duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${x.on ? "bg-dk-tint text-dk-brand-ink" : "text-dk-ink-2 hover:bg-dk-soft"}`}
           >
             <DkIcon name={x.icon} size={20} />
           </Link>
         ))}
         {fold && foldButton(slim)}
       </div>
-      <div className={`mt-2.5 flex items-center gap-2.5 border-t border-dk-line pt-3 text-[13px] ${slim ? "flex-col" : ""}`}>
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-dk-soft font-bold">
-          {(staff.name || staff.email || "?").trim().charAt(0).toUpperCase()}
-        </span>
+      <div className={`flex items-center gap-2.5 border-t border-dk-line text-[13px] ${slim ? "mt-1.5 flex-col pt-1.5" : "mt-2.5 pt-3"}`}>
+        {!slim && (
+          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-dk-soft font-bold">
+            {(staff.name || staff.email || "?").trim().charAt(0).toUpperCase()}
+          </span>
+        )}
         {!slim && (
           <div className="min-w-0 flex-1">
             <b className="block truncate font-semibold">{staff.name}</b>
@@ -355,6 +358,46 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
         </span>
       </div>
     </header>
+  );
+}
+
+/* The menu's own scroll: no bar (it would push the icons aside), a soft fade at an edge that has more behind it, and the
+   chosen page brought into view when the page or the fold changes (`at`) */
+function MenuScroll({ at, label, className, children }: { at: string; label: string; className: string; children: React.ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ up: false, down: false });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const look = () => {
+      const up = el.scrollTop > 4;
+      const down = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
+      setMore((m) => (m.up === up && m.down === down ? m : { up, down }));
+    };
+    look();
+    el.addEventListener("scroll", look, { passive: true });
+    const size = new ResizeObserver(look);
+    size.observe(el);
+    return () => {
+      el.removeEventListener("scroll", look);
+      size.disconnect();
+    };
+  }, [at]);
+  useEffect(() => {
+    const el = box.current;
+    const on = el?.querySelector('[aria-current="page"]');
+    if (!el || !on) return;
+    const a = el.getBoundingClientRect();
+    const b = on.getBoundingClientRect();
+    /* 36px: clear of the fade */
+    if (b.bottom > a.bottom - 36) el.scrollTop += b.bottom - a.bottom + 36;
+    else if (b.top < a.top + 36) el.scrollTop -= a.top + 36 - b.top;
+  }, [at]);
+  const fade = more.up || more.down ? `linear-gradient(to bottom, ${more.up ? "transparent, #000 32px" : "#000"}, ${more.down ? "#000 calc(100% - 32px), transparent" : "#000"})` : undefined;
+  return (
+    <nav ref={box} className={`${className} [scrollbar-width:none]`} style={{ maskImage: fade, WebkitMaskImage: fade }} aria-label={label}>
+      {children}
+    </nav>
   );
 }
 
