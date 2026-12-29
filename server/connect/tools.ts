@@ -214,7 +214,7 @@ export const TOOLS: readonly Tool[] = [
         store: s?.name || "",
         ...(s?.slug ? { link: `https://${storeAddress(s.slug)}` } : {}),
         open: !!s?.published && !s?.paused,
-        ...(ordersPaused(plan) ? { new_orders: "paused: the store's plan is not paid, so customers can't order until it is renewed" } : {}),
+        ...(ordersPaused(plan) ? { new_orders: "paused: customers can't order until the store's plan is paid and Bastah confirms the payment" } : {}),
         today: storeToday(),
         this_month: month.figures,
         orders_by_status: Object.fromEntries(STATUS_KEYS.map((k: StatusKey) => [k, orders.filter((o) => o.status === k).length])),

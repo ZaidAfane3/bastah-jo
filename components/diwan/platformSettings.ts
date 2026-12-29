@@ -1,6 +1,7 @@
 import { latin, plainAmount } from "../digits";
 import { cleanEmail, cleanLine, cleanLines, cleanMoney, noLongDash, visibleLength } from "../safe";
 import { cleanPlans, PLANS_DEFAULT, type PlansSetting } from "../plans";
+import { cleanPlanCliq, PLAN_CLIQ_DEFAULT, type PlanCliq } from "../planPay";
 import { ARCHIVE_DEFAULT, archiveHoursOf, type ArchiveSetting } from "../orderArchive";
 import { RETURN_DAYS_MAX, RETURNS_DEFAULT, type ReturnsSetting } from "../returnRules";
 import { returnsBoth, type ReturnDays } from "../returnsPromise";
@@ -294,6 +295,9 @@ export type PlatformSettings = {
   /* the plans (owner, 22 Dec 2026; components/plans.ts): each one's price and limits, the plan of a store nobody gave one,
      and what happens once "paid until" has passed. Not public: a merchant reads his own plan (GET /api/plan). */
   plans: PlansSetting;
+  /* the CliQ name merchants send their plan's money to, and whose name the bank shows (components/planPay.ts). Not public:
+     only a signed-in merchant reads it (GET /api/plan/pay). Empty: paying is not open. Only an owner changes it. */
+  plan_cliq: PlanCliq;
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
@@ -306,7 +310,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans", "plan_cliq"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -411,6 +415,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   /* 3 days out for delivery (owner, 29 Dec 2026) */
   arrived_reminder: ARRIVED_REMINDER_DEFAULTS,
   plans: PLANS_DEFAULT,
+  plan_cliq: PLAN_CLIQ_DEFAULT,
   /* SAMPLE rates (19 Dec 2026): Jordan's 16% general rate as the standard; the owner confirms the list with an accountant */
   sales_tax: SALES_TAX_DEFAULTS,
   /* SAMPLE default: on, as the mock-up shows it (13 Dec 2026) */
@@ -923,6 +928,8 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     }
     case "plans":
       return cleanPlans(v);
+    case "plan_cliq":
+      return cleanPlanCliq(v);
     case "campaign_limits": {
       /* a whole number of days; left out takes its starting value, wrong is refused, never rounded */
       if (!isObj(v)) return null;

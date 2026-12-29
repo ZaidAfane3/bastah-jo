@@ -51,9 +51,9 @@ function useFormLock(on: boolean, lang: "en" | "ar") {
           lockField(el);
         });
       });
-      /* The settings page keeps its fields outside of form tags */
+      /* The settings page keeps its fields outside of form tags (the choices stay usable there too: the payment page's plans) */
       if (window.location.pathname.startsWith("/settings")) {
-        document.querySelectorAll<HTMLElement>("main input, main textarea, main select").forEach(lockField);
+        document.querySelectorAll<HTMLElement>("main input:not([type=radio]), main textarea, main select").forEach(lockField);
       }
     };
 

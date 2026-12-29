@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { demoActive } from "./demoSandbox";
-import { askPlanHref, FEATURE_NAMES, type PlanId } from "./plans";
+import { payPlanHref } from "./planPay";
+import { FEATURE_NAMES, type PlanId } from "./plans";
 import { usePlan } from "./planClient";
-import { LockIcon, PlanLock, planLockWords } from "./PlanLock";
+import { LockIcon, payWord, PlanLock, planLockWords } from "./PlanLock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EmptyState } from "./dash/EmptyState";
 import { GooeyMenu, Select } from "./dash/Select";
@@ -258,7 +259,7 @@ const OTHER_KINDS: readonly OtherKind[] = ["month", "quarter", "year"];
    quarter or a year), then the month and year, the quarter and year or the year, from the store's first order's year to
    this one (none in the future), and «عرض». Escape, or a press outside it, closes it and keeps the period as it was. The
    focus goes back to the «فترة أخرى» choice. Every day is a Jordan day. */
-function OtherRange({ lang, now, firstYear, oldest, current, onPick, onClose }: { lang: "ar" | "en"; now: number; firstYear: number; oldest: { month: string; plan: PlanId | null } | null; current: Period | null; onPick: (p: Period) => void; onClose: (focusBack: boolean) => void }) {
+function OtherRange({ lang, now, firstYear, oldest, current, onPick, onClose }: { lang: "ar" | "en"; now: number; firstYear: number; oldest: { month: string; plan: PlanId | null; own: PlanId } | null; current: Period | null; onPick: (p: Period) => void; onClose: (focusBack: boolean) => void }) {
   const w = reportsCopy[lang];
   const box = useRef<HTMLDivElement>(null);
   const today = jordanParts(now);
@@ -348,7 +349,7 @@ function OtherRange({ lang, now, firstYear, oldest, current, onPick, onClose }: 
       {tooOld && oldest && (
         <p role="status">
           {planLockWords[lang].title("reportHistory", oldest.plan)}.{" "}
-          <Link href={askPlanHref("reportHistory", oldest.plan)} className="font-semibold text-primary hover:underline">{planLockWords[lang].ask}</Link>
+          <Link href={payPlanHref(oldest.plan)} className="font-semibold text-primary hover:underline">{payWord(lang, oldest.plan, oldest.own)}</Link>
         </p>
       )}
       <small>{w.jordanTime}</small>
@@ -629,7 +630,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
                 lang={lang}
                 now={now.getTime()}
                 firstYear={firstYear}
-                oldest={plan?.reportsFrom ? { month: plan.reportsFrom, plan: plan.from.reportHistory } : null}
+                oldest={plan?.reportsFrom ? { month: plan.reportsFrom, plan: plan.from.reportHistory, own: plan.plan } : null}
                 current={other}
                 onPick={(p) => {
                   setOther(p);
@@ -640,7 +641,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
             )}
           </div>
           {settings.files && plan && locked("reportFiles") && (
-            <Link href={askPlanHref("reportFiles", plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
+            <Link href={payPlanHref(plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
               <LockIcon size={18} />
               {FEATURE_NAMES.reportFiles[lang]} · {planLockWords[lang].chip(plan.from.reportFiles)}
             </Link>

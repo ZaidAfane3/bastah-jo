@@ -8,7 +8,7 @@ import { cleanPlans, PLANS_DEFAULT, renewalOf, type PlanId, type PlansSetting } 
 import { storeToday } from "@/components/jordanTime";
 import { changeAs } from "./store/changeAs";
 
-const mails = vi.hoisted(() => [] as { subject: string }[]);
+const mails = vi.hoisted(() => [] as { to?: string; subject: string }[]);
 vi.mock("./email", async (real) => ({
   ...(await real<typeof import("./email")>()),
   emailOn: () => true,
@@ -62,7 +62,7 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
     const setup = { name: slug, slug, pickup: true, pickupAddress: { city: "Amman", address: "Street 1" }, pays: { cash: true } };
     for (const [key, value] of [["seen-setup", setup], ["seen-products", list], ["seen-storefront", {}]] as const)
       await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, $2, $3)`, [id, key, JSON.stringify(value)]);
-    return { id, slug };
+    return { id, slug, email: `t${k}@example.test` };
   }
   const signIn = async (id: string) => {
     const { startSession } = await import("./auth");
@@ -146,6 +146,50 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
     await (await import("./notify")).sendQueuedNotices();
     expect(mails.filter((m) => /بعد يومين|in 2 days/.test(m.subject))).toEqual([]);
     expect(await kinds(s.id)).toEqual(["planEnding 2"]);
+  }, 30_000);
+
+  /* his transfer for a plan, waiting for staff; then answered */
+  const transfer = async (id: string) => String((await pool.query(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'pro', 39.99, 'TR-1') RETURNING id`, [id])).rows[0].id);
+  const answered = (id: string, status: string) => pool.query(`UPDATE plan_requests SET status = $2, decided_at = now() WHERE id = $1`, [id, status]);
+
+  it("while his transfer is checked he is never told to renew; refused, he is told what is true then", async () => {
+    const s = await store("pro");
+    await paidTo(s.id, UNTIL);
+    const t = await transfer(s.id);
+    for (const d of [-3, -1, 0, 1, 6]) await sweep(at(plus(UNTIL, d), 10));
+    expect(await kinds(s.id)).toEqual([]);
+    await answered(t, "refused");
+    await sweep(at(plus(UNTIL, 6), 11));
+    expect(await kinds(s.id)).toEqual(["planLate"]);
+    /* sent again: where orders pause he is told why, once; refused again: to renew */
+    const again = await transfer(s.id);
+    const { sendQueuedNotices } = await import("./notify");
+    mails.length = 0;
+    for (const h of [1, 2, 12]) await sweep(at(plus(UNTIL, 8), h));
+    await sendQueuedNotices();
+    expect((await bell(s.id)).slice(1)).toEqual([{ kind: "planPaused", params: expect.objectContaining({ plan: "pro", checking: 1 }) }]);
+    const { pausedCheckingEmail, planPausedEmail } = await import("./emailWords");
+    const sent = (subject: string) => mails.filter((m) => m.to === s.email && m.subject.includes(subject)).length;
+    expect([sent(pausedCheckingEmail("ar").subject), sent(planPausedEmail("ar", { plan: "pro" }).subject)]).toEqual([1, 0]);
+    await answered(again, "refused");
+    await sweep(at(plus(UNTIL, 8), 13));
+    expect((await bell(s.id)).slice(2)).toEqual([{ kind: "planPaused", params: expect.not.objectContaining({ checking: 1 }) }]);
+    /* already told that orders paused: a transfer sent after that brings nothing new, sent or refused */
+    const last = await transfer(s.id);
+    await sweep(at(plus(UNTIL, 9), 10));
+    await answered(last, "refused");
+    await sweep(at(plus(UNTIL, 9), 11));
+    expect(await kinds(s.id)).toEqual(["planLate", "planPaused", "planPaused"]);
+  }, 30_000);
+
+  it("a transfer sent before the reminder's email goes: the email is dropped", async () => {
+    const s = await store("pro");
+    await paidTo(s.id, "2032-06-10");
+    await sweep(at("2032-06-08", 10));
+    await transfer(s.id);
+    mails.length = 0;
+    await (await import("./notify")).sendQueuedNotices();
+    expect(mails.filter((m) => /بعد يومين|in 2 days/.test(m.subject))).toEqual([]);
   }, 30_000);
 
   it("\"notice\" and \"basic\": told once that it ended, never paused", async () => {
@@ -242,6 +286,21 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
   });
 });
 
+describe("the bell while a transfer is checked", () => {
+  it("says why orders are paused and opens the payment page, never to choose or renew", async () => {
+    const { notificationLink, serverNotificationText } = await import("@/components/notifications");
+    for (const kind of ["freePaused", "planPaused"] as const) {
+      const item = (params: Record<string, string>) => ({ id: "1", kind, params, ts: 0, read: false });
+      const text = (lang: "ar" | "en", params = { checking: "1" } as Record<string, string>) => serverNotificationText(item(params), lang);
+      expect(text("en")).toBe("Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.");
+      expect(text("ar")).toContain("تتحقق بسطة من تحويلك");
+      expect(notificationLink(item({ checking: "1" }))).toBe("/settings/plan");
+      expect(text("en", {})).toMatch(/Choose a plan|Renew it/);
+      expect(notificationLink(item({}))).toBe("/settings#plan");
+    }
+  });
+});
+
 describe("the renewal emails", () => {
   it("say every case in both languages, with no gap and no long dash", async () => {
     const w = await import("./emailWords");
@@ -252,6 +311,7 @@ describe("the renewal emails", () => {
             ...[0, 1, 2, 3, 11].map((days) => w.planEndingEmail(lang, { plan, days, until: "2027-01-10", stops })),
             w.planLateEmail(lang, { plan, until: "2027-01-10", stops }),
             w.planPausedEmail(lang, { plan }),
+            w.pausedCheckingEmail(lang),
           ];
           for (const e of all) expect(JSON.stringify(e)).not.toMatch(/undefined|null|NaN|Invalid|[\u2013\u2014]/);
         }

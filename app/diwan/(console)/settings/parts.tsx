@@ -64,6 +64,15 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
     setInfo({ updatedAt: newer.updatedAt, by: newer.by });
     setState("idle");
   };
+  /* what was typed before the staff session ended (locked.tsx), from the saved value it started from then: another saved
+     since shows as changed meanwhile */
+  const putBack = (v: PlatformSettings[K], from: PlatformSettings[K]) => {
+    was.current = from;
+    setValue(v);
+    if (same(e.value, from)) return;
+    setNewer({ value: e.value, updatedAt: e.updatedAt, by: e.by });
+    setState("changed");
+  };
   /* the server's answers to a save */
   const kept = (v: PlatformSettings[K]) => {
     put(v, true);
@@ -113,7 +122,7 @@ export function useSaver<K extends SettingKey>(key: K, e: Entry<K>) {
       button.finish(false);
     }
   };
-  return { value, setValue, save, state, button: button.state, info, load, was, fill, saves, starts, kept, refused, unsaved, setUnsaved, boxes };
+  return { value, setValue, save, state, button: button.state, info, load, was, fill, saves, starts, kept, refused, putBack, unsaved, setUnsaved, boxes };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
-import { askPlanHref, isPlanId } from "@/components/plans";
+import { payPlanHref } from "@/components/planPay";
+import { isPlanId } from "@/components/plans";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq } from "./parts";
@@ -79,8 +80,8 @@ function ZeroBalloons() {
 /** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
 export function PricingSky() {
   const lang = useSiteLang();
-  /* signed in, a button opens a ready support ticket naming the plan (staff change plans), and the plan he is on opens
-     his plan in Settings */
+  /* signed in, a button opens the payment page with that plan picked (components/PayPlan.tsx), and the plan he is on
+     opens his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
@@ -89,7 +90,7 @@ export function PricingSky() {
       ? { href: "/signup", label: p.go }
       : p.id === current
         ? { href: "/settings#plan", label: w.current }
-        : { href: askPlanHref("start", p.id), label: p.id === "basic" ? w.goBasic : p.go };
+        : { href: payPlanHref(p.id), label: p.id === "basic" ? w.goBasic : p.go };
   const w = PRICING_WORDS;
   return (
     <section className="pr-sky">
