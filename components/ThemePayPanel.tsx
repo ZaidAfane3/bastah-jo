@@ -339,6 +339,8 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
   const [bad, setBad] = useState(false);
   const [problem, setProblem] = useState("");
   const box = useRef<HTMLInputElement>(null);
+  /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
+  const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
   const now: ThemeSeen = { price: theme.price, cliq: info.cliq.cliq };
   useEffect(() => {
     if (!first.has(theme.id)) first.set(theme.id, { price: theme.price, cliq: info.cliq.cliq });
@@ -441,14 +443,13 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
           id={`${id}-ref`}
           value={typed}
           onChange={(e) => (onType(e.target.value), setBad(false))}
-          maxLength={REFERENCE_MAX}
           dir="ltr"
           autoComplete="off"
-          aria-invalid={bad || undefined}
+          aria-invalid={wrong || undefined}
           aria-describedby={`${id}-hint`}
-          className={`${field} rtl:text-right ${bad ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
+          className={`${field} rtl:text-right ${wrong ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
         />
-        <p id={`${id}-hint`} role={bad ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${bad ? "text-rose-700" : "text-muted"}`}>{bad ? c.refBad : c.refHint}</p>
+        <p id={`${id}-hint`} role={wrong ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${wrong ? "text-rose-700" : "text-muted"}`}>{wrong ? c.refBad : c.refHint}</p>
       </div>
       <footer className={foot}>
         {/* beside the button, which stays in sight: the form above it scrolls */}
