@@ -138,6 +138,7 @@ function useMenuLinks() {
     s,
     solutions: s.nav.solutionLinks.map(fix).filter((l) => l.href && l.label),
     links: s.nav.links.map(fix).filter((l) => l.href && l.label),
+    resources: s.nav.resourceLinks.map(fix).filter((l) => l.href && l.label),
   };
 }
 
@@ -145,9 +146,9 @@ function useMenuLinks() {
 
 type MenuItem = SiteView["nav"]["solutionLinks"][number];
 
-/* One header menu (Solutions): opens on hover with a mouse and on click, closes on Escape, a click elsewhere
+/* One header menu (Solutions, Resources): opens on hover with a mouse and on click, closes on Escape, a click elsewhere
    or leaving it; a soft pill glides behind the link under the cursor */
-function Dropdown({ id, label, items, open, setOpen }: { id: string; label: string; items: MenuItem[]; open: boolean; setOpen: (o: boolean) => void }) {
+function Dropdown({ id, label, items, narrow, open, setOpen }: { id: string; label: string; items: MenuItem[]; narrow?: boolean; open: boolean; setOpen: (o: boolean) => void }) {
   const timer = useRef(0);
   const hl = useRef<HTMLSpanElement>(null);
   const first = useRef(true);
@@ -190,7 +191,7 @@ function Dropdown({ id, label, items, open, setOpen }: { id: string; label: stri
         </Icon>
       </button>
       <div
-        className="dd__panel has-hl"
+        className={`dd__panel has-hl${narrow ? " dd__panel--narrow" : ""}`}
         id={id}
         onMouseLeave={() => {
           setHlOn(false);
@@ -221,11 +222,11 @@ const globe = (
 );
 
 /** The website's header (the landing page, the privacy policy and terms, /your-store): the logo, the Solutions
-    menu and the section links, then the language, "Log in" and "Start free"; below the desktop
+    and Resources menus and the section links, then the language, "Log in" and "Start free"; below the desktop
     size a menu button opens the phone menu (a sheet over the page). Styled by components/home.css, inside .lp (on the
     other pages a box of its own that takes no room, so their content keeps its look). */
 export function Nav() {
-  const { s, solutions, links } = useMenuLinks();
+  const { s, solutions, links, resources } = useMenuLinks();
   const nav = s.nav;
   const langLink = useLangLink();
   const signedIn = useSignedIn();
@@ -320,6 +321,7 @@ export function Nav() {
                 {l.label}
               </a>
             ))}
+            <Dropdown id="dd-res" label={nav.resources} items={resources} narrow open={menu === "res"} setOpen={(o) => setMenu(o ? "res" : null)} />
           </nav>
           <div className="hdr__end">
             <a data-nav-item className="lang" href={langLink.href} onClick={langLink.onClick} hrefLang={langLink.hrefLang} lang={langLink.lang} aria-label={nav.otherLangLabel}>
@@ -345,7 +347,7 @@ export function Nav() {
         </div>
       </header>
 
-      {/* The phone menu: the same links in two groups, the language and the two buttons */}
+      {/* The phone menu: the same links in three groups, the language and the two buttons */}
       <div className={`sheet${sheet ? " open" : ""}`} id="sheet" role="dialog" aria-modal={sheet ? "true" : undefined} aria-label={nav.menu} ref={sheetBox}>
         <div className="sheet__top">
           <SiteLogo />
@@ -376,6 +378,12 @@ export function Nav() {
           {links.map((l, i) => (
             <a key={i} className="sl" data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
               {isNew(l) && star}
+              {l.label}
+            </a>
+          ))}
+          {resources.length > 0 && <div className="sheet__group">{nav.resources}</div>}
+          {resources.map((l, i) => (
+            <a key={i} className="sl" {...linkAttrs(l.href)} onClick={closeSheet}>
               {l.label}
             </a>
           ))}
