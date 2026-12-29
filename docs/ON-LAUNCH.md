@@ -1,33 +1,42 @@
 # On launch: what is left before Bastah opens to everyone
 
 Bastah is not launched yet. The site already runs at https://bastah.co (closed to search engines until launch). Below is
-only what is still to do: finished items were checked and removed on 24 Dec 2026.
+only what is still to do: every item was checked against the app and the open pull requests on 29 Dec 2026, and the
+finished ones were removed.
 Keep this list up to date: add an item whenever something is left "for launch", and delete it once it is done.
+
+Open pull requests that finish or change an item here (each one updates this file itself when it is merged):
+- #73: how merchants pay their plan (by CliQ), and a last check of Meta's APIs.
+- #83 and #72: the checks for Google Analytics and Meta Pixel in stores.
+- #84: `STORE_EMAIL_DOMAIN`, a separate domain for the stores' campaigns.
+- #85: what happens when a plan ends unpaid (for the terms).
+- #86: a paid theme can no longer go live without being bought.
 
 ## 1. Domain and server (whoever runs the server / Cloudflare)
 
-- [ ] **Sending from bastah.co:** hello@bastah.co receives email since 27 Dec 2026 (tested), but the app can't send from it yet.
-      Add SPF, DKIM and DMARC records, so Bastah's emails (Amazon SES, see below) aren't marked as spam.
 - [ ] **Send emails with Amazon SES instead of Resend** (owner, 18 Dec 2026). Today every email (codes, orders, receipts,
       campaigns, reminders) goes out through Resend (`RESEND_API_KEY`, server/email.ts). Before launch: open Amazon SES
       in a region near Jordan (for example eu-central-1), verify the sending domain there (its DKIM, SPF/MAIL FROM and
       DMARC records), ask AWS to move the account out of the sandbox (until then it only sends to verified addresses),
-      and set up bounce and complaint notices so bad addresses stop being mailed. Then switch server/email.ts (and the
-      other senders that call Resend) to SES, with the new keys in the production `.env` in place of `RESEND_API_KEY`,
+      and set up bounce and complaint notices so bad addresses stop being mailed. Then switch server/email.ts (the only
+      file that calls Resend; it also uses its protection against sending twice and its batches of 100) to SES, with the new keys in the production `.env` in place of `RESEND_API_KEY`,
       and send a test of each email before turning Resend off. Keep the campaign emails' own mail headers
       (`List-Unsubscribe` and `List-Unsubscribe-Post`, server/campaigns.ts `unsubHeaders`, server/merchantCampaigns.ts
       `marketingUnsubHeaders`) when switching: they give Gmail's and Yahoo's one-click "Unsubscribe", which they ask of
-      bulk senders, and DKIM must sign them. Needs Zaid (server and DNS).
+      bulk senders, and DKIM must sign them. The privacy policy names Resend: change it too. Needs Zaid (server and DNS).
+- [ ] **DMARC only watches today** (`p=none`, checked 29 Dec 2026): make it stricter (`quarantine`) once emails have gone out
+      well for a few weeks.
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`), and the sitemap names no store. It must also be added to docker-compose.yml's app `environment` first
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). The sitemap never names a store, after launch too (owner, 29 Dec 2026). It must also be added to docker-compose.yml's app `environment` first
       (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
-- [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked 24 Dec 2026:
+- [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked again 29 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
       visit).
 
 - [ ] **2-step codes by WhatsApp** (owner, 15 Dec 2026; server/whatsapp.ts). Until all three are set, WhatsApp is not
-      offered and codes go by email:
+      offered and codes go by email. They open sign-in codes only: every other WhatsApp message stays "Coming soon" until
+      it is built (`WHATSAPP_MESSAGES` in components/whatsappSending.ts):
       - Meta Business verification of Bastah's business, a WhatsApp Business account and a phone number on the WhatsApp
         Cloud API (a number not used in the normal WhatsApp app).
       - Create an **Authentication** template with a **copy-code** button, in two languages: Arabic (`ar`) and English
@@ -43,9 +52,9 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
-None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 24 Dec 2026).
+None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 29 Dec 2026).
 
-- [ ] **Already there, keep as they are:** `DATABASE_URL`, `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
+- [ ] **Already there, keep as they are:** `POSTGRES_PASSWORD` (docker-compose.yml makes `DATABASE_URL` from it) and `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
       saved, and a new name or value locks them for good.
 - [ ] **Emails from bastah.co** (owner, 27 Dec 2026): `RESEND_API_KEY`, a new key from the Resend account where bastah.co is
       verified, and `EMAIL_FROM="Bastah <noreply@bastah.co>"`. Change both together: with a key from another account Resend
@@ -59,11 +68,6 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET`, the address merchants point their www (or sub-name) CNAME at;
       `CUSTOM_DOMAIN_IP`, Bastah's public IPv4 address that a merchant's root domain's A record names (one, or several
       comma-separated); optional `CUSTOM_DOMAIN_IPV6` for an AAAA record. Details in "Custom domains".
-- [ ] **WhatsApp codes:** `WHATSAPP_TOKEN` (permanent system-user token with whatsapp_business_messaging),
-      `WHATSAPP_PHONE_ID` (the number's Phone number ID, not the number itself), `WHATSAPP_CODE_TEMPLATE` (the approved
-      Authentication template's name, in `ar` and `en`). All three, or WhatsApp stays off and codes go by email. Then
-      turn on Diwan > Settings > "2-step codes by WhatsApp". Full steps under section 1, "2-step codes by WhatsApp".
-- [ ] **Never on the real server:** `DIWAN_DEV_LOGIN` (a shortcut for testing on a PC only).
 - [ ] After changing the `.env`, make the app's container again on the version that is running (a plain restart keeps the
       old values, and `docker compose up -d` alone may start another version, the server's own copy of `latest`):
       `IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://') docker compose up -d --no-build app`
@@ -72,19 +76,25 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
+- [ ] **A sitemap for each store** (owner, 29 Dec 2026), as Shopify's stores have: `/<store>/sitemap.xml` with that store's
+      own address, products, pages and categories only, so its merchant can give it to Google and be found faster. Close to
+      the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
+      `/robots.txt` never lead to it (that would list the stores again). A store that is closed, paused or suspended
+      answers 404. To settle when building: how a merchant proves to Google that the store is his (his own tag in its pages).
 - [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
 - [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
       while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
       `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
-- [ ] Analytics: choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
+- [ ] Analytics for Bastah's own website (not the stores' Google Analytics): choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
 - [ ] Free link and listing work (QA report section 07: directories, listings, profiles), then re-test what AI assistants
       answer about Bastah about a month after launch.
 
 ## 3. Content that waits for the owner
 
-- [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
+- [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch,
+      after the open pull requests that change them are merged (#72, #75, #83, #89).
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
@@ -99,7 +109,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 ## Sign in with Google (owner, 16 Dec 2026)
 
 - [ ] The «المتابعة باستخدام Google» button on sign-in/sign-up is shown but only says "coming soon" (components/SignupForm.tsx).
-      Build Google sign-in (Google Cloud OAuth client, keys on the server from whoever runs it), with a Diwan on/off switch.
+      Build Google sign-in (Google Cloud OAuth client, keys on the server from whoever runs it), with its keys in docker-compose.yml too. No Diwan switch (owner, 29 Dec 2026: 8 switches only).
 
 ## Instagram import (owner, 16 Dec 2026)
 
@@ -107,7 +117,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Facebook or Instagram profile. Before launch, in developers.facebook.com > the app > App settings > Basic: set
       Display name to «Bastah» / Bastah (today "Bastah Acc"), upload the Bastah app icon (1024×1024,
       `public/icon-512.png` scaled up or the brand kit's icon), and fill Privacy Policy URL, Terms of Service URL, User
-      data deletion (the site's privacy page / a deletion instructions page) and Category. Rename the business portfolio
+      data deletion (the privacy page, or a page with the steps: there is none yet) and Category. Rename the business portfolio
       from "Bastah Test" to the company's legal name too: business verification shows it.
 
 - [ ] "Connect with Instagram" is built (16 Dec 2026: `app/api/instagram/connect` and `/callback`,
@@ -115,8 +125,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - in Meta, check the configuration asks for `instagram_basic` ONLY (profile and posts): never messages, comments,
         publishing or ads, so Bastah can never read a merchant's chats.
       - set the server's environment variables `META_APP_ID`, `META_APP_SECRET` (secret: never in git or a log) and
-        `META_LOGIN_CONFIG_ID` (the configuration with `instagram_basic` only).
-        Missing any of the first three: the button shows switched off («غير متاح الآن»).
+        `META_LOGIN_CONFIG_ID` (the configuration with `instagram_basic` only), in docker-compose.yml too.
+        Missing any of the three: the button shows switched off («غير متاح الآن»).
       - register `https://bastah.co/api/instagram/callback` (exactly that, https) in the Meta app's redirect URLs
         (Facebook Login for Business > Settings > Valid OAuth Redirect URIs, and the Instagram API setup's "Redirect URL"),
         and remove the `http://localhost:3001/...` test address there before launch.
@@ -159,8 +169,10 @@ address fails it. www passes the same way. "@" right = verified (first verified 
 the root, www is worked out from it, so example.com and www.example.com can never be two stores'); "@" and www right
 = "found". A sub-name (shop.example.com) still works on its own with `CNAME shop → <target>`. Both example.com and
 www.example.com open the store: **the root is served and www.example.com is sent to it with a 301**
-(`storeForHost()` gives the host to serve). Nothing serves a store at its domain yet. For whoever runs the server
-(Zaid):
+(`storeForHost()` gives the host to serve). Nothing serves a store at its domain yet, but Diwan's switch starts on:
+unless staff turned it off, merchants already see the card, with addresses that don't work. Today the app is reached only
+through the Cloudflare tunnel, so there is no public server address for a root domain's A record: settle that first.
+For whoever runs the server (Zaid):
 
 - [ ] **Pick the target and set `CUSTOM_DOMAIN_TARGET`** in the production environment (e.g. `stores.bastah.co`, a
       hostname in Bastah's Cloudflare zone, proxied, pointing at the app). Without it the app shows the placeholder
@@ -206,27 +218,25 @@ www.example.com open the store: **the root is served and www.example.com is sent
 
 - [ ] An English /en/signup drawn on the server (today it answers 404 and /signup arrives in Arabic), and `lang="en"
       dir="ltr"` on the `<html>` tag of the /en pages (their content already arrives in English).
-- [ ] Readable product addresses (/store/product-name instead of ?p=), with the products in the sitemap.
+- [ ] Readable product addresses (/store/product-name instead of ?p=).
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
-      and his email until then); a full cart page as one more "Cart design" choice; uploading video files (links only until
-      storage is decided); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
+      and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
+      storage is decided; a page's background video can be uploaded, Growth and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
       picker (when stores can sell outside Jordan).
-- [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in.
+- [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
+      (`components/site/contactContent.ts`, `components/site/questions.ts`).
 
 ## Orders and customer data (owner, 10 Dec 2026)
 
-The privacy policy (components/legalContent.ts, "How long we keep it") now promises these. Build them before launch, and
+The privacy policy (components/legalContent.ts, "How long we keep it") promises these. Build them before launch, and
 check the periods with a lawyer under Jordan's Personal Data Protection Law (2023) and the tax rules for keeping records.
 
-- [ ] **No order is deleted automatically.** The archive only hides delivered orders from the board.
-- [ ] **The server must refuse a save that drops an order that was ever a sale** (even one cancelled later), so a store's
-      sales records and closed periods stay complete. Today only the Orders page checks it
-      (components/orderDeleteRule.ts everSale).
 - [ ] **Erase customers' personal details 3 years after the order** (name, email, phone, address), and sooner when a customer
       asks. Keep the order's items, amounts and date so reports still add up.
 - [ ] **Closing a store:** the merchant can download all their orders in one file first. We keep the data 90 days in case
       they come back, then delete it, except what the law requires us to keep. Tell them this before they close.
+      Today only the request is built (a reason, an emailed code, then staff close it by hand).
 
 ## Security test before launch (owner, 19 Dec 2026)
 - [ ] **Outside attack test with OpenHack** (github.com/openhackai/openhack): one pentest of a test copy of Bastah before
@@ -252,32 +262,33 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, the loyalty programme, instant
-      digital delivery, serial number tracking, ad management, "within a day" (all in `components/siteContent.ts`) and
-      "Expected by 6 PM" (`components/LiveCards.tsx`).
-- [ ] **Exporting coupons:** the Marketing page shows an "Export coupons" button (`components/site/marketingContent.ts`), but the
+      digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
+      In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,
+      shippingContent and faqContent in `components/site/`. #71 changes only the payments words of the landing page.
+- [ ] **Exporting coupons:** the Marketing page shows "Export coupons" in its picture of the coupons (`components/site/marketingContent.ts`), but the
       Discounts page has no export.
 - [ ] **"Payments and inventory in one report"** (`components/site/marketingContent.ts`): they are two separate reports and two
       separate report files.
 - [ ] **Perfume size on the card:** the Perfumes page says each card shows "notes and size" (`components/site/industriesContent.ts`).
       The notes show (the product's short description, once "Short line under the name" is switched on in the designer); the size does not.
 - [ ] **"Track every order from pickup to the doorstep"** («تتبّع كل طلب من الاستلام حتى باب البيت»): there is no live tracking. The
-      merchant arranges the delivery with Bastah Ship by phone or WhatsApp and marks the order himself (owner, 29 Dec 2026)
+      merchant arranges the delivery with Bastah Ship by phone or WhatsApp and marks the order himself (owner, 29 Dec 2026). The same promise: "Your customer knows where the order is at every step"
       (`components/siteContent.ts`, `components/site/shippingContent.ts`).
 - [ ] **"Flat price per order" for Bastah Ship** («سعر ثابت لكل طلب»): each delivery speed has its own price since 22 Dec 2026
-      (`components/siteContent.ts` for the FAQ, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
+      (`components/siteContent.ts` in four places, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
 ## Bastah in Claude (owner, 27 Dec 2026)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
-      2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude` and on the landing
-      page's button. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
-      `components/claudeConnect.ts`: both then show Bastah's own icons. The settings tab keeps a neutral icon.
+      2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude`, on the landing page's
+      button, on Connect Apps and on the Allow page. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
+      `components/claudeConnect.ts`: it then goes from all four.
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
-      Claude and check that it leaves the list in Settings.
+      Claude and check that it leaves the list on Connect Apps.
 - [ ] **Bastah's icon inside Claude:** the server sends it (`server/connect/rpc.ts`), but Claude takes a connector's icon from
       the site's own as Google has it, so it may show a globe until Google has read the site. Check it some days after
       `SEARCH_INDEXING=on`.
@@ -289,8 +300,8 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 ## Return requests (owner, 22 Dec 2026)
 - [ ] **Check the starting values** in Diwan > Settings > «طلبات الإرجاع»: customers can ask from every store, for 7 days
       after delivery, until a merchant chooses his own (platform setting `order_returns`).
-- [ ] **Customers' emails must really go out:** a customer without an account opens his return from the link in the
-      "delivered" email or with a code sent to his order's email.
+- [ ] **Try a return on the live site** without an account: once from the link in the "delivered" email, once with the code
+      sent to the order's email.
 - [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
@@ -300,9 +311,8 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       was sold at, so set them right before stores start selling.
 
 ## Closed months for reports (owner, 20 Dec 2026)
-- [ ] **Closed months: still open.** The first request after a long time can be
-      slow (it closes every month back to the store's first); a quarter's or year's "same days last time" badges come
-      from saved whole months, the open month's from live figures.
+- [ ] **Closed months:** the first report opened after a long time can be slow (it closes every month back to the store's
+      first).
 
 ## Lamma's price on the website's Themes page (23 Dec 2026)
 - [ ] **Say one price for the Lamma theme everywhere.** The website's Themes page says its price is still to be confirmed,
