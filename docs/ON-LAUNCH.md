@@ -270,17 +270,31 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
+## Google Analytics in stores (owner, 29 Dec 2026)
+On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
+- [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
+      (`components/storefront/ConsentNotice.tsx`), the Google lines in Bastah's privacy policy ("How we use it", "Who else
+      sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Accept and Refuse are enough under
+      Jordan's Personal Data Protection Law, for visitors under 18, and for data that goes to Google outside Jordan.
+- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
+      about Google isn't in it. Add it there. Merchants who already wrote their own privacy page add it themselves.
+- [ ] **Test it with a real Google Analytics account** on bastah.co: save its ID, press Accept in the store, and place an order
+      with Google's Realtime report open. page_view, view_item, add_to_cart, begin_checkout and one purchase must come, with
+      the store's address and none of the customer's details. Try it in Safari on an iPhone and in Firefox too.
+- [ ] **Check the steps** on the Google Analytics page (`components/GoogleAnalyticsForm.tsx`) against Google's own menus.
+
 ## Meta Pixel in stores (owner, 28 Dec 2026)
 On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
-      (`components/storefront/PixelNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
+      (`components/storefront/ConsentNotice.tsx`), the Meta lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Allow and Decline are enough
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether Accept and Refuse are enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
       about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
       either: his Meta Pixel page tells him to add it.
-- [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Allow in the store, and place an order while Meta's
+- [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Accept in the store, and place an order while Meta's
       Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
       with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
       Pixel, and nothing was sent. Look at the amounts too: Meta's script warns that JOD is not on its own short list of

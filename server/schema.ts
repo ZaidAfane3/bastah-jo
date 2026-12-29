@@ -301,10 +301,17 @@ export const DIWAN_SCHEMA = `
     visitor    TEXT NOT NULL,
     kind       TEXT NOT NULL CHECK (kind IN ('home', 'product', 'page', 'cart')),
     product_id BIGINT,
-    source     TEXT NOT NULL CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'direct', 'other')),
+    source     TEXT NOT NULL CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'email', 'direct', 'other')),
     new_visit  BOOLEAN NOT NULL
   );
   CREATE INDEX IF NOT EXISTS store_visits_shop_at ON store_visits (account_id, at);
+  /* 'email' (29 Dec 2026): a table made before it takes it too */
+  DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_visits_source_check' AND conrelid = 'store_visits'::regclass AND pg_get_constraintdef(oid) NOT LIKE '%''email''%') THEN
+      ALTER TABLE store_visits DROP CONSTRAINT store_visits_source_check;
+      ALTER TABLE store_visits ADD CONSTRAINT store_visits_source_check CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'email', 'direct', 'other'));
+    END IF;
+  END $$;
   /* each saved view asks whether this visitor opened anything in the last 30 minutes (server/storeVisits.ts) */
   CREATE INDEX IF NOT EXISTS store_visits_visitor ON store_visits (account_id, visitor, at);
   CREATE TABLE IF NOT EXISTS store_visit_days (
@@ -1703,6 +1710,10 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel TEXT NOT NULL DEFAULT '' CHECK (meta_pixel ~ '^([0-9]{10,20})?$');
   /* meta_pixel_on: his own switch for it; off, the ID stays and the store sends nothing */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel_on BOOLEAN NOT NULL DEFAULT true;
+  /* ---------- Google Analytics in the stores (owner, 29 Dec 2026): server/googleAnalytics.ts ----------
+     ga_id: the merchant's Measurement ID alone, never code; '' when none. ga_on: whether he turned it on. */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS ga_id TEXT NOT NULL DEFAULT '' CHECK (ga_id ~ '^(G-[A-Z0-9]{8,12})?$');
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS ga_on BOOLEAN NOT NULL DEFAULT false;
 
   /* ---------- next-order codes (owner, decision #37, 17 Dec 2026): server/nextOrderCodes.ts ----------
      store_next_codes: the unique code a customer gets once his order is delivered, from the next-order coupon that ran

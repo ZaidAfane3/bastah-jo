@@ -57,6 +57,8 @@ export function merchantActionWords(t: T, action: string): string {
     "app.disconnected": ["Disconnected an app", "فصل تطبيقًا"],
     "app.pixel-on": ["Turned on Meta Pixel, or changed its ID", "شغّل بكسل ميتا أو غيّر رقمه"],
     "app.pixel-off": ["Turned off Meta Pixel, or removed its ID", "أوقف بكسل ميتا أو أزال رقمه"],
+    "analytics.on": ["Turned on Google Analytics", "فعّل Google Analytics"],
+    "analytics.off": ["Turned off Google Analytics", "أوقف Google Analytics"],
   };
   const x = w[action];
   return x ? t(x[0], x[1]) : t("Something else", "شيء آخر");

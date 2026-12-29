@@ -26,6 +26,7 @@ import { campaignEmailsUsed, ordersPaused, planHas, planOf, planRefusal } from "
 import { planWithMore, type PlanId } from "@/components/plans";
 import { joinSaved } from "./store/read";
 import { langOr } from "@/components/langs";
+import { emailLabelled } from "@/components/emailLabels";
 
 /* Marketing campaigns (Marketing > Campaigns; tables store_campaigns, store_campaign_recipients, store_unsubscribes in
    server/schema.ts; the rules of the texts and the audience in components/campaignRules.ts).
@@ -148,7 +149,8 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
   const pool = await db();
   const { rows } = await pool.query(`SELECT button_url, tracked FROM store_campaigns WHERE id = $1`, [k.campaignId]);
   if (!rows[0]) return { url: null };
-  const url = text(rows[0].button_url) || null;
+  const saved = text(rows[0].button_url);
+  const url = saved ? emailLabelled(saved, `e${k.campaignId}`) : null;
   if (rows[0].tracked !== true || !(await readSetting("campaign_tracking")).on) return { url };
   /* one statement: the reader's row (locked, so two loads at once count once) marks the first open and the first click,
      and the campaign's totals grow by exactly what was marked. A reader whose email is still being handed over counts too. */
@@ -631,8 +633,8 @@ async function sendingOf(q: Q, id: string): Promise<Sending | null> {
     under its key is the same request). All of it is in ONE language, the campaign's (owner rule: an email is never in
     two languages): the line under it and the unsubscribe page it opens too, whatever language the reader signed up in.
     `track`: the campaign's id when it is tracked (the top of this file): its counting picture, and its button through
-    the counting link. */
-function emailOf(accountId: string, sender: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null): Email {
+    the counting link. `campaign`: its id (none: a test), which its button's link names (components/emailLabels.ts). */
+function emailOf(accountId: string, sender: string, slug: string, c: CampaignContent, to: string, hash: string, subject = c.subject, track: string | null = null, campaign = track): Email {
   const token = unsubToken(accountId, hash);
   const counted = track ? trackToken(track, hash) : null;
   const lang = campaignLang(c);
@@ -646,7 +648,7 @@ function emailOf(accountId: string, sender: string, slug: string, c: CampaignCon
     text: c.body,
     /* the help line's "Contact the store", as in the store's other emails */
     ...(slug ? { contact: storeHome(slug) } : {}),
-    ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : c.buttonUrl } } : {}),
+    ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : campaign ? emailLabelled(c.buttonUrl, `e${campaign}`) : c.buttonUrl } } : {}),
     ...(counted ? { pixel: openUrl(counted) } : {}),
     foot: { lang, text: foot.text, link: { label: foot.unsubscribe, url: unsubPage(token, lang) } },
     headers: unsubHeaders(token, lang),
@@ -895,7 +897,7 @@ async function deliver(pool: Pool, s: Sending, key: string, rows: { contact_hash
   /* always in the same order: a batch sent again must be the very same request, or Resend refuses its key (409) */
   rows = [...rows].sort((a, b) => (a.contact_hash < b.contact_hash ? -1 : a.contact_hash > b.contact_hash ? 1 : 0));
   const hashes = rows.map((r) => r.contact_hash);
-  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null));
+  const emails = rows.map((r) => emailOf(s.accountId, s.sender, s.slug, s.content, String(r.contact), r.contact_hash, s.content.subject, s.tracked ? s.id : null, s.id));
   const { status, maybe } = await sendUnderKey(emails, key, again);
   const verdict = verdictOf(status, maybe);
   if (verdict === "sent") return (await settle(pool, s.id, hashes, "sent"), "sent");

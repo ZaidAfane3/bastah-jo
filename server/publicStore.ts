@@ -2,11 +2,12 @@ import { PUBLIC_PRODUCT_FIELDS, salesRanks, type PublicSetup, type PublicStore, 
 import { ordersPaused, planHas, planOf } from "./plans";
 import { pixelIdOf } from "@/components/metaPixel";
 import { pixelOnForAll } from "./metaPixel";
+import { gaIdOf } from "@/components/googleAnalytics";
 import { inBin, SIZE_MAX, sizeName } from "@/components/safeOrder";
 import { storeReturns } from "./returns";
 import { cleanColours, cleanCoupon, cleanProductWords, parseList, PRODUCT_MAX } from "@/components/records";
 import { freeDeliveryShown } from "@/components/discounts";
-import { readSettings } from "./settings";
+import { readSetting, readSettings } from "./settings";
 import { PLAN_NUMBER_MAX } from "@/components/plans";
 import { publicDiscounts } from "./storeOrders";
 import { cleanLine, cleanLines, safeStoredImage, SLUG_RULE } from "@/components/safe";
@@ -90,7 +91,7 @@ function publicProduct(p: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-type ShopRow = { account_id: string; name: string; slug: string; color: string; status: string; paused: boolean; published: boolean; meta_pixel?: string; meta_pixel_on?: boolean };
+type ShopRow = { account_id: string; name: string; slug: string; color: string; status: string; paused: boolean; published: boolean; meta_pixel?: string; meta_pixel_on?: boolean; ga?: string };
 
 /** A shop's row and its saved data as one trip to the database read them (storeRows), before anything else is asked */
 export type StoreRows = { shop: ShopRow; data: Map<string, string> };
@@ -105,14 +106,14 @@ export async function storeRows(slug: string): Promise<StoreRows | null> {
   /* one trip to the database: the shop, and beside it one row per saved key it has (none: one row with key null). A
      suspended shop's saved data is not read at all. */
   const { rows } = await pool.query(
-    `SELECT s.account_id, s.name, s.slug, s.color, s.status, s.paused, s.published, s.meta_pixel, s.meta_pixel_on, d.key, d.value
-       FROM (SELECT account_id, name, slug, color, status, paused, published, meta_pixel, meta_pixel_on FROM shops WHERE lower(slug) = $1 LIMIT 1) s
+    `SELECT s.account_id, s.name, s.slug, s.color, s.status, s.paused, s.published, s.meta_pixel, s.meta_pixel_on, s.ga, d.key, d.value
+       FROM (SELECT account_id, name, slug, color, status, paused, published, meta_pixel, meta_pixel_on, CASE WHEN ga_on THEN ga_id ELSE '' END AS ga FROM shops WHERE lower(slug) = $1 LIMIT 1) s
        ${joinSavedKeys("d", "s.account_id", "$2")} AND s.status <> 'suspended'`,
     [name, READ_KEYS],
   );
   const first = rows[0] as (ShopRow & { key: string | null; value: string | null }) | undefined;
   if (!first) return null;
-  const shop: ShopRow = { account_id: first.account_id, name: first.name, slug: first.slug, color: first.color, status: first.status, paused: first.paused, published: first.published, meta_pixel: first.meta_pixel, meta_pixel_on: first.meta_pixel_on };
+  const shop: ShopRow = { account_id: first.account_id, name: first.name, slug: first.slug, color: first.color, status: first.status, paused: first.paused, published: first.published, meta_pixel: first.meta_pixel, meta_pixel_on: first.meta_pixel_on, ga: first.ga };
   const data = new Map<string, string>();
   for (const r of rows as { key: string | null; value: string | null }[]) if (r.key !== null && r.value !== null) data.set(r.key, r.value);
   return { shop, data };
@@ -195,6 +196,9 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
     /* his Meta Pixel, while he, his plan and Diwan have it on: the store still asks each visitor first (storefront/usePixel.ts) */
     const pixel = shop.meta_pixel_on === false ? null : pixelIdOf(shop.meta_pixel);
     if (pixel && plan && planHas(plan, "metaPixel") && (await pixelOnForAll())) shaped.pixel = pixel;
+    /* his Google Analytics, while it is on, his plan has it and Diwan's switch is on; any doubt: none */
+    const ga = gaIdOf(shop.ga);
+    if (ga && plan && planHas(plan, "googleAnalytics") && (await readSetting("google_analytics").catch(() => null))?.on) shaped.analytics = ga;
     if (returnDays) {
       shaped.returns = true;
       shaped.returnDays = returnDays;

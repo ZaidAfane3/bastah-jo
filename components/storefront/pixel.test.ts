@@ -284,11 +284,3 @@ describe("Meta's script", () => {
     expect(sent()).toEqual([]);
   });
 });
-
-it("what he chose is kept for that store alone", () => {
-  expect(P.pixelChoice("rose")).toBeNull();
-  P.keepPixelChoice("rose", "yes");
-  expect([P.pixelChoice("rose"), P.pixelChoice("lily")]).toEqual(["yes", null]);
-  P.keepPixelChoice("rose", "no");
-  expect(P.pixelChoice("rose")).toBe("no");
-});

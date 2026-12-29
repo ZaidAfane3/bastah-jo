@@ -170,6 +170,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   mega_menu: ["Mega menu and category links", "القائمة الكبيرة والروابط للتصنيفات"],
   claude_connect: ["Bastah in Claude", "بسطة في Claude"],
   best_selling: ["“Best selling” sort in stores", "ترتيب «الأكثر مبيعًا» في المتاجر"],
+  google_analytics: ["Google Analytics in stores", "Google Analytics في المتاجر"],
   starter_template: ["Starter store", "المتجر المبدئي"],
   domain_prices: ["Domain prices", "أسعار النطاقات"],
   trial_days: ["Free trial days", "أيام التجربة المجانية"],

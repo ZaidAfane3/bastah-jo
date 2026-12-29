@@ -5,7 +5,8 @@ import { LEGAL_DOCS } from "./legalContent";
 import { pixelIdOf, typedPixelId } from "./metaPixel";
 import { MetaPixelForm, pixelState } from "./MetaPixelForm";
 import { cleanPlans, PLANS_DEFAULT } from "./plans";
-import { PixelNotice, pixelWords } from "./storefront/PixelNotice";
+import type { ConsentTool } from "./storefront/consent";
+import { ConsentNotice, consentWords } from "./storefront/ConsentNotice";
 
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }), usePathname: () => "/apps/meta-pixel", useSearchParams: () => new URLSearchParams() }));
@@ -57,10 +58,17 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
     expect(body(true, "", { live: false })).toContain({ en: "Bastah has paused", ar: "أوقفت بسطة" }[lang]);
   });
 
-  it("the notice: Allow and Decline look the same", () => {
-    const html = draw(<PixelNotice lang={lang} chosen={null} above={false} onAnswer={none} />);
+  it("the notice: named as advertising, Accept and Refuse look the same, and a new visitor is asked about one tool at a time", () => {
+    const seat = (asking: ConsentTool[], again = false) => draw(<ConsentNotice lang={lang} above={false} seat={{ asking, again, choices: {}, answer: none, close: none }} />);
+    const ad = consentWords[lang].tools.advertising.text, google = consentWords[lang].tools.analytics.text;
+    expect(ad).toContain({ en: "for advertising", ar: "لأغراض إعلانية" }[lang]);
+    const two = seat(["analytics", "advertising"]);
+    expect([two.includes(google), two.includes(ad)]).toEqual([true, false]);
+    const all = seat(["analytics", "advertising"], true);
+    expect([all.includes(google), all.includes(ad)]).toEqual([true, true]);
+    const html = seat(["advertising"]);
     const buttons = html.match(/<button.*?<\/button>/g) ?? [];
-    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([pixelWords[lang].yes, pixelWords[lang].no]);
+    expect(buttons.map((b) => b.replace(/<[^>]+>/g, ""))).toEqual([consentWords[lang].yes, consentWords[lang].no]);
     expect(new Set(buttons.map((b) => b.replace(/>[^<]*</, "><"))).size).toBe(1);
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
@@ -68,7 +76,9 @@ describe.each(["ar", "en"] as const)("%s", (lang) => {
   it("the privacy policy names Meta, and no longer says there are no such cookies at all", () => {
     const text = JSON.stringify(LEGAL_DOCS.privacy.sections.map((s) => s.body.flatMap((b) => ("list" in b ? b.list : [b])).map((b) => b[lang])));
     expect(text).toContain("_fbp");
-    expect(text).toContain(pixelWords[lang].label);
+    expect(text).toContain(consentWords[lang].label);
+    /* the buttons by the names they have */
+    for (const old of ["“Allow”", "“Decline”", "«السماح»", "«الرفض»"]) expect(text).not.toContain(old);
     expect(text).not.toContain({ en: "There are no advertising or analytics cookies", ar: "لا توجد ملفات تعريف ارتباط إعلانية" }[lang]);
   });
 });

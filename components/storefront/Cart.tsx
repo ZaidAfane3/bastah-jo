@@ -29,6 +29,7 @@ import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
 import { checkoutOver, sendCheckout, sendPurchase } from "./pixel";
+import { beginCheckout, track, trackPurchase } from "./analytics";
 import { discountNow, heardClock, rightTime, useStoreClock } from "./storeClock";
 import { hasPayLogo, PaymentMethodIcon } from "../PaymentMethodIcon";
 import { CopyStatus, StillGlyph, useCopyFeedback } from "../copyFeedback";
@@ -466,6 +467,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* signed in to his account: its email is filled in when he wrote none, or in place of the last account's, and he can
      change it */
   const asksDetails = !!orderTo && open && step === "details";
+  /* the checkout already told as begun (analytics.ts) */
+  const begunFor = useRef("");
   const shopper = useShopper(asksDetails);
   const filled = useRef("");
   /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
@@ -870,7 +873,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       /* the time the speed showed when it was picked (a reloaded page's order: the time offered now) */
       speedTime: speeds.find((x) => speedKey(x) === got.speed)?.time[lang] ?? "",
     };
+    /* told once to the merchant's Google Analytics and Meta Pixel, when they run (analytics.ts, pixel.ts) */
+    begunFor.current = "";
     if (orderTo) {
+      trackPurchase({ number: order.number, total: order.total, delivery: order.delivery, lines: items });
       sendPurchase(order.number, items, order.total);
       checkoutOver(orderTo, done);
     }
@@ -1339,12 +1345,19 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const cantOrder = (ordersPaused || !pays.length || noDelivery) && lines.length > 0 && step !== "done";
   const cantOrderText = ordersPaused ? w.ordersPaused : noDelivery ? w.noDelivery : w.noPay;
   const blocked = cantOrder && (step === "details" || ordersPaused);
-  /* his details asked for: a checkout begun, for the store's Meta Pixel (pixel.ts; nothing goes unless he allowed it) */
+  /* his details asked for: a checkout begun, for the merchant's Google Analytics (analytics.ts) and Meta Pixel (pixel.ts) */
   const begun = asksDetails && !nothing && !cantOrder;
-  const beginNow = useRef(() => {});
-  beginNow.current = () => sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
+  const tellBegun = useRef(() => {});
+  tellBegun.current = () => {
+    sendCheckout(which, lines.map((l) => ({ id: l.p.id, qty: l.qty })), total);
+    /* once for this checkout, however often he goes back to the basket, until its order is placed */
+    const it = quick ? `quick:${lines[0]?.p.id}` : "basket";
+    if (begunFor.current === it) return;
+    begunFor.current = it;
+    track(beginCheckout(lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: priceAt(l.p) })), afterCoupon));
+  };
   useEffect(() => {
-    if (begun) beginNow.current();
+    if (begun) tellBegun.current();
   }, [begun, which]);
   const heading: CSSProperties = { fontFamily: "var(--sf-heading)" };
   /* in place of the checkout's details while orders are paused: nothing to fill in */

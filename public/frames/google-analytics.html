@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- What this page may load and where it may send: Google's script, and Google Analytics. Nothing for ads, no other site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.googletagmanager.com; connect-src https://*.google-analytics.com; img-src https://*.google-analytics.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Google Analytics</title>
+<!-- Never the end of the page: Google's script would report by itself that the visitor scrolled down 90% of it -->
+<style>body{margin:0;height:100000px}</style>
+<!-- An empty page. A store puts it in a sealed hidden frame (components/storefront/sealedFrame.ts) only after the visitor
+     accepted (analytics.ts), and Google's script runs here alone. The browser keeps a sealed frame out of the store's page,
+     its forms, its address, its cookies and all it keeps in the browser. What reaches Google is what the store hands over
+     below, whatever the merchant switches on in his Google account. -->
+<script>
+(function () {
+  "use strict";
+  var ID = /^G-[A-Z0-9]{8,12}$/;
+  var jar = {}, started = false;
+  function tell(k, v) { parent.postMessage({ k: k, v: v }, "*"); }
+
+  /* Google's own cookies: a sealed page has none, so the store keeps these for it, apart from every other store's */
+  Object.defineProperty(document, "cookie", {
+    get: function () { return Object.keys(jar).map(function (n) { return n + "=" + jar[n]; }).join("; "); },
+    set: function (line) {
+      var parts = String(line).split(";"), at = parts[0].indexOf("=");
+      if (at < 1) return;
+      var name = parts[0].slice(0, at).trim(), value = parts[0].slice(at + 1).trim();
+      if (!/^_ga(_[A-Z0-9]+)?$/.test(name)) return;
+      if (value === "deleted" || !value) delete jar[name];
+      else jar[name] = value;
+      tell("jar", jar);
+    }
+  });
+  /* Google's script does nothing where a page says it has no origin, as a sealed one does */
+  self.origin = location.origin;
+
+  function start(id, kept) {
+    if (started || !ID.test(id)) return;
+    started = true;
+    for (var n in kept) if (/^_ga(_[A-Z0-9]+)?$/.test(n)) jar[n] = String(kept[n]);
+    window.dataLayer = [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+    gtag("set", { allow_google_signals: false, allow_ad_personalization_signals: false });
+    gtag("js", new Date());
+    gtag("config", id, { send_page_view: false });
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    /* blocked or offline: the store takes this frame away */
+    s.onerror = function () { tell("failed"); };
+    document.head.appendChild(s);
+  }
+  addEventListener("message", function (e) {
+    if (e.source !== parent || !e.data) return;
+    if (e.data.start) start(e.data.start, e.data.jar || {});
+    else if (e.data.event && started) gtag("event", e.data.event, e.data.data || {});
+  });
+  tell("ready");
+})();
+</script>
+</head>
+<body></body>
+</html>

@@ -28,6 +28,7 @@ const icons: Record<PlanIcon, React.ReactNode> = {
   setup: <path d="m5 13 4 4L19 7" />,
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12h.01" /></>,
   spark: <path d="M11 4c1 4.5 2.500 6 7 7-4.500 1-6 2.500-7 7-1-4.500-2.500-6-7-7 4.500-1 6-2.500 7-7ZM19 16v5M16.500 18.500h5" />,
+  trend: <path d="m4 16 5-5 4 4 7-8M15 7h5v5" />,
   file: <path d="M6 3h8l5 5v13H6V3ZM14 3v5h5M9 13h6M9 17h6" />,
 };
 

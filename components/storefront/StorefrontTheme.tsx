@@ -42,9 +42,12 @@ import { AccountButton, AccountButtonLook, accountTabOf, loadedPage, type Accoun
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
 import { useShownRatings } from "./ratings";
 import { sendVisit } from "../sendVisit";
-import { addToCart, sendPixel } from "./pixel";
+import { addToCart, track } from "./analytics";
+import { useConsent, type ConsentTool } from "./consent";
+import { ConsentNotice } from "./ConsentNotice";
+import { useAnalytics } from "./useAnalytics";
+import { addToCart as pixelAdd, sendPixel } from "./pixel";
 import { usePixel } from "./usePixel";
-import { PixelNotice } from "./PixelNotice";
 import { usePageTitle } from "../pageTitle";
 import { basketAsWritten, basketStorageKey, readBasket, withRestored, writeBasket } from "./visitorBasket";
 import { keepCartLink } from "./visitorCart";
@@ -436,9 +439,13 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       setBasketFull(Date.now());
       return;
     }
-    /* what a shopper adds, for the store's Meta Pixel (nothing goes unless he allowed it) */
+    /* what he adds, for the merchant's Google Analytics and Meta Pixel when they run (analytics.ts, pixel.ts); never what he takes out */
     const more = cartQty(n, lineStock(p, size, colour)) - (qtyNow.current[key] ?? 0);
-    if (more > 0) sendPixel(addToCart(p.id, more, p.price === null ? null : priceOf(p)));
+    if (more > 0) {
+      const price = p.price === null ? null : priceOf(p);
+      track(addToCart({ id: p.id, name: p.name, qty: more, price }));
+      sendPixel(pixelAdd(p.id, more, price));
+    }
     setQtyMap((m) => {
       if (full(m)) return m;
       const next = { ...m };
@@ -640,6 +647,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* his account is Bastah's, one across its stores: it stands alone, with no header, bar or footer of the store
      (owner, 27 Dec 2026) */
   const acctAlone = !!(acct && routed && visitor);
+  /* a theme's phone bar shows at the foot of the screen */
+  const phoneBar = compact && !acctAlone && !!config.theme.fx?.includes("bottomBar") && config.header.phoneBar !== false;
   /* the header as a column beside the page (theme.fx sideMenu), where the page keeps a computer's width beside it */
   const sideMenu = !acctAlone && !compact && width >= 1024 && !!config.theme.fx?.includes("sideMenu");
   const acctNow = useRef(acct);
@@ -1012,18 +1021,35 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* the designer's product page with no products in the store: a sample product, so the page can still be designed */
   const sampleProduct = useMemo(() => (design && showProduct && !(products ?? data.products).length ? sampleProducts(lang)[0] : undefined), [design, showProduct, products, data.products, lang]);
   const shownProduct = (productId !== null ? data.products.find((x) => x.id === productId) : undefined) ?? sampleProduct;
-  /* the merchant's Meta Pixel (pixel.ts): the public store only, and never on the shopper's own pages */
-  const pixel = usePixel(
-    visitSlug ? visitor?.pixel ?? "" : "",
-    visitSlug,
-    !settled || !!acct,
-    ownProduct !== null ? `product:${ownProduct}` : ownPage !== null ? `page:${ownPage}` : ownCat ? `category:${ownCat}` : "home",
-    shownProduct && ownProduct !== null ? { id: shownProduct.id, price: shownProduct.price === null ? null : priceOf(shownProduct) } : null,
-  );
   /* the category open (never in the designer), in the store's own spelling, and its products */
   /* the designer's category page: the store's first category (none yet: a sample name, and the words for a category with no products) */
   const designCat = design && showView === "category" ? data.categories[0] ?? (lang === "ar" ? "تصنيف" : "A category") : null;
   const shownCat = design ? designCat : ownCat ? matchCategory(ownCat, data.categories, data.catList) : null;
+  /* the tools of other companies the merchant turned on, each asked about first (consent.ts): the public store only, and
+     never on the shopper's own pages. A new one: its word here, and whoever runs it reads its own answer. */
+  const gaId = visitSlug ? visitor?.analytics ?? "" : "";
+  const pixelId = visitSlug ? visitor?.pixel ?? "" : "";
+  const consentTools = useMemo<ConsentTool[]>(() => [...(gaId ? (["analytics"] as const) : []), ...(pixelId ? (["advertising"] as const) : [])], [gaId, pixelId]);
+  /* (nor over the open cart: on a phone it would hide the order button) */
+  const consent = useConsent(visitSlug, consentTools, !settled || !!acct || cartOpen);
+  const seenProduct = ownProduct !== null ? shownProduct : undefined;
+  const seenTitle = [seenProduct?.name ?? (ownPage !== null ? shownPage?.title : shownCat ?? ""), data.name].map((x) => x?.trim()).filter(Boolean).join(" · ");
+  useAnalytics({
+    id: gaId,
+    slug: visitSlug,
+    choice: consent.choices.analytics,
+    path: visitSlug && settled && !acct && !lost ? storeAddress(visitSlug, { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,
+    title: seenTitle,
+    product: seenProduct ? { id: seenProduct.id, name: seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
+  });
+  usePixel({
+    id: pixelId,
+    slug: visitSlug,
+    choice: consent.choices.advertising,
+    quiet: !settled || !!acct,
+    view: ownProduct !== null ? `product:${ownProduct}` : ownPage !== null ? `page:${ownPage}` : ownCat ? `category:${ownCat}` : "home",
+    product: seenProduct ? { id: seenProduct.id, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
+  });
   const catItems = useMemo(() => (shownCat ? data.products.filter((p) => inCategory(p, shownCat)) : []), [shownCat, data.products]);
 
   /* The search. While the box holds words, the home page gives way to one block of results at the top of the store
@@ -2623,12 +2649,12 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       </main>
 
       {/* "Report this store" is for customers on a live store: never in the designer, a static or theme preview, or the owner's own look */}
-      {!acctAlone && <Footer onReturns={forCustomers && routed && visitor?.returns ? () => openAccount("returns") : undefined} onPrivacy={pixel.reopen} shop={shop} pays={config.footer.showPays ? sells.pays : []} langSwitch={footLang ? <button type="button" onClick={switchLang} lang={lang === "ar" ? "en" : "ar"} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 font-semibold transition hover:opacity-70" style={{ borderColor: "color-mix(in srgb, currentColor 30%, transparent)" }}><svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" /></svg>{lang === "ar" ? "English" : "العربية"}</button> : null} signup={footerSignups(config.sections, ctx)} config={config} data={data} compact={compact} lang={lang} design={design} logo={logo} namePlace={namePlace} onPage={openPage} pageHref={pageHref} onSection={(id) => { if (!design) showSection(id); }} toCategory={{ of: linkCategory, href: categoryHref, open: openCategory }} toProduct={(id) => linkProps(productLink(id), ctx)} partShows={partShows} reportSlug={!design && interactive && !owner && !products && !data.isDemo ? data.slug : ""} />}
+      {!acctAlone && <Footer onReturns={forCustomers && routed && visitor?.returns ? () => openAccount("returns") : undefined} onPrivacy={consent.reopen} shop={shop} pays={config.footer.showPays ? sells.pays : []} langSwitch={footLang ? <button type="button" onClick={switchLang} lang={lang === "ar" ? "en" : "ar"} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 font-semibold transition hover:opacity-70" style={{ borderColor: "color-mix(in srgb, currentColor 30%, transparent)" }}><svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" /></svg>{lang === "ar" ? "English" : "العربية"}</button> : null} signup={footerSignups(config.sections, ctx)} config={config} data={data} compact={compact} lang={lang} design={design} logo={logo} namePlace={namePlace} onPage={openPage} pageHref={pageHref} onSection={(id) => { if (!design) showSection(id); }} toCategory={{ of: linkCategory, href: categoryHref, open: openCategory }} toProduct={(id) => linkProps(productLink(id), ctx)} partShows={partShows} reportSlug={!design && interactive && !owner && !products && !data.isDemo ? data.slug : ""} />}
 
       {config.footer.backToTop && !acctAlone && <BackToTop lang={lang} design={!!design} />}
-      {pixel.asking && !cartOpen && <PixelNotice lang={lang} chosen={pixel.chosen} above={compact && !acctAlone && !!config.theme.fx?.includes("bottomBar") && config.header.phoneBar !== false} onAnswer={pixel.answer} />}
+      <ConsentNotice lang={lang} seat={consent} above={phoneBar} />
       {/* a theme's phone bar (theme.fx bottomBar): home, menu, search and basket within the thumb's reach; he can switch it off (header.phoneBar) */}
-      {compact && !acctAlone && config.theme.fx?.includes("bottomBar") && config.header.phoneBar !== false && (
+      {phoneBar && (
         <nav data-sf-bottombar="" aria-label={lang === "ar" ? "التنقل السريع" : "Quick links"} className="sticky bottom-0 z-40 flex items-stretch justify-around border-t border-sf-text/10 bg-[var(--sf-bg)] px-2 pb-[env(safe-area-inset-bottom)] text-[11px] text-[var(--sf-text)] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.35)]">
           {([
             ["home", lang === "ar" ? "الرئيسية" : "Home", <svg key="i" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m3 11 9-7 9 7M5 9.500V20h5v-6h4v6h5V9.500" /></svg>, () => { goHome(); window.scrollTo({ top: 0 }); }],

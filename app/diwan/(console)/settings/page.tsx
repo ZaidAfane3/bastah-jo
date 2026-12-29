@@ -17,7 +17,7 @@ import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
 import { ArrivedReminderCard, InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
 import { type Entry, OnOffLine, Section, Switch, useBox, useSaver } from "./parts";
-import { BestSellingSetting, CampaignOpens, CustomDomains, InvoiceMarks, InvoicePrinting, MegaMenuSetting, MetaPixelSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
+import { BestSellingSetting, CampaignOpens, CustomDomains, GoogleAnalyticsSetting, InvoiceMarks, InvoicePrinting, MegaMenuSetting, MetaPixelSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the info pages editor's switches and the
    starter template (edited in the store designer). Each setting has its own form and its own Save, checked again by the
@@ -74,6 +74,7 @@ export default function SettingsPage() {
               <ProductColours e={d.settings.product_colours} />
               <MegaMenuSetting e={d.settings.mega_menu} />
               <BestSellingSetting e={d.settings.best_selling} />
+              <GoogleAnalyticsSetting e={d.settings.google_analytics} />
               <InfoPagesEditor e={d.settings.info_pages} />
               <CampaignOpens e={d.settings.merchant_campaign_opens} />
               <HeardAboutCard e={d.settings.heard_about} />

@@ -61,6 +61,8 @@ export type PublicStoreOpen = {
   returnDays?: number;
   /* the merchant's Meta Pixel ID, while his plan has it (metaPixel.ts). Left out: none. */
   pixel?: string;
+  /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): each visitor is asked first. Left out: none. */
+  analytics?: string;
 };
 
 /** The server's Jordan date and time as it answers, in ms (jordanTime.ts jordanWall). Sent beside the store and with a
