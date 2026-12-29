@@ -10,8 +10,8 @@ html[lang="ar"] .lp .lgl { --hand: var(--font-ruqaa), var(--display); }
 
 /* ---------- the opening picture ---------- */
 .lp .lgl-open { position: relative; min-height: min(calc(100svh - 72px), 860px); display: flex; flex-direction: column; overflow: hidden; padding: clamp(48px, 9vh, 96px) 24px 0; text-align: center; }
-.lp .lgl-open.is-privacy { background: linear-gradient(rgb(var(--royal)), rgb(var(--purple-text)) 42%, rgb(var(--lavender)) 72%, rgb(var(--lavender-tint)) 90%, var(--page)); }
-.lp .lgl-open.is-terms { background: linear-gradient(rgb(var(--lavender)), rgb(var(--lavender-tint)) 46%, rgb(var(--lavender-wash)) 80%, var(--page)); }
+.lp .lgl-open.is-privacy { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(rgb(var(--royal)), rgb(var(--purple-text)) 42%, rgb(var(--lavender)) 72%, rgb(var(--lavender-tint)) 90%, var(--page)); }
+.lp .lgl-open.is-terms { background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(rgb(var(--lavender)), rgb(var(--lavender-tint)) 46%, rgb(var(--lavender-wash)) 80%, var(--page)); }
 .lp .lgl-title { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .lp .lgl h1 { max-width: 12ch; font-size: clamp(46px, 9vw, 128px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
 html[lang="en"] .lp .lgl h1 { line-height: 1; }
@@ -73,7 +73,7 @@ html[lang="en"] .lp .lgl-stamp { rotate: 12deg; }
 .lp .is-terms .lgl-note.is-1 svg { scale: -1 1; }
 
 /* ---------- the short version ---------- */
-.lp .lgl-short { position: relative; height: 320vh; background: linear-gradient(var(--page), rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-wash)) 80%, var(--page)); }
+.lp .lgl-short { position: relative; height: 320vh; background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(var(--page), rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-wash)) 80%, var(--page)); }
 .lp .lgl-stay { position: sticky; top: 72px; height: calc(100vh - 72px); display: flex; flex-direction: column; justify-content: center; gap: 20px; width: 100%; max-width: 1088px; margin-inline: auto; padding-inline: 24px; }
 .lp .lgl h2.lgl-hand { font: 700 34px/1.4 var(--hand); color: var(--brand-deep); }
 .lp .lgl-window { position: relative; height: 440px; border-radius: 32px; background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--card) 66%, transparent)); box-shadow: inset 0 0 0 1.5px var(--card), var(--shadow-glass); }

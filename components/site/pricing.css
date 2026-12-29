@@ -5,7 +5,7 @@
   isolation: isolate;
   overflow: hidden;
   padding-block: clamp(56px, 7vw, 96px) clamp(48px, 6vw, 88px);
-  background: linear-gradient(180deg, var(--page) 0%, rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-tint)) 34%, color-mix(in srgb, rgb(var(--lavender)) 46%, #fff) 52%, rgb(var(--lavender-tint)) 78%, rgb(var(--lavender-wash)) 92%, var(--page) 100%);
+  background: radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent), linear-gradient(180deg, var(--page) 0%, rgb(var(--lavender-wash)) 12%, rgb(var(--lavender-tint)) 34%, color-mix(in srgb, rgb(var(--lavender)) 46%, #fff) 52%, rgb(var(--lavender-tint)) 78%, rgb(var(--lavender-wash)) 92%, var(--page) 100%);
 }
 .lp .pr-clouds { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .lp .pr-cloud { position: absolute; background: center / contain no-repeat; animation: pr-drift 1.8s var(--ease) both; }

@@ -860,7 +860,12 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
    Neutral; .lp's own --page is white, so it is written here), so there is no seam where they meet */
 .lp.lp--part .hdr{background:rgb(var(--neutral) / .86)}
 
-/* ---------- the soft light that follows the mouse (CursorGlow.tsx) ---------- */
-.lp .cursor-glow{position:fixed;left:0;top:0;z-index:250;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,rgb(var(--lavender)/.22),rgb(var(--lavender)/.11) 38%,transparent 68%);opacity:0;pointer-events:none;transition:opacity .5s;will-change:transform}
-.lp .cursor-glow.is-on{opacity:1}
-@media(prefers-reduced-motion:reduce){.lp .cursor-glow{display:none}}
+/* ---------- the soft light that follows the mouse (CursorGlow.tsx) ----------
+   It is part of the page's and the sections' own backgrounds, so cards, pictures and words always stay above it (owner,
+   30 Dec 2026). CursorGlow.tsx moves --light-x / --light-y on the ones on screen; the coloured skies (legal.css,
+   pricing.css) hold the same light over their own colours. */
+@property --light-x{syntax:"<length>";inherits:false;initial-value:-600px}
+@property --light-y{syntax:"<length>";inherits:false;initial-value:-600px}
+@property --light{syntax:"<number>";inherits:false;initial-value:0}
+.lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr{background-image:radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.26*var(--light))),rgb(var(--lavender)/calc(.13*var(--light))) 56%,transparent)}
+.lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky){transition:--light .5s}
