@@ -1,27 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { AppAccess } from "./AppAccess";
 import { MCP_ADDRESS, type AppConnection } from "./claudeConnect";
-import { connectionsState, tourConnections, type ConnectionsState } from "./claudeConnections";
+import type { ConnectionsState } from "./claudeConnections";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { dkBtn } from "./dash/Button";
 import { EmptyState } from "./dash/EmptyState";
 import { DkIcon } from "./dash/Icon";
-import { toast } from "./dash/Toast";
 import { DashboardBar } from "./DashboardBar";
-import { demoActive } from "./demoSandbox";
 import { agoText, dateText } from "./jordanTime";
-import { ConfirmBox } from "./LeaveAsk";
-import { merchantCall, onServer } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
 import { PlanLock } from "./PlanLock";
 import { FEATURE_NAMES } from "./plans";
 import { usePrefs } from "./Prefs";
 import { SettingsTop, TwoTone } from "./Settings";
 import { Skeleton } from "./Skeleton";
-import { bounceIfSuspended } from "./suspended";
+import { connectionWords, useConnections } from "./useConnections";
 import { whyRefused } from "./whyRefused";
 
 /* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026; claudeConnect.ts), a settings tab: the address a merchant
@@ -45,6 +40,7 @@ function ClaudeLink({ children }: { children: string }) {
 
 const copy = {
   en: {
+    ...connectionWords.en,
     connect: "Connect Claude to your store",
     lead: "Then ask Claude about your orders, products and reports in your own words.",
     address: "Bastah's address for Claude",
@@ -61,25 +57,15 @@ const copy = {
     access: "What it can see",
     apps: "Connected AI apps",
     made: (d: string) => `Connected ${d}`,
-    used: (d: string) => `Last used: ${d}`,
-    unused: "Not used yet",
-    off: "Disconnect",
-    offing: "Disconnecting…",
     offLabel: (app: string, d: string) => `Disconnect ${app}, connected ${d}`,
-    ask: (app: string) => `Disconnect ${app}?`,
-    askNote: "It stops reading your store at once. To use it again, connect it again from the app.",
-    cancel: "Cancel",
-    done: (app: string) => `${app} is disconnected`,
-    notDone: "Couldn't disconnect it. Try again.",
     none: "No AI app is connected yet",
     noneHint: "An app you connect shows here, and you can disconnect it at any time.",
     lock: "Ask Claude about your orders, products and reports.",
     lockApps: "The apps connected below can't read your store until your plan has this.",
     loading: "Loading your connected apps…",
-    failed: "Couldn't load your connected apps. Check your connection and try again.",
-    retry: "Try again",
   },
   ar: {
+    ...connectionWords.ar,
     connect: "اربط Claude بمتجرك",
     lead: "ثم اسأل Claude عن طلباتك ومنتجاتك وتقاريرك بكلماتك.",
     address: "عنوان بسطة في Claude",
@@ -96,100 +82,24 @@ const copy = {
     access: "ما الذي يراه",
     apps: "تطبيقات الذكاء الاصطناعي المتصلة",
     made: (d: string) => `تاريخ الربط: ${d}`,
-    used: (d: string) => `آخر استخدام: ${d}`,
-    unused: "لم يُستخدم بعد",
-    off: "فصل",
-    offing: "جارٍ الفصل…",
     offLabel: (app: string, d: string) => `فصل ${app}، تاريخ الربط ${d}`,
-    ask: (app: string) => `هل تريد فصل «${app}»؟`,
-    askNote: "يتوقف عن قراءة متجرك فورًا. لاستخدامه من جديد، اربطه مرة أخرى من التطبيق.",
-    cancel: "إلغاء",
-    done: (app: string) => `تم فصل «${app}»`,
-    notDone: "تعذّر الفصل. حاول مجددًا.",
     none: "لا توجد تطبيقات متصلة بعد",
     noneHint: "يظهر هنا كل تطبيق تربطه، ويمكنك فصله في أي وقت.",
     lock: "اسأل Claude عن طلباتك ومنتجاتك وتقاريرك.",
     lockApps: "لا تستطيع التطبيقات المتصلة أدناه قراءة متجرك حتى تشمل باقتك هذه الميزة.",
     loading: "جارٍ تحميل التطبيقات المتصلة…",
-    failed: "تعذّر تحميل التطبيقات المتصلة. تحقق من اتصالك وحاول مجددًا.",
-    retry: "حاول مجددًا",
   },
 };
 
-const API = "/api/connections";
 /* the settings pages' card (Settings.tsx) */
 const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]";
 const head = "flex items-center gap-3 text-[17px] !font-bold";
 
 export function ClaudeSettings() {
   const { lang } = usePrefs();
-  const c = copy[lang];
-  const [state, setState] = useState<ConnectionsState>({ is: "loading" });
-  /* the tour or a guest: nothing is asked or sent */
-  const [local, setLocal] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [ask, setAsk] = useState<AppConnection | null>(null);
-  const [going, setGoing] = useState<string[]>([]);
-  const list = useRef<HTMLHeadingElement>(null);
-  /* the reads are counted; an answer to one before `from` is old: a newer one is shown, or a disconnect changed the list */
-  const turn = useRef(0);
-  const from = useRef(0);
+  const { state, going, home, askOff, retry, box } = useConnections(lang);
 
   usePageTitle(`${brandName(lang)} | ${FEATURE_NAMES.claudeConnect[lang]}`);
-
-  useEffect(() => {
-    if (!onServer()) {
-      setLocal(true);
-      setState({ is: "ready", answer: { allowed: true, from: null, apps: demoActive() ? tourConnections() : [] } });
-      return;
-    }
-    let alive = true;
-    let waiting = 0;
-    const read = async () => {
-      const mine = ++turn.current;
-      waiting++;
-      const r = await merchantCall(API, "GET");
-      waiting--;
-      if (!alive || mine < from.current) return;
-      if (r?.status === 401) void bounceIfSuspended();
-      const next = connectionsState(r);
-      if (next.is !== "failed") {
-        from.current = mine;
-        return setState(next);
-      }
-      /* a failure is said only when nothing is shown and no other answer is on its way */
-      if (!waiting) setState((s) => (s.is === "loading" ? next : s));
-    };
-    setState({ is: "loading" });
-    void read();
-    /* back from Claude, where he just connected it */
-    const back = () => document.visibilityState === "visible" && void read();
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      alive = false;
-      document.removeEventListener("visibilitychange", back);
-    };
-  }, [attempt]);
-
-  const disconnect = async (a: AppConnection) => {
-    if (going.includes(a.id)) return;
-    if (!local) {
-      setGoing((g) => [...g, a.id]);
-      const r = await merchantCall(API, "POST", { disconnect: a.id });
-      setGoing((g) => g.filter((id) => id !== a.id));
-      if (r?.status !== 200 || r.data.result !== "ok") {
-        if (r?.status === 401) void bounceIfSuspended();
-        toast({ key: "claude-off", tone: "bad", title: whyRefused(lang, r) || c.notDone, role: "alert" });
-        return;
-      }
-    }
-    from.current = ++turn.current;
-    const left = (apps: AppConnection[]) => apps.filter((x) => x.id !== a.id);
-    setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: left(s.answer.apps) } } : s));
-    toast({ key: "claude-off", title: c.done(a.app) });
-    /* its button is gone: the focus goes to the list's name, unless he moved on meanwhile */
-    requestAnimationFrame(() => (!document.activeElement || document.activeElement === document.body) && list.current?.focus());
-  };
 
   return (
     <div className="dash min-h-screen bg-page">
@@ -197,21 +107,9 @@ export function ClaudeSettings() {
       {/* as wide as the other settings pages, so the head and tabs stay put when he switches tab */}
       <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 md:px-10">
         <SettingsTop page="claude" />
-        <ClaudeBody lang={lang} state={state} going={going} listRef={list} onDisconnect={setAsk} onRetry={() => setAttempt((n) => n + 1)} />
+        <ClaudeBody lang={lang} state={state} going={going} listRef={home} onDisconnect={askOff} onRetry={retry} />
       </main>
-      {ask && (
-        <ConfirmBox
-          text={c.ask(ask.app)}
-          note={c.askNote}
-          yes={c.off}
-          cancel={c.cancel}
-          danger
-          onAnswer={(yes) => {
-            setAsk(null);
-            if (yes) void disconnect(ask);
-          }}
-        />
-      )}
+      {box}
     </div>
   );
 }

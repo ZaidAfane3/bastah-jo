@@ -646,6 +646,8 @@ const PAGES_ADDED_LATER = [
   "return",
   /* the page where a merchant allows Claude to read his store (app/connect), added 2026-12-27 */
   "connect",
+  /* the dashboard's Apps page (app/(merchant)/apps), added 2026-12-29 */
+  "apps",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -657,7 +659,7 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return", "connect",
+  "store-design", "invoice", "pricing", "return", "connect", "apps",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,
@@ -674,7 +676,7 @@ export const isSitePage = (pathname: string): boolean =>
    anyone: the website (isSitePage), sign-in and sign-up, the tour's start (/demo, which sends to sign-in itself), the
    stores at their links, Diwan, the suspended and unsubscribe pages. */
 const DASHBOARD_PAGES = new Set([
-  "dashboard", "delivery", "design", "from-bastah", "from-dukkan", "marketing", "onboarding", "orders", "pages", "preview", "products",
+  "apps", "dashboard", "delivery", "design", "from-bastah", "from-dukkan", "marketing", "onboarding", "orders", "pages", "preview", "products",
   "reports", "settings", "store", "store-design", "store-link", "support", "themes", "wallet",
 ]);
 
