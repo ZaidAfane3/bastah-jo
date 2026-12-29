@@ -1,0 +1,76 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { pageLocal } from "../pageStorage";
+
+/* What a visitor of a public store allowed (owner, 29 Dec 2026): one answer for each tool that sends his visit to another
+   company, in this store and this browser only. Yes to one is never yes to another, nor to another store. Nobody is asked
+   in a store with no tool. A tool is added with its words (ConsentNotice.tsx consentWords); whoever runs it reads
+   `choices` and does nothing before "yes". */
+
+export type ConsentTool = "analytics";
+export type Choice = "yes" | "no";
+/* undefined: not read yet (nothing is asked or run meanwhile); null: never answered */
+export type Choices = Partial<Record<ConsentTool, Choice | null>>;
+
+export const consentKey = (slug: string, tool: ConsentTool) => `bastah-consent:${slug.toLowerCase()}:${tool}`;
+export function keptChoice(slug: string, tool: ConsentTool): Choice | null {
+  try {
+    const v = pageLocal.getItem(consentKey(slug, tool));
+    return v === "yes" || v === "no" ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function keepChoice(slug: string, tool: ConsentTool, choice: Choice): void {
+  try {
+    pageLocal.setItem(consentKey(slug, tool), choice);
+  } catch {
+    /* storage blocked: it holds for this page, and he is asked again next time */
+  }
+}
+
+/** Which tools the notice asks about: the ones never answered, or all of them when he opened it again himself */
+export const toolsAsked = (tools: readonly ConsentTool[], choices: Choices, again: boolean): ConsentTool[] => tools.filter((t) => (again ? choices[t] !== undefined : choices[t] === null));
+
+export type ConsentSeat = {
+  choices: Choices;
+  /** the tools the notice asks about now, none: no notice */
+  asking: ConsentTool[];
+  /** he opened it again himself, so it shows what he chose before */
+  again: boolean;
+  /** the footer's «خيارات الخصوصية» / "Privacy choices"; none in a store with no tool */
+  reopen?: () => void;
+  answer: (tool: ConsentTool, choice: Choice) => void;
+  close: () => void;
+};
+
+/** `tools`: what this store has turned on (none in every place that is not the public store). `quiet`: not the moment to
+    ask (the store is still opening, or his cart or his own pages are open). */
+export function useConsent(slug: string, tools: readonly ConsentTool[], quiet: boolean): ConsentSeat {
+  const [choices, setChoices] = useState<Choices>({});
+  const [again, setAgain] = useState(false);
+  const named = tools.join();
+  useEffect(() => {
+    /* a store shown in a frame is a preview in another page: nobody is asked and nothing runs */
+    if (!named || window.top !== window) return setChoices({});
+    const list = named.split(",") as ConsentTool[];
+    const read = () => setChoices(Object.fromEntries(list.map((t) => [t, keptChoice(slug, t)])));
+    read();
+    /* answered in another tab */
+    const other = (e: StorageEvent) => (e.key === null || list.some((t) => e.key === consentKey(slug, t))) && read();
+    window.addEventListener("storage", other);
+    return () => window.removeEventListener("storage", other);
+  }, [slug, named]);
+
+  const answer = useCallback(
+    (tool: ConsentTool, choice: Choice) => {
+      keepChoice(slug, tool, choice);
+      setChoices((c) => ({ ...c, [tool]: choice }));
+    },
+    [slug],
+  );
+  const reopen = useCallback(() => setAgain(true), []);
+  const close = useCallback(() => setAgain(false), []);
+  return { choices, asking: quiet ? [] : toolsAsked(tools, choices, again), again, reopen: Object.keys(choices).length ? reopen : undefined, answer, close };
+}

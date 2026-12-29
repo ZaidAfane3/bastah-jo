@@ -59,6 +59,8 @@ export type PublicStoreOpen = {
   returns?: true;
   /* the days it takes them for: what its pages promise (components/returnsPromise.ts) */
   returnDays?: number;
+  /* the merchant's Google Analytics ID, while it is on (googleAnalytics.ts): each visitor is asked first. Left out: none. */
+  analytics?: string;
 };
 
 /** The server's Jordan date and time as it answers, in ms (jordanTime.ts jordanWall). Sent beside the store and with a

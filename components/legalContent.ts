@@ -14,6 +14,9 @@ import type { Bi } from "./siteContent";
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
+   - Google Analytics in a store whose merchant connected it: nothing of Google's before the visitor presses Accept there, then
+     only products, amounts, an order's number and the store's public addresses, from a sealed frame
+     (components/storefront/analytics.ts, consent.ts, sealedFrame.ts)
    - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts)
    - sign-in places: a keyed code of the address, 90 days (server/auth.ts noteSigninPlace)
    - Diwan: own sign-in with an emailed code every time, roles, an activity log (server/staff.ts); customers' details
@@ -180,8 +183,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
           ),
           bi(
-            "We do not sell personal data, and we do not use advertising or tracking cookies.",
-            "لا نبيع البيانات الشخصية، ولا نستخدم ملفات تعريف ارتباط إعلانية أو للتتبّع.",
+            "We do not sell personal data, and Bastah itself uses no advertising or tracking cookies. A store may use Google Analytics, only after you accept it in that store (see “Cookies and your browser”).",
+            "لا نبيع البيانات الشخصية، ولا تستخدم بسطة نفسها ملفات تعريف ارتباط إعلانية أو للتتبّع. وقد يستخدم متجر Google Analytics، فقط بعد أن تقبل ذلك في ذلك المتجر (انظر «ملفات تعريف الارتباط ومتصفحك»).",
           ),
         ],
       },
@@ -212,6 +215,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
               "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
+            ),
+            bi(
+              "Google: only in a store whose merchant uses Google Analytics, and only after you press “Accept” in that store. Google then gets the store's public pages and the products you open there, what you add to your cart, a checkout you start, and an order you place (its number, products, amounts and delivery price), with the site or campaign that brought you. As with any site your browser contacts, Google also gets your IP address and browser details. The merchant sees all this as reports in their own Google account. We never send Google your name, mobile number, email, address or notes. Google is outside Jordan, and what it does with this follows its own privacy policy.",
+              "Google: فقط في متجر يستخدم تاجره Google Analytics، وفقط بعد أن تضغط «قبول» في ذلك المتجر. عندها تصل إلى Google صفحات المتجر العامة والمنتجات التي تفتحها فيه، وما تضيفه إلى سلتك، وبدء إتمام الطلب، والطلب الذي ترسله (رقمه ومنتجاته ومبالغه وسعر توصيله)، والموقع أو الحملة التي جئت منها. وكما في أي موقع يتصل به متصفحك، يصل إلى Google أيضًا عنوان IP وبيانات متصفحك. ويرى التاجر ذلك تقاريرَ في حسابه لدى Google. ولا نرسل إلى Google أبدًا اسمك أو رقم هاتفك أو بريدك أو عنوانك أو ملاحظاتك. وتقع Google خارج الأردن، وتسري على ما تفعله بهذه البيانات سياسة خصوصيتها.",
             ),
             bi("Authorities, when Jordanian law requires it.", "الجهات الرسمية، عندما يفرض القانون الأردني ذلك."),
           ),
@@ -254,7 +261,11 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "يُحفظ في متصفحك اختيارك للوضع الفاتح أو الداكن، وسلّة التسوّق في المتجر، ونسخة عمل من متجرك أثناء تسجيل دخولك. تسجيل الخروج يحذف نسخة متجرك.",
             ),
           ),
-          bi("There are no advertising or analytics cookies.", "لا توجد ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi("Bastah itself has no advertising or analytics cookies.", "لا تضع بسطة نفسها أي ملفات تعريف ارتباط إعلانية أو تحليلية."),
+          bi(
+            "A store that uses Google Analytics asks you first, and nothing of Google's is loaded unless you press “Accept”. The numbers Google then uses to recognise your browser (_ga) are kept in your browser for that store only, for up to 13 months after your last visit, so Google can't use them to follow you from one store to another. Your choice is remembered for that store only. You can change it at any time from “Privacy choices” at the bottom of the store: if you press “Refuse”, Google Analytics stops there and these numbers are removed.",
+            "المتجر الذي يستخدم Google Analytics يسألك أولًا، ولا يُحمَّل أي شيء من Google إلا إذا ضغطت «قبول». والأرقام التي تتعرّف بها Google عندها إلى متصفحك (_ga) تُحفظ في متصفحك لذلك المتجر وحده، لمدة تصل إلى 13 شهرًا بعد آخر زيارة، فلا تستطيع Google أن تتتبّعك بها من متجر إلى آخر. ويُحفظ خيارك لذلك المتجر وحده. ويمكنك تغييره في أي وقت من «خيارات الخصوصية» أسفل المتجر: إذا ضغطت «رفض»، يتوقف Google Analytics فيه وتُحذف هذه الأرقام.",
+          ),
         ],
       },
       {

@@ -291,6 +291,10 @@ export type PlatformSettings = {
      online sales counted on each product), never how many sold, and the store reads no orders. Off: no places are sent
      and shoppers are not offered the sort. On by default (the owner chose to have it). */
   best_selling: { on: boolean };
+  /* Google Analytics in merchants' stores (owner, 29 Dec 2026: one switch that turns it off for every store;
+     components/googleAnalytics.ts). Off: no store asks its visitors or loads anything of Google's (server/publicStore.ts)
+     and no merchant can turn it on; the IDs they saved are kept for when it is back on. Starts on. */
+  google_analytics: { on: boolean };
   /* the plans (owner, 22 Dec 2026; components/plans.ts): each one's price and limits, the plan of a store nobody gave one,
      and what happens once "paid until" has passed. Not public: a merchant reads his own plan (GET /api/plan). */
   plans: PlansSetting;
@@ -306,7 +310,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "google_analytics", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -339,8 +343,8 @@ const LEGAL_DEFAULTS: StoreLegalTemplates = {
   privacy: {
     title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
     body: {
-      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
-      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
+      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics, it asks you first. Only if you accept, Google learns which pages and products you open here, what you add to your cart and what you order, with your browser details and IP address. We never send it your name, phone number, email or address. You can change your choice at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
+      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics، فإنه يسألك أولًا. وفقط إذا قبلت، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. ويمكنك تغيير خيارك أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
     },
   },
 };
@@ -446,6 +450,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   mega_menu: { on: true },
   /* on (owner, decision #24, 17 Dec 2026): shoppers can sort by best selling */
   best_selling: { on: true },
+  google_analytics: { on: true },
 };
 
 /* The info pages a store starts with, from the legal pages' text (Diwan's templates): the return policy, the terms and the
@@ -876,6 +881,7 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "product_colours":
     case "mega_menu":
     case "best_selling":
+    case "google_analytics":
       return isObj(v) && typeof v.on === "boolean" ? { on: v.on } : null;
     case "heard_about": {
       /* the switch, 1 to 12 choices each with its own id and both languages, and the «أخرى» switch; a choice with one

@@ -79,7 +79,7 @@ PostgreSQL.
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
-  profit, busiest times and report files. A lower plan never hides or deletes what the merchant made and never stops
+  profit, busiest times, report files, Bastah in Claude and Google Analytics. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
   **Renewing** (`server/planRenewals.ts`, until there is a payment gateway): from 3 days before the paid-until date the
   merchant is told every day (bell and email, from 9 in the morning) to renew; after it the store keeps selling for 7
@@ -99,6 +99,18 @@ PostgreSQL.
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
+- **Google Analytics** (Store > «ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
+  his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
+  `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
+  store. His public store then asks each visitor (`components/storefront/consent.ts`, `ConsentNotice.tsx`: one answer per
+  store and per tool, changed later from «خيارات الخصوصية» / "Privacy choices" in the footer), and only after "Accept"
+  runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
+  `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
+  own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout and purchase (`components/storefront/analytics.ts`),
+  never a customer's details or a private address. Not in the dashboard, Diwan, the designer, previews, the tour, sign-in
+  or the shopper's account pages. Another tool (Meta Pixel) adds its word to `consent.ts` and its own frame.
+- **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock
+  emails carry utm_source, utm_medium and utm_campaign, and the visitor report counts those visits under "Email".
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it

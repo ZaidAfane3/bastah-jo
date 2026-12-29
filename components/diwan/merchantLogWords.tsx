@@ -55,6 +55,8 @@ export function merchantActionWords(t: T, action: string): string {
     "customer.emailed": ["Emailed a customer through Bastah", "راسل عميلًا عبر بسطة"],
     "app.connected": ["Let an app read the store", "سمح لتطبيق بقراءة المتجر"],
     "app.disconnected": ["Disconnected an app", "فصل تطبيقًا"],
+    "analytics.on": ["Turned on Google Analytics", "فعّل Google Analytics"],
+    "analytics.off": ["Turned off Google Analytics", "أوقف Google Analytics"],
   };
   const x = w[action];
   return x ? t(x[0], x[1]) : t("Something else", "شيء آخر");

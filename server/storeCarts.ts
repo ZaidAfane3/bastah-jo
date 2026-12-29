@@ -11,6 +11,7 @@ import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, sameLines, sizeName, vis
 import { SITE_HOST } from "@/components/siteAddress";
 import { ratePercent } from "@/components/storeNumbers";
 import { blind, emailKey, plainDeep, seal } from "./crypto";
+import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail } from "./email";
@@ -955,7 +956,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
   const { items, subtotal } = onShelf(row.items, ctx.shelf);
   /* the most it can still get: what its first reminder promised, or fewer if the store has fewer steps now */
   const max = row.promised ? Math.min(Number(row.promised), ctx.steps.length) : ctx.steps.length;
-  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: cartLink(ctx.slug, ctx.accountId, cartId), items, total: subtotal, auto: ctx.auto, code: ctx.code, max });
+  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: emailLabelled(cartLink(ctx.slug, ctx.accountId, cartId), "cart-reminder"), items, total: subtotal, auto: ctx.auto, code: ctx.code, max });
   /* whether the request left for Resend (before that, nothing can have gone) */
   let asked = false;
   try {

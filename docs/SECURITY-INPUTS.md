@@ -177,6 +177,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/dukkan-pages/[slug]` | GET | merchant, own data | read only | account ceiling | - | URL part | own |
 | `/api/dukkan-pages` | GET | merchant, own data | read only | account ceiling | - | - | own |
 | `/api/health` | GET | anyone | read only | - | - | - | own |
+| `/api/google-analytics` | GET, PUT | merchant, own data | yes | account ceiling | JSON max 1_000 B | - | own (`server/googleAnalytics.ts`: `G-` and 8 to 12 capital letters or digits, or empty; also a CHECK in the table) |
 | `/api/instagram/callback` | GET (saves the link) | merchant, own data | state cookie (Meta's redirect) | own | - | query, cookie | own |
 | `/api/instagram/connect` | GET | merchant, own data | read only | own | - | query | own |
 | `/api/instagram/guest` | GET | guest preview | read only | own | - | cookie | own |
