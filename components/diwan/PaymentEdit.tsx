@@ -18,7 +18,8 @@ import { STAFF_TEXT } from "../limits";
    reference and note, with a reason and the staff member's own password (app/api/diwan/payments/[id]). The values before
    are kept in the activity log, and the dialog shows the payment's history under the form. Saved only from the version
    the form showed: when another staff member corrected it meanwhile, the form shows what is there now and asks to check
-   it and save again. A number, amount or date that makes it look like another recorded payment is asked about first. A theme bought in the theme store is not a payment staff recorded, so it has no "Correct". */
+   it and save again. A number, amount or date that makes it look like another recorded payment is asked about first. A theme paid for by CliQ is one of these
+   too; one taken before themes were paid for has no payment. */
 
 type Values = { amount: string; method: string; paidOn: string; reference: string; note: string };
 type Payment = Values & { id: string; version: number };

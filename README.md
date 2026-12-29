@@ -97,10 +97,16 @@ PostgreSQL.
   records the payment and starts, renews or changes the plan. Moving to another plan starts it that day, and the paid
   days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
-  confirming a request, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  confirming a request for a plan or a theme, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
-  request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+  plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+- **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
+  works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
+  and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). A free
+  theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
+  says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
+  Diwan shows them as "Not charged", never as income.
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
   link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the

@@ -80,14 +80,14 @@ export default function OverviewPage() {
                 </Link>
               ))}
             </div>
-            {/* the plan transfers waiting for staff, a line of its own only while there are some */}
+            {/* the plan and theme transfers waiting for staff, a line of its own only while there are some */}
             {d.waiting.transfers > 0 && (
               <Link
                 href="/diwan/payments"
                 className="flex items-center gap-3 rounded-[18px] border border-dk-line bg-white px-4 py-3 text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--dk-ease)] hover:-translate-y-0.5 hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none"
               >
                 <span className="font-display text-[20px] font-bold leading-none tabular-nums">{f.num(d.waiting.transfers)}</span>
-                <span className="text-[12px] text-dk-muted">{t("Plan transfers to confirm", "تحويلات باقات بانتظار التأكيد")}</span>
+                <span className="text-[12px] text-dk-muted">{t("Transfers to confirm", "تحويلات بانتظار التأكيد")}</span>
               </Link>
             )}
 

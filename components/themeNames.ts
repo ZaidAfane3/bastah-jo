@@ -1,0 +1,33 @@
+/* The names of the themes written in Bastah's code, for the server: themes.ts, where they are kept, needs the browser
+   (components/themePayPanel.test.tsx holds the two to the same names). A name written in Diwan's theme list comes first:
+   server/themeNames.ts. */
+export const THEME_NAMES: Record<string, { en: string; ar: string }> = {
+  atelier: { en: "Misk", ar: "مِسك" },
+  lamma: { en: "Lamma", ar: "لَمّة" },
+  riwaq: { en: "Riwaq", ar: "رِواق" },
+  wahj: { en: "Wahj", ar: "وهج" },
+  nabd: { en: "Nabd", ar: "نبض" },
+  bareeq: { en: "Bareeq", ar: "بريق" },
+  mawja: { en: "Mawja", ar: "موجة" },
+  raqmi: { en: "Raqmi", ar: "رقمي" },
+  safra: { en: "Safra", ar: "سفرة" },
+  ghosn: { en: "Ghosn", ar: "غصن" },
+  jawhar: { en: "Jawhar", ar: "جوهر" },
+  nada: { en: "Nada", ar: "ندى" },
+  lamsa: { en: "Lamsa", ar: "لمسة" },
+  atyab: { en: "Atyab", ar: "أطياب" },
+  bayti: { en: "Bayti", ar: "بيتي" },
+  hadiya: { en: "Hadiya", ar: "هدية" },
+  souq: { en: "Souq", ar: "سوق" },
+  anaqa: { en: "Anaqa", ar: "أناقة" },
+  haqiba: { en: "Haqiba", ar: "حقيبة" },
+  raneen: { en: "Raneen", ar: "رنين" },
+  wishah: { en: "Wishah", ar: "وشاح" },
+  zayy: { en: "Zayy", ar: "زِيّ" },
+  farha: { en: "Farha", ar: "فرحة" },
+  layan: { en: "Layan", ar: "ليان" },
+  hattaf: { en: "Hattaf", ar: "هتاف" },
+  khatwa: { en: "Khatwa", ar: "خطوة" },
+  majlis: { en: "Majlis", ar: "مجلس" },
+  masar: { en: "Masar", ar: "مَسار" },
+};

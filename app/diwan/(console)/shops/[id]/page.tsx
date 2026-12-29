@@ -15,7 +15,6 @@ import { ticketHref } from "@/components/diwan/TicketChat";
 import { cityName, MethodBadge, MethodSelect, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
-import { THEME_CHECKOUT_CHARGES } from "@/components/diwan/platformSettings";
 import { timeLeftText } from "@/components/diwan/planBits";
 import { ShopSkeleton } from "@/components/diwan/skeletons";
 import { useSaveHold } from "@/components/saveHold";
@@ -105,8 +104,8 @@ type Shop = {
 };
 /* a part of the store's history: its newest rows and how many there are; null when this role can't see that part */
 type Part<R> = { rows: R[]; count: number } | null;
-type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null };
-type ThemeRow = { id: string; theme_id: string; theme_name: Bi | null; price: string; method: string | null; paid_at: string };
+type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null; /* the theme it bought */ theme_id: string | null; theme_name: Bi | null };
+type ThemeRow = { id: string; theme_id: string; theme_name: Bi | null; price: string; method: string | null; paid_at: string; /* false: taken before themes were paid for */ charged: boolean };
 type TicketRow = { number: number; subject: string; kind: TKind; status: TStatus; priority: TPriority; created_at: string; updated_at: string };
 type DocRow = {
   id: string; kind: "courier_proof" | "commercial_registration" | "other"; status: "waiting" | "approved" | "rejected"; created_at: string; seq: number;
@@ -180,7 +179,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
         const sh: Shop = updating ? { ...d.shop, ...changed.shop } : d.shop;
         const id = sh.id;
         const suspended = sh.shop_status === "suspended";
-        const themeName = (r: ThemeRow) => {
+        const themeName = (r: Pick<ThemeRow, "theme_id" | "theme_name">) => {
           const n = r.theme_name ?? findTheme(r.theme_id)?.name;
           return (n && t(n.en, n.ar)) || r.theme_id;
         };
@@ -488,7 +487,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   title={t("Payments", "المدفوعات")}
                   count={d.payments.count}
                   note={d.payments.count ? t(`total ${f.jod(d.payments.total)}`, `المجموع ${f.jod(d.payments.total)}`) : undefined}
-                  all={[{ href: `/diwan/payments?tab=store&shop=${id}`, label: t("See all", "عرض الكل") }]}
+                  all={[{ href: `/diwan/payments?shop=${id}`, label: t("See all", "عرض الكل") }]}
                   empty={t("No payments marked yet.", "لم تُسجَّل أي دفعة بعد.")}
                 >
                   {d.payments.rows.map((r) => (
@@ -496,6 +495,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                       <>
                         {[
                           f.date(r.paid_on),
+                          r.theme_id ? t(`theme: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`, `ثيم: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`) : "",
                           r.marked_by ? t(`marked by ${r.marked_by}`, `سجّلها ${r.marked_by}`) : "",
                         ]
                           .filter(Boolean)
@@ -535,8 +535,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                     <Item
                       key={r.id}
                       lead={<b>{themeName(r)}</b>}
-                      /* the theme checkout takes no money yet (THEME_CHECKOUT_CHARGES): the price is the listed one, not paid */
-                      sub={[f.date(r.paid_at), Number(r.price) > 0 ? (THEME_CHECKOUT_CHARGES ? f.jod(r.price) : t(`${f.jod(r.price)}, not charged`, `${f.jod(r.price)}، دون تحصيل`)) : t("Free", "مجاني")].join(" · ")}
+                      /* one taken before themes were paid for: the price is the one it had, nothing was charged */
+                      sub={[f.date(r.paid_at), Number(r.price) > 0 ? (r.charged ? f.jod(r.price) : t(`${f.jod(r.price)}, not charged`, `${f.jod(r.price)}، دون تحصيل`)) : t("Free", "مجاني")].join(" · ")}
                     >
                       <span className="flex flex-col items-end gap-1">
                         {Number(r.price) > 0 ? <MethodBadge method={r.method} /> : <Badge>{t("Free", "مجاني")}</Badge>}

@@ -7,6 +7,7 @@ import { lineName } from "@/components/productWords";
 import { feeIsOpen, feeOpenWords } from "@/components/feeOpen";
 import { CASH_WORDS, howPaid } from "@/components/orderWords";
 import { payPlanHref } from "@/components/planPay";
+import { payThemeHref } from "@/components/themePay";
 import { isPlanId, planPhrase } from "@/components/plans";
 import { PRODUCT_MAX } from "@/components/records";
 import { storeHome } from "@/components/campaignRules";
@@ -525,6 +526,25 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
       };
 };
 
+/** Staff confirmed a payment that starts, renews or changes his plan (`until`: its last paid day) */
+export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string | number; until: string }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح باقتك" : "Open your plan", url: link("/settings#plan") };
+  const until = dateText(p.until, lang, "day");
+  return lang === "ar"
+    ? {
+        subject: "تأكدت دفعة باقتك",
+        heading: "تأكدت دفعة باقتك",
+        text: `أكدت بسطة استلام ${jod(p.amount, "ar")} عن ${planNamed("ar", p.plan)}.\nآخر يوم مدفوع هو ${until}.`,
+        button,
+      }
+    : {
+        subject: "Your plan payment is confirmed",
+        heading: "Your plan payment is confirmed",
+        text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.\nIts last paid day is ${until}.`,
+        button,
+      };
+};
+
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */
 export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reason: string }): EmailWords => {
   /* whole, as staff wrote it and as his bell shows it */
@@ -541,6 +561,44 @@ export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reas
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
         text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
+        button,
+      };
+};
+
+/** Staff confirmed the CliQ transfer he sent for a theme: it is his */
+export const themePaidEmail = (lang: EmailLang, p: { theme: string; name: string }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح ثيماتي" : "Open My themes", url: link(`/themes/mine#theme-${encodeURIComponent(p.theme)}`) };
+  return lang === "ar"
+    ? {
+        subject: "أصبح الثيم لك",
+        heading: "أصبح الثيم لك",
+        text: `أكدت بسطة استلام تحويلك، وأُضيف ثيم ${line(p.name)} إلى ثيماتي. استخدمه الآن، ثم خصّصه في مصمّم المتجر.`,
+        button,
+      }
+    : {
+        subject: "The theme is yours",
+        heading: "The theme is yours",
+        text: `Bastah confirmed your transfer, and the ${line(p.name)} theme was added to My themes. Use it now, then customize it in the store designer.`,
+        button,
+      };
+};
+
+/** Staff did not confirm the CliQ transfer he sent for a theme (`reason`: what staff wrote) */
+export const themePaymentRefusedEmail = (lang: EmailLang, p: { theme: string; name: string; reason: string }): EmailWords => {
+  /* whole, as staff wrote it and as his bell shows it */
+  const reason = line(p.reason, STAFF_TEXT.reason);
+  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(payThemeHref(p.theme)) };
+  return lang === "ar"
+    ? {
+        subject: "لم يُؤكَّد تحويلك",
+        heading: "لم يُؤكَّد تحويلك",
+        text: `لم تؤكد بسطة استلام تحويلك عن ثيم ${line(p.name)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        button,
+      }
+    : {
+        subject: "Your transfer wasn't confirmed",
+        heading: "Your transfer wasn't confirmed",
+        text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
         button,
       };
 };

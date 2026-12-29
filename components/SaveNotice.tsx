@@ -8,6 +8,7 @@ import { SIGNED_OUT_NOTE, SIGNED_OUT_OTHER_ACCOUNT } from "./accountMarks";
 import { onAccountChange } from "./accountChange";
 import { signedInAs } from "./demoSandbox";
 import { payPlanHref } from "./planPay";
+import { payThemeHref } from "./themePay";
 import type { PlanFeature, PlanId } from "./plans";
 import { usePlan } from "./planClient";
 import { payKind, payWord } from "./PlanLock";
@@ -35,7 +36,7 @@ export const words = {
     "background-full": "Your store keeps the page background it had, because its space for pictures is full. The new one is still in the store designer, not saved. Remove some pictures, then save it there again.",
     "background-later": "Your store keeps the page background it had, because the new one could not be uploaded. It is still in the store designer, not saved. Save it there again in a little while.",
     "signed-out": "You were signed out. Sign in again to keep working.",
-    "theme-not-bought": "This theme isn't bought yet. Buy it from the Theme store to use it.",
+    "theme-not-bought": "This theme isn't yours yet. You can use it once your payment for it is confirmed.",
     "not-ready": "Not saved: your store isn't ready to go live yet. Finish what's still missing (the setup steps, a way to pay, or delivery: with your own courier, Bastah approves its proof first, or turn on pickup), then save again.",
     "plan-next": "The next-order code isn't in your plan, so it was saved switched off.",
     "plan-video": "The background video isn't in your plan, so your store keeps the background it had.",
@@ -51,15 +52,15 @@ export const words = {
     "background-full": "بقيت خلفية صفحة متجرك كما كانت، لأن مساحة الصور في متجرك امتلأت. الخلفية الجديدة ما زالت في مصمّم المتجر دون حفظ. احذف بعض الصور ثم احفظها هناك مرة أخرى.",
     "background-later": "بقيت خلفية صفحة متجرك كما كانت، لأن الخلفية الجديدة لم تُرفع. ما زالت في مصمّم المتجر دون حفظ. احفظها هناك مرة أخرى بعد قليل.",
     "signed-out": "تم تسجيل خروجك. سجّل الدخول مجددًا لمتابعة العمل.",
-    "theme-not-bought": "لم تشترِ هذا الثيم بعد. اشترِه من متجر الثيمات لتستخدمه.",
+    "theme-not-bought": "هذا الثيم ليس لك بعد. يمكنك استخدامه بعد تأكيد دفعته.",
     "not-ready": "لم يُحفظ: متجرك غير جاهز للنشر بعد. أكمل ما ينقصه (خطوات الإعداد، أو طريقة دفع، أو التوصيل: مع مندوبك الخاص توافق بسطة على إثباته أولًا، أو فعّل الاستلام من المتجر)، ثم احفظ مرة أخرى.",
     "plan-next": "كود الطلب القادم ليس ضمن باقتك، فحُفظ متوقفًا.",
     "plan-video": "فيديو الخلفية ليس ضمن باقتك، فبقيت خلفية متجرك كما كانت.",
     close: "إغلاق",
   },
 };
-/* the button to the theme store, on the theme he has not bought (ThemeStore.tsx ?theme=) */
-const buyWords = { en: "Buy it", ar: "اشترِه" };
+/* the button to the theme store, on the theme he has not bought (ThemeStore.tsx ?theme=): to pay, or to see his transfer that waits */
+const buyWords = { en: "Open its page", ar: "افتح صفحته" };
 type PlanWhy = "plan-next" | "plan-video";
 /* what his plan held back: its button opens the payment page with the first plan that has it (components/planPay.ts) */
 export const PLAN_WHY: Record<PlanWhy, PlanFeature> = { "plan-next": "nextOrder", "plan-video": "backgroundVideo" };
@@ -153,7 +154,8 @@ export function SaveNotice() {
   }, []);
 
   const w = words[lang];
-  const buy = note?.what === "theme-not-bought" ? `/themes${note.theme ? `?theme=${encodeURIComponent(note.theme)}` : ""}` : null;
+  /* straight to paying for that theme */
+  const buy = note?.what === "theme-not-bought" ? (note.theme ? payThemeHref(note.theme) : "/themes") : null;
   /* off the sign-in page, "You were signed out" carries the way to sign in, back to this page afterwards */
   const signInTo = signedOutNote && !pathname.startsWith("/signup") && typeof window !== "undefined" ? signInAddress(`${window.location.pathname}${window.location.search}`) : null;
   return (

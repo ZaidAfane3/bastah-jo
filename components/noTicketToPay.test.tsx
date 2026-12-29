@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail } from "@/server/emailWords";
+import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planEndingEmail, planLateEmail, planPausedEmail, planPaymentRefusedEmail, themePaymentRefusedEmail } from "@/server/emailWords";
 import { AppPage, Apps } from "./Apps";
 import { APPS } from "./appsList";
 import { PayPlanBody } from "./PayPlan";
@@ -16,6 +16,9 @@ import type { PlanPayInfo, PlanRequest } from "./planPay";
 import { samplePay, type PayState } from "./planPayPage";
 import { merchantPlan, PLANS_DEFAULT, type StorePlanRow } from "./plans";
 import { PrefsProvider } from "./Prefs";
+import type { ThemePayState, ThemeRequest } from "./themePay";
+import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
+import { findTheme } from "./themes";
 
 const his = vi.hoisted(() => ({ plan: null as unknown, lang: null as string | null }));
 vi.mock("./Prefs", async (real) => {
@@ -99,9 +102,28 @@ describe("no way to pay Bastah goes through a support ticket", () => {
       for (const params of [{}, { checking: "1" }]) expect(notificationLink({ id: "s:1", kind, params } as unknown as AppNotification)).toMatch(/^\/settings(\/plan|#plan)/);
   });
 
-  /* what a test without a page can't draw (the plan card, the theme store's checkout), and what is added later */
+  it("a theme's checkout and its notice, in every state", () => {
+    const theme = { ...findTheme("lamma")!, price: 39 };
+    const request = (status: ThemeRequest["status"], more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "", ...more });
+    const ready = (cliq: string, r: ThemeRequest | null): ThemePayState => ({ is: "ready", info: { cliq: { cliq, name: cliq }, storeNumber: "10420", request: r } });
+    const requests = [null, request("waiting"), request("refused"), request("refused", { amount: 29 }), request("received"), request("waiting", { theme: "atelier" })];
+    const states: ThemePayState[] = [{ is: "loading" }, { is: "failed", said: null }, ...["", "TESTNAME"].flatMap((cliq) => requests.map((r) => ready(cliq, r)))];
+    for (const lang of LANGS) {
+      for (const state of states) {
+        const pay: ThemePaying = { state, local: false, going: false, first: new Map(), read: async () => {}, setRequest: none, withdraw: async () => {} };
+        expect(offers(renderToStaticMarkup(<PrefsProvider><ThemePay {...{ lang, theme, pay }} tile={null} typed="" onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} /></PrefsProvider>))).toEqual([]);
+      }
+      for (const r of requests) for (const listed of [true, false]) expect(offers(renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />))).toEqual([]);
+      const e = themePaymentRefusedEmail(lang, { theme: "lamma", name: theme.name[lang], reason: "" });
+      expect(`${e.subject} ${e.heading} ${e.text}`).not.toMatch(ASKS);
+      expect(e.button?.url).toMatch(/\/themes\?theme=lamma&pay=1$/);
+    }
+    expect(notificationLink({ id: "s:1", kind: "themePaymentRefused", params: { theme: "lamma" } } as unknown as AppNotification)).toBe("/themes?theme=lamma&pay=1");
+  });
+
+  /* what a test without a page can't draw (the plan card), and what is added later */
   it("the files a merchant pays from never name it", () => {
-    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "themesContent.ts", "ThemeAccessNotice.tsx"];
+    const files = ["PayPlan.tsx", "PlanCard.tsx", "PlanLock.tsx", "planPay.ts", "planPayPage.ts", "plans.ts", "ThemeStore.tsx", "ThemePayPanel.tsx", "themePay.ts", "themesContent.ts", "ThemeAccessNotice.tsx"];
     const found = files.flatMap((f) =>
       readFileSync(`components/${f}`, "utf8")
         .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")

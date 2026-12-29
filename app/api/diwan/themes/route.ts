@@ -15,13 +15,14 @@ export const dynamic = "force-dynamic";
 const MAX = 6_000_000;
 
 /** Every theme of the theme store's list (drafts too), each with its design, and for every theme (the free designs too)
-    how many stores use it now, how many bought it and what that brought in */
+    how many stores use it now, how many bought it and what that brought in (the payments it was bought with:
+    one taken before themes were paid for brought nothing) */
 export const GET = staffRoute("marketplace", async () => {
   const pool = await db();
   const [themes, use, sales] = await Promise.all([
     readListings("", [], true),
     pool.query(`SELECT theme_id AS id, count(*)::int AS n FROM shops GROUP BY theme_id`),
-    pool.query(`SELECT theme_id AS id, count(*)::int AS n, COALESCE(sum(price), 0)::float AS total FROM theme_purchases GROUP BY theme_id`),
+    pool.query(`SELECT tp.theme_id AS id, count(*)::int AS n, COALESCE(sum(pay.amount), 0)::float AS total FROM theme_purchases tp LEFT JOIN payments pay ON pay.id = tp.payment_id GROUP BY tp.theme_id`),
   ]);
   const nums: Record<string, { stores: number; bought: number; revenue: number }> = {};
   const one = (id: string) => (nums[id] ??= { stores: 0, bought: 0, revenue: 0 });

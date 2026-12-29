@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 const { applyTheme, loadConfig, saveConfig, store } = await import("./themeFixture");
-const { buyTheme, defaultTheme, loadThemeState, savedThemeInfo, themes } = await import("./themes");
+const { buyTheme, defaultTheme, loadThemeState, newThemeId, saveDesignAsTheme, savedThemeInfo, themes } = await import("./themes");
 const { customizeOn, heldTheme, inUse, putThemeOn } = await import("./themeUse");
 const { runUndo } = await import("./undo");
 const { defaultConfig } = await import("./storefront/config");
@@ -23,7 +23,17 @@ describe("putting a theme on the store", () => {
     expect(values()).toEqual(before);
   });
 
-  it("a theme he just got goes to the draft while the store is not live; the undo takes it off and it stays his", async () => {
+  it("a design that came from a paid theme he has not bought is not kept as his own theme; bought, it is", async () => {
+    const before = values();
+    const keep = () => saveDesignAsTheme(newThemeId(), "Mine", defaultConfig, paid.id);
+    expect(await keep()).toMatchObject({ result: "refused", code: "theme-not-bought", said: { theme: paid.id } });
+    expect(values()).toEqual(before);
+    expect((await buyTheme(paid)).ok).toBe(true);
+    expect(await keep()).toMatchObject({ result: "ok" });
+    expect(loadThemeState().custom.map((c) => c.name)).toEqual(["Mine"]);
+  });
+
+  it("a theme he just got (a guest's is in his browser only) goes to the draft while the store is not live; the undo takes it off and it stays his", async () => {
     expect((await buyTheme(paid)).ok).toBe(true);
     let pressed = 0;
     expect(await putThemeOn(paid, "ar", () => void pressed++)).toBe("appliedDraft");

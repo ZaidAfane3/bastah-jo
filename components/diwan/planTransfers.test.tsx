@@ -129,8 +129,12 @@ const row = (id: string, o: object = {}) => ({
   id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
   current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
 });
-/* what the server has: the waiting transfers (null: it does not answer) and the red number */
-let server: { rows: object[] | null; asked: number; n: number };
+const theme = (id: string, o: object = {}) => ({
+  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z",
+  current: { plan: null, paidUntil: null }, suspended: false, ...o,
+});
+/* what the server has: the waiting transfers (null: it does not answer), the themes' too, and the red number */
+let server: { rows: object[] | null; themes?: object[]; asked: number; n: number };
 /* the elements of the page: a component's own props are not its page */
 const on = (type: string) => draw().filter((d) => d.type === type);
 const shown = () => {
@@ -184,7 +188,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.includes("badges")) return new Response(JSON.stringify({ counts: { payments: server.n } }));
     server.asked++;
-    return server.rows ? new Response(JSON.stringify({ rows: server.rows })) : new Response("{}", { status: 503 });
+    return server.rows ? new Response(JSON.stringify({ rows: server.rows, themes: server.themes })) : new Response("{}", { status: 503 });
   });
 });
 afterEach(() => {
@@ -359,8 +363,66 @@ describe("the transfers to confirm", () => {
     expect(confirms().at(-1)).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
   });
 
-  it("a suspended store is said to be, in its row and before its money is confirmed", async () => {
-    server.rows = [row("1", { suspended: true }), row("2")];
+  it("a theme's transfer waits in the same list, oldest first, and is answered at its own address", async () => {
+    server.rows = [row("1", { suspended: true })];
+    server.themes = [theme("1", { sentAt: "2026-12-28T09:00:00Z" })];
+    await start(createElement(Console));
+    expect(shown()).toMatch(/Theme: Lamma.*FT-T1.*Growth.*FT1/);
+    await press("Confirm");
+    expect(shown()).toContain("gives the store the theme");
+    expect(shown()).not.toContain("starts the plan");
+    type(password, "pw");
+    await enter();
+    expect(net.sent.at(-1)).toEqual({ url: "/api/diwan/theme-requests/1", method: "POST", body: { confirm: true, myPassword: "pw" } });
+    expect(dialog()).toBeUndefined();
+    await press("Refuse");
+    type((p) => p.maxLength === 500, "No transfer with this number");
+    type(password, "pw");
+    await enter();
+    expect(net.sent.at(-1)).toMatchObject({ url: "/api/diwan/theme-requests/1", body: { refuse: true, reason: "No transfer with this number" } });
+  });
+
+  it("a theme is given for a payment recorded already only when that one gave nothing yet", async () => {
+    const themeWith = async (payment: object) => {
+      server.themes = [theme("1")];
+      await start(createElement(Console));
+      await press("Confirm");
+      type(password, "pw");
+      net.answer = () => found(one({ why: "number", ...payment }));
+      await enter();
+      net.answer = () => ({ ok: true, status: 200, data: { result: "ok" } });
+    };
+    const answered = () => net.sent.at(-1)!.body;
+    await themeWith({ months: 0, plan: null, theme: false });
+    expect(on("button").map((d) => text(d.props.children))).toContain("It is this payment, give the theme");
+    await press("It is this payment, give the theme");
+    expect(answered()).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
+    /* it paid for a plan, or bought another theme: never closed as this one, and Enter answers nothing */
+    for (const spent of [{ months: 1, theme: false }, { months: null, theme: false }, { months: 0, plan: null, theme: true }]) {
+      await themeWith(spent);
+      expect(shown()).not.toContain("It is this payment");
+      const before = net.sent.length;
+      await enter();
+      expect(net.sent).toHaveLength(before);
+      await press("Another transfer, confirm");
+      expect(answered()).toEqual({ confirm: true, others: ["55"], myPassword: "pw" });
+    }
+  });
+
+  it("a payment that bought a theme never closes a plan's request", async () => {
+    await confirmWith(found(one({ why: "number", months: 0, plan: null, theme: true })));
+    expect(shown()).not.toContain("It is this payment");
+    const before = confirms().length;
+    await enter();
+    expect(confirms()).toHaveLength(before);
+    await press("Another transfer, confirm");
+    expect(confirms().at(-1)).toMatchObject({ others: ["55"] });
+  });
+
+  it.each(["plan", "theme"])("a suspended store is said to be, in its row and before its money is confirmed: a %s", async (bought) => {
+    const [first, second] = [{ suspended: true, sentAt: "2026-12-28T08:00:00Z" }, { sentAt: "2026-12-28T09:00:00Z" }];
+    if (bought === "plan") server.rows = [row("1", first), row("2", second)];
+    else server.themes = [theme("1", first), theme("2", second)];
     await start(createElement(Console));
     const badges = () => draw().filter((d) => typeof d.type === "function" && d.props.status === "suspended").length;
     expect(badges()).toBe(1);
