@@ -24,7 +24,7 @@ export async function customerEmail(lang: Lang, from: "order" | "cart" | "messag
 /** An email as Bastah shows every email (owner, 29 Dec 2026): hidden, "saa***@gmail.com" (safeEmail.ts maskEmail); pressing
     it shows the whole address, pressing again hides it. `email`: the address, or its hidden form when the page has only
     that; `ask`: gets the whole address then (customerEmail). With nothing to show (the tour, a page before signing in)
-    it is plain text. */
+    it is plain text. Give it the order's or message's `key`: what was shown for one is never shown for the next. */
 export function HiddenEmail({ lang, email, ask, className = "" }: { lang: Lang; email: string; ask?: () => Promise<string | null>; className?: string }) {
   const [full, setFull] = useState("");
   const [open, setOpen] = useState(false);

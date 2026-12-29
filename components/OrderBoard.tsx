@@ -452,7 +452,7 @@ export function OrderPanel({
               {!shown && maskEmail(row.email) && (
                 <>
                   <span aria-hidden>·</span>
-                  <HiddenEmail lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId!) : undefined} />
+                  <HiddenEmail key={row.serverId ?? row.id} lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId ?? "") : undefined} />
                 </>
               )}
             </div>

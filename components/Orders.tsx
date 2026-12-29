@@ -1618,7 +1618,7 @@ export function Orders() {
               <button type="button" onClick={() => setMailing(keyOf(row))} className={contactBtn}>{o.messageCustomer}</button>
             )}
             {/* the customer's email, hidden until it is pressed (components/HiddenEmail.tsx); no mailto: the order emails reach the customer from Bastah's server */}
-            {maskEmail(row.email) && <HiddenEmail lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId!) : undefined} className="text-[var(--o-muted)]" />}
+            {maskEmail(row.email) && <HiddenEmail key={keyOf(row)} lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId ?? "") : undefined} className="text-[var(--o-muted)]" />}
           </div>
         )}
         {mailing === keyOf(row) &&

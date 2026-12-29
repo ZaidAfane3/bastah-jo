@@ -29,6 +29,16 @@ describe("a list with nothing in it", () => {
   });
 });
 
+describe("a customer's hidden email", () => {
+  it("starts again for each order and message: one customer's address never shows under another", () => {
+    for (const f of ["components/OrderBoard.tsx", "components/Orders.tsx", "components/CustomerMail.tsx"])
+      for (const tag of read(f).match(/<HiddenEmail\b[^>]*/g) ?? []) expect(tag, f).toMatch(/<HiddenEmail key=/);
+  });
+  it("is not promised to stay hidden, as a press shows it", () => {
+    expect(read("components/CustomerMail.tsx")).not.toMatch(/stays hidden|بريده مخفي/);
+  });
+});
+
 describe("a form's error", () => {
   it("shakes on every page and ends where it started", () => {
     expect(read("app/layout.tsx")).toContain("<ErrorShake />");

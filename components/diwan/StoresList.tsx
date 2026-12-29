@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { DkIcon } from "../dash/Icon";
 import type { FreeStart, PlanId } from "../plans";
 import { PIC_SIZES, pictureProps } from "../picture";
+import { usePrefs } from "../Prefs";
 import { contrast } from "../storefront/footerColors";
 import type { StoreFront } from "@/server/storeFront";
 import { planLine } from "./planBits";
@@ -43,6 +44,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 export function StoreTotals({ totals, value, onPick }: { totals: Record<string, number>; value: string; onPick: (status: string) => void }) {
   const t = useT();
   const f = useFmt();
+  const { lang } = usePrefs();
   const box = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
@@ -66,9 +68,10 @@ export function StoreTotals({ totals, value, onPick }: { totals: Record<string, 
     /* its first call comes at once, with nothing resized: it would cut the slide */
     let first = true;
     const ro = new ResizeObserver(() => (first ? void (first = false) : place(false)));
-    ro.observe(all);
+    /* each number too: the font arriving or a longer count moves the ones after it */
+    [all, ...all.querySelectorAll("button")].forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  }, [value]);
+  }, [value, lang]);
   useEffect(() => {
     if (calm()) return;
     box.current?.querySelectorAll("b i").forEach((el, i) => el.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 520, delay: i * 55, easing: EASE, fill: "backwards" }));

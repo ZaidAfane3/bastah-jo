@@ -30,7 +30,7 @@ export function timeLeftText(t: T, iso: string | null): string {
 export function planLine(t: T, f: ReturnType<typeof useFmt>, plan: PlanId | null, free: FreeStart | null): string {
   if (plan) return t(PLAN_NAMES[plan].en, PLAN_NAMES[plan].ar);
   const state = free?.paused ? PLAN_STATE_WORDS.paused : free?.done ? null : PLAN_STATE_WORDS.free;
-  const where = state ? t(state.en, state.ar) : timeLeftText(t, free!.endsAt);
+  const where = state ? t(state.en, state.ar) : timeLeftText(t, free?.endsAt ?? null);
   if (!free) return where;
   return `${where}${t(", ", "، ")}${t(`${f.num(free.used)} of ${f.num(free.total)} free orders`, `${f.num(free.used)} من ${f.count(free.total, ["order", "orders"], { one: "طلب مجاني واحد", two: "طلبين مجانيين", few: "طلبات مجانية", many: "طلبًا مجانيًا" })}`)}`;
 }
