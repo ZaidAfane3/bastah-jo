@@ -351,7 +351,11 @@ const cleanLook = (v: unknown): ThemeLook => {
    and a design with exactly that look is that work. His other designs are never held back by work he left. */
 function fromUnbought({ themes, draft: { work } }: DesignValues, theme: string | undefined, look: ThemeLook, f: DesignAsk): Not | null {
   const held = (id: string | undefined) => (id && has(themes, id, f) ? notBought(themes, id, f) : null);
-  const plain = (l: ThemeLook) => cleanLook(stripPaidLooks(l, f.owns));
+  /* (the footer's print of what the theme put in it is in a look the pages send, not in lookOf here) */
+  const plain = (l: ThemeLook) => {
+    const look = cleanLook(stripPaidLooks(l, f.owns));
+    return { ...look, footer: { ...look.footer, by: undefined } };
+  };
   const its = held(work?.theme);
   return held(theme) ?? (its && work && same(plain(lookOf(designFrom(work.config))), plain(look)) ? its : null);
 }

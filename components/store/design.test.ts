@@ -583,6 +583,12 @@ describe("themes", () => {
     await refused(add(NEW, { theme: "lamma" }), ...not);
     await refused(add(NEW, { look: lookOf(WORK) }), ...not);
     await refused(add(NEW, { look: lookOf(WORK), from: "mada", copyOf: "Founders" }), ...not);
+    /* as the designer leaves it: the footer keeps a print of what the theme put in it */
+    const printed = { ...WORK, footer: { ...WORK.footer, by: "[]" } };
+    draft(null, { config: printed, theme: "lamma" });
+    await refused(add(NEW, { look: lookOf(printed) }), ...not);
+    await refused(publish({ config: printed }), ...not);
+    draft(null, left);
     await refused(publish({ config: WORK, theme: "lamma" }), ...not);
     await refused(publish({ config: WORK }), ...not);
     await refused(publish({ config: WORK, theme: "mada" }), ...not);
