@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PayPlanBody } from "./PayPlan";
 import { PlansLink } from "./PlanCard";
-import { payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
+import { cliqTimeNote, payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 
@@ -132,6 +132,25 @@ describe("the page", () => {
         expect(html).not.toContain("<form");
         expect(html).not.toContain("/support");
       }
+  });
+  it("says how soon he gets it, beside the button and while he waits, for a plan and for one more month, in both languages", () => {
+    const words = {
+      en: { plan: "You get your plan within 5 to 60 minutes after you send the request.", renewal: "Your new month is added within 5 to 60 minutes after you send the request." },
+      ar: { plan: "تحصل على باقتك خلال 5 إلى 60 دقيقة من إرسال الطلب.", renewal: "يُضاف شهرك الجديد خلال 5 إلى 60 دقيقة من إرسال الطلب." },
+    };
+    for (const lang of ["en", "ar"] as const) {
+      const { plan, renewal } = words[lang];
+      /* he is on Growth: Pro is another plan, Growth one more month */
+      for (const [asked, said, other] of [["pro", plan, renewal], ["growth", renewal, plan]] as const)
+        for (const i of [info(), info({ request: request({ plan: asked }) })]) {
+          const html = draw(lang, ready(i), asked);
+          expect(html.split(said)).toHaveLength(2);
+          expect(html).not.toContain(other);
+        }
+      expect(draw(lang, ready(info({ plan: null, paidUntil: null, plans: samplePay(null, null, today).plans })), "growth")).toContain(plan);
+      expect(draw(lang, ready(info({ cliq: { cliq: "", name: "" } })), "pro")).not.toContain(plan);
+      expect(cliqTimeNote(lang, "theme")).toContain(lang === "ar" ? "الثيم خلال 5 إلى 60 دقيقة" : "the theme within 5 to 60 minutes");
+    }
   });
   it("waits calmly with the request, and offers no second payment", () => {
     const html = draw("en", ready(info({ request: request() })), "basic");

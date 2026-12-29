@@ -4,6 +4,7 @@
    the payment and starts the plan (app/api/plan/pay, app/api/diwan/plan-requests). No money moves by itself here.
    The rules both sides share: no React, no database. */
 
+import type { Lang } from "./content";
 import { latin } from "./digits";
 import { isObj } from "./isObj";
 import { extendPaidUntil, planDayOf, type PlanId, type PlansSetting } from "./plans";
@@ -68,5 +69,13 @@ export type PlanPayInfo = {
   request: PlanRequest | null;
 };
 
+/** How soon he gets what he pays Bastah for by CliQ (owner, 29 Dec 2026), said wherever he pays that way: a plan (his first
+    or another one), one more month of the plan he is on, or a theme */
+export function cliqTimeNote(lang: Lang, bought: "plan" | "renewal" | "theme"): string {
+  const ar = lang === "ar";
+  if (bought === "plan") return ar ? "تحصل على باقتك خلال 5 إلى 60 دقيقة من إرسال الطلب." : "You get your plan within 5 to 60 minutes after you send the request.";
+  if (bought === "renewal") return ar ? "يُضاف شهرك الجديد خلال 5 إلى 60 دقيقة من إرسال الطلب." : "Your new month is added within 5 to 60 minutes after you send the request.";
+  return ar ? "تحصل على الثيم خلال 5 إلى 60 دقيقة من إرسال الطلب." : "You get the theme within 5 to 60 minutes after you send the request.";
+}
 /** The payment page, with a plan picked or not (then he picks one there) */
 export const payPlanHref = (plan: PlanId | null = null): string => (plan ? `/settings/plan?plan=${plan}` : "/settings/plan");

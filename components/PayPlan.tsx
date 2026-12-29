@@ -22,7 +22,7 @@ import { usePageTitle } from "./pageTitle";
 import { PaymentMark, PaymentMethodIcon } from "./PaymentMethodIcon";
 import { PLAN_ICON, PlansLink } from "./PlanCard";
 import { refreshPlan } from "./planClient";
-import { cleanReference, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
+import { cleanReference, cliqTimeNote, REFERENCE_MAX, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { answerNotice, changedSince, firstSeen, fixedDay, payState, pickedPlan, refusedAmount, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PLAN_NAMES, planPhrase, type PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
@@ -355,7 +355,7 @@ export function PayPlanBody({ lang, state, asked, local = false, going = false, 
     );
   const { info } = state;
   const { request } = info;
-  if (request?.status === "waiting") return <Waiting lang={lang} request={request} local={local} going={going} topRef={topRef} onWithdraw={() => onWithdraw(request)} />;
+  if (request?.status === "waiting") return <Waiting lang={lang} request={request} renews={request.plan === info.plan} local={local} going={going} topRef={topRef} onWithdraw={() => onWithdraw(request)} />;
   const picked = pickedPlan(asked, info);
   const plan = info.plans.find((p) => p.id === picked) ?? null;
   return (
@@ -574,12 +574,13 @@ function Pay({ lang, info, plan, local, typed, onType, changed, onSent, onStale 
           </StatefulButton>
           {local && <span className="text-[12.5px] text-muted">{c.sample}</span>}
         </div>
+        <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, plan.kind === "renew" ? "renewal" : "plan")}</p>
       </form>
     </section>
   );
 }
 
-function Waiting({ lang, request, local, going, topRef, onWithdraw }: { lang: Lang; request: PlanRequest; local: boolean; going: boolean; topRef?: React.Ref<HTMLHeadingElement>; onWithdraw: () => void }) {
+function Waiting({ lang, request, renews, local, going, topRef, onWithdraw }: { lang: Lang; request: PlanRequest; renews: boolean; local: boolean; going: boolean; topRef?: React.Ref<HTMLHeadingElement>; onWithdraw: () => void }) {
   const c = copy[lang];
   const rows: [string, React.ReactNode][] = [
     [c.plan, PLAN_NAMES[request.plan][lang]],
@@ -594,6 +595,7 @@ function Waiting({ lang, request, local, going, topRef, onWithdraw }: { lang: La
         {c.waiting}
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.waitingText}</p>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, renews ? "renewal" : "plan")}</p>
       <dl className="mt-4 divide-y divide-dk-line rounded-[14px] border border-dk-line text-[13.5px]">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 px-4 py-3">
