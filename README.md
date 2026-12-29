@@ -79,7 +79,7 @@ PostgreSQL.
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
-  profit, busiest times, report files, Bastah in Claude and Google Analytics. A lower plan never hides or deletes what the merchant made and never stops
+  profit, busiest times, report files, Bastah in Claude, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
   **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
   the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
@@ -102,10 +102,16 @@ PostgreSQL.
   number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
-  confirming a request, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  confirming a request for a plan or a theme, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
-  request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+  plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+- **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
+  works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
+  and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). A free
+  theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
+  says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
+  Diwan shows them as "Not charged", never as income.
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
   link name on Bastah's domain (`"Sara Shop" <sara-shop@bastah.co>`); every other email comes from `EMAIL_FROM`, and all
   replies go to hello@bastah.co. No inbox is made. A campaign keeps the address it started with. An address stays with the
@@ -123,7 +129,7 @@ PostgreSQL.
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
   be connected to: Claude, Meta Pixel and Google Analytics. Claude's page says whether it is connected, when it was last
-  used, and has Connect or Disconnect; Google Analytics is set up on its own page; Meta Pixel says "Coming soon". The list of apps:
+  used, and has Connect or Disconnect; Google Analytics and Meta Pixel are set up on their own pages. The list of apps:
   `components/appsList.ts`; the pages: `components/Apps.tsx`.
 - **Google Analytics** (Store > «ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
@@ -136,9 +142,17 @@ PostgreSQL.
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
   own `_ga`. It gets page_view, view_item, add_to_cart, begin_checkout, purchase and user_engagement (how long he stays) (`components/storefront/analytics.ts`),
   never a customer's details or a private address. Not in the dashboard, Diwan, the designer, previews, the tour, sign-in
-  or the shopper's account pages. Another tool (Meta Pixel) adds its word to `consent.ts` and its own frame.
+  or the shopper's account pages. Another tool adds its word to `consent.ts` and its own frame.
 - **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock
   emails carry utm_source, utm_medium and utm_campaign, and the visitor report counts those visits under "Email".
+- **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+  switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
+  `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
+  visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
+  (`public/frames/meta-pixel.html`) with cookies and storage of its own for each store (`components/storefront/frameStorage.ts`), so the page it runs in has no forms and only the public address it is given, and stores never share what Meta keeps. The browser doesn't seal this frame as it does Google's, because Meta's script reads the address of the page it is in. It sends PageView, ViewContent,
+  AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
+  never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
+  shopper's account or return pages.
 - **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it

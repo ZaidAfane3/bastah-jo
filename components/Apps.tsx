@@ -12,6 +12,7 @@ import { PageHead } from "./dash/PageHead";
 import { DashboardBar } from "./DashboardBar";
 import { analyticsWorks, GoogleAnalyticsForm, useGoogleAnalytics, type AnalyticsState } from "./GoogleAnalyticsForm";
 import { agoText } from "./jordanTime";
+import { MetaPixelForm, usePixelSettings, type PixelState } from "./MetaPixelForm";
 import { usePageTitle } from "./pageTitle";
 import { planLockWords } from "./PlanLock";
 import { payPlanHref } from "./planPay";
@@ -29,12 +30,12 @@ import { whyRefused } from "./whyRefused";
 const words = {
   en: {
     page: "Connect Apps", title: "Your store's ", accent: "apps", note: "Connect the apps you use to your store.",
-    ready: "Ready to connect", on: "Connected", soon: "Coming soon", off: "Turned off", rest: "Paused for now", back: "All apps", connect: "Connect", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
+    ready: "Ready to connect", on: "Connected", off: "Turned off", rest: "Paused for now", back: "All apps", connect: "Connect", manage: "Manage connections", paused: "It can't read your store until your plan has this feature.", about: "Overview", gets: "What you get",
     access: "What it can see", help: "Need help?", helpLine: "Bastah's team answers your questions about any app.", ask: "Contact support", others: "Other apps",
   },
   ar: {
     page: "ربط التطبيقات", title: "تطبيقات ", accent: "متجرك", note: "اربط متجرك بالتطبيقات التي تستخدمها.",
-    ready: "جاهز للربط", on: "متصل", soon: "قريبًا", off: "غير مفعّل", rest: "متوقف مؤقتًا", back: "كل التطبيقات", connect: "ربط", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
+    ready: "جاهز للربط", on: "متصل", off: "غير مفعّل", rest: "متوقف مؤقتًا", back: "كل التطبيقات", connect: "ربط", manage: "إدارة الاتصالات", paused: "لا يستطيع قراءة متجرك حتى تشمل باقتك هذه الميزة.", about: "نبذة", gets: "ما الذي تحصل عليه",
     access: "ما الذي يراه", help: "تحتاج مساعدة؟", helpLine: "يجيب فريق بسطة عن أسئلتك حول أي تطبيق.", ask: "تواصل مع الدعم", others: "تطبيقات أخرى",
   },
 };
@@ -67,14 +68,16 @@ const Logo = ({ id, size }: { id: AppId; size: string }) => <span className={`gr
 
 /** Where an app stands: `null` while it isn't known (being read, or not read); `off`: he turned it off himself; `rest`:
     paused for every store. `from`: the plan that has it, for `plan`. */
-type Stands = { is: "ready" | "on" | "soon" | "plan" | "off" | "rest" | null; from: PlanId | null };
+type Stands = { is: "ready" | "on" | "plan" | "off" | "rest" | null; from: PlanId | null };
 type AllStand = Record<AppId, Stands>;
 const claudeStands = (s: ConnectionsState): Stands =>
   s.is !== "ready" ? { is: null, from: null } : { is: s.answer.apps.length ? "on" : s.answer.allowed ? "ready" : "plan", from: s.answer.from };
 const analyticsStands = (s: AnalyticsState): Stands =>
   s.is !== "ready" ? { is: null, from: null } : { is: !s.allowed ? "plan" : !s.offered ? "rest" : analyticsWorks(s) ? "on" : s.id ? "off" : "ready", from: s.from };
-/** Each app by its own answer; one that can't be connected yet has none */
-const standsOf = (claude: ConnectionsState, analytics: AnalyticsState): AllStand => ({ claude: claudeStands(claude), "google-analytics": analyticsStands(analytics), "meta-pixel": { is: "soon", from: null } });
+/** Each app by its own answer */
+const pixelStands = (s: PixelState): Stands =>
+  s.is !== "ready" ? { is: null, from: null } : { is: !s.allowed ? "plan" : !s.live ? "rest" : !s.id ? "ready" : s.on ? "on" : "off", from: s.from };
+const standsOf = (claude: ConnectionsState, analytics: AnalyticsState, pixel: PixelState): AllStand => ({ claude: claudeStands(claude), "google-analytics": analyticsStands(analytics), "meta-pixel": pixelStands(pixel) });
 /** The same in words: a plan without it names the plan that has it */
 const sayStands = (s: Stands, lang: Lang) => (s.is === "plan" ? planLockWords[lang].chip(s.from) : s.is && words[lang][s.is]);
 
@@ -112,13 +115,14 @@ export function Apps() {
   const w = words[lang];
   const { state } = useConnections(lang);
   const analytics = useGoogleAnalytics();
+  const pixel = usePixelSettings();
   usePageTitle(`${brandName(lang)} | ${w.page}`);
   return (
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="store" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
         <PageHead icon="grid" eyebrow={w.page} title={w.title} accent={w.accent} note={w.note} />
-        <Cards apps={APPS} lang={lang} all={standsOf(state, analytics.state)} />
+        <Cards apps={APPS} lang={lang} all={standsOf(state, analytics.state, pixel.state)} />
       </main>
     </div>
   );
@@ -131,7 +135,8 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { id } = app;
   const { state, going, home, askOff, retry, box: question } = useConnections(lang);
   const analytics = useGoogleAnalytics();
-  const all = standsOf(state, analytics.state);
+  const pixel = usePixelSettings();
+  const all = standsOf(state, analytics.state, pixel.state);
   const stands = all[id];
   /* the connections are Claude's: another app's page shows none of them */
   const made = app.href && state.is === "ready" ? state.answer.apps : [];
@@ -157,7 +162,7 @@ export function AppPage({ app }: { app: StoreApp }) {
               </h1>
             </div>
             <div className="mt-4 flex h-6">
-              {stands.is && <span className={stands.is === "on" ? onBox : `rounded-full px-3 py-1 text-xs font-semibold leading-4 ${["soon", "off", "rest"].includes(stands.is) ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, lang)}</span>}
+              {stands.is && <span className={stands.is === "on" ? onBox : `rounded-full px-3 py-1 text-xs font-semibold leading-4 ${["off", "rest"].includes(stands.is) ? "bg-silver text-fg/70" : "bg-lavender/25 text-primary"}`}>{sayStands(stands, lang)}</span>}
             </div>
             {/* so one he removed inside Claude is easy to notice: an app may not tell Bastah it was removed */}
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
@@ -209,6 +214,11 @@ export function AppPage({ app }: { app: StoreApp }) {
         {id === "google-analytics" && (
           <div className="mt-[18px]">
             <GoogleAnalyticsForm lang={lang} state={analytics.state} onRetry={analytics.retry} onSaved={analytics.onSaved} />
+          </div>
+        )}
+        {id === "meta-pixel" && (
+          <div className="mt-[18px]">
+            <MetaPixelForm lang={lang} state={pixel.state} onRetry={pixel.retry} onSaved={pixel.keep} />
           </div>
         )}
 

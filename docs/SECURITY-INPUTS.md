@@ -191,6 +191,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/orders/[id]` | GET, PATCH | merchant, own data | yes | account ceiling | JSON max 1_000 B | URL part, `status` | own |
 | `/api/orders/archive` | GET, POST, PUT | merchant, own data | yes | account ceiling | JSON max 20_000 / 1_000 B | - | own |
 | `/api/orders` | GET | merchant, own data | read only | account ceiling | - | query | own |
+| `/api/meta-pixel` | GET, PUT | merchant, own data | yes | account ceiling | JSON max 1_000 B | - | own (`server/metaPixel.ts`: 10 to 20 digits, or empty; also a CHECK in the table) |
 | `/api/returns` | GET, PUT, POST | merchant, own data | yes | account ceiling | JSON max 400_000 / 40_000 B | query | own |
 | `/api/returns/order` | GET | merchant, own data | read only | account ceiling | - | query | own |
 | `/api/returns/[id]` | POST | merchant, own data | yes | account ceiling | JSON max 20_000 B | URL part | own |

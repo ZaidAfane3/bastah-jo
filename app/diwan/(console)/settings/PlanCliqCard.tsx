@@ -8,8 +8,8 @@ import { Btn, SaveBtn, card, field, useFmt, useT } from "@/components/diwan/ui";
 import { LockIcon, lockedWords, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
 import type { Entry } from "./parts";
 
-/* Where merchants send the money for their plans (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
-   and the account holder's, shown on every merchant's payment page (/settings/plan). Whoever changes it decides where
+/* Where merchants send the money for their plans and themes (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
+   and the account holder's, shown on every merchant's payment page (/settings/plan) and in the theme store's checkout. Whoever changes it decides where
    that money goes, so it is locked like the stores' legal pages (./locked.tsx). Both empty: paying is not open. */
 export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { owner: boolean; hasPassword: boolean } }) {
   const t = useT();
@@ -41,10 +41,10 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-base font-bold">
             <span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>
-            {t("Where merchants pay for their plans", "أين يدفع التجار ثمن باقاتهم")}
+            {t("Where merchants pay for plans and themes", "أين يدفع التجار ثمن الباقات والثيمات")}
           </h2>
           <p className="mt-0.5 text-sm text-muted">
-            {t("Every merchant's payment page shows this CliQ name, and the money for the plans goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر، وإليه يذهب ثمن الباقات.")}
+            {t("Every merchant's payment page and the theme store show this CliQ name, and the money for plans and themes goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر وفي متجر الثيمات، وإليه يذهب ثمن الباقات والثيمات.")}
           </p>
         </div>
         {!unlocked && legal.owner && (
@@ -90,7 +90,7 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
         </dl>
       ) : (
         <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-500/30">
-          {t("Not set yet, so merchants can't pay for a plan themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن الباقة بأنفسهم.")}
+          {t("Not set yet, so merchants can't pay for a plan or a theme themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن باقة أو ثيم بأنفسهم.")}
         </p>
       )}
 

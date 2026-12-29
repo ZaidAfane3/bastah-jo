@@ -17,13 +17,6 @@ export type PayMethod = (typeof PAY_METHODS)[number];
 /* note: the line shown under the way to pay at checkout, in English and Arabic (either may be empty; components/platformPublic.ts
    noteFor shows the other language when the visitor's is empty) */
 export type PaymentMethods = Record<PayMethod, { on: boolean; note: Bi }>;
-/** The ways the theme checkout can take a merchant's payment (it has no cash): only the ones Diwan has on are offered */
-export const THEME_PAYS = ["card", "cliq"] as const satisfies readonly PayMethod[];
-export type ThemePay = (typeof THEME_PAYS)[number];
-/** Whether the theme checkout really takes the merchant's money. Not yet: app/api/themes/purchase only records the theme,
-    its listed price and the way to pay that was picked. So Diwan shows a theme "bought" as a theme chosen, not charged,
-    and never counts it as money received (Payments, Settings' ways to pay, Themes). Turn on with a real checkout. */
-export const THEME_CHECKOUT_CHARGES = false;
 export type Bi = { en: string; ar: string };
 /* Bastah Ship, Bastah's own delivery service: its standard price per order (also what a store's customer pays for delivery), the
    cities it picks up from, the short line under the price, the points listed beside it and its delivery speeds (`levels`).
@@ -230,6 +223,9 @@ export type PlatformSettings = {
   /* the QR code card on the merchant's Store link page (its logo switch, black or purple, PNG / SVG download). Off: the
      card is gone from the page, and the store's QR choices ("seen-store-qr") are refused by server/store/rules/settings.ts */
   store_qr: { on: boolean };
+  /* Meta Pixel in stores (owner, 29 Dec 2026). Off: no store asks its visitors about it or sends Meta anything, whatever its
+     merchant saved; his ID stays (server/metaPixel.ts) */
+  meta_pixel: { on: boolean };
   /* whether Bastah's own campaigns to merchants count how many were opened (Diwan's «فتح» column): a tiny picture in each email reports one open per merchant, counted only, never shown as who. Off: no
      new campaign carries the picture and opens that come in are not counted. Starts on. */
   merchant_campaign_opens: { on: boolean };
@@ -314,7 +310,7 @@ export type SettingKey = keyof PlatformSettings;
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults") is never read, sent or shown; the free themes and the search engine defaults are set in the code
    (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "google_analytics", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans", "plan_cliq"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "invoice_printing", "invoice_marks", "invoice_emails", "new_order_popup", "home_options", "product_alerts", "cart_reminders", "store_qr", "info_pages", "order_notices", "campaign_tracking", "reports_features", "order_archive", "order_returns", "discount_features", "merchant_campaign_opens", "setup_auto_open", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "store_english", "product_colours", "mega_menu", "best_selling", "google_analytics", "meta_pixel", "coupon_guesses", "campaign_limits", "arrived_reminder", "sales_tax", "plans", "plan_cliq"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway,
    whether merchants can print an order's invoice, whether a new order pops up on their dashboard, whether they can send
    cart reminders, which parts of the info pages editor and the reports page are on, and the discount switches (the
@@ -347,8 +343,8 @@ const LEGAL_DEFAULTS: StoreLegalTemplates = {
   privacy: {
     title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
     body: {
-      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics and its cookies, Google learns which pages and products you open here, what you add to your cart and what you order, how you came and how long you stay, with your browser details and IP address. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
-      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics وملفات تعريف الارتباط الخاصة به، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، وكيف وصلت ومدة بقائك، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
+      en: "Privacy policy\n\nWe collect only what we need to process your order: your name, phone number, email and delivery address.\n\nWe use this information to prepare and deliver your order and to contact you about it. We do not sell your personal information.\n\nIf this store uses Google Analytics and its cookies, Google learns which pages and products you open here, what you add to your cart and what you order, how you came and how long you stay, with your browser details and IP address. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nThis store may use Meta Pixel for advertising: to measure its Facebook and Instagram ads and choose who sees them. If it does, Meta learns which pages and products you open here, what you add to your cart and what you order, with your browser details and IP address, and Meta may use this to show you ads. We never send it your name, phone number, email or address. In Europe and the UK the store asks you first. You can turn it off at any time from “Cookie choices” at the bottom of the store.\n\nYou can ask us to see, correct or delete your information at any time by contacting the store.",
+      ar: "سياسة الخصوصية\n\nنجمع فقط ما نحتاجه لإتمام طلبك: اسمك ورقم جوالك وبريدك الإلكتروني وعنوان التوصيل.\n\nنستخدم هذه المعلومات لتجهيز طلبك وتوصيله والتواصل معك بشأنه. ولا نبيع بياناتك الشخصية.\n\nإذا كان هذا المتجر يستخدم Google Analytics وملفات تعريف الارتباط الخاصة به، تعرف Google الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، وكيف وصلت ومدة بقائك، مع بيانات متصفحك وعنوان IP. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nقد يستخدم هذا المتجر بكسل ميتا لأغراض إعلانية: لقياس إعلاناته على فيسبوك وإنستغرام واختيار من يراها. وإذا استخدمه، تعرف ميتا الصفحات والمنتجات التي تفتحها هنا وما تضيفه إلى سلتك وما تطلبه، مع بيانات متصفحك وعنوان IP، وقد تستخدم ميتا ذلك لتعرض لك إعلانات. ولا نرسل إليها أبدًا اسمك أو رقم جوالك أو بريدك أو عنوانك. وفي أوروبا والمملكة المتحدة يسألك المتجر أولًا. ويمكنك إيقافه في أي وقت من «خيارات الكوكيز» أسفل المتجر.\n\nيمكنك في أي وقت أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل مع المتجر.",
     },
   },
 };
@@ -424,6 +420,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   sales_tax: SALES_TAX_DEFAULTS,
   /* SAMPLE default: on, as the mock-up shows it (13 Dec 2026) */
   store_qr: { on: true },
+  meta_pixel: { on: true },
   /* SAMPLE starting value (13 Dec 2026): on */
   merchant_campaign_opens: { on: true },
   /* off (owner, 15 Dec 2026): a store stays closed after its setup until its merchant opens it */
@@ -879,6 +876,7 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "new_order_popup":
     case "product_alerts":
     case "store_qr":
+    case "meta_pixel":
     case "setup_auto_open":
     case "two_step_phone":
     case "custom_domains":

@@ -2,6 +2,7 @@ import type { ListingRow } from "@/components/themeListing";
 import { themePrice } from "@/components/themePrices";
 import type { PoolClient } from "pg";
 import { db } from "./db";
+import type { Reader } from "./settings";
 
 /* The theme store's list in the database (catalog_themes; the rules are in components/themeListing.ts) */
 
@@ -19,10 +20,11 @@ export async function readListings(where: string, params: unknown[] = [], withDe
 
 /** The price of a theme a merchant can buy now, or null. The theme store's list (run from Diwan) decides: a theme live
     there at its price, one in any other step not at all. Only a theme of the code that has no row in the list falls back
-    to the price written in the code (components/themePrices.ts), the same one the pages show until the list arrives. */
-export async function livePrice(id: unknown): Promise<number | null> {
+    to the price written in the code (components/themePrices.ts), the same one the pages show until the list arrives. `q`: a
+    transaction's client, to read inside it. */
+export async function livePrice(id: unknown, q?: Reader): Promise<number | null> {
   if (typeof id !== "string" || id.length > 40) return null;
-  const { rows } = await (await db()).query(`SELECT status, price::float AS price FROM catalog_themes WHERE id = $1`, [id]);
+  const { rows } = await (q ?? (await db())).query(`SELECT status, price::float AS price FROM catalog_themes WHERE id = $1`, [id]);
   if (rows[0]) return rows[0].status === "live" ? Number(rows[0].price) : null;
   return themePrice(id);
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DashSkeleton } from "@/components/DashSkeleton";
 import { ThemeStore } from "@/components/ThemeStore";
 
 export const metadata: Metadata = {
@@ -7,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function ThemesPage() {
-  return <ThemeStore />;
+  /* it follows the address (?theme=…&pay=1 opens a checkout) */
+  return (
+    <Suspense fallback={<DashSkeleton variant="themes" />}>
+      <ThemeStore />
+    </Suspense>
+  );
 }

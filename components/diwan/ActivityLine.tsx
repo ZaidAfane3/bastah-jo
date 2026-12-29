@@ -279,9 +279,10 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if (d.titles) bits.push(`“${t(d.titles.en || d.titles.ar, d.titles.ar || d.titles.en)}”`);
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
-  /* a plan's transfer by its plan, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
+  /* a transfer by its plan or theme, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
   const transfer = row.action === "shop.payment_refused" || row.action === "shop.payment_linked";
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));
+  if ((row.action === "shop.payment" || transfer) && d.theme) bits.push(`${t("Theme: ", "ثيم: ")}${themeNameOf(t, d.theme.id, d.theme)}`);
   if ((row.action === "shop.payment" || transfer) && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
   /* (isolate marks: a number typed in the other language keeps its own order) */
   if (transfer && d.reference) bits.push(`\u2068${latin(d.reference)}\u2069`);

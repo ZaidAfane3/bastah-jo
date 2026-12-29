@@ -1,10 +1,11 @@
 /* The next batch of a Diwan list ("Load more", ui.tsx useMore). Plain TypeScript, so its rule is tested by itself. */
 
-/** A row's identity in a list (its id or number, and its kind where two kinds share numbers: Payments) */
+/** A row's identity in a list (its id or number, and its kind where two kinds share numbers: Payments, where a theme with
+    no payment (`charged` false) has a number of its own too) */
 export const rowKey = (r: unknown): string | null => {
   const o = r as Record<string, unknown> | null;
   const id = o && typeof o === "object" ? o.id ?? o.number : undefined;
-  return typeof id === "string" || typeof id === "number" ? `${String(o?.kind ?? "")}|${id}` : null;
+  return typeof id === "string" || typeof id === "number" ? `${String(o?.kind ?? "")}${o?.charged === false ? "-free" : ""}|${id}` : null;
 };
 
 /** The batch `next` asks for. A list read by page number (`page=3`) moves up when a row above leaves it (a store paid, a

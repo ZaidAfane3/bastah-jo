@@ -2,7 +2,7 @@ import type { Lang } from "./content";
 
 /* The apps on Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026), each with a card and a page of its own
    (Apps.tsx). Kept apart from the pages because the side menu reads the addresses too (dashMenu.tsx).
-   `href`: the other page where he connects it (none: on its own page, or it can't be connected yet: Apps.tsx standsOf). */
+   `href`: the other page where he connects it (none: on its own page: Apps.tsx). */
 
 type Words = Record<Lang, string>;
 export type AppId = "claude" | "meta-pixel" | "google-analytics";

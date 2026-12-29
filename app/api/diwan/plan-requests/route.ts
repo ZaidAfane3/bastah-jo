@@ -1,4 +1,4 @@
-import type { WaitingTransfer } from "@/components/diwan/waitingTransfer";
+import type { PlanTransfer, ThemeTransfer } from "@/components/diwan/waitingTransfer";
 import { payOutcome } from "@/components/planPay";
 import { isPlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
@@ -6,40 +6,46 @@ import { answer } from "@/server/auth";
 import { db } from "@/server/db";
 import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
+import { themeNames } from "@/server/themeNames";
 
 export const dynamic = "force-dynamic";
 
-/* The transfers waiting for staff, oldest first. Diwan's Payments page shows them at its top; one is confirmed or refused
-   by ./[id]. No email or mobile here (security F08): the store's page shows them after the staff member's password. */
+/* The transfers waiting for staff, oldest first: `rows` for a plan, `themes` for a theme. Diwan's Payments page shows them
+   together at its top; one is confirmed or refused by ./[id], a theme's by ../theme-requests/[id]. No email or mobile here (security F08): the store's page shows them after the staff member's password. */
 export const GET = staffRoute("billing", async () => {
   const pool = await db();
-  const [setting, { rows }] = await Promise.all([
-    readSetting("plans", pool),
+  const from = (table: string, what: string) =>
     pool.query(
-      `SELECT r.id, r.account_id, r.plan, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
+      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
               s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day
-         FROM plan_requests r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
+         FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
         WHERE r.status = 'waiting' ORDER BY r.created_at, r.id LIMIT 200`,
-    ),
-  ]);
+    );
+  const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id")]);
   const today = storeToday();
-  const list = rows.map((r): WaitingTransfer => {
-    const current = { plan: isPlanId(r.now_plan) ? r.now_plan : null, paidUntil: (r.until as string | null) ?? null };
-    const { kind, until, credit } = payOutcome(setting, { ...current, planDay: r.plan_day == null ? null : Number(r.plan_day) }, r.plan, today);
-    return {
-      id: String(r.id),
-      shopId: String(r.account_id),
-      shop: r.shop,
-      storeNumber: r.store_number == null ? null : Number(r.store_number),
-      owner: r.owner,
-      suspended: r.suspended === true,
-      plan: r.plan,
-      amount: String(r.amount),
-      reference: r.reference,
-      sentAt: new Date(r.created_at).toISOString(),
-      current,
-      gives: { kind, until, credit },
-    };
+  const sent = (r: Record<string, unknown>) => ({
+    id: String(r.id),
+    shopId: String(r.account_id),
+    shop: r.shop as string | null,
+    storeNumber: r.store_number == null ? null : Number(r.store_number),
+    owner: r.owner as string,
+    amount: String(r.amount),
+    reference: r.reference as string,
+    sentAt: new Date(r.created_at as string).toISOString(),
+    current: { plan: isPlanId(r.now_plan) ? r.now_plan : null, paidUntil: (r.until as string | null) ?? null },
+    suspended: r.suspended === true,
   });
-  return answer({ result: "ok", rows: list });
+  const rows = plans.rows.map((r): PlanTransfer => {
+    const row = sent(r);
+    const { kind, until, credit } = payOutcome(setting, { ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day) }, r.plan, today);
+    return { ...row, plan: r.plan, gives: { kind, until, credit } };
+  });
+  /* each theme's name is asked for once */
+  const names = new Map<string, ReturnType<typeof themeNames>>();
+  const nameOf = (id: string) => {
+    const known = names.get(id) ?? themeNames(pool, id);
+    names.set(id, known);
+    return known;
+  };
+  return answer({ result: "ok", rows, themes: await Promise.all(themes.rows.map(async (r): Promise<ThemeTransfer> => ({ ...sent(r), theme: r.theme_id, themeName: await nameOf(r.theme_id) }))) });
 });

@@ -1731,6 +1731,10 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS courier_note TEXT NOT NULL DEFAULT '';
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS delivery_note TEXT;
 
+  /* meta_pixel: the store's Meta Pixel ID (owner, 28 Dec 2026; server/metaPixel.ts), its digits alone; '' when none */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel TEXT NOT NULL DEFAULT '' CHECK (meta_pixel ~ '^([0-9]{10,20})?$');
+  /* meta_pixel_on: his own switch for it; off, the ID stays and the store sends nothing */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS meta_pixel_on BOOLEAN NOT NULL DEFAULT true;
   /* ---------- Google Analytics in the stores (owner, 29 Dec 2026): server/googleAnalytics.ts ----------
      ga_id: the merchant's Measurement ID alone, never code; '' when none. ga_on: whether he turned it on. */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS ga_id TEXT NOT NULL DEFAULT '' CHECK (ga_id ~ '^(G-[A-Z0-9]{8,12})?$');
@@ -2003,6 +2007,30 @@ export const DIWAN_SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS plan_requests_waiting ON plan_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS plan_requests_account ON plan_requests (account_id, id DESC);
+
+  /* ---------- a theme paid by CliQ, waiting for staff (owner, 29 Dec 2026; server/themePay.ts) ----------
+     As plan_requests, for a theme of the theme store at the price he was shown. A table of its own, so the version of
+     Bastah that was running before it never meets a request with no plan. The theme is his only once staff confirm: then
+     theme_purchases gets its row. One waiting request a store at a time. */
+  CREATE TABLE IF NOT EXISTS theme_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    theme_id    TEXT NOT NULL,
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
+     charged for it, so it is never counted as money). One payment buys one theme. */
+  ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
+  CREATE UNIQUE INDEX IF NOT EXISTS theme_purchases_payment ON theme_purchases (payment_id) WHERE payment_id IS NOT NULL;
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}

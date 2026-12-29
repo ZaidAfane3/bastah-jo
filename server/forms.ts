@@ -103,6 +103,8 @@ export const FORMS = {
   }),
   /* "I've paid" on the plan's payment page (app/api/plan/pay) */
   planPay: z.looseObject({ plan: z.string().max(20), price: z.number(), reference: typed(200), cliq: z.string().max(100).optional(), replaces: z.string().max(18).optional() }),
+  /* the same for a theme, in the theme store (app/api/themes/pay) */
+  themePay: z.looseObject({ theme: z.string().min(1).max(40), price: z.number(), reference: typed(200), cliq: z.string().max(100), replaces: z.string().max(18).optional() }),
   /* "Report this store" (app/api/store-reports) */
   storeReport: z.looseObject({ slug: z.string().max(100), reason: z.enum(REPORT_REASONS), body: z.string().max(20_000), contact: z.string().max(2_000).nullish() }),
 } as const;

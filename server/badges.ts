@@ -7,8 +7,8 @@ import { can, type Staff } from "./staff";
    what someone outside (a merchant, a customer) or another staff member did counts, never the staff member's own work.
    What counts on each page:
      shops:      stores made (a new merchant account)
-     payments:   themes bought with a price, payments another staff member marked as received, and
-                 plan transfers merchants sent that still wait
+     payments:   payments another staff member marked as received, and the plan and theme transfers merchants sent that
+                 still wait (and themes taken before they were paid for)
      ship:       orders for Bastah Ship to deliver (not cancelled ones), from when they became Bastah's to deliver
      tickets:    support tickets opened, or that the merchant wrote in again (a ticket counts once however many messages)
      complaints: reports a customer sent about a store
@@ -33,7 +33,8 @@ const COUNT_SQL: Record<BadgeTab, string> = {
   shops: `SELECT count(*) FROM shops s WHERE s.created_at > seen.at`,
   payments: `SELECT (SELECT count(*) FROM payments p WHERE p.created_at > seen.at AND p.marked_by IS DISTINCT FROM $1)
                   + (SELECT count(*) FROM plan_requests r WHERE r.status = 'waiting' AND r.created_at > seen.at)
-                  + (SELECT count(*) FROM theme_purchases tp WHERE tp.price > 0 AND tp.paid_at > seen.at)`,
+                  + (SELECT count(*) FROM theme_requests r WHERE r.status = 'waiting' AND r.created_at > seen.at)
+                  + (SELECT count(*) FROM theme_purchases tp WHERE tp.price > 0 AND tp.payment_id IS NULL AND tp.paid_at > seen.at)`,
   /* as the Orders list's "Waiting" (server/shipOrders.ts) */
   ship: `SELECT count(*) FROM store_orders o WHERE o.ship_by = 'dukkan' AND o.ship_ready_at > seen.at
            AND o.ship_state = 'waiting' AND o.status NOT IN ('cancelled', 'refunded')`,

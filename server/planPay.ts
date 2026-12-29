@@ -5,6 +5,7 @@ import { plainText } from "./crypto";
 import { db } from "./db";
 import { readSetting, type Reader } from "./settings";
 import { storeNumberText } from "./storeNumber";
+import { boughtThemeSql } from "./planTransfers";
 import { inTransaction } from "./tickets";
 
 /* The merchant's side of paying for a plan by CliQ (components/planPay.ts): what the payment page shows, the request he
@@ -20,12 +21,12 @@ async function shopRow(accountId: string, q: Reader, lock = false): Promise<Shop
   return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), storeNumber: storeNumberText(r.store_number) } : null;
 }
 
-/** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it: the money was found
-    and marked by hand. A received one is told for 2 days. */
+/** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it (a theme's aside):
+    the money was found and marked by hand. A received one is told for 2 days. */
 async function requestOf(accountId: string, q: Reader): Promise<PlanRequest | null> {
   const { rows } = await q.query(
     `SELECT id, plan, amount, reference, status, reason, created_at,
-            CASE status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at)
+            CASE status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${boughtThemeSql("p")})
                         WHEN 'received' THEN decided_at < now() - interval '2 days' ELSE false END AS over
      FROM plan_requests r WHERE account_id = $1 ORDER BY id DESC LIMIT 1`,
     [accountId],
