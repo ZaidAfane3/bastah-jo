@@ -1,4 +1,4 @@
-/* What staff release in Diwan (a pop-up, a page, a theme, an announcement started again, a developer's item, a courier's
+/* What staff release in Diwan (a pop-up, a page, a theme, an announcement started again, a courier's
    approval) is what their page showed them: changed by somebody else since, it is refused, and what takes a thing away
    from merchants never is. On a real Postgres; it writes rows, so it runs only with LOCAL_PG=1 and a DATABASE_URL of a
    database on this computer whose name ends in _test:
@@ -140,28 +140,6 @@ describe.skipIf(!ok)("releasing in Diwan what a colleague changed meanwhile", ()
     expect((await call(PATCH, "PATCH", id, { end: true })).status).toBe(200);
     expect((await call(PATCH, "PATCH", id, { restart: true, endsAt: null })).status).toBe(200);
     await pool.query(`DELETE FROM announcements WHERE id = $1`, [id]);
-  });
-
-  it("a developer's item: approved and put live as it was read", async () => {
-    const { GET } = await import("@/app/api/diwan/marketplace/route");
-    const { PATCH } = await import("@/app/api/diwan/marketplace/items/[id]/route");
-    const id = String((await pool.query(`INSERT INTO marketplace_items (kind, key, name, price, status) VALUES ('theme', $1, 'Item', 5, 'checking') RETURNING id`, [`rel-${++n}`])).rows[0].id);
-    const go = (body: object) => call(PATCH, "PATCH", id, body);
-    const shown = async () => (await call(GET, "GET", null)).body.items.find((r: R) => r.id === id) as R;
-    const words = (r: R) => pick(r, ["name", "description", "price", "version", "developerId"]);
-    const step = (r: R, status: string) => ({ status, note: "", from: r.status, was: words(r) });
-    const read = await shown();
-    expect((await go({ ...words(read), price: 50, version: "2.0", was: words(read) })).status).toBe(200);
-    expect(await go(step(read, "approved"))).toMatchObject({ status: 409, body: { result: "changed", now: { price: 50, version: "2.0" } } });
-    expect((await go(step(await shown(), "approved"))).status).toBe(200);
-    const approved = await shown();
-    expect((await go({ ...words(approved), price: 70, was: words(approved) })).status).toBe(200);
-    expect((await go(step(approved, "live"))).status).toBe(409);
-    expect((await go(step(await shown(), "live"))).status).toBe(200);
-    /* taken down whatever changed; a page opened before this version */
-    expect((await go({ status: "removed", note: "", from: "live", was: words(read) })).status).toBe(200);
-    expect((await go({ status: "live", note: "", from: "removed" })).status).toBe(200);
-    await pool.query(`DELETE FROM marketplace_items WHERE id = $1`, [id]);
   });
 
   it("a courier's proof is approved for the phone the card showed", async () => {

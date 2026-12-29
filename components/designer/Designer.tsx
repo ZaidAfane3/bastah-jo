@@ -2231,7 +2231,7 @@ export function Designer() {
           /* under the bar, as the other "not saved" notes: in it, it left the buttons no room */
           <div role="alert" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl items-center gap-2 rounded-xl bg-card px-3 py-2 text-xs font-semibold text-rose-700 shadow-lg ring-1 ring-rose-500/40">
             <span className="min-w-0 flex-1">
-              {catalogTheme ? t.catalogSaveFail : lang === "ar" ? "لم يُحفظ القالب. حاول مجددًا، وإن تكرر ذلك فسجّل الدخول إلى الديوان من جديد." : "The template was not saved. Try again. If it keeps happening, sign in to Diwan again."}
+              {catalogTheme ? t.catalogSaveFail : lang === "ar" ? "لم يُحفظ القالب. حاول مجددًا، وإن تكرر ذلك فسجّل الدخول إلى Diwan من جديد." : "The template was not saved. Try again. If it keeps happening, sign in to Diwan again."}
             </span>
             <button type="button" onClick={() => setTemplateErr(false)} aria-label={t.cancel} className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted transition hover:bg-fg/10 hover:text-fg">
               <svg {...ico} className="h-3.5 w-3.5"><path d="M6 6l12 12M18 6 6 18" /></svg>

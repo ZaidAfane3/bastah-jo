@@ -438,7 +438,7 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
         {/* «هكذا يراها التاجر:»: the soft card with one white bell card, changing as you type */}
         <section className="rounded-[18px] bg-dk-soft p-5" aria-live="polite">
           <p className="mb-2.5 text-[12px] text-dk-muted">{t("How merchants see it:", "هكذا يراها التاجر:")}</p>
-          <div dir={L === "ar" ? "rtl" : "ltr"} lang={L} className="max-w-[360px] rounded-[16px] bg-white p-4 shadow-[var(--dk-shadow)]">
+          <div dir={L === "ar" ? "rtl" : "ltr"} lang={L} className="max-w-[360px] rounded-[16px] bg-white p-4 shadow-[var(--dk-shadow)] [--icon-tint:rgb(var(--lavender-tint))]">
             <div className="flex gap-2.5">
               <DkIcon name="bell" size={22} />
               <div className="min-w-0">

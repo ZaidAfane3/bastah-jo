@@ -3,7 +3,7 @@ import { db } from "./db";
 
 /* The merchant log (table merchant_log): what each merchant did with his account and his store, for Diwan's "Merchant
    log" page and each store's page (app/api/diwan/merchant-log). Only what happened and, for a few lines, from what to
-   what (his store's name, link, theme, delivery way, his email): never his products, orders, customers or passwords.
+   what (his store's name, link, theme, delivery way, ways to pay, his email): never his products, orders, customers or passwords.
    The details are sealed (server/crypto.ts) and come back opened by db(). Writing a line never holds up or breaks what
    the merchant did: it is sent off and a problem is only logged. */
 
@@ -34,6 +34,7 @@ export type MerchantAction =
   | "store.link"
   | "store.theme"
   | "store.delivery"
+  | "store.pays"
   | "store.first-product"
   | "store.first-order"
   /* with Bastah */
@@ -57,7 +58,7 @@ export const MERCHANT_ACTIONS: readonly MerchantAction[] = [
   "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "profile.change",
   "twostep.on", "twostep.off", "twostep.recovery-used",
   "store.setup-step", "store.setup-done", "store.ready", "store.opened", "store.live", "store.offline", "store.paused", "store.resumed", "store.name", "store.link",
-  "store.theme", "store.delivery", "store.first-product", "store.first-order",
+  "store.theme", "store.delivery", "store.pays", "store.first-product", "store.first-order",
   "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "analytics.on", "analytics.off", "analytics.id",
 ];
 

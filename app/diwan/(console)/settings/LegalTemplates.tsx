@@ -267,8 +267,8 @@ function UnlockDialog({ hasPassword, problemText, onClose, onUnlocked }: {
       title={t("Unlock the store legal pages", "فتح قفل الصفحات القانونية للمتاجر")}
       body={
         hasPassword
-          ? t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في الديوان. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")
-          : t("Unlocking needs your own Diwan password.", "فتح القفل يحتاج إلى كلمة مرورك في الديوان.")
+          ? t("Type your own Diwan password. The pages stay unlocked for 10 minutes or until you save.", "اكتب كلمة مرورك في Diwan. تبقى الصفحات مفتوحة 10 دقائق أو حتى تحفظ.")
+          : t("Unlocking needs your own Diwan password.", "فتح القفل يحتاج إلى كلمة مرورك في Diwan.")
       }
       onClose={onClose}
       onSubmit={submit}

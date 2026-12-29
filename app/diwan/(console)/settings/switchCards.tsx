@@ -236,7 +236,7 @@ export function CampaignOpens({ e }: { e: Entry<"merchant_campaign_opens"> }) {
       name={t("Count email opens", "عدّ فتح الإيميلات")}
       sub={t(
         "Campaigns to merchants show how many opened them. Counts only: Diwan never sees who opened one. Some mail apps open every email by themselves, so the share is a rough guide.",
-        "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى الديوان من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
+        "تُظهر حملات التجار كم منهم فتحها. أعداد فقط: لا يرى Diwan من فتحها. بعض تطبيقات البريد تفتح كل رسالة وحدها، فالنسبة تقريبية.",
       )}
       feminine={false}
     />

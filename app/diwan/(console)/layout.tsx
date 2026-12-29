@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   /* Arabic first, ending in Diwan's name; DiwanShell sets the tab's title in the staff's language, with the page's name */
-  title: "فريق بسطة · ديوان",
+  title: "فريق بسطة · Diwan",
   robots: { index: false, follow: false },
 };
 
