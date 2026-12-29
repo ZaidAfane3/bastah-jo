@@ -10,6 +10,9 @@ import { cleanProduct, type Product } from "@/components/records";
 import { addOf, productDiff } from "@/components/store/products";
 import { PLANS_DEFAULT, type PlanId, type PlansSetting } from "@/components/plans";
 import { changeAs } from "./store/changeAs";
+/* no days between two campaigns here: what is tried is the plan's emails a month */
+vi.mock("@/components/diwan/platformSettings", async (real) => ({ ...(await real<object>()), CAMPAIGN_GAP_DAYS: 0 }));
+
 
 const mails = vi.hoisted(() => [] as { subject: string; to: string }[]);
 vi.mock("./email", async (real) => ({
@@ -481,7 +484,6 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
   it("campaigns: none on Basic; one that passes what is left is refused with the numbers; two at once can't both go", async () => {
     const small = { ...PLANS_DEFAULT.plans, growth: { ...PLANS_DEFAULT.plans.growth, campaignEmails: 5 } };
     await setPlans({ plans: small });
-    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('campaign_limits', '{"gapDays":0}') ON CONFLICT (key) DO NOTHING`);
     const { startCampaign } = await import("./campaigns");
     const s = await store("basic");
     await buyers(s.id, 3);
@@ -501,7 +503,6 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
   });
 
   it("while new orders are paused, or the plan ended: no back-in-stock email and no campaign, nothing claimed or counted; a batch already going finishes", async () => {
-    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('campaign_limits', '{"gapDays":0}') ON CONFLICT (key) DO NOTHING`);
     const { startCampaign } = await import("./campaigns");
     const { backInStockSignup, notifyBackInStock, sweepBackInStock } = await import("./storeSignups");
     const { listStoreCarts } = await import("./storeCarts");

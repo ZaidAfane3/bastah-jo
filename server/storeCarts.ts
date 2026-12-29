@@ -59,10 +59,10 @@ import { isObj } from "@/components/isObj";
    built: a cart with only a mobile can't be reminded yet). Each email carries a link back to the store that fills the
    basket again (?cart=<id>-<signature>, cartFromLink): the signature is a keyed fingerprint of the cart, so a link can't
    be made up for another cart, and it holds as long as the cart is kept. Limits, all here on the server, their numbers
-   from Diwan (platform setting cart_reminders: on, max, gapHours, storeDay, addressDay): at most `max` reminders a cart
+   in platformSettings.ts CART_REMINDER_LIMITS: at most `max` reminders a cart
    and never two closer than `gapHours`; only for a cart abandoned, not recovered, with an email, left after the
    merchant turned reminders on; and per store and per email address across Bastah in 24 hours, so no store can use
-   reminders to flood a mailbox. Diwan's switch off: none goes. */
+   reminders to flood a mailbox. */
 
 /** A cart with no change for this long counts as abandoned */
 export const CART_IDLE_MINUTES = 60;
@@ -424,7 +424,7 @@ export type CartRow = {
 /* a cart's automatic reminders, as its card says: the next one at `at` ("next"), due now and going out with the next
    sweep ("soon"), due but the store sent its most for these 24 hours ("full"), waiting because the store is closed
    ("closed": paused, not opened yet or suspended, which the sweep skips), all of the store's steps sent ("done"), none
-   because it has only a mobile ("phone"), because reminders are off (the store's or Diwan's switch, "off"), because
+   because it has only a mobile ("phone"), because reminders are off (the store's switch, "off"), because
    it was left before the store turned them on ("before"), or because its next one's time passed more than LATE_HOURS
    ago while reminders were held ("missed": the sweep never sends one that late; a change he makes starts it again);
    ended by an order ("recovered") */
@@ -457,8 +457,7 @@ export async function listStoreCarts(
 ): Promise<{ carts: CartRow[]; next: string | null; count: number; recovered: number; average: number; open: number; openValue: number; recoveredCarts: number; remindersSent: number; reminded: number; notReminded: number; auto: { on: boolean; closed: boolean; paused: boolean; full: boolean; plan: boolean } }> {
   const pool = await db();
   kickCartReminders();
-  const [{ on }, mine, shop, today] = await Promise.all([
-    readSetting("cart_reminders"),
+  const [mine, shop, today] = await Promise.all([
     autoRow(pool, accountId),
     storeOf(pool, accountId),
     pool.query(`SELECT count(*)::int AS n FROM store_cart_reminder_sends WHERE account_id = $1 AND sent_at > now() - interval '24 hours'`, [accountId]),
@@ -467,7 +466,7 @@ export async function listStoreCarts(
   const plan = await planOf(accountId);
   const most = Math.min(CART_REMINDER_LIMITS.max, plan.limits.cartReminders);
   const steps = mine ? cartSteps(mine, { ...CART_REMINDER_LIMITS, max: most }) : [];
-  const autoOn = on && most > 0 && !!mine?.on;
+  const autoOn = most > 0 && !!mine?.on;
   /* what holds them back while they are on, as the sweep does: the store closed (paused, not opened yet, suspended, its
      plan ended), or it sent its most for these 24 hours (storeDay) */
   /* (or its new orders are paused: a reminder would bring the customer to a cart he can't order) */
@@ -541,10 +540,10 @@ export async function listStoreCarts(
     /* the carts reminded at least once, and the open ones never reminded */
     reminded: Number(s.reminded) || 0,
     notReminded: Number(s.not_yet) || 0,
-    /* whether the store's automatic reminders are on (its switch and Diwan's), and while on, whether they wait because
+    /* whether the store's automatic reminders are on (its switch), and while on, whether they wait because
        the store is closed, or sent its most for today */
     /* paused: the store is open and only its new orders are paused, by his plan */
-    auto: { on: autoOn, closed, paused: closed && !!shop?.open, full, plan: on && !!mine?.on && most === 0 },
+    auto: { on: autoOn, closed, paused: closed && !!shop?.open, full, plan: !!mine?.on && most === 0 },
   };
 }
 
@@ -606,19 +605,19 @@ async function usableCoupons(q: Q, accountId: string): Promise<Coupon[]> {
   return list.filter((c) => c.active && c.method !== "auto" && !!c.code && c.type !== 3 && couponDates(c) === "now" && !nextOrderEnded(c) && !(c.limit > 0 && c.used >= c.limit));
 }
 
-/** The merchant's page: his choice (a new store: CART_AUTO_DEFAULT, off), Diwan's switch and the limits (the steps he can
+/** The merchant's page: his choice (a new store: CART_AUTO_DEFAULT, off), the limits (the steps he can
     pick), the codes he can put in, and the languages his store is in (the message boxes he is asked: server/storeEnglish.ts) */
-export async function cartAutoOf(accountId: string): Promise<{ settings: CartAuto; limits: { on: boolean; max: number; gapHours: number }; locked: boolean; coupons: ReminderCoupon[]; languages: StoreLanguage }> {
+export async function cartAutoOf(accountId: string): Promise<{ settings: CartAuto; limits: { max: number; gapHours: number }; locked: boolean; coupons: ReminderCoupon[]; languages: StoreLanguage }> {
   const pool = await db();
   kickCartReminders();
-  const [{ on }, mine, coupons, languages, plan] = await Promise.all([readSetting("cart_reminders"), autoRow(pool, accountId), usableCoupons(pool, accountId), storeLangOf(pool, accountId), planOf(accountId)]);
+  const [mine, coupons, languages, plan] = await Promise.all([autoRow(pool, accountId), usableCoupons(pool, accountId), storeLangOf(pool, accountId), planOf(accountId)]);
   /* the most a cart: every store's, or his plan's when that is less (one, while his plan has none: the page is locked then) */
   const fit = { ...CART_REMINDER_LIMITS, max: Math.min(CART_REMINDER_LIMITS.max, Math.max(1, plan.limits.cartReminders)) };
   const { onSince: _since, ...settings } = mine ?? { ...CART_AUTO_DEFAULT, onSince: null };
   return {
     /* his steps as they are allowed now (fitCartAuto): a step past the most has no picker, and a save keeps these */
     settings: fitCartAuto(settings, fit),
-    limits: { on, max: fit.max, gapHours: fit.gapHours },
+    limits: { max: fit.max, gapHours: fit.gapHours },
     /* the plan that has them, when his has none (then nothing goes out: he can change them or switch them off, not on) */
     locked: plan.limits.cartReminders === 0,
     coupons: coupons.map((c) => ({ id: c.id, code: c.code, name: c.name })),
@@ -801,7 +800,6 @@ type ShopCtx = { accountId: string; slug: string; store: string; /* its own send
 /** One sweep: every due step of every store with reminders on, oldest carts first. Gives how many went out. */
 export async function sweepCartReminders(): Promise<number> {
   if (!emailOn() && !isDev()) return 0;
-  if (!(await readSetting("cart_reminders")).on) return 0;
   const limits = CART_REMINDER_LIMITS;
   const pool = await db();
   const lock = await pool.connect();

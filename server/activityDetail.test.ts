@@ -33,7 +33,8 @@ describe("a platform setting's change in the Staff log", () => {
   });
 
   it("numbers are named, a way to pay's switch is told and its note only named", async () => {
-    const cards = SETTING_DEFAULTS.bastah_card;
+    /* (a line of a setting that is gone still reads) */
+    const cards = { silver: 5, gold: 75, black: 100 };
     expect(await text("bastah_card", cards, { ...cards, gold: 80 })).toContain("changed: Gold card");
     const pay = SETTING_DEFAULTS.payment_methods;
     const off = { ...pay, cod: { on: false, note: pay.cod.note } };

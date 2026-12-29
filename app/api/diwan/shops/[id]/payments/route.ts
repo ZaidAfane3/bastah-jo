@@ -15,7 +15,7 @@ import { STAFF_TEXT } from "@/components/limits";
 
 export const dynamic = "force-dynamic";
 
-const METHODS = ["bank", "cliq", "cash", "card"];
+const METHODS = ["cliq", "cash", "card"];
 
 /* Marks a payment as received: { amount (JOD), method, reference?, paidOn: "yyyy-mm-dd", note? }. With
    { months: 1 to 24 } it also pays for that many months of the store's plan, or of { plan } (needed for a store with none):

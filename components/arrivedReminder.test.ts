@@ -1,6 +1,5 @@
 /* The "did it arrive?" reminder's words and link in the bell, and Diwan's number of days */
 import { describe, expect, it } from "vitest";
-import { cleanSetting, SETTING_DEFAULTS } from "./diwan/platformSettings";
 import { shipAfter } from "./orderWords";
 import { notificationLink, serverNotificationText, type AppNotification } from "./notifications";
 
@@ -35,9 +34,4 @@ describe("did it arrive?", () => {
     expect(shipAfter(waiting, "shipping", "cancelled")).toBe(waiting);
   });
 
-  it("starts at 3 days and takes whole days from 1 to 30", () => {
-    expect(SETTING_DEFAULTS.arrived_reminder).toEqual({ days: 3 });
-    expect(cleanSetting("arrived_reminder", { days: 5 })).toEqual({ days: 5 });
-    for (const days of [0, 2.5, 31, "x", null]) expect(cleanSetting("arrived_reminder", { days })).toBeNull();
-  });
 });

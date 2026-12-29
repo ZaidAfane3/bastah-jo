@@ -59,7 +59,6 @@ import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { useBoxErrors, useSending } from "./useSending";
 import { merchantMoney, currencyWord } from "./moneyText";
-import { usePublicSettings, useSettingsHeard } from "./platformPublic";
 import { canSendBy, sendByNow } from "./whatsappSending";
 import { InstagramImport, InstagramLinked } from "./InstagramImport";
 import { Chev, addCategory, categoryOver, CategoryPicker, IC, Ico, Lbl, useCategoryItems, XIcon } from "./productFields";
@@ -69,7 +68,7 @@ import { knownLabel, missingWords, otherLang, unusedWords, wordKey, type WordFie
 import { announceCategoryRenames, onCategoryRenames, withRenamedCategories } from "./categoryChanges";
 import { categoriesAsk, categoriesButtonWords, discountsLosing, listsLosing, ProductCategories } from "./ProductCategories";
 import { EmptyState } from "./dash/EmptyState";
-import type { SalesTax } from "./diwan/platformSettings";
+import { SALES_TAX, type SalesTax } from "./diwan/platformSettings";
 import { Jod } from "./Jod";
 
 type Draft = {
@@ -330,8 +329,8 @@ function linksLost(before: Product[], after: Product[], lang: "en" | "ar", listB
   return productsCopy[lang].linksLost(uses.names, uses.count);
 }
 
-/** A product's VAT rate as the form opens it (`vat`: the draft's, "" for Diwan's standard): a rate Bastah has since taken
-    off Diwan's list moves to the standard one, which its new orders save (components/reportFacts.ts productVat), and
+/** A product's VAT rate as the form opens it (`vat`: the draft's, "" for the standard): a rate Bastah has since taken
+    off its list moves to the standard one, which its new orders save (components/reportFacts.ts productVat), and
     `removed` keeps it for the note that says so; any other rate stays as it is. */
 export function vatOnOpen(vat: string, tax: SalesTax): { vat: string; removed: number | null } {
   if (vat === "") return { vat, removed: null };
@@ -339,23 +338,12 @@ export function vatOnOpen(vat: string, tax: SalesTax): { vat: string; removed: n
   return tax.rates.includes(n) ? { vat, removed: null } : { vat: "", removed: Number.isFinite(n) ? n : null };
 }
 
-/** The VAT rate a save writes for a product (registered store). The merchant picked one in the field: that one. He
-    didn't: the form's rate came from vatOnOpen on the settings known when it opened (or when they last changed), which
-    can be the defaults or an old cached copy until the server answers (platformPublic.ts useSettingsHeard), so until it
-    has, the product keeps the rate it was saved with rather than a "removed" one moved to the standard by a stale list. */
-export function vatToSave(draftVat: string, x: { touched: boolean; heard: boolean; stored: number | undefined }): number | undefined {
-  if (!x.touched && !x.heard) return cleanVatBp(x.stored);
-  return cleanVatBp(draftVat === "" ? undefined : Number(draftVat));
-}
-
 export function Products() {
   const { lang } = usePrefs();
   const p = productsCopy[lang];
-  /* Diwan's sales tax rates, and whether this store is registered for sales tax (its invoice settings): only then the
+  /* The sales tax rates, and whether this store is registered for sales tax (its invoice settings): only then the
      form asks a product's VAT rate */
-  const salesTax = usePublicSettings().sales_tax;
-  /* the server has answered with the settings (until then salesTax can be the defaults or an old cached copy) */
-  const settingsHeard = useSettingsHeard();
+  const salesTax = SALES_TAX;
   const taxed = taxRegistered(useKind("invoice").value);
   const cw = colourWords[lang];
 
@@ -378,7 +366,6 @@ export function Products() {
   /* the VAT rate the open product had that Bastah took off the list (vatOnOpen), for its note; null: none */
   const [vatGone, setVatGone] = useState<number | null>(null);
   /* the merchant changed the VAT field since the form opened (until then the form follows Diwan's list as it arrives) */
-  const vatTouched = useRef(false);
   const folds = useFolds();
   const [picked, setPicked] = useState<number[]>([]);
   /* «تحديد»: the checkboxes and what can be done with the picked ones show only while it is on (owner, 23 Dec 2026) */
@@ -691,7 +678,6 @@ export function Products() {
   const openEdit = (x: Product) => {
     const d = draftOf(x);
     setEditing(x.id);
-    vatTouched.current = false;
     setVatGone(vatOnOpen(x.vatBp !== undefined ? String(x.vatBp) : "", salesTax).removed);
     opened.current = x;
     /* photos still on their way belong to the product they were picked for, never to this one */
@@ -736,7 +722,6 @@ export function Products() {
     if (!roomFor(1)) return;
     setEditing("new");
     newId.current = tempId();
-    vatTouched.current = false;
     setVatGone(null);
     opened.current = null;
     photoRound.current++;
@@ -809,27 +794,6 @@ export function Products() {
   }, [flash]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
-
-  /* Diwan's VAT rates arrived or changed while a product is open (the form opened on the defaults or an old cached copy):
-     until the merchant touches the VAT field, its rate and the "no longer offered" note are worked out again from the
-     product's own saved rate (vatOnOpen), and the form as opened takes it too, so it is no unsaved change */
-  const taxKey = `${salesTax.rates.join(",")}/${salesTax.standard}`;
-  useEffect(() => {
-    const x = opened.current;
-    if (typeof editing !== "number" || !x || x.id !== editing || vatTouched.current) return;
-    const again = vatOnOpen(x.vatBp !== undefined ? String(x.vatBp) : "", salesTax);
-    setVatGone(again.removed);
-    setDraft((d) => (d.vat === again.vat ? d : { ...d, vat: again.vat }));
-    setClean((c) => {
-      try {
-        const s = JSON.parse(c) as [Draft, string[], { x: number; y: number }];
-        return s[0].vat === again.vat ? c : JSON.stringify([{ ...s[0], vat: again.vat }, s[1], s[2]]);
-      } catch {
-        return c;
-      }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- salesTax is read through taxKey (a new object each answer)
-  }, [taxKey, editing]);
 
   /* A signed-in store sends each photo to Bastah's server (shrunk in the browser first, components/media.ts) and keeps its
      address. Signed out or in the tour, or when it can't be sent right now, it is shrunk to a small picture kept in this
@@ -989,7 +953,7 @@ export function Products() {
       sku: cleanSku(draft.sku) || undefined,
       skus: cleanSkus(draft.skus, { kind: draft.kind, sizes: sized ? sizes : [], colours }),
       /* its VAT rate: chosen only by a store registered for sales tax; any other keeps the one it had */
-      vatBp: taxed ? vatToSave(draft.vat, { touched: vatTouched.current, heard: settingsHeard, stored: opened.current?.vatBp }) : opened.current?.vatBp,
+      vatBp: taxed ? cleanVatBp(draft.vat === "" ? undefined : Number(draft.vat)) : opened.current?.vatBp,
       /* a new category typed but not added with its button still counts; only spaces is no category */
       ...(() => {
         const categories = productCategories({ categories: [...draft.categories, cleanLine(typedCat, NEW_CATEGORY_MAX)] });
@@ -1616,7 +1580,7 @@ export function Products() {
                       {taxed && (
                         <div className="pp-f">
                           <Lbl id="p-vat">{p.vat}</Lbl>
-                          <select id="p-vat" value={draft.vat} onChange={(e) => { vatTouched.current = true; set("vat", e.target.value); }} className="pp-field">
+                          <select id="p-vat" value={draft.vat} onChange={(e) => set("vat", e.target.value)} className="pp-field">
                             <option value="">{p.vatStandard(String(salesTax.standard / 100))}</option>
                             {salesTax.rates.filter((r) => r !== salesTax.standard).map((r) => (
                               <option key={r} value={String(r)}>{`${r / 100}%`}</option>

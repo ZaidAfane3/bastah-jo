@@ -110,8 +110,8 @@ export type Product = ProductWords & {
      reportFacts.ts sizeSkuKey / colourSkuKey). An order line keeps the one it sold (reportFacts.ts lineSku). */
   sku?: string;
   skus?: Record<string, string>;
-  /* Its sales tax (VAT) rate in hundredths of a percent, one of Diwan's (platform setting sales_tax), chosen only by a
-     store registered for sales tax; none: Diwan's standard rate (reportFacts.ts productVat) */
+  /* Its sales tax (VAT) rate in hundredths of a percent, one of SALES_TAX (diwan/platformSettings.ts), chosen only by a
+     store registered for sales tax; none: the standard rate (reportFacts.ts productVat) */
   vatBp?: number;
   /* Optional, and a product can be in several: none means the store shows it under "Other" ("أخرى") */
   categories: string[];

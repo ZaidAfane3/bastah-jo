@@ -5,13 +5,6 @@ only what is still to do: every item was checked against the app and the open pu
 finished ones were removed.
 Keep this list up to date: add an item whenever something is left "for launch", and delete it once it is done.
 
-Open pull requests that finish or change an item here (each one updates this file itself when it is merged):
-- #73: how merchants pay their plan (by CliQ), and a last check of Meta's APIs.
-- #83 and #72: the checks for Google Analytics and Meta Pixel in stores.
-- #84: `STORE_EMAIL_DOMAIN`, a separate domain for the stores' campaigns.
-- #85: what happens when a plan ends unpaid (for the terms).
-- #86: a paid theme can no longer go live without being bought.
-
 ## 1. Domain and server (whoever runs the server / Cloudflare)
 
 - [ ] **Send emails with Amazon SES instead of Resend** (owner, 18 Dec 2026). Today every email (codes, orders, receipts,
@@ -102,8 +95,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       number set in Diwan > Platform settings > Support contact, and needs one there.
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
-- [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch,
-      after the open pull requests that change them are merged (#72, #75, #83, #89).
+- [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
@@ -263,9 +255,9 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       CliQ name opens them. Until it is filled in, and while CliQ is switched off in Diwan's ways to pay, only free themes
       can be taken.
 - [ ] A database made before 22 Dec 2026 still holds the old commission tables, unused, until it is reset.
-- [ ] **The terms say nothing about what Bastah charges.** The commission sections were taken out; the subscription needs
-      its own section (price, renewal, non-payment, cancelling, refunds), checked by a lawyer. Non-payment is decided (owner,
-      29 Dec 2026): the store closes to customers when its last paid day ends, and opens again once a payment is confirmed.
+- [ ] **The terms' section "What you pay Bastah" is not finished.** It says how plans and paid themes are paid and what happens
+      when a plan ends. The owner still decides, and a lawyer checks: whether a payment is ever given back, how a merchant
+      cancels, and how long before a price change merchants are told.
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
@@ -320,8 +312,7 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
       take a box ticked beforehand as a yes, and want refusing to be as easy as accepting. Ask whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
       `components/storefront/consent.ts`), and what is needed for visitors under 18 and for data that goes to Google
       outside Jordan.
-- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
-      about Google isn't in it. Add it there. Merchants who already wrote their own privacy page add it themselves.
+- [ ] **Merchants who already wrote their own privacy page** add the paragraph about Google themselves.
 - [ ] **Test it with a real Google Analytics account** on bastah.co: save its ID, press Accept in the store, and place an order
       with Google's Realtime report open. page_view, view_item, add_to_cart, begin_checkout and one purchase must come, with
       the store's address and none of the customer's details. Try it in Safari on an iPhone and in Firefox too.
@@ -338,9 +329,8 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
       starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether a store may ask again a day after a no, for advertising too, and the same about the bar as for Google
       Analytics above (switches that start on, no "Decline"), as Meta Pixel is for advertising, and whether it is enough
       under Jordan's Personal Data Protection Law, and for visitors under 18.
-- [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph
-      about Meta isn't in it. Add it there. A policy a merchant wrote himself, or kept from before 13 Dec, doesn't get it
-      either: his Meta Pixel page tells him to add it.
+- [ ] **A policy a merchant wrote himself**, or kept from before 13 Dec, doesn't get the paragraph about Meta: his Meta
+      Pixel page tells him to add it.
 - [ ] **Test it with a real Pixel** on bastah.co: save its ID, press Accept in the store, and place an order while Meta's
       Events Manager > Test events is open. PageView, ViewContent, AddToCart, InitiateCheckout and one Purchase must come, each
       with the store's address and none of the customer's details. Until now it was tested with Meta's real script but a made-up
@@ -358,9 +348,9 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **Later:** exchanges, collecting the product with Bastah Ship, and codes by SMS for older orders without an email.
 
 ## Stores' sales tax rates (owner, 19 Dec 2026)
-- [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** Diwan > Settings > «نسب ضريبة المبيعات» holds the
+- [ ] **Confirm the stores' sales tax (VAT) rates with the accountant.** `SALES_TAX` in `components/diwan/platformSettings.ts` holds the
       rates a store registered for sales tax picks for its products and the standard one (sample: 16% standard, with
-      10, 8, 5, 4, 2, 1 and 0%; platform setting `sales_tax`). Prices are tax-included. Each order line keeps the rate it
+      10, 8, 5, 4, 2, 1 and 0%). Prices are tax-included. Each order line keeps the rate it
       was sold at, so set them right before stores start selling.
 
 ## Closed months for reports (owner, 20 Dec 2026)

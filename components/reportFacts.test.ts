@@ -2,10 +2,10 @@
    sold, the waived delivery fee, the stock moves between two copies of the products and his own orders' status changes. */
 import { describe, expect, it } from "vitest";
 import { cleanOrder, cleanProduct } from "./records";
-import { SALES_TAX_DEFAULTS } from "./diwan/platformSettings";
+import { SALES_TAX } from "./diwan/platformSettings";
 import { cleanSku, lineFacts, lineSku, productVat, stockLeaves, stockMoves, taxNumberAtSale, taxRegistered, typedSku, waivedFee } from "./reportFacts";
 
-const tax = SALES_TAX_DEFAULTS;
+const tax = SALES_TAX;
 
 describe("lineFacts (what a line keeps of its product when it is sold)", () => {
   const p = { id: 1, name: "Oud", price: 40, cost: 12.345, sku: "OUD-1", vatBp: 800 };

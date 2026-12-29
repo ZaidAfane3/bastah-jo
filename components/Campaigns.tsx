@@ -11,7 +11,7 @@ import { onServer } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
 import { usePrefs } from "./Prefs";
 import { whyRefused } from "./whyRefused";
-import { CAMPAIGN_LIMIT_DEFAULTS } from "./diwan/platformSettings";
+import { CAMPAIGN_GAP_DAYS } from "./diwan/platformSettings";
 import { EmptyState } from "./dash/EmptyState";
 import { PLANS_DEFAULT } from "./plans";
 import { usePlan } from "./planClient";
@@ -42,7 +42,6 @@ const infoOf = (d: Record<string, any>): Info => ({
   nextAt: typeof d.nextAt === "string" ? d.nextAt : null,
   emailOn: !!d.emailOn,
   mobileOn: !!d.mobileOn,
-  tracking: d.tracking === true,
   slug: String(d.slug ?? ""),
   month: d.month && typeof d.month === "object" ? { limit: Number(d.month.limit) || 0, used: Number(d.month.used) || 0 } : null,
 });
@@ -59,7 +58,7 @@ function samples(lang: Lang): { rows: Row[]; info: Info } {
     { ...base, id: "s2", channel: "email", status: "sending", subject: ar ? "وصل العود الجديد" : "New oud arrived", preview: ar ? "اكتشف عودنا الجديد…" : "Discover our new oud…", recipients: 860, sent: 412, opened: 0, clicked: 0, createdAt: at(0.2), updatedAt: at(0.01), startedAt: at(0.02), finishedAt: null },
     { ...base, id: "s3", channel: "email", status: "sent", subject: ar ? "شكرًا لعملائنا" : "Thank you customers", preview: ar ? "شكرًا لأنكم معنا…" : "Thank you for being with us…", recipients: 1102, sent: 1102, opened: 485, clicked: 29, createdAt: at(20), updatedAt: at(19), startedAt: at(19), finishedAt: at(18.9) },
   ];
-  return { rows, info: { stats: { total: 3, drafts: 0, sent: 2754, lastAt: at(0.02), unsubscribed: 4, paused: 2, reasons: { "too-many": 2, "not-relevant": 1, "never-signed-up": 0, other: 1 } }, gapDays: CAMPAIGN_LIMIT_DEFAULTS.gapDays, nextAt: at(0.02 - CAMPAIGN_LIMIT_DEFAULTS.gapDays), emailOn: true, mobileOn: false, tracking: true, slug: "your-store", month: { limit: PLANS_DEFAULT.plans.pro.campaignEmails, used: 2754 } } };
+  return { rows, info: { stats: { total: 3, drafts: 0, sent: 2754, lastAt: at(0.02), unsubscribed: 4, paused: 2, reasons: { "too-many": 2, "not-relevant": 1, "never-signed-up": 0, other: 1 } }, gapDays: CAMPAIGN_GAP_DAYS, nextAt: at(0.02 - CAMPAIGN_GAP_DAYS), emailOn: true, mobileOn: false, slug: "your-store", month: { limit: PLANS_DEFAULT.plans.pro.campaignEmails, used: 2754 } } };
 }
 
 /* ---------------- the page ---------------- */
@@ -357,7 +356,7 @@ export function Campaigns() {
                     i={i}
                     c={c}
                     lang={lang}
-                    tracking={!!info?.tracking}
+                   
                     busy={opening === x.id}
                     asking={asking === x.id}
                     deleting={deleting === x.id}
@@ -410,7 +409,7 @@ export function Campaigns() {
           }}
         />
       )}
-      {viewing && <CampaignDetails x={viewing} c={c} lang={lang} tracking={!!info?.tracking} onClose={() => setViewing(null)} />}
+      {viewing && <CampaignDetails x={viewing} c={c} lang={lang} onClose={() => setViewing(null)} />}
     </div>
   );
 }
@@ -484,11 +483,11 @@ const planeIcon = (
    with a tick when sent, orange with a plane while sending; Silver with no icon for a draft, a failed or a stopped one),
    its name with the status's words under it, then its numbers: «مستلم» (how many it goes to), «فتح» and «نقر» (the share
    of those it reached who opened it and who pressed its button). A sent one draws them as a funnel; with no figures yet
-   ("—": it carries no counting) there is no funnel, and with Diwan's campaign_tracking off only the first number shows.
+   ("—": it carries no counting) there is no funnel.
    One that is sending shows "Sent to" and a bar of how many it reached so far (read again every few seconds: the bar
    slides on). At the card's end "View", or for a draft "Edit" and "Delete" (asked once). */
-function CampaignCard({ x, i, c, lang, tracking, busy, asking, deleting, delFailed, tour, onOpen, onAsk, onKeep, onDelete }: {
-  x: Row; i: number; c: Copy; lang: Lang; tracking: boolean; busy: boolean; asking: boolean; deleting: boolean; delFailed: string; tour: boolean;
+function CampaignCard({ x, i, c, lang, busy, asking, deleting, delFailed, tour, onOpen, onAsk, onKeep, onDelete }: {
+  x: Row; i: number; c: Copy; lang: Lang; busy: boolean; asking: boolean; deleting: boolean; delFailed: string; tour: boolean;
   onOpen: () => void; onAsk: () => void; onKeep: () => void; onDelete: () => void;
 }) {
   const st = statusOf(x, c);
@@ -500,14 +499,14 @@ function CampaignCard({ x, i, c, lang, tracking, busy, asking, deleting, delFail
   const to = x.status === "draft" ? "-" : countNum(x.recipients);
   const steps: [string, string][] = [
     [to, c.nums.to],
-    ...(tracking && x.status !== "sending"
+    ...(x.status !== "sending"
       ? ([
           [opened === null ? "-" : `${opened}%`, c.nums.opened],
           [clicked === null ? "-" : `${clicked}%`, c.nums.clicked],
         ] as [string, string][])
       : []),
   ];
-  const funnel = x.status === "sent" && tracking && opened !== null && clicked !== null;
+  const funnel = x.status === "sent" && opened !== null && clicked !== null;
   const share = x.recipients > 0 ? Math.min(100, (x.sent / x.recipients) * 100) : 0;
   const draft = x.status === "draft";
   return (
@@ -562,7 +561,7 @@ function CampaignCard({ x, i, c, lang, tracking, busy, asking, deleting, delFail
 }
 /* ---------------- a campaign that started: what it said and how it went ---------------- */
 
-function CampaignDetails({ x, c, lang, tracking, onClose }: { x: Full; c: Copy; lang: Lang; tracking: boolean; onClose: () => void }) {
+function CampaignDetails({ x, c, lang, onClose }: { x: Full; c: Copy; lang: Lang; onClose: () => void }) {
   const d = c.details;
   const f = c.form;
   const st = statusOf(x, c);
@@ -592,7 +591,7 @@ function CampaignDetails({ x, c, lang, tracking, onClose }: { x: Full; c: Copy; 
             [d.failed, x.failed],
             [d.skipped, x.skipped],
             /* opened and clicked, as on its card, while Diwan counts them and this campaign carries the counting */
-            ...(tracking && x.opened !== null ? [[c.nums.opened, x.sent && x.status !== "sending" ? pctOf(x.opened, x.sent) : "-"], [c.nums.clicked, x.sent && x.status !== "sending" ? pctOf(x.clicked ?? 0, x.sent) : "-"]] : []),
+            ...(x.opened !== null ? [[c.nums.opened, x.sent && x.status !== "sending" ? pctOf(x.opened, x.sent) : "-"], [c.nums.clicked, x.sent && x.status !== "sending" ? pctOf(x.clicked ?? 0, x.sent) : "-"]] : []),
           ].map(([k, v]) => (
             <div key={k as string} className="rounded-xl bg-soft/70 px-3 py-2.5">
               <dt className="text-xs text-muted">{k}</dt>

@@ -8,8 +8,7 @@ import { searchMatches } from "./foldText";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
 import { usePrefs } from "./Prefs";
-import { publicSettings, usePublicSettings } from "./platformPublic";
-import { LEGAL_PAGES, legalOf, legalStarter, type LegalPage } from "./diwan/platformSettings";
+import { LEGAL_TEMPLATES, LEGAL_PAGES, legalOf, legalStarter, type LegalPage } from "./diwan/platformSettings";
 import { useOwnLeave } from "./leaveGuard";
 import { leaveUnasked } from "./session";
 import { toast } from "./dash/Toast";
@@ -34,7 +33,7 @@ import { copy } from "./infoPagesWords";
    (his other pages), each opening a full-page editor with a formatting bar and a side panel.
 
    Policies start empty (owner, 9 Dec): a store has no return, terms or privacy page until he turns on «استخدم السياسة
-   التلقائية» (the text then follows the template Bastah's staff write in Diwan, store_legal_templates, and is locked) or
+   التلقائية» (the text then follows Bastah's template, platformSettings.ts LEGAL_TEMPLATES, and is locked) or
    writes his own. A store that started before this keeps the pages it has (their old plain text reads as before). */
 
 export { type InfoPage, PAGE_TITLE_MAX, fitPageTitle, typedPageTitle, titleHasDroppedSigns, TITLE_SIGNS_WORDS, newPageId, sameNamePage, SAME_NAME_WORDS } from "./infoPageParts";
@@ -138,7 +137,6 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
   const c = copy[lang];
   const other = lang === "ar" ? "en" : "ar";
   /* Bastah's policy templates */
-  const ps = usePublicSettings();
 
   const kept = useKind("pages");
   const languageKnown = useStoreLanguageKnown();
@@ -357,7 +355,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
       type: p.type,
       /* only this language's text: the other language's shows faded in the box (below); an automated policy's title is
          the template's as it is now */
-      title: legal && p.auto === true ? publicSettings().store_legal_templates[legal].title[tl] || p.title[tl] : p.title[tl],
+      title: legal && p.auto === true ? LEGAL_TEMPLATES[legal].title[tl] || p.title[tl] : p.title[tl],
       published: p.published,
       footer: p.footer,
       auto: !!legal && p.auto === true,
@@ -367,7 +365,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
   };
   /* an empty policy row: the editor opens with the template's title and no text (it is made when he saves) */
   const openEmptyPolicy = (k: LegalPage, push = true) => {
-    const tpl = publicSettings().store_legal_templates[k];
+    const tpl = LEGAL_TEMPLATES[k];
     if (push) {
       toAddress(k, true);
       pushed.current = true;
@@ -458,7 +456,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
               <ul>
                 {LEGAL_PAGES.map((k, i) => {
                   const p = firsts.get(k);
-                  const tpl = ps.store_legal_templates[k];
+                  const tpl = LEGAL_TEMPLATES[k];
                   return (
                     <li key={k}>
                       <button type="button" onClick={() => (p ? openPage(p) : openEmptyPolicy(k))} className={rowCls}>

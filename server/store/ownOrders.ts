@@ -1,3 +1,4 @@
+import { SALES_TAX } from "@/components/diwan/platformSettings";
 import { everSale } from "@/components/orderDeleteRule";
 import type { WithFacts } from "@/components/orderFacts";
 import { checkoutShipMode } from "@/components/safeOrder";
@@ -18,9 +19,9 @@ import { bumpRev, changeValue, savedValue } from "./values";
 
 /** What Diwan has set */
 async function ordersAhead(): Promise<Partial<Facts>> {
-  const s = await readSettings(["payment_methods", "dukkan_ship", "sales_tax"] as const);
+  const s = await readSettings(["payment_methods", "dukkan_ship"] as const);
   return {
-    tax: s.sales_tax,
+    tax: SALES_TAX,
     preview: { pays: storePaysFrom(s.payment_methods), ship: s.dukkan_ship },
   };
 }

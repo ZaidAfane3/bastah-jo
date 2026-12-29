@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cleanLine, cleanLines, visibleLength } from "./safe";
 import { pageChanged, sideWritten } from "./pageWords";
-import { publicSettings, usePublicSettings } from "./platformPublic";
-import { legalStarter, type LegalPage } from "./diwan/platformSettings";
+import { LEGAL_TEMPLATES, legalStarter, type LegalPage } from "./diwan/platformSettings";
 import { StatefulButton } from "./StatefulButton";
 import { useSending } from "./useSending";
 import { useSaveHold } from "./saveHold";
@@ -66,7 +65,7 @@ type PageOp = Extract<DesignOp, { kind: "pages" }>;
 
 /* Bastah's template as his store shows it: the return one with his days (returnsPromise.ts) */
 const shownTpl = (k: LegalPage) => {
-  const t = publicSettings().store_legal_templates[k];
+  const t = LEGAL_TEMPLATES[k];
   return k === "returns" ? { ...t, body: returnsBoth(t.body, returnDaysNow()) } : t;
 };
 
@@ -125,7 +124,6 @@ export function Editor({
   /* what he wrote in the language not showing now, and what it was when it opened: one Save keeps both */
   const [stash, setStash] = useState<Partial<Record<Lang, { title: string; doc: RichDoc; from: { title: string; doc: string } }>>>({});
   const other = tl === "ar" ? "en" : "ar";
-  const ps = usePublicSettings();
   const returnDays = useReturnDays();
   const isNew = draft.id === "new";
   const policy = !!draft.legal || draft.pol;
@@ -173,7 +171,7 @@ export function Editor({
   /* the selection inside the box when he went to the link box or a button, put back before a command runs */
   const range = useRef<Range | null>(null);
 
-  /* the template's text, as Bastah's staff wrote it in Diwan, for this language */
+  /* the template's text, as Bastah wrote it, for this language */
   const tplDoc = (k: LegalPage, l: Lang = tl): { title: string; doc: RichDoc } => {
     const tp = shownTpl(k);
     const o: Lang = l === "ar" ? "en" : "ar";
@@ -184,7 +182,7 @@ export function Editor({
   /* the page's words in a language he has not opened yet */
   const wordsIn = (l: Lang): { title: string; doc: RichDoc } => {
     if (lock && draft.legal) return tplDoc(draft.legal, l);
-    if (!page) return { title: draft.legal ? publicSettings().store_legal_templates[draft.legal].title[l] ?? "" : "", doc: [] };
+    if (!page) return { title: draft.legal ? LEGAL_TEMPLATES[draft.legal].title[l] ?? "" : "", doc: [] };
     return { title: page.title[l] ?? "", doc: page.content[l] || page.rich?.[l]?.length ? richOf(page.rich, page.content[l], l, page.title[l]) : [] };
   };
   /* «العربية | English»: the words showing are put aside as they are, and the other language's come in */
@@ -357,7 +355,7 @@ export function Editor({
     } else {
       setDraft({ ...draft, auto: false });
       /* the other language starts from the template's text too, his to change from now on */
-      const was = publicSettings().store_legal_templates[draft.legal];
+      const was = LEGAL_TEMPLATES[draft.legal];
       setStash(both && was.title[other] && was.body[other] ? { [other]: { ...tplDoc(draft.legal, other), from: { title: "", doc: "" } } } : {});
     }
   };
@@ -405,13 +403,13 @@ export function Editor({
     }
 
     if (draft.id !== "new" && !saw.current && !page) return;
-    const tp = lock && draft.legal ? ps.store_legal_templates[draft.legal] : null;
+    const tp = lock && draft.legal ? LEGAL_TEMPLATES[draft.legal] : null;
     const plain = cleanLines(richPlain(now), RICH_MAX + 2000);
     /* this language's words; the other language's stay as they are */
     const wordsHere = (saved: InfoPage | null): Pick<InfoPage, "title" | "content" | "rich"> => {
       if (tp) return { title: { ...tp.title }, content: { ...tp.body } };
       /* An automated policy he turns off here keeps, in the other language, the template's words as customers read them
-         until now (pages test 18 Dec 2026, POL-01): the copy saved with it can be older than Diwan's template */
+         until now (pages test 18 Dec 2026, POL-01): the copy saved with it can be older than Bastah's template */
       const was = saved && draft.legal && saved.auto === true ? shownTpl(draft.legal) : null;
       const p: InfoPage | null =
         saved && was && (was.title[other] || was.body[other])

@@ -1,6 +1,6 @@
+import { HEARD_CHOICES } from "@/components/diwan/platformSettings";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
-import { readSetting } from "@/server/settings";
 import { prepareShops } from "@/server/shops";
 import { staffRoute } from "@/server/staff";
 import { REAL_STORE_ORDER } from "@/server/orderSql";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
    customers at least once), got a first order. period: 7, 30 or 90 (days) or all. Each step counts the shops that reached it, whatever the
    order they did things in.
    heard: how the same shops' merchants heard about Bastah (the «كيف سمعت عن بسطة؟» pop-up, components/HeardAbout.tsx):
-   a count per answer, each with its words from Diwan's heard_about setting (null for a choice since removed: shown by
+   a count per answer, each with its words from HEARD_CHOICES (platformSettings.ts) (null for a choice since removed: shown by
    its id), how many skipped it and how many have not answered yet. Accounts made before the question are left out.
    notes: what the ones who picked "other" wrote (owner, 29 Dec 2026), newest first, each with its store. */
 const NOTES_MOST = 200;
@@ -34,9 +34,9 @@ export const GET = staffRoute("shops.read", async (req) => {
     [days],
   );
   const pool = await db();
-  const [heardRows, noteRows, set] = await Promise.all([
+  const [heardRows, noteRows] = await Promise.all([
     pool.query(
-      /* not answered yet: choice NULL, never a word that could also be a choice's id (Diwan may name one "waiting") */
+      /* not answered yet: choice NULL, never a word that could also be a choice's id */
       `SELECT a.heard_about AS choice, count(*)::int AS n
          FROM shops s JOIN accounts a ON a.id = s.account_id
         WHERE ($1::int IS NULL OR s.created_at > now() - make_interval(days => $1::int))
@@ -54,14 +54,13 @@ export const GET = staffRoute("shops.read", async (req) => {
         LIMIT ${NOTES_MOST}`,
       [days],
     ),
-    readSetting("heard_about"),
   ]);
   const count = (id: string | null) => Number(heardRows.rows.find((r) => r.choice === id)?.n ?? 0);
   const picked = heardRows.rows.filter((r) => r.choice !== null && r.choice !== "skip");
-  /* Diwan's order first (with the ones nobody picked), then "other", then choices since removed */
-  const listed = [...set.choices.map((c) => c.id), "other"];
+  /* The list's order first (with the ones nobody picked), then "other", then choices since removed */
+  const listed = [...HEARD_CHOICES.map((c) => c.id), "other"];
   const choices = [
-    ...set.choices.map((c) => ({ id: c.id, label: { en: c.en, ar: c.ar }, n: count(c.id) })),
+    ...HEARD_CHOICES.map((c) => ({ id: c.id, label: { en: c.en, ar: c.ar }, n: count(c.id) })),
     { id: "other", label: null, n: count("other") },
     ...picked.filter((r) => !listed.includes(r.choice)).map((r) => ({ id: String(r.choice), label: null, n: Number(r.n) })),
   ];

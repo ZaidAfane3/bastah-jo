@@ -16,7 +16,6 @@ import { kindNow, reload } from "./store/memory";
 import { initialOf } from "./safe";
 import { usePageTitle } from "./pageTitle";
 import { merchantCall, onServer } from "./merchantApi";
-import { usePublicSettings } from "./platformPublic";
 import { CART_REMINDER_LIMITS } from "./diwan/platformSettings";
 import { PIC_SIZES, pictureProps } from "./picture";
 import { maskEmail } from "./safeEmail";
@@ -78,8 +77,8 @@ const words = {
   en: {
     eyebrow: "Marketing",
     title: ["Carts waiting for ", "their owners"],
-    /* the «?» beside the title: every limit on carts and reminders. The reminders' numbers are Diwan's (platform setting
-       cart_reminders: {max}, {gap} hours, {store} a store, {address} an address), the rest server/storeCarts.ts's
+    /* the «?» beside the title: every limit on carts and reminders. The reminders' numbers are the code's
+       (CART_REMINDER_LIMITS: {max}, {gap} hours, {store} a store, {address} an address), the rest server/storeCarts.ts's
        (CART_IDLE_MINUTES, CART_KEEP_DAYS) */
     limitsOpen: "Limits on carts and reminders",
     limits: [
@@ -552,8 +551,8 @@ export function AbandonedCarts() {
   const r = content[lang].reports;
   const t = words[lang];
   const ar = lang === "ar";
-  /* Diwan's switch for reminders, and every store's limits */
-  const rem = { ...CART_REMINDER_LIMITS, on: usePublicSettings().cart_reminders.on };
+  /* every store's limits */
+  const rem = CART_REMINDER_LIMITS;
 
   /* In the platform tour the carts are the mock-up's samples */
   const [tour, setTour] = useState(false);
@@ -722,7 +721,7 @@ export function AbandonedCarts() {
     "is-returned": top.recoveredCarts,
   };
   const rate = wholePercent(top.recoveredCarts, top.count);
-  const on = tour || (autoOn && rem.on);
+  const on = tour || autoOn;
 
   /* how long ago a cart was left, as the mock-up says it */
   const ago = (h: number) => hoursAgoText(now - h * 3_600_000, lang, now);

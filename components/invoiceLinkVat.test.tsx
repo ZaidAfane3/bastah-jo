@@ -42,7 +42,7 @@ vi.mock("@/server/settings", async () => {
   const { SETTING_DEFAULTS } = await import("@/components/diwan/platformSettings");
   return {
     readSettings: async () => SETTING_DEFAULTS,
-    readSetting: async (k: keyof typeof SETTING_DEFAULTS) => (k === "store_legal_templates" ? SETTING_DEFAULTS[k] : null),
+    readSetting: async () => null,
   };
 });
 vi.mock("@/server/db", () => ({

@@ -18,8 +18,7 @@ import { campaignStop, campaignTestSubject } from "./emailWords";
 import { sendUnderKey, sleep, verdictOf } from "./sendUnderKey";
 import { iso, parsed, text } from "./rowValues";
 import { changedMeanwhile, sameValue } from "./sameSetting";
-import { readSetting, readSettings, type Reader } from "./settings";
-import type { CampaignLimits } from "@/components/diwan/platformSettings";
+import { CAMPAIGN_GAP_DAYS } from "@/components/diwan/platformSettings";
 import { promoKey, promoOffAmong, shopperReady } from "./shoppers";
 import { inTransaction } from "./tickets";
 import { planClosedSql } from "./planEnd";
@@ -43,7 +42,7 @@ import { linkIn } from "./emailLayout";
    Starting one ("Send now", startCampaign) fixes its recipients in one transaction: the campaign must still be a draft
    (so a double click or a second tab starts it once), the store not suspended, email set up, and the store past its
    gap (owner, 22 Dec 2026: one campaign every 3 days, nothing else): it starts at most one campaign every gapDays days,
-   Diwan's number (platform setting campaign_limits). One that failed with none sent doesn't count. Then a worker in this server (kickCampaigns) sends it
+   the number in the code (platformSettings.ts CAMPAIGN_GAP_DAYS). One that failed with none sent doesn't count. Then a worker in this server (kickCampaigns) sends it
    in batches of BATCH through Resend's batch sending, each request on its turn of the one clock all bulk email shares
    (server/resendPace.ts: one request every PACE_MS for all stores' campaigns and «ذكّر الكل» together; Resend allows a
    few requests a second for the whole of Bastah, and sign-in codes must still get through). Every batch carries its own
@@ -69,13 +68,12 @@ import { linkIn } from "./emailLayout";
    The signed link (unsubToken) is the only proof needed: it names this store and this address's fingerprint, nothing else.
    Bastah's staff can stop a campaign that is sending (Diwan > Campaigns, stopCampaign): the rest is not sent and the merchant is told. Staff see counts, never the recipients.
 
-   Opened and clicked (the mock-up's numbers on each campaign): while Diwan's campaign_tracking is on, a campaign started
-   then is `tracked`, and each of its emails carries a tiny picture (/api/public/campaigns/open) and sends its button
+   Opened and clicked (the mock-up's numbers on each campaign): an email campaign
+   is `tracked`: each of its emails carries a tiny picture (/api/public/campaigns/open) and sends its button
    through /api/public/campaigns/click, which goes on to the merchant's own link. Both name the campaign and the reader's
    fingerprint with a signature (trackToken), so nobody can count for another reader or campaign. Each reader counts once
    for opened and once for clicked (a click counts as opened too: some mail apps never load pictures), on their row, and
-   the campaign keeps the totals. Counts only: the merchant never learns who. With the setting off, the merchant sees no
-   such numbers and the two links record nothing (they still show the picture and go on to the link). */
+   the campaign keeps the totals. Counts only: the merchant never learns who. */
 
 /* the most drafts one store keeps */
 const DRAFTS_MAX = 100;
@@ -153,7 +151,7 @@ function readTrackToken(t: unknown): { campaignId: string; hash: string } | null
 }
 
 /** Counts one reader of a tracked campaign as having opened it (`click` false) or pressed its button (`click` true: opened
-    too), each once; nothing while Diwan's campaign_tracking is off. Gives the campaign's button link for a click (where the
+    too), each once. Gives the campaign's button link for a click (where the
     reader goes on to), or null (a link that isn't real: the caller sends them to the store's site). */
 export async function noteCampaignView(t: unknown, click: boolean): Promise<{ url: string | null }> {
   const k = readTrackToken(t);
@@ -166,7 +164,7 @@ export async function noteCampaignView(t: unknown, click: boolean): Promise<{ ur
   /* in the campaign's language, as a button that isn't counted opens (emailLayout.ts linkIn) */
   const words = { subject: text(rows[0].subject), heading: text(rows[0].heading), body: text(rows[0].body) };
   const url = labelled ? linkIn(labelled, campaignLang(words)) ?? labelled : null;
-  if (rows[0].tracked !== true || !(await readSetting("campaign_tracking")).on) return { url };
+  if (rows[0].tracked !== true) return { url };
   /* one statement: the reader's row (locked, so two loads at once count once) marks the first open and the first click,
      and the campaign's totals grow by exactly what was marked. A reader whose email is still being handed over counts too. */
   await pool.query(
@@ -327,10 +325,6 @@ const matches = (p: Person, a: CampaignAudience, now: number) =>
   (a.days === 0 || p.last >= now - a.days * 86_400_000) &&
   p.orders >= (a.minOrders > 1 ? a.minOrders : 0);
 
-/** How a store's campaigns are limited now (Diwan's campaign_limits; `q`: the connection to read through, a held one
-    when the caller holds one, server/settings.ts Reader) */
-const campaignLimits = (q?: Reader): Promise<CampaignLimits> => readSetting("campaign_limits", q);
-
 /** How many of the store's customers a campaign with this audience would reach now */
 export async function countAudience(accountId: string, channel: CampaignChannel, audience: CampaignAudience): Promise<{ count: number }> {
   const now = Date.now();
@@ -408,7 +402,7 @@ const NEXT_AT = `(SELECT max(started_at) + make_interval(days => $2::int) FROM s
 
 /** The merchant's campaigns, newest first, a page at a time (`before`: the id the page before gave as `next`), and his
     numbers: how many campaigns, drafts and messages sent, when the last one started, when he may start the next (nextAt, null: now;
-    Diwan's campaign_limits.gapDays), how many people unsubscribed and how many paused now, how many times each reason was given, and
+    CAMPAIGN_GAP_DAYS), how many people unsubscribed and how many paused now, how many times each reason was given, and
     his words for the unsubscribe page. Counts only: never anyone's address. */
 export async function listCampaigns(accountId: string, before: string | null) {
   const pool = await db();
@@ -419,7 +413,6 @@ export async function listCampaigns(accountId: string, before: string | null) {
   );
   const more = rows.length > LIST_PAGE;
   const campaigns = (more ? rows.slice(0, LIST_PAGE) : rows).map((r) => listed(rowOf(r)));
-  const limits = await campaignLimits();
   const s = (
     await pool.query(
       `SELECT count(*)::int AS total, count(*) FILTER (WHERE status = 'draft')::int AS drafts, COALESCE(sum(sent), 0)::int AS sent,
@@ -427,7 +420,7 @@ export async function listCampaigns(accountId: string, before: string | null) {
               (SELECT count(*)::int FROM store_unsubscribes WHERE account_id = $1 AND paused_until IS NULL) AS unsubscribed,
               (SELECT count(*)::int FROM store_unsubscribes WHERE account_id = $1 AND paused_until > now()) AS paused
          FROM store_campaigns WHERE account_id = $1`,
-      [accountId, limits.gapDays],
+      [accountId, CAMPAIGN_GAP_DAYS],
     )
   ).rows[0];
   const shop = await shopOf(pool, accountId);
@@ -441,11 +434,9 @@ export async function listCampaigns(accountId: string, before: string | null) {
     next: more ? campaigns[campaigns.length - 1].id : null,
     stats: { total: Number(s?.total) || 0, drafts: Number(s?.drafts) || 0, sent: Number(s?.sent) || 0, lastAt: iso(s?.last), unsubscribed: Number(s?.unsubscribed) || 0, paused: Number(s?.paused) || 0, reasons },
     nextAt: nextAt && Date.parse(nextAt) > Date.now() ? nextAt : null,
-    gapDays: limits.gapDays,
+    gapDays: CAMPAIGN_GAP_DAYS,
     emailOn: emailOn(),
     mobileOn: MOBILE_SENDING,
-    /* Diwan's campaign_tracking: off, the page shows no Opened / Clicked */
-    tracking: (await readSetting("campaign_tracking")).on,
     slug: shop?.slug ?? "",
     /* his plan's emails for this Jordan month and what went of them (server/plans.ts); null: his plan has no campaigns */
     month: await planOf(accountId, pool).then(async (p) => (planHas(p, "campaigns") ? { limit: p.limits.campaignEmails, used: await campaignEmailsUsed(accountId, pool) } : null)),
@@ -536,7 +527,7 @@ export type StartResult =
   /* it would send more than his plan's emails left this month: how many the plan has, how many went, are left and this one
      would send, and the lowest plan with more (null: none) */
   | { status: 409; body: { result: "plan-limit"; limit: number; used: number; left: number; asked: number; plan: PlanId | null } }
-  /* the store's last campaign started less than campaign_limits.gapDays days ago; the next may start at nextAt */
+  /* the store's last campaign started less than CAMPAIGN_GAP_DAYS days ago; the next may start at nextAt */
   | { status: 429; body: { result: "too-soon"; gapDays: number; nextAt: string } }
   /* email is not set up on this server (RESEND_API_KEY / EMAIL_FROM) */
   | { status: 503; body: { result: "no-sender" } };
@@ -568,15 +559,14 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
     if (problems.length) return await done({ status: 400 as const, body: { result: "invalid" as const, problems } });
     if (cur.channel === "mobile" && !MOBILE_SENDING) return await done({ status: 409 as const, body: { result: "mobile-soon" as const } });
     if (!emailOn()) return await done({ status: 503 as const, body: { result: "no-sender" as const } });
-    /* the settings through this transaction's own connection, never a second one from the pool while it is held (r3
-       PR #47: every start at once each held one and waited for another) */
-    const { campaign_limits: limits, campaign_tracking: tracking } = await readSettings(["campaign_limits", "campaign_tracking"], c);
+    /* every read through this transaction's own connection, never a second one from the pool while it is held (r3 PR #47:
+       every start at once each held one and waited for another) */
     const plan = await planOf(accountId, c);
     if (!planHas(plan, "campaigns")) return await done({ status: 403 as const, body: planRefusal(plan, "campaigns") });
     if (ordersPaused(plan)) return await done({ status: 409 as const, body: { result: "orders-paused" as const } });
     /* read under the store's lock, so a campaign started a moment ago (committed) counts too */
-    const nextAt = iso((await c.query(`SELECT ${NEXT_AT} AS next_at`, [accountId, limits.gapDays])).rows[0]?.next_at);
-    if (nextAt && Date.parse(nextAt) > Date.now()) return await done({ status: 429 as const, body: { result: "too-soon" as const, gapDays: limits.gapDays, nextAt } });
+    const nextAt = iso((await c.query(`SELECT ${NEXT_AT} AS next_at`, [accountId, CAMPAIGN_GAP_DAYS])).rows[0]?.next_at);
+    if (nextAt && Date.parse(nextAt) > Date.now()) return await done({ status: 429 as const, body: { result: "too-soon" as const, gapDays: CAMPAIGN_GAP_DAYS, nextAt } });
 
     const now = Date.now();
     const lang = campaignLang(cur);
@@ -606,7 +596,7 @@ export async function startCampaign(accountId: string, id: string, was?: unknown
     const up = await c.query(
       `UPDATE store_campaigns SET status = 'sending', recipients = $3, sender = $4, started_at = now(), updated_at = now(), note = NULL, tracked = $5, labelled = $6, mailbox = $7
         WHERE id = $1 AND account_id = $2 RETURNING ${COLUMNS}`,
-      [id, accountId, people.length, plainText(shop.store), cur.channel === "email" && tracking.on, cur.channel === "email", mailbox || null],
+      [id, accountId, people.length, plainText(shop.store), cur.channel === "email", cur.channel === "email", mailbox || null],
     );
     await c.query("COMMIT");
     started = listed(rowOf(up.rows[0]));

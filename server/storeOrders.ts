@@ -1,6 +1,6 @@
 import type { PoolClient, QueryResultRow } from "pg";
 import { STATUS_KEYS, type StatusKey } from "@/components/ordersContent";
-import { SHIP_LEVELS, type Bi, type ShipLevel } from "@/components/diwan/platformSettings";
+import { SALES_TAX, SHIP_LEVELS, type Bi, type ShipLevel } from "@/components/diwan/platformSettings";
 import { checkCoupon, cleanCoupon, cleanInvoice, cleanProductWords, taxNumber as cleanTaxNumber, orderMatches, parseList, productCategories, PRODUCT_MAX, type Coupon, type CouponRefusal } from "@/components/records";
 import { discountTerms, freeDeliveryShown, priceDiscounts, runningNextCoupon, type AppliedDiscount, type DiscountCustomer } from "@/components/discounts";
 import { cleanLine, cutText, safeStoredImage, shownName, SLUG_RULE } from "@/components/safe";
@@ -377,7 +377,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
      since (the stock it took makes the reloaded page cut it), so this send has a new key: if that earlier order got in,
      it is the answer, never a second order */
   const previous = previousAttempts(body.previous, attempt);
-  const settings = await readSettings(["payment_methods", "dukkan_ship", "sales_tax"] as const);
+  const settings = await readSettings(["payment_methods", "dukkan_ship"] as const);
   /* the shoppers' accounts' tables (server/shoppers.ts), on a server that started before they existed; an order never
      waits on a failure there (its account is linked at the next start) */
   await shopperReady().catch(() => {});
@@ -539,7 +539,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     /* each line keeps what its product cost him, its sales tax rate (a store registered for sales tax only) and its SKU
        as they are now (components/reportFacts.ts lineFacts): a later change of the product never changes this order.
        Never sent to the customer (the answer below gives priced.items). */
-    const tax = storeTax(data.get(INVOICE_KEY), settings.sales_tax);
+    const tax = storeTax(data.get(INVOICE_KEY), SALES_TAX);
     const rawProducts = new Map<number, Record<string, unknown>>();
     if (Array.isArray(products)) for (const p of products) if (isObj(p) && productId(p.id) !== null && !rawProducts.has(productId(p.id) as number)) rawProducts.set(productId(p.id) as number, p);
     /* and what its product discounts took off it (dz.lineOff, by the same lines' order), so its tax is worked out on

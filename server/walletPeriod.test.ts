@@ -5,7 +5,6 @@
      first, so its rows add up to the two figures; one cancelled before it was sold, or a card/CliQ order nobody marked
      paid, never; a refunded one is marked returned. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { noPaymentsText, rowsCutText } from "@/components/walletRows";
 
 const t = (day: string, hm = "12:00") => new Date(`${day}T${hm}:00+03:00`).getTime();
@@ -25,7 +24,6 @@ const query = async (sql: string) => {
 vi.mock("@/server/db", () => ({ db: async () => ({ query }) }));
 vi.mock("@/server/settings", () => ({
   readSettings: async () => ({
-    bastah_card: SETTING_DEFAULTS.bastah_card,
     payment_methods: { cod: { on: true }, cliq: { on: true }, card: { on: true } },
   }),
 }));

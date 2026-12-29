@@ -1,10 +1,10 @@
 import { db } from "./db";
-import { readSetting } from "./settings";
+import { ARRIVED_REMINDER_DAYS } from "@/components/diwan/platformSettings";
 
 /* «هل وصل الطلب؟» / "Did it arrive?" (owner, 29 Dec 2026). Delivery companies have no link to Bastah: the merchant talks to
    Bastah Ship or his own courier outside the site and marks each order delivered himself. One he forgets stays out for
    delivery: its customer never gets the "delivered" email, and a cash order never reads as paid. So an order out for
-   delivery for Diwan's number of days (platform setting arrived_reminder, 3) asks him in his bell.
+   delivery for 3 days (platformSettings.ts ARRIVED_REMINDER_DAYS) asks him in his bell.
 
    - Counted from the last time it went out for delivery (order_status_history; an order from before the history: its last
      change, asked about once only). store_orders.arrive_asked_at is when he was asked: once each time it goes out, so an order moved back and
@@ -17,7 +17,6 @@ import { readSetting } from "./settings";
    - The bell only, no email. */
 export async function sweepArrivedReminders(): Promise<number> {
   const pool = await db();
-  const { days } = await readSetting("arrived_reminder", pool);
   const { rows } = await pool.query(
     `WITH due AS (
        SELECT o.id FROM store_orders o
@@ -36,7 +35,7 @@ export async function sweepArrivedReminders(): Promise<number> {
      INSERT INTO notifications (account_id, kind, params)
        SELECT account_id, 'askArrived', jsonb_build_object('number', min(number), 'count', count(*)) FROM asked GROUP BY account_id
      RETURNING id`,
-    [days],
+    [ARRIVED_REMINDER_DAYS],
   );
   return rows.length;
 }

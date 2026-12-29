@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { shaped, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
 import { MethodBadge, MethodSelect, ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
-import { Btn, card, DataTable, downloadCsv, field, Loaded, LoadMore, PageHead, send, td, useFmt, useMore, useT } from "@/components/diwan/ui";
+import { Badge, Btn, card, DataTable, downloadCsv, field, Loaded, LoadMore, PageHead, send, td, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
@@ -48,7 +48,7 @@ const tileOn = tile.replace("ring-1 ring-fg/[0.08]", "ring-2 ring-primary");
 type Use = { count: number; total: string; stores: number };
 type Data = {
   /* count: every row matching; paid and total: those that are money received (`charged`) */
-  rows: Pay[]; count: number; paid: number; total: string; page: number; pages: number; methods: (Use & { method: string })[]; all: Use;
+  rows: Pay[]; count: number; paid: number; total: string; page: number; pages: number; methods: (Use & { method: string; on: boolean })[]; all: Use;
   /* how many of each kind match the other filters, for the tabs */
   kinds: { payment: number; theme: number };
   /* the store's name when the list is narrowed to one store */
@@ -226,6 +226,7 @@ export default function PaymentsPage() {
         }
         count={(method ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0)}
         onClear={() => setList({ method: "", from: "", to: "" })}
+        searchIcon={{ label: t("Search payments", "البحث في المدفوعات"), typed: !!q }}
         search={
           <input
             type="search"
@@ -290,9 +291,13 @@ export default function PaymentsPage() {
                         aria-pressed={on}
                         title={on ? t("Show every method", "عرض كل الطرق") : t("Show only this method", "عرض هذه الطريقة فقط")}
                         onClick={() => pickMethod(on ? "" : m.method)}
-                        className={`${on ? tileOn : tile} text-start transition hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+                        className={`${on ? tileOn : tile} ${m.on ? "" : "opacity-50 grayscale"} text-start transition hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                       >
-                        <span className="flex min-h-9 items-center"><MethodBadge method={m.method} size={26} className="text-sm" /></span>
+                        <span className="flex min-h-9 items-center justify-between gap-2">
+                          <MethodBadge method={m.method} size={26} className="text-sm" />
+                          {/* a way to pay that is off in the platform settings: the whole card is greyed */}
+                          {!m.on && <Badge>{t("Off", "متوقفة")}</Badge>}
+                        </span>
                         <span className="mt-3 block text-2xl font-extrabold tabular-nums tracking-tight">{f.jod(m.total)}</span>
                         <span className="mt-1 block text-xs text-muted">
                           {f.count(m.count, ["payment", "payments"], { one: "دفعة واحدة", two: "دفعتان", few: "دفعات", many: "دفعة" })} · {f.count(m.stores, ["store", "stores"], { one: "متجر واحد", two: "متجران", few: "متاجر", many: "متجرًا" })}

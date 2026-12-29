@@ -24,9 +24,9 @@ const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*ari
 beforeEach(() => void (now.lang = "en"));
 
 describe("Diwan's settings page", () => {
-  it("has the ten switches and no other", async () => {
+  it("has the eight switches and no other", async () => {
     const names = [...(await page()).matchAll(/role="switch"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Automatic cart reminders", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Count email opens and clicks", "Google Analytics in stores", "Import from Instagram", "Meta Pixel"].sort());
+    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Google Analytics in stores", "Import from Instagram", "Meta Pixel"].sort());
     expect(names).toHaveLength(DIWAN_SWITCHES.length);
   });
 
@@ -39,8 +39,14 @@ describe("Diwan's settings page", () => {
     /* the Plans page's link leads to it */
     expect(list.map((c) => c.id)).toContain("plans");
     const head = (id: string) => list.find((c) => c.id === id)?.head;
-    expect([head("own-domain"), head("instagram"), head("payments"), head("legal-pages")]).toEqual([expect.stringContaining(" Off "), expect.stringContaining(" On "), expect.stringContaining("2 of 3 on"), expect.stringContaining("Locked")]);
-    expect(html).toContain('id="support-reply-hours"');
+    expect([head("own-domain"), head("instagram"), head("payments")]).toEqual([expect.stringContaining(" Off "), expect.stringContaining(" On "), expect.stringContaining("2 of 3 on")]);
+  });
+
+  it("says «On» in green, and «Off» in grey", async () => {
+    const html = await page({ custom_domains: { on: false } });
+    const pill = (id: string) => html.match(new RegExp(`aria-controls="${id}-body"[\\s\\S]*?<span class="([^"]*)">(On|Off)</span>`))?.slice(1);
+    expect(pill("instagram")).toEqual([expect.stringContaining("bg-dk-good-tint"), "On"]);
+    expect(pill("own-domain")).toEqual([expect.stringContaining("bg-dk-soft"), "Off"]);
   });
 
   it("support with no way to reach it starts open and says so", async () => {
@@ -58,7 +64,7 @@ describe("Diwan's settings page", () => {
   it("is in Arabic too, with no long dash", async () => {
     now.lang = "ar";
     const html = await page();
-    for (const w of ["الدفع والباقات", "المتاجر", "التسويق", "دخول التجار", "الدعم", "الشؤون القانونية"]) expect(html).toContain(`>${w}</h2>`);
+    for (const w of ["الدفع والباقات", "المتاجر", "دخول التجار", "الدعم", "الشؤون القانونية"]) expect(html).toContain(`>${w}</h2>`);
     expect(html.replace(/<[^>]+>/g, "")).not.toMatch(/[\u2013\u2014]/);
   });
 });

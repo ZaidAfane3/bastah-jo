@@ -469,7 +469,7 @@ export function sanitizeDesign(v: unknown): Partial<StorefrontConfig> {
     The full-page editor (since 13 Dec 2026) adds, all optional, so a page saved before reads as it did:
     - rich: the formatted text per language (cleanRich below); `content` keeps the same text without formatting
     - legal: which of Bastah's policies it is (returns, terms, privacy), for one made from an empty policy row
-    - auto: «استخدم السياسة التلقائية»: the policy's text follows Diwan's template (platformSettings.ts pagesForShow)
+    - auto: «استخدم السياسة التلقائية»: the policy's text follows Bastah's template (platformSettings.ts pagesForShow)
     - pol: a policy of his own (listed under «السياسات», not «الصفحات»)
     - was: the readable addresses it had before (pageAddress.ts keptOldAddresses), so old links still open it */
 export function sanitizePages(v: unknown): unknown[] | undefined {

@@ -1,14 +1,13 @@
 import type { QueryResultRow } from "pg";
-import { EMPTY_POLICIES_SINCE, starterLegalPages } from "@/components/diwan/platformSettings";
-import { readSetting } from "./settings";
+import { LEGAL_TEMPLATES, EMPTY_POLICIES_SINCE, starterLegalPages } from "@/components/diwan/platformSettings";
 import { addValue, savedValue } from "./store/values";
 
 /* A live store's return, terms and privacy pages are its own: when it goes live (its first design save),
    or for a store already live from before this rule the first time it is served or saved, a store that has not saved
-   pages of its own gets a copy of Diwan's templates as they are now, kept on the server as its saved pages
-   ("seen-pages"). A later change of the templates in Diwan then reaches only stores that go live after it; before that
+   pages of its own gets a copy of Bastah's templates (platformSettings.ts LEGAL_TEMPLATES) as they are now, kept on the server as its saved pages
+   ("seen-pages"). A later change of the templates then reaches only stores that go live after it; before that
    the store's customers saw whatever the templates said that day, as each visitor's browser built them. The text comes
-   from the server's settings, never from what a browser sends. A store that already has its pages is never touched. */
+   from the server's code, never from what a browser sends. A store that already has its pages is never touched. */
 
 type Query = { query: (sql: string, params?: unknown[]) => Promise<{ rows: QueryResultRow[]; rowCount?: number | null }> };
 
@@ -30,5 +29,5 @@ export async function startingPages(q: Query, accountId: string | number): Promi
      filled in behind his back. One live from before keeps the filled copy, as its customers already saw it. */
   const shop = await q.query(`SELECT COALESCE(published_at, created_at) AS since FROM shops WHERE account_id = $1`, [accountId]);
   const since = shop.rows[0]?.since ? new Date(shop.rows[0].since as string).getTime() : Date.now();
-  return since >= EMPTY_POLICIES_SINCE ? "[]" : JSON.stringify(starterLegalPages(await readSetting("store_legal_templates", q)));
+  return since >= EMPTY_POLICIES_SINCE ? "[]" : JSON.stringify(starterLegalPages(LEGAL_TEMPLATES));
 }

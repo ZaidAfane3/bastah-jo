@@ -1,3 +1,4 @@
+import { HEARD_CHOICES } from "@/components/diwan/platformSettings";
 import { answer } from "@/server/auth";
 import { aboutShopSql, describeActivity } from "@/server/activityDetail";
 import { db } from "@/server/db";
@@ -241,8 +242,8 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
   /* a paid theme with no purchase is not shown to its customers: the store shows the free theme (server/themeOwnership.ts,
      the same rule as the public store) */
   const theme = inUse && { ...inUse, shownFree: inUse.how === "not_bought" && (await enforcedPaidThemes(pool)).has(inUse.id) };
-  /* the words of his answer, from Diwan's list of choices (null: "other", "skip", none, or a choice since removed) */
-  const heardChoice = shopRow.heard_about ? (await readSetting("heard_about")).choices.find((c) => c.id === shopRow.heard_about) : undefined;
+  /* the words of his answer, from the list of choices (null: "other", "skip", none, or a choice since removed) */
+  const heardChoice = shopRow.heard_about ? HEARD_CHOICES.find((c) => c.id === shopRow.heard_about) : undefined;
   const heardLabel = heardChoice ? { en: heardChoice.en, ar: heardChoice.ar } : null;
   /* its plan as the merchant sees it (server/plans.ts): the one whose limits count, the free start's orders, what he used */
   const plan = shop[0] ? await planForMerchant(id) : null;

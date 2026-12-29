@@ -18,7 +18,7 @@ import { Skeleton } from "./Skeleton";
 import { draftOwner, dropDraft, HeldSendBar, heldWords, keepDraft, takeDraft, useHeldSend } from "./heldSend";
 import { pageText, useMerchant } from "./FromBastah";
 import type { MerchantPage } from "./bastahPages";
-import { replyWithin, usePublicSettings } from "./platformPublic";
+import { SUPPORT_REPLY } from "./platformPublic";
 import { useOwnLeave } from "./leaveGuard";
 import { leaveUnasked } from "./session";
 import { DRAFTS_MAX, loadDrafts, newDraftId, putDraft, removeDraft, type TicketDraft } from "./ticketDrafts";
@@ -262,8 +262,6 @@ export function Support() {
     setCreating(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, remote, loadError]);
-  /* how soon Bastah usually answers: set in Diwan (platform setting support_reply_hours) */
-  const replyHours = usePublicSettings().support_reply_hours;
 
   usePageTitle(`${brandName(lang)} | ${s.title}`);
 
@@ -677,7 +675,7 @@ export function Support() {
 
         <section className="dk-card dk-reveal mt-6 p-[18px]">
           {/* the reply time, help articles and drafts are the app's own (kept: the owner's choice) */}
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink">{clockIcon}{replyWithin(replyHours, lang)}</p>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink">{clockIcon}{SUPPORT_REPLY[lang]}</p>
 
           <HelpArticles />
 

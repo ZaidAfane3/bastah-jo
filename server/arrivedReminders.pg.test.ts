@@ -23,10 +23,8 @@ describe.skipIf(!ok)("the did-it-arrive reminder on a local Postgres", () => {
 
   beforeAll(async () => {
     pool = (await (await import("./db")).db()) as import("pg").Pool;
-    await pool.query(`DELETE FROM platform_settings WHERE key = 'arrived_reminder'`);
   }, 60_000);
   afterAll(async () => {
-    await pool.query(`DELETE FROM platform_settings WHERE key = 'arrived_reminder'`);
     await pool.end();
   });
 
@@ -137,12 +135,13 @@ describe.skipIf(!ok)("the did-it-arrive reminder on a local Postgres", () => {
     expect(mine).toMatchObject({ payment: "test", took: true });
   });
 
-  it("goes by Diwan's number of days", async () => {
-    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('arrived_reminder', '{"days":6}')`);
+  it("asks after 3 days, whatever was once saved in Diwan", async () => {
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('arrived_reminder', '{"days":6}') ON CONFLICT (key) DO UPDATE SET value = excluded.value`);
     const a = await store();
-    await order(a, 1, 5);
-    await order(a, 2, 7);
+    await order(a, 1, 2);
+    await order(a, 2, 4);
     await sweepArrivedReminders();
+    await pool.query(`DELETE FROM platform_settings WHERE key = 'arrived_reminder'`);
     expect(await asked(a)).toEqual([{ number: 2, count: 1 }]);
   });
 });

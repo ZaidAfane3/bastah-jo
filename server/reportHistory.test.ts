@@ -41,7 +41,7 @@ vi.mock("./nextOrderCodes", async (orig) => ({ ...(await orig<object>()), giveNe
 
 const { setStoreOrderStatus, confirmStoreOrderPayment } = await import("./storeOrders");
 const { noteStatusMove, storeTax } = await import("./reportData");
-const { SALES_TAX_DEFAULTS } = await import("@/components/diwan/platformSettings");
+const { SALES_TAX } = await import("@/components/diwan/platformSettings");
 
 const inserts = (table: string) => fake.asked.filter((q: Asked) => new RegExp(`INSERT INTO ${table}\\b`).test(q.sql));
 const history = () => inserts("order_status_history").map((q) => ({ orderNo: q.values[1], store: q.values[2], source: q.values[3], field: q.values[4], from: q.values[5], to: q.values[6], actor: q.values[7] }));
@@ -144,9 +144,9 @@ describe("the merchant's own orders", () => {
 
 describe("storeTax (a store's VAT rates for its lines)", () => {
   it("only a store registered for sales tax keeps rates", () => {
-    expect(storeTax(JSON.stringify({ taxOn: true, taxNumber: "123456789" }), SALES_TAX_DEFAULTS)).toEqual(SALES_TAX_DEFAULTS);
-    expect(storeTax(JSON.stringify({ taxOn: false, taxNumber: "123456789" }), SALES_TAX_DEFAULTS)).toBeNull();
-    expect(storeTax(JSON.stringify({ taxOn: true, taxNumber: "" }), SALES_TAX_DEFAULTS)).toBeNull();
-    expect(storeTax(undefined, SALES_TAX_DEFAULTS)).toBeNull();
+    expect(storeTax(JSON.stringify({ taxOn: true, taxNumber: "123456789" }), SALES_TAX)).toEqual(SALES_TAX);
+    expect(storeTax(JSON.stringify({ taxOn: false, taxNumber: "123456789" }), SALES_TAX)).toBeNull();
+    expect(storeTax(JSON.stringify({ taxOn: true, taxNumber: "" }), SALES_TAX)).toBeNull();
+    expect(storeTax(undefined, SALES_TAX)).toBeNull();
   });
 });

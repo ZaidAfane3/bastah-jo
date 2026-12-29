@@ -518,13 +518,8 @@ export const DIWAN_SCHEMA = `
      has no free trial) and 'site_content' (the landing page's words, once saved from Diwan > Website; the website's copy
      lives in code, components/siteContent.ts). */
   DELETE FROM platform_settings WHERE key IN ('trial_days', 'site_content');
-  /* 2026-12-29: one switch counts opens and clicks for the stores' campaigns and Bastah's own (campaign_tracking), where
-     Bastah's had one of its own (merchant_campaign_opens). Off when either was saved off, so nothing starts counting that
-     staff had stopped; the old row then goes, so this happens once and staff can turn counting on again. */
-  INSERT INTO platform_settings (key, value, updated_by)
-    SELECT 'campaign_tracking', '{"on": false}'::jsonb, updated_by FROM platform_settings WHERE key = 'merchant_campaign_opens' AND value ->> 'on' = 'false'
-    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
-  DELETE FROM platform_settings WHERE key = 'merchant_campaign_opens';
+  /* 2026-12-29: every campaign counts its opens and clicks, with no switch */
+  DELETE FROM platform_settings WHERE key IN ('merchant_campaign_opens', 'campaign_tracking');
 
   /* ---------- theme and app marketplace ---------- */
   /* name, email and company: sealed (server/crypto.ts). email_hash: the email's fingerprint, which keeps it unique (its
@@ -1265,7 +1260,7 @@ export const DIWAN_SCHEMA = `
      words, sealed like the store's other data. audience: who it is for (components/campaignRules.ts cleanAudience).
      recipients, sent, failed, skipped: counts only (skipped: unsubscribed meanwhile, or never reached because it was
      stopped). sender: the store's name when it started, the emails' sender (fixed, so a batch sent again is the very same
-     email). started_at: the store's next campaign starts Diwan's campaign_limits.gapDays days after it (not after one that failed with none sent). They go with the account. */
+     email). started_at: the store's next campaign starts CAMPAIGN_GAP_DAYS (platformSettings.ts) days after it (not after one that failed with none sent). They go with the account. */
   CREATE TABLE IF NOT EXISTS store_campaigns (
     id           BIGSERIAL PRIMARY KEY,
     account_id   BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
@@ -1385,8 +1380,7 @@ export const DIWAN_SCHEMA = `
      key is given up after 23 hours by this one, as in store_campaign_recipients. Rows from before it: NULL (claimed_at counts). */
   ALTER TABLE merchant_campaign_recipients ADD COLUMN IF NOT EXISTS key_at TIMESTAMPTZ;
   /* Opens of Bastah's campaigns to merchants (Diwan's «فتح» column, the redesign mock-up html:1334; added 13 Dec 2026).
-     opens_counted: the campaign's emails carry the 1×1 picture that reports an open, decided once when it starts (from the
-     platform setting campaign_tracking), so a batch sent again is still the very same email. opened: this
+     opens_counted: the campaign's emails carry the 1×1 picture that reports an open, decided once when it starts, so a batch sent again is still the very same email. opened: this
      merchant's email of it was opened at least once (a yes/no only, no time and no count, so nobody is followed). Diwan
      reads the number of yeses per campaign, never whose. Campaigns from before: not counted (Diwan shows «—»). */
   ALTER TABLE merchant_campaigns ADD COLUMN IF NOT EXISTS opens_counted BOOLEAN NOT NULL DEFAULT false;
@@ -1635,7 +1629,7 @@ export const DIWAN_SCHEMA = `
      Added 2026-12-15. A new merchant is asked once, right after he is signed in (components/HeardAbout.tsx,
      app/api/account/heard-about); answered or skipped, he is never asked again, on any device.
      heard_about_at: when he answered or skipped; NULL: still to be asked.
-     heard_about: what he picked: the id of one of Diwan's choices (platform setting heard_about), 'other', or 'skip';
+     heard_about: what he picked: the id of one of the choices (platformSettings.ts HEARD_CHOICES), 'other', or 'skip';
        NULL with heard_about_at set: never asked (the account was made before the question existed).
      heard_about_note: his own words with 'other' (at most 120 letters), sealed like the account's other details.
      Added once, inside the check: every account made before this change counts as asked, so none of them gets it. */

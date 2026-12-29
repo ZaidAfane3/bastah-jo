@@ -1,5 +1,5 @@
 import { latin, plainAmount } from "../digits";
-import { cleanEmail, cleanLine, cleanLines, cleanMoney, noLongDash, visibleLength } from "../safe";
+import { cleanEmail, cleanLine, cleanMoney, noLongDash, visibleLength } from "../safe";
 import { cleanPlans, PLANS_DEFAULT, type PlansSetting } from "../plans";
 import { cleanPlanCliq, PLAN_CLIQ_DEFAULT, type PlanCliq } from "../planPay";
 import { returnsBoth, type ReturnDays } from "../returnsPromise";
@@ -84,12 +84,11 @@ export type SupportContact = { phone: string; whatsapp: string; email: string };
 /* The Bastah Card (components/bastahCard.ts, server/wallet.ts): the delivered orders each card needs, the same for every
    store (owner, 14 Dec 2026); the Purple card is the start (0). The cards' perks come soon. */
 export type CardSettings = { silver: number; gold: number; black: number };
-/* Automatic reminders of abandoned carts (Marketing > Automatic reminders, server/storeCarts.ts; owner, 16 Dec 2026:
-   automatic only, no button that sends to all): whether any store's reminders go out at all (off: the sweep sends none
-   and the merchant's page says they are off). */
-type CartReminders = { on: boolean };
-/** The limits every store's reminders keep, so no store can use them to flood a mailbox (fixed here, not in Diwan: owner,
-    29 Dec 2026):
+/* Silver at 5 delivered orders (owner, 16 Dec 2026), Gold at 75, the top card at 100; fixed here, not in Diwan (29 Dec 2026) */
+export const CARD_LEVELS: CardSettings = { silver: 5, gold: 75, black: 100 };
+/** Automatic reminders of abandoned carts (Marketing > Automatic reminders, server/storeCarts.ts; owner, 16 Dec 2026:
+    automatic only, no button that sends to all). Each merchant turns his own on; the limits every store's keep, so no store
+    can use them to flood a mailbox (fixed here, not in Diwan: owner, 29 Dec 2026):
     - max: the most reminders one cart gets (the merchant picks up to this many steps);
     - gapHours: the least time between two reminders of one cart (the merchant's later steps are never closer);
     - storeDay: the most reminders one store sends in 24 hours;
@@ -102,10 +101,6 @@ export const ORDER_EMAILS_PER_DAY = 200;
 export const INVOICE_LINK_DAYS = 90;
 /** The most posts read from a merchant's Instagram and shown to pick from, newest first, and so the most one import adds */
 export const INSTAGRAM_POSTS = 200;
-/* Whether campaign emails count who opened them and who pressed their button: the stores' campaigns (server/campaigns.ts)
-   and Bastah's own to merchants (server/merchantCampaigns.ts), one switch for both. Off: new campaigns carry no counting,
-   no Opened / Clicked numbers show, and the counting links record nothing. */
-type CampaignTracking = { on: boolean };
 /** The limit on guessing a store's discount codes (server/couponGuesses.ts): only wrong codes count, and a right code is
     never refused for anyone else's guesses. 10 wrong codes and 2 hours are the owner's numbers (decision #36, 17 Dec
     2026); fixed here, not in Diwan (owner, 29 Dec 2026).
@@ -117,49 +112,33 @@ type CampaignTracking = { on: boolean };
       still go through. */
 export const COUPON_GUESS_LIMITS = { visitor: 10, blockHours: 2, store: 300 };
 
-/* How often a store may send campaigns (server/campaigns.ts; "we don't want him to spam his customers"): gapDays: a
-   store starts at most one campaign in this many days. 3 is the owner's number (22 Dec 2026: once every 3 days, instead
-   of 3 a day). */
-export type CampaignLimits = { gapDays: number };
-export const CAMPAIGN_LIMIT_DEFAULTS: CampaignLimits = { gapDays: 3 };
+/* How often a store may send campaigns (server/campaigns.ts; "we don't want him to spam his customers"): a store
+   starts at most one campaign in this many days. 3 is the owner's number (22 Dec 2026: once every 3 days, instead of 3 a
+   day), fixed here (29 Dec 2026). */
+export const CAMPAIGN_GAP_DAYS = 3;
 
 /* The "did it arrive?" reminder (server/arrivedReminders.ts; owner, 29 Dec 2026): delivery companies have no link to
    Bastah, so the merchant marks each order delivered himself. An order out for delivery for this many days asks him in his
    bell, once. */
-export type ArrivedReminder = { days: number };
-export const ARRIVED_REMINDER_DEFAULTS: ArrivedReminder = { days: 3 };
+export const ARRIVED_REMINDER_DAYS = 3;
 
 /* Sales tax (VAT) on a store's products (owner, 19 Dec 2026: product prices are tax-included; components/reportFacts.ts):
    - rates: the rates a merchant can choose for a product, in hundredths of a percent (1600 = 16%), each once;
    - standard: the rate a product has while he has chosen none (one of `rates`).
    Only a store registered for sales tax (its invoice settings: taxOn and a tax number) uses them: each order line keeps
-   its product's rate when it is sold, so a change here only reaches lines sold after it. Jordan's general rate is 16%,
-   with lower rates for some goods: SAMPLE values, to be confirmed with an accountant (owner). */
+   its product's rate when it is sold, so a change here only reaches lines sold after it. Fixed here, not in Diwan (owner,
+   29 Dec 2026). Jordan's general rate is 16%, with lower rates for some goods: SAMPLE values, to be confirmed with an
+   accountant (owner). */
 export type SalesTax = { rates: number[]; standard: number };
-export const SALES_TAX_DEFAULTS: SalesTax = { rates: [1600, 1000, 800, 500, 400, 200, 100, 0], standard: 1600 };
+export const SALES_TAX: SalesTax = { rates: [1600, 1000, 800, 500, 400, 200, 100, 0], standard: 1600 };
 
 export type PlatformSettings = {
   payment_methods: PaymentMethods;
   dukkan_ship: BastahShip;
-  store_legal_templates: StoreLegalTemplates;
   support_contact: SupportContact;
-  /* how soon Bastah's support team usually answers a ticket, in whole hours (1 to 168, a week): the merchant Support
-     page says "We usually reply within N hours." */
-  support_reply_hours: number;
-  bastah_card: CardSettings;
-  campaign_tracking: CampaignTracking;
-  campaign_limits: CampaignLimits;
-  arrived_reminder: ArrivedReminder;
-  sales_tax: SalesTax;
-  cart_reminders: CartReminders;
   /* Meta Pixel in stores (owner, 29 Dec 2026). Off: no store asks its visitors about it or sends Meta anything, whatever its
      merchant saved; his ID stays (server/metaPixel.ts) */
   meta_pixel: { on: boolean };
-  /* The «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" pop-up a new merchant gets once, right after he is signed
-     in (owner, 15 Dec 2026; components/HeardAbout.tsx). `choices`: the answers he can tap, in order, each with a fixed id
-     the answers are counted by (Diwan's funnel page) and its words. An «أخرى» / "Other" choice with a short optional line
-     of his own is always last. */
-  heard_about: HeardAboutSetting;
   /* whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified (owner, 15 Dec 2026),
      besides by email. Off: the phone is not offered in Settings or the 2-step ask, turning it on with a phone is refused
      (app/api/auth/totp/setup), and accounts that chose it get their codes by email until it is back on
@@ -195,35 +174,42 @@ export type PlatformSettings = {
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
-type HeardAboutSetting = { choices: HeardChoice[] };
-/* the answers kept for the pop-up's own buttons, never a choice's id */
-const HEARD_RESERVED = ["other", "skip"] as const;
-export const okHeardId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9-]{1,24}$/.test(id) && !(HEARD_RESERVED as readonly string[]).includes(id);
+/** The answers a new merchant can tap when he is asked, once, right after he is signed in (owner, 15 Dec 2026;
+    components/HeardAbout.tsx), fixed here, not in Diwan (29 Dec 2026). The answers are counted by id (Diwan's funnel page),
+    so an id never changes. «أخرى» / "Other", with a short optional line of his own, always comes after them. */
+export const HEARD_CHOICES: HeardChoice[] = [
+  /* social media is one choice, not one per app (owner, 15 Dec 2026) */
+  { id: "social", en: "Social media", ar: "وسائل التواصل الاجتماعي" },
+  { id: "google", en: "Google search", ar: "بحث جوجل" },
+  { id: "friend", en: "A friend or another store owner", ar: "صديق أو صاحب متجر آخر" },
+];
 export type SettingKey = keyof PlatformSettings;
 
 /* The on/off switches Diwan has, all of them (owner, 29 Dec 2026: 47 had grown to be too many): the ways to pay, what
-   depends on another company, costs money or isn't finished, and what sends or counts by itself. Everything else a
+   depends on another company, costs money or isn't finished, and what sends by itself. Everything else a
    merchant has is simply on for every store: a new feature gets no switch here unless the owner asks for one
    (platformSettings.test.ts keeps the list). */
-export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "cart_reminders", "campaign_tracking", "google_analytics", "meta_pixel"] as const;
+export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel"] as const;
 
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults", and the switches and limits taken out on 29 Dec 2026: "invoice_printing", "invoice_marks", "invoice_emails",
    "new_order_popup", "home_options", "product_alerts", "store_qr", "info_pages", "order_notices", "reports_features",
    "order_archive", "order_returns", "discount_features", "setup_auto_open", "store_english", "product_colours", "mega_menu",
-   "best_selling", "coupon_guesses") is never read, sent or shown; the free themes and the search engine defaults are set in
-   the code (components/platformDefaults.ts). "merchant_campaign_opens" was joined into campaign_tracking (server/schema.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "bastah_card", "cart_reminders", "campaign_tracking", "heard_about", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "campaign_limits", "arrived_reminder", "sales_tax", "google_analytics", "meta_pixel", "plans", "plan_cliq"];
+   "best_selling", "coupon_guesses", "sales_tax", "bastah_card", "arrived_reminder", "cart_reminders",
+   "campaign_limits", "campaign_tracking", "heard_about", "support_reply_hours", "store_legal_templates") is never read, sent or shown; the free themes and the search engine defaults are set in
+   the code (components/platformDefaults.ts). */
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
-   whether merchants can send cart reminders and connect a domain.
+   whether merchants can connect a domain.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
    signed in. */
-export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "store_legal_templates", "support_contact", "support_reply_hours", "cart_reminders", "custom_domains", "sales_tax"] as const satisfies readonly SettingKey[];
+export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "support_contact", "custom_domains"] as const satisfies readonly SettingKey[];
 type PublicKey = (typeof PUBLIC_KEYS)[number];
 export type PublicSettings = Pick<PlatformSettings, PublicKey>;
 
-/* The pages every new store starts with, as they were written in the code before Diwan could change them */
-const LEGAL_DEFAULTS: StoreLegalTemplates = {
+/* The text of every automated policy («استخدم السياسة التلقائية»), and the pages an older store started with; fixed here,
+   not in Diwan (owner, 29 Dec 2026) */
+export const LEGAL_TEMPLATES: StoreLegalTemplates = {
   returns: {
     title: { en: "Return and exchange policy", ar: "سياسة الاستبدال والاسترجاع" },
     body: {
@@ -272,32 +258,11 @@ export const SETTING_DEFAULTS: PlatformSettings = {
     levels: LEVEL_DEFAULTS,
     rules: RULES_DEFAULTS,
   },
-  store_legal_templates: LEGAL_DEFAULTS,
   /* the email the website gave before; no phone or WhatsApp until staff write a real one (the old +962 6 000 0000 was a placeholder) */
   support_contact: { phone: "", whatsapp: "", email: "hello@bastah.co" },
-  support_reply_hours: 2,
-  /* Silver at 5 delivered orders (owner, 16 Dec 2026), Gold at 75, the top card at 100 */
-  bastah_card: { silver: 5, gold: 75, black: 100 },
-  campaign_tracking: { on: true },
-  cart_reminders: { on: true },
-  /* one campaign a store every 3 days (owner, 22 Dec 2026) */
-  campaign_limits: CAMPAIGN_LIMIT_DEFAULTS,
-  /* 3 days out for delivery (owner, 29 Dec 2026) */
-  arrived_reminder: ARRIVED_REMINDER_DEFAULTS,
   plans: PLANS_DEFAULT,
   plan_cliq: PLAN_CLIQ_DEFAULT,
-  /* SAMPLE rates (19 Dec 2026): Jordan's 16% general rate as the standard; the owner confirms the list with an accountant */
-  sales_tax: SALES_TAX_DEFAULTS,
   meta_pixel: { on: true },
-  /* the choices are a starting list for Jordan */
-  heard_about: {
-    choices: [
-      /* social media is one choice, not one per app (owner, 15 Dec 2026) */
-      { id: "social", en: "Social media", ar: "وسائل التواصل الاجتماعي" },
-      { id: "google", en: "Google search", ar: "بحث جوجل" },
-      { id: "friend", en: "A friend or another store owner", ar: "صديق أو صاحب متجر آخر" },
-    ],
-  },
   /* off until WhatsApp is set up (15 Dec 2026): 2-step codes by email only */
   two_step_phone: { on: false },
   /* SAMPLE value (15 Dec 2026), not decided: 500 WhatsApp messages a day for all of Bastah */
@@ -309,7 +274,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   google_analytics: { on: true },
 };
 
-/* The info pages a store starts with, from the legal pages' text (Diwan's templates): the return policy, the terms and the
+/* The info pages a store starts with, from the legal pages' text (LEGAL_TEMPLATES): the return policy, the terms and the
    privacy policy, ids 1 to 3. Their "created" times are fixed, so the same starting page made in two places (a browser,
    or the copy the server keeps for a store when it goes live: server/legalPages.ts) is one page, not two. */
 const STARTER_MADE = Date.UTC(2026, 0, 1);
@@ -354,7 +319,7 @@ export function legalStarter(k: LegalPage): { id: number; type: 1 | 2; created: 
 export const EMPTY_POLICIES_SINCE = Date.UTC(2026, 11, 13, 21, 0);
 
 type ShownPage = { id: number; type: number; created: number; legal?: unknown; auto?: unknown; rich?: unknown; title: Bi; content: Bi };
-/** The pages as the store shows them: a policy with «استخدم السياسة التلقائية» on shows Diwan's template as it is now (its
+/** The pages as the store shows them: a policy with «استخدم السياسة التلقائية» on shows Bastah's template as it is now (its
     text "updates with it"). The same on the server (server/publicStore.ts) and in his own preview (storefront/useStoreData.ts). */
 export function pagesForShow<P extends ShownPage>(pages: P[], templates: StoreLegalTemplates, /* the days the store takes returns for: the return template says them (returnsPromise.ts) */ returnDays?: ReturnDays): P[] {
   return pages.map((p) => {
@@ -371,24 +336,16 @@ export function pagesForShow<P extends ShownPage>(pages: P[], templates: StoreLe
 
 export const LIMITS = {
   city: 40, note: 200,
-  /* the most sales tax rates Diwan can offer merchants (SalesTax.rates) */
-  taxRates: 12,
   shipPrice: 100, shipCities: 30, shipTime: 60,
   /* the most own-courier delivery options Diwan can let one store offer (DeliveryRules.ownMax) */
-  ownSpeedsMax: 8, shipPolicy: 200, shipFeatures: 8, shipFeature: 80, legalTitle: 80, legalBody: 6000,
+  ownSpeedsMax: 8, shipPolicy: 200, shipFeatures: 8, shipFeature: 80,
   supportNumber: 20, supportEmail: 120,
-  replyHoursMin: 1, replyHoursMax: 168,
   /* a card at most 100,000 delivered orders away */
   levelMax: 100_000,
   /* the WhatsApp messages Bastah sends in a day, all together: 1 to 100,000 */
   smsPerDayMax: 100_000,
-  /* the "How did you hear about Bastah?" pop-up: at most 12 choices of 40 letters, and his own words with «أخرى» at most
-     120 letters */
-  heardChoices: 12, heardChoice: 40, heardNote: 120,
-  /* store campaigns: 1 to 20 a day, and 0 (no gap) to 60 days between two to the same customer */
-  campaignGapDaysMax: 60,
-  /* the "did it arrive?" reminder: 1 to 30 days out for delivery */
-  arrivedDaysMax: 30,
+  /* the "How did you hear about Bastah?" pop-up: his own words with «أخرى» at most 120 letters */
+  heardNote: 120,
 };
 
 /** A whole number from `min` to `max`, typed or sent as a number (Arabic digits too), or null */
@@ -601,20 +558,6 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       return { price: Number(p), cities, features, policy: { en: cleanLine(v.policy.en, LIMITS.shipPolicy), ar: cleanLine(v.policy.ar, LIMITS.shipPolicy) }, levels, rules, ...(former.length ? { former } : {}) };
     }
 
-    case "store_legal_templates": {
-      if (!isObj(v)) return null;
-      const out = {} as StoreLegalTemplates;
-      for (const k of LEGAL_PAGES) {
-        const x = v[k];
-        if (!isObj(x)) return null;
-        const title = biLine(x.title, LIMITS.legalTitle);
-        if (!title || !isObj(x.body)) return null;
-        const body = { en: cleanLines(x.body.en, LIMITS.legalBody), ar: cleanLines(x.body.ar, LIMITS.legalBody) };
-        if (visibleLength(body.en) < 3 || visibleLength(body.ar) < 3) return null;
-        out[k] = { title, body };
-      }
-      return out;
-    }
 
     case "support_contact": {
       if (!isObj(v)) return null;
@@ -628,21 +571,6 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       return { phone, whatsapp, email: email ? cleanEmail(email) : "" };
     }
 
-    case "support_reply_hours": {
-      /* a whole number of hours, 1 to 168 (written in Arabic digits too); anything else is refused, never rounded */
-      const n = typeof v === "number" ? v : typeof v === "string" && /^\s*\d{1,3}\s*$/.test(latin(v)) ? Number(latin(v)) : NaN;
-      return Number.isInteger(n) && n >= LIMITS.replyHoursMin && n <= LIMITS.replyHoursMax ? n : null;
-    }
-
-    case "bastah_card": {
-      /* each a whole number of delivered orders, in order; anything else is refused, never rounded or cut */
-      if (!isObj(v)) return null;
-      const silver = wholeIn(v.silver, 1, LIMITS.levelMax);
-      const gold = wholeIn(v.gold, 1, LIMITS.levelMax);
-      const black = wholeIn(v.black, 1, LIMITS.levelMax);
-      if (silver === null || gold === null || black === null || !okLevels(silver, gold, black)) return null;
-      return { silver, gold, black };
-    }
 
     case "sms_daily_cap": {
       /* a whole number; anything else is refused, never rounded */
@@ -651,56 +579,17 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       return perDay === null ? null : { perDay };
     }
 
-    /* (rows saved while the reminders and the Instagram import had numbers here too keep their switch) */
-    case "campaign_tracking":
-    case "cart_reminders":
+    /* (rows saved while the Instagram import had a number here too keep their switch) */
     case "instagram_import":
     case "two_step_phone":
     case "custom_domains":
     case "google_analytics":
     case "meta_pixel":
       return isObj(v) && typeof v.on === "boolean" ? { on: v.on } : null;
-    case "heard_about": {
-      /* 1 to 12 choices, each with its own id and both languages; a choice with one language missing or two with the same
-         id is refused, never saved half written */
-      if (!isObj(v) || !Array.isArray(v.choices) || v.choices.length < 1 || v.choices.length > LIMITS.heardChoices) return null;
-      const choices: HeardChoice[] = [];
-      for (const x of v.choices) {
-        if (!isObj(x) || !okHeardId(x.id) || choices.some((c) => c.id === x.id)) return null;
-        const words = biLine(x, LIMITS.heardChoice);
-        if (!words) return null;
-        choices.push({ id: x.id, ...words });
-      }
-      return { choices };
-    }
-    case "sales_tax": {
-      /* 1 to LIMITS.taxRates rates, each a whole number of hundredths of a percent from 0 to 10000 (100%), none twice, and
-         the standard one among them; anything else is refused, never rounded */
-      if (!isObj(v) || !Array.isArray(v.rates) || v.rates.length < 1 || v.rates.length > LIMITS.taxRates) return null;
-      const rates: number[] = [];
-      for (const r of v.rates) {
-        const bp = wholeIn(r, 0, 10_000);
-        if (bp === null || rates.includes(bp)) return null;
-        rates.push(bp);
-      }
-      const standard = wholeIn(v.standard, 0, 10_000);
-      return standard === null || !rates.includes(standard) ? null : { rates, standard };
-    }
     case "plans":
       return cleanPlans(v);
     case "plan_cliq":
       return cleanPlanCliq(v);
-    case "campaign_limits": {
-      /* a whole number of days; left out takes its starting value, wrong is refused, never rounded */
-      if (!isObj(v)) return null;
-      const gapDays = v.gapDays === undefined ? CAMPAIGN_LIMIT_DEFAULTS.gapDays : wholeIn(v.gapDays, 1, LIMITS.campaignGapDaysMax);
-      return gapDays === null ? null : { gapDays };
-    }
-    case "arrived_reminder": {
-      if (!isObj(v)) return null;
-      const days = v.days === undefined ? ARRIVED_REMINDER_DEFAULTS.days : wholeIn(v.days, 1, LIMITS.arrivedDaysMax);
-      return days === null ? null : { days };
-    }
   }
   return null;
 }

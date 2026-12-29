@@ -31,11 +31,11 @@ import { headChip } from "./dash/looks";
    three) reminders goes and what is in it, and sees beside the form the very email his customer gets: drawn by the
    server from the same code that sends it (POST /api/abandoned-carts/auto/preview), with a sample cart of his own
    products, in Arabic or English, on a computer's width or a phone's. The choices and their rules:
-   components/cartReminderRules.ts; the sending: server/storeCarts.ts. Diwan has a switch for all
-   of them (platform setting cart_reminders); platformSettings.ts CART_REMINDER_LIMITS says how many steps he can pick and their
+   components/cartReminderRules.ts; the sending: server/storeCarts.ts. platformSettings.ts
+   CART_REMINDER_LIMITS says how many steps he can pick and their
    least gap. */
 
-type Limits = { on: boolean; max: number; gapHours: number };
+type Limits = { max: number; gapHours: number };
 type Coupon = { id: string; code: string; name: string };
 
 const words = {
@@ -47,7 +47,6 @@ const words = {
     turnOn: "Automatic reminders",
     onHint: "On: each cart a customer leaves after typing his email gets your reminders by themselves. Only carts left after you turn them on.",
     offHint: "Off: no reminder goes out. Turn them on and save.",
-    diwanOff: "Bastah has paused automatic reminders for every store for now: none goes out until they're back. You can still set yours up.",
     when: "When it goes",
     first: "First reminder (after the customer leaves his cart)",
     second: "Second reminder (after the first)",
@@ -105,7 +104,6 @@ const words = {
     turnOn: "التذكيرات التلقائية",
     onHint: "مفعّلة: كل سلة يتركها عميل بعد أن يكتب بريده تصلها تذكيراتك وحدها. فقط السلات التي تُترك بعد تشغيلها.",
     offHint: "متوقفة: لا يُرسل أي تذكير. شغّلها واحفظ.",
-    diwanOff: "أوقفت بسطة التذكيرات التلقائية لكل المتاجر مؤقتًا: لن يُرسل أي تذكير حتى تعود. يمكنك تجهيز تذكيراتك الآن.",
     when: "متى يُرسل",
     first: "التذكير الأول (بعد أن يترك العميل سلته)",
     second: "التذكير الثاني (بعد الأول)",
@@ -221,7 +219,7 @@ export function CartAutoReminders() {
   const [failed, setFailed] = useState(false);
   const [v, setV] = useState<CartAuto>(CART_AUTO_DEFAULT);
   const [saved, setSaved] = useState<CartAuto>(CART_AUTO_DEFAULT);
-  const [limits, setLimits] = useState<Limits>({ on: true, max: CART_REMINDER_LIMITS.max, gapHours: CART_REMINDER_LIMITS.gapHours });
+  const [limits, setLimits] = useState<Limits>({ max: CART_REMINDER_LIMITS.max, gapHours: CART_REMINDER_LIMITS.gapHours });
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   /* the languages his store is in (server/storeEnglish.ts): the message is asked in those only */
   const [languages, setLanguages] = useState<StoreLanguage>("both");
@@ -361,13 +359,6 @@ export function CartAutoReminders() {
               }}
               className="space-y-5"
             >
-              {!limits.on && (
-                <p role="status" className="flex items-start gap-2.5 rounded-xl bg-dk-warn-tint px-4 py-3 text-[13px] leading-relaxed text-fg">
-                  <span className="mt-0.5"><Icon2 i={INFO} /></span>
-                  {t.diwanOff}
-                </p>
-              )}
-
               {/* on or off */}
               <section className={box}>
                 <div className="flex items-start gap-4">

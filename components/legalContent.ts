@@ -1,7 +1,7 @@
 import type { Bi } from "./siteContent";
 /* The words of Bastah's own privacy policy (/privacy) and terms of use (/terms): Bastah the platform, for merchants and
    for the customers of their stores. A store's own return, terms and privacy pages are something else: each merchant
-   edits his own (Diwan > Platform settings > store legal templates, components/diwan/platformSettings.ts).
+   edits his own (the text they start with: LEGAL_TEMPLATES in components/diwan/platformSettings.ts).
 
    Like the rest of the website's copy (components/siteContent.ts), this is changed here in the code and shipped. When a
    page changes, change its `updated` date too (YYYY-MM-DD): the page shows it as "Last updated".
@@ -30,6 +30,10 @@ import type { Bi } from "./siteContent";
      (components/claudeConnect.ts, server/connect)
    - Meta Pixel in a store whose merchant added it: in Europe and the UK nothing before the visitor allows it there, elsewhere until he turns it off; only
      product numbers, amounts and the store's public addresses (components/storefront/pixel.ts, usePixel.ts)
+   - what merchants pay Bastah: the free start (server/freeStart.ts), plans and themes by CliQ (server/planPay.ts,
+     server/planTransfers.ts), a plan that ends closes the store (server/planEnd.ts)
+   - opens and clicks: a store's campaign keeps on each reader's row when he first opened and pressed, and the merchant sees
+     only totals (server/campaigns.ts); Bastah's own emails to merchants keep a yes or no (server/merchantCampaigns.ts)
    - payment methods and the Bastah Card: cash on delivery from the start, CliQ at 5 delivered orders (owner, 16 Dec 2026; a Diwan setting); card and Apple Pay
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
@@ -118,6 +122,14 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
             ),
             bi(
+              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type and any note our team adds. We use them to find your transfer and confirm it.",
+              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده.",
+            ),
+            bi(
+              "Whether you opened an email with news from Bastah: a yes or no for each email, reported by a tiny picture in it, so we can count how many merchants opened it.",
+              "هل فتحت رسالة تحمل أخبار بسطة: نعم أو لا لكل رسالة، تخبرنا بها صورة صغيرة جدًا فيها، لنعدّ كم تاجرًا فتحها.",
+            ),
+            bi(
               "Support tickets, bug reports and ideas you send us, with any pictures you attach.",
               "تذاكر الدعم وبلاغات الأخطاء والأفكار التي ترسلها إلينا، مع أي صور ترفقها.",
             ),
@@ -147,6 +159,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Your email, if you join a store's newsletter or ask to be told when a product is back in stock. The merchant sees only how many people signed up, never the addresses: Bastah uses them only to send the store's emails, and each email has a link to stop them.",
               "بريدك الإلكتروني، إن اشتركت في النشرة البريدية لمتجر أو طلبت إشعارك عند توفّر منتج. لا يرى التاجر إلا عدد المشتركين دون عناوينهم، وتستخدمها بسطة فقط لإرسال رسائل المتجر، وفي كل رسالة رابط لإيقافها.",
+            ),
+            bi(
+              "When a store emails you a campaign: whether you opened it or pressed its button, and when you first did. A tiny picture in the email and the button's link report it. The merchant sees only how many people did, never who.",
+              "عندما يرسل لك متجر حملة بالبريد: هل فتحتها أو ضغطت زرّها، ومتى فعلت ذلك أول مرة. تخبرنا بذلك صورة صغيرة جدًا في الرسالة ورابط الزر. يرى التاجر العدد فقط، ولا يرى أبدًا من هم.",
             ),
             bi(
               "When you ask to return products: which products, the reason you choose, your note, and any photos you add. The store's merchant sees them to answer you. In Diwan, Bastah's staff see only the order's number and where the request stands.",
@@ -424,6 +440,37 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           bi(
             "Cash on delivery and CliQ are open to every store from its first day, and you choose which of them your store offers. Card (Visa and Mastercard) and Apple Pay are coming later, and will also need approval from your own payment provider. The Bastah Card is your store's level on Bastah, which rises with your delivered orders. It is not a payment card, and it does not decide the ways to pay.",
             "الدفع عند الاستلام وكليك متاحان لكل متجر من يومه الأول، وأنت تختار ما يقدّمه متجرك منهما. أما البطاقة (Visa وMastercard) وApple Pay فستتوفّر لاحقًا، وستحتاج أيضًا إلى موافقة مزوّد الدفع الخاص بك. و«بطاقة بسطة» هي مستوى متجرك على بسطة، ويرتفع مع طلباتك المُسلَّمة. وهي ليست بطاقة دفع، ولا تحدّد طرق الدفع.",
+          ),
+        ],
+      },
+      {
+        title: bi("What you pay Bastah", "ما تدفعه لبسطة"),
+        body: [
+          list(
+            bi(
+              "Starting is free, and so are your first 5 orders. After them, your dashboard shows the day by which to choose a plan. Without one by then, new customer orders pause until you have a plan. Your store and products stay visible.",
+              "البدء مجاني، وكذلك أول 5 طلبات. بعدها تعرض لك لوحة التحكم آخر موعد لاختيار باقة. وإن لم تكن لك باقة عندئذ، تتوقف طلبات العملاء الجديدة إلى أن تصبح لك باقة. ويبقى متجرك ومنتجاتك ظاهرة.",
+            ),
+            bi(
+              "Plans are paid by the month, at the prices on Bastah's pricing page. Bastah takes no commission on your sales.",
+              "تُدفع الباقات شهريًا بالأسعار المعروضة في صفحة أسعار بسطة. ولا تأخذ بسطة أي عمولة على مبيعاتك.",
+            ),
+            bi(
+              "You pay by CliQ from your dashboard, one month at a time. Nothing is taken from you automatically. Your plan starts once Bastah's team confirms your transfer.",
+              "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
+            ),
+            bi(
+              "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it.",
+              "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه.",
+            ),
+            bi(
+              "You can move to another plan at any time. The paid days you have left become days of the new plan, worth the same money.",
+              "يمكنك الانتقال إلى باقة أخرى في أي وقت. وتتحول أيامك المدفوعة المتبقية إلى أيام من الباقة الجديدة بالقيمة نفسها.",
+            ),
+            bi(
+              "Some themes are paid, once each, by CliQ, at the price shown in the theme store. You can use the theme in your store once Bastah's team confirms your transfer.",
+              "بعض الثيمات مدفوعة، تدفع ثمن كل منها مرة واحدة عبر كليك بالسعر المعروض في متجر الثيمات. وتستطيع استخدام الثيم في متجرك حين يؤكد فريق بسطة وصول تحويلك.",
+            ),
           ),
         ],
       },

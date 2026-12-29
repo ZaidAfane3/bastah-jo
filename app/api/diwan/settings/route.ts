@@ -23,7 +23,7 @@ import { isObj } from "@/components/isObj";
 export const dynamic = "force-dynamic";
 
 /* saved only by an owner who typed his password again (./unlock) */
-const LOCKED: readonly SettingKey[] = ["store_legal_templates", "plan_cliq"];
+const LOCKED: readonly SettingKey[] = ["plan_cliq"];
 
 /** Every platform setting Diwan edits: its saved value (or the starting one), when and by whom it was last changed. "legal":
     whether the signed-in staff member could unlock the locked settings (an owner with a password; see ./unlock). "whatsapp":
@@ -62,9 +62,9 @@ export const GET = staffRoute("settings", async (_req, me) => {
     platformSettings followSpeedCities); any save that would leave a switched-on speed with no
     city (a city taken off, a stale Speeds draft, a speed switched on with none) is refused (400 "speed-cities", `speeds`:
     which).
-    The legal pages new stores start with and the CliQ name the plans are paid to are locked: only an owner who typed his
-    password again in the last 10 minutes (POST ./unlock) can save them (403 "owner-only" / "locked"), whole or in part,
-    and the save locks them again. */
+    The CliQ name the plans are paid to is locked: only an owner who typed his
+    password again in the last 10 minutes (POST ./unlock) can save it (403 "owner-only" / "locked"), whole or in part,
+    and the save locks it again. */
 export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
   const body = await readJson(req, 200_000);
   const key = body?.key as SettingKey;

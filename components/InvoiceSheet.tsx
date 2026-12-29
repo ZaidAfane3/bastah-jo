@@ -25,8 +25,8 @@ import { qrMatrix, qrPath } from "./qr";
 import { storeUrl } from "./siteAddress";
 import { PaymentMark } from "./PaymentMethodIcon";
 import { load as loadPages } from "./infoPagesStore";
-import { publicSettings, usePublicSettings } from "./platformPublic";
-import { pagesForShow } from "./diwan/platformSettings";
+import { usePublicSettings } from "./platformPublic";
+import { LEGAL_TEMPLATES, pagesForShow } from "./diwan/platformSettings";
 import { returnsText } from "./returnsPromise";
 import { returnDaysNow, returnDaysSure, useReturnDaysSure } from "./storeReturnsNow";
 import { Jod } from "./Jod";
@@ -87,9 +87,8 @@ const products = () => (kindNow("products") ?? []).filter((p) => !p.deletedAt);
 /* the store's own return policy (its published return page), in the invoice's language, without the title line the
    page's text starts with; "" when there is none */
 function returnPolicy(L: Lang): string {
-  /* as the store shows it: with «استخدم السياسة التلقائية» on, Diwan's template as it is now (platformSettings.ts) */
-  const ps = publicSettings();
-  const page = pagesForShow(loadPages(), ps.store_legal_templates, returnDaysSure()).find((p) => p.type === 1 && p.published);
+  /* as the store shows it: with «استخدم السياسة التلقائية» on, Bastah's template as it is now (platformSettings.ts) */
+  const page = pagesForShow(loadPages(), LEGAL_TEMPLATES, returnDaysSure()).find((p) => p.type === 1 && p.published);
   if (!page) return "";
   const text = (page.content[L] || page.content[L === "ar" ? "en" : "ar"] || "").trim();
   const lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean);

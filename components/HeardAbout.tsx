@@ -23,8 +23,8 @@ import { DK_ICONS } from "./dash/iconData";
 
 /* «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" (owner, 15 Dec 2026): a small pop-up a new merchant gets once,
    the first time he is signed in, with a few big choices (one tap answers) and «تخطي» / "Skip". Answered or skipped, it
-   is never asked again: the server keeps it on the account (app/api/account/heard-about, accounts.heard_about). Diwan
-   sets the choices (platform setting heard_about; «أخرى» / "Other" is always there); accounts made before it are never asked.
+   is never asked again: the server keeps it on the account (app/api/account/heard-about, accounts.heard_about). The
+   choices are in the code (platformSettings.ts HEARD_CHOICES; «أخرى» / "Other" is always there); accounts made before it are never asked.
 
    The order after signing in: this one first, then the 2-step sign-in ask (TwoStepPrompt.tsx waits while
    heardAboutPending() says so, and tries again on onHeardAboutChange), then the store setup steps. Bastah's pop-ups and

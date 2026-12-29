@@ -115,7 +115,7 @@ describe.skipIf(!ok)("an add in Diwan sent twice", () => {
     const route = await import("@/app/api/diwan/shops/[id]/payments/route");
     const today = (await pool.query(`SELECT (now() AT TIME ZONE 'Asia/Amman')::date::text AS d`)).rows[0].d;
     const id = await store();
-    const all = await Promise.all([one, two, one, two].map((who, i) => post(route, { amount: "5", method: "bank", paidOn: today, months: 0, myPassword: PASSWORD, key: `moment-payment-${n}-${i}` }, who, { id })));
+    const all = await Promise.all([one, two, one, two].map((who, i) => post(route, { amount: "5", method: "cash", paidOn: today, months: 0, myPassword: PASSWORD, key: `moment-payment-${n}-${i}` }, who, { id })));
     expect(all.map((r) => r.body.result).sort()).toEqual(["ok", "same-payment", "same-payment", "same-payment"]);
     expect(await count(`payments WHERE account_id = $1`, [id])).toBe(1);
   }, 60_000);
