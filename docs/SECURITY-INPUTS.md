@@ -185,6 +185,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/notification-prefs` | GET, PUT | merchant, own data | yes | own + account ceiling | JSON max 2_000 B | - | own |
 | `/api/notifications/read` | POST | merchant, own data | yes | account ceiling | JSON max 5000 B | - | own |
 | `/api/notifications` | GET | merchant, own data | read only | account ceiling | - | - | own |
+| `/api/customer-email` | POST | merchant, own order, cart or contact message only | read only: `from` (order, cart, message), `id` digits | 60 / hour | - | - | own; one whole customer email per press |
 | `/api/notifications/[id]` | GET | merchant, own contact message only | read only | account ceiling | - | - | own; visitor email masked |
 | `/api/notifications/[id]/reply` | POST | merchant, own contact message only | yes | own + account ceiling | JSON max 12_000 B | URL part | own |
 | `/api/order-notices` | GET, PUT | merchant, own data | yes | own + account ceiling | JSON max 16_000 B | - | own |

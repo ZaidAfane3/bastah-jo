@@ -20,6 +20,19 @@ describe("Diwan", () => {
     expect(read("app/diwan/(console)/payments/page.tsx")).toContain('m.on ? "" : "opacity-50 grayscale"');
   });
 
+  it("the menu's sections start closed on every visit", () => {
+    const shell = read("components/diwan/Shell.tsx");
+    expect(shell).toContain("const [opened, setOpened] = useState<NavGroup[]>([])");
+    expect(shell).not.toMatch(/keptPerStaff|localStorage|pageLocal/);
+  });
+
+  it("the ways to pay read cash, CliQ, Visa, Apple Pay", () => {
+    expect(read("app/api/diwan/payments/route.ts")).toContain('const METHODS = ["cash", "cliq", "card"]');
+    const page = read("app/diwan/(console)/payments/page.tsx");
+    expect(page.indexOf("d.methods.map")).toBeGreaterThan(0);
+    expect(page.indexOf('<PaymentMark method="apple"')).toBeGreaterThan(page.indexOf("d.methods.map"));
+  });
+
   it("no help button in the top bar", () => {
     expect(read("components/diwan/Shell.tsx")).not.toContain('name="help"');
   });

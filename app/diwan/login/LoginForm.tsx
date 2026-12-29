@@ -270,10 +270,9 @@ export function LoginForm() {
       </header>
 
       <main data-lang-fade className="mx-auto w-full max-w-sm px-4 pb-16 pt-6 sm:pt-12">
-        {/* Diwan's logo (components/diwan/DiwanLogo.tsx), centred, and who this page is for */}
+        {/* Diwan's symbol (components/diwan/DiwanLogo.tsx), centred, with no word under it (owner, 29 Dec 2026) */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <DiwanLogo stacked />
-          <p className="mt-9 text-sm text-muted">{t("Staff only", "للموظفين فقط")}</p>
+          <DiwanLogo stacked symbol />
         </div>
 
         {/* in a box of its own, so a language switch brings the card in whole, not empty first (Prefs.tsx) */}

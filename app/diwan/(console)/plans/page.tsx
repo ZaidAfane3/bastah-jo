@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { PLAN_STATES, type FreeStart, type PlanId, type PlanState, type Renewal } from "@/components/plans";
 import { PLAN_STATE_WORDS, timeLeftText } from "@/components/diwan/planBits";
 import { ShopAndOwner } from "@/components/diwan/shopBits";
-import { PlansSkeleton } from "@/components/diwan/skeletons";
-import { Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
+import { PlansBarSkeleton, PlansSkeleton } from "@/components/diwan/skeletons";
+import { ListTop, Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
@@ -35,6 +35,9 @@ export default function PlansPage() {
   const s = useMore<Data>(url, (d, n) => (n < d.pages ? `page=${n + 1}` : null));
   useListScroll(s);
 
+  const [used, setUsed] = useState(false);
+  if (!used && (!!s.data?.rows.length || !!list.state || !!q.trim())) setUsed(true);
+
   return (
     <div>
       <PageHead
@@ -52,6 +55,9 @@ export default function PlansPage() {
           </Link>
         }
       />
+      {/* hidden while there is no store at all, only the empty state then; never once it was used or a store was seen: the
+          last answer stays while the next one loads, and the box he types in must stay too */}
+      <ListTop s={s} none={!used && s.data?.rows.length === 0} skeleton={<PlansBarSkeleton />}>
       <ListBar
         tabs={["" as const, ...PLAN_STATES].map((x) => (
           <button key={x || "all"} type="button" aria-pressed={list.state === x} onClick={() => setList({ state: x })} className={chip(list.state === x)}>
@@ -70,6 +76,7 @@ export default function PlansPage() {
           />
         }
       />
+      </ListTop>
       <Loaded s={s} skeleton={<PlansSkeleton />}>
         {(d) => (
           <>

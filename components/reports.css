@@ -99,25 +99,8 @@
 .rp-delta.bad { background: var(--r-bad-tint); color: var(--r-bad); }
 .rp-delta.flat { background: var(--r-soft); color: var(--r-muted); }
 
-/* daily sales: this month's line over its shade, last month's dashed */
-.rp-chart { width: 100%; height: 220px; overflow: visible; display: block; }
-/* the line draws itself in (pathLength 1 on the path, so the dash is its whole length) */
-.rp-chart .ln { fill: none; stroke: var(--r-brand); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rpDraw 1.6s var(--r-ease) forwards; }
-.rp-chart .ln2 { fill: none; stroke: var(--r-muted); stroke-width: 1.5; stroke-dasharray: 4 5; opacity: 0.6; }
-.rp-chart .gl { stroke: var(--r-line); stroke-width: 1; }
-@keyframes rpDraw { to { stroke-dashoffset: 0; } }
-.rp-chartwrap { position: relative; }
 /* no sales yet: the shared empty card (components/dash/EmptyState.tsx) takes the chart's own height, so nothing jumps */
 .rp-chartempty { min-height: 220px; }
-.rp-cdot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--r-brand); box-shadow: 0 0 0 3px var(--r-white); transform: translate(-50%, -50%); pointer-events: none; }
-.rp-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
-.rp-legend span { display: inline-flex; align-items: center; gap: 7px; }
-.rp-legend i { width: 18px; border-top: 2.5px solid var(--r-brand); border-radius: 2px; }
-.rp-legend .is-prev i { border-top: 2px dashed var(--r-muted); border-radius: 0; }
-/* the chart's tooltip: the day, this month's sales and last month's on the same day */
-.rp-ctip { position: absolute; top: 0; z-index: 5; pointer-events: none; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--r-white) 95%, transparent); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px var(--r-line), 0 10px 28px -10px rgb(var(--dark) / 0.3); font-size: 12px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); transition: left 0.12s var(--r-ease), top 0.12s var(--r-ease); }
-.rp-ctip b { display: block; font: 600 12.5px/1.35 var(--font-sans); font-variant-numeric: tabular-nums; }
-.rp-ctip span { display: block; color: var(--r-muted); font-variant-numeric: tabular-nums; }
 
 /* payment methods ring */
 .rp-pay { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
@@ -220,8 +203,7 @@
 .rp-x:hover { background: var(--r-soft); }
 .rp-x:focus-visible { outline: 2px solid var(--r-brand-ink); }
 @media (prefers-reduced-motion: reduce) {
-  .rp-reveal, .rp-meter span, .rp-chart .ln, .rp-hm .c.in, .rp-drawer, .rp-scrim, .rp-rl li, .rp-range { animation: none; }
-  .rp-chart .ln { stroke-dashoffset: 0; }
+  .rp-reveal, .rp-meter span, .rp-hm .c.in, .rp-drawer, .rp-scrim, .rp-rl li, .rp-range { animation: none; }
   .rp-hm .band, .rp-hm .ringx, .rp-seg i { transition: none; }
 }
 
@@ -299,9 +281,6 @@
 .rp-list .rp-best-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-list small { display: block; font-size: 11.5px; color: var(--r-muted); margin-top: 1px; }
 /* the small line chart under a big number */
-.rp-spark { margin-top: 12px; }
-.rp-spark .rp-chart { height: 90px; }
-.rp-spark-ax { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--r-muted); }
 /* the summary: one line a figure, its badge and amount on the other side */
 .rp-sum { list-style: none; margin: 0; padding: 0; }
 .rp-sum li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--r-line); font-size: 13.5px; }
@@ -322,4 +301,6 @@
 /* closed months (owner, 20 Dec 2026): the line under the heading saying whether the period's figures are saved or live */
 .rp-head p.rp-closed { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--r-brand-ink); }
 /* a card still waiting for the period's figures (ReportsOverview.tsx WaitCard) */
+/* as tall as the chart, its days and its strip (LineChart.tsx) */
+.rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 322px; }
 .rp-wait .rp-ph { display: block; height: 140px; border-radius: 12px; background: var(--r-soft); animation: rpPulse 1.4s ease-in-out infinite; }

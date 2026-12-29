@@ -395,8 +395,8 @@ export type CartRow = {
   id: string;
   /* the name he typed, or "" */
   name: string;
-  /* his email masked ("sa***@gmail.com", components/safeEmail.ts: the merchant never gets a customer's full email, owner
-     18 Dec 2026; the reminders go from here to the address kept), else his mobile (+9627XXXXXXXX) */
+  /* his email masked ("sar***@gmail.com", components/safeEmail.ts; the whole one is asked for with a press,
+     app/api/customer-email, owner 29 Dec 2026; the reminders go from here to the address kept), else his mobile (+9627XXXXXXXX) */
   contact: string;
   channel: "email" | "phone";
   /* pieces in the cart, its products' names and the first one's picture (a file's address, or "") */

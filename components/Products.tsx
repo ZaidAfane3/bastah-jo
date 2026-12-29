@@ -1270,7 +1270,15 @@ export function Products() {
         ) : (
         <div className={`pp-grid ${editing !== null ? "mode-ed" : ""}`}>
           <section className="pp-card pp-list">
-            {!noProducts && (
+            {/* loading: grey shapes, as a store with no products has no search or filter (owner, 29 Dec 2026) */}
+            {!ready && !failed ? (
+            <div className="pp-lh" aria-hidden>
+              <Skeleton className="h-[42px] w-full !rounded-full" />
+              <div className="pp-row2">
+                {["w-9", "flex-1", "w-9", "w-16"].map((width, i) => <Skeleton key={i} className={`h-9 !rounded-full ${width}`} />)}
+              </div>
+            </div>
+            ) : !noProducts && (
             <div className="pp-lh">
               <label className="pp-search">
                 <Ico {...IC.search} />
@@ -1412,7 +1420,9 @@ export function Products() {
 
           {/* Editor: on a wide screen it stays in view and scrolls by itself, not the whole page */}
           <section ref={editorBox} className="pp-ed">
-            {editing === null ? (
+            {editing === null && !ready && !failed ? (
+              <Skeleton className="h-[245px] w-full !rounded-[28px]" />
+            ) : editing === null ? (
               <EmptyState icon={<Ico {...IC.box} size={48} />} hint={p.pickOne} action={{ label: <>+ {p.newProduct}</>, onClick: openNew }} />
             ) : deletedItem ? (
               /* a deleted product: its own card, to restore it or delete it for good (not the form) */

@@ -39,36 +39,61 @@
 .lp .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
 .lp .pr-top h2 { font: 600 18px/1.5 var(--display); }
 .lp .pr-tag { padding: 7px 12px; border-radius: 999px; background: var(--ink); color: var(--page); font: 600 13px/1 var(--display); white-space: nowrap; }
-.lp .pr-price { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 0; color: var(--ink); }
+.lp .pr-price { display: flex; align-items: baseline; gap: 8px; margin: 52px 0 0; color: var(--ink); }
 .lp .pr-price b { font: 700 clamp(46px, 14vw, 58px)/1.15 var(--display); }
 .lp .pr-price span { white-space: nowrap; color: var(--ink-2); font-size: 15px; }
-/* the free start on the first plan: a red pen crosses the price out, then writes over it by hand */
-.lp .pr-free { height: 44px; margin: 8px 0 0; }
-.lp .pr-free + .pr-price { margin-top: 0; }
-.lp .pr-free span { position: relative; display: inline-block; white-space: nowrap; color: rgb(var(--dk-bad)); font: 700 31px/1.5 var(--font-ruqaa), var(--display); rotate: 4deg; transform-origin: 100% 100%; }
-[lang=en] .lp .pr-free span, .lp[lang=en] .pr-free span { font: italic 700 28px/1.5 var(--font-lp-calli), Georgia, serif; rotate: -4deg; transform-origin: 0 100%; }
-.lp .pr-free svg { position: absolute; inset-inline-start: 100%; top: -2px; width: 22px; height: 22px; margin-inline-start: 2px; overflow: visible; }
-[dir=rtl] .lp .pr-free svg, .lp[dir=rtl] .pr-free svg { scale: -1 1; }
-.lp .pr-free svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.lp .pr-struck { position: relative; color: var(--ink-2); }
-.lp .pr-struck svg { position: absolute; inset: 0 -6%; width: 112%; height: 100%; overflow: visible; }
-.lp .pr-struck svg path { fill: none; stroke: rgb(var(--dk-bad)); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-@media (prefers-reduced-motion: no-preference) {
-  .lp .pr-struck svg { animation: pr-strike .5s .7s cubic-bezier(.6, 0, .2, 1) backwards; }
-  .lp .pr-free span { animation: pr-write-rtl .9s 1.3s ease-in-out backwards; }
-  [lang=en] .lp .pr-free span, .lp[lang=en] .pr-free span { animation-name: pr-write; }
-  .lp .pr-free svg { animation: pr-pop .3s 2.1s ease-out backwards; }
+/* the word before a price that comes after free orders */
+.lp .pr-price .pr-then { color: var(--ink); font: 600 21px/1.15 var(--display); }
+
+/* narrow cards: the longer price line stays on one line, inside the card */
+@media (max-width: 340px), (min-width: 901px) and (max-width: 1100px) {
+  .lp .pr-offer .pr-price { gap: 5px; }
+  .lp .pr-price .pr-then { font-size: 18px; }
 }
-@keyframes pr-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -20% -20% 0); } }
-@keyframes pr-write-rtl { from { clip-path: inset(-20% 0 -20% 100%); } to { clip-path: inset(-20% 0 -20% -20%); } }
-@keyframes pr-pop { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pr-strike { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 -10%); } }
+@media (min-width: 901px) and (max-width: 1000px) { .lp .pr-offer .pr-price span:last-child { font-size: 13px; } }
+
+/* a plan with free first orders: a green sheet behind its glass card. It shows --peek above the card and goes on 58px behind
+   it, so the glass picks up a soft green. No opacity, filter, mask or overflow on .pr-offer: they would break the blur */
+.lp .pr-offer { --peek: 52px; --leaf: linear-gradient(95deg, rgb(127 224 122), rgb(182 245 166)); --leaf-ink: rgb(15 74 38); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lp .pr-offer > .pr-card { position: relative; z-index: 1; }
+.lp .pr-offer__sheet {
+  position: absolute;
+  z-index: 0;
+  inset-inline: 0;
+  top: calc(var(--peek) * -1);
+  height: calc(var(--peek) + 58px);
+  border-radius: 26px 26px 0 0;
+  background: var(--leaf);
+  box-shadow: 0 10px 26px -8px rgb(40 140 60 / .4);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+  overflow: hidden;
+}
+.lp .pr-offer__text { display: flex; align-items: center; justify-content: center; height: var(--peek); margin: 0; padding-inline: 20px; color: var(--leaf-ink); font: 700 21px/1.3 var(--display); text-align: center; }
+.lp .pr-offer__sheet::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .65) 50%, transparent 60%); transform: translateX(-100%); }
+@media (prefers-reduced-motion: no-preference) {
+  /* held back until its card has arrived (pr-rise), so it is never seen without the glass in front of it */
+  .lp .pr-offer__sheet { animation: pr-hold 1.6s step-end backwards; }
+  .lp .pr-offer.is-ready .pr-offer__sheet { animation: none; opacity: 0; transform: translateY(var(--peek)); }
+  .lp .pr-offer.is-ready .pr-offer__text { opacity: 0; }
+  .lp .pr-offer.is-ready.is-in .pr-offer__sheet { opacity: 1; transform: none; transition: transform .8s cubic-bezier(.22, 1, .36, 1) .7s, opacity .2s ease .7s; }
+  .lp .pr-offer.is-ready.is-in .pr-offer__text { opacity: 1; transition: opacity .4s ease 1.05s; }
+  .lp .pr-offer.is-ready.is-in .pr-offer__sheet::after { transform: translateX(100%); transition: transform 1s ease 1.5s; }
+}
+@keyframes pr-hold { from { opacity: 0; } }
 .lp .pr-blurb { min-height: 3.4em; margin: 8px 0 0; color: var(--ink-2); font-size: 16px; line-height: 1.7; }
 .lp .pr-go { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 18px; border-radius: 999px; background: var(--card); color: var(--ink); font: 600 16px/1 var(--display); text-decoration: none; box-shadow: 0 6px 18px -8px rgba(var(--shade), .3); transition: background-color .15s ease; }
 .lp .pr-go:hover { background: rgb(var(--lavender-wash)); }
 .lp .pr-card--main .pr-go { background: var(--brand); }
 .lp .pr-card--main .pr-go:hover { background: rgb(var(--lavender-hover)); }
 .lp .pr-go:focus-visible { border-radius: 999px; }
+/* the free start's button: the sheet's green */
+.lp .pr-go--free, .lp .pr-go--free:hover { background: var(--leaf); color: var(--leaf-ink); box-shadow: 0 12px 22px -10px rgb(40 140 60 / .55); }
+.lp .pr-go--free:focus-visible { outline: 3px solid var(--leaf-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lp .pr-go--free { transition: transform .25s ease, box-shadow .25s ease; }
+  .lp .pr-go--free:hover { transform: translateY(-2px); box-shadow: 0 18px 28px -12px rgb(40 140 60 / .65); }
+}
 .lp .pr-card h3 { margin-top: 28px; padding-top: 22px; border-top: 1px solid rgba(var(--shade), .1); color: var(--ink); font: 600 14px/1.5 var(--display); }
 .lp .pr-card ul { display: grid; gap: 13px; margin: 16px 0 0; padding: 0; list-style: none; }
 .lp .pr-card li { display: flex; align-items: center; gap: 11px; color: var(--ink-2); font-size: 16px; line-height: 1.5; }
@@ -102,20 +127,19 @@
 
 @media (prefers-reduced-motion: reduce) { .lp .zc, .lp .zc * { animation: none !important; transition: none !important; } }
 
-@media (max-width: 560px) {
-}
 @media (max-width: 900px) {
   .lp .pr-plans { grid-template-columns: minmax(0, 460px); justify-content: center; }
   .lp .pr-card--main { margin-top: 0; }
   .lp .pr-blurb { min-height: 0; }
-  .lp .pr-free:empty { display: none; }
-  .lp .pr-free:empty + .pr-price { margin-top: 10px; }
+  .lp .pr-price { margin-top: 10px; }
+  /* the sheet's own room, so it never covers what is above the card */
+  .lp .pr-offer { margin-top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp .pr-cloud, .lp .pr-card { animation: none; }
 }
 /* while the page loads: a quiet page, no sky (siteSkeleton.css) */
 [data-site-skeleton] .pr-sky { background: none; }
-[data-site-skeleton] .pr-clouds { display: none; }
+[data-site-skeleton] :is(.pr-clouds, .pr-offer__sheet) { display: none; }
 [data-site-skeleton] :is(.pr-pill, .pr-tag, .pr-go) { background: var(--sk-fill) !important; box-shadow: none; }
 [data-site-skeleton] .pr-card { animation: none; background: none; border-color: var(--sk-bar); box-shadow: none; }

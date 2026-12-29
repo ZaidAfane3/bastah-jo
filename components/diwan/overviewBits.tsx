@@ -2,31 +2,25 @@
 
 import Link from "next/link";
 import { ContactCell } from "./Contact";
-import { StatusBadge, storeLink, StoreNo, themeNameOf } from "./shopBits";
+import { StatusBadge, storeLink, themeNameOf } from "./shopBits";
 import { Empty, useFmt, useT } from "./ui";
 
-/* Pieces of Diwan's Overview (app/diwan/(console)/page.tsx) that other pages show too: the stores table (Stores list)
+/* Pieces of Diwan's Overview (app/diwan/(console)/page.tsx) that other pages show too: the stores table
    and the funnel's bars (the Onboarding funnel page). */
 
-/* store_number: the store number (shopBits StoreNo), where the list has it (the Stores list) */
-export type NewStore = { id: string; name: string; slug: string | null; store_number?: number | null; owner?: string | null; theme_id: string | null; theme_name: { en?: string; ar?: string } | null; created_at: string; setup_done: number; status: string };
+export type NewStore = { id: string; name: string; slug: string | null; owner?: string | null; theme_id: string | null; theme_name: { en?: string; ar?: string } | null; created_at: string; setup_done: number; status: string };
 export type Funnel = { signed_up: number; setup: number; product: number; published: number; ordered: number };
 
-/** More columns after the mock-up's five, for a page that keeps the app's own figures (the Stores list: products,
-    orders, sales, dates). Each cell gets the row. */
-export type StoreColumns<R> = { head: string[]; cells: (r: R) => React.ReactNode[] };
-
 /** The stores table of the mock-up: the store with its link, the contact (hidden, click to copy after the
-    password), the theme, the status and the setup steps n/6. A click anywhere on a row opens the store. `more`: extra
-    columns after those five; `empty`: the words when there is no row. */
-export function StoresTable<R extends NewStore>({ rows, onOpen, more, empty }: { rows: R[]; onOpen: (id: string) => void; more?: StoreColumns<R>; empty?: string }) {
+    password), the theme, the status and the setup steps n/6. A click anywhere on a row opens the store. `empty`: the words when there is no row. */
+export function StoresTable({ rows, onOpen, empty }: { rows: NewStore[]; onOpen: (id: string) => void; empty?: string }) {
   const t = useT();
   if (!rows.length) return <Empty title={empty ?? t("No new stores in this period.", "لا متاجر جديدة في هذه الفترة.")} compact />;
   const th = "whitespace-nowrap border-b border-dk-line px-1.5 py-2 text-start text-[12px] font-medium text-dk-muted";
   const td = "border-b border-dk-line px-1.5 py-[11px] align-middle";
   return (
     <div className="overflow-x-auto">
-      <table className={`w-full text-[13px] ${more ? "min-w-[860px]" : "min-w-[520px]"}`}>
+      <table className="w-full min-w-[520px] text-[13px]">
         <thead>
           <tr>
             <th className={th}>{t("Store", "المتجر")}</th>
@@ -34,11 +28,6 @@ export function StoresTable<R extends NewStore>({ rows, onOpen, more, empty }: {
             <th className={th}>{t("Theme", "الثيم")}</th>
             <th className={th}>{t("Status", "الحالة")}</th>
             <th className={th}>{t("Steps", "الخطوات")}</th>
-            {more?.head.map((h) => (
-              <th key={h} className={th}>
-                {h}
-              </th>
-            ))}
           </tr>
         </thead>
         <tbody className="[&>tr:last-child>td]:border-0">
@@ -53,7 +42,6 @@ export function StoresTable<R extends NewStore>({ rows, onOpen, more, empty }: {
                     /{r.slug}
                   </div>
                 )}
-                <StoreNo n={r.store_number} className="block text-[11.5px] text-dk-muted" />
               </td>
               <td className={td}>
                 {/* only the hidden mobile, as the mock-up; the owner's name is on the store's page and in the
@@ -67,11 +55,6 @@ export function StoresTable<R extends NewStore>({ rows, onOpen, more, empty }: {
               <td className={`${td} tabular-nums text-dk-muted`}>
                 <span dir="ltr">{r.setup_done}/6</span>
               </td>
-              {more?.cells(r).map((c, i) => (
-                <td key={i} className={`${td} whitespace-nowrap tabular-nums`}>
-                  {c}
-                </td>
-              ))}
             </tr>
           ))}
         </tbody>

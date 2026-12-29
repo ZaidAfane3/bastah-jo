@@ -1,10 +1,10 @@
-/* A shopper's email as the merchant sees it (owner, 18 Dec 2026: "don't show full email for the merchant for any
-   customer"): the first 2 characters of the part before the @ (1 when that part has 3 or fewer), then ***, then the
-   whole domain: sara.k@gmail.com → sa***@gmail.com, ali@x.jo → a***@x.jo. Bastah's server masks every customer email
-   it gives a merchant (his orders, his abandoned carts, his contact-form messages), so the full address never reaches
-   his browser; his pages mask what they show again (an order he added by hand, his own store preview). What needs the
+/* An email as Bastah shows it (owner, 18 and 29 Dec 2026): the first 3 characters of the part before the @ (2 when that
+   part has 4, 1 when it has 3 or fewer), then ***, then the whole domain: sara.k@gmail.com → sar***@gmail.com,
+   ali@x.jo → a***@x.jo. Pressing it shows the whole address (components/HiddenEmail.tsx). Bastah's server hides every
+   customer email in what it gives a merchant (his orders, his abandoned carts, his contact-form messages): the whole one
+   is asked for one at a time (app/api/customer-email), so his customers' list can't be taken in one go. What needs the
    full address (the order emails, invoices, reminders and campaigns to the customer) is sent by the server from the
-   address it keeps. Diwan's staff are not merchants: their pages are not masked by this. */
+   address it keeps. */
 
 /** What stands for the hidden part */
 const EMAIL_MASK = "***";
@@ -12,7 +12,7 @@ const EMAIL_MASK = "***";
 /* characters, not UTF-16 units, so an Arabic or emoji letter is never cut in half */
 const chars = (s: string) => Array.from(s);
 
-/** A shopper's email masked for the merchant: "sa***@gmail.com". Lower case, outer spaces gone; the domain is kept whole
+/** A shopper's email hidden: "sar***@gmail.com". Lower case, outer spaces gone; the domain is kept whole
     (an Arabic one too). Something with no @ is masked the same way, with no domain ("sa***"); an empty value gives "".
     An address already masked comes back the same, so masking twice changes nothing. */
 export function maskEmail(v: unknown): string {
@@ -24,7 +24,7 @@ export function maskEmail(v: unknown): string {
   const domain = at < 0 ? "" : t.slice(at + 1);
   /* already masked (a real address the checkout takes has no "*"): what stands before the stars stays as it is */
   const star = local.indexOf("*");
-  const shown = star >= 0 ? chars(local.slice(0, star)).slice(0, 2).join("") : chars(local).slice(0, chars(local).length <= 3 ? 1 : 2).join("");
+  const shown = star >= 0 ? chars(local.slice(0, star)).slice(0, 3).join("") : chars(local).slice(0, chars(local).length <= 3 ? 1 : chars(local).length === 4 ? 2 : 3).join("");
   return `${shown}${EMAIL_MASK}${at < 0 ? "" : `@${domain}`}`;
 }
 
@@ -34,7 +34,7 @@ export function maskedEmail(v: unknown): string {
   if (typeof v !== "string") return "";
   const t = v.trim().toLowerCase();
   if (!t || t.length > 254) return "";
-  return /^[^\s@*]{0,2}\*\*\*@[^\s@*<>"]+$/u.test(t) && maskEmail(t) === t ? t : "";
+  return /^[^\s@*]{0,3}\*\*\*@[^\s@*<>"]+$/u.test(t) && maskEmail(t) === t ? t : "";
 }
 
 /** Whether a search matches an order's or a cart's email as the merchant has it: a part of what he sees ("gmail",

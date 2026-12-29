@@ -6,7 +6,7 @@ import type { Lang } from "@/components/content";
 import { Icon } from "@/components/siteIcon";
 import { useSiteLang } from "@/components/useSiteContent";
 import { CLAUDE_ICON, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "@/components/claudeConnect";
-import { CHAT_PICTURES, CHAT_STORY, CHAT_WORDS as W, soldWords, leftWords, type ChatAnswer, type ChatBag, type ChatTurn, type ChatWords } from "./claudeChatStory";
+import { CHAT_PICTURES, CHAT_STORY, CHAT_WORDS as W, leftWords, secondsWords, soldWords, type ChatAnswer, type ChatBag, type ChatLook, type ChatTurn, type ChatWords } from "./claudeChatStory";
 import "./claudeChat.css";
 
 /* The animated chat between a merchant and Claude (the owner's chat kit, 27 Dec 2026): a short story, not a working chat.
@@ -23,6 +23,19 @@ const SendIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const CheckIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>;
 const PauseIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>;
 const PlayIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>;
+
+/* what it reads: a receipt for the orders, a box for the products, in the same line */
+const LOOK_ICONS: Record<ChatLook, React.ReactNode> = {
+  orders: <Icon><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6" /></Icon>,
+  products: <Icon><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9" /></Icon>,
+};
+
+const SearchIcon = () => <Icon><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" /></Icon>;
+
+/* Claude's star, beside what it says and while it thinks: always still, the light is on the words (owner, 29 Dec 2026) */
+const Star = () =>
+  /* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */
+  SHOW_CLAUDE_ICON && <img className="chat__star" src={CLAUDE_STAR} alt="" width={22} height={22} />;
 
 /** Over the empty chat: Claude's own icon, or the website's chat icon (SHOW_CLAUDE_ICON). An answer has Claude's star alone,
     beside its search line (owner, 29 Dec 2026) */
@@ -102,7 +115,7 @@ function Answer({ answer, lang }: { answer: ChatAnswer; lang: Lang }) {
   }
 }
 
-/** Something in the list: a question, or what Claude says to it (`busy`: still searching) */
+/** Something in the list: a question, or what Claude says to it (`busy`: still thinking) */
 type Message = { turn: ChatTurn; who: "merchant" | "claude"; busy?: boolean };
 
 const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang }: { message: Message; lang: Lang }) {
@@ -110,12 +123,36 @@ const Bubble = memo(function Bubble({ message: { turn, who, busy = false }, lang
   return (
     <div className="chat__a">
       <div className="chat__body">
-        <div className={`chat__step${busy ? " is-busy" : ""}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Anthropic's star, shown exactly as it is */}
-          {SHOW_CLAUDE_ICON && <img className="chat__star" src={CLAUDE_STAR} alt="" width={22} height={22} />}
-          <b>{turn.step[lang]}</b>
-          <CheckIcon />
-        </div>
+        {busy ? (
+          <>
+            <div className="chat__step chat__think">
+              <Star />
+              <b className="chat__shine">{W.thinking[lang]}</b>
+              <span data-seconds>{secondsWords(1)[lang]}</span>
+            </div>
+            {/* what it does meanwhile, one under the other on a line: always there, so the list never jumps; each comes in
+                on its turn (ask) */}
+            <div className="chat__steps">
+              <div data-part>
+                <SearchIcon />
+                <span className="chat__shine">{turn.step[lang]}</span>
+              </div>
+              <div className="chat__looks">
+                {turn.looks.map((k) => <span key={k} data-part>{LOOK_ICONS[k]}{W[k][lang]}</span>)}
+              </div>
+              <div data-part>
+                <i />
+                <span className="chat__shine">{W.comparing[lang]}</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="chat__step">
+            <Star />
+            <b>{turn.step[lang]}</b>
+            <CheckIcon />
+          </div>
+        )}
         {!busy && <Say words={turn.answer.say} lang={lang} />}
         {!busy && <Answer answer={turn.answer} lang={lang} />}
       </div>
@@ -206,6 +243,9 @@ function reveal(message: Element, clock: Clock): number {
   return delay;
 }
 
+/* how long it thinks and searches before it answers */
+const THINKS = 4000;
+
 const FIRST: Message[] = [{ turn: CHAT_STORY[0], who: "merchant" }, { turn: CHAT_STORY[0], who: "claude" }];
 
 /** The window in one language, moving or `still`. ClaudeChat makes a new one when either changes, so the story starts again;
@@ -275,10 +315,13 @@ function Chat({ lang, still, paused, setPaused }: { lang: Lang; still: boolean; 
       const asking: Message[] = [...said, { turn, who: "merchant" }];
       rise(show(asking));
       await clock.wait(450);
+      /* it thinks, the seconds counting, and says what it does, one step after the other */
       const waiting = show([...asking, { turn, who: "claude", busy: true }]);
       rise(waiting);
-      waiting.querySelector(".chat__step")?.animate([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], { duration: 850, iterations: 2 });
-      await clock.wait(1600);
+      const seconds = waiting.querySelector("[data-seconds]");
+      clock.run(THINKS, 0, (k) => seconds && (seconds.textContent = secondsWords(Math.max(1, Math.floor((k * THINKS) / 1000)))[lang]));
+      waiting.querySelectorAll("[data-part]").forEach((el, i, all) => rise(el, i === all.length - 1 ? 2300 : 800 + i * 320));
+      await clock.wait(THINKS);
       const answered: Message[] = [...asking, { turn, who: "claude" }];
       const time = reveal(show(answered), clock);
       await clock.wait(time + 3600);

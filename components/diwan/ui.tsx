@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { sendChange, type Answer } from "../sendChange";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { jordanDaysAgo, jordanParts, dateText, agoLong } from "../jordanTime";
 import { usePrefs } from "../Prefs";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { EmptyState } from "../dash/EmptyState";
 import { dkBtn } from "../dash/Button";
 import { moreRows, rowKey } from "./moreRows";
-import { navItemFor } from "./nav";
+import { NAV_HELP, navItemFor } from "./nav";
 import type { Role } from "./perms";
 import { timeoutSignal } from "../timeoutSignal";
 import { BACKGROUND, toSignIn } from "./signInAgain";
@@ -162,9 +162,42 @@ export function Accent({ children }: { children: React.ReactNode }) {
   return <span className="dk-accent">{children}</span>;
 }
 
+/** The "?" beside a page's title: what the page is for (nav.ts NAV_HELP), shown while the pointer is on it, or once it is
+    pressed or reached with the keyboard. Its box hangs from the title's row, so on a phone it never leaves the screen. */
+export function PageHelp() {
+  const t = useT();
+  const id = useId();
+  const item = navItemFor(usePathname() ?? "");
+  if (!item) return null;
+  const name = t(item.en, item.ar);
+  const words = t(NAV_HELP[item.href].en, NAV_HELP[item.href].ar);
+  return (
+    <span className="group shrink-0">
+      <button
+        type="button"
+        aria-label={t(`About this page: ${name}`, `عن هذه الصفحة: ${name}`)}
+        aria-describedby={id}
+        onClick={(e) => e.currentTarget.focus()}
+        onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
+        className="grid h-6 w-6 place-items-center rounded-full bg-primary/15 text-[13px] font-bold text-primary outline-none transition hover:bg-ink hover:text-onink focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        ?
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className="pointer-events-none invisible absolute start-0 top-full z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-dk-line bg-white p-4 text-start opacity-0 shadow-[var(--dk-shadow-lg)] transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none"
+      >
+        <b className="block text-sm font-bold text-dk-ink">{name}</b>
+        <span className="mt-1.5 block text-sm leading-relaxed text-dk-muted">{words}</span>
+      </span>
+    </span>
+  );
+}
+
 /** A page's header (the mock-up's head()): the Lavender-wash pill with the page's own menu icon and its name,
-    then the big headline with one accent word (`headline`, built with Accent; the plain `title` when there is none), an
-    optional short line, and the page's buttons at the end. `eyebrow` replaces the pill's words (Overview: the date). */
+    then the big headline with one accent word (`headline`, built with Accent; the plain `title` when there is none), the "?" that says what the
+    page is for, an optional short line, and the page's buttons at the end. `eyebrow` replaces the pill's words (Overview: the date). */
 export function PageHead({ title, headline, sub, actions, eyebrow }: { title: string; headline?: React.ReactNode; sub?: string; actions?: React.ReactNode; eyebrow?: string }) {
   const t = useT();
   const path = usePathname() ?? "";
@@ -178,7 +211,10 @@ export function PageHead({ title, headline, sub, actions, eyebrow }: { title: st
       </span>
       <div className="dk-phead">
         <div className="min-w-0">
-          <h1 className="break-words">{headline ?? title}</h1>
+          <div className="relative flex items-center gap-2.5">
+            <h1 className="min-w-0 break-words">{headline ?? title}</h1>
+            <PageHelp />
+          </div>
           {sub && <p>{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -470,6 +506,14 @@ export function Loaded<T>({ s, children, skeleton, missing }: { s: ApiState<T>; 
   return <>{children(s.data)}</>;
 }
 
+/** What stands above a list: its tabs, search and filters. In grey (`skeleton`) until the first answer is in, as before it the
+    page can't know whether there is anything to filter; then shown, or left out when there is nothing at all (`none`), so
+    filters never show for a moment above an empty page. */
+export function ListTop({ s, none, skeleton, children }: { s: Pick<ApiState<unknown>, "data" | "error">; none: boolean; skeleton: React.ReactNode; children: React.ReactNode }) {
+  if (!s.data && !s.error) return <Busy>{skeleton}</Busy>;
+  return none ? null : <>{children}</>;
+}
+
 /* ---------------- skeletons: a loading page shaped like itself ----------------
    Grey bars (bg-fg/10) where the words and numbers will be, pulsing gently (not at all with reduced motion). Loaded
    shows a page's own skeleton while its data loads, and each Diwan route's loading.tsx shows the same one (SkelPage,
@@ -539,7 +583,7 @@ export function SkelBar({ tabs, chips = true, search, filters = true, end, class
       filters={
         search || filters || end ? (
           <>
-            {search && <Bone className={`h-10 !rounded-xl ${search}`} />}
+            {search && <Bone className={`h-10 ${search.includes("rounded") ? "" : "!rounded-xl"} ${search}`} />}
             {filters && <Bone className="h-10 w-[120px] !rounded-xl" />}
             {end}
           </>

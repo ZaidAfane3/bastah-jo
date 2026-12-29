@@ -68,10 +68,11 @@ PostgreSQL.
   request. The home page keeps its live recent days. Products have an optional SKU (and one per size and colour); a store registered for sales tax picks each
   product's VAT rate (`SALES_TAX` in `components/diwan/platformSettings.ts`; prices include the tax). Each order keeps its lines' rates and the
   store's tax number as they were when it was placed, and its invoice (the A4 sheet and the emailed link) prints those,
-  whatever the tax settings say later. An order he added himself that was ever a sale can't be deleted, only cancelled. A customer's email always reaches the merchant masked (`sa***@gmail.com`,
-  `components/safeEmail.ts`); the emails to customers go from the server. The merchant writes to one customer through
+  whatever the tax settings say later. An order he added himself that was ever a sale can't be deleted, only cancelled. A customer's email always reaches the merchant's lists hidden (`sar***@gmail.com`,
+  `components/safeEmail.ts`); a press on it shows the whole address (`components/HiddenEmail.tsx`, `/api/customer-email`: his own
+  customers only, 60 an hour). The emails to customers go from the server. The merchant writes to one customer through
   Bastah too: «راسل العميل» / "Message customer" on an order, and a reply to a contact-form message from the bell
-  (`server/customerMail.ts`), sent under the store's name with replies going to Bastah, so neither side sees the other's address.
+  (`server/customerMail.ts`), sent under the store's name with replies going to Bastah, so the customer never sees the merchant's address.
 - **Campaign results** («نتائج الحملات», `/marketing/results`, every plan): the merchant names a campaign, copies its link for
   each place he advertises in (`utm_source` the place, `utm_campaign` the campaign's code), and sees the visits, orders and
   sales it brought over 7 or 30 days, this month or 12 months (as far back as his plan's reports go). A campaign email
@@ -111,14 +112,15 @@ PostgreSQL.
   number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
-  confirming a request for a plan or a theme, "Mark as paid" on a store's page and correcting a payment all go through `server/planTransfers.ts`.
+  confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
-  days, and the database refuses a number twice unless staff said it is other money. "Mark as paid" closes the waiting
-  plan request it matches, and the plan is paid until the same day whichever way the payment was recorded (`payMonths`).
+  days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
+  the day the plan is then paid until. No page records a payment by hand.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it
-  waits he can send another request in its place, as for a plan. A free theme is taken at once. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
+  waits he can send another request in its place, as for a plan. A free theme is taken at once. The website says the same prices
+  (`server/websitePrices.ts`), drawn again as soon as staff change one. While Diwan has no CliQ name, or has CliQ switched off, a paid theme can't be bought: the checkout
   says paying isn't open yet, with no ticket. Themes taken before this was built have no payment: they stay the store's and
   Diwan shows them as "Not charged", never as income.
 - **The stores' own sender addresses:** a store's campaigns and automatic cart reminders come from its own address, its
@@ -133,7 +135,7 @@ PostgreSQL.
   mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
   (`components/AgentButton.tsx`, copies a prompt), a question in the FAQ and its page `/solutions/claude`
-  (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
+  (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
@@ -169,7 +171,14 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, pages, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one icon in the menu). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
+  sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
+- **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
+  beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
+- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a day's amounts under the
+  pointer, a name pressed in the legend, a strip to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
+  not with reduced motion).
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 
 ## Typography

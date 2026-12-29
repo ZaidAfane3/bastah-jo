@@ -14,13 +14,14 @@
 .cl-tabs::-webkit-scrollbar { display: none; }
 .cl-tab { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: transparent; color: #6A5C78; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .cl-tab.is-on { background: #FFFFFF; color: #1F0433; font-weight: 700; box-shadow: 0 1px 4px rgba(31, 4, 51, 0.12); }
-.cl-tab-count { font-size: 12px; font-weight: 700; color: #B9A9CC; }
-.cl-tab.is-on .cl-tab-count { color: #6D33D6; }
+/* each number in its own small pill, so it belongs to its tab (owner, 29 Dec 2026) */
+.cl-tab-count { min-width: 24px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 11px; background: #E8E4EB; font-size: 12px; line-height: 1; font-weight: 700; color: #6A5C78; }
+.cl-tab.is-on .cl-tab-count { background: #F3ECFF; color: #6D33D6; }
 .cl-tab:focus-visible { outline: 2px solid #6D33D6; outline-offset: 2px; }
 
 /* the list and one row */
 .cl-list { margin: 0; padding: 10px 0; list-style: none; border-radius: 28px; background: #FFFFFF; border: 1px solid #E8E4EB; }
-.cl-row { display: grid; grid-template-columns: 40px minmax(150px, 1.5fr) minmax(140px, 1fr) 104px 104px minmax(236px, 1.3fr) 178px; grid-template-areas: "av who items amount time journey act"; align-items: center; column-gap: 18px; padding: 14px 28px; }
+.cl-row { display: grid; grid-template-columns: 40px minmax(150px, 1.5fr) minmax(140px, 1fr) 104px 104px minmax(236px, 1.3fr); grid-template-areas: "av who items amount time journey" "goods goods goods goods goods goods"; align-items: center; column-gap: 18px; padding: 14px 28px; }
 .cl-row + .cl-row { border-top: 1px solid #E8E4EB; }
 .cl-row[hidden] { display: none; }
 .cl-avatar { grid-area: av; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #AE72FF; color: #1F0433; font-size: 17px; font-weight: 700; }
@@ -32,7 +33,25 @@
 .cl-thumbs { flex: none; display: inline-flex; }
 .cl-thumb { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; background: #E8E4EB; box-shadow: 0 0 0 2px #FFFFFF; }
 .cl-thumb + .cl-thumb { margin-inline-start: -10px; }
-.cl-count { font-size: 13px; line-height: 20px; color: #6A5C78; white-space: nowrap; }
+.cl-count { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 20px; color: #6A5C78; white-space: nowrap; cursor: pointer; }
+.cl-count svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
+/* pressing anywhere on a row opens its products; the hidden email stays a button of its own above it */
+.cl-row { position: relative; transition: background-color 0.15s ease; }
+.cl-count::after { content: ""; position: absolute; inset: 0; }
+/* no shrink while pressed (nor in components/PressFeel.tsx): it would pull the cover back to the words, and a press elsewhere on the row would do nothing */
+.cl-count:active { scale: none; filter: none; }
+/* the steps' circles stand above the cover: a press on them goes through to it */
+.cl-journey { pointer-events: none; }
+.cl-count:focus-visible { outline: 0; }
+.cl-row:has(.cl-count:focus-visible) { outline: 2px solid #6D33D6; outline-offset: -2px; border-radius: 14px; }
+.cl-row:hover, .cl-row.is-open { background: #FAF8FC; }
+.cl-row:hover .cl-count, .cl-row.is-open .cl-count { color: #6D33D6; }
+.cl-row.is-open .cl-count svg { transform: rotate(180deg); }
+.cl-who button { z-index: 1; }
+.cl-goods { grid-area: goods; margin: 12px 0 2px; padding: 12px 0 0 58px; padding-inline: 58px 0; list-style: none; border-top: 1px dashed #D9D2DF; display: grid; gap: 8px; font-size: 14px; line-height: 22px; }
+.cl-goods[hidden] { display: none; }
+.cl-goods li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cl-goods li > span { color: #6A5C78; font-weight: 700; }
 .cl-amount { grid-area: amount; font-size: 12px; line-height: 24px; color: #6A5C78; text-align: right; white-space: nowrap; }
 .cl-amount b { font-size: 16px; font-weight: 700; color: #1F0433; }
 .cl-time { grid-area: time; font-size: 13px; line-height: 20px; color: #6A5C78; white-space: nowrap; }
@@ -63,14 +82,15 @@
 
 /* narrower: two lines, then three */
 @container (max-width: 1080px) {
-  .cl-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; grid-template-areas: "av who amount act" "av items time journey"; row-gap: 10px; }
+  .cl-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; grid-template-areas: "av who who amount" "av items time journey" "goods goods goods goods"; row-gap: 10px; }
   .cl-avatar { align-self: start; }
   .cl-journey { justify-content: flex-end; }
 }
 @container (max-width: 640px) {
   .cl-list { border-radius: 22px; }
-  .cl-row { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "av who amount" "items items time" "journey journey act"; column-gap: 12px; padding: 14px 16px; }
+  .cl-row { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "av who amount" "items items time" "journey journey journey" "goods goods goods"; column-gap: 12px; padding: 14px 16px; }
   .cl-journey { justify-content: flex-start; }
+  .cl-goods { padding-inline: 0; }
 }
 
 /* entrance, once when the list first comes into view */

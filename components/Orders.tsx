@@ -10,6 +10,7 @@ import { shipAfter, shipShown } from "./orderWords";
 import { BOARD_STAGES, archiveNote, STATUS_KEYS, boardCopy, ordersCopy, type Stage, type StatusKey, orderStatusName } from "./ordersContent";
 import { usePrefs } from "./Prefs";
 import { orderMatches, type Order } from "./records";
+import { customerEmail, HiddenEmail } from "./HiddenEmail";
 import { maskEmail } from "./safeEmail";
 import { holdsStockAfter, ownCities } from "./safeOrder";
 import { OrderReturnOpen } from "./OrderReturnOpen";
@@ -1243,7 +1244,12 @@ export function Orders() {
             </h1>
             <p>{b.sub}</p>
           </div>
-          {!noOrders && (
+          {/* loading: grey shapes, as a store with no orders has none of these (owner, 29 Dec 2026) */}
+          {loading ? (
+          <div className="flex flex-wrap items-center gap-2.5" aria-hidden>
+            {["w-[92px]", "w-[66px]", "w-[112px]", "w-[98px]"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full ${width}`} />)}
+          </div>
+          ) : !noOrders && (
           <div className="flex flex-wrap items-center gap-2.5">
             {filterBox.button}
             <button type="button" className={`ob-btn ob-btn--ghost${selMode ? " ob-btn--on" : ""}`} aria-pressed={selMode} onClick={() => (selMode ? endSelection() : setSelMode(true))}>
@@ -1503,6 +1509,7 @@ export function Orders() {
 
       {current && (
         <OrderPanel
+          tour={tour}
           row={current}
           lang={lang}
           onClose={() => setSelected(null)}
@@ -1610,9 +1617,8 @@ export function Orders() {
             {maskEmail(row.email) && (row.serverId || tour) && (
               <button type="button" onClick={() => setMailing(keyOf(row))} className={contactBtn}>{o.messageCustomer}</button>
             )}
-            {/* the customer's email masked, as text (owner, 18 Dec 2026: the merchant never sees a customer's full email,
-                components/safeEmail.ts); no mailto: the order emails reach the customer from Bastah's server */}
-            {maskEmail(row.email) && <bdi dir="ltr" className="text-[var(--o-muted)]">{maskEmail(row.email)}</bdi>}
+            {/* the customer's email, hidden until it is pressed (components/HiddenEmail.tsx); no mailto: the order emails reach the customer from Bastah's server */}
+            {maskEmail(row.email) && <HiddenEmail key={keyOf(row)} lang={lang} email={row.email ?? ""} ask={row.serverId && !tour ? () => customerEmail(lang, "order", row.serverId ?? "") : undefined} className="text-[var(--o-muted)]" />}
           </div>
         )}
         {mailing === keyOf(row) &&

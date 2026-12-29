@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShopOnly, useUrlParam } from "./shopBits";
-import { Accent, Badge, Btn, Busy, Empty, field, Loaded, LoadMore, PageHead, useFmt, useMore, useT, chip } from "./ui";
+import { ListTop, Accent, Badge, Btn, Busy, Empty, field, Loaded, LoadMore, PageHead, useFmt, useMore, useT, chip } from "./ui";
 import { PRIORITY, PRIORITY_ORDER, STATUS, STATUS_ORDER } from "./ticketWords";
 import type { TicketRow } from "./TicketBits";
 import { TicketChat, type TicketNow } from "./TicketChat";
-import { ChatPaneSkeleton, TicketListSkeleton } from "./skeletons";
+import { TicketsBarSkeleton, ChatPaneSkeleton, TicketListSkeleton } from "./skeletons";
 import { FilterBar } from "./Filters";
 import { oneOf, shaped, typedText, useListScroll, useListState } from "./useListState";
 
@@ -117,6 +117,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
       ) : (
       <>
       {/* the status tabs at the start of the row, the search and filters at its end (FilterBar) */}
+      <ListTop s={s} none={false} skeleton={<TicketsBarSkeleton />}>
       <FilterBar
         tabs={
           <div role="tablist" className="flex flex-wrap gap-2">
@@ -169,6 +170,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
           </div>
         </div>
       </FilterBar>
+      </ListTop>
 
       {/* the split box: the list beside the conversation; one column under 1100px wide */}
       <div className="grid min-h-[560px] overflow-hidden rounded-[18px] border border-dk-line bg-white min-[1100px]:h-[max(560px,min(760px,calc(100dvh-300px)))] min-[1100px]:grid-cols-[320px_minmax(0,1fr)]">

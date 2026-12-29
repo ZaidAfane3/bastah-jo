@@ -1,5 +1,6 @@
 "use client";
 
+import { maskEmail } from "./safeEmail";
 import { useEffect, useRef, useState } from "react";
 import { sendChange } from "./sendChange";
 import { content } from "./content";
@@ -147,14 +148,12 @@ const eyeOff = (
 /* seconds before another code can be asked for */
 const RESEND_SECONDS = 60;
 
-/** Where the code went, partly hidden: "079 ••• ••67" or "na•••@example.com" */
+/** Where the code went, partly hidden: "079 ••• ••67" or "nam***@example.com" */
 function maskedContact(typed: string): string {
   const d = jordanMobile(typed);
   if (d) return `0${d.slice(0, 2)} ••• ••${d.slice(-2)}`;
   const email = emailOf(typed);
-  const [user, domain] = email.split("@");
-  if (!user || !domain) return typed;
-  return `${user.slice(0, user.length > 2 ? 2 : 1)}•••@${domain}`;
+  return email.includes("@") ? maskEmail(email) : typed;
 }
 
 type Reply = { status: number; result: string; token?: string; via?: string; long?: boolean };

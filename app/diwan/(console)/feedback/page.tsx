@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { useMemo, useState } from "react";
-import { Accent, Empty, Badge, card, cardHov, ListBar, Loaded, LoadMore, PageHead, refusedWords, send, useFmt, useMore, useT, chip } from "@/components/diwan/ui";
+import { ListTop, Accent, Empty, Badge, card, cardHov, ListBar, Loaded, LoadMore, PageHead, refusedWords, send, useFmt, useMore, useT, chip } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
-import { FeedbackSkeleton } from "@/components/diwan/skeletons";
+import { FeedbackBarSkeleton, FeedbackSkeleton } from "@/components/diwan/skeletons";
 import { ticketPicture, type TicketRow } from "@/components/diwan/TicketBits";
 import { KIND, STATUS, STATUS_ORDER } from "@/components/diwan/ticketWords";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
@@ -68,7 +68,7 @@ export default function FeedbackPage() {
           tabs (Diwan shows none beside tabs) */}
       {/* hidden while there is no bug report or idea at all (both kinds chosen and every status's count 0), only the empty
           state then (owner, 16 Dec 2026) */}
-      {!(kind === "" && s.data && Object.values(s.data.counts).every((n) => !n)) && (
+      <ListTop s={s} none={kind === "" && !!s.data && Object.values(s.data.counts).every((n) => !n)} skeleton={<FeedbackBarSkeleton />}>
       <ListBar
         className="mb-5"
         tabs={
@@ -92,7 +92,7 @@ export default function FeedbackPage() {
           </button>
         ))}
       />
-      )}
+      </ListTop>
 
       <Loaded s={s} skeleton={<FeedbackSkeleton />}>
         {(d) => (

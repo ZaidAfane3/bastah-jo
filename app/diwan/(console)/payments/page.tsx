@@ -3,17 +3,18 @@
 import { useRef, useState } from "react";
 import { shaped, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
 import { MethodBadge, MethodSelect, ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
-import { Badge, Btn, card, DataTable, downloadCsv, field, Loaded, LoadMore, PageHead, send, td, useFmt, useMore, useT } from "@/components/diwan/ui";
+import { ListTop, Badge, Btn, card, DataTable, downloadCsv, field, Loaded, LoadMore, PageHead, send, td, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
-import { PaymentsSkeleton } from "@/components/diwan/skeletons";
+import { PaymentsBarSkeleton, PaymentsSkeleton } from "@/components/diwan/skeletons";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
 import { PlanTransfers } from "@/components/diwan/PlanTransfers";
 import { FilterBar } from "@/components/diwan/Filters";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
 import { storeToday } from "@/components/jordanTime";
+import { PaymentMark } from "@/components/PaymentMethodIcon";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
 type Pay = {
@@ -56,8 +57,8 @@ type Data = {
   shopNumber: number | null;
 };
 
-/* The page's tabs, kept in the address (?tab=) so a tab can be linked: everything, the payments staff marked as received
-   (a store's page, "Mark as paid", or a plan's transfer confirmed), and the themes merchants bought in the theme store. A
+/* The page's tabs, kept in the address (?tab=) so a tab can be linked: everything, the payments staff recorded
+   (a plan's transfer confirmed), and the themes merchants bought in the theme store. A
    theme taken before themes were paid for is shown as not charged, and is not in the totals. */
 const TABS = ["", "store", "themes"] as const;
 type Tab = (typeof TABS)[number];
@@ -71,7 +72,7 @@ const themeLabel = (t: (en: string, ar: string) => string, r: Pay) => {
 };
 
 /* Payments stores made to Bastah: the themes merchants bought in the theme store (only those with a price) and the
-   payments staff recorded (a store's page, "Mark as paid", or a transfer confirmed), together, newest first. At the top, how stores pay:
+   payments staff recorded (a transfer confirmed), together, newest first. At the top, how stores pay:
    for each method the payments, the JOD and how many stores used it, over the kind, dates and search chosen; a method's
    card also filters the list to it. A theme paid for is one row, its payment; one that was not charged counts as no money. */
 /* the method, dates and search, kept in the address so Back from a store brings the list back as it was (the tab and
@@ -206,7 +207,7 @@ export default function PaymentsPage() {
       {/* the tabs (everything, the payments staff marked, the themes bought) at the start of the row, the search and the
           filters at its end, on one line (FilterBar, as on Diwan's other lists); the method is one of the filters, and the
           "How stores paid" cards below pick it too */}
-      {!nothingAtAll && (
+      <ListTop s={s} none={nothingAtAll} skeleton={<PaymentsBarSkeleton />}>
       <FilterBar
         tabs={
           <div role="tablist" aria-label={t("Kind of payment", "نوع الدفعة")} className="flex flex-wrap gap-2">
@@ -254,7 +255,7 @@ export default function PaymentsPage() {
           </label>
         </div>
       </FilterBar>
-      )}
+      </ListTop>
 
       <ShopOnly id={shop} name={s.data?.shopName} number={s.data?.shopNumber} onClear={() => setShop("")} />
 
@@ -305,6 +306,15 @@ export default function PaymentsPage() {
                       </button>
                     );
                   })}
+                  {/* Apple Pay can't be paid with yet: greyed, with nothing to press */}
+                  <div className={`${tile} opacity-50 grayscale`}>
+                    <span className="flex min-h-9 items-center justify-between gap-2">
+                      <PaymentMark method="apple" name="Apple Pay" size={26} />
+                      <Badge>{t("Soon", "قريبًا")}</Badge>
+                    </span>
+                    <span className="mt-3 block text-2xl font-extrabold tabular-nums tracking-tight">{f.jod(0)}</span>
+                    <span className="mt-1 block text-xs text-muted">{t("Not available yet", "غير متاحة بعد")}</span>
+                  </div>
                 </div>
               </section>
 
