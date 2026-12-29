@@ -280,8 +280,9 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **A lawyer looks at the wording**, in Arabic and English: the notice in the store
       (`components/storefront/ConsentNotice.tsx`), the Google lines in Bastah's privacy policy ("How we use it", "Who else
       sees it" and "Cookies and your browser" in `components/legalContent.ts`), and the paragraph in the stores' own
-      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too whether "Decline" as an outline
-      beside a filled "Accept" is fine in Europe, whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
+      starting privacy policy (`components/diwan/platformSettings.ts`). Ask too about the bar in Europe and the UK: it has
+      "Accept" and "Modify", no "Decline", and the switches under "Modify" start on. The rules there (GDPR, UK GDPR) do not
+      take a box ticked beforehand as a yes, and want refusing to be as easy as accepting. Ask whether a store may ask again a day after a no (`ASK_AGAIN_MS` in
       `components/storefront/consent.ts`), and what is needed for visitors under 18 and for data that goes to Google
       outside Jordan.
 - [ ] **The stores' privacy template in Diwan:** if staff saved their own text in Diwan > Settings, the new paragraph

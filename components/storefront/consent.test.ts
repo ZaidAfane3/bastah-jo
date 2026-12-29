@@ -91,12 +91,12 @@ describe("coming back", () => {
 describe("the notice", () => {
   it("nothing to ask: nothing is drawn", () => expect(html("en", seat({ asking: [] }))).toBe(""));
 
-  it("a short line with Details, Decline and Accept, in both languages", () => {
+  it("a short line with Modify and Accept, in both languages", () => {
     for (const lang of ["en", "ar"] as const) {
       const page = html(lang, seat());
       const w = consentWords[lang];
       const buttons = [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]]);
-      expect(buttons.map((b) => b[0])).toEqual([w.details, w.no, w.yes]);
+      expect(buttons.map((b) => b[0])).toEqual([w.modify, w.yes]);
       expect(page).toContain("Google Analytics");
       expect(page).not.toMatch(/[\u2013\u2014]/);
     }

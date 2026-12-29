@@ -112,8 +112,8 @@ PostgreSQL.
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
-  `ConsentNotice.tsx`; the countries: `cookieCountries.ts`, from Cloudflare's `cf-ipcountry`; not known: asked). The bar has "Decline",
-  "Accept" and "Details" (a switch for each tool). After a no he is asked again when he comes back a day or more later. Elsewhere nobody is asked: it runs until he turns it off
+  `ConsentNotice.tsx`; the countries: `cookieCountries.ts`, from Cloudflare's `cf-ipcountry`; not known: asked). The bar has "Accept"
+  and "Modify" (a switch for each tool, on until he turns it off; nothing runs before he presses Accept). After a no he is asked again when he comes back a day or more later. Elsewhere nobody is asked: it runs until he turns it off
   from «خيارات الكوكيز» / "Cookie choices" in the footer. One answer per store and per tool. Allowed, the store
   runs Google's script, sealed in an empty hidden frame (`components/storefront/sealedFrame.ts`,
   `public/frames/google-analytics.html`): it can't see the store's page, forms, address or cookies, and each store has its
