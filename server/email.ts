@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
+import { cutText, mailboxOf } from "@/components/safe";
 import { countTry, forgetTries, limitReached } from "./auth";
 import { emailKey } from "./crypto";
 import { type Email, htmlOf, textOf } from "./emailLayout";
@@ -8,6 +9,9 @@ import { type Email, htmlOf, textOf } from "./emailLayout";
    - EMAIL_FROM: who the email is from, on a domain verified in Resend, "Bastah <noreply@bastah.co>".
    Without both, nothing is sent: emailOn() is false and each feature says so (password reset answers "no-sender" in
    production, the console shows the code in development).
+   A third one is optional, STORE_EMAIL_DOMAIN: the domain of the stores' own addresses (Email.mailbox), "news.bastah.co".
+   Without it they are on EMAIL_FROM's domain. It must be verified in Resend first, or Resend refuses those emails. One
+   verified domain covers every address on it: nothing is made in Resend for a store.
 
    Every email has one look, drawn by server/emailLayout.ts (htmlOf, and textOf for the plain-text copy mail apps
    without HTML show): Bastah's logo on top, a white card with pieces of the B mark in two corners, the heading, a code
@@ -31,14 +35,27 @@ export type { Email } from "./emailLayout";
 /* where a reply to any email goes: Bastah's contact address, the one the website starts with */
 const REPLY_TO = SETTING_DEFAULTS.support_contact.email;
 
+const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
+const domainOf = (s: string | undefined): string => {
+  const d = (s ?? "").trim().toLowerCase();
+  return DOMAIN.test(d) ? d : "";
+};
+/* a store's own address on STORE_EMAIL_DOMAIN, or on the domain of `normal`; `normal` itself when the store can't have one */
+function storeAddress(mailbox: string | undefined, normal: string): string {
+  const box = mailboxOf(mailbox);
+  const domain = domainOf(process.env.STORE_EMAIL_DOMAIN) || domainOf(normal.split("@")[1]);
+  return box && domain ? `${box}@${domain}` : normal;
+}
+
 /* Who the email is from: EMAIL_FROM, or with `sender` the same address under the store's name ("Store name"
-   <noreply@…>). The name loses the characters that would break the line (quotes, brackets, line breaks). */
-function fromOf(e: Pick<Email, "sender">, from: string): string {
+   <noreply@…>), or with `mailbox` too the store's own ("Store name" <store-link@…>). The name loses the characters that
+   would break the line (quotes, brackets, line breaks) or turn it around (hidden direction marks). */
+function fromOf(e: Pick<Email, "sender" | "mailbox">, from: string): string {
   if (!e.sender) return from;
   const address = /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from;
   // eslint-disable-next-line no-control-regex
-  const name = e.sender.replace(/[\u0000-\u001f\u007f"<>\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
-  return name ? `"${name}" <${address}>` : from;
+  const name = cutText(e.sender.replace(/[\u0000-\u001f\u007f"<>\\\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim(), 60).trim();
+  return name ? `"${name}" <${storeAddress(e.mailbox, address)}>` : from;
 }
 
 /* what Resend is sent for one email */

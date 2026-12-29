@@ -25,6 +25,7 @@ import type { StoreLanguage } from "@/components/storeEnglish";
 import { ordersPaused, planHas, planOf, planRefusal, planRemindersSql } from "./plans";
 import { ordersPausedSql } from "./planRenewals";
 import { savedValue } from "./store/values";
+import { takeMailbox } from "./storeMailbox";
 import { parsed } from "./rowValues";
 import { roundFils } from "@/components/moneyText";
 import { jordanStart, jordanMoment, jordanDate } from "./jordanSql";
@@ -789,7 +790,7 @@ async function runSweep(): Promise<void> {
 }
 
 /* what one store's reminders need during a sweep */
-type ShopCtx = { accountId: string; slug: string; store: string; languages: StoreLanguage; /* what it sells now */ shelf: Shelf; auto: AutoRow; code: string; steps: number[] };
+type ShopCtx = { accountId: string; slug: string; store: string; /* its own sender address, "" for Bastah's */ mailbox: string; languages: StoreLanguage; /* what it sells now */ shelf: Shelf; auto: AutoRow; code: string; steps: number[] };
 
 /** One sweep: every due step of every store with reminders on, oldest carts first. Gives how many went out. */
 export async function sweepCartReminders(): Promise<number> {
@@ -879,7 +880,8 @@ async function shopCtx(q: Q, accountId: string, limits: { max: number; gapHours:
   /* a code that ended (or was deleted) since he picked it is left out */
   const code = auto.coupon ? ((await usableCoupons(q, accountId)).find((x) => x.id === auto.coupon)?.code ?? "") : "";
   const shelf = catalogOf(parsed(await savedValue(q, accountId, "seen-products")), { colours: (await readSetting("product_colours")).on });
-  return { accountId, slug: shop.slug, store: shop.store, languages: await storeLangOf(q, accountId), shelf, auto, code, steps: cartSteps(auto, { ...limits, max: most }) };
+  const mailbox = await takeMailbox(q, accountId, shop.slug);
+  return { accountId, slug: shop.slug, store: shop.store, mailbox, languages: await storeLangOf(q, accountId), shelf, auto, code, steps: cartSteps(auto, { ...limits, max: most }) };
 }
 
 /* one step of one cart: "sent" (or written to the console in development), "skip" (taken meanwhile, nothing of it is sold
@@ -956,7 +958,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
   const { items, subtotal } = onShelf(row.items, ctx.shelf);
   /* the most it can still get: what its first reminder promised, or fewer if the store has fewer steps now */
   const max = row.promised ? Math.min(Number(row.promised), ctx.steps.length) : ctx.steps.length;
-  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: emailLabelled(cartLink(ctx.slug, ctx.accountId, cartId), "cart-reminder"), items, total: subtotal, auto: ctx.auto, code: ctx.code, max });
+  const email = reminderEmail(lang, { store: ctx.store, slug: ctx.slug, url: emailLabelled(cartLink(ctx.slug, ctx.accountId, cartId), "cart-reminder"), items, total: subtotal, auto: ctx.auto, code: ctx.code, max, mailbox: ctx.mailbox });
   /* whether the request left for Resend (before that, nothing can have gone) */
   let asked = false;
   try {
