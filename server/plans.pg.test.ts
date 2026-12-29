@@ -241,6 +241,48 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect((await order(s.slug)).status).toBe(409);
   });
 
+  it("while his transfer is checked he is never told to choose a plan; refused, he is told what is true then", async () => {
+    const { sweepFreeStarts } = await import("./freeStart");
+    const { sendQueuedNotices } = await import("./notify");
+    const { freePausedEmail, freeUsedEmail, pausedCheckingEmail } = await import("./emailWords");
+    const sweep = async () => (await sweepFreeStarts(), await sweepFreeStarts(), await sendQueuedNotices());
+    const told = async (id: string) => (await pool.query(`SELECT kind, params FROM notifications WHERE account_id = $1 AND kind LIKE 'free%' ORDER BY id`, [id])).rows;
+    const transfer = async (id: string) => String((await pool.query(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'basic', 9.99, 'TR-1') RETURNING id`, [id])).rows[0].id);
+    const refused = (id: string) => pool.query(`UPDATE plan_requests SET status = 'refused', decided_at = now() WHERE id = $1`, [id]);
+    const subjects = (to: { email: string }) => mails.filter((m) => m.to === to.email).map((m) => m.subject);
+    /* his last free order comes while it waits: his days run, and he is told nothing */
+    const s = await store();
+    const t = await transfer(s.id);
+    mails.length = 0;
+    for (let i = 0; i < 5; i++) await order(s.slug);
+    await sweep();
+    expect([(await free(s.id)).free_used_at !== null, await told(s.id)]).toEqual([true, []]);
+    /* refused after a day: the days left */
+    await daysAgo(s.id, 1);
+    await refused(t);
+    await sweep();
+    expect(await told(s.id)).toEqual([{ kind: "freeUsed", params: { orders: 5, days: 2 } }]);
+    expect(subjects(s).some((x) => x.includes(freeUsedEmail("ar", { orders: 5, days: 2 }).subject))).toBe(true);
+    /* sent again, and his days end: orders pause as they did, and he is told why; refused: to choose a plan */
+    const again = await transfer(s.id);
+    await daysAgo(s.id, 3);
+    mails.length = 0;
+    await sweep();
+    expect((await order(s.slug)).status).toBe(409);
+    expect((await told(s.id)).slice(1)).toEqual([{ kind: "freePaused", params: { checking: 1 } }]);
+    expect(subjects(s).filter((x) => x.includes(pausedCheckingEmail("ar").subject))).toHaveLength(1);
+    expect(subjects(s).some((x) => x.includes(freePausedEmail("ar").subject))).toBe(false);
+    await refused(again);
+    await sweep();
+    expect((await told(s.id)).slice(2)).toEqual([{ kind: "freePaused", params: {} }]);
+    /* told already: another transfer, sent and refused, brings nothing new */
+    const last = await transfer(s.id);
+    await sweep();
+    await refused(last);
+    await sweep();
+    expect(await told(s.id)).toHaveLength(3);
+  }, 30_000);
+
   it("an unpaid card order doesn't count, a cancelled cash one does; a plan just past its date still sells", async () => {
     const s = await store();
     for (let i = 0; i < 5; i++) await order(s.slug);

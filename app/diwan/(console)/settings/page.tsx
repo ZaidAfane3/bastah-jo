@@ -12,12 +12,13 @@ import { SettingsSkeleton } from "@/components/diwan/skeletons";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import MediaTakedown from "@/components/diwan/MediaTakedown";
 import { Payments } from "./Payments";
+import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { LegalTemplates } from "./LegalTemplates";
 import { CampaignLimitsCard, CampaignTracking, CartReminders, CouponGuesses, DiscountSwitches } from "./marketingCards";
 import { ArrivedReminderCard, InvoiceEmails, OrderArchive, OrderNotices, OrderReturnsCard } from "./orderCards";
 import { type Entry, OnOffLine, Section, Switch, useBox, useSaver } from "./parts";
-import { BestSellingSetting, CampaignOpens, CustomDomains, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
+import { BestSellingSetting, CampaignOpens, CustomDomains, GoogleAnalyticsSetting, InvoiceMarks, InvoicePrinting, MegaMenuSetting, NewOrderPopup, ProductAlerts, ProductColours, SetupAutoOpen, StoreEnglish, StoreQr, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the policy templates (the text of every automated policy; locked: see LegalTemplates), the info pages editor's switches and the
    starter template (edited in the store designer). Each setting has its own form and its own Save, checked again by the
@@ -29,7 +30,7 @@ import { BestSellingSetting, CampaignOpens, CustomDomains, InvoiceMarks, Invoice
 type Data = {
   settings: { [K in SettingKey]: Entry<K> };
   template: { updatedAt: string; by: string | null; version: string } | null;
-  /* whether the signed-in staff member could unlock the legal pages: an owner, with a password of his own */
+  /* whether the signed-in staff member could unlock the locked settings: an owner, with a password of his own */
   legal: { owner: boolean; hasPassword: boolean };
   /* WhatsApp is set up on the server (server/whatsapp.ts) */
   whatsapp: boolean;
@@ -73,6 +74,7 @@ export default function SettingsPage() {
               <ProductColours e={d.settings.product_colours} />
               <MegaMenuSetting e={d.settings.mega_menu} />
               <BestSellingSetting e={d.settings.best_selling} />
+              <GoogleAnalyticsSetting e={d.settings.google_analytics} />
               <InfoPagesEditor e={d.settings.info_pages} />
               <CampaignOpens e={d.settings.merchant_campaign_opens} />
               <HeardAboutCard e={d.settings.heard_about} />
@@ -89,6 +91,10 @@ export default function SettingsPage() {
             {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
             <div id="plans" className="min-w-0 scroll-mt-24 xl:col-span-2">
               <PlansCard e={d.settings.plans} />
+            </div>
+            {/* the CliQ name the plans are paid to, changed only by an owner with his password */}
+            <div className="min-w-0 xl:col-span-2">
+              <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
             </div>
             <CampaignLimitsCard e={d.settings.campaign_limits} />
             {/* the sales tax rates merchants registered for sales tax choose for their products, and the standard one */}

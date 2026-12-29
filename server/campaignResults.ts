@@ -14,7 +14,7 @@ import { campaignVisits } from "./storeVisits";
 /* Marketing > Campaign results (GET/POST /api/campaign-results, DELETE /api/campaign-results/<id>): the merchant names a
    campaign, copies its link for each place he advertises in, and sees the visits, orders and sales each one brought.
    The rules are in components/campaignLinks.ts; a visit takes its campaign in server/storeVisits.ts recordVisit and an
-   order in noteOrderCampaign. A campaign email whose clicks are counted shows here too, by itself.
+   order in noteOrderCampaign. A campaign email shows here too, by itself (components/emailLabels.ts).
 
    In every plan. How far back it goes follows the plan's reports (server/plans.ts reportsStart).
 

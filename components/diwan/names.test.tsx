@@ -73,6 +73,15 @@ describe("a saved pickup city", () => {
 });
 
 describe("a name in the other language", () => {
+  it("a long store name in a narrow list is cut at its own end: its box finds the name's direction", async () => {
+    const { ShopAndOwner } = await import("./shopBits");
+    /* a <bdi> inside it would hide the name from dir="auto", and an Arabic one would lose its beginning */
+    const html = draw(ShopAndOwner, { id: "7", shop: "متجر العطور والبخور", owner: "نور", truncate: true });
+    expect(html).toMatch(/<bdi dir="auto"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
+    /* and that box is the one that cuts it */
+    expect(html).toMatch(/<bdi dir="auto" class="min-w-0 truncate"[^>]*>(<(?!bdi)[^>]+>)*متجر العطور/);
+    expect(draw(ShopAndOwner, { id: "7", shop: "متجر العطور", owner: "نور" })).toContain("<bdi");
+  });
   it("a store's page and a ticket cut theirs at its own end, on the page's side; a phone shows the whole subject", async () => {
     const shop = { shop: { id: "7", name: "متجر ليلى", slug: "layla", status: "open", ship_mode: "seen", pickup_city: "عمّان", setup_done: 6, total_sales: "0", created_at: "2026-12-24T10:00:00Z", signed_up: "2026-12-24T10:00:00Z" }, can: {} };
     now.data["/api/diwan/shops/7"] = shop;

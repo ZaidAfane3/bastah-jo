@@ -3,7 +3,7 @@
 import { Faq } from "@/components/Sections";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageHero } from "./parts";
-import { CLAUDE_Q, FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
+import { ANALYTICS_Q, CLAUDE_Q, FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
 import "./resources.css";
 
 /* The FAQ page (/faq): every question open on one page, drawn like the landing page's (components/Sections.tsx Faq).
@@ -11,7 +11,7 @@ import "./resources.css";
 
 export function FaqPage() {
   const lang = useSiteLang();
-  const items = [...FAQ_ITEMS, CLAUDE_Q].map((x) => ({ q: x.q[lang], a: x.a[lang], ...(x.pending ? { pending: x.pending[lang] } : {}) }));
+  const items = [...FAQ_ITEMS, ANALYTICS_Q, CLAUDE_Q].map((x) => ({ q: x.q[lang], a: x.a[lang], ...(x.pending ? { pending: x.pending[lang] } : {}) }));
   return (
     <>
       <PageHero crumbs={[{ label: FAQ_META.title }]} eyebrow={FAQ_WORDS.eyebrow} title={FAQ_WORDS.headline} lead={FAQ_WORDS.lead} actions={false} />

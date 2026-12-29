@@ -1,4 +1,4 @@
-import { allows, freeStart, isPlanId, merchantPlan, planNow, PLAN_IDS, planWith, renewalOf, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
+import { allows, freeStart, isPlanId, merchantPlan, planNow, PLAN_IDS, planToPay, renewalOf, reportsFrom, type MerchantPlan, type PlanFeature, type PlanId, type PlanNumbers, type PlansSetting, type StorePlanRow } from "@/components/plans";
 import { inBin } from "@/components/safeOrder";
 import { noteFreeUsed } from "./freeStart";
 import { db } from "./db";
@@ -7,6 +7,7 @@ import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
 import { JORDAN_TODAY, jordanStart } from "./jordanSql";
 import { REAL_STORE_ORDER } from "./orderSql";
+import { transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
 /* The plan each store is on (components/plans.ts), read where the server adds, sends or shows something a plan decides.
@@ -47,8 +48,8 @@ export const ordersPaused = (p: StorePlan): boolean =>
 /** Whether a store's plan has a feature now */
 export const planHas = (p: StorePlan, feature: PlanFeature): boolean => allows(p.setting, p.active, feature);
 
-/** What a route answers (403) when the plan doesn't have a feature: the lowest plan that has it */
-export const planRefusal = (p: StorePlan, feature: PlanFeature) => ({ result: "plan" as const, feature, plan: planWith(p.setting, feature) });
+/** What a route answers (403) when the plan doesn't have a feature: the plan to pay for to get it */
+export const planRefusal = (p: StorePlan, feature: PlanFeature) => ({ result: "plan" as const, feature, plan: planToPay(p.setting, p.plan, feature) });
 
 /** The plan whose limits count now, as SQL over a shops row (the same rule as components/plans.ts planNow), for a query
     over many stores. Only fixed words go into the text. */
@@ -131,15 +132,13 @@ export async function planForMerchant(accountId: string): Promise<MerchantPlan> 
   /* a store that used its free orders before they were counted gets its days from now, the first time it is seen */
   await noteFreeUsed(accountId).catch((e) => console.error("[free start]", accountId, e));
   const p = await planOf(accountId);
-  const [products, media, emails, orders] = await Promise.all([
+  const [products, media, emails, orders, waits] = await Promise.all([
     savedValue(pool, accountId, "seen-products"),
     pool.query(`SELECT COALESCE(sum(bytes), 0)::bigint AS total FROM media WHERE account_id = $1`, [accountId]),
     campaignEmailsUsed(accountId, pool),
     p.given ? 0 : customerOrders(accountId, pool),
+    pool.query(`SELECT ${transferWaitsSql("s")} AS checking FROM shops s WHERE s.account_id = $1`, [accountId]),
   ]);
-  return merchantPlan(p.setting, p.row, storeToday(), orders, {
-    products: productsIn(products),
-    pictureBytes: Number(media.rows[0]?.total) || 0,
-    campaignEmails: emails,
-  });
+  const used = { products: productsIn(products), pictureBytes: Number(media.rows[0]?.total) || 0, campaignEmails: emails };
+  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true);
 }

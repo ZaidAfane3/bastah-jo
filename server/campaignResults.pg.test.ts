@@ -175,7 +175,7 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     expect((await GET(req("/api/campaign-results", "GET", undefined, newIp()))).status).toBe(401);
   });
 
-  it("puts a campaign email's code on its button's link, and shows it with its results", async () => {
+  it("shows a campaign email with its results, by the code its links carry", async () => {
     const s = await store();
     const { SITE_HOST } = await import("@/components/siteAddress");
     const { seal, blind } = await import("./crypto");
@@ -186,11 +186,14 @@ describe.skipIf(!ok)("campaign results on a local Postgres", () => {
     const hash = blind("reader").slice(0, 64);
     const token = (id: string) => `${id}-${hash}-${blind(`campaign-track:${id}:${hash}`).slice(0, 32)}`;
     const [now, before] = [await add(true), await add(false)];
-    expect((await noteCampaignView(token(before), true)).url).toBe(url);
-    expect((await noteCampaignView(token(now), true)).url).toBe(`${url}?utm_campaign=e${now}`);
+    const at = new URL(String((await noteCampaignView(token(now), true)).url)).searchParams;
+    const [utm, medium, code] = ["utm_source", "utm_medium", "utm_campaign"].map((k) => String(at.get(k)));
+    expect(code).toBe(`e${now}`);
     const ip = newIp();
-    await visit(s, ip, { campaign: `e${now}`, opened: true });
-    await order(s, ip, 1, { code: `e${now}`, utm: "" });
+    await visit(s, ip, { utm, medium, campaign: code, opened: true });
+    await order(s, ip, 1, { code, utm });
+    /* one sent before its links carried a code is pressed late: a visit as any other */
+    await visit(s, newIp(), { utm, medium, campaign: `e${before}`, opened: true });
     const r = await report(s);
     expect(r.campaigns.map((c) => [c.kind, c.name, c.visits, c.orders])).toEqual([["email", "Offers", 1, 1]]);
   });

@@ -4,6 +4,7 @@
    account_id is the shop's id everywhere. Money is in JOD with 3 decimals (fils). */
 
 import { CONNECT_SCHEMA } from "./connect/schema";
+import { foldReferenceSql } from "./planTransfers";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
 export const DIWAN_SCHEMA = `
@@ -123,6 +124,14 @@ export const DIWAN_SCHEMA = `
   /* what it paid for: the months it added to the store's "paid until" (0: none) and the plan. Empty before this was kept. */
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS months INT;
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan TEXT;
+  /* one transfer number is one payment, whatever page or store records it (server/planTransfers.ts), refused by the
+     database itself. repeats: staff were shown the payment that has the number and said this is other money. Payments
+     kept before this that share a number stay as they are: the first holds it, the others repeat it. */
+  ALTER TABLE payments ADD COLUMN IF NOT EXISTS repeats BOOLEAN NOT NULL DEFAULT false;
+  UPDATE payments p SET repeats = true
+   WHERE NOT p.repeats AND ${foldReferenceSql("p.reference")} <> ''
+     AND EXISTS (SELECT 1 FROM payments q WHERE q.id < p.id AND NOT q.repeats AND ${foldReferenceSql("q.reference")} = ${foldReferenceSql("p.reference")});
+  CREATE UNIQUE INDEX IF NOT EXISTS payments_number ON payments ((${foldReferenceSql("reference")})) WHERE NOT repeats AND ${foldReferenceSql("reference")} <> '';
 
   /* ---------- tables gone on 2026-11-23 ----------
      Unused since 2026-11-16 and kept until now only for their old rows (a copy is taken before this goes live):
@@ -156,6 +165,9 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_of INT;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
+  /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
+     transfer turns out not to be confirmed (server/freeStart.ts) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_untold BOOLEAN NOT NULL DEFAULT false;
   CREATE INDEX IF NOT EXISTS shops_plan_paid_until ON shops (plan_paid_until) WHERE plan_paid_until IS NOT NULL;
 
   /* ---------- tickets, bug reports and ideas ---------- */
@@ -301,10 +313,17 @@ export const DIWAN_SCHEMA = `
     visitor    TEXT NOT NULL,
     kind       TEXT NOT NULL CHECK (kind IN ('home', 'product', 'page', 'cart')),
     product_id BIGINT,
-    source     TEXT NOT NULL CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'direct', 'other')),
+    source     TEXT NOT NULL CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'email', 'direct', 'other')),
     new_visit  BOOLEAN NOT NULL
   );
   CREATE INDEX IF NOT EXISTS store_visits_shop_at ON store_visits (account_id, at);
+  /* 'email' (29 Dec 2026): a table made before it takes it too */
+  DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_visits_source_check' AND conrelid = 'store_visits'::regclass AND pg_get_constraintdef(oid) NOT LIKE '%''email''%') THEN
+      ALTER TABLE store_visits DROP CONSTRAINT store_visits_source_check;
+      ALTER TABLE store_visits ADD CONSTRAINT store_visits_source_check CHECK (source IN ('whatsapp', 'instagram', 'facebook', 'tiktok', 'google', 'email', 'direct', 'other'));
+    END IF;
+  END $$;
   /* each saved view asks whether this visitor opened anything in the last 30 minutes (server/storeVisits.ts) */
   CREATE INDEX IF NOT EXISTS store_visits_visitor ON store_visits (account_id, visitor, at);
   CREATE TABLE IF NOT EXISTS store_visit_days (
@@ -1712,6 +1731,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS courier_note TEXT NOT NULL DEFAULT '';
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS delivery_note TEXT;
 
+  /* ---------- Google Analytics in the stores (owner, 29 Dec 2026): server/googleAnalytics.ts ----------
+     ga_id: the merchant's Measurement ID alone, never code; '' when none. ga_on: whether he turned it on. */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS ga_id TEXT NOT NULL DEFAULT '' CHECK (ga_id ~ '^(G-[A-Z0-9]{8,12})?$');
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS ga_on BOOLEAN NOT NULL DEFAULT false;
+
   /* ---------- next-order codes (owner, decision #37, 17 Dec 2026): server/nextOrderCodes.ts ----------
      store_next_codes: the unique code a customer gets once his order is delivered, from the next-order coupon that ran
      when he placed it (seen-coupons, type 3: its prefix and what it takes off), for his next order only. coupon_id: that
@@ -1960,6 +1984,26 @@ export const DIWAN_SCHEMA = `
     rev        BIGINT NOT NULL
   );
 
+  /* ---------- a plan paid by CliQ, waiting for staff (owner, 28 Dec 2026; components/planPay.ts) ----------
+     What the merchant said he sent: one month of its plan for its amount in JOD, with the transfer's number. "waiting" until
+     staff see the money: "received" (payment_id: the payment it became, and the plan started) or "refused" (reason).
+     One waiting request a store at a time. */
+  CREATE TABLE IF NOT EXISTS plan_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    plan        TEXT NOT NULL CHECK (plan IN ('basic', 'growth', 'pro')),
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS plan_requests_waiting ON plan_requests (account_id) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS plan_requests_account ON plan_requests (account_id, id DESC);
+
   /* ---------- campaign results (server/campaignResults.ts, Marketing > Campaign results; 28 Dec 2026) ----------
      ad_campaigns: a name the merchant gives to a group of ads or posts, with the code its links carry and the page of
      his store they open (without the store's link name; '' is the home page). Deleting one stops counting it. */
@@ -1981,8 +2025,8 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign TEXT;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS campaign_source TEXT;
   CREATE INDEX IF NOT EXISTS store_orders_campaign ON store_orders (account_id, created_at) WHERE campaign IS NOT NULL;
-  /* a campaign email whose button carries its code, decided once when it starts (its clicks are counted and it has a
-     button). Those from before: false, so they never show in the results with no visits. */
+  /* a campaign email sent with its code on its links (components/emailLabels.ts), set when it starts. Those from before:
+     false, so they never show in the results with no visits. */
   ALTER TABLE store_campaigns ADD COLUMN IF NOT EXISTS labelled BOOLEAN NOT NULL DEFAULT false;
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */

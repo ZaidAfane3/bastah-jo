@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./db", () => ({ db: async () => { throw new Error("no database here"); } }));
-import { isBot } from "./storeVisits";
+import { isBot, visitSource } from "./storeVisits";
 
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const droid = (model: string, more = "") => `Mozilla/5.0 (Linux; Android 10; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36${more}`;
@@ -65,6 +65,16 @@ const PROGRAMS: Record<string, string> = {
   "a script": "python-requests/2.31.0",
   "nothing": "",
 };
+
+describe("where a visit came from", () => {
+  it("an email's link is \"email\", whatever sent it; other links and sites as before", () => {
+    expect(visitSource("", "bastah", "email")).toBe("email");
+    expect(visitSource("mail.google.com", "newsletter", "")).toBe("email");
+    expect(visitSource("www.instagram.com", "", undefined)).toBe("instagram");
+    expect(visitSource("", "facebook", "social")).toBe("facebook");
+    expect(visitSource("", "", "")).toBe("direct");
+  });
+});
 
 describe("who counts as a visitor", () => {
   it.each(Object.entries(PEOPLE))("counted: %s", (_, ua) => expect(isBot(ua)).toBe(false));

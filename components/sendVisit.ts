@@ -22,7 +22,8 @@ export function sendVisit(slug: string, kind: VisitKind, productId?: number | nu
        counted; one that keeps nothing leaves it to the server (server/storeVisits.ts) */
     const opened = noteCampaign(slug, code, utm);
     const campaign = opened === "same" ? null : code;
-    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}), ...(campaign ? { campaign, ...(opened === "new" ? { opened: true } : {}) } : {}) });
+    const medium = (params.get("utm_medium") ?? "").slice(0, 20);
+    const body = JSON.stringify({ kind, ...(productId ? { product: productId } : {}), ...(ref ? { ref } : {}), ...(utm ? { utm } : {}), ...(medium ? { medium } : {}), ...(campaign ? { campaign, ...(opened === "new" ? { opened: true } : {}) } : {}) });
     const url = `/api/public/store/${encodeURIComponent(slug)}/visit`;
     const go = () => {
       const blob = new Blob([body], { type: "text/plain" });

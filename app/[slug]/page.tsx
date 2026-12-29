@@ -20,6 +20,7 @@ import { shareMeta } from "@/components/shareMeta";
 import { safeStoredImage } from "@/components/safe";
 import { pageIdOfParam, pageParam } from "@/components/pageAddress";
 import { langOr } from "@/components/langs";
+import { asksFirst } from "@/components/storefront/cookieCountries";
 
 /* Every store lives at Bastah's address followed by its link name (components/siteAddress.ts): this page is that
    address. The platform's own pages are folders next to this one and always win over it, and no store may take one of
@@ -260,7 +261,7 @@ async function StoreBody({ slug, searchParams, early = false }: { slug: string; 
       {ld && <JsonLd data={ld} />}
       {!early && store.status === "open" && showScript(lang, !!store.onlyLang) && <StoreBootScript code={showScript(lang, !!store.onlyLang)!} />}
       {!early && store.status === "open" && <StoreBootScript code={HEADER_FIT_SCRIPT} />}
-      <PublicStore store={store} view={view} phone={store.status === "open" ? await onPhone() : false} lang={lang} returns={returns} clock={storeClock()} />
+      <PublicStore store={store} view={view} phone={store.status === "open" ? await onPhone() : false} lang={lang} returns={returns} clock={storeClock()} askFirst={asksFirst((await headers()).get("cf-ipcountry"))} />
     </>
   );
 }

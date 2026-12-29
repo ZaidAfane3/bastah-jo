@@ -1,5 +1,5 @@
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
-import { COST_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
+import { COST_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
 import { bi } from "./words";
 
 /* The words of the FAQ page (/faq, components/site/faq.tsx), in both languages. Plain data, so the pages' server files
@@ -40,10 +40,20 @@ const ADS_Q: SiteQuestion = {
   ),
 };
 
+/** Asked before it: Google Analytics (components/googleAnalytics.ts) */
+export const ANALYTICS_Q: SiteQuestion = {
+  q: bi("Can I use Google Analytics with my store?", "هل يمكنني استخدام Google Analytics مع متجري؟"),
+  a: bi(
+    "Yes, on the Growth and Pro plans. Paste your Google Analytics ID in Connect Apps, with no code. Google then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. عندها تصل إلى Google زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+  ),
+};
+
 /** The questions, in order */
 export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,
   COST_Q,
+  PLAN_PAY_Q,
   PAY_Q,
   MONEY_Q,
   DELIVERY_Q,

@@ -25,7 +25,7 @@ import { whyRefused } from "./whyRefused";
 
 /* Marketing > Campaign results: the merchant names a campaign, copies its link for each place he advertises in, and sees
    the visits, orders and sales each one brought in a period (server/campaignResults.ts; GET/POST /api/campaign-results,
-   DELETE /api/campaign-results/<id>). Campaign emails whose button carries a code show in the same list by themselves.
+   DELETE /api/campaign-results/<id>). Campaign emails carry a code on their links and show in the same list by themselves.
    What is counted, and what can't be, is written under the list. In the tour (or signed out) the page shows samples. */
 
 /* ---------------- the tour's samples ---------------- */

@@ -1,6 +1,6 @@
 /* A way to pay, the same everywhere one is shown: the dashboard, the stores, Diwan, invoices (owner, 22 Dec 2026: "we
-   always show the logos for the payment method", everywhere, with no box around them). CliQ, a card (Visa) and Apple Pay
-   are their logo alone, named for screen readers; cash and a bank transfer have no logo, so they are two-tone drawings
+   always show the logos for the payment method", everywhere, with no box around them). CliQ, a card (Visa, and
+   Mastercard where both are shown) and Apple Pay are their logo alone, named for screen readers; cash and a bank transfer have no logo, so they are two-tone drawings
    (CLAUDE.md, Icons: a 1.5 outline in --icon-line over one --icon-tint shape, nothing behind) with their words beside them.
    - PaymentMark: the way as it is read or picked (its logo, or its drawing and words). Use this one.
    - PaymentMethodIcon: only the mark, in a slot of the same width for each, where the words are placed apart (the
@@ -8,12 +8,13 @@
    The logos are dark letters: on a dark or coloured surface they need a white tile behind them (the store's footer,
    storefront/StorefrontTheme.tsx). */
 
-export type PaymentMethod = "cliq" | "card" | "apple" | "cod" | "cash" | "bank";
+export type PaymentMethod = "cliq" | "card" | "mastercard" | "apple" | "cod" | "cash" | "bank";
 
 /* each logo's height beside the drawings' (Visa is wider, so a little lower: they look the same size) */
 const LOGOS: Partial<Record<PaymentMethod, { src: string; h: number }>> = {
   cliq: { src: "/logos/cliq-tight.png", h: 0.75 },
   card: { src: "/logos/visa.png", h: 0.58 },
+  mastercard: { src: "/logos/mastercard.svg", h: 0.78 },
   apple: { src: "/logos/applepay.png", h: 0.72 },
 };
 
