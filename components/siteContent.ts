@@ -325,7 +325,7 @@ export const SITE_DEFAULTS: SiteContent = {
   experience: {
     buy: {
       eyebrow: bi("Checkout", "تجربة الشراء"),
-      title: head(bi("A", "زبونك"), bi("happy", "مبســــــــــــــــــــــــــــوط"), bi("customer, from first tap to doorstep.", "من\u00a0أول\u00a0ضغطة حتى\u00a0باب\u00a0بيته.")),
+      title: head(bi("A", "زبونك"), bi("happy", "مبسوط"), bi("customer, from first tap to doorstep.", "من أول ضغطة حتى باب بيته.")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
@@ -385,7 +385,7 @@ export const SITE_DEFAULTS: SiteContent = {
       { icon: "jewelry", name: bi("Jewelry", "المجوهرات"), blurb: bi("Premium presentation with secure checkout.", "عرض فاخر مع دفع آمن.") },
       { icon: "digital", name: bi("Digital products", "المنتجات الرقمية"), blurb: bi("Instant delivery for downloads, courses and licenses.", "تسليم فوري للملفات والدورات والتراخيص.") },
       { icon: "electronics", name: bi("Electronics", "الإلكترونيات"), blurb: bi("Warranty, serial tracking and fast fulfilment.", "ضمان وتتبع للأرقام التسلسلية وتجهيز سريع للطلبات.") },
-      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines, bundles and loyalty rewards.", "روتين وباقات ومكافآت ولاء لعملائك.") },
+      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك.") },
       { icon: "home", name: bi("Home", "مستلزمات المنزل"), blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة.") },
     ],
     all: bi("All industries", "كل القطاعات"),

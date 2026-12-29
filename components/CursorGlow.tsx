@@ -12,7 +12,7 @@ import { useEffect } from "react";
 const GLIDE = 220;
 const REACH = 280;
 /* the backgrounds that can hold it: the page, its coloured sections and the footer */
-const GROUNDS = ".lp:not(.lp--part), .lp :is(.lgl, .lgl-open, .lgl-short, .sec--soft, .sec.on-dark, .ftr, .pr-sky)";
+const GROUNDS = ".lp:not(.lp--part), .lp :is(.lgl, .lgl-open, .lgl-short, .sec--soft, .sec.on-dark, .ftr, .pr-sky, .bst-happy)";
 
 export function CursorGlow() {
   useEffect(() => {

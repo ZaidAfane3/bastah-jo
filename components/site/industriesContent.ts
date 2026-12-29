@@ -121,7 +121,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
   },
   beauty: {
     name: bi("Beauty", "العناية والتجميل"),
-    blurb: bi("Routines, bundles and loyalty rewards.", "روتين وباقات ومكافآت ولاء لعملائك."),
+    blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك."),
     lead: bi("A store for care and beauty products that makes buying again easy.", "متجر لمنتجات العناية والتجميل يجعل الشراء المتكرر سهلًا."),
     themesTitle: bi("Themes for beauty stores", "ثيمات لمتاجر العناية والتجميل"),
     listTitle: bi("Everything a beauty store needs.", "كل ما يحتاجه متجر العناية والتجميل."),
