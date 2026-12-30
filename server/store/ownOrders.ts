@@ -1,6 +1,7 @@
 import { SALES_TAX } from "@/components/diwan/platformSettings";
 import { everSale } from "@/components/orderDeleteRule";
 import type { WithFacts } from "@/components/orderFacts";
+import { returnHold } from "@/components/returnRules";
 import { checkoutShipMode } from "@/components/safeOrder";
 import { cleanOwnOrder, findOrder, madeBy, orderBooks, ownMove, setupOf, type OwnOrder } from "@/components/store/ownOrders";
 import { keyOf, rowsOf } from "@/components/store/kinds";
@@ -36,8 +37,19 @@ async function soldOnce({ client, a, held, touched }: Tx, id: number): Promise<b
 }
 
 /** What the store's own tables say, for the op about to be done */
-async function ordersCheck(t: Tx, { op, id }: Op): Promise<No | null> {
+async function ordersCheck(t: Tx, asked: Op): Promise<No | null> {
   const { client, a, held, ctx } = t;
+  const { op, id } = asked;
+  if (op === "move") {
+    /* the returns of his own orders, read under the same lock the returns are written under */
+    const { rows } = await client.query(
+      `SELECT order_no, bool_or(status = 'received') AS open, bool_or(status = 'refunded' AND full_return) AS whole
+         FROM order_returns WHERE account_id = $1 AND source = 'hand' AND order_no = ANY($2::int[]) GROUP BY order_no`,
+      [a.id, (asked.moves as { id: number }[]).map((m) => m.id)],
+    );
+    const back = new Map(rows.map((r) => [Number(r.order_no), { open: r.open === true, whole: r.whole === true }]));
+    ctx.facts.hold = (o, to) => returnHold(back.get(o.id) ?? { open: false, whole: false }, o.status, to);
+  }
   if (op === "archive") ctx.facts.archive = await storeArchive(a.id, client);
   if (op === "delete" && (await soldOnce(t, Number(id)))) return { status: 409, body: { result: "sold", id } };
   if (op === "add") {
