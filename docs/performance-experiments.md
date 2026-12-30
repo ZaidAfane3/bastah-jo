@@ -11,7 +11,7 @@ Ranked by size of win, then by lower risk. Nothing here is merged by the hunt: e
 | --- | --- | --- | --- | --- | --- |
 | 1 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
 
-Being built, not ranked until measured in a pull request: E1, E2, E3, E5 to E15 below.
+Being built, not ranked until measured in a pull request: E1 to E3 and E5 to E23 below.
 
 ## How things are measured
 
@@ -42,6 +42,7 @@ Being built, not ranked until measured in a pull request: E1, E2, E3, E5 to E15 
 - **Before (alone):** huge 1,847 ms, 2,047 ms CPU, everyone else blocked for 920 ms at a time; medium 162 ms; small 12 ms.
 - **Trial (alone):** only the orders the period needs. A month: 399 ms, 169 ms CPU; a day: 276 ms, 72 ms CPU; medium month 22 ms. 254 random periods over 5 stores, 0 different. A whole year gains only about 2 times.
 - **Failed on the way:** joining every closed month to find moved rows cost 277 ms in Postgres; only the closings inside the period are looked at instead.
+- **Bad condition:** 10 Wallet openings of the huge store at once ended the server when Node was given 512 MB of heap. The live server's limit isn't known here.
 
 ### E3. A question from connected Claude reads the whole store
 - **Status:** being built. `server/connect/tools.ts`.
@@ -100,9 +101,45 @@ Being built, not ranked until measured in a pull request: E1, E2, E3, E5 to E15 
 - **Status:** being built. Not a 10x for the page. Only becomes a pull request if every theme is shown to look the same.
 - **Before → trial, slow network:** first paint of the home page 8.1 → 5.6 s, of a store 7.7 → 5.7 s. Styles 127 → 52 to 58 KB compressed. Single runs, busy machine.
 
-### E15. The store page sends its product list twice
-- **Status:** waiting for the server-side measurements of the same page. `app/[slug]/page.tsx`.
-- **Before → trial:** huge store with unique product words 258 → 162 KB compressed when the loading screen gets only the 48 products it can draw. Small stores: no change.
+### E15. The store page is drawn, and its list sent, twice
+- **Status:** being built. `app/[slug]/page.tsx`.
+- **Before:** one small-store view costs about 60 ms of CPU, medium 95 ms, huge 465 ms, so the whole server draws about 17 small-store pages a second.
+  Huge store, 50 visitors at once: 0 pages finished in 8 s; 4 visitors there make other stores wait about 3.4 s.
+- **Trial, list sent once:** huge store with unique product words 258 → 162 KB compressed. Small stores: no change.
+- **Trial of E15, E16 and E17 together:** 48 / 49 / 124 ms of CPU a view.
+
+### E16. The store's texts are cleaned the slow way, and its search list built on every view
+- **Status:** being built. Its share is counted in E15's joint trial.
+
+### E17. The store's data is cleaned again on every view
+- **Status:** being built. `server/publicStore.ts`. Keeps the cleaned public data until the row changes. Its share is counted in E15's joint trial.
+
+### E18. Finished store pages are thrown away after each visitor
+- **Status:** being built, the riskiest of the hunt: a kept page must never be stale or belong to someone else.
+- **Trial, on top of E15 to E17:** 18 ms of CPU a view (small) and 27 ms (huge); 24 views a second with 50 visitors.
+
+### E19. Postgres compiles Diwan's big queries before running them (JIT)
+- **Status:** being built, if the live Postgres image has JIT at all.
+- **Before → trial:** Diwan's home with 10,000 stores: 3,283 → 397 ms, of which SQL 2,046 → 198 ms.
+
+### E20. Diwan's store log looks through all history
+- **Status:** being built.
+- **Before → trial:** each query about 40 → 0.4 ms; the page about 2 times faster.
+
+### E21. Saving a cart or an order cleans the store's whole product list
+- **Status:** being built. `server/storeOrders.ts` catalogOf, `server/storeCarts.ts`.
+- **Before:** a cart in the huge store 95 ms, 84 ms CPU. 50 shoppers saving carts there make another store's order wait 3.8 s.
+- **Trial A, only the cart's products:** 30 ms, 20 ms CPU; longest wait of others 713 ms. **Trial B, also keeping the opened list:** 10 ms, 3.4 ms CPU; 52 ms.
+- A medium store's cart: 14.5 → 4.5 ms CPU (A and B).
+
+### E22. An order looks through every store's orders
+- **Status:** being built. `server/storeOrders.ts` customerHistory, when a discount is for new or returning customers, or once per customer.
+- **Before → trial:** 39 to 41 ms → 0.04 ms, 15,428 → 5 database pages, with a small partial index. It grows with the whole platform's orders.
+
+### E23. Saved data can't be compressed once sealed
+- **Status:** being built, to ship switched off. `server/store/values.ts`, `server/crypto.ts`.
+- **Before → trial:** changing one price writes 1,996 → 109 KB of database log (huge), 201 → 15 KB (medium), 25 → 5 KB (small). About the same CPU.
+- An older version of the app can't read the new form, so turning it on must be a second step.
 
 ## Dropped or left for later
 
@@ -120,3 +157,10 @@ Being built, not ranked until measured in a pull request: E1, E2, E3, E5 to E15 
 | Fewer font files in the starter design | 15 files, 495 KB | A design choice for the owner |
 | Diwan's themes page | 30 pictures, 7,518 KB at once | Staff only; easy to do later |
 | All store data trimmed from the first page load | 258 → 43 KB compressed (trial) | High risk: search, baskets and menus use the full list |
+| Changing a product cleans the whole list twice | 309 → 40 ms, huge store (trial) | Needs E21's kept list first |
+| A faster money formatter | 24.4 → 0.58 µs a call | No measurable change in any page |
+| Opening sealed values by column | 44 → 9.6 ms for 240,000 rows | Small next to what E1 to E3 stop reading |
+| Looking for a memory leak | Heap 124 to 131 MB after each kind of request | None found |
+| Diwan's store list sorted by orders or sales | 4.6 s with 10,003 stores, 1 million orders | 3 to 8 times at most, medium risk, staff only |
+| Diwan's payment methods, and its overview of all time | 1.9 s and 8.5 s, same data | Staff only; slow only at that size |
+| Minute checks in hidden tabs (campaigns, customer emails, Diwan) | Seen in the request log, no time measured | Small requests |
