@@ -4,8 +4,8 @@ import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail, type Email } from "./email";
 import { resendTurn } from "./resendPace";
 
-/* The emails an order's customer gets once each: its steps' (server/orderNotices.ts) and its invoice
-   (server/invoiceEmails.ts). A merchant can move many orders at once, and Resend takes only a few requests a second for
+/* The emails an order's customer gets once each: its steps' (server/orderNotices.ts), its invoice
+   (server/invoiceEmails.ts) and the steps of a return of it (server/returns.ts). A merchant can move many orders at once, and Resend takes only a few requests a second for
    the whole of Bastah, refusing the rest. So each email is first claimed on its own row, which is also its place in
    line, and the merchant's request waits for none of them:
    - email_at: when it is to be sent (again); NULL: it went. Kept in the database, so a restart loses none;
@@ -27,11 +27,11 @@ type Outcome = "sent" | "later" | "busy" | "dropped";
 
 type Line = {
   /** the claims' table, and its column that says what the email is for: its step, or the status it goes at */
-  table: "store_order_notices_sent" | "store_invoice_emails_sent";
+  table: "store_order_notices_sent" | "store_invoice_emails_sent" | "order_return_emails_sent";
   what: "step" | "status";
   log: string;
-  /** the status an order must have reached for this email to be true */
-  stage: (what: string) => string;
+  /** the status an order must have reached for this email to be true; null: it is true at any */
+  stage: (what: string) => string | null;
   /** the email as the order is now, or null when it is not to go any more */
   email: (accountId: string, orderId: string, what: string) => Promise<Email | null>;
 };
@@ -77,7 +77,8 @@ export function orderMailLine(line: Line) {
       console.error(`[${log}] ${r.what} of order ${r.order_id} could not be sent for ${KEEP_HOURS} hours: left`);
       return (await done(), "dropped");
     }
-    if (r.status && !reached(r.status, line.stage(r.what))) return drop();
+    const stage = line.stage(r.what);
+    if (r.status && stage !== null && !reached(r.status, stage)) return drop();
     try {
       const email = await line.email(String(r.account_id), String(r.order_id), r.what);
       if (!email) return drop();
@@ -87,7 +88,7 @@ export function orderMailLine(line: Line) {
         return (await done(), "sent");
       }
       await turn?.();
-      await sendEmail(email, { key: `order-mail:${what}:${r.order_id}:${r.what}:${r.at}` });
+      await sendEmail(email, { key: `${table === "order_return_emails_sent" ? "return-mail" : "order-mail"}:${what}:${r.order_id}:${r.what}:${r.at}` });
       return (await done(), "sent");
     } catch (e) {
       const why = String((e as Error)?.message ?? e);

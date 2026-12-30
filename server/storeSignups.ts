@@ -716,8 +716,8 @@ function kickBackInStockLater(ms = (STALE_MINUTES * 60 + 15) * 1000): void {
 
 /** Each stale batch: taken again (so another process doesn't send it at the same time), sent again under its own key
     with the very same emails (Resend answers one it took without sending twice), then marked told and wiped; sent one by
-    one when Resend refused it (sendEach; one email alone: settleRefused, at the end), and given back to waiting when nothing went out or
-    the product can't be bought any more. Gives whether batches are still left to settle later. */
+    one when Resend refused it (sendEach; one email alone: settleRefused, at the end), and given back to waiting when nothing went out.
+    While the product can't be bought any more, one that may have gone out stays in its batch. Gives whether batches are still left to settle later. */
 export async function sweepBackInStock(): Promise<boolean> {
   const pool = await db();
   /* past what Resend keeps: whether it went out is not known, and it is never sent again */
@@ -744,8 +744,10 @@ export async function sweepBackInStock(): Promise<boolean> {
     if (!mine.rows.length) continue;
     const ok = await sellable(accountId, Number(b.product_id), String(b.size ?? ""));
     if (typeof ok === "string") {
-      /* the product can't be bought any more (or the store can't sell): they wait again for the next "Tell them" */
-      await giveBack(accountId, key);
+      /* the product can't be bought any more (or the store can't sell). Never tried: they wait again for the next "Tell
+         them". Tried, it may have gone out: it stays under its key, so the next press can't email them a second time; it
+         is sent again once it can be bought, or taken as told after KEY_HOURS (above) */
+      if (b.untried === true) await giveBack(accountId, key);
       continue;
     }
     const rows: Claimed[] = mine.rows.map((r) => ({ id: String(r.id), email: visitorEmail(r.email) ?? "", lang: langOr(r.lang) }));

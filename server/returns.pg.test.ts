@@ -9,10 +9,19 @@ import { refundsIn, type CountedOrder } from "@/components/storeNumbers";
 
 type Mail = { to: string; subject: string; text?: string; code?: string; foot?: { link?: { url: string } } };
 const mails = vi.hoisted(() => [] as unknown[]) as Mail[];
+/* what the email service answers the next emails about a return with, instead of taking them */
+const refuse = vi.hoisted(() => ({ with: [] as number[], keys: [] as string[] }));
 vi.mock("./email", async (real) => ({
   ...(await real<typeof import("./email")>()),
   emailOn: () => true,
-  sendEmail: async (e: Mail) => void mails.push(e),
+  sendEmail: async (e: Mail, o: { key?: string } = {}) => {
+    if (o.key?.startsWith("return-mail:")) {
+      refuse.keys.push(o.key);
+      const status = refuse.with.shift();
+      if (status) throw new Error(`Resend refused the email (${status})`);
+    }
+    mails.push(e);
+  },
   sendEmailSoon: (e: Mail) => void mails.push(e),
   sendEmailBatch: async () => 200,
 }));
@@ -431,6 +440,33 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(await statusOf(o)).toBe("delivered");
     expect(await stock(s)).toEqual([19, 19]);
     expect(await waitMail(o.email, (x) => x.subject.includes("أُعيد"))).toBeTruthy();
+  });
+
+  it.each([429, 503])("the email service refuses the answer to a return for a moment (%i): the customer still gets it, once", async (status) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sweepReturnEmails } = await import("./returns");
+    const s = await store();
+    const o = await order(s);
+    const a = await ask(s, o, [{ i: 0, q: 1 }]);
+    if (a.result !== "ok") throw new Error(a.result);
+    const due = async () => (await pool.query(`SELECT step, email_at IS NULL AS sent FROM order_return_emails_sent WHERE order_id = $1 ORDER BY step`, [o.id])).rows;
+    await vi.waitFor(async () => expect(await due()).toEqual([{ step: `${a.id}:requested`, sent: true }]));
+    const before = mails.filter((m) => m.to === o.email).length;
+    Object.assign(refuse, { with: [status], keys: [] });
+    expect((await step(s, a.id, { step: "refuse", reason: "Opened and used" })).status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    log.mockRestore();
+    const got = () => mails.filter((m) => m.to === o.email).slice(before);
+    expect(got()).toEqual([]);
+    /* a minute later: the same email, under the same key */
+    for (let k = 0; k < 2; k++) {
+      await pool.query(`UPDATE order_return_emails_sent SET email_at = now() WHERE order_id = $1 AND email_at IS NOT NULL`, [o.id]);
+      await sweepReturnEmails();
+    }
+    expect(got().map((m) => m.text)).toEqual([expect.stringContaining("Opened and used")]);
+    expect(refuse.keys).toHaveLength(2);
+    expect(new Set(refuse.keys).size).toBe(1);
+    expect(await due()).toEqual([{ step: `${a.id}:refused`, sent: true }, { step: `${a.id}:requested`, sent: true }]);
   });
 
   it("a part, then the order refunded by its status: only the rest goes back, and undoing it takes only the rest", async () => {
