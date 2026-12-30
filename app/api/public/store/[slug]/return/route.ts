@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer, guarded, readJsonOr, sameOrigin, tooMany, tooManyFor, unreadable } from "@/server/auth";
+import { addressBusy, answer, guarded, readJsonOr, sameOrigin, storeForLimits, tooManyAtStore, tooManyFor, unreadable } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { askReturn, openForCustomer, RETURN_PHOTO_MAX } from "@/server/returns";
 import { returnOrderOf } from "@/server/returnAccess";
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   const { slug } = await ctx.params;
   return guarded(async (r) => {
     if (!sameOrigin(r)) return answer({ result: "forbidden" }, 403);
-    if (tooMany(r, "return-ask", 10, 15)) return answer({ result: "slow-down" }, 429);
+    const shop = await storeForLimits(slug);
+    if (addressBusy(r, "return-ask") || (shop && tooManyAtStore(r, "return-ask", shop, 10, 15))) return answer({ result: "slow-down" }, 429);
     const read = await readJsonOr(r, MAX_BODY);
     if (!("body" in read)) return unreadable(read.why);
     if (!formOk("returnAsk", read.body)) return answer({ result: "invalid" }, 400);

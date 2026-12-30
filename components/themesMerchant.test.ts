@@ -239,7 +239,7 @@ describe("a merchant puts a theme on his store", () => {
       }
     }
     expect(left).toEqual([]);
-  }, 60_000 /* every theme with every other one */);
+  }, 180_000 /* every theme with every other one: 40 seconds, more on a busy computer */);
 });
 
 /* What he changed in a theme's own menu and footer goes with him to the next themes and is there, once, when he comes back */

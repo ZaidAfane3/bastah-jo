@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { cleanLine, emailOf } from "@/components/safe";
 import { staffPasswordProblem } from "@/components/diwan/staffRules";
-import { answer, hashPassword, readJson } from "@/server/auth";
+import { answer, clearFailures, hashPassword, readJson } from "@/server/auth";
 import { emailKey, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { freshCodeMail } from "@/server/email";
@@ -125,6 +125,8 @@ export const PATCH = staffRoute("staff", async (req: NextRequest, me, { params }
     /* a new password: the sign-in codes asked for with the old one (by whoever had it) no longer stop the member from
        getting one, as a merchant's new password does (server/emailVerify.ts freshSignInCodes) */
     freshCodeMail(target.email, "staff-login");
+    /* and the wrong passwords typed before don't hold back the new one, as a merchant's reset (server/passwordReset.ts) */
+    clearFailures(`diwan-login:${emailKey(target.email)}`);
   }
   const names: Record<string, string> = { active: body!.active ? "staff.reactivate" : "staff.deactivate", password: "staff.reset_password", email: "staff.email_fixed" };
   await audit(req, me.id, names[action], { type: "staff", id }, reason, meta);

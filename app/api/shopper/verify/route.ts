@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
    (server/shoppers.ts startShopperSession: an http-only cookie for the whole site).
    Every wrong answer is the same "wrong", whatever the reason (a wrong code, one that ran out, no code sent, no account,
    the code's tries used up, locked): a stranger trying addresses learns nothing about which emails have an account.
-   Limits, counted on every try: per visitor 30 an hour; per email and visitor 8 in 15 minutes; and server/emailVerify.ts's
+   Limits, counted on every try: per visitor 200 an hour (many
+   shoppers share one carrier's address); per email and visitor 8 in 15 minutes; and server/emailVerify.ts's
    own (10 wrong an hour per email and visitor, then locked; each code 5 tries per connection, and 10 for all the
    connections that didn't ask for it together). Nothing counts an email's tries from everyone in a way that reaches the
    shopper: the connection that asked for the code keeps its 5 tries on it whatever strangers type. Guessing stays out
@@ -24,7 +25,7 @@ export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   const read = await readJsonOr(req, 1_000);
   if (!("body" in read)) return unreadable(read.why);
-  if (tooMany(req, "shopper-verify", 30, 60)) return answer({ result: "slow-down" }, 429);
+  if (tooMany(req, "shopper-verify", 200, 60)) return answer({ result: "slow-down" }, 429);
   if (!formOk("shopperVerify", read.body)) return answer({ result: "invalid" }, 400);
   const email = visitorEmail(read.body.email);
   const code = typedCode(read.body.code);

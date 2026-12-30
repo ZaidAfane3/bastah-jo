@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { currentAccount, readJson, sameOrigin, storeForLimits, storeKey, tooMany, tooManyFor } from "@/server/auth";
+import { addressBusy, currentAccount, readJson, sameOrigin, storeForLimits, storeKey, tooManyAtStore, tooManyFor } from "@/server/auth";
 import { STAFF_COOKIE } from "@/server/staff";
 import { isBot, isPrefetch, recordVisit } from "@/server/storeVisits";
 
@@ -23,8 +23,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   try {
     if (!sameOrigin(req) || isPrefetch(req) || isBot(req.headers.get("user-agent") ?? "")) return done();
     if (req.cookies.get(STAFF_COOKIE)?.value) return done();
-    /* per visitor: a person opens far fewer pages than this */
-    if (tooMany(req, "store-visit", 120, 10)) return done();
+    if (addressBusy(req, "store-visit", 1200, 10)) return done();
     const slug = String(p.slug ?? "").toLowerCase().slice(0, 64);
     /* not a store link at all: nothing to count, and no key kept for it */
     if (!/^[a-z0-9-]{1,40}$/.test(slug)) return done();
@@ -36,7 +35,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       /* per store, from every visitor together: only for a store that exists, so made-up link names make no keys
          (server/auth.ts storeForLimits) */
       const shop = await storeForLimits(slug);
-      if (!shop || tooManyFor(storeKey("store-visit-shop", shop), 6000, 10)) return;
+      /* per visitor at this store: a person opens far fewer pages than this */
+      if (!shop || tooManyAtStore(req, "store-visit", shop, 120, 10) || tooManyFor(storeKey("store-visit-shop", shop), 6000, 10)) return;
       await recordVisit(req, slug, body, signedIn);
     })().catch((e) => console.error("[store visit]", slug, e));
   } catch (e) {

@@ -20,6 +20,7 @@ import { htmlOf } from "./emailLayout";
 import { reminderEmail } from "./emailWords";
 import { optedOut, unsubOf } from "./campaigns";
 import { resendTurn } from "./resendPace";
+import { promoOffAmong } from "./shoppers";
 import { readSetting } from "./settings";
 import { catalogOf, findShop, isOpen } from "./storeOrders";
 import { langIn, storeLangOf } from "./storeEnglish";
@@ -726,7 +727,9 @@ export async function previewCartAuto(accountId: string, body: unknown): Promise
 
    Every reminder has the store's unsubscribe link and the mail app's own one-click "Unsubscribe" (29 Dec 2026), the same
    ones as its campaigns (server/campaigns.ts unsubOf): one list per store, so whoever unsubscribed from either gets
-   neither (optedOut, asked right before each email). Order emails are not marketing and still come. */
+   neither. Nor does a shopper who turned promotional messages off for every Bastah store in his account
+   (server/shoppers.ts promoOffAmong, as for campaigns). Both are asked right before each email (saidNo). Order emails
+   are not marketing and still come. */
 
 const SWEEP_MS = 60_000;
 /* the most due reminders one sweep reads (the rest wait for the next sweep) */
@@ -888,8 +891,13 @@ async function shopCtx(q: Q, accountId: string, limits: { max: number; gapHours:
   return { accountId, slug: shop.slug, store: shop.store, mailbox, languages: await storeLangOf(q, accountId), shelf, auto, code, steps: cartSteps(auto, { ...limits, max: most }) };
 }
 
+/* this address takes no marketing emails: from this store (unsubscribed or paused), or from any Bastah store (the
+   «الرسائل الترويجية» switch of a shopper's account) */
+const saidNo = async (pool: Q, accountId: string, email: string) =>
+  !!email && ((await optedOut(accountId, email)) || (await promoOffAmong(pool, "email", [email])).size > 0);
+
 /* one step of one cart: "sent" (or written to the console in development), "skip" (taken meanwhile, nothing of it is sold
-   any more, the address unsubscribed or had its most for 24 hours, or the email failed: the cart rests, then is tried again),
+   any more, the address said no or had its most for 24 hours, or the email failed: the cart rests, then is tried again),
    "store-full", or "busy" (Resend's "too many") */
 async function sendAutoReminder(pool: Q, ctx: ShopCtx, cartId: string, step: number, limits: { storeDay: number; addressDay: number }): Promise<"sent" | "skip" | "store-full" | "busy"> {
   const day = await pool.query(`SELECT count(*)::int AS n FROM store_cart_reminder_sends WHERE account_id = $1 AND sent_at > now() - interval '24 hours'`, [ctx.accountId]);
@@ -922,7 +930,7 @@ async function sendAutoReminder(pool: Q, ctx: ShopCtx, cartId: string, step: num
     restCart(cartId, REST_GONE_MS);
     return "skip";
   }
-  if (await optedOut(ctx.accountId, visitorEmail(row.email))) {
+  if (await saidNo(pool, ctx.accountId, visitorEmail(row.email))) {
     await giveBack();
     restCart(cartId, REST_OUT_MS);
     return "skip";
@@ -1052,7 +1060,7 @@ async function retryUnsure(pool: Q, shops: Map<string, ShopCtx | null>, limits: 
     /* the store closed or turned reminders off meanwhile: it waits (until KEY_HOURS) */
     if (!ctx) continue;
     /* sold out since, or he unsubscribed since: not sent again (the step stays counted) */
-    if (!onShelf(row.items, ctx.shelf).items.length || (await optedOut(accountId, visitorEmail(row.email)))) {
+    if (!onShelf(row.items, ctx.shelf).items.length || (await saidNo(pool, accountId, visitorEmail(row.email)))) {
       unsure.delete(cartId);
       continue;
     }

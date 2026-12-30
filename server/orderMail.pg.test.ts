@@ -54,6 +54,8 @@ describe.skipIf(!ok)("the emails of many orders", () => {
   beforeAll(async () => {
     pool = (await (await import("./db")).db()) as import("pg").Pool;
     so = await import("./storeOrders");
+    /* emails other tests left in line on this database: they would be counted and sent with this file's */
+    for (const t of TABLES) await pool.query(`UPDATE ${t} SET email_at = NULL WHERE email_at IS NOT NULL`);
     const slug = `mail-${Date.now() % 1_000_000_000}`;
     id = String((await pool.query(`INSERT INTO accounts (name, email, phone, password_hash) VALUES ('T', $1, '+962790000009', 'none') RETURNING id`, [`${slug}@example.test`])).rows[0].id);
     await pool.query(`INSERT INTO shops (account_id, name, slug, setup_done, published, plan) VALUES ($1, $2, $2, 9, true, 'pro') ON CONFLICT (account_id) DO UPDATE SET name = $2, slug = $2, published = true, plan = 'pro'`, [id, slug]);

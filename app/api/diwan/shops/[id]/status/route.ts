@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer } from "@/server/auth";
+import { answer, endWaitingSignIns } from "@/server/auth";
 import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { notify } from "@/server/notify";
@@ -35,7 +35,7 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
       [id, seal(reason)],
     );
     if (!rowCount) return answer({ result: "already" }, 409);
-    await pool.query(`DELETE FROM sessions WHERE account_id = $1 AND pending_totp`, [id]);
+    await endWaitingSignIns(id);
     await audit(req, staff.id, "shop.suspend", { type: "shop", id }, reason, { store: await shopNameOf(id) });
     await notify(id, "shopSuspended", { reason });
     return answer({ result: "ok" });

@@ -13,10 +13,11 @@ PostgreSQL.
   the default) and English (`/en/...`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
-  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The merchant accepts or refuses, marks the
+  "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The emails about it wait in the same saved line as an order's (`server/orderMail.ts`), so one refused for a moment is sent again. The merchant accepts or refuses, marks the
   product received (back in stock, unless he switches a damaged one off) and records the money he returned by CliQ or cash; Bastah never
   holds it. Part refunds go in `order_refunds`: reports subtract only what came back, and the wallet keeps the sale whole and
-  says on its row how much was given back; the order becomes Refunded once everything did. Rules in `components/returnRules.ts`, server in `server/returns.ts`;
+  says on its row how much was given back; the order becomes Refunded once everything did. An order whose products came back can't be moved until
+  the money is recorded, nor out of Refunded once everything did (one the merchant added himself too). Rules in `components/returnRules.ts`, server in `server/returns.ts`;
   a store starts with customers able to ask for 7 days after delivery, until its merchant chooses (`RETURNS_START`).
 - **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
   and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
@@ -165,7 +166,8 @@ PostgreSQL.
   store that last sent from it for a month, even when its link goes to another store, which sends from `EMAIL_FROM`
   meanwhile (`server/storeMailbox.ts`). Names like `info` or `postmaster` can't be chosen as a link (`components/safe.ts`).
   Campaigns and cart reminders carry the same one-click unsubscribe link, one list per store: whoever unsubscribes gets
-  neither, and order emails still come (`server/campaigns.ts`).
+  neither, and order emails still come (`server/campaigns.ts`). A shopper who turned promotional messages off in his
+  account gets neither from any store.
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it on its page of Connect Apps (`/apps/claude`), and allows it once on `/connect`. Which

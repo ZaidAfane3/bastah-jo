@@ -185,7 +185,7 @@ export async function seed(load) {
       await addMessage(pool, String(t), { author: "staff", staffId: staff, body: "We are looking into it and will answer today." });
       await addMessage(pool, String(t), { author: "staff", staffId: staff, internal: true, body: "تواصلنا مع البنك" });
     }
-    await q(`INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, months, plan) VALUES ($1, $2, $3, 'TRX-2026-000918273', current_date - $4::int, $5, 'دفعة ثلاثة أشهر مقدمًا', 3, 'pro')`, [s.id, 12450.5 / (i + 1), ["bank", "cliq", "cash"][i % 3], i, staff]);
+    await q(`INSERT INTO payments (account_id, amount, method, reference, paid_on, marked_by, note, months, plan) VALUES ($1, $2, $3, $6, current_date - $4::int, $5, 'دفعة ثلاثة أشهر مقدمًا', 3, 'pro')`, [s.id, 12450.5 / (i + 1), ["bank", "cliq", "cash"][i % 3], i, staff, `TRX-2026-00091827${i}`]);
     await q(`INSERT INTO store_reports (account_id, reporter_kind, reporter_contact, reason, body, status) VALUES ($1, 'customer', $2, $3, $4, $5)`, [s.id, seal("a.customer.with.a.long.address@example.test"), ["scam", "fake", "banned", "other"][i % 4], seal(long), ["new", "checking", "closed"][i % 3]]);
     await q(`INSERT INTO documents (public_id, account_id, kind, name, seq, status, partner, partner_kind, mime, bytes, sent_at, created_at) VALUES ($1, $2, 'courier_proof', 'عقد-شركة-التوصيل-السريع-2026.pdf', $3, $4, 'شركة التوصيل السريع', 0, 'application/pdf', 120000, now(), now())`, [sha(`doc${i}`), s.id, i + 1, ["waiting", "approved", "rejected"][i % 3]]);
     await q(`INSERT INTO shop_notes (account_id, staff_id, body) VALUES ($1, $2, $3)`, [s.id, staff, seal(long)]);

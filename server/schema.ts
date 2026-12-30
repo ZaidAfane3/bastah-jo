@@ -1911,6 +1911,17 @@ export const DIWAN_SCHEMA = `
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS order_return_links_order ON order_return_links (store_order_id);
+  /* The customer's emails about a request, once each (step: its id and which email, "12:refused"), with their place in
+     line (email_at: when it is to be sent (again); NULL: it went): server/orderMail.ts, server/returns.ts. Added
+     2026-12-30, a new table only. */
+  CREATE TABLE IF NOT EXISTS order_return_emails_sent (
+    order_id BIGINT NOT NULL REFERENCES store_orders (id) ON DELETE CASCADE,
+    step     TEXT NOT NULL,
+    sent_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    email_at TIMESTAMPTZ,
+    PRIMARY KEY (order_id, step)
+  );
+  CREATE INDEX IF NOT EXISTS order_return_emails_sent_due ON order_return_emails_sent (email_at) WHERE email_at IS NOT NULL;
   /* The merchant's own choices (no row: components/returnRules.ts RETURNS_START): whether customers may ask,
      the days after delivery, the products that can't be returned (their ids), and digital products and services. */
   CREATE TABLE IF NOT EXISTS store_returns (

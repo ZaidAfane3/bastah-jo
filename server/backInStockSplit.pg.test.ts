@@ -266,4 +266,24 @@ describe.skipIf(!ok)("back in stock: a refused batch, on a local Postgres", () =
     expect([...fake.got].sort()).toEqual(s.to.slice(0, 3).sort());
     once();
   });
+
+  it("the answers are lost and the last pieces sell out: nobody is emailed twice at the next restock", async () => {
+    const s = await store(2);
+    const stock = (q: number) => pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-products'`, [s.id, JSON.stringify([{ id: 1, name: "P1", price: 5, unlimited: false, quantity: q, kind: "physical" }])]);
+    /* Resend takes them, and neither answer comes back */
+    fake.script = (i) => (i === 0 ? "lost" : i === 1 ? 0 : null);
+    expect((await press(s.id)).status).toBe(202);
+    expect(fake.got).toHaveLength(2);
+    await stock(0);
+    await stale(s.id);
+    await sweep();
+    expect(await counts(s.id)).toMatchObject({ waiting: 0, sending: 2, closed: 0 });
+    /* back again: a press sends them nothing new, and the sweep settles them under their first key */
+    await stock(3);
+    await press(s.id);
+    await stale(s.id);
+    await sweep();
+    once();
+    expect(await counts(s.id)).toMatchObject({ waiting: 0, sending: 0, closed: 2 });
+  });
 });

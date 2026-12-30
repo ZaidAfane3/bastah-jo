@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { onceByKey } from "@/server/onceKey";
-import { answer, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
+import { addressBusy, answer, reserveTry, sameOrigin, storeForLimits, storeKey, readJsonOr, tooManyAtStore, unreadable } from "@/server/auth";
 import { formProblems } from "@/server/forms";
 import { contactMessage } from "@/server/storeContact";
 
@@ -22,8 +22,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   const p = await ctx.params;
   try {
     if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-    /* per visitor: a person writes once or twice, a few more after a mistake */
-    if (tooMany(req, "store-contact", 5, 15)) return answer({ result: "slow-down" }, 429);
+    if (addressBusy(req, "store-contact", 60)) return answer({ result: "slow-down" }, 429);
     return await onceByKey("visitor", req, async () => {
       const read = await readJsonOr(req, MAX_BODY);
       if (!("body" in read)) return unreadable(read.why);
@@ -32,6 +31,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       /* the store first: nothing is counted for a link name no store has (server/auth.ts storeForLimits) */
       const shop = await storeForLimits(p.slug);
       if (!shop) return answer({ result: "none" }, 404);
+      /* per visitor at this store: a person writes once or twice, a few more after a mistake */
+      if (tooManyAtStore(req, "store-contact", shop, 5, 15)) return answer({ result: "slow-down" }, 429);
       /* per store, from every visitor together: only messages that were kept count (given back otherwise) */
       const back = reserveTry(storeKey("store-contact-shop", shop), 60, 60);
       if (!back) return answer({ result: "slow-down" }, 429);

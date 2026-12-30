@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer, guarded, readJsonOr, reserveTry, sameOrigin, tooMany, unreadable, visitorIp } from "@/server/auth";
+import { addressBusy, answer, guarded, readJsonOr, reserveTry, sameOrigin, storeForLimits, tooManyAtStore, unreadable, visitorIp } from "@/server/auth";
 import { shopOf } from "@/server/campaigns";
 import { db } from "@/server/db";
 import { returnCodeEmail } from "@/server/emailWords";
@@ -15,10 +15,10 @@ export const dynamic = "force-dynamic";
    { number, lang }. A code goes to the email SAVED on that order, never to one typed here, and the answer is always the
    same "sent", whether the order exists, has an email, or the code could not go: nothing is learned about any order (the
    email is sent after the answer, so its time says nothing either).
-   Limits: per visitor 10 in 15 minutes; per order 10 six-digit codes really sent a day whoever asks, 4 of them for one
+   Limits: per visitor and store 10 in 15 minutes; per order 10 six-digit codes really sent a day whoever asks, 4 of them for one
    visitor. Past those a long code goes instead, once an hour at most (server/emailVerify.ts sendCodeOrLong), so strangers
    never keep the customer from getting one. The page takes either, and the answer never says which; server/emailVerify.ts's own (3 per order
-   and connection in 15 minutes, one a minute, 20 an hour per connection). */
+   and connection in 15 minutes, one a minute, 60 an hour per connection). */
 
 const A_DAY = 10;
 const A_DAY_EACH = 4;
@@ -29,7 +29,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (!sameOrigin(r)) return answer({ result: "forbidden" }, 403);
     const read = await readJsonOr(r, 1_000);
     if (!("body" in read)) return unreadable(read.why);
-    if (tooMany(r, "return-code", 10, 15)) return answer({ result: "slow-down" }, 429);
+    const at = await storeForLimits(slug);
+    if (addressBusy(r, "return-code") || (at && tooManyAtStore(r, "return-code", at, 10, 15))) return answer({ result: "slow-down" }, 429);
     if (!formOk("returnCode", read.body)) return answer({ result: "invalid" }, 400);
     const o = await orderAt(slug, read.body.number);
     const lang = verifyLang(r, read.body.lang);

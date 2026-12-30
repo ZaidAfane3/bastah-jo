@@ -42,7 +42,7 @@ import { langOr } from "@/components/langs";
      guesses are held back by the caps on codes sent to one address (each code takes CODE_TRIES at most). A merchant's
      2-step codes count per account and visitor instead, wherever they went (phone or email: lockPerAccount).
 
-   Sending: at most SEND_PER_REF codes per ref in 15 minutes and SEND_PER_IP per connection in an hour, and the caps per
+   Sending: at most SEND_PER_REF codes per ref in 15 minutes and SEND_PER_IP per connection in an hour (shoppers, sign-ups, merchants and staff apart), and the caps per
    address of server/email.ts (CODE_LIMITS: each kind of code its own, per visitor and per address). Only codes really
    sent count toward them, so being refused never uses them up. Sends run one at a time per ref, per address and per
    connection, so requests arriving together can't all pass the caps before the first is counted. The email is waited
@@ -73,7 +73,12 @@ export const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
 const REF_TRIES = 10;
 const SEND_PER_REF = { max: 3, minutes: 15 };
-const SEND_PER_IP = { max: 20, minutes: 60 };
+/* codes sent for one connection in an hour, each group its own, so shoppers behind one carrier's address asking for theirs
+   never keep a merchant there from his sign-in code. A shopper's go only to an email with an account or an order. */
+const SEND_PER_IP = { shopper: 60, signup: 20, staff: 20, merchant: 20 };
+const SEND_IP_MINUTES = 60;
+const sendGroup = (purpose: CodePurpose): keyof typeof SEND_PER_IP =>
+  purpose === "shopper-login" || purpose === "order-return" ? "shopper" : purpose === "signup" ? "signup" : purpose.startsWith("staff-") ? "staff" : "merchant";
 /** A shopper's code: the tries of all the connections that didn't ask for it, together (see the top of this file) */
 const SHOPPER_SHARED_TRIES = 10;
 /** A shopper's code: every try on it, its asker's included */
@@ -344,7 +349,7 @@ async function refusedFor(req: NextRequest, purpose: CodePurpose, ref: string, d
   /* locked for this ref, or for this address from this visitor (wrong codes on an earlier sign-in or sign-up) */
   if ((await refLockedFor(ref)) || wrongLocked(wrongKey(purpose, lockId(ref, destKey(dest)), visitorIp(req)))) return "locked";
   const visitor = visitorIp(req);
-  if (codeMailLimited(shopperCaps(ref, capsId(dest), visitor), purpose, visitor) || limitReached(sendKey(ref, visitor), SEND_PER_REF.max, SEND_PER_REF.minutes) || tooManyIpSends(req)) return "slow-down";
+  if (codeMailLimited(shopperCaps(ref, capsId(dest), visitor), purpose, visitor) || limitReached(sendKey(ref, visitor), SEND_PER_REF.max, SEND_PER_REF.minutes) || tooManyIpSends(req, purpose)) return "slow-down";
   return null;
 }
 
@@ -430,17 +435,17 @@ async function sendNewCode(req: NextRequest, purpose: CodePurpose, ref: string, 
     m.id = id;
     m.until = Date.now() + HELD_MS;
   }
-  countIpSend(req);
+  countIpSend(req, purpose);
   return "sent";
 }
 
 /* sends per connection: counted only when sent (see the top of this file) */
-const ipKeyOf = (req: NextRequest) => `code-send-ip:${visitorIp(req)}`;
-function tooManyIpSends(req: NextRequest): boolean {
-  return limitReached(ipKeyOf(req), SEND_PER_IP.max, SEND_PER_IP.minutes);
+const ipKeyOf = (req: NextRequest, purpose: CodePurpose) => `code-send-ip:${sendGroup(purpose)}|${visitorIp(req)}`;
+function tooManyIpSends(req: NextRequest, purpose: CodePurpose): boolean {
+  return limitReached(ipKeyOf(req, purpose), SEND_PER_IP[sendGroup(purpose)], SEND_IP_MINUTES);
 }
-function countIpSend(req: NextRequest): void {
-  countTry(ipKeyOf(req), SEND_PER_IP.minutes);
+function countIpSend(req: NextRequest, purpose: CodePurpose): void {
+  countTry(ipKeyOf(req, purpose), SEND_IP_MINUTES);
 }
 
 export type CheckResult =
@@ -607,8 +612,8 @@ async function sendLongCode(req: NextRequest, purpose: CodePurpose, ref: string,
     const key = emailKey(email);
     const { rows: there } = await pool.query(`SELECT 1 FROM email_codes WHERE ${LIVE} AND email_hash = $2 AND expires_at > now() + make_interval(mins => $3) LIMIT 1`, [ref, key, LONG_LEFT]);
     if (there.length) return "sent";
-    /* this connection's own sends of the hour, whatever they were for */
-    if (tooManyIpSends(req)) return "slow-down";
+    /* this connection's own sends of the hour, of this group */
+    if (tooManyIpSends(req, purpose)) return "slow-down";
     const code = newLongCode();
     /* written first and ended until its email went out, as a 6-digit one: a failed one is never "already sent" */
     const { rows } = await pool.query(
@@ -623,7 +628,7 @@ async function sendLongCode(req: NextRequest, purpose: CodePurpose, ref: string,
       return "failed";
     }
     await pool.query(`UPDATE email_codes SET used_at = NULL, expires_at = now() + make_interval(mins => $2) WHERE id = $1`, [rows[0].id, LONG_MINUTES]);
-    countIpSend(req);
+    countIpSend(req, purpose);
     return "sent";
   });
 }

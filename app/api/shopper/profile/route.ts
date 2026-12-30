@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
    refused fields, 403, 413, 429. */
 
 export const GET = guarded(async (req: NextRequest) => {
-  if (tooMany(req, "shopper-read", 240, 15)) return answer({ result: "slow-down" }, 429);
+  if (tooMany(req, "shopper-read", 3000, 15)) return answer({ result: "slow-down" }, 429);
   const me = await currentShopper(req);
   if (!me) return answer({ result: "signed-out" }, 401);
   const profile = await shopperProfile(me.id);

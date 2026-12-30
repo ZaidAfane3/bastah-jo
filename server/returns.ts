@@ -19,12 +19,13 @@ import { reserveTry } from "./auth";
 import { shopOf } from "./campaigns";
 import { openBytes, plainDeep, plainText, seal, sealBytes } from "./crypto";
 import { db } from "./db";
-import { emailOn, sendEmail } from "./email";
+import { emailOn, type Email } from "./email";
 import { returnEmail, type ReturnMail } from "./emailWords";
 import { checkMedia, storageFull } from "./media";
 import { kindOfMime, stripMetadata } from "./mediaBytes";
 import { emailNotice, notify } from "./notify";
 import { orderForEmail } from "./orderEmailData";
+import { orderMailLine } from "./orderMail";
 import { notePartRefund, noteStockMoves } from "./reportData";
 import { SHOPPER_ORDERS_MAX } from "./shoppers";
 import { syncShopLocked } from "./shops";
@@ -710,31 +711,45 @@ export async function refundReturn(accountId: string, id: string, body: Record<s
 const RETURN_MAILS_A_DAY = 200;
 
 /** Tells the customer of a request's step, in the language of his order, from the store. Never waits and never throws: call it
-    once the step is committed. Nothing goes for an order with no email (or one the merchant added himself). */
+    once the step is committed. It goes at once; refused for now or unanswered, it stays in line and is tried again, never
+    sent twice (server/orderMail.ts). Nothing goes for an order with no email (or one the merchant added himself). */
 function returnMailSoon(accountId: string, id: string, kind: ReturnMail["kind"]): void {
   void returnMail(accountId, id, kind).catch((e) => console.error(`[returns] the "${kind}" email could not be sent:`, (e as Error)?.message ?? e));
 }
 async function returnMail(accountId: string, id: string, kind: ReturnMail["kind"]): Promise<void> {
   if (!emailOn()) return;
+  const { rows } = await (await db()).query(`SELECT store_order_id FROM order_returns WHERE id = $1 AND account_id = $2`, [id, accountId]);
+  const orderId = rows[0]?.store_order_id;
+  if (!orderId || !(await returnEmailNow(accountId, id, kind))) return;
+  const back = reserveTry(`return-mail:${accountId}`, RETURN_MAILS_A_DAY, 24 * 60);
+  if (!back) return void console.warn(`[returns] store ${accountId} reached its ${RETURN_MAILS_A_DAY} return emails for the day`);
+  const claimed = await line.claim(accountId, String(orderId), `${id}:${kind}`, true);
+  /* one that can never go takes nothing of the day */
+  if (!claimed || !(await line.sendNow(claimed))) back();
+}
+
+/* the email as the request is now, or null when there is nobody to send it to */
+async function returnEmailNow(accountId: string, id: string, kind: ReturnMail["kind"]): Promise<Email | null> {
   const pool = await db();
   const { rows } = await pool.query(`SELECT store_order_id, lines, refuse_reason, amount, pay FROM order_returns WHERE id = $1 AND account_id = $2`, [id, accountId]);
   const r = rows[0];
   const shop = r?.store_order_id ? await shopOf(pool, accountId) : null;
-  if (!r || !shop || shop.status === "suspended") return;
+  if (!r || !shop || shop.status === "suspended") return null;
   const o = await orderForEmail(pool, accountId, { id: String(r.store_order_id) }, shop.store, "customer");
-  if (!o?.email) return;
-  const back = reserveTry(`return-mail:${accountId}`, RETURN_MAILS_A_DAY, 24 * 60);
-  if (!back) return void console.warn(`[returns] store ${accountId} reached its ${RETURN_MAILS_A_DAY} return emails for the day`);
+  if (!o?.email) return null;
   const lang = langOr(o.lang);
   const lines = cleanReturnLines(r.lines) ?? [];
   const w = returnEmail(lang, { kind, order: o, lines, reason: r.refuse_reason ? plainText(String(r.refuse_reason)) : "", amount: r.amount == null ? null : Number(r.amount), pay: returnPay(r.pay) });
-  try {
-    await sendEmail({ to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) } });
-  } catch (e) {
-    back();
-    throw e;
-  }
+  return { to: o.email, lang, subject: w.subject, heading: w.heading, text: w.text, receipt: w.receipt, sender: shop.store, contact: storeHome(shop.slug), button: { label: w.button, url: storeHome(shop.slug) } };
 }
+
+/* what each is for: "12:refused", the request and which of its emails */
+const line = orderMailLine({
+  table: "order_return_emails_sent", what: "step", log: "returns", stage: () => null,
+  email: (accountId, _order, step) => ((id, kind) => returnEmailNow(accountId, id, kind as ReturnMail["kind"]))(...(step.split(":") as [string, string])),
+});
+/** Sends the return emails that wait in line (every minute: instrumentation.ts) */
+export const sweepReturnEmails = line.sweep;
 
 /** How long the link given after the emailed code works: enough to send a request */
 export const CODE_LINK_MS = 2 * 60 * 60_000;

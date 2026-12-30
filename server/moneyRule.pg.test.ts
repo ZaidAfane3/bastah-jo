@@ -87,7 +87,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
     return { plan: r.plan, until: r.until, day: r.plan_day == null ? null : Number(r.plan_day) };
   };
   const gives = (now: Now, plan: PlanId, months = 1) => payMonths(PLANS_DEFAULT, { plan: now.plan, paidUntil: now.until, planDay: now.day }, plan, months, today);
-  const paid = (shop: string) => rowsOf(`SELECT id::text AS id, amount::text AS amount, method, reference, months, plan, repeats FROM payments WHERE account_id = $1 ORDER BY id`, [shop]);
+  const paid = (shop: string) => rowsOf(`SELECT id::text AS id, amount::text AS amount, method, reference, months, plan, repeats FROM payments WHERE account_id = $1 ORDER BY payments.id`, [shop]);
   const requestNow = async (id: string) => (await rowsOf(`SELECT status, payment_id::text AS payment FROM plan_requests WHERE id = $1`, [id]))[0];
   /** "Mark as paid" as the form sends it for this store now */
   const form = async (shop: string, plan: PlanId, o: object = {}, months = 1) => {

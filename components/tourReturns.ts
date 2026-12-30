@@ -9,7 +9,7 @@ import { noteUses } from "./freeDeliveryStore";
 import type { StepAnswer, StepBody } from "./OrderReturns";
 import { hereValue, setHereValues } from "./pageStorage";
 import { cleanOrder, parseList, type Order, type OrderItem } from "./records";
-import { piecesLeft, returnPart } from "./returnRules";
+import { piecesLeft, returnHold, returnPart } from "./returnRules";
 import { stockNotBack, takeStock } from "./safeOrder";
 import { keyOf, rowsOf } from "./store/kinds";
 import { reload } from "./store/memory";
@@ -40,15 +40,11 @@ function backToStock(order: Order, r: MerchantReturn, on: boolean[]): { items: O
   return { items, notBack: stockNotBack(products, back).map((x) => ({ name: x.name, qty: x.took, ...(x.size ? { size: x.size } : {}) })) };
 }
 
-/** Why a tour order can't move to `to`, by the server's rule (server/storeOrders.ts changeStatusIn): its products are back
-    and the money is not ("return-open"), or all of it came back and it stays refunded ("returned"); null: it can */
+/** Why a tour order can't move to `to`, by the server's rule (returnRules.ts returnHold); null: it can */
 export function tourReturnHold(order: Order, to: string): "return-open" | "returned" | null {
-  if (order.channel !== 1) return null;
   const mine = readTourReturns().list.filter((x) => x.number === order.id);
-  if (mine.some((x) => x.status === "received") && to !== "delivered") return "return-open";
   const done = mine.filter((x) => x.status === "refunded").map((x) => x.lines);
-  if (order.status !== "refunded" || !done.length) return null;
-  return piecesLeft(order.items ?? [], done).some((n) => n > 0) ? null : "returned";
+  return returnHold({ open: mine.some((x) => x.status === "received"), whole: done.length > 0 && !piecesLeft(order.items ?? [], done).some((n) => n > 0) }, order.status, to);
 }
 
 export function tourReturnStep(r: MerchantReturn, b: StepBody, now = Date.now()): StepAnswer {

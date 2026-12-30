@@ -94,6 +94,8 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
       return reply();
     });
     await pool.query(`DELETE FROM photo_edits`);
+    /* what the other photo tests on the same database set up (packs on sale), as on a new Bastah */
+    await pool.query(`DELETE FROM platform_settings WHERE key = 'photo_credits'`);
     await setting();
   });
   afterEach(() => {
@@ -433,7 +435,8 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
       expect(await ids("?from=2026-03-11&to=2026-03-11")).toEqual([used]);
       expect(await ids("?to=2026-03-10")).toEqual([]);
       expect((await diwan("?view=overview")).data).toMatchObject({ made: 1, failed: 1, total: 3_000, costUsd: 0.01, keepDays: 30, on: true, ready: true });
-      const stores = (await diwan("?view=stores")).data.rows;
+      /* this test's stores: the other photo tests' stores with bought photos stay on the same database */
+      const stores = (await diwan("?view=stores")).data.rows.filter((r: any) => [a.id, b.id].includes(r.id));
       expect(stores.map((r: any) => [r.id, r.used, r.limit, r.all])).toEqual([[a.id, 1, 300, 2], [b.id, 0, 30, 0]]);
     });
 

@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
    email (on the dev server, to its console), and only when that email has an account (an order on a Bastah store). The
    answer never says whether it has one: "sent" either way, at once (the account is always looked up and the email is sent
    without waiting for it, so the time taken says nothing either), and the limits here count every request, account or not.
-   Limits: Bastah's own pages only (sameOrigin), a small body, per visitor 10 an hour; per email and visitor 3 in 15
+   Limits: Bastah's own pages only (sameOrigin), a small body, per visitor 60 an hour (many shoppers
+   share one carrier's address); per email and visitor 3 in 15
    minutes and 8 an hour ("slow-down": only that visitor's own requests used them). Nothing here refuses the shopper for
    what others asked: one mailbox gets A_DAY 6-digit codes a day at most, A_DAY_EACH of them for one connection, and past
    those a long code goes instead, once an hour at most (server/emailVerify.ts sendCodeOrLong). The mailbox is counted
@@ -34,7 +35,7 @@ export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   const read = await readJsonOr(req, 1_000);
   if (!("body" in read)) return unreadable(read.why);
-  if (tooMany(req, "shopper-code", 10, 60)) return answer({ result: "slow-down" }, 429);
+  if (tooMany(req, "shopper-code", 60, 60)) return answer({ result: "slow-down" }, 429);
   if (!formOk("shopperCode", read.body)) return answer({ result: "invalid" }, 400);
   const email = visitorEmail(read.body.email);
   if (!email) return answer({ result: "invalid" }, 400);

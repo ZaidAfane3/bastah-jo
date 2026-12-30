@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
    nothing for anyone else. */
 
 export const GET = guarded(async (req: NextRequest) => {
-  if (tooMany(req, "shopper-read", 240, 15)) return answer({ result: "slow-down" }, 429);
+  if (tooMany(req, "shopper-read", 3000, 15)) return answer({ result: "slow-down" }, 429);
   const me = await currentShopper(req);
   if (!me) return answer({ result: "ok", signedIn: false });
   const p = await shopperProfile(me.id);

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { cutText, mailboxOf } from "@/components/safe";
 import { countTry, forgetTries, limitReached } from "./auth";
@@ -182,8 +183,29 @@ export function noteCodeMail(to: string, kind: CodeKind, visitor: string): void 
   countTry(k.day, 24 * 60);
 }
 
-/** The same, never throwing: for notices that must not stop what caused them (a staff change, an order). */
+/* a notice sent on its own is tried again after these waits (each a little longer by chance, so several refused together
+   don't come back together) */
+const SOON_WAITS_MS = [2_000, 10_000, 60_000];
+async function sendAgain(e: Email): Promise<void> {
+  /* every try under one key: a try whose answer was lost is never delivered twice */
+  const key = `soon:${randomUUID()}`;
+  for (let i = 0; ; i++) {
+    try {
+      return await sendEmail(e, { key });
+    } catch (err) {
+      const status = Number(/\((\d{3})\)/.exec(String((err as Error)?.message ?? err))?.[1] ?? 0);
+      /* the key was taken by an earlier try whose answer was lost: that email went */
+      if (status === 409 && i) return;
+      /* too many for now, no answer, or Resend's own trouble; any other refusal would be the same again */
+      if (i >= SOON_WAITS_MS.length || (status && status !== 408 && status !== 429 && status < 500)) throw err;
+      await new Promise((r) => setTimeout(r, SOON_WAITS_MS[i] * (1 + Math.random() / 2)));
+    }
+  }
+}
+
+/** The same, never throwing: for notices that must not stop what caused them (a staff change, an order). Refused for a
+    moment, it is tried again a few times over about a minute, and never delivered twice. */
 export function sendEmailSoon(e: Email, what: string): void {
   if (!emailOn()) return;
-  void sendEmail(e).catch((err) => console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err));
+  void sendAgain(e).catch((err) => console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err));
 }

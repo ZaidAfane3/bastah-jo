@@ -161,7 +161,7 @@ export type OrderHeld = {
 export type OrderFacts = {
   /** The store's own hours. Not known: nothing is archived by itself. */
   archive?: ArchiveSetting;
-  /** the tour's returns: why an order can't move now */
+  /** its returns: why an order can't move now (returnRules.ts returnHold) */
   hold?: (o: Order, to: StatusKey) => string | null;
   /** the highest number of the public store's orders */
   storeNumber?: number;

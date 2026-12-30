@@ -72,6 +72,9 @@ describe.skipIf(!ok)("plan renewals on a local Postgres", () => {
 
   beforeAll(async () => {
     pool = await (await import("./db")).db();
+    /* stores other tests left on this database: with a paid day they would each get a notice in 2032 too, and their emails,
+       paced as the live ones, held this file's back past its time */
+    await pool.query(`UPDATE shops SET plan_paid_until = NULL`);
     const { hashPassword } = await import("./auth");
     const hash = await hashPassword(PASSWORD);
     const s = await pool.query(`INSERT INTO staff (email, name, role, password_hash) VALUES ($1, 'Staff', 'owner', $2) RETURNING id`, [`s${++n}@example.test`, hash]);
