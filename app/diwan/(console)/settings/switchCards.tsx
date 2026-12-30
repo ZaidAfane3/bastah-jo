@@ -25,7 +25,7 @@ export function TwoStepPhone({ e, soon }: { e: Entry<"two_step_phone">; soon: bo
 
 /* The Store link page's «اربط نطاقك الخاص» / "Connect your own domain" (owner, 16 Dec 2026; components/CustomDomainCard.tsx):
    on or off for every store (off: the card is gone and app/api/shop/domain refuses every call; domains already connected
-   keep their rows). On as a sample, not decided. Serving a store at its domain needs the server's own setup
+   keep their rows). On (owner, 30 Dec 2026). Serving a store at its domain needs the server's own setup
    (docs/ON-LAUNCH.md "Custom domains"). */
 export function CustomDomains({ e }: { e: Entry<"custom_domains"> }) {
   const t = useT();
@@ -36,8 +36,8 @@ export function CustomDomains({ e }: { e: Entry<"custom_domains"> }) {
       id="own-domain"
       name={t("Connect your own domain", "ربط نطاق خاص")}
       sub={t(
-        "On: merchants can connect a domain they already own (like example.com, which opens at www.example.com too, or a sub-name like shop.example.com) from their Store link page, with DNS records that Bastah checks (an A record for the domain itself, a CNAME for www or the sub-name). Off: the card is hidden and nothing can be connected or checked. A domain only opens a store once the server's custom domain setup is done.",
-        "عند التفعيل: يستطيع التاجر ربط نطاق يملكه (مثل example.com، ويفتح على www.example.com أيضًا، أو اسم فرعي مثل shop.example.com) من صفحة رابط المتجر، بسجلات DNS تتحقق منها بسطة (سجل A للنطاق نفسه، وسجل CNAME لـ www أو للاسم الفرعي). عند الإيقاف: تختفي البطاقة ولا يمكن ربط أي نطاق أو التحقق منه. لا يفتح النطاق المتجر إلا بعد إكمال إعداد النطاقات الخاصة على الخادم.",
+        "On: merchants can connect a domain they already own from their Store link page, with a DNS record (CNAME) that Bastah checks. example.com opens the store at www.example.com; a sub-name like shop.example.com opens it too. Off: the card is hidden and nothing new can be connected; domains that already work keep opening their stores. A domain only opens a store once the server's custom domain setup is done.",
+        "عند التفعيل: يستطيع التاجر ربط نطاق يملكه من صفحة رابط المتجر، بسجل DNS من نوع CNAME تتحقق منه بسطة. النطاق example.com يفتح المتجر على www.example.com، ويمكن ربط اسم فرعي مثل shop.example.com. عند الإيقاف: تختفي البطاقة ولا يمكن ربط نطاق جديد، وتبقى النطاقات العاملة تفتح متاجرها. لا يفتح النطاق المتجر إلا بعد إكمال إعداد النطاقات الخاصة على الخادم.",
       )}
     />
   );

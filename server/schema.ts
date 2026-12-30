@@ -1737,6 +1737,17 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS root_ok BOOLEAN NOT NULL DEFAULT false;
   ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS txt_code TEXT;
   ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS txt_expires_at TIMESTAMPTZ;
+  /* the hosts added at Cloudflare for merchants' domains (server/domainCertificates.ts), so each is removed there once no
+     store has it: cloudflare_id, its id there (NULL: not added yet); working: its certificate is ready; unwanted_since:
+     when its store stopped being shown to have it */
+  CREATE TABLE IF NOT EXISTS domain_certificates (
+    host           TEXT PRIMARY KEY,
+    cloudflare_id  TEXT,
+    working        BOOLEAN NOT NULL DEFAULT false,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    asked_at       TIMESTAMPTZ,
+    unwanted_since TIMESTAMPTZ
+  );
   /* the 'www' (16 Dec) and 'moved' (30 Dec) problems and the 'update' status, in a table made before them */
   DO $$ BEGIN
     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_domains_problem_check' AND pg_get_constraintdef(oid) NOT LIKE '%''moved''%') THEN

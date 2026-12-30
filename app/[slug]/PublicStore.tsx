@@ -39,17 +39,18 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock, askFirst
   const [live, setLive] = useState(store);
   useEffect(() => setLive(store), [store]);
   const slug = store.setup.slug;
+  const ownHost = store.ownHost;
   const refresh = useCallback(async () => {
     try {
       /* (a new address each time, so no cache in between answers with the copy from before the order) */
       const r = await fetch(`/api/public/store/${encodeURIComponent(slug)}?fresh=${Date.now()}`, { cache: "no-store", headers: { accept: "application/json" } });
       const j = (await r.json().catch(() => null)) as { result?: string; store?: Store; clock?: unknown } | null;
       heardClock(j?.clock);
-      if (j?.result === "ok" && j.store?.status === "open") setLive(j.store);
+      if (j?.result === "ok" && j.store?.status === "open") setLive({ ...j.store, ownHost });
     } catch {
       /* offline: the page keeps what it has; the server checks the stock at every order anyway */
     }
-  }, [slug]);
+  }, [slug, ownHost]);
   /* the server's Jordan time as it drew the page: when this phone's is another, one of them is wrong (the phone's, or a
      page brought back from long ago), so a fresh answer is asked for and its time is the one gone by (storeClock.ts) */
   useEffect(() => {
@@ -80,8 +81,9 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock, askFirst
 /* `skeleton`: the store's loading screen (app/[slug]/page.tsx), drawn from what its rows already show while the server asks
    the rest; the store itself takes its place. `returns`: a paused store asked for its return page, which it still opens
    (server/publicStore.ts returnsWhilePaused) */
-export function PublicStore({ store, view, phone, lang: firstLang, skeleton = false, returns = null, clock, askFirst }: { store: Store; /* he is where stores ask before cookies (storefront/cookieCountries.ts) */ askFirst?: boolean; /* the server's Jordan time as it drew the page (publicStore.ts storeClock) */ clock?: number; returns?: PublicStoreOpen | null; view?: FirstView; phone?: boolean; /* the language the server drew the store in */ lang?: "en" | "ar"; skeleton?: boolean }) {
+export function PublicStore({ store: sent, ownHost, view, phone, lang: firstLang, skeleton = false, returns = null, clock, askFirst }: { store: Store; /* the merchant's own domain it is opened at (middleware.ts), or none */ ownHost?: string | null; /* he is where stores ask before cookies (storefront/cookieCountries.ts) */ askFirst?: boolean; /* the server's Jordan time as it drew the page (publicStore.ts storeClock) */ clock?: number; returns?: PublicStoreOpen | null; view?: FirstView; phone?: boolean; /* the language the server drew the store in */ lang?: "en" | "ar"; skeleton?: boolean }) {
   const { lang, setLang } = usePrefs();
+  const store = useMemo((): Store => (ownHost && sent.status === "open" ? { ...sent, ownHost } : sent), [sent, ownHost]);
   /* a store in one language, Arabic or English (its «لغة المتجر» / "Store language": components/storeEnglish.ts), puts the
      page itself in it too (its language and direction), quietly: the visitor's own choice of language is kept for the
      rest of the site */

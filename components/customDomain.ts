@@ -5,18 +5,19 @@ import { SITE_HOST } from "./siteAddress";
    Zid or Shopify. He buys it himself, wherever he likes: Bastah sells none (owner, 29 Dec 2026).
 
    Every connection has its own CNAME target, <token>.<CUSTOM_DOMAIN_TARGET> (owner, 30 Dec 2026): the DNS itself says
-   which store the domain is for. His root domain, example.com, has an A record (Name "@") naming Bastah's server address
-   (CUSTOM_DOMAIN_IP, and AAAA for CUSTOM_DOMAIN_IPV6 when set) and a CNAME for www naming his own target; both are
-   needed. A sub-name (shop.example.com) has one CNAME, naming his own target. Only when no CNAME can be seen
+   which store the domain is for. His root domain, example.com, has a CNAME for www naming his own target, and he forwards
+   example.com to www at his domain's company; the store opens at www.example.com. (Only where Bastah has a public
+   address, CUSTOM_DOMAIN_IP, does the root have an A record too: then the root is served, and www is sent to it.)
+   A sub-name (shop.example.com) has one CNAME, naming his own target. Only when no CNAME can be seen
    (Cloudflare's proxy hides it), a TXT record with a one-time code shows it is his instead. example.com and
-   www.example.com are one domain: the root is kept and served, and www is sent to it (301).
+   www.example.com are one domain, kept as the root.
 
    What a typed domain must look like is the same on the page and on the server; where its root is comes from the Public
    Suffix List, on the server only (server/customDomains.ts). Nothing here reads the network. */
 
 /** update: connected before each connection had its own target, so its DNS has to change (nothing serves it until then);
-    pending: a record isn't there yet; found: it is this store's, the certificate waits for the server (infra); active:
-    the domain opens the store (set only by the server's own setup, never by a check); error: see DomainError */
+    pending: a record isn't there yet; found: it is this store's, its certificate is being made; active: the domain opens
+    the store (set once the certificate is ready, server/domainCertificates.ts, never by a check); error: see DomainError */
 export type DomainState = "update" | "pending" | "found" | "active" | "error";
 
 /** What is wrong in the "error" state. elsewhere: the CNAME (www's, or the sub-name's) names another address
@@ -39,6 +40,25 @@ const RESERVED_ENDINGS = ["localhost", "local", "internal", "test", "invalid", "
 const RESERVED_ROOTS = ["example.com", "example.net", "example.org"];
 /* Bastah's own addresses: the site's (components/siteAddress.ts), its final domain and the demo's */
 const OURS = ["bastah.co", "bastah.store", "afaneh.dev", "dukkan.store"];
+const under = (host: string, names: string[]) => names.some((d) => d !== "" && (host === d || host.endsWith(`.${d}`)));
+const ourNames = () => [...OURS, SITE_HOST.replace(/:\d+$/, "").toLowerCase()];
+
+/** A Host header that is not a merchant's domain: Bastah's own address, or this computer's or a container's (a name with
+    no dot, an IP address). `base`: CUSTOM_DOMAIN_TARGET, a name under Bastah's that serves none of its pages. */
+export function isBastahHost(hostHeader: string | null, base = ""): boolean {
+  const host = (hostHeader ?? "").trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[")) return true;
+  return under(host, ourNames()) && !under(host, [base]);
+}
+
+/** The request header middleware.ts puts on a visit at a merchant's own domain: that host. A visitor who writes it
+    himself changes only the page he is given. */
+export const STORE_HOST = "x-bastah-store-host";
+/** The merchant's domain a page or an API is asked at, or null at Bastah's own address */
+export const storeHostOf = (headers: Pick<Headers, "get">): string | null => {
+  const v = headers.get(STORE_HOST) ?? "";
+  return /^[a-z0-9.-]{4,253}$/.test(v) ? v : null;
+};
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -69,8 +89,7 @@ export function cleanDomain(raw: unknown, base = ""): { ok: true; host: string }
   /* the ending is letters (or punycode), never a number: an IP address is not a domain */
   if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(tld)) return { ok: false, why: "shape" };
   if (RESERVED_ENDINGS.includes(tld) || RESERVED_ROOTS.some((r) => host === r || host.endsWith(`.${r}`))) return { ok: false, why: "reserved" };
-  const own = [...OURS, SITE_HOST.replace(/:\d+$/, ""), base].map((d) => d.toLowerCase().replace(/\.$/, "")).filter(Boolean);
-  if (own.some((d) => host === d || host.endsWith(`.${d}`))) return { ok: false, why: "ours" };
+  if (under(host, [...ourNames(), base.toLowerCase().replace(/\.$/, "")])) return { ok: false, why: "ours" };
   return { ok: true, host };
 }
 
@@ -131,13 +150,15 @@ function decodePunycode(input: string): string | null {
 /** What a page holds about his domain (GET /api/shop/domain): none connected, or the domain and where it stands */
 export type DomainInfo = {
   domain: string;
-  /* a root domain (example.com): an A record and www's CNAME; false: a sub-name with one CNAME */
+  /* a root domain (example.com): www's CNAME (and an A record where Bastah has an address); false: a sub-name with one CNAME */
   root: boolean;
   /* the CNAME record he adds: its Name as registrars ask for it ("www", "shop") and its whole name, and the value that is
      his alone (null while CUSTOM_DOMAIN_TARGET is not set on the server) */
   cname: { name: string; host: string; target: string | null; state: CnameState | null };
   /* the last check found the root's A record right */
   rootOk: boolean;
+  /* the host his store opens at (www.example.com for a root domain, unless the root points at Bastah itself) */
+  opens: string;
   status: DomainState;
   problem: DomainError | null;
   /* what the CNAME names instead, with "elsewhere" (a host name, shown to him so he can fix it) */

@@ -1,3 +1,5 @@
+import { storeHostOf } from "@/components/customDomain";
+import { hostOfStore } from "@/server/customDomains";
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import { cookies, headers } from "next/headers";
@@ -41,6 +43,12 @@ const look = cache(async (slug: string): Promise<Store | null> => {
 });
 /* a link no shop has now: a store that gave it up lately says where it moved (server/slugHolds.ts) */
 const moved = cache((slug: string) => movedStore(slug).catch(() => null));
+
+/* The merchant's own domain this visit is at (middleware.ts), and the one address of the store's pages: at his domain when
+   it works, else under Bastah's. The link name's address keeps opening the store, and names his domain as its own. */
+const ownHost = cache(async () => storeHostOf(await headers()));
+const domainOf = cache(async (slug: string) => (await ownHost()) ?? (await hostOfStore(slug).catch(() => null)));
+const atDomain = (host: string | null, slug: string, address: string) => (host ? `https://${host}/${address.slice(`/${encodeURIComponent(slug)}`.length)}` : address);
 
 /* The category an address names (?category=<name>, the store's own: StorefrontTheme), in the store's spelling, when
    the store shows it. Read with the browser's own rules (storefront/categories.ts) on the products as the browser
@@ -162,7 +170,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   }
   /* the category's name as the page draws it: the "Other" group is named in the visitor's language */
   const lang = store.onlyLang ?? (await visitorLang(await props.searchParams));
-  const canonical = storeCanonical(store, await props.searchParams, lang);
+  const canonical = atDomain(await domainOf(params.slug), store.setup.slug, storeCanonical(store, await props.searchParams, lang));
   /* an address naming a page or product customers can't open: the store's "not found", kept out of search engines */
   const lost = !!firstView(store, await props.searchParams, lang).lost;
   /* a shared link shows the store's own card, or its product's (app/[slug]/og.png): the product's name as the title */
@@ -219,7 +227,7 @@ export default async function StorePage(props: { params: Promise<{ slug: string 
       <StoreFont store={early} />
       {showScript(lang, !!early.onlyLang) && <StoreBootScript code={showScript(lang, !!early.onlyLang)!} />}
       <StoreBootScript code={HEADER_FIT_SCRIPT} />
-      <Suspense fallback={<PublicStore store={withoutLongWords(early, q)} view={firstView(early, q, lang)} phone={await onPhone()} lang={lang} skeleton />}>
+      <Suspense fallback={<PublicStore store={withoutLongWords(early, q)} ownHost={await ownHost()} view={firstView(early, q, lang)} phone={await onPhone()} lang={lang} skeleton />}>
         <StoreBody slug={params.slug} searchParams={props.searchParams} early />
       </Suspense>
     </>
@@ -253,7 +261,8 @@ async function StoreBody({ slug, searchParams, early = false }: { slug: string; 
   const read = store.status === "paused" && q.account === "returns" ? await rows(slug) : null;
   const returns = read && (await returnsWhilePaused(read));
   const product = store.status === "open" && view?.product != null ? store.products.find((x) => Number(x.id) === view.product) : undefined;
-  const ld = store.status !== "open" ? null : product ? productJsonLd({ slug: store.setup.slug, name: store.setup.name }, productInLang(product, lang), shownCategoryOf(product, lang, store.categories)) : view?.cat ? categoryJsonLd({ slug: store.setup.slug, name: store.setup.name }, view.cat) : null;
+  const known = store.status === "open" ? { slug: store.setup.slug, name: store.setup.name, host: await domainOf(slug) } : null;
+  const ld = store.status !== "open" || !known ? null : product ? productJsonLd(known, productInLang(product, lang), shownCategoryOf(product, lang, store.categories)) : view?.cat ? categoryJsonLd(known, view.cat) : null;
   /* the store is drawn on the server with its products (PublicStore), on the product, page or category of the address,
      in the visitor's language */
   return (
@@ -261,7 +270,7 @@ async function StoreBody({ slug, searchParams, early = false }: { slug: string; 
       {ld && <JsonLd data={ld} />}
       {!early && store.status === "open" && showScript(lang, !!store.onlyLang) && <StoreBootScript code={showScript(lang, !!store.onlyLang)!} />}
       {!early && store.status === "open" && <StoreBootScript code={HEADER_FIT_SCRIPT} />}
-      <PublicStore store={store} view={view} phone={store.status === "open" ? await onPhone() : false} lang={lang} returns={returns} clock={storeClock()} askFirst={asksFirst((await headers()).get("cf-ipcountry"))} />
+      <PublicStore store={store} ownHost={await ownHost()} view={view} phone={store.status === "open" ? await onPhone() : false} lang={lang} returns={returns} clock={storeClock()} askFirst={asksFirst((await headers()).get("cf-ipcountry"))} />
     </>
   );
 }

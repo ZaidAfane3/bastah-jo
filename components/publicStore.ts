@@ -33,6 +33,8 @@ export type PublicSetup = {
 /** An open store: what its storefront needs to draw itself */
 export type PublicStoreOpen = {
   status: "open";
+  /* the merchant's own domain this page is opened at: the store is at the top of it (app/[slug]/PublicStore.tsx) */
+  ownHost?: string;
   setup: PublicSetup;
   /* the store's own saved design, checked; null when it never saved one (then `template` is used) */
   design: unknown;

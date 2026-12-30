@@ -1,3 +1,4 @@
+import { isBastahHost } from "../customDomain";
 import { roundFils } from "../moneyText";
 import { pageLocal } from "../pageStorage";
 import { PIXEL_ID } from "../metaPixel";
@@ -35,9 +36,11 @@ const LABELS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_
 export function pixelAddress(href: string, slug: string): string | null {
   try {
     const u = new URL(href);
-    if (decodeURIComponent(u.pathname).replace(/\/$/, "").toLowerCase() !== `/${slug.toLowerCase()}`) return null;
+    /* at the merchant's own domain the store is at the top (middleware.ts); Bastah's own home page is no store's */
+    const own = u.pathname === "/" && !isBastahHost(u.hostname);
+    if (!own && decodeURIComponent(u.pathname).replace(/\/$/, "").toLowerCase() !== `/${slug.toLowerCase()}`) return null;
     if (u.searchParams.has("cart") || u.searchParams.has("account") || u.hash.includes("=")) return null;
-    const out = new URL(`/${encodeURIComponent(slug)}`, u.origin);
+    const out = new URL(own ? "/" : `/${encodeURIComponent(slug)}`, u.origin);
     const p = productId(u.searchParams.get("p"));
     if (p !== null) out.searchParams.set("p", String(p));
     for (const k of ["page", "category", "fbclid"]) {

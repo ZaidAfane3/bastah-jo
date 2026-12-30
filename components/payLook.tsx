@@ -29,9 +29,9 @@ export function StatusGlyph({ is, size = 14, draw = false, className = "" }: { i
   );
 }
 
-/** A payment's state as a pill */
+/** A payment's state, as the home page's order-status rectangle (dashHome.css .dh-st), never a pill (owner, 30 Dec 2026) */
 export const StatusChip = ({ is, children }: { is: PaidStatus; children: React.ReactNode }) => (
-  <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pe-2.5 ps-2 text-[12px] font-semibold ${TONE[is]}`}>
+  <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[7px] px-[9px] py-0.5 text-[12px] font-semibold leading-[18px] ${TONE[is]}`}>
     <StatusGlyph is={is} size={13} />
     {children}
   </span>

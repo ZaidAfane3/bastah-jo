@@ -105,9 +105,10 @@ type Paged = readonly { id: number; address?: string }[];
 const pagePart = (id: number, pages: Paged) => encodeURIComponent(pageParam(pages.find((p) => p.id === id) ?? { id }));
 /* `lang`: the language the view is shown in, kept in the address (?lang=) where a link without it would open in another
    one (pageLanguage.ts storeLinkLang) */
-function storeAddress(slug: string, v: View, pages: Paged = [], lang?: "ar" | "en"): string {
+/* `own`: the page is at the merchant's own domain, where the store is at the top (app/[slug]/PublicStore.tsx ownHost) */
+function storeAddress(slug: string, v: View, pages: Paged = [], lang?: "ar" | "en", own = false): string {
   const q = v.product !== null ? `?p=${v.product}` : v.page !== null ? `?page=${pagePart(v.page, pages)}` : v.cat ? `?${CATEGORY_PARAM}=${encodeURIComponent(v.cat)}` : "";
-  return `/${encodeURIComponent(slug)}${q}${lang ? `${q ? "&" : "?"}lang=${lang}` : ""}`;
+  return `/${own ? "" : encodeURIComponent(slug)}${q}${lang ? `${q ? "&" : "?"}lang=${lang}` : ""}`;
 }
 
 /* `pages`: the store's pages, to find one by its readable address (an address naming none of them: NaN, "not found") */
@@ -730,6 +731,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      and a reload come back to them */
   const openAccount = (tab: AccountTab) => {
     if (!routed || !visitor) return;
+    /* one account for every store on Bastah: from a merchant's own domain it opens at Bastah's address (middleware.ts) */
+    if (visitor.ownHost) return window.location.assign(accountAddress(tab));
     moveCart({ to: "away" });
     if (queryNow.current) endSearch(false);
     setMenu(false);
@@ -757,7 +760,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      preview's keeps the rest of its own address (?theme=…). */
   const addressFor = (v: View): string | undefined => {
     if (!routed) return undefined;
-    if (visitor) return storeAddress(visitor.setup.slug, v, data.pages, linkLang);
+    if (visitor) return storeAddress(visitor.setup.slug, v, data.pages, linkLang, !!visitor.ownHost);
     try {
       return addressOf(v, data.pages);
     } catch {
@@ -1040,7 +1043,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     slug: seat,
     choice: consent.choices.analytics,
     /* (a link to something no longer there still has the search and the cart: it counts as the store's home) */
-    path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages) : null,
+    path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages, undefined, !!visitor?.ownHost) : null,
     title: seenTitle,
     product: seenProduct ? { id: seenProduct.id, name: seenProduct.mainName ?? seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
   });
@@ -1551,7 +1554,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   /* The logo and name lead to the store's home page: its own address on the public store (a new tab opens it as any
      link does), the home page in place everywhere else. In the designer a click edits them. */
   /* in the language he reads, as every other link (a new tab or a copied link keeps it: storeLinkLang) */
-  const homeHref = routed && visitor ? storeAddress(visitor.setup.slug, { product: null, page: null }, data.pages, linkLang) : "#";
+  const homeHref = routed && visitor ? storeAddress(visitor.setup.slug, { product: null, page: null }, data.pages, linkLang, !!visitor.ownHost) : "#";
   const goHome = () => {
     setMenu(false);
     if (queryNow.current.trim()) endSearch(true);

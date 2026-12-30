@@ -161,7 +161,7 @@ export type PlatformSettings = {
   /* The Store link page's «اربط نطاقك الخاص» / "Connect your own domain" (owner, 16 Dec 2026; components/CustomDomainCard.tsx):
      a merchant points a domain he already owns at Bastah with a CNAME record. `on`: whether merchants have it at all
      (off: the card is gone and app/api/shop/domain refuses every call with 403 "off"; domains already connected keep
-     their rows). Starts on as a SAMPLE, not decided by the owner. */
+     their rows and keep opening their stores). On (owner, 30 Dec 2026). */
   custom_domains: { on: boolean };
   /* Google Analytics in merchants' stores (owner, 29 Dec 2026: one switch that turns it off for every store;
      components/googleAnalytics.ts). Off: no store loads Google Analytics or asks about it (server/publicStore.ts)
