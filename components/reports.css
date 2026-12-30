@@ -109,7 +109,8 @@
 .rp-ring > div { width: 90px; height: 90px; border-radius: 50%; background: var(--r-white); display: grid; place-items: center; text-align: center; }
 .rp-ring b { font-size: 22px; font-weight: 700; }
 .rp-ring small { display: block; color: var(--r-muted); font-size: 11px; }
-.rp-paylist { display: grid; gap: 8px; font-size: 13px; flex: 1; min-width: 0; }
+/* where the names and shares do not fit beside the ring, they go under it */
+.rp-paylist { display: grid; gap: 8px; font-size: 13px; flex: 1; min-width: min-content; }
 .rp-paylist div { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
 .rp-paylist i { width: 10px; height: 10px; border-radius: 3px; outline: 1px solid var(--r-line); flex: none; }
 .rp-paylist b { margin-inline-start: auto; }
@@ -302,5 +303,9 @@
 .rp-head p.rp-closed { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--r-brand-ink); }
 /* a card still waiting for the period's figures (ReportsOverview.tsx WaitCard) */
 /* as tall as the chart, its days and its strip (LineChart.tsx) */
-.rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 322px; }
+.rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 314px; }
+/* a month's chart has no strip (LineChart.tsx STRIP_FROM) */
+.rp-wait.is-month:is(.rp-s8, .rp-s4) .rp-ph { height: 252px; }
+/* one card under the other: the payments are only as tall as their own circle */
+@media (max-width: 1100px) { .rp-wait.rp-s4 .rp-ph, .rp-wait.is-month.rp-s4 .rp-ph { height: 140px; } }
 .rp-wait .rp-ph { display: block; height: 140px; border-radius: 12px; background: var(--r-soft); animation: rpPulse 1.4s ease-in-out infinite; }

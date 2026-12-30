@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useRef, useState, use } from "react";
+import { paymentNumber } from "@/components/paidToBastah";
 import type { ActivityRow } from "@/server/activityDetail";
 import { ActivityText } from "@/components/diwan/ActivityLine";
 import { MerchantLineText, type MerchantLine } from "@/components/diwan/merchantLogWords";
@@ -520,6 +521,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                       <>
                         {[
                           f.date(r.paid_on),
+                          `\u2066${paymentNumber(r.id)}\u2069`,
                           r.theme_id ? t(`theme: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`, `ثيم: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`) : "",
                           r.marked_by ? t(`marked by ${r.marked_by}`, `سجّلها ${r.marked_by}`) : "",
                         ]

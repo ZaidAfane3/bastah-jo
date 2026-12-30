@@ -20,12 +20,13 @@ import { bounceIfSuspended } from "./suspended";
 import { useSaveState } from "./saveState";
 import { askedThemeAmount, sampleThemePay, themeAnswerNotice, themeChanged, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest, type ThemeSeen } from "./themePay";
 import { btnInk } from "./themeLook";
+import { receiptWords, TransferReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { findTheme, themeArrived, type ThemeInfo } from "./themes";
 import { whyRefused } from "./whyRefused";
 
 /* Paying for a theme by CliQ inside the theme store's checkout (ThemeStore.tsx): as the plan's payment page does
-   (PayPlan.tsx, whose parts and words are used here), he sends the money from his bank's app and types the transfer's
-   number, and his request waits here until Bastah's staff confirm it in Diwan. Only then is the theme his. In the tour and
+   (PayPlan.tsx, whose parts and words are used here), he sends the money from his bank's app, uploads the transfer's
+   receipt and types its number, and his request waits here until Bastah's staff confirm it in Diwan. Only then is the theme his. In the tour and
    for a guest it is a sample: nothing is sent, and no CliQ name is shown. */
 
 const API = "/api/themes/pay";
@@ -61,7 +62,7 @@ const words = {
 
 /** The checkout's words: the plan page's, with a theme's own where the plan is named */
 export const themePayWords = (lang: Lang) => ({ ...planCopy[lang], ...words[lang], soonNote: cliqTimeNote(lang, "theme") });
-/** What leaving with a number typed and not sent asks */
+/** What leaving with a receipt or a number not sent asks */
 export const THEME_PAY_LEAVE = { en: planCopy.en.leave, ar: planCopy.ar.leave };
 
 const nameOf = (id: string, lang: Lang): string => findTheme(id)?.name[lang] ?? id;
@@ -177,6 +178,8 @@ type Props = {
   note?: string;
   typed: string;
   onType: (s: string) => void;
+  /** the receipt he uploaded (TransferReceipt.tsx), held by the checkout as the number is */
+  up: ReceiptUpload;
   /** a request on its way: the checkout stays open for its answer */
   onBusy: (on: boolean) => void;
   /** the server's price is another one */
@@ -195,7 +198,7 @@ type Props = {
 };
 
 /** The body and the foot of the checkout for a theme that costs something, in each state */
-export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, onSee, replaced, onAnother, onBack }: Props) {
+export function ThemePay({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice, onGone, onOwned, onSee, replaced, onAnother, onBack }: Props) {
   const c = themePayWords(lang);
   const { state } = pay;
   const request = state.is === "ready" ? state.info.request : null;
@@ -216,7 +219,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
   const foot = "border-t border-dk-line px-[22px] py-3.5";
 
   if (view === "form" && state.is === "ready")
-    return <Form key={theme.id} {...{ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack }} info={state.info} topRef={top} heading={heading} body={body} foot={foot} />;
+    return <Form key={theme.id} {...{ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack }} info={state.info} topRef={top} heading={heading} body={body} foot={foot} />;
 
   return (
     <>
@@ -269,6 +272,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
                     [c.theme, theme.name[lang]],
                     [c.amount, <Jod key="a" n={request.amount} lang={lang} curAs="span" numAs="span" numClass="tabular-nums" />],
                     [c.ref, <bdi key="r" className="break-all">{request.reference}</bdi>],
+                    ...(request.receipt ? [[receiptWords[lang].title, <bdi key="f" className="break-all">{request.receipt.name}</bdi>]] : []),
                     [c.sentAt, dateText(request.sentAt, lang, "stamp")],
                   ] as [string, React.ReactNode][]
                 ).map(([label, value]) => (
@@ -298,7 +302,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, onBusy, 
 
 type FormProps = Omit<Props, "onSee"> & { info: ThemePayInfo; topRef: React.Ref<HTMLHeadingElement>; heading: string; body: string; foot: string };
 
-function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack, info, topRef, heading, body, foot }: FormProps) {
+function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice, onGone, onOwned, replaced, onAnother, onBack, info, topRef, heading, body, foot }: FormProps) {
   const c = themePayWords(lang);
   const { local, first } = pay;
   const id = useId();
@@ -329,9 +333,10 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
     onAnother(null);
     pay.setRequest(r);
   };
+  const { receipt } = up;
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (save.state === "loading") return;
+    if (save.state === "loading" || !receipt || up.busy) return;
     setProblem("");
     const reference = cleanReference(typed);
     if (!reference) {
@@ -339,10 +344,10 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
       box.current?.focus();
       return;
     }
-    if (local) return sent({ id: "sample", theme: theme.id, amount: theme.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "" });
+    if (local) return sent({ id: "sample", theme: theme.id, amount: theme.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "", receipt });
     save.start();
     onBusy(true);
-    const r = await merchantCall(API, "POST", { theme: theme.id, price: theme.price, reference, cliq: info.cliq.cliq, ...(replaced ? { replaces: replaced.id } : {}) });
+    const r = await merchantCall(API, "POST", { theme: theme.id, price: theme.price, reference, cliq: info.cliq.cliq, receipt: receipt.id, ...(replaced ? { replaces: replaced.id } : {}) });
     onBusy(false);
     const said = r?.data.result;
     save.finish(said === "ok");
@@ -356,6 +361,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
     if (said === "invalid") setBad(true);
     /* the checkout turns to the one that waits, so this is said over it */
     else if (said === "waiting" || said === "decided") toast({ key: "theme-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
+    else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
     else if (said === "price-changed") {
       /* the new price is in the checkout, with what to do about the old one (`changed`; free now: ThemeStore.tsx) */
       const price = Number(r?.data.price);
@@ -423,7 +429,9 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
             </Line>
           )}
         </dl>
-        <label htmlFor={`${id}-ref`} className="mb-1.5 mt-5 block text-[13px] font-semibold">{c.ref}</label>
+        <TransferReceipt lang={lang} up={up} next={box} className="mt-5" />
+        {/* nothing to type or press before the receipt is in */}
+        {receipt && <><label htmlFor={`${id}-ref`} className="mb-1.5 mt-5 block text-[13px] font-semibold">{c.ref}</label>
         <input
           ref={box}
           id={`${id}-ref`}
@@ -435,18 +443,18 @@ function Form({ lang, theme, pay, tile, note, typed, onType, onBusy, onPrice, on
           aria-describedby={`${id}-hint`}
           className={`${field} rtl:text-right ${wrong ? "!border-rose-600 focus:!ring-rose-600/20" : ""}`}
         />
-        <p id={`${id}-hint`} role={wrong ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${wrong ? "text-rose-700" : "text-muted"}`}>{wrong ? c.refBad : c.refHint}</p>
+        <p id={`${id}-hint`} role={wrong ? "alert" : undefined} className={`mt-1.5 text-[12.5px] leading-relaxed ${wrong ? "text-rose-700" : "text-muted"}`}>{wrong ? c.refBad : c.refHint}</p></>}
       </div>
-      <footer className={foot}>
+      {(receipt || notes.length > 0 || local) && <footer className={foot}>
         {/* beside the button, which stays in sight: the form above it scrolls */}
         {notes.map((x) => (
           <p key={x} role="alert" className="mb-3 text-[13px] leading-relaxed text-rose-700">{x}</p>
         ))}
-        <StatefulButton type="submit" state={save.state} loadingText={c.sending} successText={c.sent} className={`${btnInk} h-12 w-full text-sm`}>
+        {receipt && <StatefulButton type="submit" state={save.state} disabled={up.busy} loadingText={c.sending} successText={c.sent} className={`${btnInk} h-12 w-full text-sm`}>
           {c.paid}
-        </StatefulButton>
-        <p className="mt-2 text-center text-[12.5px] leading-relaxed text-muted">{c.soonNote}{local && <span className="block">{c.sample}</span>}</p>
-      </footer>
+        </StatefulButton>}
+        {(receipt || local) && <p className={`${receipt ? "mt-2" : ""} text-center text-[12.5px] leading-relaxed text-muted`}>{receipt && c.soonNote}{local && <span className="block">{c.sample}</span>}</p>}
+      </footer>}
     </form>
   );
 }

@@ -160,6 +160,44 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
   });
 
+  it("sent a minute before midnight in Jordan it counts, a minute after it doesn't; the plan's features stay on meanwhile", async () => {
+    const [s, late] = [await store("growth", day(-1)), await store("growth", day(-1))];
+    await transfer(s, new Date(`${day(-1)}T23:59:00+03:00`));
+    await transfer(late, new Date(`${day(0)}T00:01:00+03:00`));
+    expect([await state(s), (await order(s)).status, await state(late), (await order(late)).status]).toEqual(["open", 200, "paused", 409]);
+    const { planOf } = await import("./plans");
+    expect((await planOf(s.id)).plan).toBe("growth");
+  });
+
+  it("refused after the end: closed at once with the reason in his bell, and sending again doesn't open it; confirming does", async () => {
+    const s = await store("growth", day(-2));
+    const t = await transfer(s, noon(-2));
+    const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
+    const answerTo = async (id: string, body: object) => {
+      const r = await POST(req(`/api/diwan/plan-requests/${id}`, "POST", { myPassword: PASSWORD, ...body }, staffCookie), { params: Promise.resolve({ id }) });
+      return { status: r.status, body: (await r.json()) as Json };
+    };
+    expect(await state(s)).toBe("open");
+    expect((await answerTo(t, { refuse: true, reason: "No transfer with this number" })).status).toBe(200);
+    expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
+    expect((await pool.query(`SELECT params FROM notifications WHERE account_id = $1 AND kind = 'planPaymentRefused'`, [s.id])).rows[0].params).toMatchObject({ reason: "No transfer with this number" });
+    const { askPlan, planPayInfo } = await import("./planPay");
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plan_cliq', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cliq: "BASTAH", name: "Bastah" })]);
+    const again = await askPlan(s.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `AG${++who}${n}`, cliq: "BASTAH" });
+    if (again.result !== "ok") throw new Error(String(again.result));
+    expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
+    const until = (await planPayInfo(s.id)).plans.find((p) => p.id === "growth")!.until;
+    expect(until > day(27)).toBe(true);
+    expect((await answerTo(again.request.id, { confirm: true, until })).status).toBe(200);
+    expect([await state(s), (await order(s)).status]).toEqual(["open", 200]);
+  }, 30_000);
+
+  it("a theme's transfer sent in time keeps nothing open", async () => {
+    const s = await store("growth", day(-1));
+    await pool.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at) VALUES ($1, 'lamma', 39, $2, $3)`, [s.id, `TH-${++who}`, noon(-1)]);
+    expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
+  });
+
   it("a transfer sent after the end doesn't open it; one sent in time keeps it open, also when another replaces it", async () => {
     const [s, late] = [await store("growth", day(-1)), await store("growth", day(-1))];
     const { askPlan } = await import("./planPay");
@@ -168,15 +206,24 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     const first = await transfer(s, noon(-1));
     expect(await state(s)).toBe("open");
     /* the right number in its place today: a new request that counts from when the first was sent, still open */
-    const ask = (x: Store, replaces?: string) => askPlan(x.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH", replaces });
+    const ask = async (x: Store, replaces?: string) => askPlan(x.id, { receipt: ((await (await import("./transferReceipts")).keepReceipt(x.id, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id, plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH", replaces });
     const right = await ask(s, first);
     expect(right).toMatchObject({ result: "ok", request: { sentAt: noon(-1).toISOString(), status: "waiting" } });
     expect((await pool.query(`SELECT id::text AS id FROM plan_requests WHERE account_id = $1`, [s.id])).rows).toEqual([{ id: right.result === "ok" ? right.request.id : "" }]);
     expect([await state(s), (await order(s)).status]).toEqual(["open", 200]);
+    /* his pages: the date no longer depends on the day it is confirmed, and "stays open" only while customers can open it */
+    const { planForMerchant } = await import("./plans");
+    const { planPayInfo } = await import("./planPay");
+    expect([(await planPayInfo(s.id)).sentInTime, (await planForMerchant(s.id)).live]).toEqual([true, true]);
+    expect((await changeAs(s.cookie, [{ op: "set", kind: "pause", id: "main", was: { on: false }, set: { on: true } }])).status).toBe(200);
+    expect(await planForMerchant(s.id)).toMatchObject({ checking: true, live: false, renewal: { state: "held" } });
+    await pool.query(`UPDATE shops SET paused = false, published = false WHERE account_id = $1`, [s.id]);
+    expect((await planForMerchant(s.id)).live).toBe(false);
     /* sent after the end: closed, and so is the one that replaces it */
     const after = await ask(late);
     expect(after.result === "ok" && (await ask(late, after.request.id)).result).toBe("ok");
     expect([await state(late), (await order(late)).status]).toEqual(["paused", 409]);
+    expect((await planPayInfo(late.id)).sentInTime).toBe(false);
   });
 
   it("staff confirm the payment: open again by itself, unless he had closed it himself", async () => {

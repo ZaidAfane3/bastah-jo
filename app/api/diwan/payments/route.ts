@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { dayOf } from "@/server/shopActions";
 import { foldLike, foldSql } from "@/server/foldSql";
 import { readStoreNumber } from "@/server/storeNumber";
+import { readPaymentNumber } from "@/components/paidToBastah";
 import { audit, staffRoute, type Staff } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
 import { readSettings } from "@/server/settings";
@@ -25,7 +26,7 @@ const MONEY = "x.charged";
    received, so the total and the summary by method leave it out. A free theme is not listed. A purchase's day is its day in Jordan, so it sorts and
    filters with the marked payments' paid-on days. Newest first.
    Filters: kind (payment or theme), shop (one store's account id), method, from/to (paid on, yyyy-mm-dd), q (store name, owner email or mobile, the
-   payment's reference, the theme, or the store number the merchant wrote in his transfer note, server/storeNumber.ts). Gives the total of what matches, and how each method was used (payments, JOD and
+   payment's reference or its number, components/paidToBastah.ts, the theme, or the store number the merchant wrote in his transfer note, server/storeNumber.ts). Gives the total of what matches, and how each method was used (payments, JOD and
    stores) over the same kind, dates and search but every method, so the summary shows the whole picture while the list
    is narrowed. The page's list has no owner's email (security F08: it could be paged through for every merchant's); the
    same list for a CSV file (up to EXPORT_MAX rows, `count` says how many match, with every owner's email) is the POST below, behind the password. */
@@ -49,9 +50,11 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
        the name the theme store gives it. */
     /* the store number, when what was typed is one (5 digits, «#48213» too) */
     const no = readStoreNumber(q);
+    /* the payment number the merchant reads on his receipt («P-000017») */
+    const pay = readPaymentNumber(q);
     where.push(`(${["s.name", "s.slug", "x.reference", "x.theme_id", "x.theme_name->>'en'", "x.theme_name->>'ar'"].map((c) => `${foldSql(c)} LIKE ${like}`).join(" OR ")} OR a.email_hash = ${add(e)} OR a.phone_hash = ${add(m)}${
                    no === null ? "" : ` OR s.store_number = ${add(no)}`
-                 })`);
+                 }${pay === null ? "" : ` OR (x.charged AND x.id = ${add(pay)}::bigint)`})`);
   }
   /* both kinds as one set of rows with the same columns; a theme with no payment has no reference, note or staff member */
   const joins = `FROM (

@@ -61,7 +61,14 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     return { id, ...cookies(res) };
   };
 
-  const pay = async (method: "GET" | "POST" | "DELETE", who: Who, body?: unknown, headers?: Record<string, string>) => call(await import("@/app/api/themes/pay/route"), method, who, body, {}, "api/themes/pay", headers);
+  /* the receipt every request needs (server/transferReceipts.ts): one of his own */
+  const receipts = new Map<string, string>();
+  const receiptFor = async (account: string) => {
+    if (!receipts.has(account)) receipts.set(account, ((await (await import("./transferReceipts")).keepReceipt(account, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id);
+    return receipts.get(account)!;
+  };
+  const pay = async (method: "GET" | "POST" | "DELETE", who: Who & { id?: string }, body?: unknown, headers?: Record<string, string>) =>
+    call(await import("@/app/api/themes/pay/route"), method, who, method === "POST" && who.id && body && typeof body === "object" && "reference" in body ? { receipt: await receiptFor(who.id), ...body } : body, {}, "api/themes/pay", headers);
   const form = (reference: string, o: object = {}) => ({ theme: "lamma", price: 39, reference, cliq: "TESTNAME", ...o });
   /** A store and its waiting request */
   const ask = async (o: object = {}, reference = `TH-${++n}`) => {
@@ -421,6 +428,13 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     const a = await ask();
     expect(Number(count(await overview()))).toBe(before + 1);
     expect(await badges()).toBe(was + 1);
+    /* seen, then another number sent in its place: new again */
+    await rowsOf(`UPDATE theme_requests SET created_at = now() - interval '2 hours' WHERE id = $1`, [a.request]);
+    await rowsOf(`UPDATE staff_seen SET seen_at = now() WHERE tab = 'payments'`);
+    const seen = await badges();
+    const again = await pay("POST", a, form("RIGHT AGAIN", { replaces: a.request }));
+    expect([again.status, await badges()]).toEqual([200, seen + 1]);
+    a.request = again.data.request.id as string;
     await answerTo(a.request, { refuse: true, reason: "No such transfer" });
     expect(Number(count(await overview()))).toBe(before);
   });

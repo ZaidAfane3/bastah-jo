@@ -110,7 +110,7 @@ export default function PlansPage() {
                             ? t("Last day", "آخر يوم")
                             : t("Ends soon", "تنتهي قريبًا")
                           : r.renewal.state === "held"
-                            ? t("Open until its transfer is answered", "مفتوح حتى الرد على تحويله")
+                            ? t("Ended, transfer to check", "انتهت، وتحويلها بانتظار التأكيد")
                             : t("Store closed", "المتجر مغلق")}
                       </p>
                     )}

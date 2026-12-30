@@ -34,6 +34,7 @@ export const arNoun = (n: number, w: { one: string; few: string; many: string })
 export const arForm = (n: number): "one" | "two" | "few" | "many" => (n === 1 ? "one" : n === 2 ? "two" : arFew(n) ? "few" : "many");
 
 const AR_SPANS = {
+  minute: { one: "دقيقة", two: ["دقيقتان", "دقيقتين"], few: "دقائق", many: "دقيقة", alone: "دقيقة واحدة" },
   hour: { one: "ساعة", two: ["ساعتان", "ساعتين"], few: "ساعات", many: "ساعة", alone: "ساعة واحدة" },
   day: { one: "يوم", two: ["يومان", "يومين"], few: "أيام", many: "يومًا", alone: "يوم واحد" },
   month: { one: "شهر", two: ["شهران", "شهرين"], few: "أشهر", many: "شهرًا", alone: "شهر واحد" },

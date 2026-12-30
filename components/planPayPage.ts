@@ -61,5 +61,6 @@ export function changedSince(first: PlanPayInfo | null, info: PlanPayInfo, plan:
 export const answerNotice = (list: { id: string; kind: string; at?: number }[], request: PlanRequest | null): string | null =>
   request?.status === "waiting" ? (list.find((n) => (n.kind === "planPaymentRefused" || n.kind === "paymentReceived") && (n.at ?? 0) >= Date.parse(request.sentAt))?.id ?? null) : null;
 
-/** Whether the last paid day stays the same whichever day the transfer is confirmed: only when renewing a plan still paid */
-export const fixedDay = (info: PlanPayInfo, kind: PlanPayInfo["plans"][number]["kind"], today: string): boolean => kind === "renew" && info.paidUntil !== null && info.paidUntil >= today;
+/** Whether the last paid day stays the same whichever day the transfer is confirmed: only when renewing a plan still paid,
+    or with a request that was sent while it was */
+export const fixedDay = (info: PlanPayInfo, kind: PlanPayInfo["plans"][number]["kind"], today: string): boolean => kind === "renew" && info.paidUntil !== null && (info.paidUntil >= today || info.sentInTime === true);

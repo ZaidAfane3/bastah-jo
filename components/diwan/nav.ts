@@ -74,8 +74,8 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     ar: "أين يقف كل متجر من باقته: في البداية المجانية، أو يختار باقة، أو دفع، أو اقترب موعد انتهائها، أو أُغلق. افتح المتجر لتعطيه باقة أو تغيّرها. الأسعار في إعدادات المنصة.",
   },
   "/diwan/payments": {
-    en: "What stores paid Bastah for plans and themes. When a merchant sends a CliQ transfer it shows here: check the bank first, then confirm or reject it.",
-    ar: "ما دفعته المتاجر لبسطة ثمن الباقات والثيمات. عندما يرسل التاجر تحويل كليك يظهر هنا: تحقق من البنك أولًا، ثم أكّده أو ارفضه.",
+    en: "What stores paid Bastah for plans and themes. When a merchant sends a CliQ transfer it shows here with its receipt: check the bank first, then confirm or reject it. Each payment has a number, the same one the merchant sees: type it in the search to find it.",
+    ar: "ما دفعته المتاجر لبسطة ثمن الباقات والثيمات. عندما يرسل التاجر تحويل كليك يظهر هنا مع إيصاله: تحقق من البنك أولًا، ثم أكّده أو ارفضه. لكل دفعة رقم، وهو نفسه الذي يراه التاجر: اكتبه في البحث لتجدها.",
   },
   "/diwan/ship": {
     en: "The orders Bastah Ship delivers. Mark each one as delivered or not delivered. Its price, cities and delivery speeds are under Settings.",

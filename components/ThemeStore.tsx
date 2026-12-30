@@ -18,6 +18,7 @@ import { themeCheckout, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, THEME_PAY_LEAVE, themePayWords, useThemePay, waitingTheme, type ThemePaying } from "./ThemePayPanel";
 import { change, useKind } from "./store/memory";
 import { buyTheme, catalogKnown, findTheme, isFeatured, themeFromAddress, themeReleasedAt, isFreeTheme, storeThemes, themeArrived, type ThemeInfo } from "./themes";
+import { useReceipt } from "./TransferReceipt";
 import { applyFilters, countOf, filtersFrom, NO_FILTERS, pickedCount, PRICE_KEYS, writeFilters, type FilterItem, type ThemeFilters } from "./themeFilters";
 import { Drawer } from "./dash/Drawer";
 import { DkIcon } from "./dash/Icon";
@@ -659,7 +660,8 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
   /* "Send another request": the id of the one that waits, while the form is open to replace it */
   const [another, setAnother] = useState<string | null>(null);
   const { free, form, replaced } = themeCheckout(pay.state, theme.id, theme.price, another);
-  /* the transfer's number as he types it, and his request on its way (ThemePayPanel.tsx) */
+  /* the transfer's receipt, its number as he types it, and his request on its way (ThemePayPanel.tsx) */
+  const up = useReceipt(lang, pay.local);
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
   const [owned, setOwned] = useState(false);
@@ -667,10 +669,15 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
   if (another !== null && pay.state.is === "ready" && !replaced) {
     /* answered meanwhile, or replaced from another tab. Refused: what he typed is what he sends now. */
     setAnother(null);
-    if (request?.status !== "refused") setTyped("");
+    if (request?.status !== "refused") {
+      setTyped("");
+      up.set(null);
+    }
   }
   const turn = (to: ThemeRequest | null) => {
     setTyped("");
+    /* the same transfer, usually with a wrong number: its receipt stays */
+    up.set(to?.receipt ?? null);
     setAnother(to?.id ?? null);
   };
   const [taking, setStep] = useState<"pick" | "paying" | "done">("pick");
@@ -713,9 +720,9 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
       setStep(why ? "pick" : "done");
     }, 1200);
   };
-  /* nothing leaves the page before the theme, or the request, has its answer; a number typed and not sent is asked about,
+  /* nothing leaves the page before the theme, or the request, has its answer; a receipt or a number not sent is asked about,
      while its box is there: a request that waits may be that number, sent though its answer was lost */
-  const leave = useLeaveGuard(form && !pay.local && step !== "done" && typed.trim() !== "", step === "paying" || sending || used === "going", THEME_PAY_LEAVE);
+  const leave = useLeaveGuard(form && !pay.local && step !== "done" && (typed.trim() !== "" || up.busy || (up.receipt !== null && up.receipt.id !== replaced?.receipt?.id)), step === "paying" || sending || used === "going", THEME_PAY_LEAVE);
   const close = step === "paying" ? () => {} : () => leave(onClose);
   /* the theme: its picture, its name and its line */
   const tile = (
@@ -795,6 +802,7 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
           note={refused === "price-changed" ? w.checkout.priceChanged : undefined}
           typed={typed}
           onType={setTyped}
+          up={up}
           onBusy={setSending}
           onPrice={onPrice}
           onGone={onGone}

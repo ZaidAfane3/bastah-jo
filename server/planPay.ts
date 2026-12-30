@@ -4,48 +4,51 @@ import { storeToday } from "@/components/jordanTime";
 import { plainText } from "./crypto";
 import { db } from "./db";
 import { readSetting, type Reader } from "./settings";
+import { sentInTimeSql } from "./planEnd";
 import { storeNumberText } from "./storeNumber";
 import { boughtThemeSql } from "./planTransfers";
 import { inTransaction } from "./tickets";
+import { ownReceipt, receiptOf } from "./transferReceipts";
 
 /* The merchant's side of paying for a plan by CliQ (components/planPay.ts): what the payment page shows, the request he
    sends once he paid, and another one in its place while it waits. Staff confirm or refuse it (app/api/diwan/plan-requests). */
 
-type ShopRow = { plan: PlanId | null; paidUntil: string | null; planDay: number | null; storeNumber: string };
+type ShopRow = { plan: PlanId | null; paidUntil: string | null; planDay: number | null; sentInTime: boolean; storeNumber: string };
 
 /** The store's plan as saved. `lock`: held until the transaction ends, so a request is never sent, replaced or
     confirmed at the same moment as another (the confirming route locks the same row). */
 async function shopRow(accountId: string, q: Reader, lock = false): Promise<ShopRow | null> {
-  const { rows } = await q.query(`SELECT plan, plan_paid_until::text AS until, plan_day, store_number FROM shops WHERE account_id = $1${lock ? " FOR UPDATE" : ""}`, [accountId]);
+  const { rows } = await q.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time, store_number FROM shops WHERE account_id = $1${lock ? " FOR UPDATE" : ""}`, [accountId]);
   const r = rows[0];
-  return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), storeNumber: storeNumberText(r.store_number) } : null;
+  return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true, storeNumber: storeNumberText(r.store_number) } : null;
 }
 
 /** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it (a theme's aside):
     the money was found and marked by hand. A received one is told for 2 days. */
 async function requestOf(accountId: string, q: Reader): Promise<PlanRequest | null> {
   const { rows } = await q.query(
-    `SELECT id, plan, amount, reference, status, reason, created_at,
-            CASE status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${boughtThemeSql("p")})
-                        WHEN 'received' THEN decided_at < now() - interval '2 days' ELSE false END AS over
-     FROM plan_requests r WHERE account_id = $1 ORDER BY id DESC LIMIT 1`,
+    `SELECT r.id, r.plan, r.amount, r.reference, r.status, r.reason, r.created_at, t.public_id AS receipt_public, t.name AS receipt_name,
+            CASE r.status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${boughtThemeSql("p")})
+                        WHEN 'received' THEN r.decided_at < now() - interval '2 days' ELSE false END AS over
+     FROM plan_requests r LEFT JOIN transfer_receipts t ON t.id = r.receipt_id WHERE r.account_id = $1 ORDER BY r.id DESC LIMIT 1`,
     [accountId],
   );
   const r = rows[0];
   if (!r || r.over) return null;
-  return { id: String(r.id), plan: r.plan as PlanId, amount: Number(r.amount), reference: String(r.reference), sentAt: new Date(r.created_at as string).toISOString(), status: r.status as PlanRequest["status"], reason: String(r.reason ?? "") };
+  return { id: String(r.id), plan: r.plan as PlanId, amount: Number(r.amount), reference: String(r.reference), sentAt: new Date(r.created_at as string).toISOString(), status: r.status as PlanRequest["status"], reason: String(r.reason ?? ""), receipt: receiptOf(r) };
 }
 
 export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
   const on = await db();
   const [plans, cliq, shop, request] = await Promise.all([readSetting("plans", on), readSetting("plan_cliq", on), shopRow(accountId, on), requestOf(accountId, on)]);
-  const now = shop ?? { plan: null, paidUntil: null, planDay: null, storeNumber: "" };
+  const now = shop ?? { plan: null, paidUntil: null, planDay: null, sentInTime: false, storeNumber: "" };
   const today = storeToday();
   return {
     cliq: cliq ?? PLAN_CLIQ_DEFAULT,
     storeNumber: now.storeNumber,
     plan: now.plan,
     paidUntil: now.paidUntil,
+    sentInTime: now.sentInTime,
     plans: PLAN_IDS.map((id) => {
       const { kind, until, credit } = payOutcome(plans, now, id, today);
       return { id, price: plans.plans[id].price, kind, until, credit };
@@ -54,15 +57,15 @@ export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
   };
 }
 
-export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "decided" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number } | { result: "cliq-changed" };
+export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "decided" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number } | { result: "cliq-changed" } | { result: "no-receipt" };
 
-/** "I've paid": one month of `plan` at `price` to `cliq`, as the page showed them, with the transfer's number. One waits at a
-    time. `cliq` undefined: a page opened before it was sent along.
+/** "I've paid": one month of `plan` at `price` to `cliq`, as the page showed them, with the transfer's number and its receipt
+    ("no-receipt": none, or not one of his). One waits at a time. `cliq` undefined: a page opened before it was sent along.
     `replaces`: the waiting request the page showed, which this one takes the place of (he typed a wrong number, say). It is
     a new row with its own id, so staff with the old one open can't confirm a number they did not check; it keeps the
     moment the first was sent, so a store kept open by it (server/planEnd.ts sentInTimeSql) stays open. "decided": staff
     answered that one meanwhile. Refused for any reason: the first one stays as it was. */
-export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; reference: string; cliq?: string; replaces?: string }): Promise<Asked> =>
+export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; reference: string; receipt?: string | null; cliq?: string; replaces?: string }): Promise<Asked> =>
   inTransaction(async (c): Promise<Asked> => {
     if (!(await shopRow(accountId, c, true))) return { result: "no-store" };
     const cliq = await readSetting("plan_cliq", c);
@@ -75,8 +78,10 @@ export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; r
     /* prices have fils: under half a fils apart is the same price */
     const price = (await readSetting("plans", c)).plans[ask.plan].price;
     if (Math.abs(ask.price - price) >= 0.0005) return { result: "price-changed", price };
+    const receipt = ask.receipt ? await ownReceipt(accountId, ask.receipt, c) : null;
+    if (!receipt) return { result: "no-receipt" };
     const sent = old === null ? null : (await c.query(`DELETE FROM plan_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
-    await c.query(`INSERT INTO plan_requests (account_id, plan, amount, reference, created_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()))`, [accountId, ask.plan, price, plainText(ask.reference), sent]);
+    await c.query(`INSERT INTO plan_requests (account_id, plan, amount, reference, created_at, asked_at, receipt_id) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), now(), $6)`, [accountId, ask.plan, price, plainText(ask.reference), sent, receipt]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the plan request just saved can't be read");
     return { result: "ok", request };

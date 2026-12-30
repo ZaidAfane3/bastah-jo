@@ -11,6 +11,20 @@ describe("one month of a plan, paid today", () => {
     expect(payOutcome(S, { plan: "growth", paidUntil: "2027-01-05", planDay: 5 }, "growth", today)).toMatchObject({ kind: "renew", until: "2027-02-05" });
     expect(payOutcome(S, { plan: "growth", paidUntil: "2026-12-20", planDay: 20 }, "growth", today)).toMatchObject({ kind: "renew", until: "2027-01-28" });
   });
+  it("a renewal sent in time and confirmed late goes on from the old last day: no free days, no lost ones", () => {
+    const late = { plan: "growth", paidUntil: "2026-12-20", planDay: 20, sentInTime: true } as const;
+    expect(payOutcome(S, late, "growth", today)).toEqual({ kind: "renew", until: "2027-01-20", planDay: 20, credit: 0 });
+    /* confirmed the same day it ended, a day later or a week later: the same date */
+    for (const d of ["2026-12-20", "2026-12-21", "2026-12-27"]) expect(payOutcome(S, late, "growth", d).until, d).toBe("2027-01-20");
+    /* the 31st stays the 31st */
+    expect(payOutcome(S, { ...late, paidUntil: "2027-02-28", planDay: 31 }, "growth", "2027-03-02")).toMatchObject({ until: "2027-03-31", planDay: 31 });
+    expect(payMonths(S, late, "growth", 3, today)).toEqual({ until: "2027-03-20", planDay: 20, credit: 0 });
+    /* another plan starts the day it is confirmed, as ever */
+    expect(payOutcome(S, late, "pro", today)).toMatchObject({ kind: "change", until: "2027-01-28", credit: 0 });
+    expect(payMonths(S, late, "pro", 2, today).until).toBe("2027-02-28");
+    /* a plan not ended yet is not touched by it */
+    expect(payOutcome(S, { ...late, paidUntil: "2027-01-05", planDay: 5 }, "growth", today).until).toBe("2027-02-05");
+  });
   it("starts another plan today and keeps the worth of the days left, never the days themselves", () => {
     /* 20 days of Growth are worth 9 days of Pro */
     expect(payOutcome(S, { plan: "growth", paidUntil: "2027-01-17", planDay: 17 }, "pro", today)).toEqual({ kind: "change", until: "2027-02-06", planDay: null, credit: 9 });

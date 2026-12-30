@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,10 +65,29 @@ describe("the Apps page", () => {
         expect(top).not.toContain(soon[l]);
         expect(top.includes("dk-btn")).toBe(a.id === "claude");
         for (const x of ['href="#connect-claude"', 'id="connect-claude"', MCP_ADDRESS]) expect(page.includes(x), `${a.id} ${x}`).toBe(a.id === "claude");
+        /* its tabs: account, notifications, payments to Bastah */
         const settings = html(l, createElement(SettingsTop, { page: "account" }));
-        expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([2, false]);
+        expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([3, false]);
       }
     expect(appOf("nothing")).toBeUndefined();
+  });
+
+  it("the search lists it where the menu has it: last, right under Reports", () => {
+    const pages = [...readFileSync("components/GlobalSearch.tsx", "utf8").matchAll(/^ {2}\{ href: "([^"]+)"(?!.*menu: false)/gm)].map((m) => m[1]);
+    expect(pages.slice(-2)).toEqual(["/reports", "/apps"]);
+  });
+
+  it("connected before, and his plan no longer has Claude: the upgrade is there beside Disconnect", () => {
+    const app = appOf("claude");
+    if (!app) throw new Error("no such app");
+    const top = (n: number, allowed: boolean) => {
+      claude = made(n, allowed);
+      const page = html("en", createElement(AppPage, { app }));
+      return page.slice(0, page.indexOf("</section>"));
+    };
+    for (const n of [0, 1, 2]) expect([top(n, false), top(n, true)].map((x) => x.split("/settings/plan?plan=growth").length - 1), String(n)).toEqual([1, 0]);
+    expect(top(1, false)).toContain("Disconnect");
+    expect(top(2, false)).toContain("Manage connections");
   });
 
   it("Meta Pixel has its form on its own page, and stands by its own answer", () => {

@@ -44,7 +44,7 @@ const none = () => {};
 describe("no way to pay Bastah goes through a support ticket", () => {
   it("the payment page, in every state", () => {
     const info = (more: Partial<PlanPayInfo> = {}): PlanPayInfo => ({ ...samplePay("growth", "2027-01-17", today), cliq: { cliq: "TESTNAME", name: "Test Holder" }, ...more });
-    const request = (status: PlanRequest["status"], amount = 39.99): PlanRequest => ({ id: "7", plan: "pro", amount, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "" });
+    const request = (status: PlanRequest["status"], amount = 39.99): PlanRequest => ({ id: "7", plan: "pro", amount, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "", receipt: null });
     const closed = { cliq: { cliq: "", name: "" } };
     const states: Record<string, PayState> = {
       loading: { is: "loading" },
@@ -105,7 +105,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
 
   it("a theme's checkout and its notice, in every state", () => {
     const theme = { ...findTheme("lamma")!, price: 39 };
-    const request = (status: ThemeRequest["status"], more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "", ...more });
+    const request = (status: ThemeRequest["status"], more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status, reason: "", receipt: null, ...more });
     const ready = (cliq: string, r: ThemeRequest | null): ThemePayState => ({ is: "ready", info: { cliq: { cliq, name: cliq }, storeNumber: "10420", request: r } });
     const requests = [null, request("waiting"), request("refused"), request("refused", { amount: 29 }), request("received"), request("waiting", { theme: "atelier" })];
     const states: ThemePayState[] = [{ is: "loading" }, { is: "failed", said: null }, ...["", "TESTNAME"].flatMap((cliq) => requests.map((r) => ready(cliq, r)))];
@@ -115,7 +115,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
         /* and with the form open to replace the request that waits */
         for (const another of [null, "7"]) {
           const { replaced } = themeCheckout(state, "lamma", 39, another);
-          expect(offers(renderToStaticMarkup(<PrefsProvider><ThemePay {...{ lang, theme, pay, replaced }} tile={null} typed="" onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} onAnother={none} onBack={none} /></PrefsProvider>))).toEqual([]);
+          expect(offers(renderToStaticMarkup(<PrefsProvider><ThemePay {...{ lang, theme, pay, replaced }} tile={null} typed="" onType={none} up={{ receipt: another ? { id: "a", name: "receipt.jpg" } : null, busy: false, problem: "", pick: async () => {}, set: none }} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} onAnother={none} onBack={none} /></PrefsProvider>))).toEqual([]);
         }
       }
       for (const r of requests) for (const listed of [true, false]) expect(offers(renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />))).toEqual([]);
