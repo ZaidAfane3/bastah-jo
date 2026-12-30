@@ -29,6 +29,7 @@ export type DashVariant =
   | "settings"
   | "notifications"
   | "plan"
+  | "payments"
   | "design"
   | "link"
   | "apps"
@@ -948,9 +949,10 @@ function SettingsHead() {
     <>
       <Chip w="w-[102px]" />
       <Line h={42} ar={51} w="w-80" bar="h-8" className="mb-[22px] mt-2.5" />
-      <div className="mb-[18px] flex gap-2">
+      <div className="mb-[18px] flex flex-wrap gap-2">
         <Pill w="w-[131px]" h="h-[34px]" />
         <Pill w="w-[172px]" h="h-[34px]" />
+        <Pill w="w-[150px]" h="h-[34px]" />
       </div>
     </>
   );
@@ -1032,6 +1034,29 @@ function Notifications() {
             <Skeleton className="h-[22px] w-[22px] !rounded-md" />
             <Skeleton className="h-3.5 w-48 !rounded-md" />
             <span className="ms-auto">{cols}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* «دفعاتك لبسطة» (BastahPayments.tsx): a row for each payment, its name over its date and numbers, the amount over its state */
+function Payments() {
+  return (
+    <>
+      <SettingsHead />
+      <div className="divide-y divide-fg/10 overflow-hidden rounded-[28px] border border-fg/10 bg-card">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-start justify-between gap-4 px-6 py-4">
+            <div>
+              <Line h={22} w="w-44" bar="h-4" />
+              <Line h={24} w="w-72" bar="h-3" className="max-w-[45vw]" />
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              <Skeleton className="h-[22px] w-20 !rounded-md" />
+              <Skeleton className="h-[22px] w-16 !rounded-full" />
+            </div>
           </div>
         ))}
       </div>
@@ -1293,6 +1318,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   settings: { body: Settings, main: NARROW, crumb: "w-28" },
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
   plan: { body: PayPlan, main: NARROW, crumb: "w-28" },
+  payments: { body: Payments, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
   apps: { body: AppsBody, main: MID, crumb: "w-20" },

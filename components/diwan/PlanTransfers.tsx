@@ -7,7 +7,9 @@ import { latin } from "../digits";
 import { STAFF_TEXT } from "../limits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
+import { ReceiptLink } from "../ReceiptLink";
 import { visibleLength } from "../safe";
+import { receiptWords } from "../TransferReceipt";
 import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
 import { creditWords, dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
@@ -19,7 +21,8 @@ import { REFUSE_REASONS, type WaitingTransfer, type WaitingTransfers } from "./w
 import { chip, area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
 
 /* The CliQ transfers merchants say they sent for a plan (components/planPay.ts) or a theme (components/themePay.ts), a
-   plan that has ended first (its store stays open only for this answer, or is closed), then the oldest, at the top of Diwan's Payments page and only while some wait. Staff look for the money in Bastah's bank, then
+   plan that has ended first (its store stays open only for this answer, or is closed), then the oldest, at the top of Diwan's Payments page and only while some wait. Staff look at the receipt he
+   uploaded and for the money in Bastah's bank, then
    confirm (the payment is recorded and the plan starts, or the theme is his) or refuse with a reason the merchant reads
    (app/api/diwan/plan-requests and theme-requests). The list asks again by itself (useNews); an open answer keeps its own transfer and what was typed in it. */
 
@@ -60,7 +63,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
     <section aria-labelledby="plan-transfers" className="mb-6 space-y-3">
       <div>
         <h2 id="plan-transfers" className="text-lg font-extrabold tracking-tight">{t("Transfers to confirm", "تحويلات بانتظار التأكيد")}</h2>
-        <p className="text-sm text-muted">{t("Merchants say they sent this money by CliQ. Check the bank before you confirm.", "يقول التجار إنهم حوّلوا هذه المبالغ عبر كليك. تحقق من البنك قبل التأكيد.")}</p>
+        <p className="text-sm text-muted">{t("Merchants say they sent this money by CliQ. A receipt isn't proof: check the bank before you confirm.", "يقول التجار إنهم حوّلوا هذه المبالغ عبر كليك. الإيصال وحده لا يكفي: تحقق من البنك قبل التأكيد.")}</p>
       </div>
       {/* asked again: the click shows it did something */}
       {s.error && (s.loading ? <Busy><SkelBlock /></Busy> : <LoadProblem error={s.error} reload={s.reload} />)}
@@ -86,7 +89,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
                     {whatOf(t, r)}
                     <span className="block tabular-nums">{f.jod(r.amount)}</span>
                   </td>
-                  <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} /></td>
+                  <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} />{r.receipt && <ReceiptLink lang={lang} receipt={r.receipt} href={receiptUrl(r.receipt)} className="mt-1 text-xs" />}</td>
                   <td className={`${cell} order-3`}>
                     <Label>{heads[4]}</Label>
                     {r.current.plan ? PLAN_NAMES[r.current.plan][lang] : t("None", "بدون")}
@@ -135,6 +138,9 @@ function Reference({ value: typed }: { value: string }) {
     </span>
   );
 }
+
+/* for staff only (app/api/diwan/receipts) */
+const receiptUrl = (r: { id: string }) => `/api/diwan/receipts/${r.id}`;
 
 function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how: "confirm" | "refuse"; onClose: () => void; onDone: () => void }) {
   const t = useT();
@@ -225,6 +231,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" />{row.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}</span>],
     [t("Amount", "المبلغ"), f.jod(row.amount)],
     [t("Transfer number", "رقم التحويل"), <Reference key="r" value={row.reference} />],
+    [receiptWords[lang].title, row.receipt ? <ReceiptLink key="f" lang={lang} receipt={row.receipt} href={receiptUrl(row.receipt)} /> : t("None", "بدون")],
     theme ? [t("Theme", "الثيم"), t(theme.themeName.en, theme.themeName.ar)] : [t("Plan", "الباقة"), plan],
     ...(confirm && !theme ? [[t("Paid until", "مدفوعة حتى"), f.date(until)] as [string, React.ReactNode]] : []),
   ];
@@ -237,8 +244,8 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
             ? t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and gives the store the theme.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويمنح المتجر الثيم.")
             : t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and starts the plan.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويبدأ الباقة.")
           : theme
-            ? t("The store doesn't get the theme. The merchant is told in Bastah and by email, and can send the number again.", "لا يحصل المتجر على الثيم. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")
-            : `${closes ? t("This store is open only while this transfer waits. Refusing it closes the store to customers now.", "هذا المتجر مفتوح فقط لأن هذا التحويل بانتظار الرد. رفضه يُغلق المتجر أمام العملاء الآن.") : forPlan?.gives.kind === "renew" ? t("The plan isn't renewed.", "لا تُجدَّد الباقة.") : t("The plan doesn't start.", "لا تبدأ الباقة.")} ${t("The merchant is told in Bastah and by email, and can send the number again.", "يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")}`
+            ? t("The store doesn't get the theme. The merchant is told in Bastah and by email, and can send the request again.", "لا يحصل المتجر على الثيم. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")
+            : `${closes ? t("This store is open only while this transfer waits. Refusing it closes the store to customers now.", "هذا المتجر مفتوح فقط لأن هذا التحويل بانتظار الرد. رفضه يُغلق المتجر أمام العملاء الآن.") : forPlan?.gives.kind === "renew" ? t("The plan isn't renewed.", "لا تُجدَّد الباقة.") : t("The plan doesn't start.", "لا تبدأ الباقة.")} ${t("The merchant is told in Bastah and by email, and can send the request again.", "يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")}`
       }
       tone={confirm ? "normal" : "danger"}
       onClose={leave}
@@ -269,6 +276,10 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
             </div>
           ))}
         </dl>
+        {row.receipt?.picture && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={receiptUrl(row.receipt)} alt={t("The merchant's transfer receipt", "إيصال تحويل التاجر")} className="max-h-80 w-full rounded-xl bg-soft object-contain" />
+        )}
         {confirm && !moved && forPlan && forPlan.gives.credit > 0 && (
           <p className="text-xs text-muted">
             {creditWords(t, f, forPlan.gives.credit)}

@@ -385,7 +385,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const third = await staff();
     const news = async () => (await call(await import("@/app/api/diwan/badges/route"), "GET", undefined, third)).body.counts.payments;
     expect(await news()).toBe(0);
-    expect((await askPlan(a.shop, { plan: "basic", price: PLANS_DEFAULT.plans.basic.price, reference: `RIGHT-${++n}`, cliq: "BASTAH", replaces: a.id })).result).toBe("ok");
+    expect((await askPlan(a.shop, { plan: "basic", price: PLANS_DEFAULT.plans.basic.price, reference: `RIGHT-${++n}`, cliq: "BASTAH", replaces: a.id, receipt: ((await (await import("./transferReceipts")).keepReceipt(a.shop, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id })).result).toBe("ok");
     expect(await news()).toBe(1);
     await pool.query(`DELETE FROM platform_settings WHERE key = 'plan_cliq'`);
   });

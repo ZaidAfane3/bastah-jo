@@ -1,13 +1,13 @@
 /* Paying for a theme of the theme store by CliQ (owner, 29 Dec 2026), as a plan is paid for (planPay.ts): the merchant sends
-   its price to Bastah's CliQ name and types the transfer's number in the checkout; the request waits in Diwan > Payments,
+   its price to Bastah's CliQ name uploads the transfer's receipt and types its number in the checkout; the request waits in Diwan > Payments,
    and the theme is his once staff see the money and confirm it (app/api/themes/pay, app/api/diwan/theme-requests). No
    ticket is part of it. What the pages and the server share: no React, no database. */
 
 import type { Said } from "./merchantApi";
-import type { PlanCliq } from "./planPay";
+import type { PlanCliq, Receipt } from "./planPay";
 
 /** His request for a theme: waiting for staff, or their answer */
-export type ThemeRequest = { id: string; theme: string; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string };
+export type ThemeRequest = { id: string; theme: string; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string; receipt: Receipt | null };
 
 /** GET /api/themes/pay */
 export type ThemePayInfo = {

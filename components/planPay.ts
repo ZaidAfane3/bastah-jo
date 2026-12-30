@@ -1,6 +1,6 @@
 /* Paying for a plan by CliQ (owner, 28 Dec 2026: joining, renewing and upgrading open a payment page, never a support
-   ticket). The merchant sends the money to Bastah's CliQ name (platform setting "plan_cliq", kept in Diwan) and types the
-   transfer's number on /settings/plan; the request waits in Diwan until staff see the money and confirm it, which records
+   ticket). The merchant sends the money to Bastah's CliQ name (platform setting "plan_cliq", kept in Diwan) uploads the
+   transfer's receipt and types its number on /settings/plan; the request waits in Diwan until staff see the money and confirm it, which records
    the payment and starts the plan (app/api/plan/pay, app/api/diwan/plan-requests). No money moves by itself here.
    The rules both sides share: no React, no database. */
 
@@ -69,8 +69,13 @@ export function payMonths(s: PlansSetting, now: Paid, to: PlanId, months: number
   return months <= 1 ? { until, planDay, credit } : { until: extendPaidUntil(until, months - 1, from, planDay), planDay: planDayOf(until, from, planDay), credit };
 }
 
+/** The receipt he uploaded for a transfer (server/transferReceipts.ts): its code and the file's name */
+export type Receipt = { id: string; name: string };
+/** One a sent request names; `picture`: it opens in the browser, a PDF downloads (components/ReceiptLink.tsx) */
+export type SentReceipt = Receipt & { picture: boolean };
+
 /** A request as his page shows it: waiting for staff, or the last one's answer */
-export type PlanRequest = { id: string; plan: PlanId; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string };
+export type PlanRequest = { id: string; plan: PlanId; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string; /** null: sent before receipts were asked for */ receipt: Receipt | null };
 
 /** GET /api/plan/pay */
 export type PlanPayInfo = {

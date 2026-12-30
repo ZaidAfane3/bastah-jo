@@ -1,4 +1,4 @@
-import type { PayKind } from "../planPay";
+import type { PayKind, SentReceipt } from "../planPay";
 import type { PlanId } from "../plans";
 
 /** Why a transfer is refused, ready to press (owner, 30 Dec 2026): written into the reason, where staff can change it. Each
@@ -23,6 +23,8 @@ type Sent = {
   suspended: boolean;
   amount: string;
   reference: string;
+  /** the receipt he uploaded (app/api/diwan/receipts); null: sent before receipts were asked for */
+  receipt: SentReceipt | null;
   sentAt: string;
   /** the store's plan now, and its last paid day */
   current: { plan: PlanId | null; paidUntil: string | null };

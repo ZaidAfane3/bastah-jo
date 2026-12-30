@@ -77,7 +77,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -124,8 +124,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
             ),
             bi(
-              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type and any note our team adds. We use them to find your transfer and confirm it.",
-              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده.",
+              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
+              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
             ),
             bi(
               "Whether you opened an email with news from Bastah: a yes or no for each email, reported by a tiny picture in it, so we can count how many merchants opened it.",
@@ -458,8 +458,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "تُدفع الباقات شهريًا بالأسعار المعروضة في صفحة أسعار بسطة. ولا تأخذ بسطة أي عمولة على مبيعاتك.",
             ),
             bi(
-              "You pay by CliQ from your dashboard, one month at a time. Nothing is taken from you automatically. Your plan starts once Bastah's team confirms your transfer.",
-              "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
+              "You pay by CliQ from your dashboard, one month at a time, and upload the transfer receipt. Nothing is taken from you automatically. Your plan starts once Bastah's team confirms your transfer.",
+              "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر، وترفع إيصال التحويل. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
             ),
             bi(
               "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it, and once confirmed, a renewal of the same plan goes on from that day.",

@@ -30,11 +30,12 @@ import { Skeleton } from "./Skeleton";
 import { StatefulButton } from "./StatefulButton";
 import { bounceIfSuspended } from "./suspended";
 import { useSaveState } from "./saveState";
+import { receiptWords, TransferReceipt, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
 
 /* Paying for a plan by CliQ, /settings/plan (owner, 28 Dec 2026; the rules: planPay.ts): he picks a plan and sees what
-   the payment does, sends the money from his bank's app, and types the transfer's number. His request then waits here
-   until Bastah's staff confirm it in Diwan. The plans page, "Renew", "Upgrade" and the plan emails all lead here
+   the payment does, sends the money from his bank's app, uploads the transfer's receipt (TransferReceipt.tsx), and only then
+   types its number and sends his request. It waits here until Bastah's staff confirm it in Diwan. The plans page, "Renew", "Upgrade" and the plan emails all lead here
    (payPlanHref). In the tour and for a guest it is a sample: nothing is sent, and no CliQ name is shown. */
 
 const API = "/api/plan/pay";
@@ -58,7 +59,7 @@ export const copy = {
     card: "Visa or Mastercard",
     soon: "Coming soon",
     pay: "Send it by CliQ",
-    payLead: "Send the amount from your bank's app, then come back and type the transfer number.",
+    payLead: "Send the amount from your bank's app, then come back and upload the transfer receipt.",
     cliq: "Bastah's CliQ name",
     holder: "Account holder",
     amount: "Amount",
@@ -75,7 +76,7 @@ export const copy = {
     priceSince: (asked: string, price: string) => `Your last request was for ${asked}, and this plan's price is now ${price}. If you already sent ${asked}, write to support before you send the request again.`,
     cliqChanged: "Bastah's CliQ name changed: the new one is above. If you already sent the money to the old one, write to support.",
     notDone: "It wasn't sent. Try again.",
-    leave: "The transfer number you typed wasn't sent. Leave without sending it?",
+    leave: "Your payment request wasn't sent yet. Leave without sending it?",
     otherWaits: "It wasn't sent: another request of yours is already waiting.",
     confirmed: "Your transfer was confirmed",
     waiting: "Waiting for confirmation",
@@ -83,11 +84,11 @@ export const copy = {
     plan: "Plan",
     sentAt: "Sent",
     another: "Send another request",
-    replaces: "Your new request replaces the one that is waiting. If you already sent the money, don't send it again: just type the right number.",
+    replaces: "Your new request replaces the one that is waiting. If you already sent the money, don't send it again: just correct the number or the receipt.",
     back: "Back to my waiting request",
     decided: "It wasn't sent: Bastah's team already answered the request it would replace.",
     refused: "Your last transfer wasn't confirmed",
-    refusedText: "Check the transfer number and the amount, then send it again.",
+    refusedText: "Check the transfer number and the amount, then upload the receipt and send the request again.",
     closed: "Paying here isn't open yet",
     closedText: "You can pay for your plan here soon.",
     sample: "This is a sample: nothing is sent.",
@@ -114,7 +115,7 @@ export const copy = {
     card: "فيزا أو ماستركارد",
     soon: "قريبًا",
     pay: "حوّل عبر كليك",
-    payLead: "حوّل المبلغ من تطبيق بنكك، ثم عد إلى هنا واكتب رقم التحويل.",
+    payLead: "حوّل المبلغ من تطبيق بنكك، ثم عد إلى هنا وارفع إيصال التحويل.",
     cliq: "اسم بسطة على كليك",
     holder: "اسم صاحب الحساب",
     amount: "المبلغ",
@@ -131,7 +132,7 @@ export const copy = {
     priceSince: (asked: string, price: string) => `كان طلبك الأخير بمبلغ ${asked}، وأصبح سعر هذه الباقة ${price}. إن كنت قد حوّلت ${asked}، راسل الدعم قبل أن ترسل الطلب مرة أخرى.`,
     cliqChanged: "تغيّر اسم بسطة على كليك، والاسم الجديد في الأعلى. إن كنت قد حوّلت إلى الاسم القديم، راسل الدعم.",
     notDone: "لم يُرسل. حاول مجددًا.",
-    leave: "رقم التحويل الذي كتبته لم يُرسل. هل تريد الخروج دون إرساله؟",
+    leave: "لم يُرسل طلب الدفع بعد. هل تريد الخروج دون إرساله؟",
     otherWaits: "لم يُرسل: لديك طلب آخر بانتظار التأكيد.",
     confirmed: "تأكد وصول تحويلك",
     waiting: "بانتظار التأكيد",
@@ -139,11 +140,11 @@ export const copy = {
     plan: "الباقة",
     sentAt: "أُرسل",
     another: "أرسل طلبًا آخر",
-    replaces: "يحل طلبك الجديد محل الطلب المنتظر. إن كنت قد حوّلت المبلغ، فلا ترسله مرة أخرى: اكتب الرقم الصحيح فقط.",
+    replaces: "يحل طلبك الجديد محل الطلب المنتظر. إن كنت قد حوّلت المبلغ، فلا ترسله مرة أخرى: صحّح الرقم أو الإيصال فقط.",
     back: "العودة إلى طلبي المنتظر",
     decided: "لم يُرسل: سبق أن رد فريق بسطة على الطلب الذي كان سيحل محله.",
     refused: "لم يتأكد تحويلك الأخير",
-    refusedText: "راجع رقم التحويل والمبلغ، ثم أرسله مرة أخرى.",
+    refusedText: "راجع رقم التحويل والمبلغ، ثم ارفع الإيصال وأرسل الطلب مرة أخرى.",
     closed: "الدفع من هنا غير متاح بعد",
     closedText: "سيتاح دفع الباقة من هنا قريبًا.",
     sample: "هذا مثال: لا يُرسل شيء.",
@@ -278,6 +279,7 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
   const c = copy[lang];
   /* what he typed stays when he picks another plan, and the page as he first saw it: he may have paid by it */
   const [typed, setTyped] = useState("");
+  const up = useReceipt(lang, local);
   const [first, setFirst] = useState<PlanPayInfo | null>(null);
   const seen = state.is === "ready" ? firstSeen(first, state.info) : first;
   if (seen !== first) setFirst(seen);
@@ -289,7 +291,10 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
   if (another !== null && state.is === "ready" && !replaced) {
     /* answered meanwhile, or replaced from another tab. Refused: what he typed is what he sends now. */
     setAnother(null);
-    if (last && last.status !== "refused") setTyped("");
+    if (last && last.status !== "refused") {
+      setTyped("");
+      up.set(null);
+    }
   }
   /* what he pressed is gone once the other screen is drawn: the focus goes to its head */
   const turned = useRef(false);
@@ -301,16 +306,19 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
   const turn = (to: PlanRequest | null) => {
     turned.current = true;
     setTyped("");
+    /* the same transfer, usually with a wrong number: its receipt stays */
+    up.set(to?.receipt ?? null);
     setAnother(to?.id ?? null);
     if (to) onPick(to.plan);
   };
-  /* a number typed and not sent is asked about before the page is left. Watched here and not in the form: Back changes the
+  /* a receipt or a number not sent is asked about before the page is left. Watched here and not in the form: Back changes the
      plan in the address first, and a fresh form would take the question away with the last one. */
   const [sending, setSending] = useState(false);
   const formShown = state.is === "ready" && (!waits || !!replaced) && !!state.info.cliq.cliq;
-  const leaveForm = useLeaveGuard(!local && formShown && typed.trim() !== "", sending, LEAVE);
+  const leaveForm = useLeaveGuard(!local && formShown && (typed.trim() !== "" || up.busy || (up.receipt !== null && up.receipt.id !== replaced?.receipt?.id)), sending, LEAVE);
   const sent = (r: PlanRequest) => {
     setTyped("");
+    up.set(null);
     setFirst(null);
     setAnother(null);
     onSent(r);
@@ -385,8 +393,8 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
         </section>
       )}
       <Pick lang={lang} info={info} plan={plan} topRef={topRef} onPick={onPick} />
-      {/* a fresh form for each plan: nothing said about the last one stays, only the number he typed */}
-      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} replaces={replaced?.id} typed={typed} onType={setTyped} changed={changedSince(first, info, plan.id)} onSending={setSending} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
+      {/* a fresh form for each plan: nothing said about the last one stays, only the receipt and the number */}
+      {info.cliq.cliq ? plan && <Pay key={plan.id} lang={lang} info={info} plan={plan} local={local} replaces={replaced?.id} typed={typed} onType={setTyped} up={up} changed={changedSince(first, info, plan.id)} onSending={setSending} onSent={sent} onStale={onStale} /> : <Closed lang={lang} />}
     </div>
   );
 }
@@ -436,7 +444,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
   );
 }
 
-/** The ways to pay: CliQ, the one open now, and a card and Apple Pay, off until Bastah can charge them (owner, 29 Dec 2026) */
+/** The ways to pay: CliQ, the one open now (its colour says it is picked), and a card and Apple Pay, off until Bastah can charge them (owner, 29 Dec 2026) */
 export function Ways({ lang }: { lang: Lang }) {
   const c = copy[lang];
   const id = useId();
@@ -445,11 +453,8 @@ export function Ways({ lang }: { lang: Lang }) {
     <div role="radiogroup" aria-labelledby={id}>
       <h2 id={id} className="mb-3 text-[13px] !font-semibold">{c.ways}</h2>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <div role="radio" aria-checked tabIndex={0} className={`${tile} col-span-2 border-dk-ink bg-dk-tint outline-none focus-visible:ring-2 focus-visible:ring-primary sm:col-span-1`}>
+        <div role="radio" aria-checked tabIndex={0} className={`${tile} col-span-2 !justify-center border-dk-ink bg-dk-tint outline-none focus-visible:ring-2 focus-visible:ring-primary sm:col-span-1`}>
           <PaymentMark method="cliq" name="CliQ" size={26} />
-          <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-dk-ink">
-            <span className="h-2 w-2 rounded-full bg-dk-ink" />
-          </span>
         </div>
         <div role="radio" aria-checked={false} aria-disabled className={`${tile} cursor-not-allowed border-dashed border-control`}>
           <span className="flex items-center gap-2.5 opacity-60">
@@ -483,7 +488,7 @@ export function Line({ label, hint, value, copyLabel, children }: { label: strin
   );
 }
 
-function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSending, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; /* the waiting request this one takes the place of */ replaces?: string; typed: string; onType: (s: string) => void; changed: "price" | "cliq" | null; onSending: (on: boolean) => void; onSent: (r: PlanRequest) => void; onStale: () => void }) {
+function Pay({ lang, info, plan, local, replaces, typed, onType, up, changed, onSending, onSent, onStale }: { lang: Lang; info: PlanPayInfo; plan: Offer; local: boolean; /* the waiting request this one takes the place of */ replaces?: string; typed: string; onType: (s: string) => void; up: ReceiptUpload; changed: "price" | "cliq" | null; onSending: (on: boolean) => void; onSent: (r: PlanRequest) => void; onStale: () => void }) {
   const c = copy[lang];
   const id = useId();
   const save = useSaveState();
@@ -498,9 +503,11 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSend
   const against = problem || (changed === "cliq" ? c.cliqChanged : changed === "price" ? c.priceChanged(now) : "");
   const notes = [asked !== null && against === c.priceChanged(now) ? "" : against, asked === null ? "" : c.priceSince(jodText(asked, lang), now)].filter(Boolean);
 
+  const { receipt } = up;
+
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (save.state === "loading") return;
+    if (save.state === "loading" || !receipt || up.busy) return;
     setProblem("");
     const reference = cleanReference(typed);
     if (!reference) {
@@ -508,10 +515,10 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSend
       box.current?.focus();
       return;
     }
-    if (local) return onSent({ id: "sample", plan: plan.id, amount: plan.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "" });
+    if (local) return onSent({ id: "sample", plan: plan.id, amount: plan.price, reference, sentAt: new Date().toISOString(), status: "waiting", reason: "", receipt });
     save.start();
     onSending(true);
-    const r = await merchantCall(API, "POST", { plan: plan.id, price: plan.price, reference, cliq: info.cliq.cliq, ...(replaces ? { replaces } : {}) });
+    const r = await merchantCall(API, "POST", { plan: plan.id, price: plan.price, reference, cliq: info.cliq.cliq, receipt: receipt.id, ...(replaces ? { replaces } : {}) });
     const said = r?.data.result;
     onSending(false);
     save.finish(said === "ok");
@@ -525,6 +532,7 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSend
     if (said === "invalid") setBad(true);
     /* the page turns to the one that waits, so this is said over it */
     else if (said === "waiting" || said === "decided") toast({ key: "plan-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
+    else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
     else if (said === "cliq-changed") setProblem(c.cliqChanged);
     else setProblem(said === "price-changed" ? c.priceChanged(jodText(Number(r?.data.price), lang)) : whyRefused(lang, r) || c.notDone);
     /* the page is out of date: another tab sent one, or Bastah answered it, changed the price or closed paying */
@@ -550,8 +558,17 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSend
           </Line>
         )}
       </dl>
-      {/* the tour locks its forms (DemoBoot.tsx); its line stands beside the button here */}
-      <form noValidate data-demo-quiet onSubmit={(e) => void send(e)} className="mt-5">
+      <TransferReceipt lang={lang} up={up} next={box} className="mt-5" />
+      {!receipt && (
+        <>
+          {notes.map((x) => (
+            <p key={x} role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{x}</p>
+          ))}
+          {local && <p className="mt-3 text-[12.5px] text-muted">{c.sample}</p>}
+        </>
+      )}
+      {/* the tour locks its forms (DemoBoot.tsx); its line stands beside the button here. Nothing to type or press before the receipt is in. */}
+      {receipt && <form noValidate data-demo-quiet onSubmit={(e) => void send(e)} className="mt-5">
         <label htmlFor={`${id}-ref`} className="mb-1.5 block text-[13px] font-semibold">{c.ref}</label>
         <input
           ref={box}
@@ -569,13 +586,13 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, changed, onSend
           <p key={x} role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{x}</p>
         ))}
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <StatefulButton type="submit" state={save.state} loadingText={c.sending} successText={c.sent} className={dkBtn("ink", "md", "min-h-11")}>
+          <StatefulButton type="submit" state={save.state} disabled={up.busy} loadingText={c.sending} successText={c.sent} className={dkBtn("ink", "md", "min-h-11")}>
             {c.paid}
           </StatefulButton>
           {local && <span className="text-[12.5px] text-muted">{c.sample}</span>}
         </div>
         <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, plan.kind === "renew" ? "renewal" : "plan")}</p>
-      </form>
+      </form>}
     </section>
   );
 }
@@ -587,6 +604,7 @@ function Waiting({ lang, request, renews, local, topRef, onAnother }: { lang: La
     [c.plan, PLAN_NAMES[request.plan][lang]],
     [c.amount, <Jod key="a" n={request.amount} lang={lang} curAs="span" numAs="span" numClass="tabular-nums" />],
     [c.ref, <bdi key="r" className="break-all">{request.reference}</bdi>],
+    ...(request.receipt ? [[receiptWords[lang].title, <bdi key="f" className="break-all">{request.receipt.name}</bdi>] as [string, React.ReactNode]] : []),
     [c.sentAt, dateText(request.sentAt, lang, "stamp")],
   ];
   return (

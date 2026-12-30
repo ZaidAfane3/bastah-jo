@@ -9,6 +9,7 @@ import { liveSql, sentInTimeSql } from "@/server/planEnd";
 import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
 import { themeNames } from "@/server/themeNames";
+import { sentReceiptOf } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,9 @@ export const GET = staffRoute("billing", async () => {
   const pool = await db();
   const from = (table: string, what: string, first = "") =>
     pool.query(
-      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner, a.lang,
+      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, t.public_id AS receipt_public, t.name AS receipt_name, t.mime AS receipt_mime, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner, a.lang,
               s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day, COALESCE(s.plan IS NOT NULL AND s.plan_paid_until < ${JORDAN_TODAY}, false) AS ended, ${sentInTimeSql("s")} AS sent_in_time, ${liveSql("s")} AS live
-         FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
+         FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id LEFT JOIN transfer_receipts t ON t.id = r.receipt_id
         WHERE r.status = 'waiting' ORDER BY ${first}r.created_at, r.id LIMIT 200`,
     );
   const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan", "ended DESC, "), from("theme_requests", "theme_id")]);
@@ -35,6 +36,7 @@ export const GET = staffRoute("billing", async () => {
     lang: r.lang === "en" ? ("en" as const) : ("ar" as const),
     amount: String(r.amount),
     reference: r.reference as string,
+    receipt: sentReceiptOf(r),
     sentAt: new Date(r.created_at as string).toISOString(),
     current: { plan: isPlanId(r.now_plan) ? r.now_plan : null, paidUntil: (r.until as string | null) ?? null },
     suspended: r.suspended === true,

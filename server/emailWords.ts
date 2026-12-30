@@ -550,13 +550,13 @@ export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reas
     ? {
         subject: "لم يُؤكَّد تحويلك",
         heading: "لم يُؤكَّد تحويلك",
-        text: `لم تؤكد بسطة استلام تحويلك عن ${planNamed("ar", p.plan)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        text: `لم تؤكد بسطة استلام تحويلك عن ${planNamed("ar", p.plan)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
         button,
       }
     : {
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
-        text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
+        text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
         button,
       };
 };
@@ -588,13 +588,13 @@ export const themePaymentRefusedEmail = (lang: EmailLang, p: { theme: string; na
     ? {
         subject: "لم يُؤكَّد تحويلك",
         heading: "لم يُؤكَّد تحويلك",
-        text: `لم تؤكد بسطة استلام تحويلك عن ثيم ${line(p.name)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        text: `لم تؤكد بسطة استلام تحويلك عن ثيم ${line(p.name)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
         button,
       }
     : {
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
-        text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
+        text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
         button,
       };
 };

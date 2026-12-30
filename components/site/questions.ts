@@ -13,8 +13,16 @@ export const COST_Q = {
 export const PLAN_PAY_Q = {
   q: bi("How do I pay for my plan?", "كيف أدفع ثمن باقتي؟"),
   a: bi(
-    "By CliQ, one month at a time. In your dashboard, pick the plan, send its price to Bastah's CliQ name and type the transfer number. Your plan starts once Bastah's team confirms the transfer, within 5 to 60 minutes after you send the request.",
-    "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم اكتب رقم التحويل. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
+    "By CliQ, one month at a time. In your dashboard, pick the plan, send its price to Bastah's CliQ name, then upload the transfer receipt and type the transfer number. Your plan starts once Bastah's team confirms the transfer, within 5 to 60 minutes after you send the request.",
+    "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم ارفع إيصال التحويل واكتب رقمه. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
+  ),
+};
+/** Asked after it, on the FAQ page (/settings/payments, components/BastahPayments.tsx) */
+export const PAID_Q = {
+  q: bi("Where do I see what I paid Bastah?", "أين أجد ما دفعته لبسطة؟"),
+  a: bi(
+    "In your dashboard, under Settings, \"Payments to Bastah\": each plan and theme you paid for, with its payment number, amount, date and transfer number, the transfer receipt you uploaded and a payment receipt you can print.",
+    "في لوحة التحكم، ضمن الإعدادات، في «دفعاتك لبسطة»: كل باقة وثيم دفعت ثمنه، مع رقم الدفعة والمبلغ والتاريخ ورقم التحويل، وإيصال التحويل الذي رفعته، وإيصال دفع يمكنك طباعته.",
   ),
 };
 /** Asked after it, on the same two pages: a paid plan that ends closes the store (server/planEnd.ts) */
