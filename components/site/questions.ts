@@ -17,6 +17,14 @@ export const PLAN_PAY_Q = {
     "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم اكتب رقم التحويل. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
   ),
 };
+/** Asked after it, on the FAQ page (/settings/payments, components/BastahPayments.tsx) */
+export const PAID_Q = {
+  q: bi("Where do I see what I paid Bastah?", "أين أجد ما دفعته لبسطة؟"),
+  a: bi(
+    "In your dashboard, under Settings, \"Payments to Bastah\": each plan and theme you paid for, with its payment number, amount, date and transfer number, and a receipt you can print.",
+    "في لوحة التحكم، ضمن الإعدادات، في «دفعاتك لبسطة»: كل باقة وثيم دفعت ثمنه، مع رقم الدفعة والمبلغ والتاريخ ورقم التحويل، وإيصال يمكنك طباعته.",
+  ),
+};
 /** Asked after it, on the same two pages: a paid plan that ends closes the store (server/planEnd.ts) */
 export const PLAN_END_Q = {
   q: bi("What happens if I don't renew my plan?", "ماذا يحدث إذا لم أجدّد باقتي؟"),

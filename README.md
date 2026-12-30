@@ -116,6 +116,12 @@ PostgreSQL.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.
+  **His payments to Bastah** (`/settings/payments`, a tab of Settings, `components/BastahPayments.tsx`, `server/bastahPayments.ts`):
+  each plan month and theme he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
+  number and state. One opens with its details and a receipt he can print (a receipt, not a tax invoice). Its payment
+  number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
+  it. When staff confirm a CliQ transfer for a plan or a theme, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`).
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it

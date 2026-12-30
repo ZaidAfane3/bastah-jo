@@ -2055,6 +2055,9 @@ export const DIWAN_SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* when the pop-up said his transfer was confirmed (server/bastahPayments.ts); empty: not told yet */
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
      charged for it, so it is never counted as money). One payment buys one theme. */
   ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
