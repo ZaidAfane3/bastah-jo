@@ -62,6 +62,8 @@ export function merchantActionWords(t: T, action: string): string {
     "analytics.on": ["Turned on Google Analytics", "فعّل Google Analytics"],
     "analytics.off": ["Turned off Google Analytics", "أوقف Google Analytics"],
     "analytics.id": ["Changed the Google Analytics ID", "غيّر معرّف Google Analytics"],
+    "domain.moved-away": ["Own domain moved to another store", "انتقل نطاقه الخاص إلى متجر آخر"],
+    "domain.moved-here": ["Own domain moved here from another store", "انتقل إليه نطاق خاص من متجر آخر"],
   };
   const x = w[action];
   return x ? t(x[0], x[1]) : t("Something else", "شيء آخر");
@@ -116,6 +118,12 @@ export function MerchantLineText({ row, t, lang }: { row: MerchantLine; t: T; la
       break;
     case "store.link":
       detail = fromTo(str(m.from) ? `/${str(m.from)}` : "", `/${str(m.to)}`);
+      break;
+    case "domain.moved-away":
+      detail = t(`${str(m.domain)}, to store ${str(m.store)}`, `${str(m.domain)}، إلى المتجر ${str(m.store)}`);
+      break;
+    case "domain.moved-here":
+      detail = t(`${str(m.domain)}, from store ${str(m.store)}`, `${str(m.domain)}، من المتجر ${str(m.store)}`);
       break;
     case "store.theme":
       detail = fromTo(theme(m.from), theme(m.to));

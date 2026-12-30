@@ -14,6 +14,7 @@ it.each([
   ["documentStatus", { status: "waiting" }, "alert"],
   ["twoStepOn", { method: "email" }, "done"],
   ["twoStepOff", {}, "alert"],
+  ["domainMoved", { domain: "example.com" }, "alert"],
   ["planPaymentRefused", { plan: "growth", reason: "x" }, "alert"],
   ["extraDays", { days: "7", until: "2027-01-10" }, "done"],
   ["themePaid", { theme: "lamma", nameEn: "Lamma" }, "done"],

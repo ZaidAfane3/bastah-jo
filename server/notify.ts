@@ -5,7 +5,7 @@ import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
   contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, extraDaysEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
-  creditsAddedEmail, creditsAdjustedEmail, creditsRefusedEmail,
+  creditsAddedEmail, creditsAdjustedEmail, creditsRefusedEmail, domainMovedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -78,6 +78,8 @@ import type { StockAlert } from "./stockAlerts";
                                                 warning days on (server/planRenewals.ts); emailed too
      planClosed      { plan, days, until, checking }  that day passed and the store is closed to customers; checking (1, or
                                                 left out): the transfer he sent after it is being checked; emailed too
+     domainMoved     { domain }                 another store showed, in the domain's DNS, that his own domain is its, so
+                                                it moved there (server/customDomains.ts); emailed too
    The old planChanged, planLate and planPaused kinds are no longer sent, and "Log in as merchant" was removed
    on 2026-11-16, so neither is the old supportViewed kind (the bell still words both for older messages). Announcements are not sent with
    this: they are rows in announcements, shown to whoever they are for. */
@@ -85,7 +87,7 @@ export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
   | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
-  | "planEnding" | "planClosed" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "returnRequested";
+  | "planEnding" | "planClosed" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "returnRequested" | "domainMoved";
 
 /* the free-text details (a ticket's subject, a staff note, a suspension reason) are stored encrypted; numbers, kinds
    and statuses stay plain so the bell can find a ticket's notices. db() opens them again on the way out. */
@@ -140,6 +142,8 @@ const EMAILED = new Set<NotifyKind>([
   "themePaid", "themePaymentRefused",
   /* and the one for photo credits, or changed those by hand */
   "creditsAdded", "creditsRefused", "creditsAdjusted",
+  /* his own domain went to another store: if that is wrong, he must change its DNS */
+  "domainMoved",
 ]);
 
 type Params = Record<string, string | number>;
@@ -186,6 +190,8 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => creditsRefusedEmail(l, { credits: Number(p.credits) || 0, reason: String(p.reason ?? ""), off: !!p.off });
     case "creditsAdjusted":
       return (l) => creditsAdjustedEmail(l, { credits: Number(p.credits) || 0, balance: Number(p.balance) || 0 });
+    case "domainMoved":
+      return (l) => domainMovedEmail(l, String(p.domain ?? ""));
     case "shipFailed":
       return (l) => shipFailedEmail(l, { number: p.number, note: String(p.note ?? "") });
     case "twoStepOff":

@@ -116,7 +116,7 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
               s.theme_id, ct.name AS theme_listed_name, ct.source AS theme_source, ct.price::float AS theme_list_price,
               tp.price::float AS theme_paid,
               /* its own domain, if it connected one (server/customDomains.ts): the domain and where it stands only */
-              sd.domain AS custom_domain, sd.status AS custom_domain_status, sd.problem AS custom_domain_problem,
+              sd.domain AS custom_domain, sd.status AS custom_domain_status, sd.problem AS custom_domain_problem, sd.proof AS custom_domain_proof,
               CASE WHEN ct.id IS NULL THEN (SELECT l.meta->'name' FROM audit_log l WHERE l.action = 'theme.delete' AND l.target_type = 'theme'
                                               AND l.target_id = s.theme_id ORDER BY l.at DESC LIMIT 1) END AS theme_deleted_name,
               s.plan, s.plan_since::text AS plan_since, s.plan_paid_until::text AS plan_paid_until, s.plan_day

@@ -55,14 +55,17 @@ export type MerchantAction =
   /* he turned Google Analytics on in his store, or off, or changed only its ID (server/googleAnalytics.ts) */
   | "analytics.on"
   | "analytics.off"
-  | "analytics.id";
+  | "analytics.id"
+  /* his own domain went to another store that showed it is its, or came from one (server/customDomains.ts) */
+  | "domain.moved-away"
+  | "domain.moved-here";
 
 export const MERCHANT_ACTIONS: readonly MerchantAction[] = [
   "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "profile.change",
   "twostep.on", "twostep.off", "twostep.recovery-used",
   "store.setup-step", "store.setup-done", "store.ready", "store.opened", "store.live", "store.offline", "store.paused", "store.resumed", "store.name", "store.link",
   "store.theme", "store.delivery", "store.pays", "store.first-product", "store.first-order",
-  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "app.pixel-on", "app.pixel-off", "analytics.on", "analytics.off", "analytics.id",
+  "theme.bought", "ticket.opened", "document.sent", "campaign.sent", "customer.emailed", "app.connected", "app.disconnected", "app.pixel-on", "app.pixel-off", "analytics.on", "analytics.off", "analytics.id", "domain.moved-away", "domain.moved-here",
 ];
 
 export type MerchantMeta = Record<string, string | number | boolean | null>;
@@ -74,7 +77,7 @@ export function logMerchant(accountId: string | number | null | undefined, actio
 }
 
 /** Adds a line to the merchant log (with a client: inside its transaction) */
-async function logMerchantNow(accountId: string | number, action: MerchantAction, meta?: MerchantMeta, q?: { query: (sql: string, v: unknown[]) => Promise<unknown> }): Promise<void> {
+export async function logMerchantNow(accountId: string | number, action: MerchantAction, meta?: MerchantMeta, q?: { query: (sql: string, v: unknown[]) => Promise<unknown> }): Promise<void> {
   const c = q ?? (await db());
   await c.query(`INSERT INTO merchant_log (account_id, action, meta) VALUES ($1, $2, $3)`, [accountId, action, meta && Object.keys(meta).length ? seal(JSON.stringify(meta)) : null]);
 }

@@ -95,6 +95,7 @@ type Shop = {
   custom_domain?: string | null;
   custom_domain_status?: DomainState | null;
   custom_domain_problem?: DomainError | null;
+  custom_domain_proof?: "cname" | "txt" | null;
   /* the plan given to it (null: none, the free start) and its last paid day */
   plan: PlanId | null;
   plan_paid_until: string | null;
@@ -440,7 +441,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                     v={
                       <span className="flex min-w-0 items-center gap-2">
                         <span dir="ltr" className="min-w-0 truncate" title={domainForPeople(sh.custom_domain)}>{domainForPeople(sh.custom_domain)}</span>
-                        <span className="shrink-0 text-xs text-muted">· {domainStateText(t, sh.custom_domain_status ?? "pending", sh.custom_domain_problem ?? null)}</span>
+                        <span className="shrink-0 text-xs text-muted">· {domainStateText(t, sh.custom_domain_status ?? "pending", sh.custom_domain_problem ?? null, sh.custom_domain_proof ?? null)}</span>
                       </span>
                     }
                   />
@@ -957,12 +958,14 @@ function ThemeLine({ theme: th, link }: { theme: ThemeInUse; link: boolean }) {
 }
 
 /* where a store's own domain stands, in the words the merchant sees on his Store link page (components/CustomDomainCard.tsx) */
-function domainStateText(t: (en: string, ar: string) => string, s: DomainState, problem: DomainError | null): string {
+function domainStateText(t: (en: string, ar: string) => string, s: DomainState, problem: DomainError | null, proof: "cname" | "txt" | null): string {
   if (s === "active") return t("Working", "يعمل");
+  if (s === "update") return t("Needs a DNS change", "يحتاج إلى تعديل DNS");
+  if (s === "found" && proof === "txt") return t("Ownership confirmed, doesn't open the store yet", "تم تأكيد الملكية، ولا يفتح المتجر بعد");
   if (s === "found") return t("Record found, certificate not ready yet", "تم العثور على السجل، الشهادة لم تجهز بعد");
   if (s === "pending") return t("Waiting for its DNS record", "بانتظار سجل DNS");
-  return problem === "taken"
-    ? t("Error: another store connected it first", "خطأ: ربطه متجر آخر أولًا")
+  return problem === "moved"
+    ? t("Error: it moved to another store", "خطأ: انتقل إلى متجر آخر")
     : problem === "elsewhere"
       ? t("Error: its record points elsewhere", "خطأ: سجله يشير إلى مكان آخر")
       : problem === "www"

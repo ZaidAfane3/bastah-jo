@@ -5,7 +5,7 @@ import { PlanLock, planLockWords } from "./PlanLock";
 import { isPlanId } from "./plans";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
-import { cleanDomain, DEFAULT_DOMAIN_IP, DEFAULT_DOMAIN_TARGET, domainForPeople, isRootDomain, recordName, type DomainInfo, type DomainProblem, type DomainState, type WwwState } from "./customDomain";
+import { cleanDomain, domainForPeople, type DomainInfo, type DomainProblem, type DomainState } from "./customDomain";
 import { type Lang } from "./content";
 import { dateText } from "./jordanTime";
 import { demoActive, demoOffText } from "./demoSandbox";
@@ -20,11 +20,14 @@ import { StatefulButton } from "./StatefulButton";
 
 /* «اربط نطاقك الخاص» / "Connect your own domain" (owner, 16 Dec 2026), the Store link page's card under the free address
    (StoreLink.tsx). A merchant who already owns a domain types it (example.com), adds the records shown here where he
-   manages its DNS (an A record for "@" naming Bastah's server address and a CNAME for www naming Bastah's target; a
-   sub-name like shop.example.com has one CNAME), and Bastah checks them (app/api/shop/domain, server/customDomains.ts): «بانتظار ربط
-   النطاق» until the record is seen, «تم العثور على السجل. نجهّز شهادة الأمان» once it points at Bastah, «يعمل» once the
-   server serves the store there (set by the server's own setup, never by a check), «خطأ» with what is wrong. While the
-   page is open and the domain is not working yet it checks again every minute, for half an hour.
+   manages its DNS, and Bastah checks them (app/api/shop/domain, server/customDomains.ts): a CNAME naming a value that is
+   this store's alone (on www of a root domain, which also has an A record naming Bastah's address; on the name itself for
+   shop.example.com). «بانتظار ربط النطاق» until the records are seen, «تم العثور على السجل. نجهّز شهادة الأمان» once they are
+   right, «يعمل» once the server serves the store there (set by the server's own setup, never by a check), «خطأ» with the
+   exact record to change. When no CNAME can be seen (Cloudflare's proxy hides it), he can ask for a one-time code and add
+   it as a TXT record: «تم تأكيد الملكية», which is not yet "it works". While the page is open and the domain is not working
+   yet it checks again every minute, for half an hour. Until the server is set up for domains the box is greyed, with a
+   line that says so.
 
    Diwan can switch it off (platform setting custom_domains): the card is gone and the server refuses every call. Signed
    out ("continue without an account") or in the tour nothing reaches the server: the box shows, greyed, with a note. */
@@ -44,32 +47,32 @@ const copy = {
       ours: "This is one of Bastah's own addresses.",
       reserved: "This name doesn't work on the internet: it's kept for tests and private networks.",
     } satisfies Record<DomainProblem, string>,
-    taken: "Another store has already connected this domain. If it's yours, contact Bastah support.",
     failed: "Couldn't reach Bastah. Check your connection and try again.",
     slow: "Too many tries. Wait a few minutes and try again.",
+    notReady: "Connecting a domain isn't available yet: Bastah is still setting it up. Your free address works as usual.",
+    owned: "Ownership confirmed",
     state: {
+      update: "Needs a DNS change",
       pending: "Waiting for your domain",
       found: "Record found. Preparing the security certificate",
       active: "Working",
       error: "Error",
     } satisfies Record<DomainState, string>,
     detail: {
-      pending: "We can't see the record yet. Add it as shown below; it can take from a few minutes up to 48 hours to show.",
+      update: "Each store now has its own record. Change your domain's DNS as shown below, and your domain is connected again.",
+      owned: (d: string) => `We found your code, so ${d} is yours on Bastah. It doesn't open your store yet: it must also point to Bastah with the records below.`,
+      pending: "We can't see your record yet. Add it as shown below; it can take from a few minutes up to 48 hours to show.",
       found: "Your domain points to Bastah. Once its security certificate (https) is ready, your store opens at it. You don't need to do anything.",
       active: (d: string, root: boolean) => (root ? `Customers can open your store at https://${d} (www.${d} opens it too).` : `Customers can open your store at https://${d}`),
       wwwWaiting: (d: string) => `${d} points to Bastah. We can't see the www record yet: add it as shown below. It can take from a few minutes up to 48 hours to show.`,
     },
     problem: {
-      elsewhere: (to: string, target: string) => `The record points to ${to}, not to Bastah. Change its value to ${target}.`,
-      "other-server": (root: boolean) =>
+      elsewhere: (host: string, to: string, target: string) => `The CNAME record of ${host} points to ${to}, which isn't your store's value. Change it to ${target}.`,
+      "other-server": (host: string, root: boolean) =>
         root
-          ? "Your domain points to another server's address. Make its A record (Name @) Bastah's address shown below, and delete any other A or AAAA record on @."
-          : "Your domain points to another server's address (an A record). Delete that record and add the CNAME record below.",
-      taken: "Another store has already connected this domain. If it's yours, contact Bastah support.",
-      www: (w: WwwState | null, d: string, to: string, target: string) =>
-        w === "elsewhere"
-          ? `www.${d} points to ${to}, not to Bastah. Change its value to ${target}.`
-          : `www.${d} points to another server's address. Delete that record and add the CNAME record for www below.`,
+          ? `${host} points to another server's address. Make its A record (Name @) Bastah's address shown below, and delete any other A or AAAA record on @.`
+          : `${host} has an address but no CNAME record we can see. Delete its A record and add the CNAME record below. If you use Cloudflare, set Proxy status to DNS only.`,
+      moved: (host: string, target: string) => `This domain moved to another Bastah store, because its DNS names that store. If it's yours, change the CNAME record of ${host} to ${target}.`,
     },
     record: (n: number) => (n > 1 ? "Add these records where you manage your domain's DNS" : "Add this record where you manage your domain's DNS"),
     seen: "Found",
@@ -80,6 +83,13 @@ const copy = {
     copyValue: "Copy value",
     fullName: (h: string) => `Leave TTL as it is. If the Name box asks for the whole name, type ${h}.`,
     rootNames: (d: string) => `Leave TTL as it is. @ means ${d} itself; if the Name box asks for whole names, type ${d} and www.${d}. Delete any other A or AAAA record on @ (often a parking page) and any other record on www.`,
+    codeAsk: "Can't use the CNAME record?",
+    codeWhy: "If your DNS hides it (Cloudflare's proxy does), show that the domain is yours with a TXT record instead.",
+    codeGet: "Get a TXT code",
+    codeNew: "Get a new code",
+    codeGetting: "Getting it",
+    codeNote: (h: string, until: string) => `Add this TXT record in the same place. If the Name box asks for the whole name, type ${h}. The code works once, until ${until}.`,
+    codeOld: "Your code has expired. Get a new one and put it in the TXT record.",
     tips: "Where do I add it?",
     godaddy: "GoDaddy: My Products → your domain → DNS → Add New Record → CNAME.",
     namecheap: "Namecheap: Domain List → Manage → Advanced DNS → Add New Record → CNAME Record.",
@@ -94,15 +104,16 @@ const copy = {
     checked: "Checked",
     lastChecked: (t: string) => `Last checked ${t}.`,
     auto: "We check again every minute while this page is open.",
-    couldNot: "We couldn't check just now. We'll try again.",
+    couldNot: "DNS didn't answer, so nothing has changed. Try again in a minute.",
     remove: "Remove domain",
     removeTitle: (d: string) => `Remove ${d}?`,
-    removeText: "Your store stops opening at this domain. Your free address keeps working, and you can connect the domain again later.",
+    removeText: "Your store stops opening at this domain. Your free address keeps working, and you can connect the domain again later. Connecting it again needs a DNS change: this record's value won't work a second time.",
     removeYes: "Yes, remove it",
     cancel: "Cancel",
     guest: "Sign in to connect a domain: it's kept on Bastah's server with your account.",
     signIn: "Sign in",
   },
+  /* \u2066 \u2069 in the Arabic lines: a name with a "_" in front keeps its order */
   ar: {
     title: "اربط نطاقك الخاص",
     lead: "اجعل عملاءك يفتحون متجرك على نطاق تملكه. يبقى رابطك المجاني يعمل كما هو.",
@@ -117,32 +128,32 @@ const copy = {
       ours: "هذا عنوان من عناوين بسطة.",
       reserved: "هذا الاسم لا يعمل على الإنترنت: هو مخصص للتجارب والشبكات الخاصة.",
     } satisfies Record<DomainProblem, string>,
-    taken: "ربط متجر آخر هذا النطاق من قبل. إن كان نطاقك، تواصل مع دعم بسطة.",
     failed: "تعذّر الوصول إلى بسطة. تحقّق من اتصالك وحاول مرة أخرى.",
     slow: "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
+    notReady: "ربط النطاقات غير متاح بعد: ما زالت بسطة تجهّزه. رابطك المجاني يعمل كالمعتاد.",
+    owned: "تم تأكيد الملكية",
     state: {
+      update: "يحتاج إلى تعديل DNS",
       pending: "بانتظار ربط النطاق",
       found: "تم العثور على السجل. نجهّز شهادة الأمان",
       active: "يعمل",
       error: "خطأ",
     } satisfies Record<DomainState, string>,
     detail: {
+      update: "صار لكل متجر سجل خاص به. عدّل إعدادات DNS لنطاقك كما في الأسفل، فيعود نطاقك مرتبطًا.",
+      owned: (d: string) => `وجدنا رمزك، فالنطاق ${d} لك على بسطة. لكنه لا يفتح متجرك بعد: يجب أن يشير إلى بسطة أيضًا بالسجلات الموضّحة في الأسفل.`,
       pending: "لم نجد السجل بعد. أضِفه كما في الأسفل، وقد يستغرق ظهوره من بضع دقائق حتى 48 ساعة.",
       found: "نطاقك يشير إلى بسطة. حين تجهز شهادة الأمان (https) يفتح متجرك عليه، ولا تحتاج إلى فعل شيء.",
       active: (d: string, root: boolean) => (root ? `يستطيع عملاؤك فتح متجرك على https://${d} (ويفتحه www.${d} أيضًا).` : `يستطيع عملاؤك فتح متجرك على https://${d}`),
       wwwWaiting: (d: string) => `${d} يشير إلى بسطة. لم نجد سجل www بعد: أضِفه كما في الأسفل، وقد يستغرق ظهوره من بضع دقائق حتى 48 ساعة.`,
     },
     problem: {
-      elsewhere: (to: string, target: string) => `السجل يشير إلى ${to} وليس إلى بسطة. غيّر قيمته إلى ${target}.`,
-      "other-server": (root: boolean) =>
+      elsewhere: (host: string, to: string, target: string) => `سجل CNAME للاسم ${host} يشير إلى \u2066${to}\u2069، وهي ليست قيمة متجرك. غيّرها إلى ${target}.`,
+      "other-server": (host: string, root: boolean) =>
         root
-          ? "نطاقك يشير إلى عنوان خادم آخر. اجعل سجل A (الاسم @) يشير إلى عنوان بسطة الموضّح في الأسفل، واحذف أي سجل A أو AAAA آخر على @."
-          : "نطاقك يشير إلى عنوان خادم آخر (سجل A). احذف ذلك السجل وأضِف سجل CNAME الموضّح في الأسفل.",
-      taken: "ربط متجر آخر هذا النطاق من قبل. إن كان نطاقك، تواصل مع دعم بسطة.",
-      www: (w: WwwState | null, d: string, to: string, target: string) =>
-        w === "elsewhere"
-          ? `www.${d} يشير إلى ${to} وليس إلى بسطة. غيّر قيمته إلى ${target}.`
-          : `www.${d} يشير إلى عنوان خادم آخر. احذف ذلك السجل وأضِف سجل CNAME الخاص بـ www الموضّح في الأسفل.`,
+          ? `${host} يشير إلى عنوان خادم آخر. اجعل سجل A (الاسم @) يشير إلى عنوان بسطة الموضّح في الأسفل، واحذف أي سجل A أو AAAA آخر على @.`
+          : `للاسم ${host} عنوان، لكن لا يظهر له سجل CNAME. احذف سجل A الخاص به وأضِف سجل CNAME الموضّح في الأسفل. إن كنت تستخدم Cloudflare، فاجعل Proxy status على DNS only.`,
+      moved: (host: string, target: string) => `انتقل هذا النطاق إلى متجر آخر على بسطة، لأن إعدادات DNS له تشير إلى ذلك المتجر. إن كان نطاقك، فغيّر سجل CNAME للاسم ${host} إلى ${target}.`,
     },
     record: (n: number) => (n > 1 ? "أضِف هذه السجلات في إعدادات DNS لنطاقك" : "أضِف هذا السجل في إعدادات DNS لنطاقك"),
     seen: "موجود",
@@ -153,6 +164,13 @@ const copy = {
     copyValue: "نسخ القيمة",
     fullName: (h: string) => `اترك TTL كما هو. إن طلب حقل الاسم الاسمَ كاملًا، اكتب ${h}.`,
     rootNames: (d: string) => `اترك TTL كما هو. الرمز @ يعني ${d} نفسه؛ إن طلب حقل الاسم الأسماءَ كاملة، اكتب ${d} و www.${d}. احذف أي سجل A أو AAAA آخر على @ (غالبًا صفحة مؤقتة من مزوّد النطاق) وأي سجل آخر على www.`,
+    codeAsk: "لا تستطيع استخدام سجل CNAME؟",
+    codeWhy: "إن كانت إعدادات DNS تخفيه (كما يفعل Proxy في Cloudflare)، فأثبت أن النطاق لك بسجل TXT بدلًا منه.",
+    codeGet: "احصل على رمز TXT",
+    codeNew: "احصل على رمز جديد",
+    codeGetting: "جارٍ التجهيز",
+    codeNote: (h: string, until: string) => `أضِف سجل TXT هذا في المكان نفسه. إن طلب حقل الاسم الاسمَ كاملًا، اكتب \u2066${h}\u2069. يعمل الرمز مرة واحدة، حتى ${until}.`,
+    codeOld: "انتهت صلاحية رمزك. احصل على رمز جديد وضعه في سجل TXT.",
     tips: "أين أضيفه؟",
     godaddy: "GoDaddy: من My Products افتح نطاقك، ثم DNS، ثم Add New Record واختر CNAME.",
     namecheap: "Namecheap: من Domain List اضغط Manage، ثم Advanced DNS، ثم Add New Record واختر CNAME Record.",
@@ -167,10 +185,10 @@ const copy = {
     checked: "تم التحقق",
     lastChecked: (t: string) => `آخر تحقق ${t}.`,
     auto: "نعيد التحقق كل دقيقة ما دامت هذه الصفحة مفتوحة.",
-    couldNot: "تعذّر التحقق الآن، سنحاول مرة أخرى.",
+    couldNot: "لم يصلنا رد من DNS، فلم يتغيّر شيء. حاول مرة أخرى بعد دقيقة.",
     remove: "إزالة النطاق",
     removeTitle: (d: string) => `هل تريد إزالة ${d}؟`,
-    removeText: "لن يفتح متجرك على هذا النطاق بعد الآن، ويبقى رابطك المجاني يعمل، ويمكنك ربط النطاق مرة أخرى لاحقًا.",
+    removeText: "لن يفتح متجرك على هذا النطاق بعد الآن، ويبقى رابطك المجاني يعمل، ويمكنك ربط النطاق مرة أخرى لاحقًا. ربطه من جديد يحتاج إلى تعديل DNS: لن تعمل قيمة هذا السجل مرة ثانية.",
     removeYes: "نعم، أزِل النطاق",
     cancel: "إلغاء",
     guest: "سجّل الدخول لربط نطاق: يُحفظ على خادم بسطة مع حسابك.",
@@ -190,20 +208,64 @@ const globeIcon = (
   </svg>
 );
 
-/* each state's pill: amber while waiting, lavender once found, green working, red on a problem (status colours) */
-const PILL: Record<DomainState, string> = {
+/* the card's labels are the home page's order-status rectangle (dashHome.css .dh-st), never a pill (owner, 30 Dec 2026) */
+const LABEL = "rounded-[7px] px-[9px] py-0.5 text-[12px] font-semibold leading-[18px]";
+/* each state's colours: amber while waiting, lavender once found, green working, red on a problem (status colours) */
+const LABEL_COLOUR: Record<DomainState, string> = {
+  update: "bg-dk-warn-tint text-dk-warn",
   pending: "bg-dk-warn-tint text-dk-warn",
   found: "bg-dk-tint text-dk-brand-ink",
   active: "bg-dk-good-tint text-dk-good",
   error: "bg-dk-bad-tint text-dk-bad",
 };
-const DOT: Record<DomainState, string> = { pending: "bg-dk-warn", found: "bg-primary", active: "bg-dk-good", error: "bg-dk-bad" };
 
 /* what the server said about a call: its answer kept, or the line to show */
-type Said = { domain: DomainInfo | null; target: string; ipv4: string[]; ipv6: string[]; on: boolean; checked?: boolean } | { error: string };
+type Said = { domain: DomainInfo | null; ready: boolean; ipv4: string[]; ipv6: string[]; on: boolean; checked?: boolean } | { error: string };
 
-/* a list of addresses from the server's answer, or the fallback */
-const addrList = (x: unknown, or: string[]): string[] => (Array.isArray(x) && x.every((v) => typeof v === "string") ? (x as string[]) : or);
+/* a list of addresses from the server's answer */
+const addrList = (x: unknown): string[] => (Array.isArray(x) && x.every((v) => typeof v === "string") ? (x as string[]) : []);
+
+type DnsRecord = { type: string; name: string; value: string; ok: boolean };
+
+/* the DNS records to add, one row each; the column names show once on wide screens, in every row on narrow ones */
+function RecordTable({ c, records }: { c: (typeof copy)[Lang]; records: DnsRecord[] }) {
+  return (
+    <div className="divide-y divide-dk-line overflow-hidden rounded-[14px] border border-dk-line">
+      {records.map((r, i) => (
+        <dl key={`${r.type}-${r.name}-${r.value}`} className="grid divide-y divide-dk-line text-sm sm:grid-cols-[136px_minmax(0,1fr)_minmax(0,1.6fr)] sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
+          <div className="min-w-0 px-4 py-2.5">
+            <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.type}</dt>
+            <dd className="mt-0.5 flex h-9 items-center gap-2">
+              <span dir="ltr" className="font-mono text-[13px] font-semibold">{r.type}</span>
+              {r.ok && (
+                <span className={`${LABEL} inline-flex items-center gap-1 whitespace-nowrap bg-dk-good-tint text-dk-good`}>
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                  {c.seen}
+                </span>
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0 px-4 py-2.5">
+            <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.name}</dt>
+            <dd className="mt-0.5 flex items-center gap-1">
+              <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold rtl:text-right">{r.name}</span>
+              <CopyButton value={r.name} size="icon" label={c.copyName} />
+            </dd>
+          </div>
+          <div className="min-w-0 px-4 py-2.5">
+            <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.value}</dt>
+            <dd className="mt-0.5 flex items-center gap-1">
+              <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-[13px] font-semibold rtl:text-right">{r.value}</span>
+              <CopyButton value={r.value} size="icon" label={c.copyValue} />
+            </dd>
+          </div>
+        </dl>
+      ))}
+    </div>
+  );
+}
 
 export function CustomDomainCard({ lang }: { lang: Lang }) {
   const c = copy[lang];
@@ -215,9 +277,10 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
   /* the server's switch (the public settings may be a minute old) */
   const [serverOn, setServerOn] = useState(true);
   const [info, setInfo] = useState<DomainInfo | null>(null);
-  const [target, setTarget] = useState(DEFAULT_DOMAIN_TARGET);
-  /* Bastah's server addresses a root domain's A (and AAAA) records name: the placeholder until the server sends them */
-  const [ipv4, setIpv4] = useState<string[]>([DEFAULT_DOMAIN_IP]);
+  /* the server is set up to connect domains (app/api/shop/domain `ready`) */
+  const [ready, setReady] = useState(true);
+  /* Bastah's server addresses a root domain's A (and AAAA) records name */
+  const [ipv4, setIpv4] = useState<string[]>([]);
   const [ipv6, setIpv6] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [touched, setTouched] = useState(false);
@@ -227,6 +290,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
   const saving = useSaveState();
   const checking = useSaveState();
   const removing = useSaveState();
+  const coding = useSaveState();
   const busy = useRef(false);
   useLeaveGuard(mode === "server" && !info && draft.trim() !== "");
 
@@ -236,25 +300,26 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
 
   /* one call to app/api/shop/domain */
   const call = useCallback(
-    async (method: "GET" | "PUT" | "POST" | "DELETE", body?: unknown): Promise<Said> => {
+    async (method: "GET" | "PUT" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<Said> => {
       const r = await merchantCall("/api/shop/domain", method, body);
       if (!r) return { error: c.failed };
       const d = r.data;
       if (r.status === 429) return { error: c.slow };
-      if (r.status === 409 && d.result === "taken") return { error: c.taken };
-      if (r.status === 403 && d.result === "off") return { domain: null, target: DEFAULT_DOMAIN_TARGET, ipv4: [DEFAULT_DOMAIN_IP], ipv6: [], on: false };
+      if (r.status === 403 && d.result === "off") return { domain: null, ready: true, ipv4: [], ipv6: [], on: false };
       /* not in his plan, which this page did not know yet or which changed since: read again, so the card says it too */
       if (r.status === 403 && d.result === "plan") {
         void refreshPlan();
         return { error: `${planLockWords[lang].title("ownDomain", isPlanId(d.plan) ? d.plan : null)}.` };
       }
       if (r.status === 400 && d.result === "invalid") return { error: c.why[d.why as DomainProblem] ?? c.why.shape };
-      if (r.status !== 200 && !(r.status === 404 && d.result === "none")) return { error: whyRefused(lang, r) || c.failed };
+      /* no domain any more, not set up, or shown to be his meanwhile: the answer says where it stands */
+      const known = r.status === 200 || (r.status === 404 && d.result === "none") || (r.status === 503 && d.result === "not-ready") || (r.status === 409 && d.result === "verified");
+      if (!known) return { error: whyRefused(lang, r) || c.failed };
       return {
         domain: (d.domain as DomainInfo | null) ?? null,
-        target: typeof d.target === "string" ? d.target : DEFAULT_DOMAIN_TARGET,
-        ipv4: addrList(d.ipv4, [DEFAULT_DOMAIN_IP]),
-        ipv6: addrList(d.ipv6, []),
+        ready: d.ready !== false,
+        ipv4: addrList(d.ipv4),
+        ipv6: addrList(d.ipv6),
         on: d.on !== false,
         checked: d.checked as boolean | undefined,
       };
@@ -268,8 +333,8 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
     }
     setServerOn(s.on);
     setInfo(s.domain);
-    setTarget(s.target);
-    setIpv4(s.ipv4.length ? s.ipv4 : [DEFAULT_DOMAIN_IP]);
+    setReady(s.ready);
+    setIpv4(s.ipv4);
     setIpv6(s.ipv6);
     setSayError("");
     setCouldNot(s.checked === false);
@@ -313,7 +378,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
         checkRunning.current = asked;
         const s = await asked;
         const ok = take(s);
-        if (byHand) checking.finish(ok);
+        if (byHand) checking.finish(ok && !("error" in s) && s.checked !== false);
       } finally {
         checkRunning.current = null;
         busy.current = false;
@@ -326,21 +391,21 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
   /* the page's own re-checks while the domain is not working yet and the tab is in view */
   const status = info?.status;
   useEffect(() => {
-    if (mode !== "server" || !info || status === "active") return;
+    if (mode !== "server" || !ready || !info || status === "active") return;
     let n = 0;
     const t = setInterval(() => {
       if (document.visibilityState !== "visible" || ++n > RECHECKS) return;
       void recheck(false);
     }, RECHECK_MS);
     return () => clearInterval(t);
-  }, [mode, info?.domain, status, recheck]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, ready, info?.domain, status, recheck]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!on || !serverOn) return null;
 
-  const clean = cleanDomain(draft, target);
+  const clean = cleanDomain(draft);
   const problem = !clean.ok ? clean.why : null;
   const showProblem = touched && problem && problem !== "empty";
-  const live = mode === "server";
+  const live = mode === "server" && ready;
   const canConnect = live && clean.ok && saving.state !== "loading";
 
   const connect = async () => {
@@ -377,50 +442,67 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
     }
   };
 
+  /* a new code for the TXT record */
+  const getCode = async () => {
+    if (coding.state === "loading") return;
+    coding.start();
+    await afterCheck();
+    if (busy.current) return coding.finish(false);
+    busy.current = true;
+    try {
+      coding.finish(take(await call("PATCH")));
+    } finally {
+      busy.current = false;
+    }
+  };
+
   const shown = info ? domainForPeople(info.domain) : "";
-  const rec = info ? recordName(info.domain) : null;
-  /* a root domain (example.com): A (and AAAA) for "@" and a CNAME for www; a sub-name: one CNAME. ok: a check found it
-     pointing at Bastah (the root's own record is what verifies the domain) */
-  const root = info ? isRootDomain(info.domain) : false;
-  const records: { type: string; name: string; value: string; ok: boolean }[] = !info || !rec
-    ? []
-    : root
+  const target = info?.cname.target ?? null;
+  /* shown to be his by the TXT code: his, but not yet pointing here as far as a check can tell */
+  const owned = info?.status === "found" && info.proof === "txt";
+  const stateWord = !info ? "" : owned ? c.owned : c.state[info.status];
+  /* a root domain (example.com): A (and AAAA) for "@" and a CNAME for www; a sub-name: one CNAME. ok: the last check found
+     it right */
+  const records: DnsRecord[] =
+    info && target
       ? [
-          ...ipv4.map((ip) => ({ type: "A", name: "@", value: ip, ok: !!info.verifiedAt })),
-          ...ipv6.map((ip) => ({ type: "AAAA", name: "@", value: ip, ok: !!info.verifiedAt })),
-          { type: "CNAME", name: "www", value: target, ok: info.www === "found" },
+          ...(info.root ? [...ipv4.map((ip) => ({ type: "A", name: "@", value: ip, ok: info.rootOk })), ...ipv6.map((ip) => ({ type: "AAAA", name: "@", value: ip, ok: info.rootOk }))] : []),
+          { type: "CNAME", name: info.cname.name, value: target, ok: info.cname.state === "found" },
         ]
-      : [{ type: "CNAME", name: rec.name, value: target, ok: !!info.verifiedAt }];
+      : [];
+  /* the TXT way, only while the last check saw no CNAME at all */
+  const codeWay = !!info && !info.verifiedAt && (info.cname.state === "none" || info.cname.state === "other-server");
   const when = (iso: string) => dateText(iso, lang, "dayMonthShortTime");
   const detail = !info
     ? ""
-    : info.status === "error"
-      ? info.problem === "elsewhere"
-        ? c.problem.elsewhere(info.pointsTo ?? "?", target)
-        : info.problem === "www"
-          ? c.problem.www(info.www, shown, info.wwwPointsTo ?? "?", target)
-          : info.problem === "taken"
-            ? c.problem.taken
-            : c.problem["other-server"](root)
-      : info.status === "active"
-        ? c.detail.active(shown, root)
-        : info.status === "pending" && root && info.verifiedAt
-          ? c.detail.wwwWaiting(shown)
-          : c.detail[info.status];
+    : !ready
+      ? c.notReady
+      : info.status === "error"
+        ? info.problem === "elsewhere"
+          ? c.problem.elsewhere(domainForPeople(info.cname.host), info.pointsTo ?? "?", target ?? "?")
+          : info.problem === "moved"
+            ? c.problem.moved(domainForPeople(info.cname.host), target ?? "?")
+            : info.problem === "www"
+              ? c.problem["other-server"](domainForPeople(info.cname.host), false)
+              : c.problem["other-server"](shown, info.root)
+        : info.status === "active"
+          ? c.detail.active(shown, info.root)
+          : owned
+            ? c.detail.owned(shown)
+            : info.status === "pending" && info.root && info.rootOk
+              ? c.detail.wwwWaiting(shown)
+              : c.detail[info.status];
 
   return (
     <section aria-labelledby="domain-title" className="rounded-[18px] border border-dk-line bg-card p-5 animate-[sp-up_.7s_cubic-bezier(.22,1,.36,1)_.08s_both]">
       <div className="flex flex-wrap items-start gap-3">
         <span className="mt-0.5 flex-none">{globeIcon}</span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_10rem]">
           <h2 id="domain-title" className="text-base font-semibold">{c.title}</h2>
           <p className="mt-1 max-w-[620px] text-[13px] text-muted">{c.lead}</p>
         </div>
         {info && (
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${PILL[info.status]}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[info.status]} ${info.status === "pending" ? "animate-pulse" : ""}`} />
-            {c.state[info.status]}
-          </span>
+          <span className={`${LABEL} inline-block ${LABEL_COLOUR[info.status]}`}>{stateWord}</span>
         )}
       </div>
 
@@ -480,7 +562,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
             </StatefulButton>
           </form>
           <p id="domain-msg" role="status" className={sayError || showProblem ? "mt-2 text-[13px] font-semibold text-dk-bad" : "mt-2 text-[12.5px] text-muted"}>
-            {sayError || (showProblem ? c.why[problem] : c.hint)}
+            {sayError || (!ready ? c.notReady : showProblem ? c.why[problem] : c.hint)}
           </p>
           {mode === "tour" && <p className="mt-1 text-[12.5px] text-muted">{demoOffText(lang)}</p>}
           {mode === "guest" && (
@@ -495,50 +577,16 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
         <div className="mt-4 space-y-4">
           <div className={`rounded-[14px] px-4 py-3 ${info.status === "error" ? "bg-dk-bad-tint/60" : info.status === "active" ? "bg-dk-good-tint/60" : "bg-dk-soft"}`}>
             <p dir="ltr" className="truncate text-[15px] font-semibold rtl:text-right" title={shown}>{shown}</p>
-            <p role="status" className="mt-1 text-[13px] text-fg/80">
-              <span className="font-semibold">{c.state[info.status]}:</span> {detail}
+            <p role="status" className="mt-1 text-[13px] text-fg/80 [overflow-wrap:anywhere]">
+              <span className="font-semibold">{stateWord}:</span> {detail}
             </p>
           </div>
 
-          {info.status !== "active" && rec && (
+          {ready && info.status !== "active" && records.length > 0 && (
             <div>
               <h3 className="mb-2 text-[13.5px] font-semibold">{c.record(records.length)}</h3>
-              {/* one row per record; the column names show once on wide screens, in every row on narrow ones */}
-              <div className="divide-y divide-dk-line overflow-hidden rounded-[14px] border border-dk-line">
-                {records.map((r, i) => (
-                  <dl key={`${r.type}-${r.name}-${r.value}`} className="grid divide-y divide-dk-line text-sm sm:grid-cols-[130px_1fr_1.6fr] sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
-                    <div className="px-4 py-2.5">
-                      <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.type}</dt>
-                      <dd className="mt-0.5 flex h-9 items-center gap-2">
-                        <span dir="ltr" className="font-mono text-[13px] font-semibold">{r.type}</span>
-                        {r.ok && (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-dk-good-tint px-2 py-0.5 text-[11px] font-semibold text-dk-good">
-                            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="m5 12 5 5 9-10" />
-                            </svg>
-                            {c.seen}
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                    <div className="px-4 py-2.5">
-                      <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.name}</dt>
-                      <dd className="mt-0.5 flex items-center gap-1">
-                        <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold rtl:text-right">{r.name}</span>
-                        <CopyButton value={r.name} size="icon" label={c.copyName} />
-                      </dd>
-                    </div>
-                    <div className="px-4 py-2.5">
-                      <dt className={`text-[11.5px] font-semibold text-muted ${i > 0 ? "sm:hidden" : ""}`}>{c.value}</dt>
-                      <dd className="mt-0.5 flex items-center gap-1">
-                        <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold rtl:text-right">{r.value}</span>
-                        <CopyButton value={r.value} size="icon" label={c.copyValue} />
-                      </dd>
-                    </div>
-                  </dl>
-                ))}
-              </div>
-              <p className="mt-2 text-[12.5px] text-muted">{root ? c.rootNames(info.domain) : c.fullName(info.domain)}</p>
+              <RecordTable c={c} records={records} />
+              <p className="mt-2 text-[12.5px] text-muted">{info.root ? c.rootNames(info.domain) : c.fullName(info.domain)}</p>
               <details className="group mt-3 rounded-[14px] bg-dk-soft px-4 py-2.5">
                 <summary className="cursor-pointer list-none text-[13px] font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-1.5">
@@ -549,18 +597,34 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
                   </span>
                 </summary>
                 <ul className="mt-2 space-y-1.5 text-[12.5px] text-fg/80">
-                  {(root ? c.rootTips : [c.godaddy, c.namecheap, c.cloudflare]).map((tip) => (
+                  {(info.root ? c.rootTips : [c.godaddy, c.namecheap, c.cloudflare]).map((tip) => (
                     <li key={tip}>{tip}</li>
                   ))}
                 </ul>
               </details>
+              {codeWay && (
+                <div className="mt-3 rounded-[14px] bg-dk-soft px-4 py-3">
+                  <h3 className="text-[13px] font-semibold">{c.codeAsk}</h3>
+                  <p className="mt-1 text-[12.5px] text-fg/80">{info.txt?.expired ? c.codeOld : c.codeWhy}</p>
+                  {info.txt && !info.txt.expired && (
+                    <div className="mt-3">
+                      <RecordTable c={c} records={[{ type: "TXT", name: info.txt.name, value: info.txt.value, ok: false }]} />
+                      <p className="mt-2 text-[12.5px] text-muted">{c.codeNote(info.txt.host, when(info.txt.expiresAt))}</p>
+                    </div>
+                  )}
+                  <StatefulButton type="button" state={coding.state} onClick={() => void getCode()} loadingText={c.codeGetting} className="mt-3 h-10 rounded-full border border-dk-line bg-white px-5 text-[13px] font-semibold transition enabled:hover:bg-dk-soft">
+                    {info.txt ? c.codeNew : c.codeGet}
+                  </StatefulButton>
+                </div>
+              )}
             </div>
           )}
 
+          {couldNot && ready && <p role="status" className="text-[13px] font-semibold text-dk-warn">{c.couldNot}</p>}
           {sayError && <p role="status" className="text-[13px] font-semibold text-dk-bad">{sayError}</p>}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {info.status !== "active" && (
+            {ready && info.status !== "active" && (
               <StatefulButton
                 type="button"
                 state={checking.state}
@@ -572,8 +636,8 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
                 {c.check}
               </StatefulButton>
             )}
-            <p className="min-w-0 flex-1 text-[12px] text-muted">
-              {couldNot ? c.couldNot : info.checkedAt ? c.lastChecked(when(info.checkedAt)) : ""} {info.status !== "active" && c.auto}
+            <p className="order-last w-full min-w-0 text-[12px] text-muted sm:order-none sm:w-auto sm:flex-1">
+              {info.checkedAt ? c.lastChecked(when(info.checkedAt)) : ""} {ready && info.status !== "active" && c.auto}
             </p>
             {!confirming && (
               <button type="button" onClick={() => setConfirming(true)} className="h-10 rounded-full border border-dk-line bg-white px-4 text-[13px] font-semibold text-dk-bad transition hover:bg-dk-bad-tint/50">

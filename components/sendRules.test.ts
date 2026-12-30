@@ -97,6 +97,8 @@ const ONCE_BY_ITSELF = [
   "POST public/store/[slug]/coupon",
   "POST public/store/[slug]/return/open",
   "POST shop/domain",
+  /* each press makes a new code and the last one counts: two are the same to him as one */
+  "PATCH shop/domain",
   /* a visit counts by itself */
   "POST public/store/[slug]/visit",
 ];

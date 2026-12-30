@@ -1697,17 +1697,20 @@ export const DIWAN_SCHEMA = `
      for www, or a sub-name (shop.example.com) with one CNAME. One domain per store for now: one row per account;
      removing the domain deletes the row. Not the old "domains" table (dropped above on every start).
      domain: punycode, lower case, no dot at the end (components/customDomain.ts cleanDomain). A root domain is kept
-       without www; its www name is worked out from it (domainHosts), never a row of its own, so www.example.com and
+       without www; its www name is worked out from it, never a row of its own, so www.example.com and
        example.com can't belong to two stores.
-     status: pending (no record found yet), found (the record points at Bastah; the certificate waits for the server),
-       active (the domain opens the store: set only by the server's own setup, server/customDomains.ts setDomainActive),
-       error (problem says what: elsewhere, other-server, taken, or www: the root is right, its www name is not).
-     points_to: what his CNAME names instead, with "elsewhere" (shown to him so he can fix it).
-     www_state, www_points_to: a root domain's www name at the last check (found, none, elsewhere, other-server; NULL
-       for a sub-name or before a check) and what its CNAME names instead with "elsewhere". Added 2026-12-16.
-     checked_at: the last DNS check; verified_at: when a check found his record (a root's A record) pointing at Bastah. A claim counts as his
-       only once verified: two stores may type the same domain, and the first one verified keeps it (the unique index
-       below); a check that later finds the record gone takes verified_at away again. */
+     token: this connection's own CNAME target is <token>.<CUSTOM_DOMAIN_TARGET> (owner, 30 Dec 2026): a new random one for
+       each row and each change of domain, so one that is left in a DNS never becomes another store's.
+     status: update (verified before tokens: his DNS has to change first), pending (a record isn't there yet), found (it
+       is this store's; the certificate waits for the server), active (the domain opens the store: set only by the
+       server's own setup, server/customDomains.ts setDomainActive), error (problem says what: components/customDomain.ts
+       DomainError; 'taken' is no longer written).
+     www_state: what the last check saw where the CNAME should be (www of a root domain, or the sub-name itself);
+       points_to: what that CNAME names instead. root_ok: a root domain's A record was right. www_points_to: no longer
+       written.
+     checked_at: the last DNS check; verified_at: when a check found the domain is this store's, and proof: by what, 'cname'
+       or 'txt'. Two stores may type the same domain; only one has it verified (the unique index below).
+     txt_code, txt_expires_at: the one-time code of the TXT record he asked for; taken away once used. */
   CREATE TABLE IF NOT EXISTS store_domains (
     account_id  BIGINT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
     domain      TEXT NOT NULL CHECK (domain = lower(domain) AND length(domain) BETWEEN 4 AND 253),
@@ -1722,13 +1725,29 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS store_domains_domain ON store_domains (domain);
   ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS www_state TEXT CHECK (www_state IS NULL OR www_state IN ('found', 'none', 'elsewhere', 'other-server'));
   ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS www_points_to TEXT;
-  /* the 'www' problem (a root domain whose www name is wrong): a table made earlier on 16 Dec allows it too */
+  /* added 2026-12-30: a random UUID without its dashes is 32 of 0-9 a-f; rows already here each get their own */
+  ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS token TEXT NOT NULL DEFAULT replace(gen_random_uuid()::text, '-', '');
+  CREATE UNIQUE INDEX IF NOT EXISTS store_domains_token ON store_domains (token);
+  ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS proof TEXT CHECK (proof IS NULL OR proof IN ('cname', 'txt'));
+  ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS root_ok BOOLEAN NOT NULL DEFAULT false;
+  ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS txt_code TEXT;
+  ALTER TABLE store_domains ADD COLUMN IF NOT EXISTS txt_expires_at TIMESTAMPTZ;
+  /* the 'www' (16 Dec) and 'moved' (30 Dec) problems and the 'update' status, in a table made before them */
   DO $$ BEGIN
-    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_domains_problem_check' AND pg_get_constraintdef(oid) NOT LIKE '%''www''%') THEN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_domains_problem_check' AND pg_get_constraintdef(oid) NOT LIKE '%''moved''%') THEN
       ALTER TABLE store_domains DROP CONSTRAINT store_domains_problem_check;
-      ALTER TABLE store_domains ADD CONSTRAINT store_domains_problem_check CHECK (problem IS NULL OR problem IN ('elsewhere', 'other-server', 'taken', 'www'));
+      ALTER TABLE store_domains ADD CONSTRAINT store_domains_problem_check CHECK (problem IS NULL OR problem IN ('elsewhere', 'other-server', 'taken', 'www', 'moved'));
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_domains_status_check' AND pg_get_constraintdef(oid) NOT LIKE '%''update''%') THEN
+      ALTER TABLE store_domains DROP CONSTRAINT store_domains_status_check;
+      ALTER TABLE store_domains ADD CONSTRAINT store_domains_status_check CHECK (status IN ('update', 'pending', 'found', 'active', 'error'));
     END IF;
   END $$;
+  /* a domain verified before tokens was never shown to be this store's: it stops counting as verified, so it can't hold
+     the domain from the store that shows it is its. The row stays, and a check that finds the new record verifies it. */
+  UPDATE store_domains SET status = 'update', problem = NULL, verified_at = NULL, www_state = NULL, points_to = NULL, www_points_to = NULL
+   WHERE verified_at IS NOT NULL AND proof IS NULL;
+  UPDATE store_domains SET status = 'pending', problem = NULL WHERE problem = 'taken';
 
   /* ---------- notes for the Bastah Ship courier (owner, 16 Dec 2026) ----------
      courier_note: the merchant's standing note for Bastah Ship's courier at pickup (Delivery options «ملاحظات لمندوب
