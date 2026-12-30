@@ -591,7 +591,11 @@ async function purgeFromCache(ids: string[]): Promise<void> {
    both are, and the file goes as a takedown would have taken it (the same picture, kept before it was cleaned, was
    never matched by the takedown's hashes). A file whose cleaned form the same account already keeps as another file is
    left as it is: both addresses are in use, and the two can't share a hash (media_account_sha). */
-const CLEAN_DONE = "media-cleaned-1";
+const CLEAN_DONE = "media-cleaned-2";
+/* The first pass (17 Dec 2026) read documents and ticket pictures in the order of their ids as text ("100" before "99"),
+   so it could jump over some and still be marked done. The second reads those two tables again, and the stores' files
+   only where the first never finished: their ids are text, and it reached every one. */
+const CLEAN_FIRST = "media-cleaned-1";
 const CLEAN_LOCK = 71009;
 const CLEAN_BATCH = 25;
 
@@ -676,18 +680,20 @@ export async function cleanOldFiles(pool: Pool): Promise<Record<string, CleanCou
     locked = (await lockClient.query(`SELECT pg_try_advisory_lock($1) AS ok`, [CLEAN_LOCK])).rows[0]?.ok === true;
     /* another server is doing it */
     if (!locked) return null;
-    const done = await pool.query(`SELECT 1 FROM start_seeds WHERE key = $1`, [CLEAN_DONE]);
-    if (done.rows.length) return null;
+    const done = (await pool.query(`SELECT key FROM start_seeds WHERE key = ANY($1::text[])`, [[CLEAN_DONE, CLEAN_FIRST]])).rows.map((r) => r.key);
+    if (done.includes(CLEAN_DONE)) return null;
     /* files kept from now on are cleaned on the way in: only the ones already there are looked at */
     const until = (await pool.query(`SELECT now()::text AS t`)).rows[0].t as string;
-    /* the table, how its ids sort, and how one row is cleaned; the ids only are read a batch at a time (keyset) */
+    /* the table, how its ids sort, and how one row is cleaned; the ids only are read a batch at a time (keyset),
+       in the table's own order: a bare "id" would be the text beside it */
     const tables: [string, string, string, (id: string) => Promise<Cleaned>][] = [
       ["media", `SELECT id FROM media WHERE id > $1 AND backend = 'postgres' AND created_at < $2::timestamptz ORDER BY id LIMIT $3`, "", (id) => cleanOneMedia(pool, id)],
-      ["documents", `SELECT id::text AS id FROM documents WHERE id > $1::bigint AND data IS NOT NULL AND created_at < $2::timestamptz ORDER BY id LIMIT $3`, "0", (id) => cleanOneDocument(pool, id)],
-      ["ticket_pictures", `SELECT id::text AS id FROM ticket_pictures WHERE id > $1::bigint AND created_at < $2::timestamptz ORDER BY id LIMIT $3`, "0", (id) => cleanOneTicketPicture(pool, id)],
+      ["documents", `SELECT id::text AS id FROM documents WHERE id > $1::bigint AND data IS NOT NULL AND created_at < $2::timestamptz ORDER BY documents.id LIMIT $3`, "0", (id) => cleanOneDocument(pool, id)],
+      ["ticket_pictures", `SELECT id::text AS id FROM ticket_pictures WHERE id > $1::bigint AND created_at < $2::timestamptz ORDER BY ticket_pictures.id LIMIT $3`, "0", (id) => cleanOneTicketPicture(pool, id)],
     ];
     const counts: Record<string, CleanCount> = {};
     for (const [table, list, first, clean] of tables) {
+      if (table === "media" && done.includes(CLEAN_FIRST)) continue;
       const n: CleanCount = (counts[table] = { checked: 0, cleaned: 0, skipped: 0, removed: 0, failed: 0 });
       for (let after = first; ; ) {
         const { rows } = await pool.query(list, [after, until, CLEAN_BATCH]);
