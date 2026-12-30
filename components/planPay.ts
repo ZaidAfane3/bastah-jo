@@ -34,7 +34,14 @@ export function cleanReference(v: unknown): string | null {
 
 /** What a payment does for him: his first plan, one more month of the same one, or another plan */
 export type PayKind = "start" | "renew" | "change";
-type Paid = { plan: PlanId | null; paidUntil: string | null; planDay: number | null };
+/** `sentInTime`: this money is his transfer that was sent by that last paid day (server/planEnd.ts sentInTimeSql) */
+type Paid = { plan: PlanId | null; paidUntil: string | null; planDay: number | null; sentInTime?: boolean };
+
+/** The day a payment's months are counted on. A renewal he sent by his last paid day kept his store open while it waited, so
+    confirmed after that day it goes on from it: no free days, no lost ones (owner, 30 Dec 2026). Anything else counts from
+    today: a store that closed first, and another plan, which starts the day it is confirmed. */
+const countsFrom = (now: Paid, to: PlanId, today: string): string =>
+  now.sentInTime && now.plan === to && now.paidUntil !== null && now.paidUntil < today ? now.paidUntil : today;
 
 const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
 
@@ -42,7 +49,10 @@ const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
     (shops.plan_day). Another plan starts today, and the paid days left of the old one are not lost: they become days of
     the new one worth the same money (20 days of Growth at 19.99 are 9 days of Pro at 39.99, rounded down). */
 export function payOutcome(s: PlansSetting, now: Paid, to: PlanId, today: string): { kind: PayKind; until: string; planDay: number | null; credit: number } {
-  if (now.plan === to) return { kind: "renew", until: extendPaidUntil(now.paidUntil, 1, today, now.planDay), planDay: planDayOf(now.paidUntil, today, now.planDay), credit: 0 };
+  if (now.plan === to) {
+    const from = countsFrom(now, to, today);
+    return { kind: "renew", until: extendPaidUntil(now.paidUntil, 1, from, now.planDay), planDay: planDayOf(now.paidUntil, from, now.planDay), credit: 0 };
+  }
   const month = extendPaidUntil(null, 1, today);
   if (now.plan === null) return { kind: "start", until: month, planDay: planDayOf(null, today, null), credit: 0 };
   const left = now.paidUntil === null ? 0 : Math.max(0, Math.round((dayAt(now.paidUntil) - dayAt(today)) / 86_400_000));
@@ -55,7 +65,8 @@ export function payOutcome(s: PlansSetting, now: Paid, to: PlanId, today: string
     gives it, the others on from there */
 export function payMonths(s: PlansSetting, now: Paid, to: PlanId, months: number, today: string): { until: string; planDay: number | null; credit: number } {
   const { until, planDay, credit } = payOutcome(s, now, to, today);
-  return months <= 1 ? { until, planDay, credit } : { until: extendPaidUntil(until, months - 1, today, planDay), planDay: planDayOf(until, today, planDay), credit };
+  const from = countsFrom(now, to, today);
+  return months <= 1 ? { until, planDay, credit } : { until: extendPaidUntil(until, months - 1, from, planDay), planDay: planDayOf(until, from, planDay), credit };
 }
 
 /** A request as his page shows it: waiting for staff, or the last one's answer */
@@ -69,6 +80,9 @@ export type PlanPayInfo = {
   storeNumber: string;
   plan: PlanId | null;
   paidUntil: string | null;
+  /** the request that waits was sent by that last paid day, so a renewal goes on from it whichever day it is confirmed
+      (also one sent in its place, which keeps the first one's moment) */
+  sentInTime?: boolean;
   /** one month of each plan, paid today */
   plans: { id: PlanId; price: number; kind: PayKind; until: string; credit: number }[];
   /** his last request: waiting; refused, until he sends another or a payment is recorded; or received, for the days its

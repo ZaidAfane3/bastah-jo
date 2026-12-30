@@ -72,7 +72,7 @@ export const askTheme = (accountId: string, ask: { theme: string; price: number;
     /* a theme made free meanwhile is told by its price too: it is taken, not paid for */
     if (!(price > 0) || !samePrice(ask.price, price)) return { result: "price-changed", price };
     const sent = old === null ? null : (await c.query(`DELETE FROM theme_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
-    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()))`, [accountId, ask.theme, price, plainText(ask.reference), sent]);
+    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at, asked_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), now())`, [accountId, ask.theme, price, plainText(ask.reference), sent]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the theme request just saved can't be read");
     return { result: "ok", request };

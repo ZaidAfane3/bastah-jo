@@ -2055,6 +2055,10 @@ export const DIWAN_SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* when this very number was sent: one sent in place of another keeps the first one's created_at, but is news to staff
+     (server/badges.ts). None: from before 30 Dec 2026, then created_at. */
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
   /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
      charged for it, so it is never counted as money). One payment buys one theme. */
   ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;

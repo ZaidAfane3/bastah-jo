@@ -38,6 +38,9 @@ describe("the page's state", () => {
   it("says the last day for sure only when renewing a plan still paid", () => {
     expect(fixedDay(info(), "renew", today)).toBe(true);
     expect(fixedDay(info({ paidUntil: "2026-12-20" }), "renew", today)).toBe(false);
+    /* his transfer was sent by that day: the month goes on from it, whichever day it is confirmed */
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "renew", today)).toBe(true);
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "change", today)).toBe(false);
     expect(fixedDay(info(), "change", today)).toBe(false);
   });
 });

@@ -479,13 +479,13 @@ export const planClosedEmail = (lang: EmailLang, p: { plan: string; until: strin
       ? {
           subject: "نتحقق من تحويلك، ومتجرك مغلق الآن",
           heading: "نتحقق من تحويلك",
-          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلنا رقم تحويلك ونتحقق منه الآن، ويمكن أن يُفتح متجرك من جديد فور تأكيده.\nلا داعي لإرسال المبلغ مرة أخرى.`,
+          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلتنا دفعتك ونتحقق منها الآن. يمكن أن يُفتح متجرك من جديد فور تأكيدها.\nلا داعي لإرسال المبلغ مرة أخرى.`,
           button: { label: "افتح صفحة الدفع", url: link(payPlanHref()) },
         }
       : {
           subject: "We're checking your transfer, and your store is closed for now",
           heading: "We're checking your transfer",
-          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We got the number of your transfer and are checking it now, and your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
+          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We received your payment and are checking it. Your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
           button: { label: "Open the payment page", url: link(payPlanHref()) },
         };
   const button = renewButton(lang, p.plan);
@@ -511,13 +511,13 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
     ? {
         subject: "نتحقق من تحويلك، والطلبات الجديدة متوقفة مؤقتًا",
         heading: "نتحقق من تحويلك",
-        text: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
+        text: "وصلتنا دفعتك ونتحقق منها الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكدها، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
         button,
       }
     : {
         subject: "We're checking your transfer, and new orders are paused",
         heading: "We're checking your transfer",
-        text: "We got the number of the transfer for your plan and are checking it now. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
+        text: "We received your payment and are checking it. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
         button,
       };
 };

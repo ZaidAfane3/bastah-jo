@@ -4,24 +4,27 @@ import { isPlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
+import { JORDAN_TODAY } from "@/server/jordanSql";
+import { liveSql, sentInTimeSql } from "@/server/planEnd";
 import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
 import { themeNames } from "@/server/themeNames";
 
 export const dynamic = "force-dynamic";
 
-/* The transfers waiting for staff, oldest first: `rows` for a plan, `themes` for a theme. Diwan's Payments page shows them
+/* The transfers waiting for staff: first the plans' whose store's plan has ended (`ended`), then the others, oldest first in
+   both: `rows` for a plan, `themes` for a theme. Diwan's Payments page shows them
    together at its top; one is confirmed or refused by ./[id], a theme's by ../theme-requests/[id]. No email or mobile here (security F08): the store's page shows them after the staff member's password. */
 export const GET = staffRoute("billing", async () => {
   const pool = await db();
-  const from = (table: string, what: string) =>
+  const from = (table: string, what: string, first = "") =>
     pool.query(
-      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
-              s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day
+      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner, a.lang,
+              s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day, COALESCE(s.plan IS NOT NULL AND s.plan_paid_until < ${JORDAN_TODAY}, false) AS ended, ${sentInTimeSql("s")} AS sent_in_time, ${liveSql("s")} AS live
          FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
-        WHERE r.status = 'waiting' ORDER BY r.created_at, r.id LIMIT 200`,
+        WHERE r.status = 'waiting' ORDER BY ${first}r.created_at, r.id LIMIT 200`,
     );
-  const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id")]);
+  const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan", "ended DESC, "), from("theme_requests", "theme_id")]);
   const today = storeToday();
   const sent = (r: Record<string, unknown>) => ({
     id: String(r.id),
@@ -29,6 +32,7 @@ export const GET = staffRoute("billing", async () => {
     shop: r.shop as string | null,
     storeNumber: r.store_number == null ? null : Number(r.store_number),
     owner: r.owner as string,
+    lang: r.lang === "en" ? ("en" as const) : ("ar" as const),
     amount: String(r.amount),
     reference: r.reference as string,
     sentAt: new Date(r.created_at as string).toISOString(),
@@ -37,8 +41,8 @@ export const GET = staffRoute("billing", async () => {
   });
   const rows = plans.rows.map((r): PlanTransfer => {
     const row = sent(r);
-    const { kind, until, credit } = payOutcome(setting, { ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day) }, r.plan, today);
-    return { ...row, plan: r.plan, gives: { kind, until, credit } };
+    const { kind, until, credit } = payOutcome(setting, { ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true }, r.plan, today);
+    return { ...row, plan: r.plan, ended: r.ended === true, held: r.ended === true && r.sent_in_time === true, live: r.live === true, gives: { kind, until, credit } };
   });
   /* each theme's name is asked for once */
   const names = new Map<string, ReturnType<typeof themeNames>>();
