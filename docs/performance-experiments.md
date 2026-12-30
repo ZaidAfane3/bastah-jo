@@ -5,13 +5,14 @@ decided, including the ones that failed or were dropped. Started 30 Dec 2026 on 
 
 ## Running rank of the pull requests
 
-Ranked by size of win, then by lower risk. Nothing here is merged by the hunt: every pull request waits for a person.
+Ranked by size of win (how many people feel it, how often, by how much), then by lower risk. Nothing here is merged by the hunt: every pull request waits for a person.
 
 | Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
+| 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium |
+| 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
 
-Being built, not ranked until measured in a pull request: E1 to E3 and E5 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E3 and E5 to E23 below.
 
 ## How things are measured
 
@@ -27,7 +28,7 @@ Being built, not ranked until measured in a pull request: E1 to E3 and E5 to E23
 ## Experiments
 
 ### E1. Home and Reports download every order again each minute
-- **Status:** being built.
+- **Status:** pull request [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128). **Win high, risk medium** (it feeds money figures).
 - **Found by three separate hunts.** `components/useStoreOrders.ts` reads `GET /api/orders?all=1` whole every 60 s, on each return to the tab and on each page change.
 - **Before:** one idle Home tab for 5 minutes, scaled to an hour: huge store 375,843 KB, medium 31,697 KB, small 948 KB. Server CPU for one
   read: 4.2 to 6 s, about 0.45 s, about 0.02 s.
@@ -36,6 +37,20 @@ Being built, not ranked until measured in a pull request: E1 to E3 and E5 to E23
 - **Trial B, only the changed orders** (outside the app): nothing changed 0.5 / 2.5 / 9 ms of Node CPU (small / medium / huge); the merged list equalled a full read, leaving out
   `archived`. It went by `updated_at`, which some updates don't set, so on its own it could miss a change.
 - **Also:** at 400 kbps the huge store's Home never loads, because each 1 MB page has 30 s in all.
+- **Built:** the orders stay in the tab's memory, and a check asks only for those written since, found by Postgres' own transaction numbers. When unsure, and every 6 hours, everything is read again.
+- **After, a check with nothing new** (old and new in turn, shared machine):
+
+  | Orders | Sent | Server CPU | Postgres CPU | Time |
+  | --- | --- | --- | --- | --- |
+  | 100 | 10.9 → 0.2 KB | 25 → 6 ms | 5 → 2 ms | 39 → 11 ms |
+  | 5,000 | 523 → 0.2 KB | 608 → 8 ms | 69 → 7 ms | 819 → 17 ms |
+  | 60,000 | 6,253 → 0.2 KB | 6,230 → 9 ms | 710 → 71 ms | 9,048 → 96 ms |
+
+- **The first read of a page load is not faster.**
+- **Bad conditions:** at 400 kbps the huge store failed at 50 s before, now its figures come at 176 s; medium about the same first time (41 → 40 s), then 12 → 0.4 s a check, also with the old device.
+  Three minutes offline: the figures stay, a new order appears at the next check. 1,518 changes in a minute while two readers checked: both ended equal to a whole read.
+- **Not tested:** a real phone, more than 300,000 real orders, a database restore under a running server, two browser windows.
+- **Left as it is:** for a month, quarter or year still going, Reports asks for its figures each minute; they count visits and products too.
 
 ### E2. The Wallet reads every order for any period
 - **Status:** being built. `server/wallet.ts` walletOrders.
