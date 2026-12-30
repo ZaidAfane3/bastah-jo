@@ -6,7 +6,7 @@ import { bi } from "./words";
    read the title and description too.
 
    The questions and answers are the mock-up's, word for word (Dukkan-Dashboard-Redesign faq.html / faq-en.html), by the
-   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). The one `pending` note is the mock-up's own. */
+   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). */
 
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),

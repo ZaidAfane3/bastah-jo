@@ -96,7 +96,8 @@ PostgreSQL.
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
   (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
-  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it. His dashboard stays open to him,
+  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
+  day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
@@ -113,6 +114,8 @@ PostgreSQL.
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
+  Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.
+  The box says so when refusing closes the store (`held`: only this transfer keeps it open), and such a transfer can't be closed as a payment of an earlier month.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.

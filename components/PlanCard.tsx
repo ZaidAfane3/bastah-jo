@@ -54,10 +54,12 @@ const words = {
     /* his transfer waits for staff: the words of the emails that say it (server/emailWords.ts pausedCheckingEmail,
        planClosedEmail), and what it means for his store meanwhile */
     checkingTitle: "We're checking your transfer",
-    checking: "We got the number of the transfer for your plan and are checking it now.",
+    checking: "We received your payment and are checking it.",
+    checkingOpen: "Your store stays open.",
+    checkingFree: (until: string) => `If we haven't confirmed it by ${until}, new orders in your store pause until we do.`,
     checkingPaused: "New orders in your store are paused until it is confirmed, then they start again by themselves.",
-    checkingHeld: "Your plan's last paid day has passed, and your store stays open until your transfer is answered. If it isn't confirmed, your store closes.",
-    checkingClosed: "Your plan ended, so your store is closed to customers. It can open again as soon as the transfer is confirmed.",
+    checkingHeld: "Your store stays open. Your plan's last paid day has passed, so if we can't confirm the payment, your store closes.",
+    checkingClosed: "Your plan ended, so your store is closed to customers. It can open again as soon as the payment is confirmed.",
     noNeed: "There's no need to send the money again.",
     openPay: "Open the payment page",
     failed: "Your plan couldn't be loaded. Check your connection and try again.",
@@ -92,10 +94,12 @@ const words = {
     of: (a: string, b: string) => `${a} من ${b}`,
     freeTitle: "استخدمت طلباتك المجانية",
     checkingTitle: "نتحقق من تحويلك",
-    checking: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن.",
-    checkingPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها.",
-    checkingHeld: "انقضى آخر يوم مدفوع من باقتك، ويبقى متجرك مفتوحًا حتى الرد على تحويلك. إن لم يُؤكَّد، يُغلق متجرك.",
-    checkingClosed: "انتهت باقتك، فمتجرك مغلق أمام العملاء. يمكن أن يُفتح من جديد فور تأكيد التحويل.",
+    checking: "وصلتنا دفعتك ونتحقق منها الآن.",
+    checkingOpen: "يبقى متجرك مفتوحًا.",
+    checkingFree: (until: string) => `إن لم نؤكدها قبل ${until}، تتوقف الطلبات الجديدة في متجرك مؤقتًا حتى نؤكدها.`,
+    checkingPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكدها، ثم تعود وحدها.",
+    checkingHeld: "يبقى متجرك مفتوحًا. انقضى آخر يوم مدفوع من باقتك، فإن لم نتمكن من تأكيد الدفعة يُغلق متجرك.",
+    checkingClosed: "انتهت باقتك، فمتجرك مغلق أمام العملاء. يمكن أن يُفتح من جديد فور تأكيد الدفعة.",
     noNeed: "لا داعي لإرسال المبلغ مرة أخرى.",
     openPay: "افتح صفحة الدفع",
     failed: "تعذّر تحميل باقتك. تحقق من اتصالك وحاول مجددًا.",
@@ -126,11 +130,13 @@ export function renewText(p: MerchantPlan | null, lang: Lang): PlanText | null {
 }
 
 /** His transfer waits for staff: said in place of everything that asks him to pay, or he could pay twice; with what it
-    means for his store meanwhile, and the button to the transfer */
+    means for his store meanwhile (his days to choose a plan run on while it waits, server/freeStart.ts; nothing, of one
+    customers can't open anyway: not opened yet, or closed by him), and the button to the transfer */
 function checkingText(p: MerchantPlan, lang: Lang): PlanText | null {
   if (!p.checking) return null;
   const w = words[lang];
-  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.renewal?.state === "held" ? w.checkingHeld : p.free?.paused ? w.checkingPaused : "";
+  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.free?.paused ? w.checkingPaused : !p.live ? "" : p.renewal?.state === "held" ? w.checkingHeld
+    : p.free?.done && p.free.endsAt ? w.checkingFree(dateText(p.free.endsAt, lang, "weekdayDayMonthTime")) : w.checkingOpen;
   return { title: w.checkingTitle, text: [w.checking, store, w.noNeed].filter(Boolean).join(" "), button: w.openPay, href: payPlanHref() };
 }
 

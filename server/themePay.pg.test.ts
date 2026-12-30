@@ -428,6 +428,13 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     const a = await ask();
     expect(Number(count(await overview()))).toBe(before + 1);
     expect(await badges()).toBe(was + 1);
+    /* seen, then another number sent in its place: new again */
+    await rowsOf(`UPDATE theme_requests SET created_at = now() - interval '2 hours' WHERE id = $1`, [a.request]);
+    await rowsOf(`UPDATE staff_seen SET seen_at = now() WHERE tab = 'payments'`);
+    const seen = await badges();
+    const again = await pay("POST", a, form("RIGHT AGAIN", { replaces: a.request }));
+    expect([again.status, await badges()]).toEqual([200, seen + 1]);
+    a.request = again.data.request.id as string;
     await answerTo(a.request, { refuse: true, reason: "No such transfer" });
     expect(Number(count(await overview()))).toBe(before);
   });

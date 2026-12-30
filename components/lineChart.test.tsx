@@ -26,6 +26,11 @@ describe("the line chart", () => {
     }
     expect(draw([0, 25, 7]).match(/lc-mark/g)?.length).toBe(4);
   });
+  it("keeps its soft fill at the chart's own height, and thin lines for a year", () => {
+    /* a big day outside the strip's window would stretch the fill away */
+    expect(draw([1, 2, 3])).toMatch(/gradientUnits="userSpaceOnUse"[^>]*y2="300"/);
+    expect([31, 92, 365].map((n) => draw(Array.from({ length: n }, (_, i) => i % 7)).includes("data-dense"))).toEqual([false, false, true]);
+  });
   it("shows the strip only for more than about six weeks", () => {
     expect([31, 92].map((n) => draw(Array.from({ length: n }, (_, i) => i % 7)).includes("lc-strip"))).toEqual([false, true]);
   });
