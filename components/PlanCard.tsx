@@ -54,6 +54,7 @@ const words = {
     checkingTitle: "We're checking your transfer",
     checking: "We received your payment and are checking it.",
     checkingOpen: "Your store stays open.",
+    checkingFree: (until: string) => `If we haven't confirmed it by ${until}, new orders in your store pause until we do.`,
     checkingPaused: "New orders in your store are paused until it is confirmed, then they start again by themselves.",
     checkingHeld: "Your store stays open. Your plan's last paid day has passed, so if we can't confirm the payment, your store closes.",
     checkingClosed: "Your plan ended, so your store is closed to customers. It can open again as soon as the payment is confirmed.",
@@ -92,6 +93,7 @@ const words = {
     checkingTitle: "نتحقق من تحويلك",
     checking: "وصلتنا دفعتك ونتحقق منها الآن.",
     checkingOpen: "يبقى متجرك مفتوحًا.",
+    checkingFree: (until: string) => `إن لم نؤكدها قبل ${until}، تتوقف الطلبات الجديدة في متجرك مؤقتًا حتى نؤكدها.`,
     checkingPaused: "الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكدها، ثم تعود وحدها.",
     checkingHeld: "يبقى متجرك مفتوحًا. انقضى آخر يوم مدفوع من باقتك، فإن لم نتمكن من تأكيد الدفعة يُغلق متجرك.",
     checkingClosed: "انتهت باقتك، فمتجرك مغلق أمام العملاء. يمكن أن يُفتح من جديد فور تأكيد الدفعة.",
@@ -125,12 +127,13 @@ export function renewText(p: MerchantPlan | null, lang: Lang): PlanText | null {
 }
 
 /** His transfer waits for staff: said in place of everything that asks him to pay, or he could pay twice; with what it
-    means for his store meanwhile (nothing, of one customers can't open anyway: not opened yet, or closed by him), and the
-    button to the transfer */
+    means for his store meanwhile (his days to choose a plan run on while it waits, server/freeStart.ts; nothing, of one
+    customers can't open anyway: not opened yet, or closed by him), and the button to the transfer */
 function checkingText(p: MerchantPlan, lang: Lang): PlanText | null {
   if (!p.checking) return null;
   const w = words[lang];
-  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.free?.paused ? w.checkingPaused : !p.live ? "" : p.renewal?.state === "held" ? w.checkingHeld : w.checkingOpen;
+  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.free?.paused ? w.checkingPaused : !p.live ? "" : p.renewal?.state === "held" ? w.checkingHeld
+    : p.free?.done && p.free.endsAt ? w.checkingFree(dateText(p.free.endsAt, lang, "weekdayDayMonthTime")) : w.checkingOpen;
   return { title: w.checkingTitle, text: [w.checking, store, w.noNeed].filter(Boolean).join(" "), button: w.openPay, href: payPlanHref() };
 }
 

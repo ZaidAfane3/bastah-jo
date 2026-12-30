@@ -572,7 +572,7 @@ describe("the merchant's own pages for his transfer", () => {
     const now = Date.parse("2026-12-29T09:00:00Z");
     const rows = {
       closed: { plan: "growth", paidUntil: "2026-12-27" }, held: { plan: "growth", paidUntil: "2026-12-27", sentInTime: true }, ending: { plan: "growth", paidUntil: "2026-12-30" }, paid: { plan: "growth", paidUntil: "2027-01-28" },
-      "free start over": { plan: null, paidUntil: null, freeUsedAt: "2026-12-20T09:00:00Z", freeUsedOf: 5 }, "free start": { plan: null, paidUntil: null },
+      "free start over": { plan: null, paidUntil: null, freeUsedAt: "2026-12-20T09:00:00Z", freeUsedOf: 5 }, "choosing a plan": { plan: null, paidUntil: null, freeUsedAt: "2026-12-28T09:00:00Z", freeUsedOf: 5 }, "free start": { plan: null, paidUntil: null },
     };
     for (const [name, r] of Object.entries(rows))
       for (const lang of ["en", "ar"] as const)
@@ -600,7 +600,9 @@ describe("the merchant's own pages for his transfer", () => {
             expect(all.includes(paused), at).toBe(name === "free start over");
             /* the owner's sentence, whole, wherever his store is open; it is closed when his plan ended and he sent it after */
             expect(/your store is closed|متجرك مغلق/.test(all), at).toBe(name === "closed");
-            expect(/We received your payment and are checking it\. Your store stays open\.|وصلتنا دفعتك ونتحقق منها الآن\. يبقى متجرك مفتوحًا\./.test(all), at).toBe(live && name !== "closed" && name !== "free start over");
+            expect(/We received your payment and are checking it\. Your store stays open\.|وصلتنا دفعتك ونتحقق منها الآن\. يبقى متجرك مفتوحًا\./.test(all), at).toBe(live && !["closed", "free start over", "choosing a plan"].includes(name));
+            /* his days to choose run on while it waits: he is told when orders pause */
+            expect(/If we haven't confirmed it by Thursday 31 December|إن لم نؤكدها قبل الخميس/.test(all), at).toBe(live && name === "choosing a plan");
             if (!live) expect(all, at).not.toMatch(/stays open|يبقى متجرك مفتوح/);
             expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
           }
