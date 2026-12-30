@@ -1532,7 +1532,7 @@ export function Products() {
                             {!demoActive() && <button type="button" className="pp-imc" onClick={() => { setPhotoLive(null); setCropAt(i); }} title={p.cropBtn} aria-label={p.cropBtn}><CropIcon /></button>}
                             {/* only a photo kept in the store: one not sent yet has no address the server knows */}
                             {photoAi && u.startsWith("/media/") && !broken.includes(u) && (
-                              <button type="button" className="pp-imi" onClick={() => setImprove(u)}><SparkIcon />{photoAi.open?.photo === u ? PHOTO_WORDS[lang].waiting : PHOTO_WORDS[lang].title}</button>
+                              <button type="button" className="pp-imi" onClick={() => setImprove(u)}><SparkIcon />{photoAi.open.some((e) => e.photo === u) ? PHOTO_WORDS[lang].waiting : PHOTO_WORDS[lang].title}</button>
                             )}
                           </div>
                         ))}

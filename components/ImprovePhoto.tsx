@@ -59,7 +59,7 @@ export function ImprovePhoto({
 }) {
   const w = PHOTO_WORDS[lang];
   /* the one made from this photo that still waits for him */
-  const [edit, setEdit] = useState<PhotoEdit | null>(info.open?.photo === photo ? info.open : null);
+  const [edit, setEdit] = useState<PhotoEdit | null>(info.open.find((e) => e.photo === photo) ?? null);
   const [style, setStyle] = useState<PhotoStyle>(edit?.style ?? "clean");
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState<"ask" | "use" | null>(null);
@@ -95,10 +95,10 @@ export function ImprovePhoto({
       }
       if (r?.status === 404 || (now && now.status !== "running")) {
         /* a failed "Try again" leaves him the good one he had before it */
-        const last = (await onInfo())?.open;
+        const last = (await onInfo())?.open.find((e) => e.photo === photo);
         if (!on) return;
-        setEdit(last?.photo === photo && last.status === "done" ? last : null);
-        setProblem(w.problems.failed);
+        setEdit(last?.status === "done" ? last : null);
+        setProblem(now?.refused ? w.problems.refused : w.problems.failed);
         return;
       }
       timer = setTimeout(ask, 2_500);

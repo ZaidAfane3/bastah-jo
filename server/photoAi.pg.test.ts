@@ -163,11 +163,11 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
     const bad = await makeOne(m, photo);
     expect(await rowOf(bad)).toMatchObject({ status: "failed", picture: null, cost: null });
     expect((await rowOf(bad)).problem).toContain("502");
-    expect(await info(m)).toMatchObject({ limit: 2, used: 0, open: null });
+    expect(await info(m)).toMatchObject({ limit: 2, used: 0, open: [] });
     reply = () => made();
     await makeOne(m, photo);
     const again = await makeOne(m, photo);
-    expect(await info(m)).toMatchObject({ limit: 2, used: 2, open: { id: again, photo, status: "done" } });
+    expect(await info(m)).toMatchObject({ limit: 2, used: 2, open: [{ id: again, photo, status: "done" }] });
     expect(await ask(m, photo)).toMatchObject({ status: 409, data: { result: "limit" } });
     expect(asked).toHaveLength(3);
     /* a bigger plan has more; a new month starts again (Jordan's) */
@@ -225,7 +225,7 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
     expect((await pictureFor(id, b.cookie)).status).toBe(404);
     expect((await pictureFor(id, "")).status).toBe(401);
     expect((await rowOf(id)).status).toBe("done");
-    expect((await info(b)).open).toBeNull();
+    expect((await info(b)).open).toEqual([]);
   });
 
   it("Use keeps the new photo as a file of the store, once, and never touches the original", async () => {
@@ -253,19 +253,79 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
     reply = () => Response.json({}, { status: 502 });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await makeOne(m, photo);
-    expect((await info(m)).open?.id).toBe(first);
+    expect((await info(m)).open.map((e) => e.id)).toEqual([first]);
     reply = () => made();
     const second = await makeOne(m, photo);
-    expect((await info(m)).open?.id).toBe(second);
+    expect((await info(m)).open.map((e) => e.id)).toEqual([second]);
     await hit(await one(), "POST", m.cookie, { params: { id: second }, body: {} });
-    expect((await info(m)).open).toBeNull();
+    expect((await info(m)).open).toEqual([]);
+  });
+
+  it("a new photo he hasn't answered stays offered beside another photo's, for as long as it is kept", async () => {
+    const m = await merchant();
+    const [a, b] = [await photoOf(m), await photoOf(m)];
+    const first = await makeOne(m, a);
+    const second = await makeOne(m, b);
+    await pool.query(`UPDATE photo_edits SET created_at = now() - interval '9 days' WHERE id = $1`, [first]);
+    expect((await info(m)).open.map((e) => [e.id, e.photo]).sort()).toEqual([[first, a], [second, b]].sort());
+    await hit(await one(), "DELETE", m.cookie, { params: { id: second } });
+    expect((await info(m)).open.map((e) => e.id)).toEqual([first]);
+    await pool.query(`UPDATE photo_edits SET picture = NULL WHERE id = $1`, [first]);
+    expect((await info(m)).open).toEqual([]);
+  });
+
+  it("a moving picture, or one that can't be opened, is told at once and never sent", async () => {
+    const m = await merchant();
+    const { default: sharp } = await import("sharp");
+    const frame = (c: string) => sharp({ create: { width: 40, height: 40, channels: 3, background: c } }).png().toBuffer();
+    const moving = await sharp([await frame("red"), await frame("blue")], { join: { animated: true } }).webp().toBuffer();
+    expect((await sharp(moving).metadata()).pages).toBe(2);
+    const { putMedia } = await import("./media");
+    const kept = await putMedia(pool, m.id, "product", moving);
+    if (!kept.ok) throw new Error(kept.problem);
+    const r = await hit(await all(), "POST", m.cookie, { body: { photo: kept.url, style: "studio", accept: true } });
+    expect([r.status, (await r.json()).result]).toEqual([400, "invalid"]);
+    expect((await pool.query(`SELECT 1 FROM photo_edits WHERE account_id = $1`, [m.id])).rowCount).toBe(0);
+  });
+
+  it("money the service took for a photo that failed is in Diwan's cost, and a refusal says so", async () => {
+    const m = await merchant();
+    const photo = await photoOf(m);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cost = async () => (await diwan("?view=overview")).data.costUsd as number;
+    const before = await cost();
+    reply = () => Response.json({ data: [{ b64_json: Buffer.from("not a picture").toString("base64") }], usage: { cost: 0.04 } });
+    await makeOne(m, photo);
+    reply = () => Response.json({ data: [], usage: { cost: 0.02 } });
+    await makeOne(m, photo);
+    expect((await cost()) - before).toBeCloseTo(0.06, 6);
+    reply = () => Response.json({ error: { message: "policy" } }, { status: 403 });
+    const id = await makeOne(m, photo);
+    expect((await cost()) - before).toBeCloseTo(0.06, 6);
+    expect(((await (await hit(await one(), "GET", m.cookie, { params: { id } })).json()) as any).edit).toMatchObject({ status: "failed", refused: true });
+  });
+
+  it("is kept for the days he was told, or fewer, never more", async () => {
+    const { clearOldPhotos } = await import("./photoAi");
+    const m = await merchant();
+    const photo = await photoOf(m);
+    await setting({ keepDays: 10 });
+    const short = await makeOne(m, photo);
+    await setting({ keepDays: 90 });
+    const long = await makeOne(m, photo);
+    await pool.query(`UPDATE photo_edits SET created_at = now() - interval '11 days' WHERE account_id = $1`, [m.id]);
+    await clearOldPhotos(pool);
+    expect([(await rowOf(short)).picture === null, (await rowOf(long)).picture === null]).toEqual([true, false]);
+    await setting({ keepDays: 5 });
+    await clearOldPhotos(pool);
+    expect((await rowOf(long)).picture).toBeNull();
   });
 
   it("Cancel stops offering it, still counts it, and leaves it to staff", async () => {
     const m = await merchant();
     const id = await makeOne(m, await photoOf(m));
     expect((await hit(await one(), "DELETE", m.cookie, { params: { id } })).status).toBe(200);
-    expect(await info(m)).toMatchObject({ used: 1, open: null });
+    expect(await info(m)).toMatchObject({ used: 1, open: [] });
     expect((await hit(await one(), "POST", m.cookie, { params: { id }, body: {} })).status).toBe(409);
     expect((await staffPicture(id, "result")).status).toBe(200);
   });

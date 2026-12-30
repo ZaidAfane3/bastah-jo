@@ -46,8 +46,9 @@ export const PHOTO_ACCEPT = bi(
   "لديّ الحق في استخدام هذه الصورة، وسأتحقق من أن النتيجة تُظهر منتجي الحقيقي.",
 );
 
-/** A new photo on its way or waiting for his answer. `photo`: the address of the one it was made from */
-export type PhotoEdit = { id: string; photo: string; style: PhotoStyle; status: "running" | "done" | "used" | "dropped" | "failed" };
+/** A new photo on its way or waiting for his answer. `photo`: the address of the one it was made from; `refused`: it
+    failed because the service would not take the photo, and the same one again would fail again */
+export type PhotoEdit = { id: string; photo: string; style: PhotoStyle; status: "running" | "done" | "used" | "dropped" | "failed"; refused?: true };
 
 /** What the editor reads (GET /api/photo-edits) */
 export type PhotoAiInfo =
@@ -62,8 +63,8 @@ export type PhotoAiInfo =
       accepted: boolean;
       /** the days a photo he doesn't use is kept, told before he accepts */
       keepDays: number;
-      /** his last one, while it is being made or waits for his answer */
-      open: PhotoEdit | null;
+      /** the last one of each photo, while it is being made or waits for his answer */
+      open: PhotoEdit[];
     };
 
 /* ---------------- Diwan's Photos page (app/diwan/(console)/photos) ---------------- */

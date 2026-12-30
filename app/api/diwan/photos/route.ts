@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 /* Diwan's Photos page: every photo «حسّن الصورة» made (server/photoAi.ts), read only. The pictures themselves come one by
    one from ./[id]/picture, never as an address of a store.
-   - ?view=overview: the month in Jordan's time: made out of Bastah's most, failed, and what they cost.
+   - ?view=overview: the month in Jordan's time: made out of Bastah's most, failed, and what they cost (one that failed only when the service said it took money for it).
    - ?view=stores: each store that ever made one, most this month first.
    - else the photos, newest first, 30 at a time (?before=<id>), by store (?shop=), Jordan day (?from=, ?to=), style and
      what became of them (?status=). */
@@ -39,7 +39,7 @@ export const GET = staffRoute("shops.read", async (req) => {
     const { photo_ai: s } = await readSettings(["photo_ai"] as const);
     const { rows } = await pool.query(
       `SELECT count(*) FILTER (WHERE status <> 'failed')::int AS made, count(*) FILTER (WHERE status = 'failed')::int AS failed,
-              COALESCE(sum(COALESCE(cost, $1::numeric)) FILTER (WHERE status IN ('done', 'used', 'dropped')), 0)::float AS cost
+              COALESCE(sum(CASE WHEN status IN ('done', 'used', 'dropped') THEN COALESCE(cost, $1::numeric) ELSE cost END), 0)::float AS cost
          FROM photo_edits WHERE ${THIS_MONTH}`,
       [PHOTO_USD],
     );
