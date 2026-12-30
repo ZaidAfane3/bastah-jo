@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { onceByKey } from "@/server/onceKey";
-import { answer, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
+import { addressBusy, answer, reserveTry, sameOrigin, storeForLimits, storeKey, readJsonOr, tooManyAtStore, unreadable } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { newsletterSignup } from "@/server/storeSignups";
 
@@ -22,8 +22,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   const p = await ctx.params;
   try {
     if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-    /* per visitor: a person signs up once or twice, a family on one connection a few times */
-    if (tooMany(req, "store-newsletter", 10, 15)) return answer({ result: "slow-down" }, 429);
+    if (addressBusy(req, "store-newsletter")) return answer({ result: "slow-down" }, 429);
     return await onceByKey("visitor", req, async () => {
       const read = await readJsonOr(req, MAX_BODY);
       if (!("body" in read)) return unreadable(read.why);
@@ -31,6 +30,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       /* per store, from every visitor together: only sign-ups that went through count */
       const shop = await storeForLimits(p.slug);
       if (!shop) return answer({ result: "none" }, 404);
+      /* per visitor at this store: a person signs up once or twice, a family on one connection a few times */
+      if (tooManyAtStore(req, "store-newsletter", shop, 10, 15)) return answer({ result: "slow-down" }, 429);
       const shopKey = storeKey("store-newsletter-shop", shop);
       /* taken before the database wait, so requests sent at the same moment can't all pass the look; given back when
          nothing was kept (as store orders, F10; "already" kept nothing either) */

@@ -442,6 +442,11 @@ export function tooManyAtStore(req: NextRequest, what: string, shop: FoundStore,
   return tooManyFor(`${what}@store-visitor:${shop}|${visitorIp(req)}`, max, minutes);
 }
 
+/** The other half of a limit at one store: a ceiling per address over every store together, and over refused tries. High
+    enough for many shoppers behind one carrier's address, low enough that one address can't try without end (each new
+    store, or broken tries that never reach a store's own count). This try counts; true when it is over. */
+export const addressBusy = (req: NextRequest, what: string, max = 300, minutes = 15): boolean => tooMany(req, `${what}-all`, max, minutes);
+
 /** The same limit for anything else than a visitor, such as one account from any address, or one store for all its
     visitors together: this try counts, and true when it is over `max` tries for this key in `minutes` */
 export function tooManyFor(key: string, max: number, minutes: number): boolean {

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable, visitorIp } from "@/server/auth";
+import { addressBusy, answer, reserveTry, sameOrigin, storeForLimits, storeKey, readJsonOr, tooManyAtStore, unreadable, visitorIp } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { cartFromLink, saveStoreCart, type CartSaveResult } from "@/server/storeCarts";
 
@@ -31,15 +31,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     const body = read.body;
     if (body.restore !== undefined) {
       /* a reminder's link opened: a few per visitor, so links can't be tried one after another */
-      if (tooMany(req, "store-cart-link", 20, 15)) return answer({ result: "slow-down" }, 429);
+      const at = await storeForLimits(p.slug);
+      if (addressBusy(req, "store-cart-link") || (at && tooManyAtStore(req, "store-cart-link", at, 20, 15))) return answer({ result: "slow-down" }, 429);
       const r = await cartFromLink(p.slug, body.restore);
       return answer(r.body, r.status);
     }
-    /* per visitor: a basket changed often while shopping (each change is sent once, a few seconds after it) */
-    if (tooMany(req, "store-cart", 120, 15)) return answer({ result: "slow-down" }, 429);
+    if (addressBusy(req, "store-cart", 1200)) return answer({ result: "slow-down" }, 429);
     /* the store first: nothing is counted for a link name no store has (server/auth.ts storeForLimits) */
     const shop = await storeForLimits(p.slug);
     if (!shop) return answer({ result: "none" }, 404);
+    /* per visitor at this store: a basket changed often while shopping (each change is sent once, a few seconds after it) */
+    if (tooManyAtStore(req, "store-cart", shop, 120, 15)) return answer({ result: "slow-down" }, 429);
     /* per store, from every visitor together; taken before the database wait and given back when nothing was kept */
     const back = reserveTry(storeKey("store-cart-shop", shop), 3000, 60);
     if (!back) return answer({ result: "slow-down" }, 429);
