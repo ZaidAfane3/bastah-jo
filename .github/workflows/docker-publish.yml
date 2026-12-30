@@ -83,8 +83,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # No cache of the image's layers (cache-to: type=gha): sending it took 58 to 208 seconds of every build (6 runs,
+          # 30 Dec 2026), and all it can save is two npm ci of 5 to 14 seconds each: the rest changes with every commit.
+          # The slow part, Next's own build, keeps its cache in the two steps above.
 
   # `latest` is what a manual `docker compose up` runs, so it only moves to an image whose commit passed `check`.
   publish-latest:
