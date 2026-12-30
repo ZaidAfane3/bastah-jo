@@ -13,8 +13,8 @@ export const COST_Q = {
 export const PLAN_PAY_Q = {
   q: bi("How do I pay for my plan?", "كيف أدفع ثمن باقتي؟"),
   a: bi(
-    "By CliQ, one month at a time. In your dashboard, pick the plan, send its price to Bastah's CliQ name and type the transfer number. Your plan starts once Bastah's team confirms the transfer, within 5 to 60 minutes after you send the request.",
-    "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم اكتب رقم التحويل. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
+    "By CliQ, one month at a time. In your dashboard, pick the plan, send its price to Bastah's CliQ name, then upload the transfer receipt and type the transfer number. Your plan starts once Bastah's team confirms the transfer, within 5 to 60 minutes after you send the request.",
+    "عبر كليك، شهرًا بشهر. اختر الباقة من لوحة التحكم، وحوّل سعرها إلى اسم بسطة على كليك، ثم ارفع إيصال التحويل واكتب رقمه. تبدأ باقتك حين يؤكد فريق بسطة وصول التحويل، خلال 5 إلى 60 دقيقة من إرسال الطلب.",
   ),
 };
 /** Asked after it, on the same two pages: a paid plan that ends closes the store (server/planEnd.ts) */

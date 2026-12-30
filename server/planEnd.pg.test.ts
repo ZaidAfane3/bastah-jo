@@ -168,7 +168,7 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     const first = await transfer(s, noon(-1));
     expect(await state(s)).toBe("open");
     /* the right number in its place today: a new request that counts from when the first was sent, still open */
-    const ask = (x: Store, replaces?: string) => askPlan(x.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH", replaces });
+    const ask = async (x: Store, replaces?: string) => askPlan(x.id, { receipt: ((await (await import("./transferReceipts")).keepReceipt(x.id, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id, plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `RE${++who}${n}`, cliq: "BASTAH", replaces });
     const right = await ask(s, first);
     expect(right).toMatchObject({ result: "ok", request: { sentAt: noon(-1).toISOString(), status: "waiting" } });
     expect((await pool.query(`SELECT id::text AS id FROM plan_requests WHERE account_id = $1`, [s.id])).rows).toEqual([{ id: right.result === "ok" ? right.request.id : "" }]);

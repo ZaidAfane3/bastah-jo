@@ -18,13 +18,13 @@ const none = () => {};
 const lamma = { ...findTheme("lamma")!, price: 39 };
 const NOTE = { en: "You get the theme within 5 to 60 minutes after you send the request.", ar: "تحصل على الثيم خلال 5 إلى 60 دقيقة من إرسال الطلب." };
 const info = (more: Partial<ThemePayInfo> = {}): ThemePayInfo => ({ cliq: { cliq: "TESTNAME", name: "Test Holder" }, storeNumber: "10420", request: null, ...more });
-const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", ...more });
+const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", receipt: null, ...more });
 const ready = (more: Partial<ThemePayInfo> = {}): ThemePayState => ({ is: "ready", info: info(more) });
 const paying = (state: ThemePayState, more: Partial<ThemePaying> = {}): ThemePaying => ({ state, local: false, first: new Map(), read: async () => {}, setRequest: none, ...more });
-const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "", another: string | null = null) =>
+const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "", another: string | null = null, receipt: ThemeRequest["receipt"] = { id: "a", name: "transfer 1.jpg" }) =>
   renderToStaticMarkup(
     <PrefsProvider>
-      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={themeCheckout(pay.state, theme.id, theme.price, another).replaced} onAnother={none} onBack={none} />
+      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} up={{ receipt: receipt, busy: false, problem: "", pick: async () => {}, set: none }} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={themeCheckout(pay.state, theme.id, theme.price, another).replaced} onAnother={none} onBack={none} />
     </PrefsProvider>,
   );
 const notice = (lang: "ar" | "en", r: ThemeRequest | null, listed = true) => renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />);
@@ -38,6 +38,18 @@ describe("the checkout of a theme that costs something", () => {
     expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain(lang === "ar" ? "قريبًا" : "Coming soon");
+  });
+
+  it.each(LANGS)("%s: the receipt first: before it only the upload box, with no number, no button and no time", (lang) => {
+    const later = [NOTE[lang], lang === "ar" ? "دفعت<" : "I&#x27;ve paid", lang === "ar" ? "رقم التحويل" : "Transfer number", "<footer"];
+    const before = draw(lang, paying(ready()), lamma, "", null, null);
+    for (const x of ["TESTNAME", 'type="file"', lang === "ar" ? "ارفع الإيصال" : "Upload the receipt"]) expect(before).toContain(x);
+    for (const x of later) expect(before).not.toContain(x);
+    const after = draw(lang, paying(ready()));
+    for (const x of [...later, "transfer 1.jpg"]) expect(after).toContain(x);
+    /* what changed since he first saw it is said before it too */
+    expect(draw(lang, paying(ready(), { first: new Map([["lamma", { price: 30, cliq: "TESTNAME" }]]) }), lamma, "", null, null)).toMatch(/role="alert"/);
+    expect(draw(lang, paying(ready({ request: request({ receipt: { id: "a", name: "transfer 1.jpg" } }) })))).toContain("transfer 1.jpg");
   });
 
   it.each(LANGS)("%s: a number longer than a transfer's is said as it is typed, and shown whole", (lang) => {
