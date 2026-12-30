@@ -535,6 +535,8 @@ export function Products() {
   /* «حسّن الصورة» (components/ImprovePhoto.tsx): the photo its pop-up is open for, and what the merchant has of it */
   const [improve, setImprove] = useState<string | null>(null);
   const [improveShown, improveOn] = useLinger(improve);
+  /* it goes with the editor it was opened from: over the list, "Use" would add its photo to nothing */
+  if (improve !== null && editing === null) setImprove(null);
   const [photoAi, readPhotoAi] = usePhotoAi(editing !== null);
   /* the photo as it is being cropped, shown in its place right away (back to the old one on Cancel) */
   const [photoLive, setPhotoLive] = useState<string | null>(null);
@@ -696,6 +698,7 @@ export function Products() {
     setErrors({});
     setPhotos(x.images ?? []);
     setCropAt(null);
+    setImprove(null);
     setFocus(x.focus ?? { x: 50, y: 50 });
     setClean(snapshot(d, x.images ?? [], x.focus ?? { x: 50, y: 50 }));
     setPhotoBad(false);
@@ -768,6 +771,8 @@ export function Products() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && editing !== null && !isDeleted) {
         e.preventDefault();
+        /* a new photo waits for his answer first */
+        if (improve !== null) return;
         (saving.hold.current as HTMLFormElement | null)?.requestSubmit();
         return;
       }

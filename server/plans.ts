@@ -7,7 +7,7 @@ import { storeToday } from "@/components/jordanTime";
 import { savedValue } from "./store/values";
 import { jordanStart } from "./jordanSql";
 import { FREE_START_ORDER } from "./orderSql";
-import { sentInTimeSql } from "./planEnd";
+import { liveSql, sentInTimeSql } from "./planEnd";
 import { transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
@@ -32,9 +32,9 @@ export type StorePlan = {
 export async function planOf(accountId: string, q?: Reader): Promise<StorePlan> {
   const on = q ?? (await db());
   const setting = await readSetting("plans", on);
-  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1`, [accountId]);
+  const { rows } = await on.query(`SELECT plan, plan_since::text AS plan_since, plan_paid_until::text AS plan_paid_until, free_used_at, free_used_of, free_until, ${liveSql("shops")} AS live, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1`, [accountId]);
   const r = rows[0] ?? {};
-  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null, sentInTime: r.sent_in_time === true };
+  const row: StorePlanRow = { plan: isPlanId(r.plan) ? r.plan : null, since: (r.plan_since as string | null) ?? null, paidUntil: (r.plan_paid_until as string | null) ?? null, freeUsedAt: r.free_used_at ? new Date(r.free_used_at).toISOString() : null, freeUsedOf: (r.free_used_of as number | null) ?? null, freeUntil: r.free_until ? new Date(r.free_until).toISOString() : null, sentInTime: r.sent_in_time === true, live: r.live === true };
   const plan = planIn(setting, row);
   return { plan, given: row.plan !== null, since: row.since, paidUntil: row.paidUntil, limits: setting.plans[plan], setting, row };
 }

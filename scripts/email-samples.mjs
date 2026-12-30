@@ -121,6 +121,8 @@ const EMAILS = [
   [MERCHANTS, "Store closed, plan ended", "The last paid day passed and the plan was not renewed.", notice((l) => W.planClosedEmail(l, { plan: "growth", until: "2027-01-18", checking: false }))],
   [MERCHANTS, "Store closed, transfer being checked", "The same, while staff have not answered a transfer sent after that day.", notice((l) => W.planClosedEmail(l, { plan: "growth", until: "2027-01-18", checking: true }))],
   [MERCHANTS, "New orders paused, transfer being checked", "Orders pause while staff have not answered the transfer sent for a plan.", notice((l) => W.pausedCheckingEmail(l))],
+  [MERCHANTS, "Free days given", "Staff in Diwan give a store with a plan free days; here it had closed because its plan ended.", notice((l) => W.extraDaysEmail(l, { days: 7, until: "2027-01-25", plan: "growth", back: "store" }))],
+  [MERCHANTS, "More days to choose a plan", "The same for a store with no plan yet; here its new orders were paused.", notice((l) => W.extraDaysEmail(l, { days: 7, until: "2027-01-25", plan: null, back: "orders" }))],
   [MERCHANTS, "Plan payment confirmed", "Staff in Diwan record a payment that starts, renews or changes a plan.", notice((l) => W.planPaidEmail(l, { plan: "growth", amount: 19.99, until: "2027-01-18" }))],
   [MERCHANTS, "Plan transfer not confirmed", "Staff in Diwan refuse the CliQ transfer a merchant sent for a plan.", notice((l) => W.planPaymentRefusedEmail(l, { plan: "growth", reason: l === "ar" ? "لم يصل أي تحويل بهذا الرقم." : "No transfer with this number arrived." }))],
   [MERCHANTS, "Theme transfer confirmed", "Staff in Diwan confirm the CliQ transfer a merchant sent for a theme.", notice((l) => W.themePaidEmail(l, { theme: "lamma", name: l === "ar" ? "لَمّة" : "Lamma" }))],

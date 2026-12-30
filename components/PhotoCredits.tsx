@@ -170,7 +170,7 @@ export function PhotoCreditsBody({ lang, info, onSent, onStale }: { lang: Lang; 
   const top = useRef<HTMLHeadingElement>(null);
   const [typed, setTyped] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
-  const up = useReceipt(lang, false);
+  const up = useReceipt(lang, !onServer());
   /* the page as he first saw it: he may have paid by it */
   const [first, setFirst] = useState<PhotoCreditsInfo>(info);
   /* "Send another request": the waiting one the form is open to replace */

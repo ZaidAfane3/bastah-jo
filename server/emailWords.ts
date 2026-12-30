@@ -1,4 +1,4 @@
-import { arCount, countNum, spanText, arProducts } from "@/components/arCount";
+import { arCount, countNum, daysGivenText, spanText, arProducts } from "@/components/arCount";
 import { SITE_HOST } from "@/components/siteAddress";
 import { roundFils, jodText } from "@/components/moneyText";
 import { cutText } from "@/components/safe";
@@ -480,13 +480,13 @@ export const planClosedEmail = (lang: EmailLang, p: { plan: string; until: strin
       ? {
           subject: "نتحقق من تحويلك، ومتجرك مغلق الآن",
           heading: "نتحقق من تحويلك",
-          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلنا رقم تحويلك ونتحقق منه الآن، ويمكن أن يُفتح متجرك من جديد فور تأكيده.\nلا داعي لإرسال المبلغ مرة أخرى.`,
+          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلتنا دفعتك ونتحقق منها الآن. يمكن أن يُفتح متجرك من جديد فور تأكيدها.\nلا داعي لإرسال المبلغ مرة أخرى.`,
           button: { label: "افتح صفحة الدفع", url: link(payPlanHref()) },
         }
       : {
           subject: "We're checking your transfer, and your store is closed for now",
           heading: "We're checking your transfer",
-          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We got the number of your transfer and are checking it now, and your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
+          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We received your payment and are checking it. Your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
           button: { label: "Open the payment page", url: link(payPlanHref()) },
         };
   const button = renewButton(lang, p.plan);
@@ -512,13 +512,13 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
     ? {
         subject: "نتحقق من تحويلك، والطلبات الجديدة متوقفة مؤقتًا",
         heading: "نتحقق من تحويلك",
-        text: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
+        text: "وصلتنا دفعتك ونتحقق منها الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكدها، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
         button,
       }
     : {
         subject: "We're checking your transfer, and new orders are paused",
         heading: "We're checking your transfer",
-        text: "We got the number of the transfer for your plan and are checking it now. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
+        text: "We received your payment and are checking it. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
         button,
       };
 };
@@ -540,6 +540,34 @@ export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string
         text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.\nIts last paid day is ${until}.`,
         button,
       };
+};
+
+/** Staff gave his store free days: the new last day of his plan, or of his days to choose one (`plan` null); `back`:
+    "store" it was closed and is open again, "orders" its new orders were paused and started again */
+export const extraDaysEmail = (lang: EmailLang, p: { days: number; until: string; plan: string | null; back: string }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح باقتك" : "Open your plan", url: link("/settings#plan") };
+  const days = daysGivenText(p.days, lang);
+  const until = dateText(p.until, lang, "day");
+  if (lang === "ar") {
+    const back = p.back === "store" ? "\nعاد متجرك مفتوحًا أمام العملاء." : p.back === "orders" ? "\nعاد متجرك يستقبل الطلبات الجديدة." : "";
+    return {
+      subject: "أيام مجانية لمتجرك من بسطة",
+      heading: "أيام مجانية لمتجرك",
+      text: p.plan
+        ? `أضافت بسطة ${days} إلى باقتك مجانًا.\nآخر يوم فيها الآن هو ${until}.${back}`
+        : `أضافت بسطة ${days} إلى مدتك لاختيار باقة.\nآخر يوم الآن هو ${until}.${back}`,
+      button,
+    };
+  }
+  const back = p.back === "store" ? "\nYour store is open again." : p.back === "orders" ? "\nYour store takes new orders again." : "";
+  return {
+    subject: "Free days for your store from Bastah",
+    heading: "Free days for your store",
+    text: p.plan
+      ? `Bastah added ${days} to your plan for free.\nIts last day is now ${until}.${back}`
+      : `Bastah added ${days} to your time to choose a plan.\nThe last day is now ${until}.${back}`,
+    button,
+  };
 };
 
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */

@@ -10,11 +10,12 @@ import { demoActive, signedInAs } from "./demoSandbox";
 import { isStaffPage } from "./diwan/nav";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { Jod } from "./Jod";
-import { dateText } from "./jordanTime";
+import { dateText, storeToday } from "./jordanTime";
 import { merchantCall, onServer } from "./merchantApi";
 import { onPages, onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { pageTab } from "./pageStorage";
+import { payPlanHref } from "./planPay";
 import { boughtText, paymentHref, type AcceptedPayment } from "./paidToBastah";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { usePrefs } from "./Prefs";
@@ -30,8 +31,8 @@ import { guideOn } from "./welcomeGuideState";
 
 const NOT_ON = ["/design", "/demo"];
 const words = {
-  en: { title: "Your payment is confirmed", plan: "Bastah confirmed your transfer, and your plan is active.", theme: "Bastah confirmed your transfer, and the theme is yours.", credits: "Bastah confirmed your transfer, and the photos were added to your credits.", bought: "What you bought", amount: "Amount", until: "Paid until", number: "Payment number", details: "Payment details", themes: "Open My themes", seeCredits: "Your photo credits", close: "Close" },
-  ar: { title: "تأكدت دفعتك", plan: "أكد فريق بسطة وصول تحويلك، وباقتك فعّالة.", theme: "أكد فريق بسطة وصول تحويلك، وأصبح الثيم لك.", credits: "أكد فريق بسطة وصول تحويلك، وأُضيفت الصور إلى رصيدك.", bought: "ما اشتريته", amount: "المبلغ", until: "مدفوعة حتى", number: "رقم الدفعة", details: "تفاصيل الدفعة", themes: "افتح ثيماتي", seeCredits: "رصيد صورك", close: "إغلاق" },
+  en: { title: "Your payment is confirmed", plan: "Bastah confirmed your transfer, and your plan is active.", sent: "Bastah confirmed your transfer.", over: "Bastah confirmed your transfer. Your plan has ended since, so your store is closed until you renew.", renew: "Renew your plan", theme: "Bastah confirmed your transfer, and the theme is yours.", credits: "Bastah confirmed your transfer, and the photos were added to your credits.", bought: "What you bought", amount: "Amount", until: "Paid until", number: "Payment number", details: "Payment details", themes: "Open My themes", seeCredits: "Your photo credits", close: "Close" },
+  ar: { title: "تأكدت دفعتك", plan: "أكد فريق بسطة وصول تحويلك، وباقتك فعّالة.", sent: "أكد فريق بسطة وصول تحويلك.", over: "أكد فريق بسطة وصول تحويلك. انتهت مدة باقتك بعدها، ومتجرك مغلق حتى تجددها.", renew: "جدد باقتك", theme: "أكد فريق بسطة وصول تحويلك، وأصبح الثيم لك.", credits: "أكد فريق بسطة وصول تحويلك، وأُضيفت الصور إلى رصيدك.", bought: "ما اشتريته", amount: "المبلغ", until: "مدفوعة حتى", number: "رقم الدفعة", details: "تفاصيل الدفعة", themes: "افتح ثيماتي", seeCredits: "رصيد صورك", close: "إغلاق" },
 };
 
 /* what this tab knows, whatever page is open: whose, whether it was asked, the one to tell, and those told here */
@@ -134,6 +135,9 @@ export function PaymentAccepted() {
 export function AcceptedBox({ lang, a, onClose }: { lang: "en" | "ar"; a: AcceptedPayment; onClose: () => void }) {
   const w = words[lang];
   const p = a.payment;
+  /* the plan it paid for ended by now (told late, or confirmed late: its month goes on from the plan's own last day); no
+     `until`: the store has another plan or none now, so nothing is said of it */
+  const over = !!a.until && a.until < storeToday();
   const rows: [string, React.ReactNode][] = [
     [w.bought, boughtText(p, lang)],
     [w.amount, <Jod key="a" n={p.amount} lang={lang} curAs="span" numAs="span" numClass="tabular-nums" />],
@@ -149,13 +153,14 @@ export function AcceptedBox({ lang, a, onClose }: { lang: "en" | "ar"; a: Accept
         closeLabel={w.close}
         footer={
           <>
-            <Link href={paymentHref(p.key)} onClick={onClose} data-autofocus className={dkBtn("ink")}>{w.details}</Link>
+            {over && <Link href={payPlanHref(p.plan)} onClick={onClose} data-autofocus className={dkBtn("ink")}>{w.renew}</Link>}
+            <Link href={paymentHref(p.key)} onClick={onClose} data-autofocus={over ? undefined : true} className={dkBtn(over ? "ghost" : "ink")}>{w.details}</Link>
             {p.theme && <Link href="/themes/mine" onClick={onClose} className={dkBtn("ghost")}>{w.themes}</Link>}
             {p.credits !== null && <Link href={PHOTO_CREDITS_HREF} onClick={onClose} className={dkBtn("ghost")}>{w.seeCredits}</Link>}
           </>
         }
       >
-        <p className="text-sm leading-relaxed text-muted">{w[a.kind]}</p>
+        <p className="text-sm leading-relaxed text-muted">{over ? w.over : a.kind === "plan" && !a.until ? w.sent : w[a.kind]}</p>
         <dl className="mt-4 divide-y divide-fg/10 rounded-[14px] bg-soft px-4">
           {rows.map(([label, value]) => (
             <div key={label} className="flex items-center justify-between gap-6 py-3 text-sm">

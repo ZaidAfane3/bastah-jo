@@ -99,7 +99,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
         expect(e.button?.url).toMatch(/\/settings\/plan(\?|$)/);
         expect(`${e.subject} ${e.heading} ${e.text}`).not.toMatch(ASKS);
       }
-    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planClosed", "planPaymentRefused"] as const)
+    for (const kind of ["freeUsed", "freePaused", "planEnding", "planLate", "planPaused", "planClosed", "planPaymentRefused", "extraDays"] as const)
       for (const params of [{}, { checking: "1" }]) expect(notificationLink({ id: "s:1", kind, params } as unknown as AppNotification)).toMatch(/^\/settings(\/plan|#plan)/);
   });
 

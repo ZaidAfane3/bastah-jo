@@ -32,6 +32,8 @@ export type BastahPayment = {
   receipt: SentReceipt | null;
   /* why staff did not confirm it */
   reason: string;
+  /* a refused one he paid later, or has the theme of: nothing to send again */
+  over?: true;
 };
 /** GET /api/plan/payments */
 export type PaymentsAnswer = { store: { name: string; number: string }; payments: BastahPayment[] };

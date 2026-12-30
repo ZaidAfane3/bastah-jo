@@ -15,6 +15,7 @@ it.each([
   ["twoStepOn", { method: "email" }, "done"],
   ["twoStepOff", {}, "alert"],
   ["planPaymentRefused", { plan: "growth", reason: "x" }, "alert"],
+  ["extraDays", { days: "7", until: "2027-01-10" }, "done"],
   ["themePaid", { theme: "lamma", nameEn: "Lamma" }, "done"],
   ["themePaymentRefused", { theme: "lamma", nameEn: "Lamma", reason: "x" }, "alert"],
   ["creditsAdded", { credits: "50", amount: "7.500" }, "done"],

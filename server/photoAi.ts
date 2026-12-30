@@ -9,6 +9,7 @@ import { creditLine, creditsOf } from "./photoCredits";
 import { askPhotoModel, photoModelReady, photoPrompt } from "./photoModel";
 import { planOf } from "./plans";
 import { readSetting, type Reader } from "./settings";
+import { cliqOf } from "./themePay";
 import { inTransaction } from "./tickets";
 
 /* «حسّن الصورة» / "Improve photo" (components/photoAi.ts). A press takes one of the month's photos and answers at once with
@@ -69,11 +70,12 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
   const pool = await db();
   const s = await readSetting("photo_ai", pool);
   if (!photoAiOn(s)) return { on: false };
-  const [free, all, credits, paying, me, last] = await Promise.all([
+  const [free, all, credits, paying, cliq, me, last] = await Promise.all([
     freePhotos(accountId, s, pool),
     usedByAll(pool),
     creditsOf(accountId, pool),
     pool.query(`SELECT 1 FROM photo_credit_requests WHERE account_id = $1 AND status = 'waiting'`, [accountId]),
+    cliqOf(pool),
     pool.query(`SELECT photo_ai_accepted_at AS at FROM accounts WHERE id = $1`, [accountId]),
     /* the last one of each photo: after "Try again" the one before it is behind him, unless the new one failed. Another
        photo's stays his to answer, for as long as its picture is kept. */
@@ -83,6 +85,10 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
       [accountId],
     ),
   ]);
+  /* none for anyone (Bastah's total is 0 in Diwan), or none for his plan and he has no credits and can't buy any (Bastah's
+     CliQ name is not set): no button, unless one he made before still waits for him */
+  const his = free.limit > 0 || credits > 0 || paying.rows.length > 0 || !!cliq.cliq;
+  if ((s.total === 0 || !his) && !last.rows.length) return { on: false };
   return { on: true, ...free, full: all >= s.total, credits, paying: paying.rows.length > 0, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows.map(editOf) };
 }
 
@@ -123,7 +129,8 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
     if (!(await c.query(`SELECT 1 FROM accounts WHERE id = $1 AND photo_ai_accepted_at IS NOT NULL`, [accountId])).rows.length) return { result: "accept" };
     /* a free one while there is one, else one of his credits */
     const over = (await usedBy(accountId, c)) >= s.limits[(await planOf(accountId, c)).plan] ? "limit" : (await usedByAll(c)) >= s.total ? "full" : null;
-    if (over && (await creditsOf(accountId, c)) < 1) return { result: over };
+    /* a total of 0: Bastah makes none for anyone now */
+    if (over && (s.total === 0 || (await creditsOf(accountId, c)) < 1)) return { result: over };
     const { rows } = await c.query(
       `INSERT INTO photo_edits (account_id, photo, product_id, product_name, style, prompt, model, keep_days, paid) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, photo, style, status`,
       [accountId, file.id, ask.product.id, ask.product.name ? seal(ask.product.name) : "", ask.style, prompt, s.model, s.keepDays, over !== null],

@@ -5,13 +5,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { themeNameOf } from "./diwan/shopBits";
 import { notificationLink, serverNotificationText } from "./notifications";
-import { copy } from "./PayPlan";
+import { copy, PayPlanBody } from "./PayPlan";
+import { samplePay } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 import { THEME_NAMES } from "./themeNames";
 import { askedThemeAmount, newThemePaid, payThemeHref, sampleThemePay, themeAnswerNotice, themeChanged, themeCheckout, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
 import { findTheme, themes } from "./themes";
+import { receiptWords, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 
+const tour = vi.hoisted(() => ({ on: false }));
+vi.mock("./demoSandbox", async (real) => ({ ...(await real<object>()), demoActive: () => tour.on }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/themes", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 
 const none = () => {};
@@ -203,4 +207,55 @@ describe("the bell", () => {
     expect(notificationLink(item("themePaid", p))).toBe("/themes/mine#theme-lamma");
     expect(notificationLink(item("themePaymentRefused", p))).toBe(payThemeHref("lamma"));
   });
+});
+
+/* The tour locks every form, so nobody can upload a receipt there: the plan's payment page and this checkout show it as already
+   uploaded, with the rest of the payment under it. Outside the tour the receipt is still asked for first. */
+const tourPlan = (lang: "ar" | "en") => <PayPlanBody lang={lang} state={{ is: "ready", info: samplePay("pro", "2027-01-17", "2026-12-30") }} asked="pro" local onPick={none} onSent={none} onStale={none} onRetry={none} />;
+function Theme({ lang }: { lang: "ar" | "en" }) {
+  const up = useReceipt(lang, true);
+  return <ThemePay lang={lang} theme={lamma} pay={paying({ is: "ready", info: sampleThemePay() }, { local: true })} tile={null} typed="" onType={none} up={up} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={null} onAnother={none} onBack={none} />;
+}
+const pages = { plan: tourPlan, theme: (lang: "ar" | "en") => <Theme lang={lang} /> };
+const drawPage = (page: keyof typeof pages, lang: "ar" | "en") => renderToStaticMarkup(<PrefsProvider>{pages[page](lang)}</PrefsProvider>);
+const tourWords = {
+  en: { name: "receipt.jpg", number: "Transfer number", paid: "I&#x27;ve paid", time: "5 to 60 minutes" },
+  ar: { name: "إيصال.jpg", number: "رقم التحويل", paid: "دفعت", time: "5 إلى 60 دقيقة" },
+};
+
+describe.each([["plan", "en"], ["plan", "ar"], ["theme", "en"], ["theme", "ar"]] as const)("the %s payment (%s)", (page, lang) => {
+  const w = tourWords[lang];
+  const r = receiptWords[lang];
+  it("in the tour: the receipt is there and can't be changed, and the whole payment is under it", () => {
+    tour.on = true;
+    const html = drawPage(page, lang);
+    expect(html).toContain(w.name);
+    expect(html).toContain(r.done);
+    /* no button that looks alive and does nothing */
+    expect(html).not.toContain(r.add);
+    expect(html.match(/<button[^>]*fd-change[^>]*>/)?.[0]).toMatch(/ disabled=""/);
+    expect(html).toContain("is-off");
+    for (const x of [w.number, w.paid, w.time]) expect(html).toContain(x);
+    expect(html).toMatch(/type="submit"/);
+  });
+
+  it("outside the tour: the receipt is asked for first, and nothing is under it", () => {
+    tour.on = false;
+    const html = drawPage(page, lang);
+    expect(html).toContain(r.add);
+    for (const x of [w.name, w.time]) expect(html).not.toContain(x);
+    expect(html).not.toMatch(/type="submit"/);
+  });
+});
+
+it("the tour reads no file", async () => {
+  tour.on = true;
+  let up: ReceiptUpload | null = null;
+  const Hold = () => ((up = useReceipt("en", true)), null);
+  renderToStaticMarkup(<Hold />);
+  const file = new File(["x"], "mine.png", { type: "image/png" });
+  const read = vi.spyOn(file, "arrayBuffer");
+  await up!.pick(file);
+  tour.on = false;
+  expect(read).not.toHaveBeenCalled();
 });

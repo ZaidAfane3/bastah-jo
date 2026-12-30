@@ -17,7 +17,8 @@ import { ticketHref } from "@/components/diwan/TicketChat";
 import { cityName, creditsWords, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
-import { timeLeftText } from "@/components/diwan/planBits";
+import { ExtraDaysPanel } from "@/components/diwan/ExtraDays";
+import { noDaysText, timeLeftText } from "@/components/diwan/planBits";
 import { ShopSkeleton } from "@/components/diwan/skeletons";
 import { useSaveHold } from "@/components/saveHold";
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
@@ -137,7 +138,7 @@ type Detail = {
   can: { status: boolean; billing: boolean; themes?: boolean };
 };
 
-type Panel = null | "suspend" | "reactivate" | "plan" | "totp";
+type Panel = null | "suspend" | "reactivate" | "plan" | "days" | "totp";
 
 const docTone: Record<DocRow["status"], Tone> = { waiting: "amber", approved: "green", rejected: "red" };
 const reportTone: Record<ReportRow["status"], Tone> = { new: "red", checking: "amber", closed: "grey" };
@@ -319,6 +320,15 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
               {d.can.billing && (
                 <ActionCard icon="photo" title={t("Photo credits", "رصيد الصور")} line={t("Add credits for “Improve photo”, or remove some.", "إضافة رصيد لميزة «حسّن الصورة» أو خصم منه.")} onClick={() => setCredits(true)} />
               )}
+              {d.can.billing && d.plan && (
+                <ActionCard
+                  icon="gift"
+                  title={t("Extra days", "أيام إضافية")}
+                  line={noDaysText(t, d.plan) ?? t("Give the store free days.", "إعطاء المتجر أيامًا مجانية.")}
+                  off={!!noDaysText(t, d.plan)}
+                  onClick={() => openPanel("days")}
+                />
+              )}
               {d.can.status && sh.totp_on && (
                 <ActionCard
                   icon="key"
@@ -363,7 +373,20 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
             )}
             {contact && <ContactDialog info={contact} onClose={() => setContact(null)} />}
 
-            {panel && (
+            {panel === "days" && d.plan && (
+              <ExtraDaysPanel
+                shopId={id}
+                plan={d.plan}
+                close={() => openPanel(null)}
+                done={() => {
+                  setPanel(null);
+                  /* it takes orders again, or is open again: shown once the page has loaded again */
+                  setChanged({ on: d, shop: {} });
+                  s.reload();
+                }}
+              />
+            )}
+            {panel && panel !== "days" && (
               <ActionPanel
                 key={panel}
                 panel={panel}
@@ -775,6 +798,12 @@ const actionIcons: Record<string, React.ReactNode> = {
       <path d="m4 17 5-4.5 3.5 3L16 12l5 4.5" />
     </>
   ),
+  gift: (
+    <>
+      <rect x="4" y="11" width="16" height="9.5" rx="1.5" />
+      <path d="M3 7.5h18V11H3zM12 7.5v13M12 7.5C9 7.5 7 6.4 7 4.9 7 3.8 7.9 3 9 3c1.8 0 3 2 3 4.5ZM12 7.5c3 0 5-1.1 5-2.6C17 3.8 16.1 3 15 3c-1.8 0-3 2-3 4.5Z" />
+    </>
+  ),
   mail: (
     <>
       <path d="M4 6h16v12H4z" />
@@ -807,16 +836,18 @@ const actionIcons: Record<string, React.ReactNode> = {
   ),
 };
 
-/** One action for the store: a large, clear button with its mark, its name and a line on what it does */
-function ActionCard({ icon, title, line, onClick, danger = false }: { icon: string; title: string; line: string; onClick: () => void; danger?: boolean }) {
+/** One action for the store: a large, clear button with its mark, its name and a line on what it does. `off`: not for this
+    store now, and its line says why. */
+function ActionCard({ icon, title, line, onClick, danger = false, off = false }: { icon: string; title: string; line: string; onClick: () => void; danger?: boolean; off?: boolean }) {
   return (
     <button
       type="button"
+      disabled={off}
       onClick={onClick}
       /* the mock-up's card: white, a thin Silver line, 18px corners, lifting 3px under the pointer; the
          suspend card in the soft red of the mock-up's «إيقاف المتجر» button (.btn--bad) */
-      className={`group flex min-h-[5.5rem] items-start gap-3.5 rounded-[18px] border bg-white p-4 text-start transition-[transform,box-shadow,border-color] duration-[350ms] [transition-timing-function:var(--dk-ease)] hover:-translate-y-[3px] hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 motion-reduce:hover:translate-y-0 ${
-        danger ? "border-dk-bad/30 hover:border-dk-bad/60 focus-visible:ring-dk-bad" : "border-dk-line hover:border-brand/50 focus-visible:ring-primary"
+      className={`group flex min-h-[5.5rem] items-start gap-3.5 rounded-[18px] border bg-white p-4 text-start transition-[transform,box-shadow,border-color] duration-[350ms] [transition-timing-function:var(--dk-ease)] ${off ? "cursor-default opacity-70" : "hover:-translate-y-[3px] hover:shadow-[var(--dk-shadow)]"} focus-visible:outline-none focus-visible:ring-2 motion-reduce:hover:translate-y-0 ${
+        danger ? "border-dk-bad/30 hover:border-dk-bad/60 focus-visible:ring-dk-bad" : `border-dk-line focus-visible:ring-primary ${off ? "" : "hover:border-brand/50"}`
       }`}
     >
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${danger ? "bg-dk-bad-tint text-dk-bad" : "bg-dk-tint text-dk-brand-ink"}`}>
@@ -1006,7 +1037,7 @@ function Item({ lead, sub, children }: { lead: React.ReactNode; sub?: React.Reac
 
 /* ---------------- actions ---------------- */
 
-function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null>; d: Detail; close: () => void; done: (shop?: Partial<Shop>) => void }) {
+function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "days">; d: Detail; close: () => void; done: (shop?: Partial<Shop>) => void }) {
   const t = useT();
   const f = useFmt();
   const sh = d.shop;

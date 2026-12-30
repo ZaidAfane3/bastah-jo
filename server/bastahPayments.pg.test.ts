@@ -203,12 +203,14 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const no = await sendCredits(s, "PIC-1");
     expect((await list(s)).body.payments).toEqual([{ key: `c${no.id}`, number: null, status: "waiting", plan: null, months: null, theme: null, credits: 50, amount: 7.5, day: today, method: "cliq", reference: "PIC-1", receipt: no.receipt, reason: "" }]);
     expect((await answerCredits(no.id, { refuse: true, reason: "No such transfer" })).body).toEqual({ result: "ok" });
+    expect((await list(s)).body.payments[0].over).toBeUndefined();
     const yes = await sendCredits(s, "PIC-2");
     expect((await answerCredits(yes.id, { confirm: true })).body).toEqual({ result: "ok" });
     const [paid, refused, ...more] = (await list(s)).body.payments;
     const { id } = await one(`SELECT id FROM payments WHERE account_id = $1`, [s.id]);
     expect(paid).toEqual({ key: `p${id}`, number: paymentNumber(id), status: "received", plan: null, months: null, theme: null, credits: 50, amount: 7.5, day: today, method: "cliq", reference: "PIC-2", receipt: yes.receipt, reason: "" });
-    expect(refused).toMatchObject({ key: `c${no.id}`, number: null, status: "refused", credits: 50, receipt: no.receipt, reason: "No such transfer" });
+    /* he bought some later: nothing asks him to send the refused one again */
+    expect(refused).toMatchObject({ key: `c${no.id}`, number: null, status: "refused", credits: 50, receipt: no.receipt, reason: "No such transfer", over: true });
     expect(more).toEqual([]);
     expect((await list(other)).body.payments).toEqual([]);
   });
@@ -238,6 +240,31 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     expect((await one(`SELECT count(*)::int AS n, sum(amount)::int AS left FROM photo_credits WHERE account_id = $1`, [s.id]))).toEqual({ n: 2, left: 20 });
     expect((await list(s)).body.payments).toEqual([]);
     expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("one transfer sent twice and answered as the same payment is told once", async () => {
+    const s = await store();
+    const id = await sendPlan(s, "TWICE-1");
+    expect((await answerPlan(id, { confirm: true, until })).status).toBe(200);
+    expect((await next(s)).body.accepted.id).toBe(id);
+    expect((await shows(s, { kind: "plan", id })).status).toBe(200);
+    const again = await sendPlan(s, "TWICE-1");
+    const { payment_id: payment } = await one(`SELECT payment_id::text FROM plan_requests WHERE id = $1`, [id]);
+    expect((await answerPlan(again, { confirm: true, same: true, payment })).status).toBe(200);
+    expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("a refused transfer is over once he paid, or has the theme", async () => {
+    const s = await store();
+    const over = async (reference: string) => (await list(s)).body.payments.filter((p: { reference: string; status: string }) => p.reference === reference && p.status === "refused").map((p: { over?: boolean }) => p.over === true);
+    expect((await answerPlan(await sendPlan(s, "LATER-1"), { refuse: true, reason: "Not found" })).status).toBe(200);
+    expect((await answerTheme(await sendTheme(s, "LATER-2"), { refuse: true, reason: "Not found" })).status).toBe(200);
+    expect([await over("LATER-1"), await over("LATER-2")]).toEqual([[false], [false]]);
+    expect((await answerTheme(await sendTheme(s, "LATER-2"), { confirm: true })).status).toBe(200);
+    /* the theme's payment is not the plan's */
+    expect([await over("LATER-1"), await over("LATER-2")]).toEqual([[false], [true]]);
+    expect((await answerPlan(await sendPlan(s, "LATER-1"), { confirm: true, until })).status).toBe(200);
+    expect(await over("LATER-1")).toEqual([true]);
   });
 
   it("Diwan finds a payment by the number the merchant sees, and nothing else by it", async () => {

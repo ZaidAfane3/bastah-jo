@@ -8,6 +8,7 @@
      first `freeOrders` orders are free. Then he has `chooseDays` days to choose a plan while his store keeps selling;
      with none chosen by then, new customer orders pause (server/freeStart.ts) until staff give him a plan. Everything
      else stays open to him, and his store and products stay visible.
+   - Staff can give one store free days (server/extraDays.ts): its plan's last day moves, or its days to choose a plan.
    - Every limit is checked on the server. The pages use the same rules only to say it before he tries.
    - A lower plan never deletes or hides anything he made and never stops his customers ordering: it only stops him from
      adding more, and what sends by itself pauses and says why.
@@ -149,9 +150,13 @@ export type StorePlanRow = {
   /** when its last free order came (ISO), and how many free orders there were then; null: not yet */
   freeUsedAt?: string | null;
   freeUsedOf?: number | null;
+  /** its days to choose a plan go on until then at least (ISO): days staff gave it (server/extraDays.ts) */
+  freeUntil?: string | null;
   /** the transfer staff have not answered was sent by the last paid day, so it keeps the store open (server/planEnd.ts
       sentInTimeSql). Whether one waits at all, whenever it was sent, is MerchantPlan `checking`. */
   sentInTime?: boolean;
+  /** published, and not closed by its merchant: customers can open it, unless its plan ended */
+  live?: boolean;
 };
 
 /** The plan a store has: the one given, else the free start's */
@@ -208,14 +213,24 @@ export type FreeStart = {
 
 /** Where a store is on its free start, or null for a store with a plan. The day its last free order came is saved once
     (`freeUsedAt`), so an order cancelled or deleted later moves nothing. It counts while Diwan's number of free orders is
-    not above the one it was saved for (`freeUsedOf`): a higher number gives the store the extra orders, then new days. */
+    not above the one it was saved for (`freeUsedOf`): a higher number gives the store the extra orders, then new days.
+    Days staff gave this store (`freeUntil`) hold whatever Diwan's number of days becomes. */
 export function freeStart(s: PlansSetting, row: StorePlanRow, orders: number, now: number): FreeStart | null {
   if (row.plan !== null) return null;
   const at = row.freeUsedAt && (row.freeUsedOf ?? 0) >= s.freeOrders ? new Date(row.freeUsedAt).getTime() : null;
-  const ends = at === null ? null : at + s.chooseDays * 86_400_000;
+  const ends = at === null ? null : Math.max(at + s.chooseDays * 86_400_000, row.freeUntil ? new Date(row.freeUntil).getTime() : 0);
   const done = at !== null || orders >= s.freeOrders;
   return { used: done ? s.freeOrders : orders, total: s.freeOrders, done, endsAt: ends === null ? null : new Date(ends).toISOString(), paused: ends !== null && now >= ends };
 }
+
+/** The free days staff can give a store on its page in Diwan («أيام إضافية»; server/extraDays.ts works out the date): the
+    ready numbers, and the most at once */
+export const EXTRA_DAYS = [7, 14, 30] as const;
+export const EXTRA_DAYS_MAX = 90;
+/** Why a store can't be given days: its plan has no last day, or its days to choose a plan have not started (it still has
+    free orders). Null: it can. */
+export const noExtraDays = (p: { given: boolean; paidUntil: string | null; freeEndsAt: string | null }): "no-date" | "not-started" | null =>
+  p.given ? (p.paidUntil ? null : "no-date") : p.freeEndsAt ? null : "not-started";
 
 /** Where a store stands, for Diwan's lists: on the free start: free orders left, its days to choose a plan running, or its
     new orders paused after them; or its plan: ending soon, or ended ("closed": the store is closed for it) */
@@ -318,6 +333,8 @@ export type MerchantPlan = {
   /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
       checked, never to pay */
   checking: boolean;
+  /** published and not closed by him (StorePlanRow live), so "your store stays open" is only said of an open one */
+  live: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
@@ -345,6 +362,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     renewal,
     /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
     checking: checking || renewal?.state === "held",
+    live: row.live === true,
     limits: s.plans[plan],
     pictureBytes: pictureBytes(s, plan),
     reportsFrom: reportsFrom(s.plans[plan].reportMonths, today),

@@ -142,6 +142,16 @@ describe("the free start", () => {
     expect(freeStart({ ...PLANS_DEFAULT, freeOrders: 8 }, used, 6, T0 + 4 * DAY)).toMatchObject({ used: 6, total: 8, done: false, paused: false });
     expect(freeStart({ ...PLANS_DEFAULT, freeOrders: 2 }, used, 6, T0 + 4 * DAY)?.paused).toBe(true);
   });
+  it("days staff gave the store hold until then, whatever Diwan's number is; a higher number still counts", () => {
+    const given = { ...used, freeUntil: new Date(T0 + 9 * DAY).toISOString() };
+    for (const chooseDays of [1, 3]) {
+      expect(freeStart({ ...PLANS_DEFAULT, chooseDays }, given, 7, T0 + 9 * DAY - 1)).toMatchObject({ paused: false, endsAt: given.freeUntil });
+      expect(freeStart({ ...PLANS_DEFAULT, chooseDays }, given, 7, T0 + 9 * DAY)?.paused).toBe(true);
+    }
+    expect(freeStart({ ...PLANS_DEFAULT, chooseDays: 10 }, given, 7, T0 + 9 * DAY)?.paused).toBe(false);
+    /* before its free orders are used nothing runs, so nothing ends */
+    expect(freeStart(PLANS_DEFAULT, { ...row(), freeUntil: given.freeUntil }, 3, T0 + 20 * DAY)).toMatchObject({ done: false, endsAt: null, paused: false });
+  });
   it("a plan ends it, even one past its paid date", () => {
     expect(freeStart(PLANS_DEFAULT, { ...used, plan: "basic", paidUntil: "2026-01-01" }, 9, T0 + 90 * DAY)).toBe(null);
   });

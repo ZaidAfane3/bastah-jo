@@ -390,6 +390,24 @@ describe.skipIf(!ok)("photo credits", () => {
     expect((await lines(s.id)).length).toBe(5);
   });
 
+  it("a plan with 0 free photos keeps the button for who has credits or can buy some; 0 for all of Bastah hides it, and sells and uses none", async () => {
+    const button = async (who: Who) => (await call(await import("@/app/api/photo-edits/route"), "GET", who)).data.on;
+    const [has, none] = [await withCredits(), await store()];
+    const photo = await photoOf(has);
+    await photoAi({ limits: { basic: 0, growth: 0, pro: 0 } });
+    expect([await button(has), await button(none)]).toEqual([true, true]);
+    /* paying is not open yet: only the one who has credits */
+    await setting("plan_cliq", { cliq: "", name: "" });
+    expect([await button(has), await button(none)]).toEqual([true, false]);
+    await setting("plan_cliq", { cliq: "TESTNAME", name: "Test Holder" });
+    await photoAi({ total: 0 });
+    expect([await button(has), await button(none)]).toEqual([false, false]);
+    expect((await pay(none)).data).toEqual({ result: "off" });
+    expect((await info(none)).on).toBe(false);
+    expect((await improve(has, photo)).data).toEqual({ result: "full" });
+    expect((await lines(has.id)).map((l) => l.kind)).toEqual(["added"]);
+  });
+
   it("a photo that can't be sent never uses a credit, and one the service refuses gives it back once, its cost kept for staff", async () => {
     await photoAi({ limits: { basic: 0, growth: 0, pro: 0 } });
     const s = await withCredits();

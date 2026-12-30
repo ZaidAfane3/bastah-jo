@@ -145,6 +145,9 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       return { changes: ["plan", "paidUntil"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };
     case "shop.credits":
       return { ...(typeof m.change === "number" ? { credits: m.change } : {}), changes: [{ field: "credits", from: str(before?.credits), to: str(after?.credits) }] };
+    case "shop.days":
+    case "shop.days_back":
+      return { ...(typeof m.days === "number" ? { count: m.days } : {}), changes: [{ field: "lastDay", from: str(before?.lastDay), to: str(after?.lastDay) }] };
     case "shop.payment_edit": {
       /* each value that changed, from what to what; the note only named (its words stay on the payment) */
       const changes: Change[] = [];

@@ -401,6 +401,12 @@ export type Content = {
       pausedChecking: string;
       /* staff did not confirm his CliQ transfer for {plan}: {reason}, with its separator */
       planPaymentRefused: string;
+      /* Bastah gave his store {days} free: his plan's last day, or the last of his days to choose one, is now {date}; and
+         that his store opened again, or its new orders started, when it was closed for want of them */
+      extraDays: string;
+      extraDaysChoose: string;
+      extraDaysOpen: string;
+      extraDaysOrders: string;
       /* his CliQ transfer for the theme {name} was confirmed, or not: {reason}, with its separator */
       themePaid: string;
       themePaymentRefused: string;
@@ -993,6 +999,10 @@ export const content: Record<Lang, Content> = {
         planLate: "Your plan's paid time ended on {date}.",
         pausedChecking: "Bastah is checking your transfer. New orders in your store are paused until it is confirmed, then they start again.",
         planPaymentRefused: "Bastah couldn't confirm your transfer for {plan}{reason}",
+        extraDays: "Bastah added {days} to your plan for free. Its last day is now {date}.",
+        extraDaysChoose: "Bastah added {days} to your time to choose a plan. The last day is now {date}.",
+        extraDaysOpen: "Your store is open again.",
+        extraDaysOrders: "Your store takes new orders again.",
         themePaid: "Bastah confirmed your transfer: the {name} theme is yours. Use it from My themes.",
         themePaymentRefused: "Bastah couldn't confirm your transfer for the {name} theme{reason}",
         creditsAdded: "Bastah confirmed your transfer: credits for {photos} were added.",
@@ -1570,6 +1580,10 @@ export const content: Record<Lang, Content> = {
         planLate: "انتهت المدة المدفوعة من باقتك يوم {date}.",
         pausedChecking: "تتحقق بسطة من تحويلك. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى يُؤكَّد، ثم تعود.",
         planPaymentRefused: "لم تؤكد بسطة استلام تحويلك عن {plan}{reason}",
+        extraDays: "أضافت بسطة {days} إلى باقتك مجانًا. آخر يوم فيها الآن هو {date}.",
+        extraDaysChoose: "أضافت بسطة {days} إلى مدتك لاختيار باقة. آخر يوم الآن هو {date}.",
+        extraDaysOpen: "عاد متجرك مفتوحًا أمام العملاء.",
+        extraDaysOrders: "عاد متجرك يستقبل الطلبات الجديدة.",
         themePaid: "أكدت بسطة استلام تحويلك: أصبح ثيم {name} لك. استخدمه من ثيماتي.",
         themePaymentRefused: "لم تؤكد بسطة استلام تحويلك عن ثيم {name}{reason}",
         creditsAdded: "أكدت بسطة استلام تحويلك، وأُضيف رصيد {photos}.",

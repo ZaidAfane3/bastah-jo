@@ -76,7 +76,7 @@ export const askTheme = (accountId: string, ask: { theme: string; price: number;
     const receipt = ask.receipt ? await ownReceipt(accountId, ask.receipt, c) : null;
     if (!receipt) return { result: "no-receipt" };
     const sent = old === null ? null : (await c.query(`DELETE FROM theme_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
-    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at, receipt_id) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6)`, [accountId, ask.theme, price, plainText(ask.reference), sent, receipt]);
+    await c.query(`INSERT INTO theme_requests (account_id, theme_id, amount, reference, created_at, asked_at, receipt_id) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), now(), $6)`, [accountId, ask.theme, price, plainText(ask.reference), sent, receipt]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the theme request just saved can't be read");
     return { result: "ok", request };

@@ -34,6 +34,7 @@ export const arNoun = (n: number, w: { one: string; few: string; many: string })
 export const arForm = (n: number): "one" | "two" | "few" | "many" => (n === 1 ? "one" : n === 2 ? "two" : arFew(n) ? "few" : "many");
 
 const AR_SPANS = {
+  minute: { one: "دقيقة", two: ["دقيقتان", "دقيقتين"], few: "دقائق", many: "دقيقة", alone: "دقيقة واحدة" },
   hour: { one: "ساعة", two: ["ساعتان", "ساعتين"], few: "ساعات", many: "ساعة", alone: "ساعة واحدة" },
   day: { one: "يوم", two: ["يومان", "يومين"], few: "أيام", many: "يومًا", alone: "يوم واحد" },
   month: { one: "شهر", two: ["شهران", "شهرين"], few: "أشهر", many: "شهرًا", alone: "شهر واحد" },
@@ -45,6 +46,10 @@ export function spanText(n: number, unit: keyof typeof AR_SPANS, lang: "ar" | "e
   const w = AR_SPANS[unit];
   return arCount(n, { one: alone ? w.alone : w.one, two: w.two[subject ? 0 : 1], few: w.few, many: w.many });
 }
+
+/** Days given or added: "7 days"; in Arabic after a verb («أضافت بسطة يومًا واحدًا», «7 أيام») */
+export const daysGivenText = (n: number, lang: "ar" | "en"): string =>
+  lang === "en" ? spanText(n, "day", "en") : arCount(n, { one: "يومًا واحدًا", two: "يومين", few: "أيام", many: "يومًا" });
 
 /* counts more than one page shows, in both languages */
 const en = (n: number, one: string, many: string) => `${countNum(n)} ${n === 1 ? one : many}`;

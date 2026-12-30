@@ -1,3 +1,4 @@
+import type { PhotoAiSetting } from "@/components/photoAi";
 import { packPrice, type CreditRequest, type PhotoCreditsInfo } from "@/components/photoCredits";
 import { samePrice } from "@/components/themePay";
 import { plainText } from "./crypto";
@@ -13,6 +14,9 @@ import { ownReceipt, receiptOf } from "./transferReceipts";
 /* The merchant's side of buying photo credits by CliQ (components/photoCredits.ts): what his page shows, the request he sends
    once he paid, and another one in its place while it waits. Staff confirm or refuse it (app/api/diwan/photo-credit-requests),
    and only then are the credits his. The same rules as a theme's (server/themePay.ts). */
+
+/* none is sold while «حسّن الصورة» is off, or makes none for anyone (Bastah's total is 0 in Diwan) */
+const sells = (ai: PhotoAiSetting): boolean => photoAiOn(ai) && ai.total > 0;
 
 /** His last request. A received one is told for 2 days, a refused one until he sends another. */
 async function requestOf(accountId: string, q: Reader): Promise<CreditRequest | null> {
@@ -33,7 +37,7 @@ export async function photoCreditsInfo(accountId: string): Promise<PhotoCreditsI
   /* first: a photo that was cut off gives its credit back before the balance is read */
   const free = await freePhotos(accountId, ai, pool);
   const [credits, cliq, shop, request, lines] = await Promise.all([creditsOf(accountId, pool), cliqOf(pool), pool.query(`SELECT store_number FROM shops WHERE account_id = $1`, [accountId]), requestOf(accountId, pool), creditLines(accountId, pool)]);
-  return { on: photoAiOn(ai), ...free, credits, cliq, storeNumber: storeNumberText(shop.rows[0]?.store_number), packs: sold.packs.map((n) => ({ credits: n, price: packPrice(sold, n) })), request, ...lines };
+  return { on: sells(ai), ...free, credits, cliq, storeNumber: storeNumberText(shop.rows[0]?.store_number), packs: sold.packs.map((n) => ({ credits: n, price: packPrice(sold, n) })), request, ...lines };
 }
 
 export type CreditsAsked =
@@ -55,7 +59,7 @@ export const askCredits = (accountId: string, ask: { credits: number; price: num
     const old = last?.status === "waiting" ? last.id : null;
     if (old !== null && old !== ask.replaces) return { result: "waiting" };
     if (old === null && ask.replaces && (await c.query(`SELECT 1 FROM photo_credit_requests WHERE account_id = $1 AND id = $2`, [accountId, ask.replaces])).rows.length) return { result: "decided" };
-    if (old === null && !photoAiOn(await readSetting("photo_ai", c))) return { result: "off" };
+    if (old === null && !sells(await readSetting("photo_ai", c))) return { result: "off" };
     if (ask.cliq !== cliq) return { result: "cliq-changed" };
     const sold = await readSetting("photo_credits", c);
     /* corrected while it waits: the pack he paid for stays at the price it had when he asked (owner's rule) */
@@ -66,7 +70,7 @@ export const askCredits = (accountId: string, ask: { credits: number; price: num
     const receipt = ask.receipt ? await ownReceipt(accountId, ask.receipt, c) : null;
     if (!receipt) return { result: "no-receipt" };
     const sent = old === null ? null : (await c.query(`DELETE FROM photo_credit_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
-    await c.query(`INSERT INTO photo_credit_requests (account_id, credits, amount, reference, created_at, receipt_id) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6)`, [accountId, ask.credits, price, plainText(ask.reference), sent, receipt]);
+    await c.query(`INSERT INTO photo_credit_requests (account_id, credits, amount, reference, created_at, asked_at, receipt_id) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), now(), $6)`, [accountId, ask.credits, price, plainText(ask.reference), sent, receipt]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the credit request just saved can't be read");
     return { result: "ok", request };
