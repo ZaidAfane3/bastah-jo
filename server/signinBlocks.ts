@@ -11,11 +11,11 @@ import { db } from "./db";
 export type BlockedAccount = { type: "shop" | "staff"; id: string; name: string; owner: string; places: number; held: boolean; until: number };
 export type BlockedAddress = { id: string; shown: string; diwan: boolean };
 
-/** An address as Diwan shows it: its first half, enough to tell two apart */
+/** An address as Diwan shows it: without its end */
 export function partOfAddress(ip: string): string {
-  if (ip.includes(":")) return `${ip.split(":").filter(Boolean).slice(0, 2).join(":")}:…`;
+  if (ip.includes(":")) return `${ip.split(":").filter(Boolean).slice(0, 3).join(":")}:x`;
   const p = ip.split(".");
-  return p.length === 4 ? `${p[0]}.${p[1]}.…` : "…";
+  return p.length === 4 ? `${p.slice(0, 3).join(".")}.x` : "x";
 }
 const addressId = (kind: string, ip: string) => blind(`signin-address:${kind}:${ip}`);
 

@@ -43,6 +43,9 @@ export default function SigninsPage() {
       {t("Lift block", "ارفع الإيقاف")}
     </Btn>
   );
+  /* on a phone the button stands where the table is in view, not past its edge */
+  const phone = (b: React.ReactNode) => <span className="mt-2 block sm:hidden">{b}</span>;
+  const wide = `${td} hidden text-end sm:table-cell`;
   const heading = "mb-2 mt-6 text-[15px] font-bold";
 
   return (
@@ -78,9 +81,10 @@ export default function SigninsPage() {
                         </td>
                         <td className={td}>
                           {x.held ? <Badge tone="red">{t("From every new place", "من كل مكان جديد")}</Badge> : <Badge tone="amber">{f.count(x.places, ["place", "places"], { one: "مكان واحد", two: "مكانان", few: "أماكن", many: "مكانًا" })}</Badge>}
+                          {phone(button(x.type, x.id, x.name || x.owner))}
                         </td>
                         <td className={`${td} whitespace-nowrap text-dk-muted`}>{f.time(new Date(x.until).toISOString())}</td>
-                        <td className={`${td} text-end`}>{button(x.type, x.id, x.name || x.owner)}</td>
+                        <td className={wide}>{button(x.type, x.id, x.name || x.owner)}</td>
                       </tr>
                     ))}
                   </DataTable>
@@ -93,8 +97,8 @@ export default function SigninsPage() {
                       {d.addresses.map((x) => (
                         <tr key={x.id}>
                           <td className={td}><bdi dir="ltr" className="font-semibold">{x.shown}</bdi></td>
-                          <td className={td}>{x.diwan ? "Diwan" : t("Stores", "المتاجر")}</td>
-                          <td className={`${td} text-end`}>{button("address", x.id, x.shown)}</td>
+                          <td className={td}>{x.diwan ? "Diwan" : t("Stores", "المتاجر")}{phone(button("address", x.id, x.shown))}</td>
+                          <td className={wide}>{button("address", x.id, x.shown)}</td>
                         </tr>
                       ))}
                     </DataTable>

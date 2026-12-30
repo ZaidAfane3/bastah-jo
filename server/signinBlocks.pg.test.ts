@@ -191,7 +191,7 @@ describe.skipIf(!ok)("blocked sign-ins", () => {
     await wrong(ip, (await merchant()).email, 10);
     await wrong(ip, (await merchant()).email, 10);
     const { addresses } = await shown();
-    const part = `${ip.split(".").slice(0, 2).join(".")}.…`;
+    const part = `${ip.split(".").slice(0, 3).join(".")}.x`;
     const mine = addresses.filter((a: { shown: string; diwan: boolean }) => a.shown === part && !a.diwan);
     expect(mine.length).toBeGreaterThan(0);
     for (const a of mine) expect(await liftIt({ type: "address", id: a.id })).toEqual({ result: "ok" });

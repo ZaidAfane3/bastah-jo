@@ -50,6 +50,11 @@ function AllStores({ onOpen }: { onOpen: (id: string) => void }) {
   const s = useMore<Stores>(`/api/diwan/emails?show=${show}`, (d) => d.next);
   useListScroll(s);
   const name = (x: (typeof SHOWN)[number]) => ({ all: t("All", "الكل"), failed: t("Failed", "فشلت"), waiting: t("Waiting", "تنتظر") })[x];
+  const open = (r: Store) => (
+    <button type="button" onClick={() => onOpen(r.id)} className="dk-link whitespace-nowrap text-[13px]" aria-label={t(`See the emails of ${r.shopName || r.ownerName}`, `اعرض رسائل ${r.shopName || r.ownerName}`)}>
+      {t("See emails", "اعرض الرسائل")}
+    </button>
+  );
   const total = (x: (typeof SHOWN)[number]) => (s.data && x !== "all" ? ` ${f.num(s.data[x])}` : "");
   return (
     <>
@@ -75,14 +80,14 @@ function AllStores({ onOpen }: { onOpen: (id: string) => void }) {
               <DataTable head={[t("Store", "المتجر"), t("Failed", "فشلت"), t("Waiting", "تنتظر"), ""]}>
                 {d.rows.map((r) => (
                   <tr key={r.id}>
-                    <td className={`${td} max-w-[16rem]`}><ShopAndOwner id={r.id} shop={r.shopName} owner={r.ownerName} truncate /></td>
+                    {/* on a phone the way in stands under the name: the last column is past the table's edge there */}
+                    <td className={`${td} max-w-[16rem]`}>
+                      <ShopAndOwner id={r.id} shop={r.shopName} owner={r.ownerName} truncate />
+                      <span className="mt-1.5 block sm:hidden">{open(r)}</span>
+                    </td>
                     <td className={td}>{r.failed ? <Count tone="red" n={r.failed} note={t(`last ${f.ago(r.lastFailed)}`, `آخرها ${f.ago(r.lastFailed)}`)} /> : <None />}</td>
                     <td className={td}>{r.waiting ? <Count tone="amber" n={r.waiting} note={t(`oldest ${f.ago(r.oldest)}`, `أقدمها ${f.ago(r.oldest)}`)} /> : <None />}</td>
-                    <td className={`${td} text-end`}>
-                      <button type="button" onClick={() => onOpen(r.id)} className="dk-link whitespace-nowrap text-[13px]" aria-label={t(`See the emails of ${r.shopName || r.ownerName}`, `اعرض رسائل ${r.shopName || r.ownerName}`)}>
-                        {t("See emails", "اعرض الرسائل")}
-                      </button>
-                    </td>
+                    <td className={`${td} hidden text-end sm:table-cell`}>{open(r)}</td>
                   </tr>
                 ))}
               </DataTable>
