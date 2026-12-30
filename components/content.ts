@@ -606,7 +606,7 @@ export const content: Record<Lang, Content> = {
           heading: ["Customers pay ", "their way"],
           today: "Sales today",
           orders: [{ amount: 23 }, { amount: 61 }, { amount: 37 }, { amount: 20 }],
-          caption: "CliQ, cards, Apple Pay and cash on delivery.",
+          caption: "CliQ and cash on delivery. Cards soon.",
         },
         ship: {
           kicker: "Shipping",
@@ -1190,7 +1190,7 @@ export const content: Record<Lang, Content> = {
           heading: ["عملاؤك يدفعون ", "بطريقتهم"],
           today: "مبيعات اليوم",
           orders: [{ amount: 23 }, { amount: 61 }, { amount: 37 }, { amount: 20 }],
-          caption: "كليك وبطاقات وApple Pay والدفع عند الاستلام.",
+          caption: "كليك والدفع عند الاستلام. والبطاقات قريبًا.",
         },
         ship: {
           kicker: "الشحن",

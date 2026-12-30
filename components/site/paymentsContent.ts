@@ -10,8 +10,8 @@ import { bi, type Bi } from "./words";
 export const PAYMENTS_META = {
   title: bi("Payments", "المدفوعات"),
   description: bi(
-    "Accept Visa, Apple Pay, CliQ and cash on delivery in your Bastah store. Activate payments within a day, and your customers pay you directly.",
-    "اقبل الدفع بفيزا وآبل باي وكليك والدفع عند الاستلام في متجرك على بسطة. فعّل المدفوعات خلال يوم واحد، ويدفع لك زبائنك مباشرةً.",
+    "Accept CliQ and cash on delivery in your Bastah store from its first day, and your customers pay you directly. Visa and Apple Pay are coming soon.",
+    "اقبل الدفع بكليك والدفع عند الاستلام في متجرك على بسطة من أول يوم، ويدفع لك زبائنك مباشرةً. فيزا وآبل باي قريبًا.",
   ),
 };
 
@@ -21,13 +21,13 @@ export const PAYMENTS = {
   crumb: bi("Payments", "المدفوعات"),
   eyebrow: bi("Payments", "المدفوعات"),
   title: { before: bi("Familiar payment methods your customers already", "طرق دفع مألوفة"), highlight: bi("trust", "يثق"), after: bi(".", "بها عملاؤك.") },
-  lead: bi("Cards, wallets and local payment methods, in one store. Activate payments within a day.", "بطاقات ومحافظ إلكترونية ووسائل دفع محلية، في متجر واحد. فعّل المدفوعات خلال يوم واحد."),
+  lead: bi("CliQ and cash on delivery from your store's first day. Cards and wallets are coming soon.", "كليك والدفع عند الاستلام من أول يوم لمتجرك. والبطاقات والمحافظ الإلكترونية قريبًا."),
   shotAlt: bi("Order management in Bastah", "إدارة الطلبات في بسطة"),
   checkout: {
     eyebrow: bi("At checkout", "عند الدفع"),
     title: bi("Every way your customer likes to pay.", "كل طريقة دفع يعرفها عميلك."),
     points: [
-      bi("Visa and Apple Pay for cards and wallets.", "فيزا وآبل باي للبطاقات والمحافظ."),
+      bi("Soon: Visa and Apple Pay, for cards and wallets.", "قريبًا: فيزا وآبل باي للبطاقات والمحافظ."),
       bi("CliQ for instant transfers.", "كليك للتحويل الفوري."),
       bi("Cash on delivery for those who prefer it.", "الدفع عند الاستلام لمن يفضّله."),
       bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
@@ -56,7 +56,7 @@ export const PAYMENTS = {
     eyebrow: bi("Your money", "أموالك"),
     title: bi("Your customers pay you directly.", "زبائنك يدفعون لك مباشرةً."),
     points: [
-      bi("Activate payments within a day.", "فعّل المدفوعات خلال يوم واحد."),
+      bi("Take payments from your store's first day.", "استقبل المدفوعات من أول يوم لمتجرك."),
       bi("See paid and cash on delivery orders in one place.", "تابع المدفوع والدفع عند الاستلام في مكان واحد."),
       bi("A payments report inside your store reports.", "تقرير مدفوعات ضمن تقارير متجرك."),
     ],

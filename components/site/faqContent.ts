@@ -11,8 +11,8 @@ import { bi } from "./words";
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
   description: bi(
-    "Straight answers about Bastah: cost, Visa, CliQ and cash on delivery payments, when your money arrives, shipping, design, and the company registration in Jordan.",
-    "إجابات مباشرة عن بسطة: التكلفة، وطرق الدفع بفيزا وكليك والدفع عند الاستلام، وموعد وصول أموالك، والشحن، والتصميم، وتسجيل الشركة في الأردن.",
+    "Straight answers about Bastah: cost, CliQ and cash on delivery payments, when your money arrives, shipping, design, and the company registration in Jordan.",
+    "إجابات مباشرة عن بسطة: التكلفة، وطرق الدفع بكليك والدفع عند الاستلام، وموعد وصول أموالك، والشحن، والتصميم، وتسجيل الشركة في الأردن.",
   ),
 };
 

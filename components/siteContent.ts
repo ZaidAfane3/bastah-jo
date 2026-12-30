@@ -174,8 +174,8 @@ export const WHAT_Q = {
 export const PAY_Q = {
   q: bi("Which payment methods can my customers use?", "ما طرق الدفع التي يستطيع عملائي استخدامها؟"),
   a: bi(
-    "Visa, Apple Pay, CliQ and cash on delivery: cards, wallets and local payment methods your customers already know and trust.",
-    "فيزا وآبل باي وكليك والدفع عند الاستلام، أي بطاقات ومحافظ إلكترونية ووسائل دفع محلية يعرفها عملاؤك ويثقون بها.",
+    "CliQ and cash on delivery today, from your store's first day. Visa and Apple Pay are coming soon.",
+    "كليك والدفع عند الاستلام اليوم، ومن أول يوم لمتجرك. أما فيزا وآبل باي فقريبًا.",
   ),
 };
 export const MONEY_Q = {
@@ -268,7 +268,7 @@ export const SITE_DEFAULTS: SiteContent = {
       {
         kind: "payments",
         title: bi("Payments", "المدفوعات"),
-        body: bi("Cards, wallets and local payment methods. Activate payments within a day.", "بطاقات ومحافظ إلكترونية ووسائل دفع محلية. فعّل المدفوعات خلال يوم واحد."),
+        body: bi("CliQ and cash on delivery from your store's first day. Cards and wallets are coming soon.", "كليك والدفع عند الاستلام من أول يوم لمتجرك. والبطاقات والمحافظ الإلكترونية قريبًا."),
         href: "/solutions/payments",
         wide: false,
         tone: "brand",
@@ -327,7 +327,7 @@ export const SITE_DEFAULTS: SiteContent = {
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
-        bi("Visa, Apple Pay, CliQ and cash on delivery.", "فيزا وآبل باي وكليك والدفع عند الاستلام."),
+        bi("CliQ and cash on delivery, with Visa and Apple Pay coming soon.", "كليك والدفع عند الاستلام، وقريبًا فيزا وآبل باي."),
       ],
       link: link("Explore payments", "تعرّف على المدفوعات", "#payments"),
       phoneAlt: bi("Buying from your store on Bastah, step by step", "شراء من متجرك على بسطة خطوة بخطوة"),
