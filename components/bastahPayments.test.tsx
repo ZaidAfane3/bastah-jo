@@ -130,6 +130,8 @@ it("the bell's «payment received» opens the page, and the tour has payments of
 it("one colour and one mark for each state: green paid, amber being checked, red not confirmed (owner, 30 Dec 2026)", () => {
   const seen = (["received", "waiting", "refused"] as const).map((is) => renderToStaticMarkup(<StatusChip is={is}>{is}</StatusChip>));
   for (const [i, colour] of ["bg-success-fill", "bg-dk-warn-tint", "bg-dk-bad-tint"].entries()) expect(seen.map((h) => h.includes(colour))).toEqual([0, 1, 2].map((x) => x === i));
+  /* the order status's rectangle, not a pill (owner, 30 Dec 2026) */
+  for (const h of seen) expect([h.includes("rounded-[7px]"), h.includes("rounded-full")]).toEqual([true, false]);
   /* never by the colour alone: a different drawing in each */
   expect(new Set(seen.map((h) => /<svg.*<\/svg>/.exec(h)?.[0])).size).toBe(3);
   /* and nothing moves for who asked for less motion */

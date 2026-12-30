@@ -2,7 +2,7 @@
    Postgres; DNS is a stand-in, no question leaves this computer.
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_domain_test npx vitest run server/ownDomain.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DomainInfo } from "@/components/customDomain";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { DIWAN_SCHEMA } from "./schema";
@@ -118,6 +118,8 @@ describe.skipIf(!ok)("a store's own domain", () => {
   beforeEach(() => {
     vi.stubEnv("CUSTOM_DOMAIN_IP", IP);
     vi.stubEnv("CUSTOM_DOMAIN_TARGET", BASE);
+    vi.stubEnv("CLOUDFLARE_ZONE_ID", "");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
     dns.fail = {};
     dns.asked = null;
     told.list.length = 0;
@@ -380,21 +382,161 @@ describe.skipIf(!ok)("a store's own domain", () => {
   });
 
   it("only a domain that passed is served or gets a certificate", async () => {
-    const { domainsToCertify, setDomainActive, storeForHost } = await import("./customDomains");
+    const { setDomainActive, storeForHost } = await import("./customDomains");
     const domain = `live${++n}.com`;
     const s = await store();
     const d = await connect(s, domain);
-    const wants = async () => (await domainsToCertify()).filter((x) => x.domain === domain).map((x) => x.hosts);
-    expect([await wants(), await setDomainActive(domain, true), await storeForHost(domain)]).toEqual([[], false, null]);
+    expect([await setDomainActive(domain, true), await storeForHost(domain)]).toEqual([false, null]);
     addRecords(d);
     await check(s);
-    expect(await wants()).toEqual([[domain, `www.${domain}`]]);
     expect(await setDomainActive(`www.${domain}`, true)).toBe(true);
     expect(await storeForHost(`www.${domain}`)).toEqual({ slug: s.slug, host: domain });
     expect((await check(s)).status).toBe("active");
     dns.cname.delete(`www.${domain}`);
     await check(s);
     expect(await storeForHost(domain)).toBeNull();
+  });
+
+  /* Cloudflare's custom hostnames, as this computer plays them: `ready`: the hosts whose certificate is made */
+  const cloudflare = () => {
+    const at = { hosts: new Map<string, string>(), ready: new Set<string>(), down: false, calls: [] as string[] };
+    vi.stubEnv("CUSTOM_DOMAIN_IP", "");
+    vi.stubEnv("CLOUDFLARE_ZONE_ID", "zone1");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "local-token");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const rest = url.replace("https://api.cloudflare.com/client/v4/zones/zone1/custom_hostnames", "");
+      expect(rest).not.toBe(url);
+      at.calls.push(`${init.method} ${rest}`);
+      const say = (status: number, result: unknown) => new Response(JSON.stringify({ success: status < 300, result, errors: [] }), { status });
+      if (at.down) return say(503, null);
+      const show = (h: string) => ({ id: at.hosts.get(h), hostname: h, status: at.ready.has(h) ? "active" : "pending", ssl: { status: at.ready.has(h) ? "active" : "pending_validation" } });
+      if (init.method === "POST") {
+        const { hostname, ssl } = JSON.parse(String(init.body));
+        expect([at.hosts.has(hostname), ssl.method, ssl.type]).toEqual([false, "http", "dv"]);
+        at.hosts.set(hostname, `id-${hostname}`);
+        return say(201, show(hostname));
+      }
+      const asked = /^\?hostname=(.+)$/.exec(rest)?.[1];
+      if (asked) return say(200, at.hosts.has(asked) ? [show(asked)] : []);
+      const h = [...at.hosts].find(([, id]) => rest === `/${id}`)?.[0];
+      if (!h) return say(404, null);
+      if (init.method === "DELETE") at.hosts.delete(h);
+      return say(200, show(h));
+    });
+    return at;
+  };
+  /* one minute later (`by`: longer) */
+  const sweep = async (by = "1 minute") => {
+    await pool.query(`UPDATE domain_certificates SET asked_at = asked_at - $1::interval, created_at = created_at - $1::interval, unwanted_since = unwanted_since - $1::interval`, [by]);
+    await pool.query(`UPDATE store_domains SET checked_at = checked_at - $1::interval`, [by]);
+    await (await import("./domainCertificates")).sweepDomains();
+  };
+  const kept = async (host: string) => ((await pool.query(`SELECT 1 FROM domain_certificates WHERE host = $1`, [host])).rowCount ?? 0) > 0;
+
+  describe("with Cloudflare, and no address of Bastah's own", () => {
+    let cf: ReturnType<typeof cloudflare>;
+    beforeEach(async () => {
+      await pool.query(`DELETE FROM store_domains`);
+      await pool.query(`DELETE FROM domain_certificates`);
+      cf = cloudflare();
+    });
+    afterEach(() => void vi.unstubAllGlobals());
+
+    it("a root domain needs its www record only, and the store opens at www once the certificate is ready", async () => {
+      const { storeForHost, hostOfStore } = await import("./customDomains");
+      const domain = `www-only${++n}.com`;
+      const www = `www.${domain}`;
+      const s = await store();
+      const d = await connect(s, domain);
+      expect(d).toMatchObject({ root: true, opens: www, status: "pending", cname: { name: "www" } });
+      await sweep();
+      expect(cf.calls).toEqual([]);
+      dns.cname.set(www, String(d.cname.target));
+      /* its own address is the domain company's page: that is where he forwards it to www */
+      dns.a.set(domain, ["198.51.100.7"]);
+      expect(short(await check(s))).toEqual(YES);
+      await sweep();
+      await sweep();
+      expect([[...cf.hosts.keys()], (await call("GET", s)).domain?.status, await storeForHost(www)]).toEqual([[www], "found", null]);
+      cf.ready.add(www);
+      await sweep();
+      expect((await call("GET", s)).domain?.status).toBe("active");
+      expect([await storeForHost(www), await storeForHost(`${www.toUpperCase()}:443`), await hostOfStore(s.slug)]).toEqual([{ slug: s.slug, host: www }, { slug: s.slug, host: www }, www]);
+      expect((await storeForHost(domain))?.host).toBe(www);
+      /* working: Cloudflare is not asked again until tomorrow */
+      const asked = cf.calls.length;
+      await sweep();
+      expect(cf.calls).toHaveLength(asked);
+      /* suspended by Bastah: nothing opens */
+      await pool.query(`UPDATE shops SET status = 'suspended' WHERE account_id = $1`, [s.id]);
+      expect(await storeForHost(www)).toBeNull();
+    });
+
+    it("a sub-name is served at itself, and what is removed or changed is removed at Cloudflare too", async () => {
+      const [one, two] = [`shop.sub${++n}.com`, `shop.other${n}.com`];
+      const s = await store();
+      cf.ready.add(one);
+      dns.cname.set(one, String((await connect(s, one)).cname.target));
+      await check(s);
+      await sweep();
+      expect((await call("GET", s)).domain).toMatchObject({ opens: one, status: "active" });
+      dns.cname.set(two, String((await connect(s, two)).cname.target));
+      await check(s);
+      await sweep();
+      expect([...cf.hosts.keys()]).toEqual([two]);
+      await call("DELETE", s);
+      cf.down = true;
+      await sweep();
+      expect(await kept(two)).toBe(true);
+      cf.down = false;
+      await sweep();
+      expect([[...cf.hosts.keys()], await kept(two)]).toEqual([[], false]);
+    });
+
+    it("DNS that stops naming the store for a while brings it back by itself; after 3 days its certificate goes", async () => {
+      const { storeForHost } = await import("./customDomains");
+      const host = `shop.away${++n}.com`;
+      const s = await store();
+      cf.ready.add(host);
+      const target = String((await connect(s, host)).cname.target);
+      dns.cname.set(host, target);
+      await check(s);
+      await sweep();
+      expect((await storeForHost(host))?.slug).toBe(s.slug);
+      /* no answer from DNS changes nothing */
+      dns.fail = { cname: "ESERVFAIL" };
+      await sweep("25 hours");
+      expect((await storeForHost(host))?.slug).toBe(s.slug);
+      dns.fail = {};
+      dns.cname.delete(host);
+      await sweep("25 hours");
+      expect([await storeForHost(host), cf.hosts.has(host)]).toEqual([null, true]);
+      dns.cname.set(host, target);
+      await sweep("11 minutes");
+      expect((await storeForHost(host))?.slug).toBe(s.slug);
+      dns.cname.delete(host);
+      await sweep("25 hours");
+      await sweep("73 hours");
+      expect([cf.hosts.has(host), await kept(host)]).toEqual([false, false]);
+    });
+
+    it("Cloudflare busy or not answering takes no working store offline; a host removed there by hand is made again", async () => {
+      const { storeForHost } = await import("./customDomains");
+      const host = `shop.busy${++n}.com`;
+      const s = await store();
+      cf.ready.add(host);
+      dns.cname.set(host, String((await connect(s, host)).cname.target));
+      await check(s);
+      await sweep();
+      cf.down = true;
+      await sweep("25 hours");
+      expect((await storeForHost(host))?.slug).toBe(s.slug);
+      cf.down = false;
+      cf.hosts.delete(host);
+      await sweep("25 hours");
+      await sweep();
+      expect([cf.hosts.has(host), (await storeForHost(host))?.slug]).toEqual([true, s.slug]);
+    });
   });
 
   it("shown his by a TXT code, it stops being his once the CNAME names another store; one that names nobody changes nothing", async () => {
@@ -457,8 +599,8 @@ describe.skipIf(!ok)("a store's own domain", () => {
     /* never verified: its last check was about the old shared name */
     const e = await store();
     await pool.query(`INSERT INTO store_domains (account_id, domain, status, problem, points_to, www_state, checked_at) VALUES ($1, $2, 'error', 'elsewhere', 'parking.example.net', 'found', '2026-12-20')`, [e.id, `never${n}.com`]);
-    const { domainsToCertify, storeForHost } = await import("./customDomains");
-    expect([await storeForHost(domain), (await domainsToCertify()).filter((x) => x.domain.endsWith(domain))]).toEqual([null, []]);
+    const { storeForHost } = await import("./customDomains");
+    expect(await storeForHost(domain)).toBeNull();
     for (let twice = 0; twice < 2; twice++) await pool.query(DIWAN_SCHEMA);
     const rows = (await pool.query(`SELECT account_id::text AS id, domain, status, problem, verified_at, length(token) AS token FROM store_domains WHERE domain LIKE $1 ORDER BY account_id`, [`%${domain}`])).rows;
     expect(rows).toEqual([

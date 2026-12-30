@@ -2,6 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import type { PoolClient } from "pg";
 import { SLUG_RULE } from "@/components/safe";
+import { storeHostOf } from "@/components/customDomain";
 import { SITE_HOST } from "@/components/siteAddress";
 import { blind } from "./crypto";
 import { db } from "./db";
@@ -308,6 +309,8 @@ const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 /** Requests that change something must come from Bastah's own pages (against cross-site requests, CSRF). The page's
     address (Origin, set by the browser) is compared with the site's own configured address (components/siteAddress.ts
     SITE_HOST, on https), never with the Host or X-Forwarded-Host headers, which a request can carry made up.
+    A store's page at its merchant's own domain talks to the server at that domain: middleware.ts, which lets only the
+    store's own calls through there, names it in a header no page of another site can send.
     Also accepted: a copy on this computer (a localhost page talking to a server reached at localhost, as in local
     development and a local production build), and, on the dev server only, any page on the same address as the server
     (a phone on the same network trying the dev server). */
@@ -320,7 +323,7 @@ export function sameOrigin(req: NextRequest): boolean {
   } catch {
     return false;
   }
-  if (page.protocol === "https:" && page.host === SITE_HOST) return true;
+  if (page.protocol === "https:" && (page.host === SITE_HOST || page.host === storeHostOf(req.headers))) return true;
   const host = req.headers.get("host");
   if (LOCAL_HOST.test(page.host) && host && LOCAL_HOST.test(host)) return page.host === host;
   return process.env.NODE_ENV === "development" && !!host && page.host === host;

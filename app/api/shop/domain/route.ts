@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
    server/customDomains.ts): the store's own domain, shown to be its by the domain's own DNS.
 
    GET: { on, ready, ipv4, ipv6, domain: DomainInfo | null }: whether Diwan has it on; whether the server is set up for it
-   (CUSTOM_DOMAIN_TARGET and CUSTOM_DOMAIN_IP), Bastah's server addresses a root domain's A (and AAAA) records must name
+   (server/customDomains.ts domainsReady), Bastah's server addresses, if it has any, which a root domain's A (and AAAA) records must name
    (ipv6 empty: no AAAA record), and his domain with its records and where it stands.
    PUT { domain }: keeps the domain as the one he connects (in place of any he had; www.example.com is kept as
    example.com) and checks it at once. Refused: 400 "invalid" with why (components/customDomain.ts DomainProblem), 403

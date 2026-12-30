@@ -21,9 +21,10 @@ import { StatefulButton } from "./StatefulButton";
 /* «اربط نطاقك الخاص» / "Connect your own domain" (owner, 16 Dec 2026), the Store link page's card under the free address
    (StoreLink.tsx). A merchant who already owns a domain types it (example.com), adds the records shown here where he
    manages its DNS, and Bastah checks them (app/api/shop/domain, server/customDomains.ts): a CNAME naming a value that is
-   this store's alone (on www of a root domain, which also has an A record naming Bastah's address; on the name itself for
-   shop.example.com). «بانتظار ربط النطاق» until the records are seen, «تم العثور على السجل. نجهّز شهادة الأمان» once they are
-   right, «يعمل» once the server serves the store there (set by the server's own setup, never by a check), «خطأ» with the
+   this store's alone (on www of a root domain, on the name itself for shop.example.com). The store opens at
+   www.example.com, and he forwards example.com to it where he bought it; only where Bastah has a public address
+   (`ipv4`) does the root have an A record too, and open the store itself. «بانتظار ربط النطاق» until the records are seen, «تم العثور على السجل. نجهّز شهادة الأمان» once they are
+   right, «يعمل» once the certificate is ready and the store opens there (server/domainCertificates.ts, never by a check), «خطأ» with the
    exact record to change. When no CNAME can be seen (Cloudflare's proxy hides it), he can ask for a one-time code and add
    it as a TXT record: «تم تأكيد الملكية», which is not yet "it works". While the page is open and the domain is not working
    yet it checks again every minute, for half an hour. Until the server is set up for domains the box is greyed, with a
@@ -40,6 +41,7 @@ const copy = {
     connect: "Connect domain",
     connecting: "Connecting",
     hint: "Type your domain, like example.com. Your store will open at example.com and www.example.com. A sub-name like shop.example.com works too.",
+    hintWww: "Type your domain, like example.com. Your store will open at www.example.com. A sub-name like shop.example.com works too.",
     why: {
       empty: "Type your domain.",
       shape: "That isn't a domain. Type only its name, like example.com, without https:// or a page after it.",
@@ -63,7 +65,7 @@ const copy = {
       owned: (d: string) => `We found your code, so ${d} is yours on Bastah. It doesn't open your store yet: it must also point to Bastah with the records below.`,
       pending: "We can't see your record yet. Add it as shown below; it can take from a few minutes up to 48 hours to show.",
       found: "Your domain points to Bastah. Once its security certificate (https) is ready, your store opens at it. You don't need to do anything.",
-      active: (d: string, root: boolean) => (root ? `Customers can open your store at https://${d} (www.${d} opens it too).` : `Customers can open your store at https://${d}`),
+      active: (d: string, www: boolean) => (www ? `Customers can open your store at https://${d} (www.${d} opens it too).` : `Customers can open your store at https://${d}`),
       wwwWaiting: (d: string) => `${d} points to Bastah. We can't see the www record yet: add it as shown below. It can take from a few minutes up to 48 hours to show.`,
     },
     problem: {
@@ -83,6 +85,8 @@ const copy = {
     copyValue: "Copy value",
     fullName: (h: string) => `Leave TTL as it is. If the Name box asks for the whole name, type ${h}.`,
     rootNames: (d: string) => `Leave TTL as it is. @ means ${d} itself; if the Name box asks for whole names, type ${d} and www.${d}. Delete any other A or AAAA record on @ (often a parking page) and any other record on www.`,
+    wwwName: (d: string) => `Leave TTL as it is. If the Name box asks for the whole name, type www.${d}. Delete any other record on www.`,
+    forward: (d: string) => `Forward ${d} to https://www.${d} where you bought it (look for "Forwarding" or "Redirect"), so customers who type it without www reach your store.`,
     codeAsk: "Can't use the CNAME record?",
     codeWhy: "If your DNS hides it (Cloudflare's proxy does), show that the domain is yours with a TXT record instead.",
     codeGet: "Get a TXT code",
@@ -121,6 +125,7 @@ const copy = {
     connect: "ربط النطاق",
     connecting: "جارٍ الربط",
     hint: "اكتب نطاقك، مثل example.com. سيفتح متجرك على example.com وعلى www.example.com. ويمكنك أيضًا ربط اسم فرعي مثل shop.example.com.",
+    hintWww: "اكتب نطاقك، مثل example.com. سيفتح متجرك على www.example.com. ويمكنك أيضًا ربط اسم فرعي مثل shop.example.com.",
     why: {
       empty: "اكتب نطاقك.",
       shape: "هذا ليس نطاقًا. اكتب اسمه فقط، مثل example.com، بدون https:// أو صفحة بعده.",
@@ -144,7 +149,7 @@ const copy = {
       owned: (d: string) => `وجدنا رمزك، فالنطاق ${d} لك على بسطة. لكنه لا يفتح متجرك بعد: يجب أن يشير إلى بسطة أيضًا بالسجلات الموضّحة في الأسفل.`,
       pending: "لم نجد السجل بعد. أضِفه كما في الأسفل، وقد يستغرق ظهوره من بضع دقائق حتى 48 ساعة.",
       found: "نطاقك يشير إلى بسطة. حين تجهز شهادة الأمان (https) يفتح متجرك عليه، ولا تحتاج إلى فعل شيء.",
-      active: (d: string, root: boolean) => (root ? `يستطيع عملاؤك فتح متجرك على https://${d} (ويفتحه www.${d} أيضًا).` : `يستطيع عملاؤك فتح متجرك على https://${d}`),
+      active: (d: string, www: boolean) => (www ? `يستطيع عملاؤك فتح متجرك على https://${d} (ويفتحه www.${d} أيضًا).` : `يستطيع عملاؤك فتح متجرك على https://${d}`),
       wwwWaiting: (d: string) => `${d} يشير إلى بسطة. لم نجد سجل www بعد: أضِفه كما في الأسفل، وقد يستغرق ظهوره من بضع دقائق حتى 48 ساعة.`,
     },
     problem: {
@@ -164,6 +169,8 @@ const copy = {
     copyValue: "نسخ القيمة",
     fullName: (h: string) => `اترك TTL كما هو. إن طلب حقل الاسم الاسمَ كاملًا، اكتب ${h}.`,
     rootNames: (d: string) => `اترك TTL كما هو. الرمز @ يعني ${d} نفسه؛ إن طلب حقل الاسم الأسماءَ كاملة، اكتب ${d} و www.${d}. احذف أي سجل A أو AAAA آخر على @ (غالبًا صفحة مؤقتة من مزوّد النطاق) وأي سجل آخر على www.`,
+    wwwName: (d: string) => `اترك TTL كما هو. إن طلب حقل الاسم الاسمَ كاملًا، اكتب www.${d}. احذف أي سجل آخر على www.`,
+    forward: (d: string) => `وجّه ${d} إلى https://www.${d} من حيث اشتريته (ابحث عن Forwarding أو Redirect)، ليصل إلى متجرك من يكتبه بدون www.`,
     codeAsk: "لا تستطيع استخدام سجل CNAME؟",
     codeWhy: "إن كانت إعدادات DNS تخفيه (كما يفعل Proxy في Cloudflare)، فأثبت أن النطاق لك بسجل TXT بدلًا منه.",
     codeGet: "احصل على رمز TXT",
@@ -458,15 +465,18 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
 
   const shown = info ? domainForPeople(info.domain) : "";
   const target = info?.cname.target ?? null;
+  /* the root points at Bastah's own address too; else its www is the one that opens the store */
+  const rootToo = !!info?.root && ipv4.length > 0;
+  const opens = info ? domainForPeople(info.opens) : "";
   /* shown to be his by the TXT code: his, but not yet pointing here as far as a check can tell */
   const owned = info?.status === "found" && info.proof === "txt";
   const stateWord = !info ? "" : owned ? c.owned : c.state[info.status];
-  /* a root domain (example.com): A (and AAAA) for "@" and a CNAME for www; a sub-name: one CNAME. ok: the last check found
-     it right */
+  /* one CNAME (www's of a root domain, or the sub-name's), and with `rootToo` A (and AAAA) for "@". ok: the last check
+     found it right */
   const records: DnsRecord[] =
     info && target
       ? [
-          ...(info.root ? [...ipv4.map((ip) => ({ type: "A", name: "@", value: ip, ok: info.rootOk })), ...ipv6.map((ip) => ({ type: "AAAA", name: "@", value: ip, ok: info.rootOk }))] : []),
+          ...(rootToo ? [...ipv4.map((ip) => ({ type: "A", name: "@", value: ip, ok: info.rootOk })), ...ipv6.map((ip) => ({ type: "AAAA", name: "@", value: ip, ok: info.rootOk }))] : []),
           { type: "CNAME", name: info.cname.name, value: target, ok: info.cname.state === "found" },
         ]
       : [];
@@ -486,10 +496,10 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
               ? c.problem["other-server"](domainForPeople(info.cname.host), false)
               : c.problem["other-server"](shown, info.root)
         : info.status === "active"
-          ? c.detail.active(shown, info.root)
+          ? c.detail.active(opens, rootToo)
           : owned
             ? c.detail.owned(shown)
-            : info.status === "pending" && info.root && info.rootOk
+            : info.status === "pending" && rootToo && info.rootOk
               ? c.detail.wwwWaiting(shown)
               : c.detail[info.status];
 
@@ -562,7 +572,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
             </StatefulButton>
           </form>
           <p id="domain-msg" role="status" className={sayError || showProblem ? "mt-2 text-[13px] font-semibold text-dk-bad" : "mt-2 text-[12.5px] text-muted"}>
-            {sayError || (!ready ? c.notReady : showProblem ? c.why[problem] : c.hint)}
+            {sayError || (!ready ? c.notReady : showProblem ? c.why[problem] : ipv4.length ? c.hint : c.hintWww)}
           </p>
           {mode === "tour" && <p className="mt-1 text-[12.5px] text-muted">{demoOffText(lang)}</p>}
           {mode === "guest" && (
@@ -586,7 +596,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
             <div>
               <h3 className="mb-2 text-[13.5px] font-semibold">{c.record(records.length)}</h3>
               <RecordTable c={c} records={records} />
-              <p className="mt-2 text-[12.5px] text-muted">{info.root ? c.rootNames(info.domain) : c.fullName(info.domain)}</p>
+              <p className="mt-2 text-[12.5px] text-muted">{rootToo ? c.rootNames(info.domain) : info.root ? c.wwwName(info.domain) : c.fullName(info.domain)}</p>
               <details className="group mt-3 rounded-[14px] bg-dk-soft px-4 py-2.5">
                 <summary className="cursor-pointer list-none text-[13px] font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-1.5">
@@ -597,7 +607,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
                   </span>
                 </summary>
                 <ul className="mt-2 space-y-1.5 text-[12.5px] text-fg/80">
-                  {(info.root ? c.rootTips : [c.godaddy, c.namecheap, c.cloudflare]).map((tip) => (
+                  {(rootToo ? c.rootTips : [c.godaddy, c.namecheap, c.cloudflare]).map((tip) => (
                     <li key={tip}>{tip}</li>
                   ))}
                 </ul>
@@ -619,6 +629,8 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
               )}
             </div>
           )}
+
+          {ready && info.root && !rootToo && <p className="text-[12.5px] text-fg/80 [overflow-wrap:anywhere]">{c.forward(shown)}</p>}
 
           {couldNot && ready && <p role="status" className="text-[13px] font-semibold text-dk-warn">{c.couldNot}</p>}
           {sayError && <p role="status" className="text-[13px] font-semibold text-dk-bad">{sayError}</p>}

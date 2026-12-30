@@ -110,9 +110,13 @@ const abs = (src: string) => (/^https?:\/\//.test(src) ? src : `${SITE_URL}${src
 /* a category's own address in the store (StorefrontTheme: ?category=<name>; an old ?q=<name> search still works) */
 const categoryUrl = (storeUrl: string, category: string) => `${storeUrl}?category=${encodeURIComponent(category)}`;
 
+/* `host`: the merchant's own domain, when it works */
+type LdStore = { slug: string; name: string; host?: string | null };
+const homeOf = (s: LdStore) => (s.host ? `https://${s.host}/` : `${SITE_URL}/${encodeURIComponent(s.slug)}`);
+
 /** A category of an open store, as its own address shows it: where it sits in the store */
-export function categoryJsonLd(store: { slug: string; name: string }, category: string): Json {
-  const storeUrl = `${SITE_URL}/${encodeURIComponent(store.slug)}`;
+export function categoryJsonLd(store: LdStore, category: string): Json {
+  const storeUrl = homeOf(store);
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -125,12 +129,12 @@ export function categoryJsonLd(store: { slug: string; name: string }, category: 
 
 /** One product of an open store, as its own address shows it (null when it has no name or no real price). `category`: its
     main category's name as the page shows it, "" for none */
-export function productJsonLd(store: { slug: string; name: string }, p: Record<string, unknown>, category: string): Json | null {
+export function productJsonLd(store: LdStore, p: Record<string, unknown>, category: string): Json | null {
   const name = typeof p.name === "string" ? p.name.trim() : "";
   const price = money(p.price);
   if (!name || price === null || price <= 0) return null;
   const pays = salePrice(price, p.sale) ?? price;
-  const storeUrl = `${SITE_URL}/${encodeURIComponent(store.slug)}`;
+  const storeUrl = homeOf(store);
   const url = `${storeUrl}?p=${encodeURIComponent(String(p.id))}`;
   const images = Array.isArray(p.images) ? p.images.filter((x): x is string => typeof x === "string" && !!x).map(abs) : [];
   const inStock = isUnlimited(p) || sellableStock(p) > 0;

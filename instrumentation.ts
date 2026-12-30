@@ -39,6 +39,9 @@ export async function register() {
     /* orders out for delivery for days ask their merchant if they arrived (server/arrivedReminders.ts) */
     const { kickArrivedReminders } = await import("./server/arrivedReminders");
     setTimeout(kickArrivedReminders, 30_000);
+    /* merchants' own domains: their certificates at Cloudflare, and a daily look at their DNS (server/domainCertificates.ts) */
+    const { kickDomains } = await import("./server/domainCertificates");
+    setTimeout(kickDomains, 30_000);
     /* the sign-ins, codes and unfinished sign-ups that have ended are deleted, now and once a day (server/endedRows.ts) */
     const { kickEndedRows } = await import("./server/endedRows");
     setTimeout(kickEndedRows, 60_000);

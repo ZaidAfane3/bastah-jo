@@ -14,8 +14,8 @@ import { notify } from "./notify";
    Which store a domain is for is what its DNS says. Every connection has its own CNAME target,
    <token>.<CUSTOM_DOMAIN_TARGET>, and a domain is a store's only when:
    - a sub-name (shop.example.com) has a CNAME naming exactly that store's target; or
-   - a root domain (example.com) has www's CNAME naming exactly that store's target, and every A (and AAAA) record of its
-     own is Bastah's (CUSTOM_DOMAIN_IP, CUSTOM_DOMAIN_IPV6); or
+   - a root domain (example.com) has www's CNAME naming exactly that store's target and, only when Bastah has a public
+     address (CUSTOM_DOMAIN_IP), every A (and AAAA) record of its own is that address (CUSTOM_DOMAIN_IPV6 for AAAA); or
    - DNS answers that there is no CNAME (Cloudflare's proxy hides it) and the TXT record _bastah.<domain> holds the
      one-time code the store asked for in the last 7 days.
    Pointing at Bastah's shared address, or at CUSTOM_DOMAIN_TARGET itself, shows nothing. A question DNS did not answer
@@ -26,10 +26,10 @@ import { notify } from "./notify";
    shows it is its: the used code can't be asked for again. Only DNS is asked (never the domain itself over HTTP), so a typed domain can't make this server open
    anything.
 
-   What is left for the server's own setup (docs/ON-LAUNCH.md "Custom domains", Zaid): the wildcard DNS record of the
-   targets, a certificate for each domain's hosts (root and www) and serving the store when a visitor opens it. The hooks
-   for that are at the end of this file: domainsToCertify, setDomainActive and storeForHost. Nothing in the app calls them
-   yet. */
+   Cloudflare for SaaS makes each domain's certificate and brings its visitors here (server/domainCertificates.ts asks it),
+   and middleware.ts opens the store at it (storeForHost). Cloudflare takes no A record for this, so with no address of
+   Bastah's own a root domain connects its www only: the store is served at www.example.com, and the merchant forwards
+   example.com to it at his domain's company. What to set on the server: docs/ON-LAUNCH.md "Custom domains". */
 
 const plain = (x: string) => x.toLowerCase().replace(/\.$/, "");
 
@@ -60,8 +60,19 @@ export function domainAddresses(): { v4: string[]; v6: string[] } {
   return { v4: ipList(process.env.CUSTOM_DOMAIN_IP, 4), v6: ipList(process.env.CUSTOM_DOMAIN_IPV6, 6) };
 }
 
-/** The server is set up to connect domains: the targets' name and the address of root domains are both known */
-export const domainsReady = () => domainBase() !== null && domainAddresses().v4.length > 0;
+/** Bastah's zone at Cloudflare and the token that makes certificates there (docs/ON-LAUNCH.md), or null when not set */
+export function cloudflareZone(): { zone: string; token: string } | null {
+  const zone = process.env.CLOUDFLARE_ZONE_ID?.trim();
+  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  return zone && token ? { zone, token } : null;
+}
+
+/* a root domain has an address of Bastah's to point at; else its www is what connects it */
+const hasAddress = () => domainAddresses().v4.length > 0;
+
+/** The server is set up to connect domains: the targets' name is known, and so is what makes them open (Cloudflare, or
+    Bastah's own address) */
+export const domainsReady = () => domainBase() !== null && (hasAddress() || cloudflareZone() !== null);
 
 /* ---------- which name is the root (the Public Suffix List) ---------- */
 
@@ -72,6 +83,8 @@ const isRoot = (host: string) => rootOf(host) === host;
 const keptDomain = (host: string) => (host.startsWith("www.") && isRoot(host.slice(4)) ? host.slice(4) : host);
 /* the name whose CNAME says which store it is: www of a root domain, or the sub-name itself */
 const cnameHost = (domain: string) => (isRoot(domain) ? `www.${domain}` : domain);
+/* the host the store is served at: the root itself where it can point at Bastah, else its www */
+const servedHost = (domain: string) => (hasAddress() ? domain : cnameHost(domain));
 
 /** A typed domain as it is kept: cleanDomain's form, without the www of a root domain; a mere ending is refused */
 export function storeDomain(raw: unknown): { ok: true; host: string } | { ok: false; why: DomainProblem } {
@@ -98,7 +111,8 @@ type Seen = {
   cname: CnameState;
   /* what the CNAME names, when it is not this store's target */
   to: string | null;
-  /* a root domain: every address of its own is Bastah's (true for a sub-name, which has none to add) */
+  /* a root domain: every address of its own is Bastah's (true where it has none to add: a sub-name, or Bastah has no
+     address) */
   rootOk: boolean;
   /* a root domain: it has an address that is not Bastah's */
   rootWrong: boolean;
@@ -116,7 +130,7 @@ async function readDns(domain: string, target: string, code: string | null): Pro
   };
   const name = cnameHost(domain);
   const ask = async (): Promise<Seen> => {
-    const [names, own] = await Promise.all([r.resolveCname(name).catch(none), isRoot(domain) ? addresses(domain) : null]);
+    const [names, own] = await Promise.all([r.resolveCname(name).catch(none), isRoot(domain) && v4.length ? addresses(domain) : null]);
     /* every address must be Bastah's: a leftover one (a registrar's parking page) would send some visitors elsewhere */
     const rootWrong = !!own && !(own.a.every((x) => v4.includes(x)) && own.aaaa.every((x) => v6.includes(x)));
     const root = { rootOk: !own || (own.a.length > 0 && !rootWrong), rootWrong };
@@ -195,6 +209,7 @@ export async function domainInfo(accountId: string): Promise<DomainInfo | null> 
     root: isRoot(domain),
     cname: { name: recordName(host, domain), host, target: base ? `${row.token}.${base}` : null, state: row.www_state },
     rootOk: row.root_ok,
+    opens: servedHost(domain),
     status: row.status,
     problem: row.problem === "taken" ? null : row.problem,
     pointsTo: row.points_to,
@@ -323,20 +338,10 @@ async function keepProof(accountId: string, row: Row, domain: string, proof: "cn
   for (const other of lost) await notify(other, "domainMoved", { domain: domainForPeople(domain) }).catch((e) => console.error("[own-domain] the store that had it was not told:", (e as Error)?.message ?? e));
 }
 
-/* ---------- hooks for the server's own setup (docs/ON-LAUNCH.md "Custom domains"): not called by the app yet. Each one
-   counts only a domain shown to be the store's (verified_at and proof) ---------- */
+/* ---------- the store at its domain. Each one counts only a domain shown to be the store's (verified_at and proof) ---------- */
 
-/** The domains still waiting for their certificate (status "found"): what a job creates custom hostnames for (Cloudflare
-    for SaaS or the like). `hosts`: every name that needs one, a root domain and its www name, or a sub-name. */
-export async function domainsToCertify(): Promise<{ accountId: string; domain: string; hosts: string[]; verifiedAt: string }[]> {
-  const { rows } = await (await db()).query(
-    `SELECT account_id, domain, verified_at FROM store_domains WHERE status = 'found' AND verified_at IS NOT NULL AND proof IS NOT NULL ORDER BY verified_at`,
-  );
-  return rows.map((r) => {
-    const domain = r.domain as string;
-    return { accountId: String(r.account_id), domain, hosts: isRoot(domain) ? [domain, `www.${domain}`] : [domain], verifiedAt: new Date(r.verified_at).toISOString() };
-  });
-}
+/** The hosts that need a certificate for this domain: the one the store is served at, and a root domain's www */
+export const certifiedHosts = (domain: string): string[] => [...new Set([servedHost(domain), cnameHost(domain)])];
 
 /** The domain works (its certificate is ready for all its hosts and it is served): «يعمل» / "Working" on his page.
     `false` puts it back to "found". Only a verified domain can be made active. True when a row changed. */
@@ -344,7 +349,7 @@ export async function setDomainActive(domain: string, active: boolean): Promise<
   const d = keptDomain(plain(domain));
   const { rowCount } = await (await db()).query(
     active
-      ? `UPDATE store_domains SET status = 'active', problem = NULL WHERE domain = $1 AND verified_at IS NOT NULL AND proof IS NOT NULL AND status IN ('found', 'active')`
+      ? `UPDATE store_domains SET status = 'active', problem = NULL WHERE domain = $1 AND verified_at IS NOT NULL AND proof IS NOT NULL AND status = 'found'`
       : `UPDATE store_domains SET status = 'found' WHERE domain = $1 AND status = 'active'`,
     [d],
   );
@@ -353,9 +358,8 @@ export async function setDomainActive(domain: string, active: boolean): Promise<
 
 /** The store a visitor's Host header opens (port and a final dot let go), or null when it is no store's working domain
     (not active, not verified, or its store suspended). `slug`: the store's link name. `host`: the host the store is
-    served at; when it differs from the visitor's (he opened www.example.com of a root domain), send him there with a
-    301 (the root is served, www is sent to it). For middleware.ts, through a small internal route like
-    app/api/store-exists (middleware can't reach the database itself). */
+    served at; when it differs from the visitor's, he is sent there (301). For middleware.ts, through app/api/store-host
+    (middleware can't reach the database itself). */
 export async function storeForHost(hostHeader: string): Promise<{ slug: string; host: string } | null> {
   const host = plain(hostHeader.trim().replace(/:\d+$/, ""));
   if (!/^[a-z0-9.-]{4,253}$/.test(host)) return null;
@@ -367,5 +371,16 @@ export async function storeForHost(hostHeader: string): Promise<{ slug: string; 
   );
   /* the exact host first (a sub-name that happens to start with www.), then the root it belongs to */
   const row = rows.find((r) => r.domain === host) ?? rows.find((r) => r.domain === kept);
-  return row ? { slug: row.slug as string, host: row.domain as string } : null;
+  return row ? { slug: row.slug as string, host: servedHost(row.domain as string) } : null;
+}
+
+/** The host of a store's working domain, or null: its pages name it as their one address (app/[slug]/page.tsx) */
+export async function hostOfStore(slug: string): Promise<string | null> {
+  if (!domainsReady()) return null;
+  const { rows } = await (await db()).query(
+    `SELECT d.domain FROM store_domains d JOIN shops s ON s.account_id = d.account_id
+      WHERE lower(s.slug) = lower($1) AND d.status = 'active' AND d.verified_at IS NOT NULL AND d.proof IS NOT NULL`,
+    [slug],
+  );
+  return rows[0] ? servedHost(rows[0].domain as string) : null;
 }

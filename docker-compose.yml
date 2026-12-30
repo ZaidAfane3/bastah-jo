@@ -24,6 +24,11 @@ services:
       DUKKAN_DATA_KEY: ${DUKKAN_DATA_KEY:-}
       # Optional. The most all stored files may take together, in bytes (default 40 GB).
       STORAGE_MAX_BYTES: ${STORAGE_MAX_BYTES:-}
+      # Optional. Merchants' own domains (docs/ON-LAUNCH.md "Custom domains"): the name their DNS records point under. CLOUDFLARE_* are
+      # needed too, and that token then also needs "SSL and Certificates: Edit". The IP ones stay empty behind the tunnel
+      CUSTOM_DOMAIN_TARGET: ${CUSTOM_DOMAIN_TARGET:-}
+      CUSTOM_DOMAIN_IP: ${CUSTOM_DOMAIN_IP:-}
+      CUSTOM_DOMAIN_IPV6: ${CUSTOM_DOMAIN_IPV6:-}
       # Optional. When both are set, a file Diwan takes down is also cleared from Cloudflare's cache. The token only
       # needs Zone > Cache Purge on this site's zone.
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
