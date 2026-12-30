@@ -29,6 +29,10 @@ COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/next.config.mjs ./
 COPY --from=build /app/BUILD_TIME ./BUILD_TIME
+# The smaller copies of merchants' photos (server/mediaSizes.ts). docker-compose.yml keeps this folder in a volume; a new
+# volume takes the owner of the folder in the image, so it is made here for `node`, the user the app runs as.
+ENV MEDIA_SIZES_DIR=/data/media-sizes
+RUN mkdir -p "$MEDIA_SIZES_DIR" && chown node:node "$MEDIA_SIZES_DIR"
 USER node
 EXPOSE 3000
 CMD ["npm", "start", "--", "-H", "0.0.0.0"]

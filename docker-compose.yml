@@ -24,6 +24,8 @@ services:
       DUKKAN_DATA_KEY: ${DUKKAN_DATA_KEY:-}
       # Optional. The most all stored files may take together, in bytes (default 40 GB).
       STORAGE_MAX_BYTES: ${STORAGE_MAX_BYTES:-}
+      # Optional. The most the smaller copies of merchants' photos may take together, in bytes (default 5 GB).
+      MEDIA_SIZES_MAX_BYTES: ${MEDIA_SIZES_MAX_BYTES:-}
       # Optional. Merchants' own domains (docs/ON-LAUNCH.md "Custom domains"): the name their DNS records point under. CLOUDFLARE_* are
       # needed too, and that token then also needs "SSL and Certificates: Edit". The IP ones stay empty behind the tunnel
       CUSTOM_DOMAIN_TARGET: ${CUSTOM_DOMAIN_TARGET:-}
@@ -41,6 +43,10 @@ services:
       # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
       # news.bastah.co. Without it they are on EMAIL_FROM's domain.
       STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
+    # The smaller copies of merchants' photos, kept over deploys so shoppers don't wait while they are redrawn. Only a
+    # cache: it can be deleted at any time. The path is MEDIA_SIZES_DIR in the Dockerfile.
+    volumes:
+      - media-sizes:/data/media-sizes
     depends_on:
       db:
         condition: service_healthy
@@ -72,6 +78,7 @@ services:
 
 volumes:
   dukkan-db:
+  media-sizes:
 
 networks:
   cloudflared_default:

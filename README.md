@@ -270,6 +270,7 @@ Put them in `.env.local` for local work. The main ones:
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
+| `MEDIA_SIZES_DIR`, `MEDIA_SIZES_MAX_BYTES` | Optional: the folder of the smaller copies of merchants' photos (`server/mediaSizes.ts`; the system's temporary folder when not set, a volume in production) and the most they may take together (5 GB) |
 | `CUSTOM_DOMAIN_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | Merchants' own domains: a store opens at its merchant's domain, with a certificate from Cloudflare for SaaS (off until all three are set, see `docs/ON-LAUNCH.md` "Custom domains") |
 
 ## Project structure

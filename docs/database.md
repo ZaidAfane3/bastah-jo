@@ -15,6 +15,11 @@ close the site, and come back days later (in the same browser or on another devi
 The data lives in the Docker volume `dukkan-db`. Rebuilds, `docker compose up -d`, restarts and the auto-deploy
 (`deploy/deploy.sh`) all keep it. **`docker compose down -v` or `docker volume rm` deletes every account, so don't use them.**
 
+A second volume, `media-sizes`, holds the smaller copies of merchants' photos that phones are sent
+(`server/mediaSizes.ts`), so a deploy doesn't make shoppers wait while they are redrawn. It is only a cache: at most 5 GB
+(`MEDIA_SIZES_MAX_BYTES`), it needs no backup, and it can be emptied at any time:
+`docker exec dukkan-jo sh -c 'rm -f /data/media-sizes/*'`.
+
 The tables are created by the app on its first request (`server/db.ts`), so there is no migration step. With
 `DATABASE_MUST_HAVE_DATA=on` it refuses an empty database instead; that and putting back an older copy are in
 [restore.md](restore.md).
