@@ -14,9 +14,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
 | 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
 | 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 5 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 5 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 6 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E8, E10 to E19 and E21 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E7, E10 to E19 and E21 to E23 below.
 
 ## How things are measured
 
@@ -104,9 +105,13 @@ Being built, not ranked until measured in a pull request: E2, E5 to E8, E10 to E
 - **Expected, not measured yet:** a repeat costs only the store's read, about 10 ms CPU (small) and 78 ms (huge). As JPEG the same card is 58 KB.
 
 ### E8. Phone-size photo copies are lost at every deploy
-- **Status:** being built. `server/mediaSizes.ts`, deployment files.
-- **Before → after (alone), 24 photos at 640 px:** copies lost 1,222 to 1,409 ms and about 2,400 ms CPU; copies kept 100 to 142 ms and 60 to 130 ms CPU.
-- **Failed on the way:** drawing all three widths from one decode saved little (343 against 384 ms CPU).
+- **Status:** pull request [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129). **Win medium, risk low.** `server/mediaSizes.ts`, `Dockerfile`, `docker-compose.yml`.
+- **Before:** the copies were in the container's own folder, so each deploy lost all of them.
+- **Built:** a Docker volume keeps them, up to 5 GB, never the disk's last 1 GB.
+- **Before → after (alone, by turns, medians of 3), 24 photos right after a start:** 1,806 → 269 ms, CPU 2,660 → 150 ms, memory after 476 → 225 MB. With half of them kept: 1,158 → 249 ms.
+- **Not a 10x wait:** 6.7 times. The hunt's 100 to 140 ms did not hold right after a start. Nothing gained the first time a photo is ever asked for, nor on a 400 kbps line. Cloudflare already hides part of the wait.
+- **Bad conditions:** new volume, replaced container, old and new versions mixed, server killed three times while drawing, full disk, folder that can't be written to: pictures always sent, never half a copy.
+- **Not tested:** the whole image build, the real server's disk, a real power cut.
 
 ### E9. Start-up repeats finished data repairs
 - **Status:** pull request [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132). **Win medium, risk low.** `server/db.ts` setUp, `server/schema.ts`.
