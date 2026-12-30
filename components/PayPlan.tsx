@@ -357,7 +357,7 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
   if (info.next)
     return (
       <section role="status" className={`${card} flex items-start gap-3`}>
-        <DkIcon name="check" size={22} />
+        {PLAN_ICON}
         <div className="min-w-0 text-[13px] leading-relaxed">
           <h2 ref={topRef} tabIndex={-1} className="text-[15px] !font-bold outline-none">{c.nextTitle}</h2>
           <p className="mt-1 text-muted">{c.next(upperFirst(planPhrase(info.next.plan, lang)), dateText(info.next.from, lang, "day"), dateText(info.next.until, lang, "day"))}</p>
