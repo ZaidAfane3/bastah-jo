@@ -12,7 +12,7 @@ const { tourPayments } = await import("./demoData");
 import type { BastahPayment } from "./paidToBastah";
 import type { Lang } from "./content";
 
-const plan: BastahPayment = { key: "p17", number: "P-000017", status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: "2026-12-29", method: "cliq", reference: "CLQ-1", reason: "" };
+const plan: BastahPayment = { key: "p17", number: "P-000017", status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: "2026-12-29", method: "cliq", reference: "CLQ-1", receipt: null, reason: "" };
 const theme: BastahPayment = { ...plan, key: "p18", number: "P-000018", plan: null, months: null, theme: { id: "lamma", en: "Lamma", ar: "لَمّة" }, amount: 39, reference: "CLQ-2" };
 const waiting: BastahPayment = { ...plan, key: "r3", number: null, status: "waiting", reference: "CLQ-3" };
 const refused: BastahPayment = { ...waiting, key: "r2", status: "refused", reason: "Not in our account" };
@@ -47,6 +47,18 @@ it("one not paid has no receipt: why, and where to send it again", () => {
     expect(html("en", k)).not.toContain("Print the receipt");
     expect(html("en", k)).not.toContain("Payment receipt");
     expect(html("en", k)).not.toContain("Payment number");
+  }
+});
+
+it("his transfer receipt opens from its payment's details, paid or not, and stays off the paper", () => {
+  const file = { id: "a".repeat(64), name: "bank.png", picture: true };
+  for (const p of all) {
+    const with_ = (receipt: BastahPayment["receipt"], lang: Lang = "en") => html(lang, p.key, [{ ...p, receipt }]);
+    expect(with_(file)).toMatch(new RegExp(`print:hidden"><dt[^>]*>Transfer receipt</dt><dd[^>]*><a href="/api/plan/receipt/${file.id}"[^>]*>Open the receipt<`));
+    expect(words(with_({ ...file, picture: false }, "ar"))).toContain("إيصال التحويل نزّل الإيصال (PDF)");
+    /* one from before receipts were asked for */
+    expect(with_(null)).not.toContain("Transfer receipt");
+    expect(with_(null)).not.toContain("/api/plan/receipt");
   }
 });
 

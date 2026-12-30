@@ -1,6 +1,7 @@
 import { latin } from "./digits";
 import type { Lang } from "./content";
 import { countNum } from "./arCount";
+import type { SentReceipt } from "./planPay";
 import { isPlanId, planPhrase, type PlanId } from "./plans";
 
 /* What a merchant paid Bastah (owner, 30 Dec 2026: "so he can see his payment to bastah and what he bought with the
@@ -25,6 +26,8 @@ export type BastahPayment = {
   day: string;
   method: string;
   reference: string;
+  /* the transfer receipt he uploaded; null: none was asked for, or a payment staff wrote themselves */
+  receipt: SentReceipt | null;
   /* why staff did not confirm it */
   reason: string;
 };
@@ -38,6 +41,9 @@ export type AcceptedPayment = { kind: "plan" | "theme"; id: string; until: strin
 /** Where he sees them, and one of them */
 export const PAYMENTS_PAGE = "/settings/payments";
 export const paymentHref = (key: string): string => `${PAYMENTS_PAGE}?payment=${encodeURIComponent(key)}`;
+
+/** His transfer receipt's file, for him alone (app/api/plan/receipt/[id]) */
+export const receiptHref = (r: { id: string }): string => `/api/plan/receipt/${r.id}`;
 
 /** A payment's number as everyone sees it: "P-000017" */
 export const paymentNumber = (id: string | number): string => `P-${String(id).padStart(6, "0")}`;

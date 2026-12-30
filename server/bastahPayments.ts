@@ -6,6 +6,7 @@ import { db } from "./db";
 import { jordanDate } from "./jordanSql";
 import type { Reader } from "./settings";
 import { storeNumberText } from "./storeNumber";
+import { sentReceiptOf } from "./transferReceipts";
 
 /* One store's own payments to Bastah (components/paidToBastah.ts), and the pop-up that tells him once that a CliQ
    transfer of his was confirmed. Every query names the signed-in account: nothing here takes a store from the page. */
@@ -13,21 +14,23 @@ import { storeNumberText } from "./storeNumber";
 /* more than anyone has: a plan paid each month for 40 years */
 const MOST = 500;
 
-/* every row of the list, in one shape. A confirmed transfer is its payment's row; a payment kept with no number has the one
-   of the transfer it closed. $1: the account. */
+/* every row of the list, in one shape. A confirmed transfer is its payment's row, with the receipt he sent with it; a payment kept with no
+   number has the transfer's. $1: the account. */
 const ROWS = `
   SELECT 'p' || p.id AS key, p.id::text AS payment, 'received' AS status, p.plan, p.months, tp.theme_id, p.amount::float8 AS amount, p.paid_on::text AS day, p.method,
-         COALESCE(NULLIF(p.reference, ''), (SELECT q.reference FROM (SELECT payment_id, reference FROM plan_requests UNION ALL SELECT payment_id, reference FROM theme_requests) q
-                                             WHERE q.payment_id = p.id LIMIT 1), '') AS reference, '' AS reason, p.created_at AS at
-    FROM payments p LEFT JOIN theme_purchases tp ON tp.payment_id = p.id WHERE p.account_id = $1
+         COALESCE(NULLIF(p.reference, ''), q.reference, '') AS reference, q.receipt_id, '' AS reason, p.created_at AS at
+    FROM payments p LEFT JOIN theme_purchases tp ON tp.payment_id = p.id
+    LEFT JOIN LATERAL (SELECT r.reference, r.receipt_id FROM plan_requests r WHERE r.payment_id = p.id
+                       UNION ALL SELECT r.reference, r.receipt_id FROM theme_requests r WHERE r.payment_id = p.id LIMIT 1) q ON true
+   WHERE p.account_id = $1
   UNION ALL
-  SELECT 'r' || r.id, NULL, r.status, r.plan, 1, NULL, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.reason, r.created_at
+  SELECT 'r' || r.id, NULL, r.status, r.plan, 1, NULL, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at
     FROM plan_requests r WHERE r.account_id = $1 AND r.status <> 'received'
   UNION ALL
-  SELECT 't' || r.id, NULL, r.status, NULL, NULL, r.theme_id, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.reason, r.created_at
+  SELECT 't' || r.id, NULL, r.status, NULL, NULL, r.theme_id, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at
     FROM theme_requests r WHERE r.account_id = $1 AND r.status <> 'received'`;
 
-type Row = { key: string; payment: string | null; status: string; plan: string | null; months: number | null; theme_id: string | null; theme_name: { en?: string; ar?: string } | null; amount: number; day: string; method: string; reference: string; reason: string };
+type Row = { key: string; payment: string | null; status: string; plan: string | null; months: number | null; theme_id: string | null; theme_name: { en?: string; ar?: string } | null; amount: number; day: string; method: string; reference: string; reason: string; receipt_public: string | null; receipt_name: string | null; receipt_mime: string | null };
 
 function shown(r: Row): BastahPayment {
   const code = r.theme_id ? THEME_NAMES[r.theme_id] : undefined;
@@ -44,13 +47,15 @@ function shown(r: Row): BastahPayment {
     day: r.day,
     method: r.method,
     reference: r.reference,
+    receipt: sentReceiptOf(r),
     reason: String(r.reason ?? ""),
   };
 }
 
 async function rowsOf(accountId: string, q: Reader, payment: string | null = null): Promise<BastahPayment[]> {
   const { rows } = await q.query(
-    `SELECT x.*, ct.name AS theme_name FROM (${ROWS}) x LEFT JOIN catalog_themes ct ON ct.id = x.theme_id
+    `SELECT x.*, ct.name AS theme_name, f.public_id AS receipt_public, f.name AS receipt_name, f.mime AS receipt_mime
+       FROM (${ROWS}) x LEFT JOIN catalog_themes ct ON ct.id = x.theme_id LEFT JOIN transfer_receipts f ON f.id = x.receipt_id
       WHERE $2::text IS NULL OR x.payment = $2 ORDER BY x.day DESC, x.at DESC, x.key DESC LIMIT ${MOST}`,
     [accountId, payment],
   );

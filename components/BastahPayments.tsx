@@ -14,24 +14,27 @@ import { dateText } from "./jordanTime";
 import { merchantCall, onServer } from "./merchantApi";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
-import { boughtText, paymentHref, PAYMENTS_PAGE, type BastahPayment, type PaidStatus, type PaymentsAnswer } from "./paidToBastah";
+import { boughtText, paymentHref, PAYMENTS_PAGE, receiptHref, type BastahPayment, type PaidStatus, type PaymentsAnswer } from "./paidToBastah";
 import { hasPayLogo, PaymentMark, type PaymentMethod } from "./PaymentMethodIcon";
 import { payPlanHref } from "./planPay";
 import { usePrefs } from "./Prefs";
+import { ReceiptLink } from "./ReceiptLink";
 import { SettingsTop } from "./Settings";
 import { Skeleton } from "./Skeleton";
 import { payThemeHref } from "./themePay";
+import { receiptWords } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
 
 /* «دفعاتك لبسطة» / "Payments to Bastah" (owner, 30 Dec 2026), a tab of Settings: every plan month and theme he paid for, and
-   the CliQ transfers staff have not answered or did not confirm; one opens on its own (?payment=) with its details and,
+   the CliQ transfers staff have not answered or did not confirm; one opens on its own (?payment=) with its details, the
+   transfer receipt he uploaded and,
    once paid, a receipt he can print. Only his own store's (server/bastahPayments.ts). In the tour the list is made up. */
 
 const copy = {
   en: {
     page: "Payments to Bastah",
     status: { received: "Paid", waiting: "Being checked", refused: "Not confirmed" },
-    number: "Payment number", bought: "What you bought", amount: "Amount", paidOn: "Paid on", sentOn: "Sent on", method: "Paid by", ref: "Transfer number", store: "Store", state: "Status", why: "Reason",
+    number: "Payment number", bought: "What you bought", amount: "Amount", paidOn: "Paid on", sentOn: "Sent on", method: "Paid by", ref: "Transfer number", file: receiptWords.en.title, store: "Store", state: "Status", why: "Reason",
     methods: { cliq: "CliQ", card: "Card", cash: "Cash", bank: "Transfer" } as Record<string, string>,
     receipt: "Payment receipt", request: "Payment request", print: "Print the receipt", back: "All payments", again: "Send it again",
     waitingNote: "It gets its payment number once Bastah's team confirms the transfer.",
@@ -42,7 +45,7 @@ const copy = {
   ar: {
     page: "دفعاتك لبسطة",
     status: { received: "مدفوعة", waiting: "قيد التحقق", refused: "لم تُؤكَّد" },
-    number: "رقم الدفعة", bought: "ما اشتريته", amount: "المبلغ", paidOn: "تاريخ الدفع", sentOn: "تاريخ الإرسال", method: "طريقة الدفع", ref: "رقم التحويل", store: "المتجر", state: "الحالة", why: "السبب",
+    number: "رقم الدفعة", bought: "ما اشتريته", amount: "المبلغ", paidOn: "تاريخ الدفع", sentOn: "تاريخ الإرسال", method: "طريقة الدفع", ref: "رقم التحويل", file: receiptWords.ar.title, store: "المتجر", state: "الحالة", why: "السبب",
     methods: { cliq: "كليك", card: "بطاقة", cash: "نقدًا", bank: "تحويل" } as Record<string, string>,
     receipt: "إيصال دفع", request: "طلب دفع", print: "طباعة الإيصال", back: "كل الدفعات", again: "أرسله من جديد",
     waitingNote: "يظهر رقم الدفعة حين يؤكد فريق بسطة وصول التحويل.",
@@ -150,13 +153,15 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
   const paid = p.status === "received";
   const method = c.methods[p.method] ?? p.method;
   const known = p.method === "cliq" || p.method === "card" || p.method === "cash";
-  const rows: [string, React.ReactNode][] = [
+  /* `screen`: not on paper, where a link opens nothing */
+  const rows: [label: string, value: React.ReactNode, screen?: boolean][] = [
     ...(p.number ? [[c.number, <Code key="n">{p.number}</Code>] as [string, React.ReactNode]] : []),
     [c.bought, boughtText(p, lang)],
     [c.amount, <Jod key="a" n={p.amount} lang={lang} curAs="span" numAs="span" numClass="tabular-nums" />],
     [paid ? c.paidOn : c.sentOn, dateText(p.day, lang, "day")],
     [c.method, known ? <PaymentMark key="m" method={p.method as PaymentMethod} name={method} size={hasPayLogo(p.method as PaymentMethod) ? 26 : 20} /> : method],
     ...(p.reference ? [[c.ref, <Code key="r">{p.reference}</Code>] as [string, React.ReactNode]] : []),
+    ...(p.receipt ? [[c.file, <ReceiptLink key="f" lang={lang} receipt={p.receipt} href={receiptHref(p.receipt)} />, true] as [string, React.ReactNode, boolean]] : []),
     ...(store.name ? [[c.store, <span key="s"><bdi>{store.name}</bdi>{store.number && <> · <Code>{store.number}</Code></>}</span>] as [string, React.ReactNode]] : []),
     [c.state, <Status key="t" lang={lang} is={p.status} />],
     ...(p.reason ? [[c.why, <bdi key="w" className="whitespace-pre-line">{p.reason}</bdi>] as [string, React.ReactNode]] : []),
@@ -174,8 +179,8 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
           <BastahLogo height={40} />
         </div>
         <dl className="divide-y divide-fg/10">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-6 py-3.5">
+          {rows.map(([label, value, screen]) => (
+            <div key={label} className={`flex items-center justify-between gap-6 py-3.5 ${screen ? "print:hidden" : ""}`}>
               <dt className="flex-none text-[13px] text-muted">{label}</dt>
               <dd className="min-w-0 break-words text-end text-[14.5px] font-semibold">{value}</dd>
             </div>

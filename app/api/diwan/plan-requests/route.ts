@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
 import { themeNames } from "@/server/themeNames";
-import { receiptOf } from "@/server/transferReceipts";
+import { sentReceiptOf } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,6 @@ export const GET = staffRoute("billing", async () => {
     );
   const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id")]);
   const today = storeToday();
-  const receiptFor = (r: Record<string, unknown>) => {
-    const one = receiptOf(r);
-    return one && { ...one, picture: String(r.receipt_mime).startsWith("image/") };
-  };
   const sent = (r: Record<string, unknown>) => ({
     id: String(r.id),
     shopId: String(r.account_id),
@@ -36,7 +32,7 @@ export const GET = staffRoute("billing", async () => {
     owner: r.owner as string,
     amount: String(r.amount),
     reference: r.reference as string,
-    receipt: receiptFor(r),
+    receipt: sentReceiptOf(r),
     sentAt: new Date(r.created_at as string).toISOString(),
     current: { plan: isPlanId(r.now_plan) ? r.now_plan : null, paidUntil: (r.until as string | null) ?? null },
     suspended: r.suspended === true,

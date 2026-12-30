@@ -2,6 +2,7 @@
    and the same payment number in Diwan (app/api/diwan/payments). On a real Postgres; it writes rows, so it runs only with
    LOCAL_PG=1 and a DATABASE_URL given in the environment of a database on this computer whose name ends in _test:
      LOCAL_PG=1 DATABASE_URL=postgres://.../paid_test npx vitest run server/bastahPayments.pg.test.ts */
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { paymentNumber } from "@/components/paidToBastah";
@@ -21,6 +22,7 @@ const ok = (() => {
 })();
 const HOST = "localhost:3999";
 const PASSWORD = "Paid-test-1!";
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
   let pool: import("pg").Pool;
@@ -59,6 +61,7 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
   const answerTheme = async (id: string, body: object) => call(await import("@/app/api/diwan/theme-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
 
   beforeAll(async () => {
+    process.env.DUKKAN_DATA_KEY ||= randomBytes(32).toString("base64");
     pool = (await (await import("./db")).db()) as import("pg").Pool;
     await pool.query(`DELETE FROM platform_settings WHERE key IN ('plans', 'plan_cliq')`);
     const hash = await (await import("./auth")).hashPassword(PASSWORD);
@@ -87,7 +90,7 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const [t, p, no, old] = body.payments;
     expect(body.payments).toHaveLength(4);
     const ids = (await pool.query(`SELECT id FROM payments WHERE account_id = $1 ORDER BY id`, [s.id])).rows.map((r) => String(r.id));
-    expect(p).toEqual({ key: `p${ids[0]}`, number: paymentNumber(ids[0]), status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: today, method: "cliq", reference: "CLQ-1", reason: "" });
+    expect(p).toEqual({ key: `p${ids[0]}`, number: paymentNumber(ids[0]), status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: today, method: "cliq", reference: "CLQ-1", receipt: null, reason: "" });
     expect(t).toMatchObject({ key: `p${ids[1]}`, status: "received", plan: null, months: null, theme: { id: "lamma", en: "Lamma" }, amount: 39, reference: "CLQ-2" });
     expect(no).toMatchObject({ key: `r${refused}`, number: null, status: "refused", reason: "Not in our account" });
     expect(old).toMatchObject({ key: `p${ids[2]}`, plan: null, theme: null, amount: 10, day: "2026-01-02", method: "cash" });
@@ -106,6 +109,39 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     expect((await next(b)).body.accepted).toBeNull();
     expect((await list({ cookie: "" })).status).toBe(401);
     expect((await next({ cookie: "" })).status).toBe(401);
+  });
+
+  it("the transfer receipt he uploaded opens from its payment, waiting, refused or paid, for his own store alone", async () => {
+    const [a, b] = [await store("A"), await store("B")];
+    const upload = async (s: Shop, name: string) => (await call(await import("@/app/api/plan/receipt/route"), "POST", s.cookie, { name, data: PNG })).body.receipt as { id: string; name: string };
+    const open = async (id: string, cookie: string) =>
+      (await import("@/app/api/plan/receipt/[id]/route")).GET(new NextRequest(`http://${HOST}/api/x`, { headers: { host: HOST, cookie, "x-forwarded-for": `10.6.0.${++ipN % 250}` } }), { params: Promise.resolve({ id }) });
+    /* the send routes keep it so (server/planPay.ts, server/themePay.ts) */
+    const takes = (table: string, request: string, id: string) => pool.query(`UPDATE ${table} SET receipt_id = (SELECT id FROM transfer_receipts WHERE public_id = $2) WHERE id = $1`, [request, id]);
+    const [one, two, three] = [await upload(a, "first.png"), await upload(a, "second.png"), await upload(a, "theme.png")];
+    const paid = async () => Object.fromEntries((await list(a)).body.payments.map((p: { reference: string; status: string; receipt: unknown }) => [p.reference, [p.status, p.receipt]]));
+    const refused = await sendPlan(a, "R-1");
+    await takes("plan_requests", refused, one.id);
+    expect(await paid()).toEqual({ "R-1": ["waiting", { ...one, picture: true }] });
+    expect((await answerPlan(refused, { refuse: true, reason: "No such transfer" })).status).toBe(200);
+    const plan = await sendPlan(a, "R-2");
+    await takes("plan_requests", plan, two.id);
+    expect((await answerPlan(plan, { confirm: true, until })).status).toBe(200);
+    const theme = await sendTheme(a, "R-3");
+    await takes("theme_requests", theme, three.id);
+    expect((await answerTheme(theme, { confirm: true })).status).toBe(200);
+    expect(await paid()).toEqual({ "R-1": ["refused", { ...one, picture: true }], "R-2": ["received", { ...two, picture: true }], "R-3": ["received", { ...three, picture: true }] });
+
+    for (const { id } of [one, two, three]) {
+      const mine = await open(id, a.cookie);
+      expect([mine.status, mine.headers.get("content-type"), mine.headers.get("cache-control"), mine.headers.get("content-security-policy")]).toEqual([200, "image/png", "private, no-store", expect.stringContaining("sandbox")]);
+      expect(Buffer.from(await mine.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
+      /* another store with the whole address gets what a made-up one gets */
+      const [other, made] = [await open(id, b.cookie), await open("f".repeat(64), b.cookie)];
+      expect([other.status, await other.text()]).toEqual([404, await made.text()]);
+      for (const cookie of ["", staff]) expect((await open(id, cookie)).status).toBe(401);
+    }
+    for (const bad of ["1", "", "' OR 1=1"]) expect((await open(bad, a.cookie)).status).toBe(404);
   });
 
   it("the pop-up: only once staff confirm, once for each, and marked by its own store only", async () => {

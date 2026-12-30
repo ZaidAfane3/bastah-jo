@@ -6,7 +6,9 @@ import { latin } from "../digits";
 import { STAFF_TEXT } from "../limits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
+import { ReceiptLink } from "../ReceiptLink";
 import { visibleLength } from "../safe";
+import { receiptWords } from "../TransferReceipt";
 import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
 import { creditWords, dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
@@ -75,7 +77,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
                     {whatOf(t, r)}
                     <span className="block tabular-nums">{f.jod(r.amount)}</span>
                   </td>
-                  <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} />{r.receipt && <ReceiptLink receipt={r.receipt} className="mt-1 text-xs" />}</td>
+                  <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} />{r.receipt && <ReceiptLink lang={lang} receipt={r.receipt} href={receiptUrl(r.receipt)} className="mt-1 text-xs" />}</td>
                   <td className={`${cell} order-3`}>
                     <Label>{heads[4]}</Label>
                     {r.current.plan ? PLAN_NAMES[r.current.plan][lang] : t("None", "بدون")}
@@ -118,16 +120,8 @@ function Reference({ value: typed }: { value: string }) {
   );
 }
 
-/* the receipt he uploaded, for staff only (app/api/diwan/receipts): a picture opens in a new tab, a PDF downloads */
+/* for staff only (app/api/diwan/receipts) */
 const receiptUrl = (r: { id: string }) => `/api/diwan/receipts/${r.id}`;
-function ReceiptLink({ receipt, className = "" }: { receipt: NonNullable<WaitingTransfer["receipt"]>; className?: string }) {
-  const t = useT();
-  return (
-    <a href={receiptUrl(receipt)} target="_blank" rel="noopener noreferrer" title={receipt.name} className={`inline-block rounded font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}>
-      {receipt.picture ? t("Open the receipt", "افتح الإيصال") : t("Download the receipt (PDF)", "نزّل الإيصال (PDF)")}
-    </a>
-  );
-}
 
 function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how: "confirm" | "refuse"; onClose: () => void; onDone: () => void }) {
   const t = useT();
@@ -204,7 +198,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     [t("Store", "المتجر"), <span key="s"><bdi dir="auto">{row.shop || row.owner}</bdi> <StoreNo n={row.storeNumber} className="block text-xs font-normal text-muted" />{row.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}</span>],
     [t("Amount", "المبلغ"), f.jod(row.amount)],
     [t("Transfer number", "رقم التحويل"), <Reference key="r" value={row.reference} />],
-    [t("Receipt", "الإيصال"), row.receipt ? <ReceiptLink key="f" receipt={row.receipt} /> : t("None", "بدون")],
+    [receiptWords[lang].title, row.receipt ? <ReceiptLink key="f" lang={lang} receipt={row.receipt} href={receiptUrl(row.receipt)} /> : t("None", "بدون")],
     theme ? [t("Theme", "الثيم"), t(theme.themeName.en, theme.themeName.ar)] : [t("Plan", "الباقة"), plan],
     ...(confirm && !theme ? [[t("Paid until", "مدفوعة حتى"), f.date(until)] as [string, React.ReactNode]] : []),
   ];

@@ -21,8 +21,8 @@ export const PLAN_PAY_Q = {
 export const PAID_Q = {
   q: bi("Where do I see what I paid Bastah?", "أين أجد ما دفعته لبسطة؟"),
   a: bi(
-    "In your dashboard, under Settings, \"Payments to Bastah\": each plan and theme you paid for, with its payment number, amount, date and transfer number, and a receipt you can print.",
-    "في لوحة التحكم، ضمن الإعدادات، في «دفعاتك لبسطة»: كل باقة وثيم دفعت ثمنه، مع رقم الدفعة والمبلغ والتاريخ ورقم التحويل، وإيصال يمكنك طباعته.",
+    "In your dashboard, under Settings, \"Payments to Bastah\": each plan and theme you paid for, with its payment number, amount, date and transfer number, the transfer receipt you uploaded and a payment receipt you can print.",
+    "في لوحة التحكم، ضمن الإعدادات، في «دفعاتك لبسطة»: كل باقة وثيم دفعت ثمنه، مع رقم الدفعة والمبلغ والتاريخ ورقم التحويل، وإيصال التحويل الذي رفعته، وإيصال دفع يمكنك طباعته.",
   ),
 };
 /** Asked after it, on the same two pages: a paid plan that ends closes the store (server/planEnd.ts) */

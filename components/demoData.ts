@@ -586,7 +586,7 @@ export function tourPlan(products: number, nowMs = Date.now()): MerchantPlan {
 export function tourPayments(lang: Lang, nowMs = Date.now()): PaymentsAnswer {
   const day = (add: number) => jordanDayKey(nowMs + add * DAY);
   const paid = (id: number, ago: number, amount: number, reference: string, what: Partial<BastahPayment>): BastahPayment => ({
-    key: `p${id}`, number: paymentNumber(id), status: "received", plan: null, months: null, theme: null, amount, day: day(-ago), method: "cliq", reference, reason: "", ...what,
+    key: `p${id}`, number: paymentNumber(id), status: "received", plan: null, months: null, theme: null, amount, day: day(-ago), method: "cliq", reference, receipt: null, reason: "", ...what,
   });
   const month = { plan: "pro" as const, months: 1 };
   const { price } = PLANS_DEFAULT.plans.pro;
