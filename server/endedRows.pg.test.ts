@@ -19,7 +19,7 @@ it("a table that can't be cleaned doesn't keep the others, and the failure is to
   const asked: string[] = [];
   const q = { query: async (sql: string) => (asked.push(sql), sql.includes("shopper_sessions") ? Promise.reject(new Error("no")) : { rows: [] }) };
   expect(await deleteEndedRows(q as never)).toBe(false);
-  expect(asked).toHaveLength(13);
+  expect(asked).toHaveLength(14);
   expect(log).toHaveBeenCalledTimes(1);
   log.mockRestore();
 });
@@ -50,6 +50,7 @@ describe.skipIf(!ok)("ended rows", () => {
     }
     await pool.query(`INSERT INTO sessions (token_hash, expires_at, account_id, replaced_at) VALUES ($1, now() + interval '9 days', $3, now() - interval '23 hours'), ($2, now() + interval '9 days', $3, now() - interval '25 hours')`, [`${k}-replaced`, `${k}-replaced-old`, account]);
     await pool.query(`INSERT INTO password_resets (contact_hash, expires_at, code_hash, channel, token_expires_at) VALUES ($1, now() - interval '25 hours', 'a', 'email', now())`, [`${k}-token`]);
+    for (const [ref, days] of [["kept", 29], ["gone", 31]]) await pool.query(`INSERT INTO email_failures (account_id, kind, ref, at) VALUES ($1, 'cart', $2, now() - make_interval(days => $3))`, [account, `${k}-${ref}`, days]);
 
     expect(await deleteEndedRows(pool)).toBe(true);
     const left = async (table: string, col = "token_hash") =>
@@ -59,5 +60,6 @@ describe.skipIf(!ok)("ended rows", () => {
     expect(await left("signup_pending")).toEqual(["ended", "works"]);
     expect(await left("email_codes", "ref")).toEqual(["ended", "works"]);
     expect(await left("password_resets", "contact_hash")).toEqual(["ended", "token", "works"]);
+    expect(await left("email_failures", "ref")).toEqual(["kept"]);
   });
 });

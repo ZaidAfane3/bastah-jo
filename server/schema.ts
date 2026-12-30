@@ -1076,7 +1076,7 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS slug_holds_account ON slug_holds (account_id);
   /* ---------- where each account signed in from (server/auth.ts knownSigninPlace, security audit N05) ----------
      signin_places: who ("m:<account id>" or "s:<staff id>") fully signed in from which address: only a keyed
-     fingerprint of the address (crypto.ts blind), never the address. While wrong passwords from everywhere hold an
+     fingerprint of the address (crypto.ts blind), never the address; "b:<account id>": on which browser (its cookie's fingerprint). While wrong passwords from everywhere hold an
      account's sign-in, a place listed here still gets through. 90 days, 20 a person (the newest). */
   CREATE TABLE IF NOT EXISTS signin_places (
     who      TEXT NOT NULL,
@@ -2231,6 +2231,23 @@ export const DIWAN_SCHEMA = `
   CREATE TRIGGER photo_credits_no_truncate BEFORE TRUNCATE ON photo_credits FOR EACH STATEMENT EXECUTE FUNCTION photo_credits_frozen();
   /* made with a bought credit: it doesn't count in his plan's free photos, or in Bastah's */
   ALTER TABLE photo_edits ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT false;
+
+  /* ---------- Diwan > Emails (owner, 30 Dec 2026): server/emailTrouble.ts ----------
+     email_failures: an email of a store that never went: which kind, the order it was about, Resend's answer (status; 0:
+     none) and how often it was tried. Never the address or the words. ref: tells the emails of one kind apart, so one
+     tried again is one line. Kept 30 days, and goes with the account. A new table only. */
+  CREATE TABLE IF NOT EXISTS email_failures (
+    id           BIGSERIAL PRIMARY KEY,
+    account_id   BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL,
+    ref          TEXT NOT NULL,
+    order_number INTEGER,
+    status       INTEGER NOT NULL DEFAULT 0,
+    tries        INTEGER NOT NULL DEFAULT 1,
+    at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (account_id, kind, ref)
+  );
+  CREATE INDEX IF NOT EXISTS email_failures_at ON email_failures (at);
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}

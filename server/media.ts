@@ -532,7 +532,7 @@ export async function sweepPlatformMedia(pool: Pool): Promise<number> {
 /** Takes one file down for good (an ID card uploaded by mistake, something against the rules): its row and bytes go,
     with every copy of the same bytes, and those bytes can't be kept again by anyone (media_blocked). Pages that used it
     show nothing in its place. Gives the file as it was, or null when there was none. */
-export async function takeDownMedia(pool: Pool, id: string, staffId: string): Promise<MediaFile | null> {
+export async function takeDownMedia(pool: Pool, id: string, staffId: string, log: (c: Pick<Pool, "query">, file: MediaFile) => Promise<void> = async () => {}): Promise<MediaFile | null> {
   const file = await mediaInfo(pool, id);
   if (!file) return null;
   /* a file kept before hidden data was taken out on upload was hashed as it was sent: the same picture sent now is kept
@@ -542,9 +542,22 @@ export async function takeDownMedia(pool: Pool, id: string, staffId: string): Pr
   const kind = kindOfMime(file.mime);
   const clean = kept && kind ? stripMetadata(kept, kind) : null;
   if (clean) hashes.add(sha256Of(clean));
-  for (const h of hashes)
-    await pool.query(`INSERT INTO media_blocked (sha256, media_id, staff_id) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING`, [h, file.id, staffId]);
-  const { rows } = await pool.query(`DELETE FROM media WHERE sha256 = ANY($1::text[]) RETURNING id, backend`, [Array.from(hashes)]);
+  /* blocked, removed and written in the log together, or none of it */
+  const c = await pool.connect();
+  let rows: { id: string; backend: string }[] = [];
+  try {
+    await c.query("BEGIN");
+    for (const h of hashes)
+      await c.query(`INSERT INTO media_blocked (sha256, media_id, staff_id) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING`, [h, file.id, staffId]);
+    rows = (await c.query(`DELETE FROM media WHERE sha256 = ANY($1::text[]) RETURNING id, backend`, [Array.from(hashes)])).rows;
+    await log(c, file);
+    await c.query("COMMIT");
+  } catch (e) {
+    await c.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
   await removeBlobs(rows);
   /* Cloudflare would go on showing its copy for up to a day (app/media/[id]/route.ts): it is told to forget each address */
   await purgeFromCache(Array.from(new Set([file.id, ...rows.map((r: { id: string }) => r.id)])));

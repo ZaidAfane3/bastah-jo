@@ -180,7 +180,6 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
   if (state === "failed" && visibleLength(note) < 1) return "invalid";
 
   const c = await (await db()).connect();
-  let done: { account: string; number: number; from: string } | null = null;
   let alerts: StockAlert[] = [];
   try {
     await c.query("BEGIN");
@@ -249,6 +248,7 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
     const freeUsed: FreeNotice[] = status === "delivered" && o.status !== status ? await noteFreeUsed(String(o.account_id), c) : [];
     /* his products changed: the number of it last (store/values.ts bumpRev) */
     if (items !== null) await bumpRev(c, String(o.account_id));
+    await audit(req, me.id, "ship.order.mark", { type: "store_order", id }, state === "failed" ? note : null, { shop: o.account_id, number: Number(o.number), from: o.ship_state, to: state }, c);
     await c.query("COMMIT");
     freeUsedNotice(freeUsed);
     if (failedNow) emailNotice(o.account_id, "shipFailed", { number: o.number, note });
@@ -257,13 +257,11 @@ export async function markShipOrder(req: NextRequest, me: Staff, id: string, bod
     if (status === "delivered" && o.status !== "delivered") orderNoticeSoon(o.account_id, id, status);
     /* and his invoice, when the store sends it at delivery or an earlier stage this jump passed (server/invoiceEmails.ts) */
     if (status === "delivered" && o.status !== "delivered") invoiceEmailSoon(o.account_id, id, status);
-    done = { account: o.account_id, number: Number(o.number), from: o.ship_state };
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
     throw e;
   } finally {
     c.release();
   }
-  await audit(req, me.id, "ship.order.mark", { type: "store_order", id }, state === "failed" ? note : null, { shop: done.account, number: done.number, from: done.from, to: state });
   return "ok";
 }

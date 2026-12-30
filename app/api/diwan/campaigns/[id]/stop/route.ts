@@ -10,17 +10,10 @@ export const dynamic = "force-dynamic";
     goes to the staff log. Answers "ok" (with the campaign as it is now), "missing", "not-sending". */
 export const POST = staffRoute("shops.status", async (req, me, { params }) => {
   const id = String(params.id ?? "");
-  const before = await staffCampaign(id);
-  if (!before) return answer({ result: "missing" }, 404);
-  const stopped = await stopCampaign(id, me.id);
+  if (!(await staffCampaign(id))) return answer({ result: "missing" }, 404);
+  const stopped = await stopCampaign(id, me.id, (c, s, left) => audit(req, me.id, "campaign.stop", { type: "campaign", id }, null, { account: s.accountId, title: s.subject, channel: s.channel, left }, c));
   if (!stopped) return answer({ result: "not-sending" }, 409);
   const now = await staffCampaign(id);
-  await audit(req, me.id, "campaign.stop", { type: "campaign", id }, null, {
-    account: stopped.accountId,
-    title: stopped.subject,
-    channel: stopped.channel,
-    left: now ? Math.max(0, now.skipped - before.skipped) : 0,
-  });
   await notify(stopped.accountId, "campaignStopped", { subject: stopped.subject });
   return answer({ result: "ok", campaign: now });
 });

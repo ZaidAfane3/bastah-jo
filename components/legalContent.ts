@@ -286,6 +286,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
           list(
             bi("A sign-in cookie that keeps you signed in, for up to 60 days.", "ملف تعريف ارتباط لتسجيل الدخول يُبقيك مسجّلًا لمدة تصل إلى 60 يومًا."),
             bi("Short-lived cookies while you sign up or enter a code.", "ملفات قصيرة الأجل أثناء إنشاء الحساب أو إدخال رمز."),
+            bi(
+              "A cookie that recognises the browser you signed in on, for up to 90 days, so other people's wrong passwords don't keep you out. It can't sign anyone in.",
+              "ملف يتعرّف إلى المتصفح الذي سجّلت الدخول منه، لمدة تصل إلى 90 يومًا، حتى لا تمنعك كلمات المرور الخاطئة التي يكتبها غيرك من الدخول. لا يستطيع أحد الدخول به.",
+            ),
             bi("A cookie that remembers the language you chose, for a year.", "ملف يتذكّر اللغة التي اخترتها، لمدة سنة."),
             bi(
               "Your light or dark choice, a store's basket, and, while you are signed in, a working copy of your store are kept in your browser. Logging out removes your store's copy.",

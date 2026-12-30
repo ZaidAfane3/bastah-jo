@@ -32,6 +32,10 @@ export const DIWAN_NAV: NavItem[] = [
   /* no red count in the menu here (the mock-up): bug reports and ideas are read when there is time, not
      waited on like a ticket. The server still counts them (BADGE_TABS) for anything else that asks. */
   { href: "/diwan/feedback", en: "Bugs and ideas", ar: "الأخطاء والأفكار", perm: "tickets", group: "support", icon: "bug" },
+  /* what merchants write to support about and can't see themselves (owner, 30 Dec 2026): an email that never went, a sign-in
+     that must wait after wrong passwords */
+  { href: "/diwan/emails", en: "Emails", ar: "رسائل البريد", perm: "shops.read", group: "support", icon: "alert" },
+  { href: "/diwan/signins", en: "Blocked sign-ins", ar: "الدخول الموقوف", perm: "shops.status", group: "support", icon: "policies" },
   /* marketing: what Bastah's team sends to merchants' dashboards */
   { href: "/diwan/announcements", en: "Announcements", ar: "الإعلانات", perm: "announce", group: "merchants", icon: "mega" },
   { href: "/diwan/popups", en: "Pop-ups", ar: "النوافذ المنبثقة", perm: "announce", group: "merchants", icon: "panelLeft" },
@@ -110,6 +114,14 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/feedback": {
     en: "Problems and ideas merchants send from the store designer. Open one to reply, and change its status as the work moves.",
     ar: "مشاكل وأفكار يرسلها التجار من مصمّم المتجر. افتح أي واحدة للرد عليها، وغيّر حالتها مع تقدّم العمل.",
+  },
+  "/diwan/emails": {
+    en: "The stores with emails that are waiting to go or never went in the last 30 days. Open a store to see which ones and why. It never shows who an email was for. An email that went out and was returned later by the customer's mailbox doesn't show here, and neither do sign-in codes.",
+    ar: "المتاجر التي لديها رسائل بريد تنتظر الإرسال أو لم تُرسل في آخر 30 يومًا. افتح متجرًا لترى أي رسائل ولماذا. لا يظهر هنا لمن كانت الرسالة. الرسالة التي أُرسلت ثم أعادها بريد العميل لا تظهر هنا، ولا رموز الدخول.",
+  },
+  "/diwan/signins": {
+    en: "Who can't sign in for now because of too many wrong passwords. Each wait ends by itself within minutes. If you are sure it is the owner asking, let them try again now: they still need the right password. Wrong 2-step codes are not listed here.",
+    ar: "من لا يستطيع الدخول الآن بسبب كلمات مرور خاطئة كثيرة. ينتهي كل انتظار وحده خلال دقائق. إن تأكدت أن صاحب الحساب هو من يطلب، فاسمح له بالمحاولة الآن، ويبقى عليه إدخال كلمة المرور الصحيحة. رموز التحقق بخطوتين الخاطئة لا تظهر هنا.",
   },
   "/diwan/announcements": {
     en: "Short news in the merchants' bell, and on their home page if you choose. Pick who sees it, and when it starts and ends.",

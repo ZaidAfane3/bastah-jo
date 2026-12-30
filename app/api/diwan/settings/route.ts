@@ -159,7 +159,9 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
     if (key === "dukkan_ship") await carryRenamedCities(c, moves);
     /* the log keeps the value that was in effect before the save (the starting one on a first save, flagged "first"), so
        every change can be told from what to what, e.g. Bastah Ship's price history */
-    return { before: now, first: rows[0]?.updated_by == null, value, again: false };
+    const first = rows[0]?.updated_by == null;
+    await audit(req, me.id, "settings.change", { type: "setting", id: key }, cleanLine(body?.reason ?? "", 300) || null, { before: now, after: value, ...(first ? { first: true } : {}) }, c);
+    return { before: now, first, value, again: false };
   }).catch((e) => {
     if (e === BAD || e === REFUSED) return null;
     throw e;
@@ -171,11 +173,6 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
     if (LOCKED.includes(key)) await forgetConfirmation(req);
     return answer({ result: "ok", value });
   }
-  await audit(req, me.id, "settings.change", { type: "setting", id: key }, cleanLine(body?.reason ?? "", 300) || null, {
-    before: out.before,
-    after: value,
-    ...(out.first ? { first: true } : {}),
-  });
   /* the website's pages (/ and /en, and every page in components/site/sitePages.ts with its /en twin) are kept for up to
      an hour and draw support's contact from the start (components/HomePage.tsx siteContact): rebuilt now. */
   if (key === "support_contact") {

@@ -16,6 +16,7 @@ import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail } from "./email";
+import { emailWentAfterAll, noteEmailFailure } from "./emailFailures";
 import { htmlOf } from "./emailLayout";
 import { reminderEmail } from "./emailWords";
 import { optedOut, unsubOf } from "./campaigns";
@@ -986,6 +987,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
       /* the same key for every try of this step: a try whose answer was lost (a timeout) and is sent again is never
          delivered twice (Resend keeps the key for 24 hours) */
       await sendEmail({ ...email, contact: emailLabelled(storeHome(ctx.slug), "cart-reminder"), to: row.email, headers: stop.headers }, { key: `cart-reminder:${cartId}:${step}` });
+      await emailWentAfterAll(ctx.accountId, "cart", `${cartId}:${step}`);
     } else {
       /* development without email: what would have gone, so the timing and the content can be checked (never the address) */
       console.info(
@@ -1013,6 +1015,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
     }
     if (!asked || (status >= 400 && status < 500)) {
       console.error("[carts] reminder could not be sent:", why);
+      await noteEmailFailure({ accountId: ctx.accountId, kind: "cart", ref: `${cartId}:${step}`, status });
       return "refused";
     }
     console.error(`[carts] reminder for cart ${cartId} step ${step} may have gone out (${why}): kept as sent, tried again with the same key`);

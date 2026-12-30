@@ -3,6 +3,8 @@ import { maskEmail } from "@/components/safeEmail";
 import { PRIVATE_PARAMS, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
+import { noteEmailFailure, statusOf } from "./emailFailures";
+import { WAITED_TOO_LONG } from "@/components/diwan/emailKinds";
 import {
   contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, extraDaysEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   creditsAddedEmail, creditsAdjustedEmail, creditsRefusedEmail, domainMovedEmail,
@@ -243,7 +245,7 @@ function sendToOwner(accountId: string, pick: (prefs: NotifyPrefs) => Words | nu
       const words = o ? pick(o.prefs) : null;
       if (!o || !words) return;
       const w = wordsIn(o.lang, words);
-      sendEmailSoon({ to: o.to, lang: w.lang, help: "dashboard", ...w.words }, what);
+      sendEmailSoon({ to: o.to, lang: w.lang, help: "dashboard", ...w.words }, what, (e) => void noteEmailFailure({ accountId, kind: "owner", ref: what, status: statusOf(e) }));
     })
     .catch((e) => console.error(`[email] ${what}: the owner's address could not be read:`, (e as Error)?.message ?? e));
 }
@@ -283,6 +285,9 @@ export function queueNoticeEmail(n: Pick<QueuedNotice, "accountId" | "kind" | "p
   if (emailOn() && EMAILED.has(n.kind)) queue.push({ ...n, at: Date.now(), tries: 0 });
 }
 
+/** The queued emails still waiting, for Diwan > Emails (server/emailTrouble.ts) */
+export const waitingNotices = (): { accountId: string; at: number }[] => queue.map(({ accountId, at }) => ({ accountId, at }));
+
 /** Sends the queued emails (above) and gives how many went. Never throws. */
 export async function sendQueuedNotices(): Promise<number> {
   const until = Date.now() + NOTICE_RUN_MS;
@@ -294,6 +299,7 @@ export async function sendQueuedNotices(): Promise<number> {
     if (!n) break;
     if (Date.now() - n.at > NOTICE_KEEP_MS) {
       console.error(`[email] the ${n.kind} email of notice ${n.noticeId} waited too long and was dropped`);
+      await noteEmailFailure({ accountId: n.accountId, kind: "owner", ref: `the ${n.kind} email`, status: WAITED_TOO_LONG });
       continue;
     }
     const out = await sendQueued(n);
@@ -302,7 +308,10 @@ export async function sendQueuedNotices(): Promise<number> {
       queue.unshift(n);
       break;
     }
-    if (out === "again" && ++n.tries < NOTICE_TRIES) queue.push(n);
+    if (out === "again") {
+      if (++n.tries < NOTICE_TRIES) queue.push(n);
+      else await noteEmailFailure({ accountId: n.accountId, kind: "owner", ref: `the ${n.kind} email`, status: 0 });
+    }
   }
   return sent;
 }
@@ -321,12 +330,14 @@ async function sendQueued(n: QueuedNotice): Promise<"sent" | "dropped" | "again"
   } catch (e) {
     const why = String((e as Error)?.message ?? e);
     /* server/email.ts sendEmail names Resend's status in its error ("(429)"); none: no answer, or the database's */
-    const status = Number(/\((\d{3})\)/.exec(why)?.[1] ?? 0);
+    const status = statusOf(e);
     /* the key was taken by an earlier try whose answer was lost: that email went */
     if (status === 409) return "sent";
     console.error(`[email] ${what} could not be sent:`, why);
     if (status === 429 || status === 401 || status === 403) return "busy";
-    return status >= 400 && status < 500 && status !== 408 ? "dropped" : "again";
+    if (status < 400 || status >= 500 || status === 408) return "again";
+    await noteEmailFailure({ accountId: n.accountId, kind: "owner", ref: `the ${n.kind} email`, status });
+    return "dropped";
   }
 }
 

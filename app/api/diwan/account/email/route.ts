@@ -125,8 +125,7 @@ export const POST = staffRoute(null, async (req: NextRequest, me) => {
   if (!(await approvedFor(me.id, email))) return answer({ result: "expired" }, 410);
   /* the same right code typed again (a lost answer): "ok" only if the member really has the new email now */
   if (r.again) return emailKey(current) === emailKey(email) ? answer({ result: "ok", email }) : answer({ result: "taken" }, 409);
-  if ((await saveStaffEmail(me.id, email)) === "taken") return answer({ result: "taken" }, 409);
-  await audit(req, me.id, "staff.email_changed", { type: "staff", id: me.id }, null, { from: current, to: email });
+  if ((await saveStaffEmail(me.id, email, (c) => audit(req, me.id, "staff.email_changed", { type: "staff", id: me.id }, null, { from: current, to: email }, c))) === "taken") return answer({ result: "taken" }, 409);
   /* the old address hears of it: a change its owner did not make is found out at once */
   noticeOldStaffEmail(current, email, lang);
   return answer({ result: "ok", email });

@@ -101,12 +101,12 @@ export const PATCH = staffRoute("staff", async (req: NextRequest, me, { params }
       await c.query(`DELETE FROM staff_signins WHERE staff_id = $1`, [id]);
       meta = { from: s.email, to: newEmail };
     } else throw new Bad("invalid");
+    if (action !== "email") meta.email = s.email;
+    target = { id, name: String(s.name ?? ""), email: action === "email" ? newEmail : String(s.email ?? "") };
+    /* the line in the log is saved with the change, or neither is */
+    const names: Record<string, string> = { active: body!.active ? "staff.reactivate" : "staff.deactivate", password: "staff.reset_password", email: "staff.email_fixed" };
+    await audit(req, me.id, names[action], { type: "staff", id }, reason, meta, c);
     await c.query("COMMIT");
-    if (action === "email") target = { id, name: String(s.name ?? ""), email: newEmail };
-    else {
-      meta.email = s.email;
-      target = { id, name: String(s.name ?? ""), email: String(s.email ?? "") };
-    }
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
     if (e instanceof Bad) return answer({ result: e.message }, e.message === "invalid" || e.message === "same" ? 400 : 409);
@@ -128,8 +128,6 @@ export const PATCH = staffRoute("staff", async (req: NextRequest, me, { params }
     /* and the wrong passwords typed before don't hold back the new one, as a merchant's reset (server/passwordReset.ts) */
     clearFailures(`diwan-login:${emailKey(target.email)}`);
   }
-  const names: Record<string, string> = { active: body!.active ? "staff.reactivate" : "staff.deactivate", password: "staff.reset_password", email: "staff.email_fixed" };
-  await audit(req, me.id, names[action], { type: "staff", id }, reason, meta);
   /* the other owners hear of it by email: what changed, by whom and when (never the new password). Bringing back a
      member who was already active changes nothing, so it tells nobody. */
   const change =

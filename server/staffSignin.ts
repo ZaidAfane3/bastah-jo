@@ -4,6 +4,7 @@ import { secureCookies } from "./auth";
 import { emailKey, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmailSoon } from "./email";
+import { inTransaction } from "./tickets";
 import { CODE_MINUTES, maskEmail, sendCodeEmail, type SendResult } from "./emailVerify";
 import { staffEmailApproveEmail, staffEmailChangedEmail, staffEmailCodeEmail, staffSigninCodeEmail, wordsIn } from "./emailWords";
 import { tokenHash } from "./tokenHash";
@@ -162,9 +163,13 @@ export async function staffEmailTaken(email: string, staffId: string): Promise<b
 }
 
 /** Moves the member to the confirmed new email. "taken": another member got it meanwhile. */
-export async function saveStaffEmail(staffId: string, email: string): Promise<"ok" | "taken"> {
+export async function saveStaffEmail(staffId: string, email: string, log: (c: { query: (sql: string, params?: unknown[]) => Promise<unknown> }) => Promise<void> = async () => {}): Promise<"ok" | "taken"> {
   try {
-    await (await db()).query(`UPDATE staff SET email = $2, email_hash = $3, email_confirmed_at = now() WHERE id = $1`, [staffId, seal(email), emailKey(email)]);
+    /* `log`: its line in the log, saved with it or not at all */
+    await inTransaction(async (c) => {
+      await c.query(`UPDATE staff SET email = $2, email_hash = $3, email_confirmed_at = now() WHERE id = $1`, [staffId, seal(email), emailKey(email)]);
+      await log(c);
+    });
     /* the remembered browsers were tied to the old email: each asks for a code to the new one next time */
     await forgetDevices(staffId);
     return "ok";
@@ -193,7 +198,7 @@ export function noticeOldStaffEmail(oldEmail: string, newEmail: string, lang: un
 const DEVICE_COOKIE = "bastah-diwan-device";
 const DEVICE_DAYS = 365;
 const DEVICE_MAX = 10;
-const deviceHash = (req: NextRequest): string | null => {
+export const deviceHash = (req: NextRequest): string | null => {
   const t = req.cookies.get(DEVICE_COOKIE)?.value;
   return t && t.length <= 100 ? tokenHash(t) : null;
 };
@@ -236,19 +241,20 @@ export async function deviceRemembered(req: NextRequest, staffId: string, passwo
   return r.rowCount === 1;
 }
 
-/** True when this browser is remembered for this member and still could sign in there (not run out, the account's
+/** Whether this browser is remembered for this member and still could sign in there (not run out, the account's
     current password and email, active), before the password is checked: it only lets the sign-in through a hold on
-    wrong passwords (server/auth.ts signInTries held), the password is checked after it as always. Changes nothing. */
-export async function deviceKnown(req: NextRequest, staffId: string): Promise<boolean> {
+    wrong passwords and past the ones typed by others behind the same address (server/auth.ts signInTries), the password is
+    checked after it as always. Changes nothing. Gives the browser's fingerprint, or null. */
+export async function deviceKnown(req: NextRequest, staffId: string): Promise<string | null> {
   const hash = deviceHash(req);
-  if (!hash) return false;
+  if (!hash) return null;
   const { rows } = await (await db()).query(
     `SELECT 1 FROM staff_devices d JOIN staff s ON s.id = d.staff_id
       WHERE d.token_hash = $1 AND d.staff_id = $2 AND d.expires_at > now()
         AND d.password_hash = s.password_hash AND d.email_hash = s.email_hash AND s.active`,
     [hash, staffId],
   );
-  return rows.length > 0;
+  return rows.length ? hash : null;
 }
 
 /** Forgets the member's remembered browsers (all, or all but this one). `q`: a transaction's client, else the pool.

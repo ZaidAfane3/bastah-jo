@@ -21,6 +21,8 @@ const W: Record<string, [en: string, ar: string]> = {
   "staff.password_changed": ["Changed their password", "غيّر كلمة المرور"],
   /* remembered browsers: a sign-in there says so in its details (server/activityDetail.ts) */
   "staff.devices_forgotten": ["Made their other browsers ask for a code again", "جعل متصفحاته الأخرى تطلب الرمز من جديد"],
+  /* a wait after wrong passwords ended by hand (Diwan > Blocked sign-ins) */
+  "signin.lift": ["Let a blocked sign-in try again", "سمح لدخول موقوف بالمحاولة مجددًا"],
   "staff.setup": ["Created the first owner", "أنشأ المالك الأول"],
   "staff.setup_wrong_key": ["Wrong setup key", "مفتاح إعداد خاطئ"],
   "staff.password_again_failed": ["Typed a wrong password to confirm a change", "كتب كلمة مرور خاطئة لتأكيد تغيير"],

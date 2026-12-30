@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { audit, IDLE_MIN, staffRoute } from "@/server/staff";
 import { tellOtherStaff } from "@/server/staffNotice";
 import { passwordAgain } from "@/server/staffConfirm";
+import { inTransaction } from "@/server/tickets";
 
 export const dynamic = "force-dynamic";
 
@@ -44,17 +45,21 @@ export const POST = staffRoute("staff", async (req: NextRequest, me) => {
   const hash = await hashPassword(body!.password as string);
   let id: string;
   try {
-    const { rows } = await (await db()).query(
-      `INSERT INTO staff (email, email_hash, name, role, password_hash, must_change_password) VALUES ($1, $2, $3, 'owner', $4, true) RETURNING id`,
-      /* the name is kept as plain text: one that only looks encrypted is sealed, so it is never opened as someone's data */
-      [seal(who.email), emailKey(who.email), plainText(who.name), hash],
-    );
-    id = String(rows[0].id);
+    /* the member and their line in the log together, or neither */
+    id = await inTransaction(async (c) => {
+      const { rows } = await c.query(
+        `INSERT INTO staff (email, email_hash, name, role, password_hash, must_change_password) VALUES ($1, $2, $3, 'owner', $4, true) RETURNING id`,
+        /* the name is kept as plain text: one that only looks encrypted is sealed, so it is never opened as someone's data */
+        [seal(who.email), emailKey(who.email), plainText(who.name), hash],
+      );
+      const made = String(rows[0].id);
+      await audit(req, me.id, "staff.add", { type: "staff", id: made }, null, { email: who.email, name: who.name }, c);
+      return made;
+    });
   } catch (e) {
     if ((e as { code?: string }).code === "23505") return answer({ result: "taken" }, 409);
     throw e;
   }
-  await audit(req, me.id, "staff.add", { type: "staff", id }, null, { email: who.email, name: who.name });
   /* the other owners hear of it by email (never the temporary password) */
   tellOtherStaff(me, "added", who);
   return answer({ result: "ok", id });
