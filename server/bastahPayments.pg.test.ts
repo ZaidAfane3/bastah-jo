@@ -183,6 +183,31 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     expect((await next(s)).body.accepted).toBeNull();
   });
 
+  it("one transfer sent twice and answered as the same payment is told once", async () => {
+    const s = await store();
+    const id = await sendPlan(s, "TWICE-1");
+    expect((await answerPlan(id, { confirm: true, until })).status).toBe(200);
+    expect((await next(s)).body.accepted.id).toBe(id);
+    expect((await shows(s, { kind: "plan", id })).status).toBe(200);
+    const again = await sendPlan(s, "TWICE-1");
+    const { payment_id: payment } = await one(`SELECT payment_id::text FROM plan_requests WHERE id = $1`, [id]);
+    expect((await answerPlan(again, { confirm: true, same: true, payment })).status).toBe(200);
+    expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("a refused transfer is over once he paid, or has the theme", async () => {
+    const s = await store();
+    const over = async (reference: string) => (await list(s)).body.payments.filter((p: { reference: string; status: string }) => p.reference === reference && p.status === "refused").map((p: { over?: boolean }) => p.over === true);
+    expect((await answerPlan(await sendPlan(s, "LATER-1"), { refuse: true, reason: "Not found" })).status).toBe(200);
+    expect((await answerTheme(await sendTheme(s, "LATER-2"), { refuse: true, reason: "Not found" })).status).toBe(200);
+    expect([await over("LATER-1"), await over("LATER-2")]).toEqual([[false], [false]]);
+    expect((await answerTheme(await sendTheme(s, "LATER-2"), { confirm: true })).status).toBe(200);
+    /* the theme's payment is not the plan's */
+    expect([await over("LATER-1"), await over("LATER-2")]).toEqual([[false], [true]]);
+    expect((await answerPlan(await sendPlan(s, "LATER-1"), { confirm: true, until })).status).toBe(200);
+    expect(await over("LATER-1")).toEqual([true]);
+  });
+
   it("Diwan finds a payment by the number the merchant sees, and nothing else by it", async () => {
     const s = await store("Numbered");
     expect((await answerPlan(await sendPlan(s, "DIWAN-1"), { confirm: true, until })).status).toBe(200);

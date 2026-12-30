@@ -949,9 +949,10 @@ function SettingsHead() {
     <>
       <Chip w="w-[102px]" />
       <Line h={42} ar={51} w="w-80" bar="h-8" className="mb-[22px] mt-2.5" />
-      <div className="mb-[18px] flex gap-2">
+      <div className="mb-[18px] flex flex-wrap gap-2">
         <Pill w="w-[131px]" h="h-[34px]" />
         <Pill w="w-[172px]" h="h-[34px]" />
+        <Pill w="w-[150px]" h="h-[34px]" />
       </div>
     </>
   );
@@ -1050,7 +1051,7 @@ function Payments() {
           <div key={i} className="flex items-start justify-between gap-4 px-6 py-4">
             <div>
               <Line h={22} w="w-44" bar="h-4" />
-              <Line h={24} w="w-72 max-w-[45vw]" bar="h-3" />
+              <Line h={24} w="w-72" bar="h-3" className="max-w-[45vw]" />
             </div>
             <div className="flex flex-col items-end gap-1.5">
               <Skeleton className="h-[22px] w-20 !rounded-md" />
