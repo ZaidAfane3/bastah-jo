@@ -13,9 +13,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
 | 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
-| 4 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 5 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E19 and E21 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E8, E10 to E19 and E21 to E23 below.
 
 ## How things are measured
 
@@ -108,8 +109,19 @@ Being built, not ranked until measured in a pull request: E2, E5 to E19 and E21 
 - **Failed on the way:** drawing all three widths from one decode saved little (343 against 384 ms CPU).
 
 ### E9. Start-up repeats finished data repairs
-- **Status:** being built. `server/db.ts` setUp, `server/schema.ts`.
-- **Before → trial:** with 1.5 million history rows, the setup after any change of the schema took 870 to 1,559 ms (median 1,054); 67 to 87 ms without 11 finished repairs. It grows with the rows. A small database gains tens of ms.
+- **Status:** pull request [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132). **Win medium, risk low.** `server/db.ts` setUp, `server/schema.ts`.
+- **Before:** each deploy that changes the tables ran old repairs again over every order and its history, while every request waited.
+- **Built:** each repair is marked done in the database, in the same transaction.
+- **Before → after (alone, main and branch in turn, medians of two rounds of 5), 115,000 orders:**
+
+  | History rows | Whole wait | The setup's SQL |
+  | --- | --- | --- |
+  | 1.5 million | 865 / 1,269 → 256 / 205 ms | 700 / 997 → 57 / 47 ms |
+  | 60,000 | 348 / 328 → 86 / 87 ms | 296 / 290 → 39 / 40 ms |
+
+- **Not a 10x for the person waiting:** the SQL is 7 to 21 times faster, the wait 3 to 6 times. What is left is mostly the search for values not yet encrypted. The first deploy of this change gains nothing.
+- **Bad conditions:** tens of thousands of broken rows were repaired to the same tables as on `main`, compared by checksum. Forward, back to the older version and forward again works.
+- **Not tested:** a full backup and restore, a real container deploy, a cold disk.
 
 ### E10. Side-menu and board counts read all the store's orders
 - **Status:** being built. `server/merchantBadges.ts`, `server/storeOrders.ts`. Both run every minute on open pages.
