@@ -125,8 +125,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
             ),
             bi(
-              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type and any note our team adds. We use them to find your transfer and confirm it.",
-              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده.",
+              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
+              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
             ),
             bi(
               "Whether you opened an email with news from Bastah: a yes or no for each email, reported by a tiny picture in it, so we can count how many merchants opened it.",
@@ -240,8 +240,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "OpenRouter، وهي خدمة ذكاء اصطناعي خارجية، وشركة الذكاء الاصطناعي التي تمرّر إليها الصورة، فقط عندما تضغط «حسّن الصورة» على صورة منتج (حيث تكون متاحة). تصل إليهما تلك الصورة، دون موقعها أو بياناتها المخفية الأخرى، مع تعليماتنا، ولا يصل إليهما اسمك أو متجرك أو بيانات عملائك. ونطلب ألا تُحفظ الصورة لتدريب الذكاء الاصطناعي، وتنطبق عليها شروطهما.",
             ),
             bi(
-              "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Settings. What the app has already read is then covered by that app's own terms and privacy policy.",
-              "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من الإعدادات. أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
+              "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Connect Apps. What the app has already read is then covered by that app's own terms and privacy policy.",
+              "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من «ربط التطبيقات». أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
             ),
             bi(
               "Google: only in a store whose merchant uses Google Analytics. In Europe and the UK, only after you allow it in that store; elsewhere, unless you turned it off there. Google gets the store's public pages and the products you open there, what you add to your cart, a checkout you start, and an order you place (its number, products, amounts and delivery price), with the site or campaign that brought you and how long you stay. As with any site your browser contacts, Google also gets your IP address and browser details. The merchant sees all this as reports in their own Google account. We never send Google your name, mobile number, email, address or notes. Google is outside Jordan, and what it does with this follows its own privacy policy.",
@@ -372,7 +372,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
@@ -467,12 +467,12 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "تُدفع الباقات شهريًا بالأسعار المعروضة في صفحة أسعار بسطة. ولا تأخذ بسطة أي عمولة على مبيعاتك.",
             ),
             bi(
-              "You pay by CliQ from your dashboard, one month at a time. Nothing is taken from you automatically. Your plan starts once Bastah's team confirms your transfer.",
-              "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
+              "You pay by CliQ from your dashboard, one month at a time, and upload the transfer receipt. Nothing is taken from you automatically. Your plan starts once Bastah's team confirms your transfer.",
+              "تدفع عبر كليك من لوحة التحكم، شهرًا بشهر، وترفع إيصال التحويل. لا يُسحب منك أي مبلغ تلقائيًا. وتبدأ باقتك حين يؤكد فريق بسطة وصول تحويلك.",
             ),
             bi(
-              "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it.",
-              "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه.",
+              "If your plan isn't renewed, your store closes to customers when its last paid day ends, in Jordan time. Nothing is deleted, and your dashboard stays open to you. The store opens again once a payment is confirmed. A transfer you send by the last paid day keeps the store open while we check it, and once confirmed, a renewal of the same plan goes on from that day.",
+              "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه، وعند تأكيده يستمر تجديد الباقة نفسها من ذلك اليوم.",
             ),
             bi(
               "You can move to another plan at any time. The paid days you have left become days of the new plan, worth the same money.",

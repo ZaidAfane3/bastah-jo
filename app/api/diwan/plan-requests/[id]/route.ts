@@ -5,6 +5,7 @@ import { answer } from "@/server/auth";
 import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
+import { liveSql, sentInTimeSql } from "@/server/planEnd";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney } from "@/server/planTransfers";
 import { readSetting } from "@/server/settings";
 import { body, dayOf, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
@@ -25,8 +26,10 @@ export const dynamic = "force-dynamic";
      The transfer is closed as received and linked to it: no other payment, and no message to the merchant, who was told
      of that one. The plan stays as it is, unless that payment gave none (`months` 0): then it gives the plan as { until }
      above does, 409 "changed" included, and the merchant is told, or he would have paid for a plan that never started. 409 "no-payment" when that payment is no
-     longer one it could be, or bought a theme;
-   - { refuse: true, reason }: it did not. The merchant reads the reason word for word, in his bell and by email.
+     longer one it could be, or bought a theme; 409 "spent" when it already gave its month and the store, its plan ended,
+     is open only while this transfer waits: closing it would shut the store with no word of why;
+   - { refuse: true, reason, held? }: it did not. The merchant reads the reason word for word, in his bell and by email.
+     `held` false: the box did not say that this closes the store; 409 "closes" when it now does, and nothing is saved;
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const id = /^\d{1,18}$/.test(ctx.params.id ?? "") ? ctx.params.id : null;
@@ -58,7 +61,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const { rows: owner } = await c.query(`SELECT account_id FROM plan_requests WHERE id = $1`, [id]);
     if (!owner.length) return await stop({ result: "not-found" }, 404);
     const shop = String(owner[0].account_id);
-    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
+    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time, ${liveSql("shops")} AS live FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
     const { rows: asked } = await c.query(`SELECT plan, amount::text AS amount, reference, status, ${jordanDate("created_at")}::text AS sent_on FROM plan_requests WHERE id = $1 FOR UPDATE`, [id]);
     const [s, r] = [shops[0], asked[0] as { plan: PlanId; amount: string; reference: string; status: string; sent_on: string } | undefined];
     if (!s || !r) return await stop({ result: "not-found" }, 404);
@@ -71,17 +74,21 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     /* it moved between the day he sent its number and today */
     const money = { shop, amount, reference: r.reference, from: r.sent_on, to: today };
     const before = { plan: isPlanId(s.plan) ? s.plan : null, paidUntil: (s.until as string | null) ?? null };
-    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day) }, r.plan, today);
+    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day), sentInTime: s.sent_in_time === true }, r.plan, today);
+    /* the plan ended, and only this transfer keeps it from closing the store (planEnd.ts) */
+    const held = s.sent_in_time === true && before.paidUntil !== null && before.paidUntil < today;
     /* the store's plan starts or goes on, paid by this payment */
     const start = async (payment: string) => {
       await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END WHERE account_id = $1`,
+        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = CASE WHEN plan IS DISTINCT FROM $2 OR plan_paid_until < $4::date THEN 0 ELSE extra_days END WHERE account_id = $1`,
         [shop, r.plan, gives.until, today, gives.planDay],
       );
       await audit(req, staff.id, "shop.plan", target, null, { before, after: { plan: r.plan, paidUntil: gives.until }, payment, store }, c);
     };
 
     if (!confirm) {
+      /* the plan ended since he opened the box, which did not say that refusing closes the store */
+      if (held && s.live === true && b?.held === false) return await stop({ result: "closes" });
       await c.query(`UPDATE plan_requests SET status = 'refused', reason = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, [id, seal(reason), staff.id]);
       await audit(req, staff.id, "shop.payment_refused", target, reason, { request: id, plan: r.plan, amount, method: "cliq", reference: r.reference, store }, c);
       const said = { plan: r.plan, reason: reason! };
@@ -91,6 +98,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await lockReference(c, foldReference(r.reference));
       const [twin] = await sameMoney(c, money, { only: samePayment });
       if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
+      /* it paid for an earlier month, and only this transfer keeps the store open: closed as that payment, the store would
+         shut while he reads that his transfer was confirmed. Refused with the reason, or confirmed as other money. */
+      if (twin.months !== 0 && held) return await stop({ result: "spent" });
       if (twin.months === 0) {
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);

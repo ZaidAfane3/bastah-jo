@@ -5,6 +5,7 @@ import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
+import { sentInTimeSql } from "@/server/planEnd";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney, transferOf } from "@/server/planTransfers";
 import { readSetting } from "@/server/settings";
 import { body, dayOf, jodOf, notFound, shopId, shopNameOf, textOf } from "@/server/shopActions";
@@ -69,7 +70,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   try {
     await c.query("BEGIN");
     /* one payment of a store at a time, and one of a number: two staff recording the same one at once wait for each other */
-    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
+    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
     await lockReference(c, foldReference(reference));
 
     /* already saved by an earlier press of this form: the same payment answers as the first one did (no second log line
@@ -101,12 +102,14 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       const next = plan ?? now.plan;
       if (!next) return await stop({ result: "no-plan" });
       const setting = await readSetting("plans", c);
-      const to = payMonths(setting, now, next, months, today);
+      /* the money of the transfer that waits counts from the day confirming the transfer itself would */
+      transfer = await transferOf(c, { shop: id, amount, method, reference, paidOn });
+      const own = { ...now, sentInTime: shops[0]?.sent_in_time === true };
+      const to = payMonths(setting, transfer?.plan === next ? own : now, next, months, today);
       /* the form showed another date (the day changed at midnight, or a price): never saved as something he did not see */
       if (typeof b?.until === "string" && b.until !== to.until) return await stop({ result: "date", plan: next, until: to.until, credit: to.credit });
       gives = { before: { plan: now.plan, paidUntil: now.paidUntil }, plan: next, until: to.until, planDay: to.planDay };
-      transfer = await transferOf(c, { shop: id, amount, method, reference, paidOn });
-      if (transfer) asks = payMonths(setting, now, transfer.plan, months, today);
+      if (transfer) asks = payMonths(setting, own, transfer.plan, months, today);
     }
     const closes = transfer && gives && transfer.plan === gives.plan ? transfer : null;
     const number = reference || closes?.reference || "";
@@ -122,7 +125,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     if (gives) {
       /* the store's plan and "paid until" moved with the payment, or not at all, with their own line in the log */
       await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END WHERE account_id = $1`,
+        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = CASE WHEN plan IS DISTINCT FROM $2 OR plan_paid_until < $4::date THEN 0 ELSE extra_days END WHERE account_id = $1`,
         [id, gives.plan, gives.until, today, gives.planDay],
       );
       await audit(req, staff.id, "shop.plan", { type: "shop", id }, null, { before: gives.before, after: { plan: gives.plan, paidUntil: gives.until }, payment, store }, c);

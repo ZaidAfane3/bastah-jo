@@ -165,6 +165,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_of INT;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
+  /* its days to choose a plan go on until then at least: free days staff gave it (server/extraDays.ts) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_until TIMESTAMPTZ;
+  /* the free days staff gave that are part of its plan's last day: the most they can take back. None once another plan, or
+     a date typed by staff, took the place of the one they were given on. */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS extra_days INT NOT NULL DEFAULT 0;
   /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
      transfer turns out not to be confirmed (server/freeStart.ts) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_untold BOOLEAN NOT NULL DEFAULT false;
@@ -2055,6 +2060,13 @@ export const DIWAN_SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* when this very number was sent: one sent in place of another keeps the first one's created_at, but is news to staff
+     (server/badges.ts). None: from before 30 Dec 2026, then created_at. */
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
+  /* when the pop-up said his transfer was confirmed (server/bastahPayments.ts); empty: not told yet */
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
      charged for it, so it is never counted as money). One payment buys one theme. */
   ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
@@ -2089,6 +2101,24 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS photo_edits_created ON photo_edits (created_at);
   /* when he accepted what he must before his first one (components/photoAi.ts PHOTO_ACCEPT) */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS photo_ai_accepted_at TIMESTAMPTZ;
+  /* ---------- the receipt of a CliQ transfer to Bastah (owner, 30 Dec 2026; server/transferReceipts.ts) ----------
+     The file he uploads before he sends plan_requests or theme_requests, encrypted, with its random code for its address.
+     receipt_id: no receipt on a request from before. The plain reference refuses the delete of a receipt a request takes. */
+  CREATE TABLE IF NOT EXISTS transfer_receipts (
+    id         BIGSERIAL PRIMARY KEY,
+    public_id  TEXT NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+    account_id BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    mime       TEXT NOT NULL,
+    bytes      INTEGER NOT NULL,
+    data       BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS transfer_receipts_account ON transfer_receipts (account_id, id DESC);
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS receipt_id BIGINT REFERENCES transfer_receipts (id);
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS receipt_id BIGINT REFERENCES transfer_receipts (id);
+  CREATE INDEX IF NOT EXISTS plan_requests_receipt ON plan_requests (receipt_id) WHERE receipt_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS theme_requests_receipt ON theme_requests (receipt_id) WHERE receipt_id IS NOT NULL;
 
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}

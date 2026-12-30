@@ -44,6 +44,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */
   "shop.plan": ["Changed a store's plan", "غيّر باقة متجر"],
+  /* free days given to it (app/api/diwan/shops/[id]/days): never a payment */
+  "shop.days": ["Gave free days", "أعطى أيامًا مجانية"],
+  "shop.days_back": ["Took back free days", "استرجع أيامًا مجانية"],
   "shop.totp.off": ["Turned off a merchant's 2-step sign-in", "أوقف التحقق بخطوتين لتاجر"],
   /* "Show contacts" (security F08): a merchant's email and mobile shown, after the staff member's password */
   "shop.contacts": ["Looked at a merchant's email and mobile", "اطّلع على بريد تاجر وجواله"],

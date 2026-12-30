@@ -1,5 +1,5 @@
 /* What moves in the landing page's two drawings (components/Stall.tsx, components/stallArt.ts): the owner's own tested script
-   (30 Dec 2026), copied as given. Each starts once, when its drawing is on screen, and stands still with "reduce motion".
+   (30 Dec 2026), copied as given but for one thing: the stall waits unseen (opacity), not hidden, so the keyboard reaches its links. Each starts once, when its drawing is on screen, and stands still with "reduce motion".
    Its types are in stallMotion.d.ts. */
 /* eslint-disable */
 
@@ -81,10 +81,10 @@ const ACT=[
   walk.addEventListener('wheel',e=>{if(e.deltaX)touched=true},{...on,passive:true});
 
   /* start once, when the stall is really on screen */
-  if(!still)walk.style.visibility='hidden';
-  const first=new IntersectionObserver(e=>{if(e[0].isIntersecting){first.disconnect();walk.style.visibility='';open()}},{threshold:.35});first.observe(walk);
+  if(!still)walk.style.opacity='0';
+  const first=new IntersectionObserver(e=>{if(e[0].isIntersecting){first.disconnect();walk.style.opacity='';open()}},{threshold:.35});first.observe(walk);
   const watch=new IntersectionObserver(e=>seen=e[0].isIntersecting,{threshold:.2});watch.observe(walk);
-  return{replay:open,stop(){run++;clearTimeout(turn);off.abort();first.disconnect();watch.disconnect();walk.style.visibility='';root.getAnimations({subtree:true}).forEach(a=>a.cancel())}};
+  return{replay:open,stop(){run++;clearTimeout(turn);off.abort();first.disconnect();watch.disconnect();walk.style.opacity='';root.getAnimations({subtree:true}).forEach(a=>a.cancel())}};
 }
 
 /* root: the element with class "bst-mabsut". Returns { replay, stop }. Call stop() when the section leaves the page. */

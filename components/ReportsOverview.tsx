@@ -431,6 +431,8 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
   /* "now" moves on with each read of the orders (every minute), so a page left open past midnight follows the new day */
   const now = data.at ?? new Date();
   const chosen: Period = period === OTHER && other ? other : THIS_MONTH;
+  /* the height kept while its chart is read: one month has no strip under it (reports.css) */
+  const waits = monthsOfPeriod(chosen, now.getTime()).length === 1 ? " is-month" : "";
   /* this month is worked out here, from the store's orders as they are now (live); a month, quarter or year reads its
      closed months as saved (useClosedFigures) */
   const isLive = chosen.kind === "thisMonth";
@@ -688,8 +690,8 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
           </div>
           {data.state === "loading" && (
             <div className="rp-grid">
-              <WaitCard title={w.dailySales} className="rp-s8" />
-              <WaitCard title={w.payments} className="rp-s4" />
+              <WaitCard title={w.dailySales} className={`rp-s8${waits}`} />
+              <WaitCard title={w.payments} className={`rp-s4${waits}`} />
             </div>
           )}
           {data.state === "ready" && (
@@ -702,9 +704,9 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
               ) : shown ? (
                 <DailySales orders={data.orders} now={now} lang={lang} picked={{ cur: shown.figures.x.days, prev: shown.prev.x.days, curName: w.periodName(chosen), prevName: monthsOfPeriod(chosen, now.getTime()).some((m) => !monthEnded(m, now.getTime())) ? w.sameDaysOf(w.periodName(previousPeriod(chosen))) : w.periodName(previousPeriod(chosen)) }} />
               ) : (
-                <WaitCard title={w.dailySales} className="rp-s8" style={{ animationDelay: "0.1s" }} />
+                <WaitCard title={w.dailySales} className={`rp-s8${waits}`} style={{ animationDelay: "0.1s" }} />
               )}
-              {shown ? <Payments p={shown.figures.pay} lang={lang} /> : <WaitCard title={w.payments} className="rp-s4" style={{ animationDelay: "0.15s" }} />}
+              {shown ? <Payments p={shown.figures.pay} lang={lang} /> : <WaitCard title={w.payments} className={`rp-s4${waits}`} style={{ animationDelay: "0.15s" }} />}
               {plan && locked("busiestTimes") && (
                 <PlanLock lang={lang} feature="busiestTimes" plan={plan.from.busiestTimes} text={lang === "ar" ? "الأيام والساعات التي يزورك ويطلب فيها عملاؤك أكثر." : "The days and hours your customers visit and order the most."} style={{ gridColumn: "1 / -1" }} />
               )}

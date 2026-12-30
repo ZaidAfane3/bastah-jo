@@ -2,6 +2,7 @@ import type { PlansSetting } from "@/components/plans";
 import { db } from "./db";
 import { emailNotice, queueNoticeEmail, sendQueuedNotices } from "./notify";
 import { sweepRenewals } from "./planRenewals";
+import { purgeReceipts } from "./transferReceipts";
 import { readSetting, type Reader } from "./settings";
 import { FREE_START_ORDER } from "./orderSql";
 import { transferWaitsSql } from "./planTransfers";
@@ -14,7 +15,8 @@ import { transferWaitsSql } from "./planTransfers";
    3. with no plan by then, new customer orders pause: the store and its products stay visible, its bar, cart and
       checkout say only "Orders are paused for now", and the server refuses the order under the store's own order lock
       (server/storeOrders.ts placeStoreOrder). He is told again;
-   4. a plan given by staff starts orders again at once: nothing is stored that has to be undone.
+   4. a plan given by staff starts orders again at once: nothing is stored that has to be undone. So do the free days staff
+      give one store (free_until, server/extraDays.ts): its days end then, or after `chooseDays`, whichever is later.
 
    A suspended store is told none of it: its page is closed, so "your store is still visible" would be untrue. What it was
    not told waits: once staff open it again, the next sweep tells it what is true then, once.
@@ -30,7 +32,8 @@ import { transferWaitsSql } from "./planTransfers";
    merchant adds himself are never counted and never stopped. A store that already had them all before this existed gets its days from
    the first time it is seen here (an order, his dashboard, or the sweep), so no store stops at once.
 
-   A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. */
+   A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. So are the transfer
+   receipts no request took (server/transferReceipts.ts). */
 
 /** A store told that its free orders are used: what its email needs, once the change is committed */
 export type FreeNotice = { accountId: string; noticeId: string; params: Record<string, number> };
@@ -39,10 +42,13 @@ const days = (s: PlansSetting) => Number(s.chooseDays);
 /* its last free order is saved, for a number of free orders that still holds */
 const usedSql = (s: PlansSetting, shop: string) => `(${shop}.free_used_at IS NOT NULL AND ${shop}.free_used_of >= ${Number(s.freeOrders)})`;
 
+/** When a shops row's days to choose a plan end, once its free orders are used (components/plans.ts freeStart) */
+export const freeEndsSql = (s: PlansSetting, shop: string) => `GREATEST(${shop}.free_used_at + make_interval(hours => ${days(s) * 24}), ${shop}.free_until)`;
+
 /** Whether a shops row's new customer orders are paused, as SQL (the same rule as components/plans.ts freeStart). Only
     numbers go into the text. */
 export const freePausedSql = (s: PlansSetting, shop: string): string =>
-  `(${shop}.plan IS NULL AND ${usedSql(s, shop)} AND ${shop}.free_used_at + make_interval(hours => ${days(s) * 24}) <= now())`;
+  `(${shop}.plan IS NULL AND ${usedSql(s, shop)} AND ${freeEndsSql(s, shop)} <= now())`;
 
 /** Whether a shops row's free orders are all used and saved, with no plan yet (its days run, or orders are paused) */
 export const freeUsedSql = (s: PlansSetting, shop: string): string => `(${shop}.plan IS NULL AND ${usedSql(s, shop)})`;
@@ -60,11 +66,11 @@ export async function noteFreeUsed(accountId: string | null, q?: Reader): Promis
        UPDATE shops s SET free_used_at = now(), free_used_of = $1, free_paused_told = false, free_untold = ${transferWaitsSql("s")}
         WHERE ${accountId === null ? "" : "s.account_id = $3 AND "}s.plan IS NULL AND s.status <> 'suspended' AND NOT COALESCE(${usedSql(s, "s")}, false)
           AND (SELECT count(*) FROM (SELECT 1 FROM store_orders o WHERE o.account_id = s.account_id AND ${FREE_START_ORDER()} LIMIT $1) x) >= $1
-        RETURNING s.account_id, s.free_untold)
-     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freeUsed', $2::jsonb FROM told WHERE NOT free_untold RETURNING id, account_id`,
+        RETURNING s.account_id, s.free_untold, GREATEST(${days(s)}, CEIL(EXTRACT(EPOCH FROM s.free_until - now()) / 86400))::int AS days)
+     INSERT INTO notifications (account_id, kind, params) SELECT account_id, 'freeUsed', $2::jsonb || jsonb_build_object('days', days) FROM told WHERE NOT free_untold RETURNING id, account_id, params`,
     [s.freeOrders, JSON.stringify(params), ...(accountId === null ? [] : [accountId])],
   );
-  const told = (rows ?? []).map((r: Record<string, unknown>) => ({ accountId: String(r.account_id), noticeId: String(r.id), params }));
+  const told = (rows ?? []).map((r: Record<string, unknown>) => ({ accountId: String(r.account_id), noticeId: String(r.id), params: (r.params as typeof params | undefined) ?? params }));
   if (!q && accountId !== null) freeUsedNotice(told);
   return told;
 }
@@ -103,7 +109,7 @@ export async function sweepFreeStarts(): Promise<number> {
     `WITH told AS (
        UPDATE shops s SET free_untold = false, free_paused_told = COALESCE(${paused}, false)
         WHERE s.free_untold AND s.plan IS NULL AND s.status <> 'suspended' AND ${usedSql(s, "s")} AND NOT ${transferWaitsSql("s")}
-        RETURNING s.account_id, s.free_paused_told AS paused, s.free_used_at + make_interval(hours => ${days(s) * 24}) - now() AS remaining)
+        RETURNING s.account_id, s.free_paused_told AS paused, ${freeEndsSql(s, "s")} - now() AS remaining)
      INSERT INTO notifications (account_id, kind, params)
        SELECT account_id, CASE WHEN paused THEN 'freePaused' ELSE 'freeUsed' END,
               CASE WHEN paused THEN '{}'::jsonb ELSE jsonb_build_object('orders', $1::int, 'days', GREATEST(1, CEIL(EXTRACT(EPOCH FROM remaining) / 86400))::int) END
@@ -137,7 +143,7 @@ async function runSweep(): Promise<void> {
   try {
     /* the bell notices first, then their emails one at a time; a step that fails never stops the next, and the next
        sweep starts only after this one's emails */
-    for (const step of [sweepFreeStarts, sweepRenewals, sendQueuedNotices])
+    for (const step of [sweepFreeStarts, sweepRenewals, sendQueuedNotices, purgeReceipts])
       await step().catch((e) => console.error("[free start] sweep stopped, trying again in a minute:", (e as Error)?.message ?? e));
   } finally {
     loop.running = false;

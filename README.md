@@ -96,7 +96,8 @@ PostgreSQL.
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
   (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
-  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it. His dashboard stays open to him,
+  touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
+  day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
@@ -107,15 +108,27 @@ PostgreSQL.
   (`components/PlanLock.tsx`).
   **Paying for a plan** (`/settings/plan`, `components/PayPlan.tsx`, rules in `components/planPay.ts`): the plans page,
   "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
-  CliQ name and types the transfer's number (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
+  CliQ name, uploads the transfer's receipt and only then types its number and sends the request (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
   records the payment and starts, renews or changes the plan. While it waits he can send another request, with the right
-  number say: it replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
+  number say: it keeps the receipt, replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
+  Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.
+  The box says so when refusing closes the store (`held`: only this transfer keeps it open), and such a transfer can't be closed as a payment of an earlier month.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.
+  **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans and themes): a JPG,
+  PNG, WebP or PDF of 5 MB at most, checked by its bytes and kept encrypted in `transfer_receipts`. A request without one is
+  refused. Staff open it from Diwan > Payments (`/api/diwan/receipts/[id]`), and the merchant only his own, from its payment's
+  details (`GET /api/plan/receipt/[id]`); no public link serves it. One no request names is deleted after a day.
+  **His payments to Bastah** (`/settings/payments`, a tab of Settings, `components/BastahPayments.tsx`, `server/bastahPayments.ts`):
+  each plan month and theme he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
+  number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
+  number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
+  it. When staff confirm a CliQ transfer for a plan or a theme, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`).
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
   product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
   studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new
@@ -179,7 +192,7 @@ PostgreSQL.
   (someone not signed in sees that store every time)
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
-  paused orders, each plan and past the paid date), payments, tickets, complaints, announcements, campaigns to merchants,
+  paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
   pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).

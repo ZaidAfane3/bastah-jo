@@ -22,3 +22,6 @@ export const planClosedSql = (shop: string): string =>
 
 /** Whether a shops row is closed to customers: by its merchant, or because its plan ended */
 export const shutSql = (shop: string): string => `(${shop}.paused OR ${planClosedSql(shop)})`;
+
+/** Whether customers can open a shops row's store, its plan aside: published, and not closed by its merchant or by staff */
+export const liveSql = (shop: string): string => `COALESCE(${shop}.published AND NOT ${shop}.paused AND ${shop}.status <> 'suspended', false)`;

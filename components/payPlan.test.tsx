@@ -1,20 +1,23 @@
 /* The payment page for a plan (PayPlan.tsx) in each state, and what it makes of the server's answer (planPayPage.ts) */
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PayPlanBody } from "./PayPlan";
 import { PlansLink } from "./PlanCard";
 import { cliqTimeNote, payPlanHref, type PlanPayInfo, type PlanRequest } from "./planPay";
 import { answerNotice, askedAmount, changedSince, firstSeen, fixedDay, payState, pickedPlan, samplePay, showPlan, type PayState } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 
+/* the receipt he uploaded, as the page holds it (TransferReceipt.tsx) */
+const his = vi.hoisted(() => ({ receipt: null as { id: string; name: string } | null }));
+vi.mock("./TransferReceipt", async (real) => ({ ...(await real<object>()), useReceipt: () => ({ receipt: his.receipt, busy: false, problem: "", pick: async () => {}, set: () => {} }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 
 const today = "2026-12-28";
 const none = () => {};
 const base = samplePay("growth", "2027-01-17", today);
 const info = (more: Partial<PlanPayInfo> = {}): PlanPayInfo => ({ ...base, cliq: { cliq: "TESTNAME", name: "Test Holder" }, storeNumber: "1042", ...more });
-const request = (more: Partial<PlanRequest> = {}): PlanRequest => ({ id: "7", plan: "pro", amount: 39.99, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", ...more });
+const request = (more: Partial<PlanRequest> = {}): PlanRequest => ({ id: "7", plan: "pro", amount: 39.99, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", receipt: null, ...more });
 const draw = (lang: "ar" | "en", state: PayState, asked: string | null = null, local = false) =>
   renderToStaticMarkup(
     <PrefsProvider>
@@ -38,6 +41,9 @@ describe("the page's state", () => {
   it("says the last day for sure only when renewing a plan still paid", () => {
     expect(fixedDay(info(), "renew", today)).toBe(true);
     expect(fixedDay(info({ paidUntil: "2026-12-20" }), "renew", today)).toBe(false);
+    /* his transfer was sent by that day: the month goes on from it, whichever day it is confirmed */
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "renew", today)).toBe(true);
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "change", today)).toBe(false);
     expect(fixedDay(info(), "change", today)).toBe(false);
   });
 });
@@ -94,7 +100,38 @@ describe("picking a plan, and news while the page is open", () => {
   });
 });
 
+describe("the receipt first", () => {
+  afterEach(() => void (his.receipt = null));
+  const asked = { en: ["Transfer number", "I&#x27;ve paid", "within 5 to 60 minutes"], ar: ["رقم التحويل", "دفعت<", "خلال 5 إلى 60 دقيقة"] };
+  it("before it: where to send the money and the upload box, with no number, no button and no time; after it: all three", () => {
+    for (const lang of ["en", "ar"] as const) {
+      const before = draw(lang, ready(info()), "pro");
+      for (const x of ["TESTNAME", 'type="file"', lang === "ar" ? "ارفع الإيصال" : "Upload the receipt"]) expect(before).toContain(x);
+      for (const x of [...asked[lang], "<form"]) expect(before).not.toContain(x);
+      his.receipt = { id: "a", name: "transfer 1.jpg" };
+      const after = draw(lang, ready(info()), "pro");
+      for (const x of [...asked[lang], "transfer 1.jpg", lang === "ar" ? "تغيير" : "Change"]) expect(after).toContain(x);
+      his.receipt = null;
+    }
+  });
+  it("what changed is said before it too, and his waiting request names it", () => {
+    expect(draw("en", ready(info({ request: request({ status: "refused", amount: 29.99 }) })))).toContain("Your last request was for");
+    for (const [lang, title] of [["en", "Transfer receipt"], ["ar", "إيصال التحويل"]] as const) {
+      expect(draw(lang, ready(info({ request: request({ receipt: { id: "a", name: "transfer 1.jpg" } }) })))).toMatch(new RegExp(`${title}</dt><dd[^>]*><bdi[^>]*>transfer 1.jpg`));
+      expect(draw(lang, ready(info({ request: request() })))).not.toContain(title);
+    }
+  });
+  it("CliQ says it is picked by its colour, with no dot", () => {
+    const tile = draw("en", ready(info()), "pro").match(/role="radio" aria-checked="true".*?<\/div>/)![0];
+    expect(tile).toContain("bg-dk-tint");
+    expect(tile).not.toContain("rounded-full");
+  });
+});
+
 describe("the page", () => {
+  /* the form as it is once the receipt is in */
+  beforeEach(() => void (his.receipt = { id: "a", name: "transfer 1.jpg" }));
+  afterEach(() => void (his.receipt = null));
   it("says what he is paid until now apart from what this payment makes it", () => {
     const html = draw("en", ready(info({ plan: "pro", paidUntil: "2027-01-28", plans: samplePay("pro", "2027-01-28", today).plans })));
     expect(html).toContain("Paid until 28 January 2027");
@@ -198,9 +235,9 @@ describe("the page", () => {
     const card = readFileSync("components/PlanCard.tsx", "utf8");
     expect(card).not.toContain("_blank");
   });
-  it("asks before a typed number is left behind, in both languages", () => {
+  it("asks before a receipt or a typed number is left behind, in both languages", () => {
     const page = readFileSync("components/PayPlan.tsx", "utf8");
-    expect(page).toMatch(/useLeaveGuard\(!local && formShown && typed\.trim\(\) !== ""/);
+    expect(page).toMatch(/useLeaveGuard\(!local && formShown && \(typed\.trim\(\) !== "" \|\| up\.busy \|\| \(up\.receipt !== null/);
   });
   it("shows no CliQ name in the tour", () => {
     const html = draw("en", ready(base), "pro", true);

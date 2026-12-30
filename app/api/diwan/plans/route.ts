@@ -1,6 +1,7 @@
 import { PLAN_STATES, planStateOf, renewalOf, type PlanId, type PlansSetting, type PlanState } from "@/components/plans";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
+import { freeEndsSql } from "@/server/freeStart";
 import { readSetting } from "@/server/settings";
 import { freeStartOf, prepareShops, SHOP_LIST_COLUMNS, shopListSql } from "@/server/shops";
 import { staffRoute } from "@/server/staff";
@@ -12,8 +13,8 @@ const PAGE = 50;
 
 /* newest first, but the stores that wait for something by how long they have: the days that end first, the longest paused
    or closed first */
-const orderOf = (state: PlanState | undefined): string => {
-  if (state === "choosing" || state === "paused") return "s.free_used_at";
+const orderOf = (state: PlanState | undefined, plans: PlansSetting): string => {
+  if (state === "choosing" || state === "paused") return freeEndsSql(plans, "s");
   return state === "ending" || state === "closed" ? "s.plan_paid_until" : "s.created_at DESC";
 };
 
@@ -33,7 +34,7 @@ export const GET = staffRoute("billing", async (req) => {
   const q = p.get("q")?.trim();
   if (q) only.set("q", q);
   const { sql, params } = shopListSql(only, plans);
-  const order = orderOf(state);
+  const order = orderOf(state, plans);
   const pool = await db();
   const [rows, count] = await Promise.all([
     pool.query(`SELECT ${SHOP_LIST_COLUMNS} ${sql} ORDER BY ${order}, s.account_id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, params),

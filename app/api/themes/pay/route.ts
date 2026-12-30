@@ -3,6 +3,7 @@ import { answer, readJson, tooManyFor } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { askTheme, themePayInfo, themeRequestStands, withdrawTheme } from "@/server/themePay";
 import { merchantRoute } from "@/server/tickets";
+import { receiptId } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
    money moves here and no theme is given: he sends the money from his bank's app and says so, and the theme is his once
    Bastah's staff confirm it (app/api/diwan/theme-requests).
    - GET: ThemePayInfo.
-   - POST { theme, price, reference, cliq, replaces? }: "I've paid". "ok" with the request; 409 with "waiting" (one waits
+   - POST { theme, price, reference, cliq, receipt, replaces? }: "I've paid". `receipt`: the id app/api/plan/receipt gave;
+     "no-receipt" (409): none, or one that was let go. "ok" with the request; 409 with "waiting" (one waits
      already, other than `replaces`: the id of the waiting request this one takes the place of), "decided" (staff answered
      that one meanwhile),
      "price-changed" (with the price now; 0: it is free now), "cliq-changed", "not-open" (Diwan has no CliQ name, or CliQ is
@@ -29,7 +31,7 @@ export const POST = merchantRoute(async (req, me) => {
   const replaces = body?.replaces;
   if (!formOk("themePay", body) || !reference || (replaces !== undefined && !isId(replaces))) return answer({ result: "invalid" }, 400);
   const { theme, price, cliq } = body as { theme: string; price: number; cliq: string };
-  const r = await askTheme(me.id, { theme, price, reference, cliq, replaces });
+  const r = await askTheme(me.id, { theme, price, reference, cliq, receipt: receiptId(body?.receipt), replaces });
   return answer(r, r.result === "ok" ? 200 : r.result === "no-store" ? 404 : 409);
   /* the same number sent again after staff refused it is a new request, not the first press's answer */
 }, (kept, me) => themeRequestStands(me.id, kept.request?.id));
