@@ -324,12 +324,16 @@ export async function describeActivity(pool: Pool, rows: AuditRow[]): Promise<Ac
 
 /** SQL for the log lines about one store (its account id as `param`): the store itself, its tickets, the reports about
     it, its documents, Bastah Ship's marks on its orders and its campaigns staff stopped (the campaign id as written,
-    compared as a number: the stop route writes the id from the address as it came). Their details can't be searched (they are sealed), so this
-    goes by what each line is about. */
-export const aboutShopSql = (alias: string, param: string) => `(
-  (${alias}.target_type = 'shop' AND ${alias}.target_id = ${param}::text)
-  OR (${alias}.target_type = 'ticket' AND ${alias}.target_id IN (SELECT number::text FROM tickets WHERE account_id = ${param}::bigint))
-  OR (${alias}.target_type = 'store_report' AND ${alias}.target_id IN (SELECT id::text FROM store_reports WHERE account_id = ${param}::bigint))
-  OR (${alias}.target_type = 'document' AND ${alias}.target_id IN (SELECT id::text FROM documents WHERE account_id = ${param}::bigint))
-  OR (${alias}.target_type = 'store_order' AND ${alias}.target_id IN (SELECT id::text FROM store_orders WHERE account_id = ${param}::bigint AND ship_by = 'dukkan'))
-  OR (${alias}.target_type = 'campaign' AND (CASE WHEN ${alias}.target_id ~ '^[0-9]{1,18}$' THEN ${alias}.target_id::bigint END) IN (SELECT id FROM store_campaigns WHERE account_id = ${param}::bigint)))`;
+    compared as a number: the stop route writes the id from the address as it came). Their details can't be searched
+    (they are sealed), so this goes by what each line is about.
+    The lines' ids are found first, one kind at a time, so each kind goes through the index audit_log_target. As six
+    conditions joined with OR it read the whole log, which only ever grows, each time staff opened a store. Keep the
+    ARRAY: as a plain IN (…) the callers' LIMIT leads Postgres to compare every line with every order of a big store,
+    for seconds. */
+export const aboutShopSql = (alias: string, param: string) => `${alias}.id = ANY (ARRAY(
+  SELECT x.id FROM audit_log x WHERE x.target_type = 'shop' AND x.target_id = ${param}::text
+  UNION ALL SELECT x.id FROM audit_log x JOIN tickets t ON t.number::text = x.target_id WHERE x.target_type = 'ticket' AND t.account_id = ${param}::bigint
+  UNION ALL SELECT x.id FROM audit_log x JOIN store_reports r ON r.id::text = x.target_id WHERE x.target_type = 'store_report' AND r.account_id = ${param}::bigint
+  UNION ALL SELECT x.id FROM audit_log x JOIN documents d ON d.id::text = x.target_id WHERE x.target_type = 'document' AND d.account_id = ${param}::bigint
+  UNION ALL SELECT x.id FROM audit_log x JOIN store_orders o ON o.id::text = x.target_id WHERE x.target_type = 'store_order' AND o.account_id = ${param}::bigint AND o.ship_by = 'dukkan'
+  UNION ALL SELECT x.id FROM audit_log x JOIN store_campaigns c ON c.id = (CASE WHEN x.target_id ~ '^[0-9]{1,18}$' THEN x.target_id::bigint END) WHERE x.target_type = 'campaign' AND c.account_id = ${param}::bigint))`;
