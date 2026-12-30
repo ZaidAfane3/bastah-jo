@@ -103,7 +103,7 @@ vi.mock("../sendChange", async (real) => ({
   },
 }));
 vi.mock("../Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
-vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null }));
+vi.mock("../dash/Toast", () => ({ StackToast: () => null, ToastHost: () => null, toast: () => {} }));
 vi.mock("../CopyButton", () => ({ CopyButton: () => null }));
 vi.mock("../StatefulButton", () => ({ StatefulButton: (p: object) => createElement("button", p) }));
 vi.mock("../ticketStream", () => ({ useTicketStream: () => {} }));

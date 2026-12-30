@@ -7,6 +7,7 @@ import { dkBtn } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
 import { merchantCall, onServer } from "./merchantApi";
 import { creditsShown, creditsState, PHOTO_CREDITS_HREF, photosText, type PhotoCreditsInfo } from "./photoCredits";
+import { CountUp, StatusGlyph } from "./payLook";
 
 /* «رصيد الصور» / "Photo credits" in Settings (owner, 30 Dec 2026; components/photoCredits.ts): the free photos left this
    month, the credits he bought, and the way to buy more (PhotoCredits.tsx). Not shown in the tour, nor while «حسّن الصورة»
@@ -42,7 +43,7 @@ export const creditWords = {
 /** The two counts, on the card and on the page */
 export function CreditCounts({ lang, info }: { lang: Lang; info: PhotoCreditsInfo }) {
   const w = creditWords[lang];
-  const item = (label: string, value: string) => (
+  const item = (label: string, value: React.ReactNode) => (
     <div className="rounded-[14px] bg-soft px-4 py-3.5">
       <dt className="text-[12.5px] text-muted">{label}</dt>
       <dd className="mt-1 text-[20px] font-bold leading-tight tabular-nums">{value}</dd>
@@ -50,7 +51,8 @@ export function CreditCounts({ lang, info }: { lang: Lang; info: PhotoCreditsInf
   );
   return (
     <dl className="grid gap-2.5 sm:grid-cols-2">
-      {item(w.credits, photosText(info.credits, lang))}
+      {/* the words stay as they are for the whole number: only its digits run */}
+      {item(w.credits, <CountUp n={info.credits}>{(shown) => photosText(info.credits, lang).replace(/[\d,]+/, shown)}</CountUp>)}
       {info.on && item(w.free, w.left(Math.max(0, info.limit - info.used), info.limit))}
     </dl>
   );
@@ -78,7 +80,7 @@ export function PhotoCreditsCard({ lang, className }: { lang: Lang; className: s
       </h2>
       <CreditCounts lang={lang} info={info} />
       <p className="mt-3 text-[13px] leading-relaxed text-muted">{info.on ? w.order : w.off}</p>
-      {waits && <p role="status" className="mt-3 rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">{w.waiting(photosText(waits.credits, lang))}</p>}
+      {waits && <p role="status" className="mt-3 flex gap-2.5 rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg"><StatusGlyph is="waiting" size={18} className="mt-0.5 text-dk-warn" />{w.waiting(photosText(waits.credits, lang))}</p>}
       <Link href={PHOTO_CREDITS_HREF} className={dkBtn(info.on && !waits ? "ink" : "ghost", "md", "mt-4")}>
         {waits ? w.see : info.on ? w.buy : w.history}
       </Link>

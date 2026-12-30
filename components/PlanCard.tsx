@@ -15,6 +15,7 @@ import { useDemo } from "./demoSandbox";
 import { dateText } from "./jordanTime";
 import { jodText } from "./moneyText";
 import { Jod } from "./Jod";
+import { PLAN_ICON, StatusGlyph } from "./payLook";
 
 /* «باقتك» / "Your plan" (owner, 22 Dec 2026): in Settings, his plan, its price, how long it is paid and what he used of
    its limits; on the free start, how many of his free orders are used. "Renew" and "Upgrade"
@@ -170,12 +171,7 @@ function Usage({ label, used, limit, text, note }: { label: string; used: number
   );
 }
 
-export const PLAN_ICON = (
-  <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="var(--icon-line)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
-    <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z" fill="var(--icon-tint)" stroke="none" />
-    <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3ZM3.5 12 12 16.5l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />
-  </svg>
-);
+export { PLAN_ICON };
 
 /* what his button pays for: renewing, or the next plan up; the transfer being checked, while one is; nothing on the free
    start, where he picks one on the plans page */
@@ -270,9 +266,12 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
             )
           ) : (
             said && (
-              <p role="status" className="rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
-                <b className="block">{said.title}</b>
-                {said.text}
+              <p role="status" className="flex gap-2.5 rounded-[14px] bg-dk-warn-tint px-3.5 py-3 text-[13px] leading-relaxed text-fg">
+                {p.checking && <StatusGlyph is="waiting" size={18} className="mt-0.5 text-dk-warn" />}
+                <span className="min-w-0">
+                  <b className="block">{said.title}</b>
+                  {said.text}
+                </span>
               </p>
             )
           )}

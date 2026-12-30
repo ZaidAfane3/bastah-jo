@@ -66,7 +66,7 @@ describe("the last photo went meanwhile", () => {
   it("another refusal stays what it was", async () => {
     h.call.mockResolvedValueOnce({ status: 429, data: { result: "slow-down" } });
     await press("Improve photo");
-    expect(html()).toMatch(/pp-err">That&#x27;s many photos/);
+    expect(html()).toMatch(/role="alert" class="pp-err[^>]*><svg.*<\/svg>That&#x27;s many photos/);
     expect(html()).toContain('type="radio"');
   });
 });

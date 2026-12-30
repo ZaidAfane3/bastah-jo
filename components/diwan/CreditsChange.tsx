@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { STAFF_TEXT } from "../limits";
 import { ADJUST_MAX, changeOf, photosText } from "../photoCredits";
+import { toast } from "../dash/Toast";
 import { typedCount } from "../records";
 import { visibleLength } from "../safe";
 import { Dialog } from "./dialogs";
@@ -41,6 +42,8 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
   const gives = change && now?.change === change && !s.loading ? now : null;
   const ready = !busy && !!gives && gives.after !== null && visibleLength(reason) >= STAFF_TEXT.reasonMin && !!myPassword;
 
+  const photos = (n: number) => t(photosText(n, "en"), photosText(n, "ar"));
+
   const save = async () => {
     if (sending.current || !ready || !gives) return;
     sending.current = true;
@@ -49,7 +52,10 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
     const r = await send(url, "POST", { change: gives.change, was: gives.balance, reason, myPassword });
     sending.current = false;
     setBusy(false);
-    if (r.ok) return onDone();
+    if (r.ok) {
+      toast({ key: "credits-change", title: remove ? t("Credits removed", "خُصم الرصيد") : t("Credits added", "أُضيف الرصيد"), sub: gives.after === null ? undefined : `${t("Credits after", "الرصيد بعد التعديل")}: ${photos(gives.after)}` });
+      return onDone();
+    }
     const why = r.data?.result;
     if (why === "changed" || why === "too-few") s.reload();
     setError(
@@ -63,7 +69,6 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
     );
   };
 
-  const photos = (n: number) => t(photosText(n, "en"), photosText(n, "ar"));
   const row = (label: string, value: React.ReactNode) => (
     <div className="flex items-center justify-between gap-4 py-2">
       <dt className="shrink-0 text-muted">{label}</dt>
@@ -83,7 +88,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
       footer={
         <>
           <Btn type="button" kind="ghost" onClick={() => ask(onClose)} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
-          <Btn type="submit" kind={remove ? "danger" : "primary"} disabled={!ready}>
+          <Btn type="submit" kind={remove ? "danger" : "good"} disabled={!ready}>
             {busy ? t("Saving…", "جارٍ الحفظ…") : remove ? t("Remove credits", "اخصم من الرصيد") : t("Add credits", "أضف إلى الرصيد")}
           </Btn>
         </>
@@ -117,7 +122,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
         <dl aria-live="polite" className="divide-y divide-dk-line rounded-xl bg-soft px-3 text-sm">
           {row(t("Store", "المتجر"), <><bdi dir="auto">{name || t("(no store name yet)", "(لا اسم للمتجر بعد)")}</bdi> <StoreNo n={number} className="block text-xs font-normal text-muted" /></>)}
           {row(t("Credits now", "الرصيد الآن"), now ? photos(now.balance) : "…")}
-          {row(t("Credits after", "الرصيد بعد التعديل"), gives ? (gives.after === null ? <span className="text-red-600">{t("Not enough to remove", "الرصيد لا يكفي للخصم")}</span> : photos(gives.after)) : change && !s.error ? "…" : "-")}
+          {row(t("Credits after", "الرصيد بعد التعديل"), gives ? (gives.after === null ? <span className="text-red-600">{t("Not enough to remove", "الرصيد لا يكفي للخصم")}</span> : <span className={remove ? "text-dk-bad" : "text-success"}>{photos(gives.after)}</span>) : change && !s.error ? "…" : "-")}
         </dl>
         {s.error && !s.loading && (
           <p role="alert" className="text-sm text-red-600">

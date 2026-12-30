@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { Lang } from "./content";
 import { dkBtn } from "./dash/Button";
-import { DkIcon } from "./dash/Icon";
 import { toast } from "./dash/Toast";
 import { dateText } from "./jordanTime";
 import { Jod } from "./Jod";
@@ -23,6 +22,7 @@ import { btnInk } from "./themeLook";
 import { receiptWords, TransferReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { findTheme, themeArrived, type ThemeInfo } from "./themes";
 import { whyRefused } from "./whyRefused";
+import { RefusedReason, StatusMark } from "./payLook";
 
 /* Paying for a theme by CliQ inside the theme store's checkout (ThemeStore.tsx): as the plan's payment page does
    (PayPlan.tsx, whose parts and words are used here), he sends the money from his bank's app, uploads the transfer's
@@ -153,10 +153,10 @@ export function ThemePayNotice({ lang, request, listed, onOpen }: { lang: Lang; 
   const name = nameOf(request.theme, lang);
   return (
     <section role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] border border-dk-line bg-card p-4">
-      {refused ? <TwoTone name="alert" /> : <DkIcon name="clock" size={22} />}
+      <StatusMark is={refused ? "refused" : "waiting"} />
       <div className="min-w-0 flex-1 basis-[220px] text-[13px] leading-relaxed">
         <h2 className="text-[15px] !font-bold">{refused ? c.refusedFor(name) : `${c.waiting}: ${name}`}</h2>
-        {refused ? request.reason && <p dir="auto" className="mt-0.5 break-words">{request.reason}</p> : <p className="mt-0.5 text-muted">{c.soonNote}</p>}
+        {refused ? request.reason && <RefusedReason>{request.reason}</RefusedReason> : <p className="mt-0.5 text-muted">{c.soonNote}</p>}
       </div>
       {/* a theme taken out of the store can't be paid for again */}
       {(!refused || listed) && (
@@ -250,7 +250,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, up, onBu
           )}
           {request && waits === "other" && (
             <div className="flex items-start gap-3">
-              <DkIcon name="clock" size={22} />
+              <StatusMark is="waiting" />
               <div className="min-w-0">
                 <h2 ref={top} tabIndex={-1} className={heading}>{c.waiting}</h2>
                 <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{c.other(nameOf(request.theme, lang))}</p>
@@ -261,7 +261,7 @@ export function ThemePay({ lang, theme, pay, tile, note, typed, onType, up, onBu
           {request && waits === "mine" && (
             <>
               <h2 ref={top} tabIndex={-1} className={`${heading} flex items-center gap-2.5`}>
-                <DkIcon name="clock" size={22} />
+                <StatusMark is="waiting" />
                 {c.waiting}
               </h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.waitingText}</p>
@@ -385,7 +385,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice
         {note && <p role="alert" className="mt-3 text-[13px] leading-relaxed text-rose-700">{note}</p>}
         {replaced && (
           <div className="mt-4 flex items-start gap-3 rounded-[14px] border border-dk-line p-4">
-            <DkIcon name="clock" size={22} />
+            <StatusMark is="waiting" />
             <div className="min-w-0 text-[13px] leading-relaxed">
               <p>{c.replaces}</p>
               <p className="mt-1 text-muted">
@@ -399,11 +399,11 @@ function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice
         )}
         {refused && (
           <div role="status" className="mt-4 flex items-start gap-3 rounded-[14px] border border-dk-line p-4">
-            <TwoTone name="alert" />
-            <div className="min-w-0 text-[13px] leading-relaxed">
+            <StatusMark is="refused" />
+            <div className="min-w-0 flex-1 text-[13px] leading-relaxed">
               <h2 className="text-[15px] !font-bold">{c.refused}</h2>
-              {refused.reason && <p dir="auto" className="mt-1 break-words font-semibold">{refused.reason}</p>}
-              <p className="mt-1 text-muted">
+              {refused.reason && <RefusedReason>{refused.reason}</RefusedReason>}
+              <p className="mt-2 text-muted">
                 {c.ref}: <bdi className="break-all">{refused.reference}</bdi>. {c.refusedText}
               </p>
             </div>

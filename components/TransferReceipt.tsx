@@ -10,6 +10,7 @@ import type { Receipt } from "./planPay";
 import { checkImage, cleanFileName, imageRules, uploadProblemFor } from "./safe";
 import { bounceIfSuspended } from "./suspended";
 import { whyRefused } from "./whyRefused";
+import { StatusMark } from "./payLook";
 
 /* The receipt of a CliQ transfer to Bastah, on the plan's payment page (PayPlan.tsx) and in the theme checkout
    (ThemePayPanel.tsx): the rest of the form (the transfer's number, "I've paid" and how long it takes) shows once the receipt
@@ -134,8 +135,10 @@ export function TransferReceipt({ lang, up, next, className = "" }: { lang: Lang
         filled={
           receipt
             ? (pick) => (
-                <div className="fd-row">
-                  <span className="min-w-0 flex-1 ps-2">
+                <div className={`fd-row ${busy ? "" : "fd-done"}`}>
+                  {/* another file in its place: the check draws itself again */}
+                  {!busy && <StatusMark key={receipt.id} is="received" />}
+                  <span className={`min-w-0 flex-1 ${busy ? "ps-2" : ""}`}>
                     <span className="fd-name" title={receipt.name}><bdi>{receipt.name}</bdi></span>
                     <span className="fd-state" role="status">{busy ? w.sending : w.done}</span>
                   </span>

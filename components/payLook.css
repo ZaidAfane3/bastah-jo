@@ -1,0 +1,43 @@
+/* How the pages about paying Bastah answer (components/payLook.tsx): green for confirmed, amber for waiting, red for not
+   confirmed, each with its own mark. Short and once, except the slow pulse of what is still being checked; with reduced
+   motion everything simply shows. */
+.pl-mark { display: grid; flex: none; place-items: center; position: relative; border-radius: 999px; animation: pl-pop .42s var(--dk-spring) backwards; }
+.pl-mark.is-received { background: rgb(var(--emerald)); color: rgb(var(--dark)); }
+.pl-mark.is-waiting { background: rgb(var(--dk-warn-tint)); color: rgb(var(--dk-warn)); }
+.pl-mark.is-refused { background: rgb(var(--dk-bad-tint)); color: rgb(var(--dk-bad)); }
+.pl-mark.is-waiting::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgb(var(--dk-warn) / .45); animation: pl-wait 2.4s ease-out infinite; }
+/* the check and the cross draw themselves (every stroke is 1 long: pathLength) */
+.pl-draw { stroke-dasharray: 1; animation: pl-draw .34s .2s var(--dk-ease) backwards; }
+.pl-draw + .pl-draw { animation-delay: .34s; }
+.pl-pulse { animation: pl-pulse 2.4s ease-in-out infinite; }
+
+/* the pop-up's big mark: one ring and a few pieces leave it, once */
+.pl-burst { position: relative; display: grid; width: 76px; height: 76px; margin: 14px auto 22px; place-items: center; }
+.pl-burst::before { content: ""; position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgb(var(--emerald)); opacity: 0; animation: pl-ring .6s .18s var(--dk-ease); }
+.pl-bit { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 999px; opacity: 0; background: rgb(var(--emerald)); animation: pl-fly .6s .2s cubic-bezier(.15, .7, .3, 1) backwards; }
+.pl-bit:nth-of-type(3n) { background: rgb(var(--lavender)); }
+.pl-bit:nth-of-type(3n + 1) { width: 10px; height: 4px; border-radius: 3px; background: rgb(var(--lavender-tint)); }
+
+.pl-rise { animation: pl-rise .42s calc(var(--i, 0) * 45ms) var(--dk-ease) backwards; }
+
+/* the packs of photos: lifted under the mouse, and the chosen one wears a check */
+.pl-pack { transition: transform .2s var(--dk-ease), box-shadow .2s var(--dk-ease), border-color .2s, background-color .2s; }
+.pl-pick { position: absolute; top: -8px; inset-inline-end: -6px; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 999px; border: 2px solid #fff; background: rgb(var(--lavender)); color: rgb(var(--dark)); animation: pl-pop .3s var(--dk-spring) backwards; }
+@media (hover: hover) and (pointer: fine) {
+  .pl-pack:hover { transform: translateY(-3px); box-shadow: 0 10px 22px -12px rgb(var(--dark) / .3); }
+}
+
+@keyframes pl-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes pl-draw { from { stroke-dashoffset: 1; } }
+@keyframes pl-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pl-pulse { 50% { opacity: .4; } }
+@keyframes pl-wait { 0% { opacity: .9; transform: none; } 70%, 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes pl-ring { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes pl-fly { 0% { opacity: 0; transform: rotate(var(--a)) translateX(24px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--far)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-mark, .pl-mark::after, .pl-draw, .pl-pulse, .pl-burst::before, .pl-rise, .pl-bit, .pl-pick { animation: none !important; }
+  .pl-mark.is-waiting::after { opacity: 0; }
+  .pl-pack, .pl-pack:hover { transition: none; transform: none; }
+}
+@media print { .pl-mark, .pl-draw, .pl-pulse, .pl-rise { animation: none !important; } }
