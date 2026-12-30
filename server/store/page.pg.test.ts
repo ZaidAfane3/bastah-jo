@@ -141,5 +141,5 @@ describe.skipIf(!ok)("a page against a local Postgres", () => {
     expect(p.kindNow("pages")?.list?.map((x) => x.id)).toEqual(expect.arrayContaining([1050, 1051]));
     const work = { op: "work" as const, kind: "draft" as const, id: "work" as const, v: p.versionNow("draft"), on: p.versionNow("design"), body: workBody({ draft: { ...draft, config: { ...draft.config, theme: { ...draft.config.theme, primary: "#123456" } } }, saw }) };
     expect((await p.send([work], { mine: designMine(work) })).result).toBe("ok");
-  });
+  }, 30_000 /* about 5 seconds on a busy computer */);
 });
