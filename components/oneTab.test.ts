@@ -56,10 +56,10 @@ describe("what a tab may send", () => {
     const store = await tab("/store");
     expect([store.tabState(), store.maySend()]).toEqual(["off", true]);
   });
-  it("the page where he allows an AI app, opened beside Settings, may too", async () => {
-    const settings = await tab("/settings/claude");
+  it("the page where he allows an AI app, opened beside Connect Apps, may too", async () => {
+    const apps = await tab("/apps/claude");
     const allow = await tab("/connect", "?request=abc");
-    expect([allow.tabState(), allow.maySend(), settings.tabState()]).toEqual(["off", true, "active"]);
+    expect([allow.tabState(), allow.maySend(), apps.tabState()]).toEqual(["off", true, "active"]);
   });
 
   it("its place taken while it slept: it stops at the next press, and keeps its work once without sending it", async () => {

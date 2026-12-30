@@ -1,28 +1,22 @@
 "use client";
 
-import { AppAccess } from "./AppAccess";
+import { useState } from "react";
 import { MCP_ADDRESS, type AppConnection } from "./claudeConnect";
 import type { ConnectionsState } from "./claudeConnections";
-import { brandName, type Lang } from "./content";
+import type { Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { dkBtn } from "./dash/Button";
-import { EmptyState } from "./dash/EmptyState";
 import { DkIcon } from "./dash/Icon";
-import { DashboardBar } from "./DashboardBar";
 import { agoText, dateText } from "./jordanTime";
-import { usePageTitle } from "./pageTitle";
-import { PlanLock } from "./PlanLock";
-import { FEATURE_NAMES } from "./plans";
 import { usePrefs } from "./Prefs";
-import { SettingsTop, TwoTone } from "./Settings";
+import { TwoTone } from "./Settings";
 import { Skeleton } from "./Skeleton";
-import { connectionWords, useConnections } from "./useConnections";
-import { whyRefused } from "./whyRefused";
+import { connectionWords } from "./useConnections";
 
-/* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026; claudeConnect.ts), a settings tab: the address a merchant
-   pastes in Claude with its steps, what an AI app can read, and the apps connected to his store, each with Disconnect.
-   A plan without it sees the lock in place of the address and the steps, and still the apps connected before. 
-   In the tour the list is made up (tourConnections) and Disconnect changes only this page; a guest's is empty. */
+/* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026; claudeConnect.ts), on Claude's page of Connect Apps (Apps.tsx,
+   /apps/claude) and nowhere else (owner, 30 Dec 2026): the address a merchant pastes in Claude with its steps, and the apps
+   connected to his store, each with Disconnect. In the tour the list is made up (tourConnections) and Disconnect changes
+   only this page. */
 
 /* a button of Claude's, by its own English name in both languages */
 const Name = ({ children }: { children: string }) => <bdi dir="ltr" lang="en">{children}</bdi>;
@@ -54,14 +48,9 @@ const copy = {
     chat: <>In a chat, turn it on from the “<Name>+</Name>” button, under “<Name>Connectors</Name>”.</>,
     newTab: "(opens in a new tab)",
     note: "Claude's free plan allows one connector of this kind. In a company team on Claude, only an owner can add it.",
-    access: "What it can see",
     apps: "Connected AI apps",
     made: (d: string) => `Connected ${d}`,
     offLabel: (app: string, d: string) => `Disconnect ${app}, connected ${d}`,
-    none: "No AI app is connected yet",
-    noneHint: "An app you connect shows here, and you can disconnect it at any time.",
-    lock: "Ask Claude about your orders, products and reports.",
-    lockApps: "The apps connected below can't read your store until your plan has this.",
     loading: "Loading your connected apps…",
   },
   ar: {
@@ -79,14 +68,9 @@ const copy = {
     chat: <>في المحادثة، فعّله من زر «<Name>+</Name>» ضمن «<Name>Connectors</Name>».</>,
     newTab: "(تفتح في تبويب جديد)",
     note: "تسمح الباقة المجانية في Claude بموصل واحد من هذا النوع. وفي فريق شركة على Claude، لا يضيفه إلا مالك الفريق.",
-    access: "ما الذي يراه",
     apps: "تطبيقات الذكاء الاصطناعي المتصلة",
     made: (d: string) => `تاريخ الربط: ${d}`,
     offLabel: (app: string, d: string) => `فصل ${app}، تاريخ الربط ${d}`,
-    none: "لا توجد تطبيقات متصلة بعد",
-    noneHint: "يظهر هنا كل تطبيق تربطه، ويمكنك فصله في أي وقت.",
-    lock: "اسأل Claude عن طلباتك ومنتجاتك وتقاريرك.",
-    lockApps: "لا تستطيع التطبيقات المتصلة أدناه قراءة متجرك حتى تشمل باقتك هذه الميزة.",
     loading: "جارٍ تحميل التطبيقات المتصلة…",
   },
 };
@@ -95,67 +79,33 @@ const copy = {
 export const card = "rounded-[28px] border border-fg/10 bg-card p-5 sm:p-6 animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both]";
 export const head = "flex items-center gap-3 text-[17px] !font-bold";
 
-export function ClaudeSettings() {
-  const { lang } = usePrefs();
-  const { state, going, home, askOff, retry, box } = useConnections(lang);
+/** Where the top of the page sends him: the steps, or the connected apps */
+export const CLAUDE_AT = { connect: "#connect-claude", apps: "#claude-apps" };
 
-  usePageTitle(`${brandName(lang)} | ${FEATURE_NAMES.claudeConnect[lang]}`);
-
-  return (
-    <div className="dash min-h-screen bg-page">
-      <DashboardBar active="settings" subtabs={[FEATURE_NAMES.claudeConnect[lang]]} activeSub={0} />
-      {/* as wide as the other settings pages, so the head and tabs stay put when he switches tab */}
-      <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 md:px-10">
-        <SettingsTop page="claude" />
-        <ClaudeBody lang={lang} state={state} going={going} listRef={home} onDisconnect={askOff} onRetry={retry} />
-      </main>
-      {box}
-    </div>
-  );
-}
-
-/** What is under the tabs, in each state */
-export function ClaudeBody({ lang, state, going = [], listRef, onDisconnect, onRetry }: {
-  lang: Lang; state: ConnectionsState; going?: string[]; listRef?: React.Ref<HTMLHeadingElement>; onDisconnect: (a: AppConnection) => void; onRetry: () => void;
-}) {
-  const c = copy[lang];
-  if (state.is === "failed")
-    return (
-      <section role="alert" className={`${card} flex flex-wrap items-center justify-between gap-3 text-sm`}>
-        <span className="min-w-0 text-muted">{whyRefused(lang, state.said) || c.failed}</span>
-        <button type="button" onClick={onRetry} className="min-h-11 rounded-xl px-4 py-2 font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5">
-          {c.retry}
-        </button>
-      </section>
-    );
+/** Claude's own part of its page: the address and the steps while his plan has it, and the connected apps when there are
+    several (one is ended by the button at the top). A list he saw stays while an app is left in it, so ending one of two
+    never looks like both went. Not read, or in no plan of his: the top of the page says so. */
+export function ClaudeBody({ lang, state, going = [], onDisconnect }: { lang: Lang; state: ConnectionsState; going?: string[]; onDisconnect: (a: AppConnection) => void }) {
+  const count = state.is === "ready" ? state.answer.apps.length : 0;
+  const [listed, setListed] = useState(count > 1);
+  if (count > 1 && !listed) setListed(true);
+  if (state.is === "failed") return null;
   if (state.is === "loading")
     return (
-      <div role="status" className="grid gap-[18px]">
-        <span className="sr-only">{c.loading}</span>
-        <div className={card}>
-          <Skeleton className="h-5 w-48 max-w-full" />
-          <Skeleton className="mt-5 h-[62px] w-full" />
-          <Skeleton className="mt-5 h-24 w-full" />
-        </div>
-        <div className={card}>
-          <Skeleton className="h-5 w-40 max-w-full" />
-          <Skeleton className="mt-5 h-32 w-full" />
-        </div>
+      <div role="status" className={`${card} mt-[18px]`}>
+        <span className="sr-only">{copy[lang].loading}</span>
+        <Skeleton className="h-5 w-48 max-w-full" />
+        <Skeleton className="mt-5 h-[62px] w-full" />
+        <Skeleton className="mt-5 h-24 w-full" />
       </div>
     );
-  const { allowed, from, apps } = state.answer;
+  const { allowed, apps } = state.answer;
+  const list = listed && count > 0;
+  if (!allowed && !list) return null;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
-      {allowed ? <Connect lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={apps.length ? `${c.lock} ${c.lockApps}` : c.lock} />}
-      <section className={`${card} [animation-delay:60ms]`}>
-        <h2 className={`${head} mb-4`}>
-          <TwoTone name="shield" />
-          {c.access}
-        </h2>
-        <AppAccess lang={lang} />
-      </section>
-      {/* a plan without it and nothing connected: no list to show */}
-      {(allowed || apps.length > 0) && <Apps lang={lang} apps={apps} going={going} listRef={listRef} onDisconnect={onDisconnect} />}
+    <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] gap-[18px]">
+      {list && <Apps lang={lang} apps={apps} going={going} onDisconnect={onDisconnect} />}
+      {allowed && <Connect lang={lang} />}
     </div>
   );
 }
@@ -163,7 +113,7 @@ export function ClaudeBody({ lang, state, going = [], listRef, onDisconnect, onR
 function Connect({ lang }: { lang: Lang }) {
   const c = copy[lang];
   return (
-    <section className={card}>
+    <section id={CLAUDE_AT.connect.slice(1)} className={`${card} scroll-mt-24`}>
       <h2 className={head}>
         <DkIcon name="link" size={22} />
         {c.connect}
@@ -195,17 +145,14 @@ function Connect({ lang }: { lang: Lang }) {
   );
 }
 
-function Apps({ lang, apps, going, listRef, onDisconnect }: { lang: Lang; apps: AppConnection[]; going: string[]; listRef?: React.Ref<HTMLHeadingElement>; onDisconnect: (a: AppConnection) => void }) {
+function Apps({ lang, apps, going, onDisconnect }: { lang: Lang; apps: AppConnection[]; going: string[]; onDisconnect: (a: AppConnection) => void }) {
   const c = copy[lang];
   return (
-    <section aria-labelledby="claude-apps" className={`${card} [animation-delay:120ms]`}>
-      <h2 id="claude-apps" ref={listRef} tabIndex={-1} className={`${head} mb-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+    <section id={CLAUDE_AT.apps.slice(1)} aria-labelledby="claude-apps-t" className={`${card} scroll-mt-24`}>
+      <h2 id="claude-apps-t" className={`${head} mb-4`}>
         <DkIcon name="chat" size={22} />
         {c.apps}
       </h2>
-      {apps.length === 0 ? (
-        <EmptyState compact icon="chat" title={c.none} hint={c.noneHint} />
-      ) : (
         <ul className="divide-y divide-fg/10">
           {apps.map((a) => {
             const made = dateText(a.madeAt, lang, "dayShort");
@@ -227,7 +174,6 @@ function Apps({ lang, apps, going, listRef, onDisconnect }: { lang: Lang; apps: 
             );
           })}
         </ul>
-      )}
     </section>
   );
 }

@@ -5,11 +5,12 @@ import type { Lang } from "./content";
 import { pointed } from "./reportBits";
 import "./lineChart.css";
 
-/* The merchant's line chart (owner, 29 Dec 2026: EvilCharts' static line chart, https://evilcharts.com, MIT, redrawn here in
-   plain SVG with Bastah's colours, so no chart library reaches the merchant's browser): thin straight lines, a dot on
-   every day, no grid. A pointer or a tap shows a day's amounts beside a dashed line; a name in the legend, pressed,
-   leaves its line strong and pales the other; the strip under it (`zoom`) shows a part of the days. Time runs left to
-   right in both languages. The look is lineChart.css. */
+/* The merchant's line chart, plain SVG in Bastah's colours, so no chart library reaches the merchant's browser (owner,
+   29 Dec 2026; made calmer 30 Dec 2026, as the sharp thin lines with a dot a day were hard to read): the line that
+   matters is a smooth Purple one over a soft fill, the one it is compared with is pale and dashed, and a few faint lines
+   carry their amounts (`axis`). A pointer or a tap shows a day's amounts; a name in the legend, pressed, leaves its line
+   strong and pales the other; for more than about six weeks the strip under it (`zoom`) shows a part of the days. Time
+   runs left to right in both languages. The look is lineChart.css. */
 export type Line = { name: string; values: number[] };
 
 const W = 1000;
@@ -17,13 +18,42 @@ const H = 300;
 /* the fewest days the strip can show: never so few that its two edges lie on one another on a phone */
 const leastOf = (n: number) => Math.max(4, Math.ceil(n / 8));
 
-export function LineChart({ lines, dayName, shortDay, show, label, lang, legend, zoom, small }: {
+/* the fewest days that get the strip: a month is read whole */
+const STRIP_FROM = 45;
+
+/** The round step between the amounts at the side: 1, 2 or 5 and its tens, with 2 to 4 lines over the floor */
+export function stepOf(max: number): number {
+  const ten = 10 ** Math.floor(Math.log10(max / 3));
+  return ten * ([1, 2, 5].find((k) => max / (ten * k) <= 4) ?? 10);
+}
+
+/** A smooth line through the points that never goes over or under two days beside each other (monotone cubic,
+    Fritsch and Carlson), so the curve shows no amount that was not there */
+export function smooth(p: [number, number][]): string {
+  if (!p.length) return "";
+  const n = p.length;
+  const slope = p.slice(1).map(([x, y], i) => (y - p[i][1]) / (x - p[i][0]));
+  const tan = p.map((_, i) => {
+    if (i === 0 || i === n - 1) return slope[i === 0 ? 0 : n - 2] ?? 0;
+    const [a, b] = [slope[i - 1], slope[i]];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return `M${at(...p[0])}` + p.slice(1).map(([x, y], i) => {
+    const d = (x - p[i][0]) / 3;
+    return `C${at(p[i][0] + d, p[i][1] + tan[i] * d)} ${at(x - d, y - tan[i + 1] * d)} ${at(x, y)}`;
+  }).join("");
+}
+
+export function LineChart({ lines, dayName, shortDay, show, axis, label, lang, legend, zoom, small }: {
   /** the first is the one that matters (Purple); the second, the one it is compared with (Lavender) */
   lines: Line[];
   dayName: (i: number) => string;
   /** the day under the chart; the full name without it */
   shortDay?: (i: number) => string;
   show: (v: number) => string;
+  /** an amount at the side of the chart; none without it */
+  axis?: (v: number) => string;
   label: string;
   lang: Lang;
   legend?: boolean;
@@ -42,10 +72,11 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
   const seen = lines.flatMap((l) => l.values.slice(from, to + 1));
   const max = Math.max(...seen, 0);
   const x = (i: number) => (to > from ? ((i - from) * W) / (to - from) : W / 2);
-  const y = (v: number) => H - (max > 0 ? (v / max) * H * 0.92 : 0);
-  const path = (v: number[]) => v.map((a, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(a).toFixed(1)}`).join("");
-  /* a dot: a line of no length with round ends, so it stays round while the drawing stretches to its box */
-  const dots = (v: number[]) => v.map((a, i) => (i < from || i > to ? "" : `M${x(i).toFixed(1)} ${y(a).toFixed(1)}h0`)).join("");
+  const step = max > 0 ? stepOf(max) : 0;
+  const top = axis && step ? step * Math.ceil(max / step - 1e-9) : max / 0.92;
+  const y = (v: number) => H - (max > 0 ? (v / top) * H : 0);
+  const marks = axis && step ? Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) : [];
+  const path = (v: number[]) => smooth(v.map((a, i) => [x(i), y(a)]));
   const point = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const i = from + Math.round(((e.clientX - box.left) / box.width) * (to - from));
@@ -57,7 +88,7 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
   const every = Math.max(1, Math.ceil((to - from) / (small ? 1 : 5)));
   const ticks = Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((i) => (i - from) % every === 0 && i < lines[0].values.length + (lines[1]?.values.length ?? 0));
   return (
-    <div className={`lc${small ? " is-small" : ""}`} data-many={to - from > 14 || undefined} data-dense={to - from > 100 || undefined}>
+    <div className={`lc${small ? " is-small" : ""}`} data-dense={to - from > 100 || undefined}>
       {legend && (
         <div className="lc-legend">
           {lines.map((l, k) => (
@@ -68,20 +99,25 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
           ))}
         </div>
       )}
-      <div className="lc-plot" dir="ltr">
+      <div className="lc-plot" data-axis={marks.length > 0 || undefined} dir="ltr">
         <div className="lc-area">
+        {marks.map((m) => <span key={m} className="lc-mark" style={{ top: `${(y(m) / H) * 100}%` }} aria-hidden>{axis?.(m)}</span>)}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label} onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
           {/* a part of the days: what is outside stays outside (with room for the dots at the edges) */}
           <clipPath id={clip}><rect x="-12" y="-20" width={W + 24} height={H + 40} /></clipPath>
+          {/* over the chart's own height, not the line's: a big day outside the strip's window would stretch it away */}
+          <linearGradient id={`${clip}f`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
+            <stop className="lc-fill-0" offset="0" />
+            <stop className="lc-fill-1" offset="1" />
+          </linearGradient>
           {/* pressed anywhere on the chart, not only on a line */}
           <rect width={W} height={H} fill="transparent" />
           {at !== null && <path className="lc-guide" d={`M${x(at).toFixed(1)} 0V${H}`} />}
           <g className="lc-draw" clipPath={`url(#${clip})`}>
             {[...lines.keys()].reverse().map((k) => (
               <g key={k} data-line={k} className={pale(k) ? "is-pale" : ""}>
-                <path className="lc-line" d={path(lines[k].values)} />
-                <path className="lc-halo" d={dots(lines[k].values)} />
-                <path className="lc-dots" d={dots(lines[k].values)} />
+                {k === 0 && lines[k].values.length > 1 && <path style={{ fill: `url(#${clip}f)` }} d={`${path(lines[k].values)}L${x(lines[k].values.length - 1).toFixed(1)} ${H}L${x(0).toFixed(1)} ${H}Z`} />}
+                <path className="lc-line" d={lines[k].values.length === 1 ? `M${x(0).toFixed(1)} ${y(lines[k].values[0]).toFixed(1)}h0` : path(lines[k].values)} data-one={lines[k].values.length === 1 || undefined} />
               </g>
             ))}
           </g>
@@ -107,7 +143,7 @@ export function LineChart({ lines, dayName, shortDay, show, label, lang, legend,
           {ticks.map((i) => <span key={i} dir={lang === "ar" ? "rtl" : "ltr"} style={{ left: `${left(i)}%` }} data-edge={i === from ? "first" : i === to ? "last" : undefined}>{(shortDay ?? dayName)(i)}</span>)}
         </div>
       </div>
-      {zoom && n > leastOf(n) * 2 && <Strip lines={lines} n={n} from={from} to={to} dayName={dayName} lang={lang} onChange={(a, b) => { setHover(null); setRange(a === 0 && b === n - 1 ? null : [a, b]); }} />}
+      {zoom && n > STRIP_FROM && <Strip lines={lines} n={n} from={from} to={to} dayName={dayName} lang={lang} onChange={(a, b) => { setHover(null); setRange(a === 0 && b === n - 1 ? null : [a, b]); }} />}
     </div>
   );
 }
@@ -166,7 +202,7 @@ function Strip({ lines, n, from, to, dayName, lang, onChange }: { lines: Line[];
     <div ref={box} className="lc-strip" dir="ltr">
       <svg viewBox={`0 0 ${W} 100`} preserveAspectRatio="none" aria-hidden>
         {[...lines.keys()].reverse().map((k) => (
-          <path key={k} data-line={k} className="lc-line" d={lines[k].values.map((v, i) => `${i ? "L" : "M"}${((i * W) / (n - 1)).toFixed(1)} ${(90 - (v / max) * 80).toFixed(1)}`).join("")} />
+          <path key={k} data-line={k} className="lc-line" d={smooth(lines[k].values.map((v, i) => [(i * W) / (n - 1), 90 - (v / max) * 80]))} />
         ))}
       </svg>
       <span className="lc-out" style={{ left: 0, width: `${pc(from)}%` }} />

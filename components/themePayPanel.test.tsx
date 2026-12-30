@@ -5,26 +5,30 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { themeNameOf } from "./diwan/shopBits";
 import { notificationLink, serverNotificationText } from "./notifications";
-import { copy } from "./PayPlan";
+import { copy, PayPlanBody } from "./PayPlan";
+import { samplePay } from "./planPayPage";
 import { PrefsProvider } from "./Prefs";
 import { THEME_NAMES } from "./themeNames";
 import { askedThemeAmount, newThemePaid, payThemeHref, sampleThemePay, themeAnswerNotice, themeChanged, themeCheckout, themePayState, type ThemePayInfo, type ThemePayState, type ThemeRequest } from "./themePay";
 import { ThemePay, ThemePayNotice, type ThemePaying } from "./ThemePayPanel";
 import { findTheme, themes } from "./themes";
+import { receiptWords, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 
+const tour = vi.hoisted(() => ({ on: false }));
+vi.mock("./demoSandbox", async (real) => ({ ...(await real<object>()), demoActive: () => tour.on }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/themes", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
 
 const none = () => {};
 const lamma = { ...findTheme("lamma")!, price: 39 };
 const NOTE = { en: "You get the theme within 5 to 60 minutes after you send the request.", ar: "تحصل على الثيم خلال 5 إلى 60 دقيقة من إرسال الطلب." };
 const info = (more: Partial<ThemePayInfo> = {}): ThemePayInfo => ({ cliq: { cliq: "TESTNAME", name: "Test Holder" }, storeNumber: "10420", request: null, ...more });
-const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", ...more });
+const request = (more: Partial<ThemeRequest> = {}): ThemeRequest => ({ id: "7", theme: "lamma", amount: 39, reference: "REF-778", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", receipt: null, ...more });
 const ready = (more: Partial<ThemePayInfo> = {}): ThemePayState => ({ is: "ready", info: info(more) });
 const paying = (state: ThemePayState, more: Partial<ThemePaying> = {}): ThemePaying => ({ state, local: false, first: new Map(), read: async () => {}, setRequest: none, ...more });
-const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "", another: string | null = null) =>
+const draw = (lang: "ar" | "en", pay: ThemePaying, theme = lamma, typed = "", another: string | null = null, receipt: ThemeRequest["receipt"] = { id: "a", name: "transfer 1.jpg" }) =>
   renderToStaticMarkup(
     <PrefsProvider>
-      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={themeCheckout(pay.state, theme.id, theme.price, another).replaced} onAnother={none} onBack={none} />
+      <ThemePay {...{ lang, theme, pay }} tile={null} typed={typed} onType={none} up={{ receipt: receipt, busy: false, problem: "", pick: async () => {}, set: none }} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={themeCheckout(pay.state, theme.id, theme.price, another).replaced} onAnother={none} onBack={none} />
     </PrefsProvider>,
   );
 const notice = (lang: "ar" | "en", r: ThemeRequest | null, listed = true) => renderToStaticMarkup(<ThemePayNotice lang={lang} request={r} listed={listed} onOpen={none} />);
@@ -38,6 +42,18 @@ describe("the checkout of a theme that costs something", () => {
     expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain(lang === "ar" ? "قريبًا" : "Coming soon");
+  });
+
+  it.each(LANGS)("%s: the receipt first: before it only the upload box, with no number, no button and no time", (lang) => {
+    const later = [NOTE[lang], lang === "ar" ? "دفعت<" : "I&#x27;ve paid", lang === "ar" ? "رقم التحويل" : "Transfer number", "<footer"];
+    const before = draw(lang, paying(ready()), lamma, "", null, null);
+    for (const x of ["TESTNAME", 'type="file"', lang === "ar" ? "ارفع الإيصال" : "Upload the receipt"]) expect(before).toContain(x);
+    for (const x of later) expect(before).not.toContain(x);
+    const after = draw(lang, paying(ready()));
+    for (const x of [...later, "transfer 1.jpg"]) expect(after).toContain(x);
+    /* what changed since he first saw it is said before it too */
+    expect(draw(lang, paying(ready(), { first: new Map([["lamma", { price: 30, cliq: "TESTNAME" }]]) }), lamma, "", null, null)).toMatch(/role="alert"/);
+    expect(draw(lang, paying(ready({ request: request({ receipt: { id: "a", name: "transfer 1.jpg" } }) })))).toContain("transfer 1.jpg");
   });
 
   it.each(LANGS)("%s: a number longer than a transfer's is said as it is typed, and shown whole", (lang) => {
@@ -191,4 +207,55 @@ describe("the bell", () => {
     expect(notificationLink(item("themePaid", p))).toBe("/themes/mine#theme-lamma");
     expect(notificationLink(item("themePaymentRefused", p))).toBe(payThemeHref("lamma"));
   });
+});
+
+/* The tour locks every form, so nobody can upload a receipt there: the plan's payment page and this checkout show it as already
+   uploaded, with the rest of the payment under it. Outside the tour the receipt is still asked for first. */
+const tourPlan = (lang: "ar" | "en") => <PayPlanBody lang={lang} state={{ is: "ready", info: samplePay("pro", "2027-01-17", "2026-12-30") }} asked="pro" local onPick={none} onSent={none} onStale={none} onRetry={none} />;
+function Theme({ lang }: { lang: "ar" | "en" }) {
+  const up = useReceipt(lang, true);
+  return <ThemePay lang={lang} theme={lamma} pay={paying({ is: "ready", info: sampleThemePay() }, { local: true })} tile={null} typed="" onType={none} up={up} onBusy={none} onPrice={none} onGone={none} onOwned={none} onSee={none} replaced={null} onAnother={none} onBack={none} />;
+}
+const pages = { plan: tourPlan, theme: (lang: "ar" | "en") => <Theme lang={lang} /> };
+const drawPage = (page: keyof typeof pages, lang: "ar" | "en") => renderToStaticMarkup(<PrefsProvider>{pages[page](lang)}</PrefsProvider>);
+const tourWords = {
+  en: { name: "receipt.jpg", number: "Transfer number", paid: "I&#x27;ve paid", time: "5 to 60 minutes" },
+  ar: { name: "إيصال.jpg", number: "رقم التحويل", paid: "دفعت", time: "5 إلى 60 دقيقة" },
+};
+
+describe.each([["plan", "en"], ["plan", "ar"], ["theme", "en"], ["theme", "ar"]] as const)("the %s payment (%s)", (page, lang) => {
+  const w = tourWords[lang];
+  const r = receiptWords[lang];
+  it("in the tour: the receipt is there and can't be changed, and the whole payment is under it", () => {
+    tour.on = true;
+    const html = drawPage(page, lang);
+    expect(html).toContain(w.name);
+    expect(html).toContain(r.done);
+    /* no button that looks alive and does nothing */
+    expect(html).not.toContain(r.add);
+    expect(html.match(/<button[^>]*fd-change[^>]*>/)?.[0]).toMatch(/ disabled=""/);
+    expect(html).toContain("is-off");
+    for (const x of [w.number, w.paid, w.time]) expect(html).toContain(x);
+    expect(html).toMatch(/type="submit"/);
+  });
+
+  it("outside the tour: the receipt is asked for first, and nothing is under it", () => {
+    tour.on = false;
+    const html = drawPage(page, lang);
+    expect(html).toContain(r.add);
+    for (const x of [w.name, w.time]) expect(html).not.toContain(x);
+    expect(html).not.toMatch(/type="submit"/);
+  });
+});
+
+it("the tour reads no file", async () => {
+  tour.on = true;
+  let up: ReceiptUpload | null = null;
+  const Hold = () => ((up = useReceipt("en", true)), null);
+  renderToStaticMarkup(<Hold />);
+  const file = new File(["x"], "mine.png", { type: "image/png" });
+  const read = vi.spyOn(file, "arrayBuffer");
+  await up!.pick(file);
+  tour.on = false;
+  expect(read).not.toHaveBeenCalled();
 });

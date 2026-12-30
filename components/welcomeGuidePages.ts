@@ -8,6 +8,7 @@ export const GUIDE_PAGES = [
   { key: "store", href: "/themes" },
   { key: "pages", href: "/pages" },
   { key: "reports", href: "/reports" },
+  { key: "apps", href: "/apps" },
   { key: "settings", href: "/settings" },
 ] as const;
 export type GuideKey = (typeof GUIDE_PAGES)[number]["key"];

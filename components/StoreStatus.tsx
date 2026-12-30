@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Lang } from "./content";
 import type { Outcome } from "./store/backend";
+import type { One } from "./store/kinds";
 import { change, kindNow, onItsWay, undone, useKind } from "./store/memory";
 import { KindFailed } from "./store/words";
 import { endedText } from "./PlanCard";
@@ -66,12 +67,19 @@ const words = {
   },
 };
 
+/* the store closed or opened; what his plan says of it is read again (PlanCard.tsx checkingText "stays open") */
+async function setPause(now: One["pause"], on: boolean): Promise<Outcome> {
+  const r = await change("pause", now, { ...now, on });
+  if (r.result === "changed" || r.result === "ok") void refreshPlan();
+  return r;
+}
+
 /** The Undo of a pause (`paused` true) or an opening: switches it back, unless it was switched again since, here or on
     another device (false). No connection and a refusal say so themselves (undo.ts). */
 export async function undoStatus(paused: boolean): Promise<ReturnType<typeof undone>> {
   const now = kindNow("pause");
   if (!now || now.on !== paused) return false;
-  return undone(await change("pause", now, { ...now, on: !paused }));
+  return undone(await setPause(now, !paused));
 }
 
 /** Opens the store: the home page's «افتح متجرك» (Dashboard.tsx), once the setup left it closed, and the button on his
@@ -80,7 +88,7 @@ export async function undoStatus(paused: boolean): Promise<ReturnType<typeof und
 export async function openStore(): Promise<Outcome> {
   const now = kindNow("pause");
   if (!now) return { result: "offline" };
-  const r = await change("pause", now, { ...now, on: false });
+  const r = await setPause(now, false);
   return r.result === "changed" && kindNow("pause")?.on === false ? { result: "ok", data: {} } : r;
 }
 
@@ -168,7 +176,7 @@ export function StoreStatus({ lang, disabled = false, disabledTitle, onLink, liv
     const on = open;
     setFailed(false);
     setRefused(null);
-    const r = await change("pause", m, { ...m, on });
+    const r = await setPause(m, on);
     if (r.result !== "ok") return say(r, on);
     /* an Undo switches it back the same way, unless it was switched again since */
     offerUndo({

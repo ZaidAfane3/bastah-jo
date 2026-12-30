@@ -24,7 +24,7 @@
 .lp .bl--big .bl__pic{aspect-ratio:auto;min-height:100%}
 .lp .bl--big .bl__img{aspect-ratio:16/10}
 .lp .bl--big .bl__txt{justify-content:center;gap:14px;padding:clamp(26px,3.4vw,48px)}
-.lp .bl--big .bl__title{font-size:clamp(25px,2.7vw,36px);line-height:1.35}
+.lp .bl--big .bl__title{font-size:clamp(22px,2.2vw,29px);line-height:1.35}
 .lp .bl--big .bl__sum{font-size:17.5px}
 .lp .bl--big .bl__facts{margin-top:0}
 .lp .bl--big .tile__more{margin-top:0;padding-top:8px}

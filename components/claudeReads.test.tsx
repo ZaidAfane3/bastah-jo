@@ -1,4 +1,4 @@
-/* What the settings tab (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) of «بسطة في Claude» do as their answers
+/* What Claude's page of Connect Apps (Apps.tsx) and the Allow page (ConnectApp.tsx) of «بسطة في Claude» do as their answers
    come late, come in another order, or say he is signed out. Each page runs whole here, called by hand. */
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,7 +96,7 @@ async function tab(at: string, answer: (path: string, method: string) => Promise
   (await import("./demoSandbox")).installAccounts();
 }
 
-describe("the settings tab, when he goes to Claude and comes back before it is read", () => {
+describe("Claude's page of Connect Apps, when he goes to Claude and comes back before it is read", () => {
   type Page = { is: string; answer?: { apps: { id: string }[] } };
   const apps = (...ids: string[]): Said => ({ status: 200, data: { result: "ok", allowed: true, from: null, apps: ids.map((id) => ({ id, app: "Claude", madeAt: "2026-12-20T09:00:00.000Z", usedAt: null })) } });
   let answers: ((r: Said) => void)[];
@@ -105,9 +105,11 @@ describe("the settings tab, when he goes to Claude and comes back before it is r
   beforeEach(async () => {
     answers = [];
     cells = [];
-    await tab("/settings/claude", (path) => (path === "/api/connections" ? new Promise((r) => answers.push(r)) : Promise.resolve({ status: 200, data: {} })));
-    const { ClaudeSettings, ClaudeBody } = await import("./ClaudeSettings");
-    page = () => draw(ClaudeSettings, cells).find((e) => (e.type as unknown) === ClaudeBody)?.props.state as Page;
+    await tab("/apps/claude", (path) => (path === "/api/connections" ? new Promise((r) => answers.push(r)) : Promise.resolve({ status: 200, data: {} })));
+    const [{ ClaudeBody }, { AppPage }, { appOf }] = await Promise.all([import("./ClaudeSettings"), import("./Apps"), import("./appsList")]);
+    const app = appOf("claude");
+    if (!app) throw new Error("no such app");
+    page = () => draw(() => AppPage({ app }), cells).find((e) => (e.type as unknown) === ClaudeBody)?.props.state as Page;
     page();
     doc.dispatchEvent(new Event("visibilitychange"));
     await settle();

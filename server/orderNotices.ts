@@ -41,7 +41,7 @@ import { inboxKey } from "@/components/safeOrder";
    It is one email in the language the customer ordered in (store_orders.lang; Arabic for orders from before), from the
    store's name, with his words (or the starting ones), the order under them (server/emailWords.ts orderNoticeFrame: the
    whole receipt on "confirmed", with a "Thank you ... for ordering from ..." heading; its number, products and total on
-   the others; never the customer's phone or address), a button to the store, and the line saying why it came. In development without email set up, a line in the server's console says what would have
+   the others; never the customer's phone or address), and a button to the store. In development without email set up, a line in the server's console says what would have
    been sent. Nothing is logged of the address or the text.
 
    Next-order codes (server/nextOrderCodes.ts; owner, 17 Dec 2026): an order placed while a next-order coupon ran gets

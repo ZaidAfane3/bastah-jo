@@ -4,13 +4,15 @@ import { answer, readJson, tooManyFor } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { askPlan, planPayInfo, requestStands, withdrawPlan } from "@/server/planPay";
 import { merchantRoute } from "@/server/tickets";
+import { receiptId } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
 /* Paying for a plan by CliQ (components/planPay.ts, components/PayPlan.tsx, /settings/plan). No money moves here: he sends
    it from his bank's app, says so here, and Bastah's staff confirm it once they see it (app/api/diwan/plan-requests).
    - GET: PlanPayInfo.
-   - POST { plan, price, reference, cliq, replaces? }: "I've paid". "ok" with the request; "waiting" (409: one waits
+   - POST { plan, price, reference, cliq, receipt, replaces? }: "I've paid". `receipt`: the id app/api/plan/receipt gave;
+     "no-receipt" (409): none, or one that was let go. "ok" with the request; "waiting" (409: one waits
      already, other than `replaces`: the id of the waiting request this one takes the place of); "decided" (409: staff
      answered that one meanwhile);
      "price-changed" (409, with the price now: staff changed it since the page opened); "cliq-changed" (409: the
@@ -31,7 +33,7 @@ export const POST = merchantRoute(async (req, me) => {
   const price = body?.price;
   const replaces = body?.replaces;
   if (!isPlanId(body?.plan) || !reference || typeof price !== "number" || (replaces !== undefined && !isId(replaces))) return answer({ result: "invalid" }, 400);
-  const r = await askPlan(me.id, { plan: body.plan, price, reference, cliq: typeof body.cliq === "string" ? body.cliq : undefined, replaces });
+  const r = await askPlan(me.id, { plan: body.plan, price, reference, receipt: receiptId(body.receipt), cliq: typeof body.cliq === "string" ? body.cliq : undefined, replaces });
   return answer(r, r.result === "ok" ? 200 : r.result === "no-store" ? 404 : 409);
   /* the same number sent again after staff refused it is a new request, not the first press's answer */
 }, (kept, me) => requestStands(me.id, kept.request?.id));

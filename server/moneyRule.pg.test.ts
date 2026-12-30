@@ -77,7 +77,8 @@ describe.skipIf(!ok)("money is recorded once", () => {
   };
   /** The merchant's "I've paid", sent as his page sends it */
   const send = async (shop: string, plan: PlanId, reference: string): Promise<string> => {
-    const r = await (await import("./planPay")).askPlan(shop, { plan, price: price(plan), reference });
+    const receipt = ((await (await import("./transferReceipts")).keepReceipt(shop, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id;
+    const r = await (await import("./planPay")).askPlan(shop, { plan, price: price(plan), reference, receipt });
     if (r.result !== "ok") throw new Error(`not sent: ${JSON.stringify(r)}`);
     return r.request.id;
   };

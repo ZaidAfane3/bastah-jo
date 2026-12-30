@@ -36,7 +36,7 @@ import { STAFF_TEXT } from "@/components/limits";
    - cartReminderEmail     server/storeCarts.ts, to a store's customer: the cart he left, sent by the store's automatic reminders
    - backInStockEmail      server/storeSignups.ts, to a store's customer: the product he asked about is back, when the merchant says so
    - campaignStop          server/campaigns.ts, the unsubscribe link under a store's campaign email (the rest is the merchant's words)
-   - bastahCampaignFoot    server/merchantCampaigns.ts, the line under Bastah's own campaign to merchants
+   - bastahCampaignStop    server/merchantCampaigns.ts, the link under Bastah's own campaign to merchants
    - orderNoticeFrame      server/orderNotices.ts, the parts of a store's order-step email the merchant doesn't write
    - invoiceEmail          server/invoiceEmails.ts, a store's invoice to its customer (a button to the invoice's page)
    - customerMailFrame     server/customerMail.ts, the parts around a merchant's own message to one customer («راسل العميل»
@@ -479,13 +479,13 @@ export const planClosedEmail = (lang: EmailLang, p: { plan: string; until: strin
       ? {
           subject: "نتحقق من تحويلك، ومتجرك مغلق الآن",
           heading: "نتحقق من تحويلك",
-          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلنا رقم تحويلك ونتحقق منه الآن، ويمكن أن يُفتح متجرك من جديد فور تأكيده.\nلا داعي لإرسال المبلغ مرة أخرى.`,
+          text: `كان آخر يوم مدفوع من ${planNamed("ar", p.plan)} هو ${planDay("ar", p.until)}، فأُغلق متجرك أمام العملاء. وصلتنا دفعتك ونتحقق منها الآن. يمكن أن يُفتح متجرك من جديد فور تأكيدها.\nلا داعي لإرسال المبلغ مرة أخرى.`,
           button: { label: "افتح صفحة الدفع", url: link(payPlanHref()) },
         }
       : {
           subject: "We're checking your transfer, and your store is closed for now",
           heading: "We're checking your transfer",
-          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We got the number of your transfer and are checking it now, and your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
+          text: `The last paid day of ${planNamed("en", p.plan)} was ${planDay("en", p.until)}, so your store closed to customers. We received your payment and are checking it. Your store can open again as soon as it is confirmed.\nThere's no need to send the money again.`,
           button: { label: "Open the payment page", url: link(payPlanHref()) },
         };
   const button = renewButton(lang, p.plan);
@@ -511,13 +511,13 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
     ? {
         subject: "نتحقق من تحويلك، والطلبات الجديدة متوقفة مؤقتًا",
         heading: "نتحقق من تحويلك",
-        text: "وصلنا رقم تحويلك لباقتك، ونتحقق منه الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكده، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
+        text: "وصلتنا دفعتك ونتحقق منها الآن. الطلبات الجديدة في متجرك متوقفة مؤقتًا حتى نؤكدها، ثم تعود وحدها. متجرك ومنتجاتك ما زالت ظاهرة، وطلباتك السابقة تكمل كالمعتاد.\nلا داعي لإرسال المبلغ مرة أخرى.",
         button,
       }
     : {
         subject: "We're checking your transfer, and new orders are paused",
         heading: "We're checking your transfer",
-        text: "We got the number of the transfer for your plan and are checking it now. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
+        text: "We received your payment and are checking it. New orders in your store are paused until it is confirmed, then they start again by themselves. Your store and products are still visible, and your earlier orders carry on as usual.\nThere's no need to send the money again.",
         button,
       };
 };
@@ -550,13 +550,13 @@ export const planPaymentRefusedEmail = (lang: EmailLang, p: { plan: string; reas
     ? {
         subject: "لم يُؤكَّد تحويلك",
         heading: "لم يُؤكَّد تحويلك",
-        text: `لم تؤكد بسطة استلام تحويلك عن ${planNamed("ar", p.plan)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        text: `لم تؤكد بسطة استلام تحويلك عن ${planNamed("ar", p.plan)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
         button,
       }
     : {
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
-        text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
+        text: `Bastah couldn't confirm your transfer for ${planNamed("en", p.plan)}.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
         button,
       };
 };
@@ -588,13 +588,13 @@ export const themePaymentRefusedEmail = (lang: EmailLang, p: { theme: string; na
     ? {
         subject: "لم يُؤكَّد تحويلك",
         heading: "لم يُؤكَّد تحويلك",
-        text: `لم تؤكد بسطة استلام تحويلك عن ثيم ${line(p.name)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترسل رقم التحويل مجددًا.`,
+        text: `لم تؤكد بسطة استلام تحويلك عن ثيم ${line(p.name)}.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
         button,
       }
     : {
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
-        text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to send the transfer number again.`,
+        text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
         button,
       };
 };
@@ -1198,26 +1198,23 @@ export const appConnectedEmail = (lang: EmailLang, app: string): EmailWords =>
         heading: `${app} متصل بمتجرك الآن`,
         text: `سمحت لـ ${app} بقراءة طلبات متجرك ومنتجاته وتقاريره.
 لا يمكنه تغيير أي شيء، ولا يرى أسماء عملائك أو أرقامهم أو بريدهم أو عناوينهم.
-إذا لم تكن أنت من سمح بذلك، فافصله من الإعدادات وغيّر كلمة المرور.`,
-        button: { label: "التطبيقات المتصلة", url: link("/settings/claude") },
+إذا لم تكن أنت من سمح بذلك، فافصله من «ربط التطبيقات» وغيّر كلمة المرور.`,
+        button: { label: "التطبيقات المتصلة", url: link("/apps/claude") },
       }
     : {
         subject: `${app} is connected to your store`,
         heading: `${app} is now connected to your store`,
         text: `You let ${app} read your store's orders, products and reports.
 It can't change anything, and it never sees your customers' names, numbers, emails or addresses.
-If it wasn't you, disconnect it in Settings and change your password.`,
-        button: { label: "Connected apps", url: link("/settings/claude") },
+If it wasn't you, disconnect it in Connect Apps and change your password.`,
+        button: { label: "Connected apps", url: link("/apps/claude") },
       };
 
 /* ---------------- Bastah's own campaigns to merchants (server/merchantCampaigns.ts) ---------------- */
 
-/** The line under Bastah's campaign email to a merchant, with the words of its link that stops Bastah's marketing
-    emails. The rest of the email is what Bastah's team wrote in Diwan. */
-export const bastahCampaignFoot = (lang: EmailLang): { text: string; link: string } =>
-  lang === "ar"
-    ? { text: "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة.", link: "إيقاف رسائل بسطة التسويقية" }
-    : { text: "You got this email because you have a store on Bastah. Replies go to Bastah's team.", link: "Stop Bastah's marketing emails" };
+/** The words of the link under Bastah's campaign email to a merchant, which stops Bastah's marketing emails. The rest of the
+    email is what Bastah's team wrote in Diwan. */
+export const bastahCampaignStop = (lang: EmailLang): string => (lang === "ar" ? "إيقاف رسائل بسطة التسويقية" : "Stop Bastah's marketing emails");
 
 /* ---------------- not sent yet: sample only (scripts/email-samples.mjs) ----------------
    The owner asked for a sample of every email (2026-12-14). This one reaches the merchant's bell today but not his

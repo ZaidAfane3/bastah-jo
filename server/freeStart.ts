@@ -2,6 +2,7 @@ import type { PlansSetting } from "@/components/plans";
 import { db } from "./db";
 import { emailNotice, queueNoticeEmail, sendQueuedNotices } from "./notify";
 import { sweepRenewals } from "./planRenewals";
+import { purgeReceipts } from "./transferReceipts";
 import { readSetting, type Reader } from "./settings";
 import { FREE_START_ORDER } from "./orderSql";
 import { transferWaitsSql } from "./planTransfers";
@@ -30,7 +31,8 @@ import { transferWaitsSql } from "./planTransfers";
    merchant adds himself are never counted and never stopped. A store that already had them all before this existed gets its days from
    the first time it is seen here (an order, his dashboard, or the sweep), so no store stops at once.
 
-   A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. */
+   A paid plan near and past its last paid day: server/planRenewals.ts, swept by the same loop. So are the transfer
+   receipts no request took (server/transferReceipts.ts). */
 
 /** A store told that its free orders are used: what its email needs, once the change is committed */
 export type FreeNotice = { accountId: string; noticeId: string; params: Record<string, number> };
@@ -137,7 +139,7 @@ async function runSweep(): Promise<void> {
   try {
     /* the bell notices first, then their emails one at a time; a step that fails never stops the next, and the next
        sweep starts only after this one's emails */
-    for (const step of [sweepFreeStarts, sweepRenewals, sendQueuedNotices])
+    for (const step of [sweepFreeStarts, sweepRenewals, sendQueuedNotices, purgeReceipts])
       await step().catch((e) => console.error("[free start] sweep stopped, trying again in a minute:", (e as Error)?.message ?? e));
   } finally {
     loop.running = false;

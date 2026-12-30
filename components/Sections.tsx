@@ -11,6 +11,7 @@ import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
 import { CursorGlow } from "./CursorGlow";
+import { HappyWord, StallGoods } from "./Stall";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -19,15 +20,14 @@ import "./glassCertificate.css";
 
 /* ---------- what the sections share ---------- */
 
-/** A heading with its one calligraphic word (home.css .calli); one stretched with «ـ» is in the headings' own font; a
-    heading with no such word is plain */
+/** A heading with its one calligraphic word (home.css .calli); a heading with no such word is plain */
 export function Headline({ h }: { h: Localized<HeadlineParts> }) {
   if (!h.highlight) return <>{h.before}</>;
   return (
     <>
       {h.before}
       {partGap(h.before, h.highlight)}
-      <span className={h.highlight.includes("ـ") ? "calli calli--long" : "calli"}>{h.highlight}</span>
+      <span className="calli">{h.highlight}</span>
       {partGap(h.highlight, h.after)}
       {h.after}
     </>
@@ -215,13 +215,16 @@ export function Features() {
 /* ---------- buying, delivery, the dashboard ---------- */
 
 type Row = Localized<SiteRow>;
-function RowText({ r, side, children }: { r: Row; side: "r" | "l"; children?: React.ReactNode }) {
+/** `drawn`: its heading is drawn above the section (Stall.tsx), so it is not said twice */
+function RowText({ r, side, drawn, children }: { r: Row; side: "r" | "l"; drawn?: boolean; children?: React.ReactNode }) {
   return (
     <div data-rv={side}>
       <span className="eyebrow">{r.eyebrow}</span>
-      <h2 className="h2">
-        <Headline h={r.title} />
-      </h2>
+      {!drawn && (
+        <h2 className="h2">
+          <Headline h={r.title} />
+        </h2>
+      )}
       <ul className="ticks">
         {r.points.map((p, i) => (
           <li key={i}>
@@ -236,7 +239,8 @@ function RowText({ r, side, children }: { r: Row; side: "r" | "l"; children?: Re
 }
 
 /** Three rows, the picture on alternate sides: the phone that buys from a store (#payments), the order on its way
-    (#shipping) and the dashboard's side menu with a button to the demo */
+    (#shipping) and the dashboard's side menu with a button to the demo. In Arabic the first row's heading is the drawn
+    «زبونك مبســـــوط» above them all */
 export function Experience() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
@@ -250,11 +254,15 @@ export function Experience() {
         </a>
       </div>
     );
+  const drawn = lang === "ar";
+  const { before, highlight, after } = e.buy.title;
   return (
-    <section className="sec sec--soft" id="payments">
+    <>
+    {drawn && <HappyWord id="payments" title={`${before} ${highlight} ${after}`} />}
+    <section className="sec sec--soft" id={drawn ? undefined : "payments"}>
       <div className="wrap">
         <div className="row">
-          <RowText r={e.buy} side="r">
+          <RowText r={e.buy} side="r" drawn={drawn}>
             {textlink(e.buy.link)}
           </RowText>
           <div className="row__media" data-rv="l">
@@ -286,6 +294,7 @@ export function Experience() {
         </div>
       </div>
     </section>
+    </>
   );
 }
 
@@ -346,11 +355,22 @@ const industryIcons: Record<IndustryIcon, React.ReactNode> = {
   home: <><path d="M2 10.8473L10.7072 3.4703C11.4532 2.8383 12.5468 2.8383 13.2928 3.4703L22 10.8473M4 9.1528L4 19C4 20.1046 4.8954 21 6 21L18 21C19.1046 21 20 20.1046 20 19L20 9.1528M9 21L9 18C9 16.3431 10.3431 15 12 15C13.6569 15 15 16.3431 15 18L15 21" /></>,
 };
 
-/** The industries Bastah's stores sell in, and a dark card for all of them; the cards come in from alternate sides */
+/** The industries Bastah's stores sell in, and a way to all of them. In Arabic they stand on the drawn «البســـــطة» (Stall.tsx);
+    in English they are cards that come in from alternate sides */
 export function Industries() {
-  const { s } = useSite();
+  const { s, lang } = useSite();
   const homeLink = useHomeLink();
   const d = s.industries;
+  if (lang === "ar")
+    return (
+      <StallGoods
+        id="industries"
+        before={d.title.before}
+        word={d.title.highlight + d.title.after}
+        items={d.items.map((x) => ({ name: x.name, line: x.blurb, href: homeLink(`/industries/${industrySlug(x.icon)}`) }))}
+        all={{ label: d.all, href: homeLink("/industries"), icon: <Arrow /> }}
+      />
+    );
   return (
     <section className="sec" id="industries">
       <div className="wrap">
@@ -544,7 +564,7 @@ type Fold = HTMLDetailsElement & { _anim?: Animation | null };
 
 /** The questions (/#faq), each opening its answer. Plain <details>, so they read without any script (and for search
     engines); with it, an answer slides open and shut, and opening one folds the one that was open. */
-export function Faq({ items, title, id = "faq", all = true }: { items?: { q: string; a: string; pending?: string }[]; title?: string; id?: string; all?: boolean } = {}) {
+export function Faq({ items, title, id = "faq", all = true }: { items?: { q: string; a: string }[]; title?: string; id?: string; all?: boolean } = {}) {
   const { s } = useSite();
   const homeLink = useHomeLink();
   /* the landing page's questions, or another page's own (components/site): its questions and title, in the language on
@@ -621,12 +641,6 @@ export function Faq({ items, title, id = "faq", all = true }: { items?: { q: str
               </summary>
               <div className="ans">
                 {x.a}
-                {x.pending && (
-                  <>
-                    {" "}
-                    <span className="ph">{x.pending}</span>.
-                  </>
-                )}
               </div>
             </details>
           ))}

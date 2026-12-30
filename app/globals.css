@@ -846,6 +846,10 @@ html[data-side=collapsed][dir=ltr] .dk-sf-btn svg { transform: none; }
 .dk-top { border-bottom: 1px solid rgb(var(--dk-line)); background: color-mix(in srgb, #fff 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .dk-crumbs { font-size: 13px; color: rgb(var(--dk-muted)); display: flex; gap: 6px; align-items: center; white-space: nowrap; min-width: 0; }
 .dk-crumbs b { color: rgb(var(--dk-ink)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; padding-block: 0.2em; margin-block: -0.2em; }
+/* on a phone: the page's name without "Bastah /", so that it fits beside the buttons, and a longer one is cut short. It never
+   pushes the bell and the account button to a second line (208px: the menu button, the three round ones and their gaps) */
+@media (max-width: 767.98px) { .dk-crumbs { max-width: calc(100% - 208px); } }
+@media (max-width: 479.98px) { .dk-crumbs > span { display: none; } }
 /* the room of the courier proof's mark until it is known (keptRoom.tsx) */
 .dk-proof-room { display: none; flex: none; }
 html[data-proof-room] .dk-proof-room { display: block; }
@@ -1027,6 +1031,13 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .invoice-page { min-height: 0; padding: 0; background: none; }
   .invoice-page-chrome { display: none; }
   .invoice-page .a4-sheet { page: invoice; width: 210mm; max-width: none; min-height: 297mm; aspect-ratio: auto; border-radius: 0; box-shadow: none; padding: 14mm 15mm; font-size: 12px; }
+}
+
+/* ---- a payment's receipt (/settings/payments, components/BastahPayments.tsx): the card marked data-paper goes to paper
+   alone, without the dashboard's bar and menu ---- */
+@media print {
+  html:has([data-paper]), html:has([data-paper]) body, .dash:has(> main [data-paper]) { min-height: 0; background: none; }
+  .dash:has(> main [data-paper]) > :not(main) { display: none !important; }
 }
 
 /* A save that failed ("Try again" / "Check connection", components/StatefulButton.tsx): the button turns the dashboard's

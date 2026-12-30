@@ -63,7 +63,7 @@ export const SHIPPING = {
     steps: [bi("Confirmed", "تم التأكيد"), bi("Preparing", "قيد التجهيز"), bi("Shipped", "تم الشحن"), bi("Delivered", "تم التسليم")],
   },
   /* the price and cities set in Diwan, put after the delivery answer in place of "to confirm" once they're known */
-  livePrice: bi("{price}, {cities}", "{price}، {cities}"),
+  livePrice: bi("The flat price and the cities covered: {price}, {cities}.", "سعر الشحن الثابت والمدن المشمولة: {price}، {cities}."),
   faq: [
     DELIVERY_Q,
     MONEY_Q,

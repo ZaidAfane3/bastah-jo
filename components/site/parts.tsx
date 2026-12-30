@@ -32,7 +32,7 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside,
   const words = (
     <div className="head">
       <span className="eyebrow">{eyebrow[lang]}</span>
-      <h1 className="display" style={{ fontSize: beside ? "clamp(36px,4.2vw,58px)" : "clamp(38px,5.4vw,72px)" }}>
+      <h1 className={beside ? "display display--beside" : "display"}>
         <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
       </h1>
       <p className="lead">{lead[lang]}</p>
@@ -80,9 +80,9 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside,
 }
 
 /** A page's own questions, drawn like the landing page's (components/Sections.tsx Faq), in the language on screen */
-export function PageFaq({ items, title }: { items: { q: Bi; a: Bi; pending?: Bi }[]; title?: Bi }) {
+export function PageFaq({ items, title }: { items: { q: Bi; a: Bi }[]; title?: Bi }) {
   const lang = useSiteLang();
-  return <FaqBlock items={items.map((x) => ({ q: x.q[lang], a: x.a[lang], ...(x.pending ? { pending: x.pending[lang] } : {}) }))} title={(title ?? bi("Common questions", "أسئلة شائعة"))[lang]} />;
+  return <FaqBlock items={items.map((x) => ({ q: x.q[lang], a: x.a[lang] }))} title={(title ?? bi("Common questions", "أسئلة شائعة"))[lang]} />;
 }
 
 export { FinalCta as PageCta } from "@/components/Sections";

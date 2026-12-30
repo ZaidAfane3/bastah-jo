@@ -1,12 +1,12 @@
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
-import { COST_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
+import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
 import { bi } from "./words";
 
 /* The words of the FAQ page (/faq, components/site/faq.tsx), in both languages. Plain data, so the pages' server files
    read the title and description too.
 
    The questions and answers are the mock-up's, word for word (Dukkan-Dashboard-Redesign faq.html / faq-en.html), by the
-   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). The one `pending` note is the mock-up's own. */
+   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). */
 
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
@@ -26,8 +26,8 @@ export const FAQ_WORDS = {
 export const CLAUDE_Q: SiteQuestion = {
   q: bi("Can I ask Claude about my store?", "هل يمكنني أن أسأل Claude عن متجري؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Connect Claude from Settings, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. اربط Claude من الإعدادات، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    "Yes, on the Growth and Pro plans. Connect Claude from Connect Apps, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. اربط Claude من صفحة «ربط التطبيقات»، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
   ),
 };
 
@@ -63,6 +63,7 @@ export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,
   COST_Q,
   PLAN_PAY_Q,
+  PAID_Q,
   PLAN_END_Q,
   PAY_Q,
   MONEY_Q,

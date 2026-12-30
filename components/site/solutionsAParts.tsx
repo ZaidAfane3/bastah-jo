@@ -92,7 +92,7 @@ export function TextRow({ r, side }: { r: { eyebrow: Bi; title: Bi; points: Bi[]
   return (
     <div data-rv={side}>
       <span className="eyebrow">{r.eyebrow[lang]}</span>
-      <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
+      <h2 className="h2">
         {r.title[lang]}
       </h2>
       <ul className="ticks">

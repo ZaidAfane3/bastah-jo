@@ -4,7 +4,7 @@ import { bi } from "./words";
 /* The words of the page about Bastah in Claude (/solutions/claude and /en/solutions/claude), in both languages. Plain
    data, so the server reads the title and description for the page's metadata (components/site/claude.tsx draws the
    rest; the chat's own words: claudeChatStory.ts). What it says about connecting and what Claude sees follows the
-   settings tab (components/ClaudeSettings.tsx, AppAccess.tsx) and the server (server/connect). */
+   page in Connect Apps (components/ClaudeSettings.tsx, AppAccess.tsx) and the server (server/connect). */
 
 export const CLAUDE_META = {
   title: bi("Bastah in Claude", "بسطة في كلود"),
@@ -27,7 +27,7 @@ export const CLAUDE_PAGE_WORDS = {
     eyebrow: bi("How to connect", "طريقة الربط"),
     title: bi("Connect it once, then just ask.", "اربطه مرة واحدة، ثم اسأل."),
     points: [
-      bi("In Bastah, open Settings, then “Bastah in Claude”, and copy the address.", "في بسطة، افتح الإعدادات ثم «بسطة في Claude» وانسخ العنوان."),
+      bi("In your Bastah dashboard, open Connect Apps, then Claude, and copy the address.", "في لوحة تحكم بسطة، افتح «ربط التطبيقات» ثم Claude وانسخ العنوان."),
       bi("On Claude's connectors page, add a custom connector and paste the address.", "في صفحة الموصلات في Claude، أضف موصلًا مخصصًا والصق العنوان."),
       bi("Sign in to Bastah if it asks you, then press “Allow”.", "سجّل الدخول إلى بسطة إن طُلب منك، ثم اضغط «السماح»."),
     ],
@@ -38,7 +38,7 @@ export const CLAUDE_PAGE_WORDS = {
     points: [
       bi("It sees your orders, products and reports.", "يرى طلباتك ومنتجاتك وتقاريرك."),
       bi("It never sees your customers' names, mobile numbers, emails or addresses.", "لا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم."),
-      bi("Disconnect it from Settings whenever you want.", "افصله من الإعدادات متى شئت."),
+      bi("Disconnect it from Connect Apps whenever you want.", "افصله من «ربط التطبيقات» متى شئت."),
     ],
   },
   plans: bi("Available on the Growth and Pro plans.", "متاح في باقتَي النمو والاحترافية."),
