@@ -11,8 +11,9 @@ Ranked by size of win (how many people feel it, how often, by how much), then by
 | --- | --- | --- | --- | --- | --- |
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
+| 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low |
 
-Being built, not ranked until measured in a pull request: E2, E3 and E5 to E23 below.
+Being built, not ranked until measured in a pull request: E2 and E5 to E23 below.
 
 ## How things are measured
 
@@ -60,9 +61,21 @@ Being built, not ranked until measured in a pull request: E2, E3 and E5 to E23 b
 - **Bad condition:** 10 Wallet openings of the huge store at once ended the server when Node was given 512 MB of heap. The live server's limit isn't known here.
 
 ### E3. A question from connected Claude reads the whole store
-- **Status:** being built. `server/connect/tools.ts`.
-- **Before (busy machine):** one order, huge store: 5.5 s, 904 queries, 352,000 rows; medium 681 ms; small 20 ms.
-- **Trial:** 4.1 / 2.8 / 3.0 ms (huge / medium / small), 809 answers compared, 0 different. Products: 7.0 s → 159 ms (huge).
+- **Status:** pull request [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130). **Win high, risk low** (it only reads). `server/connect/tools.ts`.
+- **Before:** every question read all orders with their history: 358,524 rows for one order of the huge store.
+- **Built:** each question reads only what its answer needs. **Before → after**, tools run directly, old and new in turn, busy machine:
+
+  | Question | 60,000 orders | CPU | Rows | 5,000 orders | 100 orders |
+  | --- | --- | --- | --- | --- | --- |
+  | One order | 11,214 → 64 ms | 6,195 → 20 ms | 358,524 → 34 | 1,432 → 10 ms | 81 → 7 ms |
+  | Latest orders | 8,463 → 430 ms | 5,260 → 75 ms | 358,521 → 287 | 1,193 → 139 ms | 90 → 33 ms |
+  | Products | 9,569 → 263 ms | 5,785 → 159 ms | 358,521 → 1 | 1,056 → 16 ms | 78 → 5 ms |
+  | Summary | 22,922 → 14,647 ms | 14,170 → 9,033 ms | 722,399 → 363,878 | 3,164 → 1,788 ms | 233 → 93 ms |
+
+- Over HTTP, huge store: one order 7,992 → 28 ms (before: one try).
+- **Not a 10x:** the summary (about 2 times) and searches by product or city (2 to 4 times) still go through every order. The sales report was not touched.
+- **Same answers:** 1,546 whole answers against `main`, and 4,733 against the old logic, on stores with awkward rows added. The one difference came from midnight passing between two runs; asked again on one day it was gone.
+- **Bad conditions:** while the huge store was asked, another request waited 166 ms at worst (482 before). Slow network and old phones don't apply. **Not tested:** the real Claude app, more than 300,000 orders.
 
 ### E4. Small pictures in small boxes
 - **Status:** pull request [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126). **Win high, risk low.**
