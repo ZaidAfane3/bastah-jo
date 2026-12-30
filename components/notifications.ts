@@ -1,4 +1,4 @@
-import { arManyAt, countNum, spanText, arForm } from "./arCount";
+import { arManyAt, countNum, daysGivenText, spanText, arForm } from "./arCount";
 import { merchantCall } from "./merchantApi";
 import { onAccountChange } from "./accountChange";
 import { content, type Lang } from "./content";
@@ -28,7 +28,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
    sell after a plan ends since 29 Dec 2026); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -46,6 +46,7 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   shopReactivated: 1,
   paymentReceived: 4, /* Payments */
   planPaymentRefused: 4, /* staff did not confirm the transfer he sent for a plan */
+  extraDays: 1, /* staff gave his store free days */
   themePaid: 4, /* staff confirmed the transfer he sent for a theme, or did not */
   themePaymentRefused: 4,
   orderPlaced: 2, /* a customer's order on the public store (Orders) */
@@ -103,7 +104,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "themePaid", "themePaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "extraDays", "themePaid", "themePaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -293,7 +294,7 @@ export function notificationLink(item: AppNotification): string | null {
   if (item.kind === "returnRequested") return "/orders/returns";
   /* his transfer is being checked: the page that says so */
   if ((item.kind === "freePaused" || item.kind === "planClosed") && item.params.checking) return payPlanHref();
-  if (["freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
+  if (["freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "extraDays"].includes(item.kind)) return "/settings#plan";
   /* the payment, with its number and receipt */
   if (item.kind === "paymentReceived") return PAYMENTS_PAGE;
   /* where the transfer is sent again */
@@ -349,6 +350,10 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return fill(w.paymentReceived, { amount: amount(p.amount), method: w.methods[p.method as keyof typeof w.methods] ?? p.method ?? "" });
     case "planPaymentRefused":
       return fill(w.planPaymentRefused, { plan: isPlanId(p.plan) ? planPhrase(p.plan, lang) : "", reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
+    case "extraDays": {
+      const said = fill(isPlanId(p.plan) ? w.extraDays : w.extraDaysChoose, { days: daysGivenText(Number(p.days) || 0, lang), date: dateText(String(p.until ?? ""), lang, "day") });
+      return p.back === "store" ? `${said} ${w.extraDaysOpen}` : p.back === "orders" ? `${said} ${w.extraDaysOrders}` : said;
+    }
     case "themePaid":
     case "themePaymentRefused":
       return fill(w[item.kind], { name: iso((lang === "ar" ? p.nameAr : p.nameEn) || p.theme || ""), reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
