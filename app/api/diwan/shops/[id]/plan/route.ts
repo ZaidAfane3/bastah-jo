@@ -1,4 +1,5 @@
-import { isPlanId } from "@/components/plans";
+import { storeToday } from "@/components/jordanTime";
+import { addDays, isPlanId } from "@/components/plans";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
 import { body, dayOf, notFound, shopId, shopNameOf, textOf } from "@/server/shopActions";
@@ -11,8 +12,10 @@ import { STAFF_TEXT } from "@/components/limits";
 export const dynamic = "force-dynamic";
 
 /* Changes a store's plan: { plan: "basic" | "growth" | "pro" | null (back to the free start), paidUntil: "yyyy-mm-dd" |
-   null, note?, was: { plan, paidUntil } }. `was` is what the form showed: 409 "changed" when somebody changed it since.
-   409 "next": no last day while another plan he paid for waits for this one to end.
+   null, note?, was: { plan, paidUntil, next } }. `was` is what the form showed (`next`: the plan paid for that waits for
+   this one to end, or null): 409 "changed" when somebody changed it since.
+   409 "next": no last day while a paid plan waits. 409 "next-past": a last day before yesterday while one waits, which
+   would use up days of it that he never had.
    A lower plan never deletes or hides anything of the store (components/plans.ts). Needs the staff member's own password
    ({ myPassword }), and leaves a line in the activity log with both plans and dates. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -33,19 +36,20 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     await c.query("BEGIN");
     const { rows } = await c.query(`SELECT plan, plan_paid_until::text AS until, next_plan FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
     const before = { plan: (rows[0]?.plan as string | null) ?? null, paidUntil: (rows[0]?.until as string | null) ?? null };
+    const next = (rows[0]?.next_plan as string | null) ?? null;
     if (before.plan === plan && before.paidUntil === paidUntil) {
       await c.query("ROLLBACK");
       return answer({ result: "ok" });
     }
-    if ((was.plan ?? null) !== before.plan || (was.paidUntil ?? null) !== before.paidUntil) {
+    if ((was.plan ?? null) !== before.plan || (was.paidUntil ?? null) !== before.paidUntil || (was.next ?? null) !== next) {
       await c.query("ROLLBACK");
-      return answer({ result: "changed", ...before }, 409);
+      return answer({ result: "changed", ...before, next }, 409);
     }
-    /* his next plan is paid and starts the day after this one's last (server/nextPlan.ts): with no last day it never would.
-       Taking his plan away takes the one that waits too. */
-    if (plan !== null && paidUntil === null && rows[0]?.next_plan) {
+    /* his next plan is paid and starts the day after this one's last (server/nextPlan.ts): with no last day it never would, and
+       with one long past its month would be over as it starts. Taking his plan away takes the one that waits too. */
+    if (plan !== null && next && (paidUntil === null || paidUntil < addDays(storeToday(), -1))) {
       await c.query("ROLLBACK");
-      return answer({ result: "next" }, 409);
+      return answer({ result: paidUntil === null ? "next" : "next-past" }, 409);
     }
     await c.query(
       /* another date sets the plan's day of the month anew (shops.plan_day); no date has none. Free days given before are no
@@ -57,7 +61,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
         WHERE account_id = $1`,
       [id, plan, paidUntil],
     );
-    await audit(req, staff.id, "shop.plan", { type: "shop", id }, note || null, { before, after: { plan, paidUntil }, store: await shopNameOf(id, c) }, c);
+    await audit(req, staff.id, "shop.plan", { type: "shop", id }, note || null, { before: { ...before, ...(next ? { nextPlan: next } : {}) }, after: { plan, paidUntil, ...(next && plan ? { nextPlan: next } : {}) }, store: await shopNameOf(id, c) }, c);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});

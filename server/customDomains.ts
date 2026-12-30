@@ -22,8 +22,8 @@ import { notify } from "./notify";
    (no answer in time, a server's error) changes nothing at all.
 
    When another store had the domain, it moves in one transaction; the DNS was asked before it, and that store is told
-   after it. A domain shown by a TXT code stays this store's until another store shows it is its: the used code can't be
-   asked for again. Only DNS is asked (never the domain itself over HTTP), so a typed domain can't make this server open
+   after it. A domain shown by a TXT code stays this store's until its CNAME names another store, or another store
+   shows it is its: the used code can't be asked for again. Only DNS is asked (never the domain itself over HTTP), so a typed domain can't make this server open
    anything.
 
    What is left for the server's own setup (docs/ON-LAUNCH.md "Custom domains", Zaid): the wildcard DNS record of the
@@ -219,6 +219,16 @@ export async function claimDomain(accountId: string, domain: string): Promise<vo
   );
 }
 
+/** Whether the store's domain was only typed: never shown to be its, now or before (it moved to another store, or passed
+    the check there was before tokens). Such a one is connected only while his plan has it (app/api/shop/domain). */
+export async function onlyTyped(accountId: string): Promise<boolean> {
+  const { rowCount } = await (await db()).query(
+    `SELECT 1 FROM store_domains WHERE account_id = $1 AND verified_at IS NULL AND status <> 'update' AND problem IS DISTINCT FROM 'moved'`,
+    [accountId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 /** Forgets the store's domain. Its token goes with it: connecting the domain again needs a new record. */
 export async function removeDomain(accountId: string): Promise<void> {
   await (await db()).query(`DELETE FROM store_domains WHERE account_id = $1`, [accountId]);
@@ -244,30 +254,34 @@ export async function checkDomain(accountId: string): Promise<boolean | null> {
   const base = domainBase();
   if (!base || !domainsReady()) return false;
   const domain = keptDomain(row.domain);
-  /* all of DNS is asked before anything is locked */
+  /* all of DNS is asked before anything is locked. When it was asked, by the database's clock: a store that passed since
+     then knows better (keepProof). */
+  const asked = (await pool.query(`SELECT clock_timestamp()::text AS at`)).rows[0].at as string;
   const seen = await readDns(domain, `${row.token}.${base}`, row.txt_live ? row.txt_code : null);
   if (!seen) return false;
   const proof = seen.cname === "found" && seen.rootOk ? "cname" : seen.txt ? "txt" : null;
   if (proof) {
-    await keepProof(accountId, row, domain, proof, seen);
+    await keepProof(accountId, row, domain, proof, seen, asked);
     return true;
   }
   const problem: DomainError | null =
     seen.rootWrong ? "other-server" : seen.cname === "elsewhere" ? "elsewhere" : seen.cname === "other-server" ? (isRoot(domain) ? "www" : "other-server") : null;
-  /* only the connection that was checked: one changed or removed meanwhile is left alone. What a TXT code showed stays. */
+  /* only the connection that was checked: one changed or removed meanwhile is left alone. What a TXT code showed stays, unless the
+     CNAME can be seen now and names another store. */
+  const stays = `proof = 'txt' AND NOT $8`;
   await pool.query(
     `UPDATE store_domains SET www_state = $3, points_to = $4, root_ok = $5, checked_at = now(),
-            status = CASE WHEN proof = 'txt' THEN status ELSE $6 END, problem = CASE WHEN proof = 'txt' THEN NULL ELSE $7 END,
-            verified_at = CASE WHEN proof = 'txt' THEN verified_at END, proof = CASE WHEN proof = 'txt' THEN proof END
+            status = CASE WHEN ${stays} THEN status ELSE $6 END, problem = CASE WHEN ${stays} THEN NULL ELSE $7 END,
+            verified_at = CASE WHEN ${stays} THEN verified_at END, proof = CASE WHEN ${stays} THEN proof END
       WHERE account_id = $1 AND token = $2`,
-    [accountId, row.token, seen.cname, seen.to, seen.rootOk, problem ? "error" : "pending", problem],
+    [accountId, row.token, seen.cname, seen.to, seen.rootOk, problem ? "error" : "pending", problem, !!seen.to?.endsWith(`.${base}`)],
   );
   return true;
 }
 
 /** The domain is this store's: kept so in one transaction, together with taking it from the store that had it. `row`: the
-    row as it was when DNS was asked. */
-async function keepProof(accountId: string, row: Row, domain: string, proof: "cname" | "txt", seen: Seen): Promise<void> {
+    row as it was when DNS was asked, at `asked`. */
+async function keepProof(accountId: string, row: Row, domain: string, proof: "cname" | "txt", seen: Seen, asked: string): Promise<void> {
   const c = await (await db()).connect();
   let lost: string[] = [];
   try {
@@ -275,8 +289,10 @@ async function keepProof(accountId: string, row: Row, domain: string, proof: "cn
     /* one store at a time for this domain */
     await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('own-domain:' || $1::text, 0))`, [domain]);
     const now = await rowOf(c, accountId, true);
+    /* another store passed after this one asked: the DNS changed in between, and this answer is the older one */
+    const { rowCount: later } = await c.query(`SELECT 1 FROM store_domains WHERE domain = $1 AND account_id <> $2 AND verified_at IS NOT NULL AND checked_at >= $3::timestamptz`, [domain, accountId, asked]);
     /* the same connection as when DNS was asked, and a code that is still the one asked for, unused and in time */
-    if (now?.token === row.token && (proof === "cname" || (now.txt_live && now.txt_code === row.txt_code))) {
+    if (!later && now?.token === row.token && (proof === "cname" || (now.txt_live && now.txt_code === row.txt_code))) {
       const others = await c.query(
         `UPDATE store_domains SET status = 'error', problem = 'moved', verified_at = NULL, proof = NULL, txt_code = NULL, txt_expires_at = NULL, www_state = $3
           WHERE domain = $1 AND account_id <> $2 AND verified_at IS NOT NULL RETURNING account_id`,

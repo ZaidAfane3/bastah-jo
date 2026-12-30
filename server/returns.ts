@@ -337,17 +337,20 @@ export async function orderOfShopper(hash: string, slug: unknown, number: unknow
   return rows[0] ? o : null;
 }
 
-/** An order by its store's link and its number: for the code route only, which never says whether it found one */
-export async function orderAt(slug: unknown, number: unknown): Promise<(OrderKey & { email: string; lang: "ar" | "en" | null }) | null> {
+/** An order by its store's link and its number: for the code route only, which never says whether it found one.
+    `delivered`: it was (one with a return asked for was too) */
+export async function orderAt(slug: unknown, number: unknown): Promise<(OrderKey & { email: string; lang: "ar" | "en" | null; delivered: boolean }) | null> {
   const n = typeof number === "string" ? Number(number) : number;
   if (typeof slug !== "string" || typeof n !== "number" || !Number.isSafeInteger(n) || n < 1 || n > 1e9) return null;
   const { rows } = await (await db()).query(
-    `SELECT o.id, o.account_id, o.number, o.customer_email, o.lang FROM shops s JOIN store_orders o ON o.account_id = s.account_id
+    `SELECT o.id, o.account_id, o.number, o.customer_email, o.lang,
+            o.status = 'delivered' OR EXISTS (SELECT 1 FROM order_returns r WHERE r.store_order_id = o.id) AS delivered
+       FROM shops s JOIN store_orders o ON o.account_id = s.account_id
       WHERE lower(s.slug) = lower($1) AND s.status <> 'suspended' AND o.number = $2`,
     [slug.slice(0, 80), n],
   );
   const r = rows[0];
-  return r ? { accountId: String(r.account_id), number: Number(r.number), id: String(r.id), email: String(r.customer_email ?? "").trim(), lang: r.lang === "ar" || r.lang === "en" ? r.lang : null } : null;
+  return r ? { accountId: String(r.account_id), number: Number(r.number), id: String(r.id), email: String(r.customer_email ?? "").trim(), lang: r.lang === "ar" || r.lang === "en" ? r.lang : null, delivered: r.delivered === true } : null;
 }
 
 export async function openForCustomer(k: OrderKey): Promise<CustomerOrder | null> {
@@ -728,13 +731,17 @@ async function returnMail(accountId: string, id: string, kind: ReturnMail["kind"
   if (!claimed || !(await line.sendNow(claimed))) back();
 }
 
-/* the email as the request is now, or null when there is nobody to send it to */
+/* where a request is while each of its emails is still true: one that waited in line while the request went on is dropped,
+   so "accepted" never arrives after "refused" */
+const TRUE_WHILE: Record<ReturnMail["kind"], readonly string[]> = { requested: ["requested"], accepted: ["accepted", "received"], refused: ["refused"], refunded: ["refunded"] };
+
+/* the email as the request is now, or null when there is nobody to send it to or it is no longer so */
 async function returnEmailNow(accountId: string, id: string, kind: ReturnMail["kind"]): Promise<Email | null> {
   const pool = await db();
-  const { rows } = await pool.query(`SELECT store_order_id, lines, refuse_reason, amount, pay FROM order_returns WHERE id = $1 AND account_id = $2`, [id, accountId]);
+  const { rows } = await pool.query(`SELECT store_order_id, status, lines, refuse_reason, amount, pay FROM order_returns WHERE id = $1 AND account_id = $2`, [id, accountId]);
   const r = rows[0];
   const shop = r?.store_order_id ? await shopOf(pool, accountId) : null;
-  if (!r || !shop || shop.status === "suspended") return null;
+  if (!r || !TRUE_WHILE[kind]?.includes(r.status) || !shop || shop.status === "suspended") return null;
   const o = await orderForEmail(pool, accountId, { id: String(r.store_order_id) }, shop.store, "customer");
   if (!o?.email) return null;
   const lang = langOr(o.lang);

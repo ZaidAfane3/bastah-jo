@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { passwordProblem } from "@/components/safe";
-import { answer, checkPassword, currentAccount, guarded, hashPassword, lockSignIns, otherAccount, readJson, sameOrigin, signedOut, tooMany, tooManyFor } from "@/server/auth";
+import { answer, checkPassword, clearFailures, currentAccount, guarded, hashPassword, lockSignIns, otherAccount, readJson, sameOrigin, signedOut, tooMany, tooManyFor } from "@/server/auth";
 import { db } from "@/server/db";
 import { logMerchant } from "@/server/merchantLog";
 import { freshSignInCodes } from "@/server/emailVerify";
@@ -72,6 +72,8 @@ async function change(req: NextRequest, a: { id: string }) {
     client.release();
   }
   logMerchant(a.id, "password.change");
+  /* wrong passwords typed before were for the old one: they hold back nobody who knows the new one (as after a reset) */
+  clearFailures(`login:account:${a.id}`);
   await freshSignInCodes(a.id).catch(() => {});
   return answer({ result: "ok" });
 }

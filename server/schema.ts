@@ -1753,6 +1753,9 @@ export const DIWAN_SCHEMA = `
   UPDATE store_domains SET status = 'update', problem = NULL, verified_at = NULL, www_state = NULL, points_to = NULL, www_points_to = NULL
    WHERE verified_at IS NOT NULL AND proof IS NULL;
   UPDATE store_domains SET status = 'pending', problem = NULL WHERE problem = 'taken';
+  /* and what a check before tokens (live 30 Dec 2026, 15:53 UTC) saw was about the shared name, not his own record */
+  UPDATE store_domains SET status = 'pending', problem = NULL, www_state = NULL, points_to = NULL, checked_at = NULL
+   WHERE verified_at IS NULL AND status IN ('pending', 'error') AND problem IS DISTINCT FROM 'moved' AND checked_at < '2026-12-30T15:53:00Z';
 
   /* ---------- notes for the Bastah Ship courier (owner, 16 Dec 2026) ----------
      courier_note: the merchant's standing note for Bastah Ship's courier at pickup (Delivery options «ملاحظات لمندوب

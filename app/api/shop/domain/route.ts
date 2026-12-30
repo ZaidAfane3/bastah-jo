@@ -2,7 +2,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import { accountBusy, answer, currentAccount, guarded, otherAccount, readJsonOr, sameOrigin, signedOut, tooManyFor, unreadable, type SessionAccount } from "@/server/auth";
 import { readSetting } from "@/server/settings";
 import { planHas, planOf, planRefusal } from "@/server/plans";
-import { checkDomain, claimDomain, domainAddresses, domainInfo, domainsReady, newTxtCode, removeDomain, storeDomain } from "@/server/customDomains";
+import { checkDomain, claimDomain, domainAddresses, domainInfo, domainsReady, newTxtCode, onlyTyped, removeDomain, storeDomain } from "@/server/customDomains";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
    (ipv6 empty: no AAAA record), and his domain with its records and where it stands.
    PUT { domain }: keeps the domain as the one he connects (in place of any he had; www.example.com is kept as
    example.com) and checks it at once. Refused: 400 "invalid" with why (components/customDomain.ts DomainProblem), 403
-   "plan" (his plan has no own domain).
+   "plan" (his plan has no own domain; POST and PATCH too, for a domain he only typed).
    POST: checks his domain with DNS now ("Check now", and the page's own re-checks).
    PATCH: a new one-time code for the TXT record (7 days), then a check. 409 "verified" when the domain is his already.
    PUT, POST and PATCH answer checked: false when DNS gave no full answer (nothing changed: he tries again), 404 "none"
@@ -49,6 +49,11 @@ async function checkedNow(accountId: string) {
   const checked = await checkDomain(accountId);
   return answer({ result: checked === null ? "none" : "ok", on: true, checked: checked ?? false, ...(await state(accountId)) }, checked === null ? 404 : 200);
 }
+/* a domain he typed while his plan had it is not connected once it doesn't; one that is his goes on being checked */
+async function planNeeded(accountId: string) {
+  const plan = await planOf(accountId);
+  return !planHas(plan, "ownDomain") && (await onlyTyped(accountId)) ? answer(planRefusal(plan, "ownDomain"), 403) : null;
+}
 const notReady = async (accountId: string) => answer({ result: "not-ready", on: true, ...(await state(accountId)) }, 503);
 
 export const GET = guarded(async (req: NextRequest) => {
@@ -77,13 +82,16 @@ export const POST = guarded(async (req: NextRequest) => {
   /* "Check now" and the page's re-checks (every minute while it is open, for a while): each one asks DNS */
   const g = await domainCall(req, { name: "domain-check", max: 40, minutes: 15 });
   if (!("a" in g)) return g;
-  return domainsReady() ? checkedNow(g.a.id) : notReady(g.a.id);
+  if (!domainsReady()) return notReady(g.a.id);
+  return (await planNeeded(g.a.id)) ?? checkedNow(g.a.id);
 });
 
 export const PATCH = guarded(async (req: NextRequest) => {
   const g = await domainCall(req, { name: "domain-save", max: 20, minutes: 15 });
   if (!("a" in g)) return g;
   if (!domainsReady()) return notReady(g.a.id);
+  const refused = await planNeeded(g.a.id);
+  if (refused) return refused;
   if (!(await newTxtCode(g.a.id))) {
     const s = await state(g.a.id);
     return answer({ result: s.domain ? "verified" : "none", on: true, ...s }, s.domain ? 409 : 404);

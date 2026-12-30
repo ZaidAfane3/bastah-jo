@@ -148,6 +148,18 @@ describe("the page", () => {
     for (const x of ["TESTNAME", "Test Holder", "39.99", "1042", "18 January 2027", "I&#x27;ve paid"]) expect(html).toContain(x);
     expect(draw("ar", ready(info()), "pro")).toContain("دفعت");
   });
+  it("promises another plan for its first day, not within the hour, on the page and while it is checked", () => {
+    const up = info();
+    const starts = String(up.plans.find((p) => p.id === "pro")?.starts);
+    const sent = info({ request: request({ plan: "pro" }) });
+    for (const lang of ["en", "ar"] as const)
+      for (const html of [draw(lang, ready(up), "pro"), draw(lang, ready(sent))]) {
+        expect(html).toContain(cliqTimeNote(lang, "plan", starts));
+        expect(html).not.toContain(cliqTimeNote(lang, "plan"));
+      }
+    expect(cliqTimeNote("en", "plan", "2027-01-18")).toContain("18 January 2027");
+    expect(draw("en", ready(info({ request: request({ plan: "growth" }) })))).toContain(cliqTimeNote("en", "renewal"));
+  });
   it("shows a card and Apple Pay beside CliQ, off and coming soon", () => {
     for (const [lang, soon] of [["en", "Coming soon"], ["ar", "قريبًا"]] as const) {
       const html = draw(lang, ready(info()), "pro");
@@ -177,8 +189,8 @@ describe("the page", () => {
     };
     for (const lang of ["en", "ar"] as const) {
       const { plan, renewal } = words[lang];
-      /* he is on Growth: Pro is another plan, Growth one more month */
-      for (const [asked, said, other] of [["pro", plan, renewal], ["growth", renewal, plan]] as const)
+      /* he is on Growth, paid for: one more month of it; another plan is the next test. With his days over, Pro is his at once. */
+      for (const [asked, said, other] of [["growth", renewal, plan]] as const)
         for (const i of [info(), info({ request: request({ plan: asked }) })]) {
           const html = draw(lang, ready(i), asked);
           expect(html.split(said)).toHaveLength(2);

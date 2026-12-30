@@ -7,6 +7,7 @@
 import type { Lang } from "./content";
 import { latin } from "./digits";
 import { isObj } from "./isObj";
+import { dateText } from "./jordanTime";
 import { addDays, extendPaidUntil, planDayOf, type NextPlan, type PlanId } from "./plans";
 import { cleanLine } from "./safe";
 
@@ -88,9 +89,14 @@ export type PlanPayInfo = {
 };
 
 /** How soon he gets what he pays Bastah for by CliQ (owner, 29 Dec 2026), said wherever he pays that way: a plan (his first
-    or another one), one more month of the plan he is on, a theme, or photo credits */
-export function cliqTimeNote(lang: Lang, bought: "plan" | "renewal" | "theme" | "credits"): string {
+    or another one), one more month of the plan he is on, a theme, or photo credits. `starts`: the first day of another plan that waits for
+    the one he is on to end, which is not his within the hour */
+export function cliqTimeNote(lang: Lang, bought: "plan" | "renewal" | "theme" | "credits", starts: string | null = null): string {
   const ar = lang === "ar";
+  if (bought === "plan" && starts) {
+    const day = dateText(starts, lang, "day");
+    return ar ? `نؤكد دفعتك خلال 5 إلى 60 دقيقة من إرسال الطلب، وتبدأ باقتك الجديدة في ${day}.` : `We confirm your payment within 5 to 60 minutes after you send the request. Your new plan starts on ${day}.`;
+  }
   if (bought === "plan") return ar ? "تحصل على باقتك خلال 5 إلى 60 دقيقة من إرسال الطلب." : "You get your plan within 5 to 60 minutes after you send the request.";
   if (bought === "renewal") return ar ? "يُضاف شهرك الجديد خلال 5 إلى 60 دقيقة من إرسال الطلب." : "Your new month is added within 5 to 60 minutes after you send the request.";
   if (bought === "credits") return ar ? "يُضاف رصيدك خلال 5 إلى 60 دقيقة من إرسال الطلب." : "Your credits are added within 5 to 60 minutes after you send the request.";
