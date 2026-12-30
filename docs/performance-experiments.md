@@ -6,12 +6,13 @@ decided, including the ones that failed or were dropped. Started 30 Dec 2026 on 
 ## Running rank of the pull requests
 
 Ranked by size of win (how many people feel it, how often, by how much), then by lower risk. Nothing here is merged by the hunt: every pull request waits for a person.
+The live site has no real stores or orders yet, so "Matters" says whether a new, small store feels it now or only once stores grow.
 
-| Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk |
-| --- | --- | --- | --- | --- | --- |
-| 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium |
-| 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
-| 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low |
+| Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk | Matters |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
+| 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
+| 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
 
 Being built, not ranked until measured in a pull request: E2 and E5 to E23 below.
 
