@@ -5,6 +5,7 @@ import { refreshPublicSettings, shipWords, usePublicSettings, useSettingsHeard }
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq, PageHero } from "./parts";
 import { SHIPPING } from "./shippingContent";
+import { DELIVERY_Q } from "@/components/siteContent";
 import { ShipArt, ShotBrowser, SiteRows, TextRow } from "./solutionsAParts";
 import { OrderTracking } from "@/components/LiveCards";
 import { ShipSignpost } from "./ShipSignpost";
@@ -12,7 +13,7 @@ import "./solutions-a.css";
 
 /* The Shipping page (/solutions/shipping, /en/solutions/shipping): the approved mock-up's sections, in its order: the
    top, the orders page in a browser frame, the ways to deliver and an order's statuses, the questions and the closing
-   banner. Words in ./shippingContent.ts. Bastah Ship's price and cities: Diwan's live values once loaded, else the mock-up's "to confirm". */
+   banner. Words in ./shippingContent.ts. Bastah Ship's price and cities: Diwan's live values once loaded. */
 
 export function ShippingPage() {
   const lang = useSiteLang();
@@ -20,10 +21,11 @@ export function ShippingPage() {
   /* the same array while the language stays, so the card's drive isn't restarted by every draw */
   const steps = useMemo(() => p.order.steps.map((x) => x[lang]), [p.order.steps, lang]);
   /* Bastah Ship's price and cities as staff set them in Diwan (platform setting "dukkan_ship"), once this page heard the
-     server's answer; until then, or with none set, the mock-up's "to confirm" note (owner, 7 Dec: keep both) */
+     server's answer, as one more sentence of the delivery answer; until then, or with none set, the answer ends without it
+     (owner, 30 Dec 2026: no "to confirm" note) */
   const settings = usePublicSettings();
   /* any answer counts, a later one too (the settings are asked again when the tab comes back), so one failed request
-     doesn't leave "to confirm" up for good */
+     doesn't leave them out for good */
   const live = useSettingsHeard();
   useEffect(() => {
     void refreshPublicSettings();
@@ -31,9 +33,9 @@ export function ShippingPage() {
   const ship = live ? shipWords(settings, lang) : null;
   const price = ship?.price ? (ship.free ? ship.price : `${ship.price} ${p.methods.perOrder[lang]}`) : "";
   const faq = p.faq.map((x) => {
-    if (!("pending" in x) || !price || !ship?.cities.length) return x;
+    if (x !== DELIVERY_Q || !price || !ship?.cities.length) return x;
     const now = p.livePrice[lang].replace("{price}", price).replace("{cities}", ship.cities.join(lang === "ar" ? "، " : ", "));
-    return { q: x.q, a: { ...x.a, [lang]: `${x.a[lang]}: ${now}.` } };
+    return { q: x.q, a: { ...x.a, [lang]: `${x.a[lang]} ${now}` } };
   });
   return (
     <>

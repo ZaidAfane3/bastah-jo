@@ -25,7 +25,7 @@ export function RowText({ eyebrow, title, points, lead, side, children }: { eyeb
   return (
     <div data-rv={side}>
       <span className="eyebrow">{eyebrow[lang]}</span>
-      <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
+      <h2 className="h2">
         {title[lang]}
       </h2>
       {lead && <p className="lead">{lead[lang]}</p>}

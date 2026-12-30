@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { MCP_ADDRESS, type AppConnection } from "./claudeConnect";
 import type { ConnectionsState } from "./claudeConnections";
 import type { Lang } from "./content";
@@ -82,8 +83,12 @@ export const head = "flex items-center gap-3 text-[17px] !font-bold";
 export const CLAUDE_AT = { connect: "#connect-claude", apps: "#claude-apps" };
 
 /** Claude's own part of its page: the address and the steps while his plan has it, and the connected apps when there are
-    several (one is ended by the button at the top). Not read, or in no plan of his: the top of the page says so. */
+    several (one is ended by the button at the top). A list he saw stays while an app is left in it, so ending one of two
+    never looks like both went. Not read, or in no plan of his: the top of the page says so. */
 export function ClaudeBody({ lang, state, going = [], onDisconnect }: { lang: Lang; state: ConnectionsState; going?: string[]; onDisconnect: (a: AppConnection) => void }) {
+  const count = state.is === "ready" ? state.answer.apps.length : 0;
+  const [listed, setListed] = useState(count > 1);
+  if (count > 1 && !listed) setListed(true);
   if (state.is === "failed") return null;
   if (state.is === "loading")
     return (
@@ -95,10 +100,11 @@ export function ClaudeBody({ lang, state, going = [], onDisconnect }: { lang: La
       </div>
     );
   const { allowed, apps } = state.answer;
-  if (!allowed && apps.length < 2) return null;
+  const list = listed && count > 0;
+  if (!allowed && !list) return null;
   return (
     <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)] gap-[18px]">
-      {apps.length > 1 && <Apps lang={lang} apps={apps} going={going} onDisconnect={onDisconnect} />}
+      {list && <Apps lang={lang} apps={apps} going={going} onDisconnect={onDisconnect} />}
       {allowed && <Connect lang={lang} />}
     </div>
   );

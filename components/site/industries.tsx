@@ -92,7 +92,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
       />
       <section className="sec thp-sec">
         <div className="wrap">
-          <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
+          <h2 className="h2">
             {d.themesTitle[lang]}
           </h2>
           <ThemeCards ids={INDUSTRY_THEMES[slug]} prices={prices} />
@@ -102,7 +102,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
         <div className="wrap row">
           <div data-rv="r">
             <span className="eyebrow">{INDUSTRY_PAGE.listEyebrow[lang]}</span>
-            <h2 className="h2" style={{ fontSize: "clamp(28px,3.4vw,44px)" }}>
+            <h2 className="h2">
               {d.listTitle[lang]}
             </h2>
             <ul className="ticks">

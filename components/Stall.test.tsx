@@ -39,7 +39,21 @@ describe("the drawn sections", () => {
 /* Owner, 30 Dec 2026: the light goes behind the cards and words, so it is painted by the backgrounds, never by a layer of its own */
 it("the soft light behind the mouse draws nothing over the page", () => {
   expect(css("CursorGlow.tsx")).toMatch(/return null;/);
-  expect(css("home.css")).toMatch(/var\(--light-x\)/);
+  expect(css("home.css")).toMatch(/var\(--light-x,-600px\)/);
+  /* a browser that doesn't know the light keeps the skies behind white titles: every use has its own start */
+  for (const f of ["home.css", "legal.css", "site/pricing.css"]) expect(css(f), f).not.toMatch(/var\(--light(-[xy])?\)/);
+  /* a shorthand here would take the light away again */
+  expect(css("legal.css")).toMatch(/\.lp \.lgl \{[^}]*background-color:/);
+});
+
+it("the drawn stall fits a desktop whole, and waits unseen without keeping the keyboard from its links", () => {
+  expect(css("stall.css")).toMatch(/@media\(max-width:1139px\)\{\.bst-goods__stall\{min-width:1120px\}\}/);
+  expect(css("stall.css").match(/min-width:1120px/g)).toHaveLength(1);
+  expect(css("stallMotion.js")).not.toContain("walk.style.visibility");
+});
+
+it("no page of the website sets a heading's size by hand, so all follow the same sizes", () => {
+  for (const f of fs.readdirSync(path.join(__dirname, "site")).filter((x) => x.endsWith(".tsx") && !x.includes(".test."))) expect(css(`site/${f}`), f).not.toMatch(/<h[12][^>]*(fontSize|WIDE)/);
 });
 
 /* Owner, 30 Dec 2026: "the size of everything is so big": the headings stay moderate on a laptop */

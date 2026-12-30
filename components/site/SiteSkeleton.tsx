@@ -35,7 +35,6 @@ import "./siteSkeleton.css";
 
 type Hero = Omit<ComponentProps<typeof PageHero>, "children">;
 
-const WIDE_TITLE = { fontSize: "clamp(28px,3.4vw,44px)" };
 /* the screenshots' own size (Shot / Pic: 2880 x 1800 and 1600 x 1000) */
 const SHOT = { aspectRatio: "1.6" };
 
@@ -65,7 +64,7 @@ function RowWords({ eyebrow, title, lead }: { eyebrow: Bi; title: Bi; lead?: Bi 
       <span className="eyebrow">
         <W t={eyebrow} />
       </span>
-      <h2 className="h2" style={WIDE_TITLE}>
+      <h2 className="h2">
         <W t={title} />
       </h2>
       {lead && (
@@ -131,7 +130,7 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
   return (
     <section className="sec thp-sec">
       <div className="wrap">
-        <h2 className="h2" style={WIDE_TITLE}>
+        <h2 className="h2">
           <W t={INDUSTRIES[slug].themesTitle} />
         </h2>
         <ul className="thp">
