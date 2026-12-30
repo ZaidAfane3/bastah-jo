@@ -4,9 +4,11 @@ import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { jordanDate } from "@/server/jordanSql";
 import { emailNotice, notify } from "@/server/notify";
+import { sells } from "@/server/photoCreditPay";
 import { creditLine } from "@/server/photoCredits";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney } from "@/server/planTransfers";
 import { body, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
+import { readSetting } from "@/server/settings";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
 
@@ -61,7 +63,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     if (!confirm) {
       await c.query(`UPDATE photo_credit_requests SET status = 'refused', reason = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, [id, seal(reason), staff.id]);
       await audit(req, staff.id, "shop.payment_refused", target, reason, { request: id, reference: r.reference, ...about }, c);
-      news = { kind: "creditsRefused", params: { credits, reason } };
+      news = { kind: "creditsRefused", params: { credits, reason, ...(sells(await readSetting("photo_ai", c)) ? {} : { off: 1 }) } };
     } else {
       const money = { shop, amount, reference: r.reference, from: r.sent_on, to: storeToday() };
       let payment: string;

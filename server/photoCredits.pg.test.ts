@@ -564,6 +564,19 @@ describe.skipIf(!ok)("photo credits", () => {
     expect(await info(s)).toMatchObject({ on: false, credits: 20, history: [{ kind: "added" }] });
     expect((await answerTo(w.request, { confirm: true })).data).toEqual({ result: "ok" });
     expect((await info(w)).credits).toBe(50);
+    /* refused while off: nothing tells him to send it again, in the email or beside the payment */
+    await photoAi();
+    const r = await asked();
+    const { paymentsOf } = await import("./bastahPayments");
+    const again = async () => (await paymentsOf(r.id)).payments.map((p) => [p.status, p.over === true]);
+    await photoAi({ on: false });
+    sent.length = 0;
+    expect((await answerTo(r.request, { refuse: true, reason: "Nothing came in" })).data).toEqual({ result: "ok" });
+    await vi.waitFor(() => expect(sent.map((m) => m.text).join()).toContain("Nothing came in"));
+    expect(sent.map((m) => m.text).join()).not.toMatch(/طلبك مجددًا|send your request again/);
+    expect(await again()).toEqual([["refused", true]]);
+    await photoAi();
+    expect(await again()).toEqual([["refused", false]]);
     /* without the AI service's key it is off as well */
     await photoAi();
     vi.stubEnv("OPENROUTER_API_KEY", "");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { card, head } from "./ClaudeSettings";
 import { countNum } from "./arCount";
@@ -16,7 +17,7 @@ import { jodText, moneyText } from "./moneyText";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
 import { CreditCounts, creditWords } from "./PhotoCreditsCard";
-import { creditsAnswer, creditsChanged, creditsState, joinLines, NO_REFUND, offers, photosText, type CreditKind, type CreditRequest, type CreditsState, type Lines, type PhotoCreditsInfo } from "./photoCredits";
+import { creditsAnswer, creditsChanged, creditsShown, creditsState, joinLines, NO_REFUND, offers, photosText, type CreditKind, type CreditRequest, type CreditsState, type Lines, type PhotoCreditsInfo } from "./photoCredits";
 import { copy as payCopy, Line, Ways } from "./PayPlan";
 import { cleanReference, cliqTimeNote, REFERENCE_MAX } from "./planPay";
 import { usePrefs } from "./Prefs";
@@ -129,6 +130,13 @@ export function PhotoCredits() {
     };
   }, [attempt, read]);
 
+  /* never sold to him and off now (a tour and a guest too): the page is not his to see, as its card in Settings isn't */
+  const router = useRouter();
+  const hidden = state.is === "ready" && !creditsShown(state.info);
+  useEffect(() => {
+    if (hidden) router.replace("/settings");
+  }, [hidden, router]);
+
   const setRequest = (request: CreditRequest) => {
     from.current = ++turn.current;
     setState((s) => (s.is === "ready" ? { is: "ready", info: { ...s.info, request } } : s));
@@ -144,7 +152,7 @@ export function PhotoCredits() {
             <span className="min-w-0 text-muted">{whyRefused(lang, state.said) || payCopy[lang].failed}</span>
             <button type="button" onClick={() => setAttempt((n) => n + 1)} className={dkBtn("ghost")}>{payCopy[lang].retry}</button>
           </section>
-        ) : state.is === "loading" ? (
+        ) : state.is === "loading" || hidden ? (
           <div role="status" className="grid gap-[18px]">
             <span className="sr-only">{payCopy[lang].loading}</span>
             {["h-[78px]", "h-[78px]", "h-64"].map((h, i) => (

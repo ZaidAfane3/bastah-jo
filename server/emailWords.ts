@@ -646,22 +646,25 @@ export const creditsAddedEmail = (lang: EmailLang, p: { credits: number; amount:
       };
 };
 
-/** Staff did not confirm the CliQ transfer he sent for photo credits (`reason`: what staff wrote) */
-export const creditsRefusedEmail = (lang: EmailLang, p: { credits: number; reason: string }): EmailWords => {
+/** Staff did not confirm the CliQ transfer he sent for photo credits (`reason`: what staff wrote; `off`: none are
+    sold now, so nothing says to send it again) */
+export const creditsRefusedEmail = (lang: EmailLang, p: { credits: number; reason: string; off?: boolean }): EmailWords => {
   /* whole, as staff wrote it and as his bell shows it */
   const reason = line(p.reason, STAFF_TEXT.reason);
-  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(PHOTO_CREDITS_HREF) };
+  const button = p.off
+    ? { label: lang === "ar" ? "افتح رصيد الصور" : "Open Photo credits", url: link(PHOTO_CREDITS_HREF) }
+    : { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(PHOTO_CREDITS_HREF) };
   return lang === "ar"
     ? {
         subject: "لم يُؤكَّد تحويلك",
         heading: "لم يُؤكَّد تحويلك",
-        text: `لم تؤكد بسطة استلام تحويلك عن رصيد ${photosText(p.credits, "ar")}، ولم يُضف الرصيد.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
+        text: `لم تؤكد بسطة استلام تحويلك عن رصيد ${photosText(p.credits, "ar")}، ولم يُضف الرصيد.${reason ? `\nالسبب: ${reason}` : ""}${p.off ? "" : "\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا."}`,
         button,
       }
     : {
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
-        text: `Bastah couldn't confirm your transfer for ${photosText(p.credits, "en")}, so the credits weren't added.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
+        text: `Bastah couldn't confirm your transfer for ${photosText(p.credits, "en")}, so the credits weren't added.${reason ? `\nReason: ${reason}` : ""}${p.off ? "" : "\nOpen the payment page to upload the receipt and send your request again."}`,
         button,
       };
 };
