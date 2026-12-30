@@ -964,11 +964,12 @@ const SUM_ROW = `id, number, ${msSql("created_at")} AS created_at, status, items
 export const ORDERS_PAGE = 100;
 
 /** The shop's store orders for its owner, newest first, a page at a time: the newest ORDERS_PAGE, or those older than
-    the order `before` (its server id). `next`: what to ask for the page after, or null when there is none; `total`:
-    how many store orders the shop has, so the page can say how many it has not loaded yet. The customer's details come
-    opened (db() opens them). `q`: a client inside a transaction (tests), else the pool. */
+    the order `before` (its server id). `next`: what to ask for the page after, or null when there is none. The newest
+    page also carries the numbers of the whole list (countStoreOrders) and `archive`, the store's archive setting they
+    were counted with. The customer's details come opened (db() opens them). `q`: a client inside a transaction (tests),
+    else the pool. */
 /* `view`: every order (the default), or only the board's or the archive's (the Orders page and the Archive page) */
-export async function listStoreOrders(accountId: string, before: string | null = null, q?: { query: PoolClient["query"] }, view: OrderView = "all"): Promise<{ orders: MerchantStoreOrder[]; next: string | null; total?: number }> {
+export async function listStoreOrders(accountId: string, before: string | null = null, q?: { query: PoolClient["query"] }, view: OrderView = "all"): Promise<{ orders: MerchantStoreOrder[]; next: string | null } & Partial<OrderTally & { archive: Awaited<ReturnType<typeof storeArchive>> }>> {
   const pool = q ?? (await db());
   const a = await storeArchive(accountId, pool);
   const vw = viewWhere(view, a);
@@ -979,9 +980,33 @@ export async function listStoreOrders(accountId: string, before: string | null =
   );
   const more = rows.length > ORDERS_PAGE;
   const page = rows.slice(0, ORDERS_PAGE);
-  /* the total only with the first page (later pages leave it out, and the page keeps the one it has) */
-  const total = older ? undefined : Number((await pool.query(`SELECT count(*)::int AS n FROM store_orders WHERE account_id = $1${vw}`, [accountId])).rows[0].n);
-  return { orders: await stageTimes(pool, page.map(merchantRow)), next: more ? String(page[page.length - 1].id) : null, total };
+  /* the numbers only with the first page (later pages leave them out, and the page keeps the ones it has) */
+  const tally = older ? {} : { ...(await countStoreOrders(pool, accountId, view, a)), archive: a };
+  return { orders: await stageTimes(pool, page.map(merchantRow)), next: more ? String(page[page.length - 1].id) : null, ...tally };
+}
+
+/** `total`: how many store orders the view has, so the page can say how many it has not loaded yet; `counts`: how many
+    of them in each status (every order, not only the pages loaded; an archived one is not counted in its column of the
+    board); `archived`: with the board only, how many are in the archive instead. */
+type OrderTally = { total: number; counts: Record<string, number>; archived?: number };
+
+/* All three from one reading of the store's orders: an order is archived by the clock (archivedAtSql), so no index can
+   count them, and every open Orders page asks each minute. One reading also means they always add up: no order moves to
+   the archive between two of them. */
+async function countStoreOrders(pool: { query: PoolClient["query"] }, accountId: string, view: OrderView, a: ArchiveSetting): Promise<OrderTally> {
+  const { rows } = await pool.query(
+    view === "all"
+      ? `SELECT status, false AS away, count(*)::int AS n FROM store_orders WHERE account_id = $1 GROUP BY status`
+      : `SELECT status, ${archivedAtSql(a)} IS NOT NULL AS away, count(*)::int AS n FROM store_orders WHERE account_id = $1 GROUP BY 1, 2`,
+    [accountId],
+  );
+  const sum = (list: { n: number }[]) => list.reduce((s, r) => s + Number(r.n), 0);
+  const inView = rows.filter((r: { away: boolean }) => r.away === (view === "archive"));
+  return {
+    total: sum(inView),
+    counts: Object.fromEntries(inView.map((r: { status: string; n: number }) => [r.status, Number(r.n)])),
+    ...(view === "board" ? { archived: sum(rows.filter((r: { away: boolean }) => r.away)) } : {}),
+  };
 }
 
 /** The shop's store orders for the home page and Reports, newest first, `max` at a time (the newest, or those older than
@@ -1029,15 +1054,6 @@ export async function campaignOrders(accountId: string, from: number): Promise<{
   const orders = rows.map(merchantRow);
   const facts = await orderFactsFor(pool, accountId, orders, false);
   return orders.map((o, i) => ({ order: facts.store.has(o.serverId) ? { ...o, facts: facts.store.get(o.serverId) } : o, code: String(rows[i].campaign), source: String(rows[i].campaign_source ?? "other") }));
-}
-
-/** How many store orders the shop has in each status (the Orders page counts every order, not only the pages loaded).
-    `view` "board": only the orders on the board (an archived one is not counted in its column) */
-export async function storeOrderCounts(accountId: string, q?: { query: PoolClient["query"] }, view: OrderView = "all"): Promise<Record<string, number>> {
-  const pool = q ?? (await db());
-  const vw = view === "all" ? "" : viewWhere(view, await storeArchive(accountId, pool));
-  const { rows } = await pool.query(`SELECT status, count(*)::int AS n FROM store_orders WHERE account_id = $1${vw} GROUP BY status`, [accountId]);
-  return Object.fromEntries(rows.map((r: { status: string; n: number }) => [r.status, Number(r.n)]));
 }
 
 /** The shop's store orders that match a search (records.ts orderMatches: number, name, phone, email) and/or are in one

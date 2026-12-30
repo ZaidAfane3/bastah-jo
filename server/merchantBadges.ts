@@ -16,14 +16,17 @@ const MERCHANT_BADGE_TABS = ["orders", "carts", "signups"] as const;
 export type MerchantBadgeTab = (typeof MERCHANT_BADGE_TABS)[number];
 export const isMerchantBadgeTab = (v: unknown): v is MerchantBadgeTab => typeof v === "string" && (MERCHANT_BADGE_TABS as readonly string[]).includes(v);
 
-/* one count per page, each from that page's own moment, seen.at ($1 is the account) */
+/* One count per page, each from that page's own moment, seen.at ($1 is the account). Every open page of the dashboard asks
+   each minute, so orders and carts compare their own column with that moment, never a sum made from it: Postgres then goes
+   straight to the new ones in an index that starts with the account (store_orders_account_created, store_carts_account)
+   instead of reading everything the store has. */
 const COUNT_SQL: Record<MerchantBadgeTab, string> = {
   orders: `SELECT count(*) FROM store_orders o WHERE o.account_id = $1 AND o.created_at > seen.at`,
   /* the moment a cart became abandoned is its last change plus the idle hour: counted once that moment has passed, and
      only if it came after his look (a cart he saw in the list, still waiting, is not new again) */
   carts: `SELECT count(*) FROM store_carts c WHERE c.account_id = $1 AND c.recovered_at IS NULL AND jsonb_array_length(c.items) > 0
-            AND c.updated_at + make_interval(mins => ${CART_IDLE_MINUTES}) > seen.at
-            AND c.updated_at + make_interval(mins => ${CART_IDLE_MINUTES}) <= now()`,
+            AND c.updated_at > seen.at - make_interval(mins => ${CART_IDLE_MINUTES})
+            AND c.updated_at <= now() - make_interval(mins => ${CART_IDLE_MINUTES})`,
   signups: `SELECT count(*) FROM store_signups s WHERE s.account_id = $1 AND s.created_at > seen.at`,
 };
 

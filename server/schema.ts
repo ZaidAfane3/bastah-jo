@@ -1140,6 +1140,9 @@ export const DIWAN_SCHEMA = `
     seen_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (account_id, tab)
   );
+  /* the orders placed since he last looked, counted every minute on every open page of his dashboard: read from the index
+     alone, however many orders the store or the other stores have */
+  CREATE INDEX IF NOT EXISTS store_orders_account_created ON store_orders (account_id, created_at);
   /* sent_at: when a document reached Diwan: when it was sent, or for an old courier proof kept as a draft, when it was
      handed over (a save of his delivery choice, or the start-up below). Rows from before take the day they were sent. */
   ALTER TABLE documents ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;

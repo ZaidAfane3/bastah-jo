@@ -1,6 +1,6 @@
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
-import { allStoreOrders, findStoreOrders, listStoreOrders, onlineRev, storeArchive, storeOrderByNumber, storeOrderCounts, type OrderView } from "@/server/storeOrders";
+import { allStoreOrders, findStoreOrders, listStoreOrders, onlineRev, storeOrderByNumber, type OrderView } from "@/server/storeOrders";
 import { merchantRoute } from "@/server/tickets";
 import { orderFactsFor } from "@/server/reportData";
 import { ALL_ORDERS_PAGE } from "@/components/orderCut";
@@ -60,16 +60,9 @@ export const GET = merchantRoute(async (req, me) => {
     const all = await allStoreOrders(me.id, ALL_PAGE, undefined, before);
     return answer({ result: "ok", orders: all.orders, ...(before ? {} : { handFacts: all.hand }), next: all.next });
   }
-  const before = sp.get("before");
-  const page = await listStoreOrders(me.id, before, undefined, view);
-  /* the board's newest page also says how many orders are in the archive, so a store whose orders are all archived
-     still sees its Orders page (the archive's chip and its box) instead of "No orders yet" */
-  const archived = !before && view === "board" ? Object.values(await storeOrderCounts(me.id, undefined, "archive")).reduce((s, n) => s + n, 0) : null;
-  return answer({
-    result: "ok",
-    ...page,
-    ...(before ? {} : { counts: await storeOrderCounts(me.id, undefined, view), archive: await storeArchive(me.id) }),
-    ...(archived !== null ? { archived } : {}),
-    rev: await onlineRev(await db(), me.id),
-  });
+  /* the newest page with its numbers, all from one reading (server/storeOrders.ts countStoreOrders). The board's also says
+     how many orders are in the archive, so a store whose orders are all archived still sees its Orders page (the
+     archive's chip and its box) instead of "No orders yet" */
+  const page = await listStoreOrders(me.id, sp.get("before"), undefined, view);
+  return answer({ result: "ok", ...page, rev: await onlineRev(await db(), me.id) });
 });
