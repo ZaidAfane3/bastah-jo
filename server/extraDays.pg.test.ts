@@ -377,7 +377,7 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     expect(await most(s.id)).toBe(0);
   });
 
-  it("a renewal confirmed after the days keeps them apart from the month he paid for; one of another plan ends them", async () => {
+  it("once a payment is confirmed nothing given before it goes back: no day he paid for is ever taken", async () => {
     const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
     const confirm = async (id: string, plan: PlanId, amount: number) => {
       const was = await row(id);
@@ -386,17 +386,23 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
       const res = await POST(req(`/api/diwan/plan-requests/${r.id}`, "POST", { confirm: true, until: gives.until, myPassword: PASSWORD }, staffCookie), ctx(String(r.id)));
       expect(await res.json()).toMatchObject({ result: "ok" });
     };
-    const s = await store("growth");
-    await paidTo(s.id, real(10));
-    await give(s.id, 7);
-    await confirm(s.id, "growth", 19.99);
-    const { until } = await row(s.id);
-    expect(await most(s.id)).toBe(7);
-    expect(await take(s.id, 7)).toEqual({ status: 200, result: "ok" });
-    expect((await row(s.id)).until).toBe(plus(until, -7));
-    await give(s.id, 7);
-    await confirm(s.id, "pro", 39.99);
-    expect(await most(s.id)).toBe(0);
+    for (const [plan, amount] of [["growth", 19.99], ["pro", 39.99]] as const) {
+      const s = await store("growth");
+      /* given 30 days, 29 of them used by now */
+      await paidTo(s.id, real(1));
+      await pool.query(`UPDATE shops SET extra_days = 30 WHERE account_id = $1`, [s.id]);
+      expect(await most(s.id)).toBe(1);
+      await confirm(s.id, plan, amount);
+      const { until } = await row(s.id);
+      expect(until > real(27)).toBe(true);
+      expect(await most(s.id)).toBe(0);
+      expect(await take(s.id, 1)).toEqual({ status: 409, result: "too-many", most: 0 });
+      expect((await row(s.id)).until).toBe(until);
+      /* given after it, they can */
+      await give(s.id, 7);
+      expect(await take(s.id, 7)).toEqual({ status: 200, result: "ok" });
+      expect((await row(s.id)).until).toBe(until);
+    }
   });
 
   it("taken back from a store with no plan: its own days to choose stay, and paused orders pause again only after today", async () => {
