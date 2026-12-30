@@ -44,6 +44,8 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */
   "shop.plan": ["Changed a store's plan", "غيّر باقة متجر"],
+  /* its photo credits added or removed by hand (app/api/diwan/shops/[id]/credits): never a payment */
+  "shop.credits": ["Changed a store's photo credits", "عدّل رصيد صور متجر"],
   "shop.totp.off": ["Turned off a merchant's 2-step sign-in", "أوقف التحقق بخطوتين لتاجر"],
   /* "Show contacts" (security F08): a merchant's email and mobile shown, after the staff member's password */
   "shop.contacts": ["Looked at a merchant's email and mobile", "اطّلع على بريد تاجر وجواله"],

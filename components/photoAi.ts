@@ -62,6 +62,8 @@ export type PhotoAiInfo =
       full: boolean;
       /** the ones he bought (components/photoCredits.ts), used once there is no free one */
       credits: number;
+      /** his CliQ payment for some waits to be confirmed */
+      paying: boolean;
       accepted: boolean;
       /** the days a photo he doesn't use is kept, told before he accepts */
       keepDays: number;
@@ -88,8 +90,9 @@ export const fateOf = (status: PhotoEdit["status"]): PhotoFate => (status === "d
 /** `made`: free ones, out of Bastah's `total`; `paid`: with a credit a store bought; `incomeJod`: packs confirmed this month */
 export type PhotoOverview = { made: number; paid: number; incomeJod: number; total: number; failed: number; costUsd: number; keepDays: number; on: boolean; ready: boolean };
 export type PhotoStoreRow = { id: string; shop: string; owner: string; storeNumber: number | null; used: number; limit: number; /** credits left, and bought since the start */ credits: number; bought: number; all: number; last: string | null };
-/** A line of the credit history: `by`: the staff member who confirmed the payment; `request`: that payment's pack; `product`: the photo's */
-export type PhotoCreditRow = { id: string; shopId: string; shop: string; owner: string; storeNumber: number | null; kind: CreditKind; amount: number; balance: number; at: string; by: string | null; paid: { jod: number; reference: string } | null; product: string };
+/** A line of the credit history: `by`: the staff member who confirmed the payment or changed the credits, and `reason` why by
+    hand; `paid`: the payment; `product`: the photo's */
+export type PhotoCreditRow = { id: string; shopId: string; shop: string; owner: string; storeNumber: number | null; kind: CreditKind; amount: number; balance: number; at: string; by: string | null; reason: string | null; paid: { jod: number; reference: string } | null; product: string };
 export type PhotoRow = {
   id: string;
   shopId: string;

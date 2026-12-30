@@ -28,7 +28,7 @@ type Detail = {
   /* a Bastah Ship mark: the store's order number (its delivery state is the "shipState" change) */
   order?: string;
   /* a CliQ transfer refused, or closed as a payment recorded already: its plan or its theme, and its number */
-  plan?: string; reference?: string; /* the photos of a pack of photo credits */ credits?: number; theme?: { id: string; en?: string; ar?: string };
+  plan?: string; reference?: string; /* the photos of a pack of photo credits, or how many were added or removed by hand (below zero) */ credits?: number; theme?: { id: string; en?: string; ar?: string };
 };
 export type ActivityRow = {
   id: string;
@@ -143,6 +143,8 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined, theme: themeOf(m), credits: creditsOf(m) };
     case "shop.plan":
       return { changes: ["plan", "paidUntil"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };
+    case "shop.credits":
+      return { ...(typeof m.change === "number" ? { credits: m.change } : {}), changes: [{ field: "credits", from: str(before?.credits), to: str(after?.credits) }] };
     case "shop.payment_edit": {
       /* each value that changed, from what to what; the note only named (its words stay on the payment) */
       const changes: Change[] = [];

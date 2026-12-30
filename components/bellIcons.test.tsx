@@ -19,6 +19,8 @@ it.each([
   ["themePaymentRefused", { theme: "lamma", nameEn: "Lamma", reason: "x" }, "alert"],
   ["creditsAdded", { credits: "50", amount: "7.500" }, "done"],
   ["creditsRefused", { credits: "50", reason: "x" }, "alert"],
+  ["creditsAdjusted", { credits: "20", balance: "70" }, "done"],
+  ["creditsAdjusted", { credits: "-20", balance: "50" }, "image"],
 ] as [AppNotification["kind"], Record<string, string>, DkIconName][])("%s %o", (kind, params, icon) => {
   const items = [{ id: "1", kind, icon: answerIcon({ kind, params }), read: true, text: "x", when: "" }];
   const html = renderToStaticMarkup(createElement(BellPanel, { lang: "en", items, tab: 0, setTab: () => {}, unread: 0, onMarkAll: () => {}, onPick: () => {} }));

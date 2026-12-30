@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DkIcon } from "./dash/Icon";
 import { dateText, jordanMonthEnd } from "./jordanTime";
 import { pictureLimitWords } from "./mediaRules";
 import { merchantCall, onServer } from "./merchantApi";
+import { getNotifications, onNotificationsChange } from "./notifications";
 import { PHOTO_ACCEPT, PHOTO_STYLES, type PhotoAiInfo, type PhotoEdit, type PhotoStyle } from "./photoAi";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { PHOTO_WORDS, PHOTO_STYLE_WORDS } from "./photoWords";
@@ -12,6 +14,7 @@ import { PHOTO_WORDS, PHOTO_STYLE_WORDS } from "./photoWords";
 /* «حسّن الصورة» / "Improve photo" in the product editor (owner, 30 Dec 2026; server/photoAi.ts): the pop-up opened from
    one of a product's photos. He picks a style, waits (or closes it: the new photo waits for him), then sees both side by
    side: "Use" adds the new one to the product's photos, "Try again" makes another, "Cancel" leaves things as they were.
+   With no free photo and no credit left it says so and where to buy some, in place of the styles (owner, 30 Dec 2026).
    His own photo is never touched. The first time he accepts PHOTO_ACCEPT; the server keeps the date. */
 
 type On = Extract<PhotoAiInfo, { on: true }>;
@@ -35,6 +38,8 @@ export function usePhotoAi(wanted: boolean): [On | null, () => Promise<On | null
 
 type Problem = keyof (typeof PHOTO_WORDS)["en"]["problems"];
 const PROBLEMS = new Set(Object.keys(PHOTO_WORDS.en.problems));
+/* the bell's newest word on his credits: added, refused or changed */
+const creditNews = () => getNotifications().find((n) => n.kind.startsWith("credits"))?.id;
 
 export function ImprovePhoto({
   lang,
@@ -66,19 +71,49 @@ export function ImprovePhoto({
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState<"ask" | "use" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /* the server said none is left (another tab used the last one), true until it is read again */
+  const [spent, setSpent] = useState<{ info: On; why: "limit" | "full" } | null>(null);
   const alive = useRef(true);
   const box = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLHeadingElement>(null);
   const making = edit?.status === "running";
   const ready = edit?.status === "done";
   const left = Math.max(0, info.limit - info.used);
+  /* no free photo is left: his credits are used, one a photo, and with none he is told how to get some */
+  const noFree = left === 0 ? "limit" : info.full ? "full" : null;
+  const none = spent?.info === info ? spent.why : info.credits > 0 ? null : noFree;
+  const told = !!none && !making;
 
   useEffect(() => {
     alive.current = true;
-    box.current?.focus();
     return () => {
       alive.current = false;
     };
   }, []);
+
+  /* his balance is read again as it opens, when he comes back to the tab, and when the bell says his credits came */
+  useEffect(() => {
+    void onInfo();
+    const back = () => void (document.visibilityState === "visible" && onInfo());
+    document.addEventListener("visibilitychange", back);
+    let last = creditNews();
+    const off = onNotificationsChange(() => {
+      const now = creditNews();
+      if (now === last) return;
+      last = now;
+      void onInfo();
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      off();
+    };
+  }, [onInfo]);
+
+  /* the message is read out as it takes the place of what he had (not over a new photo that has just come) */
+  const toHead = told && (!ready || !!spent);
+  useEffect(() => {
+    (toHead ? head.current : box.current)?.focus();
+  }, [toHead]);
 
   /* asks until the photo is there; a lost connection only asks again */
   const id = edit?.id;
@@ -123,7 +158,8 @@ export function ImprovePhoto({
     if ((r?.data.result === "ok" || r?.data.result === "busy") && got?.photo === photo) {
       setEdit(got);
       setStyle(got.style);
-    } else {
+    } else if (r?.data.result === "limit" || r?.data.result === "full") setSpent({ info, why: r.data.result });
+    else {
       const why = String(r?.data.result ?? "");
       setProblem(w.problems[(PROBLEMS.has(why) ? why : r ? "failed" : "offline") as Problem]);
     }
@@ -151,16 +187,23 @@ export function ImprovePhoto({
     onClose();
   };
 
-  /* no free photo is left: his credits are used, one a photo, and with none he can buy some */
-  const noFree = left === 0 ? w.problems.limit : info.full ? w.problems.full : null;
-  const over = info.credits > 0 ? null : noFree;
-  const count = (
+  const count = !none && (
     <p className="pp-ai-left">
-      {noFree && !over ? w.usesCredit(info.credits) : w.left(left, info.limit)}
+      {noFree ? w.usesCredit(info.credits) : w.left(left, info.limit)}
       {!noFree && info.credits > 0 && <span className="block">{w.credits(info.credits)}</span>}
     </p>
   );
-  const buy = (look: "ink" | "ghost") => <Link href={PHOTO_CREDITS_HREF} className={`pp-btn pp-btn--${look}`}>{w.buy}</Link>;
+  const buy = (look: "ink" | "ghost") => <Link href={PHOTO_CREDITS_HREF} className={`pp-btn pp-btn--${look}`}>{info.paying ? w.none.see : w.none.buy}</Link>;
+  const day = dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth");
+  const message = none && (
+    <div className="pp-ai-none">
+      <span className="pp-ai-none-i"><DkIcon name={info.paying ? "clock" : "image"} size={24} /></span>
+      <div>
+        <h3 ref={head} tabIndex={-1} aria-describedby="pp-ai-none">{info.paying ? w.none.paying : w.none.title}</h3>
+        <p id="pp-ai-none">{info.paying ? w.none.wait : `${none === "full" ? w.none.full(day) : info.limit > 0 ? w.none.used(day) : w.none.plan} ${w.none.can}`}</p>
+      </div>
+    </div>
+  );
   const styles = (
     <fieldset className="pp-ai-styles" disabled={!!busy}>
       <legend>{w.pick}</legend>
@@ -200,7 +243,7 @@ export function ImprovePhoto({
             </figure>
           </div>
           <p className="pp-ai-check">{w.check}</p>
-          {styles}
+          {message || styles}
         </>
       ) : making ? (
         <div className="pp-ai-wait" role="status">
@@ -213,7 +256,7 @@ export function ImprovePhoto({
           <p>{w.wait}</p>
         </div>
       ) : (
-        <>
+        message || <>
           <div className="pp-ai-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photo} alt="" />
@@ -229,9 +272,8 @@ export function ImprovePhoto({
         </>
       )}
 
-      {problem && (making || problem !== over) && <p role="alert" className="pp-err">{problem}</p>}
-      {!making && over && <p role={problem === over ? "alert" : undefined} className="pp-err">{over}{left === 0 ? ` ${w.back(dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth"))}` : ""}</p>}
-      {!making && full && <p className="pp-err">{w.noRoom(max)}</p>}
+      {problem && <p role="alert" className="pp-err">{problem}</p>}
+      {!making && full && (ready || !none) && <p className="pp-err">{w.noRoom(max)}</p>}
 
       <div className="pp-ai-foot">
         {count}
@@ -241,11 +283,11 @@ export function ImprovePhoto({
           ) : (
             <>
               <button type="button" onClick={cancel} className="pp-btn pp-btn--ghost">{w.cancel}</button>
-              {ready && over && buy("ghost")}
-              {ready && !over && <button type="button" onClick={() => void make()} disabled={!!busy} aria-busy={busy === "ask"} className="pp-btn pp-btn--ghost">{w.again}</button>}
+              {ready && none && buy("ghost")}
+              {ready && !none && <button type="button" onClick={() => void make()} disabled={!!busy} aria-busy={busy === "ask"} className="pp-btn pp-btn--ghost">{w.again}</button>}
               {ready ? (
                 <button type="button" onClick={() => void use()} disabled={!!busy || full} aria-busy={busy === "use"} className="pp-btn pp-btn--ink">{w.use}</button>
-              ) : over ? (
+              ) : none ? (
                 buy("ink")
               ) : (
                 <button type="button" onClick={() => void make()} disabled={!!busy || full || (!info.accepted && !accept)} aria-busy={busy === "ask"} className="pp-btn pp-btn--ink">{w.make}</button>

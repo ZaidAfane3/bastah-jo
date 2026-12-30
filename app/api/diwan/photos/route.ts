@@ -1,5 +1,5 @@
 import { fateOf, isPhotoStyle, PHOTO_FATES, PHOTO_USD, type PhotoCreditRow, type PhotoFate, type PhotoOverview, type PhotoRow, type PhotoStoreRow } from "@/components/photoAi";
-import type { CreditKind } from "@/components/photoCredits";
+import { CREDIT_KINDS, type CreditKind } from "@/components/photoCredits";
 import { planIn } from "@/components/plans";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
@@ -13,11 +13,11 @@ export const dynamic = "force-dynamic";
 
 /* Diwan's Photos page: every photo «حسّن الصورة» made (server/photoAi.ts), read only. The pictures themselves come one by
    one from ./[id]/picture, never as an address of a store.
-   - ?view=overview: the month in Jordan's time: free ones made out of Bastah's most, those made with bought credits, failed,
+   - ?view=overview: the month in Jordan's time: free ones made out of Bastah's most, those made with credits, failed,
      what they all cost, and what stores paid for credits.
-   - ?view=stores: each store that ever made one or bought credits, most this month first.
-   - ?view=credits: the credit history (server/photoCredits.ts), newest first, 30 at a time, by store and Jordan day. Only
-     read: no route changes or deletes a line, and the database refuses to.
+   - ?view=stores: each store that ever made one or got credits, most this month first.
+   - ?view=credits: the credit history (server/photoCredits.ts), newest first, 30 at a time, by store, kind (?kind=) and Jordan
+     day. Only read: no route changes or deletes a line, and the database refuses to.
    - else the photos, newest first, 30 at a time (?before=<id>), by store (?shop=), Jordan day (?from=, ?to=), style and
      what became of them (?status=). */
 const PAGE = 30;
@@ -99,13 +99,15 @@ export const GET = staffRoute("shops.read", async (req) => {
   if (!credits && isPhotoStyle(style)) where.push(`e.style = ${add(style)}`);
   const fate = p.get("status") as PhotoFate;
   if (!credits && PHOTO_FATES.includes(fate)) where.push(FATE_SQL[fate]);
+  const kind = p.get("kind") as CreditKind;
+  if (credits && CREDIT_KINDS.includes(kind)) where.push(`e.kind = ${add(kind)}`);
   const before = p.get("before") ?? "";
   if (/^\d{1,18}$/.test(before)) where.push(`e.id < ${add(before)}`);
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const [list, one] = await Promise.all([
     credits
       ? pool.query(
-          `SELECT e.id, e.account_id, e.kind, e.amount, e.balance, e.created_at, st.name AS by, pay.amount::float AS jod, r.amount::float AS asked, r.reference, ph.product_name,
+          `SELECT e.id, e.account_id, e.kind, e.amount, e.balance, e.reason, e.created_at, st.name AS by, pay.amount::float AS jod, r.amount::float AS asked, r.reference, ph.product_name,
                   COALESCE(s.name, '') AS shop, a.name AS owner, s.store_number
              FROM photo_credits e JOIN accounts a ON a.id = e.account_id LEFT JOIN shops s ON s.account_id = e.account_id
                   LEFT JOIN staff st ON st.id = e.staff_id LEFT JOIN photo_credit_requests r ON r.id = e.request_id LEFT JOIN payments pay ON pay.id = r.payment_id
@@ -130,7 +132,7 @@ export const GET = staffRoute("shops.read", async (req) => {
     shop: one?.rows[0] ? { name: one.rows[0].name, number: one.rows[0].store_number } : null,
     rows: shown.map((r): PhotoRow | PhotoCreditRow => {
       const of = { id: String(r.id), shopId: String(r.account_id), shop: r.shop, owner: r.owner, storeNumber: numberOf(r.store_number), at: new Date(r.created_at).toISOString() };
-      if (credits) return { ...of, kind: r.kind as CreditKind, amount: r.amount, balance: r.balance, by: r.by, paid: r.reference === null ? null : { jod: r.jod ?? r.asked, reference: r.reference }, product: productNameOf(r.product_name ?? "") };
+      if (credits) return { ...of, kind: r.kind as CreditKind, amount: r.amount, balance: r.balance, by: r.by, reason: r.reason, paid: r.reference === null ? null : { jod: r.jod ?? r.asked, reference: r.reference }, product: productNameOf(r.product_name ?? "") };
       return {
         ...of,
         product: productNameOf(r.product_name),

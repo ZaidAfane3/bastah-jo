@@ -47,7 +47,7 @@ const words = {
     off: "“Improve photo” was turned off a moment ago, so credits can't be bought now. If you already sent the money, write to support.",
     closedText: "You can buy credits here soon.",
     history: "Your credits so far",
-    kinds: { added: "Credits you bought", used: "A photo you made", returned: "Came back: the photo couldn't be made" } satisfies Record<CreditKind, string>,
+    kinds: { added: "Credits you bought", used: "A photo you made", returned: "Came back: the photo couldn't be made", adjusted: "Changed by Bastah" } satisfies Record<CreditKind, string>,
     balance: (n: string) => `Left: ${n}`,
     none: "Nothing yet. What you buy and use shows here.",
     older: "Show older",
@@ -65,7 +65,7 @@ const words = {
     off: "أُوقفت «حسّن الصورة» قبل لحظات، فلا يمكن شراء رصيد الآن. إن كنت قد حوّلت المبلغ، راسل الدعم.",
     closedText: "سيتاح شراء الرصيد من هنا قريبًا.",
     history: "سجل رصيدك",
-    kinds: { added: "رصيد اشتريته", used: "صورة أنشأتها", returned: "عاد إلى رصيدك: تعذّر إنشاء الصورة" } satisfies Record<CreditKind, string>,
+    kinds: { added: "رصيد اشتريته", used: "صورة أنشأتها", returned: "عاد إلى رصيدك: تعذّر إنشاء الصورة", adjusted: "تعديل من بسطة" } satisfies Record<CreditKind, string>,
     balance: (n: string) => `المتبقي: ${n}`,
     none: "لا شيء بعد. يظهر هنا ما تشتريه وما تستخدمه.",
     older: "عرض الأقدم",
@@ -115,8 +115,9 @@ export function PhotoCredits() {
     const back = () => document.visibilityState === "visible" && void read();
     document.addEventListener("visibilitychange", back);
     let told: string | null = null;
+    const opened = Date.now();
     const off = onNotificationsChange(() => {
-      const id = creditsAnswer(getNotifications(), shown.current);
+      const id = creditsAnswer(getNotifications(), shown.current, opened);
       if (!id || id === told) return;
       told = id;
       void read();

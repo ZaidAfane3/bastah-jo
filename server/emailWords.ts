@@ -638,6 +638,19 @@ export const creditsRefusedEmail = (lang: EmailLang, p: { credits: number; reaso
       };
 };
 
+/** Staff added photo credits by hand, or removed some (`credits` below zero), and what he has now. Not why: that is staff's */
+export const creditsAdjustedEmail = (lang: EmailLang, p: { credits: number; balance: number }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح رصيد الصور" : "Open Photo credits", url: link(PHOTO_CREDITS_HREF) };
+  const [n, left] = [photosText(Math.abs(p.credits), lang), photosText(p.balance, lang)];
+  if (p.credits < 0)
+    return lang === "ar"
+      ? { subject: "تغيّر رصيد صورك", heading: "تغيّر رصيد صورك", text: `خصمت بسطة من رصيد صور متجرك: ${n}.\nرصيدك الآن: ${left}.\nإن كان لديك سؤال، راسل الدعم.`, button }
+      : { subject: "Your photo credits changed", heading: "Your photo credits changed", text: `Bastah removed credits for ${n} from your store.\nYou now have credits for ${left}.\nIf you have a question, write to support.`, button };
+  return lang === "ar"
+    ? { subject: "أُضيف رصيد الصور", heading: "أُضيف رصيد الصور", text: `أضافت بسطة إلى رصيد صور متجرك: ${n}.\nرصيدك الآن: ${left}.`, button }
+    : { subject: "Your photo credits were added", heading: "Your photo credits were added", text: `Bastah added credits for ${n} to your store.\nYou now have credits for ${left}.`, button };
+};
+
 /** Bastah lifted his store's suspension. `planEnded`: customers still can't open it, as its plan ended */
 export const shopReactivatedEmail = (lang: EmailLang, planEnded = false): EmailWords => {
   if (planEnded) {

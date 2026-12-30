@@ -73,6 +73,8 @@ const FIELD: Record<string, [string, string]> = {
   /* a store's plan (shop.plan) */
   plan: ["plan", "الباقة"],
   paidUntil: ["paid until", "مدفوعة حتى"],
+  /* a store's photo credits changed by hand (shop.credits) */
+  credits: ["photo credits", "رصيد الصور"],
   /* a Bastah Ship mark (ship.order.mark) */
   shipState: ["delivery", "التوصيل"],
 };
@@ -285,6 +287,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if ((row.action === "shop.payment" || transfer) && d.theme) bits.push(`${t("Theme: ", "ثيم: ")}${themeNameOf(t, d.theme.id, d.theme)}`);
   if ((row.action === "shop.payment" || transfer) && d.credits) bits.push(creditsWords(t, d.credits));
   if ((row.action === "shop.payment" || transfer) && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
+  if (row.action === "shop.credits" && d.credits) bits.push(`\u2066${d.credits > 0 ? "+" : ""}${f.num(d.credits)}\u2069`);
   /* (isolate marks: a number typed in the other language keeps its own order) */
   if (transfer && d.reference) bits.push(`\u2068${latin(d.reference)}\u2069`);
   if (row.action === "settings.change" && row.targetId) bits.push(settingWords(t, row.targetId));

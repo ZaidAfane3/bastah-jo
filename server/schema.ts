@@ -2131,7 +2131,7 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS photo_credit_requests_account ON photo_credit_requests (account_id, id DESC);
   CREATE INDEX IF NOT EXISTS photo_credit_requests_receipt ON photo_credit_requests (receipt_id);
   /* photo_credits: the record, one line for every credit added (request_id: what was paid for, staff_id: who confirmed it),
-     used or returned (edit_id: the photo). balance: what he had after it, never under zero. A payment adds once, and a photo
+     used or returned (edit_id: the photo), or adjusted by hand (staff_id: who, reason: why, kept sealed). balance: what he had after it, never under zero. A payment adds once, and a photo
      uses and gives back once. Lines are never changed, and go only with the account (a trigger refuses the rest). */
   CREATE TABLE IF NOT EXISTS photo_credits (
     id          BIGSERIAL PRIMARY KEY,
@@ -2142,10 +2142,12 @@ export const DIWAN_SCHEMA = `
     edit_id     BIGINT REFERENCES photo_edits (id),
     request_id  BIGINT REFERENCES photo_credit_requests (id),
     staff_id    BIGINT REFERENCES staff (id),
+    reason      TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK ((kind = 'added' AND amount > 0 AND request_id IS NOT NULL AND staff_id IS NOT NULL AND edit_id IS NULL)
         OR (kind = 'used' AND amount = -1 AND edit_id IS NOT NULL AND request_id IS NULL)
-        OR (kind = 'returned' AND amount = 1 AND edit_id IS NOT NULL AND request_id IS NULL))
+        OR (kind = 'returned' AND amount = 1 AND edit_id IS NOT NULL AND request_id IS NULL)
+        OR (kind = 'adjusted' AND amount <> 0 AND staff_id IS NOT NULL AND reason <> '' AND reason IS NOT NULL AND edit_id IS NULL AND request_id IS NULL))
   );
   CREATE UNIQUE INDEX IF NOT EXISTS photo_credits_request ON photo_credits (request_id) WHERE request_id IS NOT NULL;
   CREATE UNIQUE INDEX IF NOT EXISTS photo_credits_edit ON photo_credits (edit_id, kind) WHERE edit_id IS NOT NULL;

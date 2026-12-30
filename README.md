@@ -131,13 +131,16 @@ PostgreSQL.
   30 days and its record stays.
 - **Photo credits** («رصيد الصور», Settings and `/settings/photo-credits`, `components/PhotoCredits.tsx`, rules in
   `components/photoCredits.ts`): once his plan's free photos of the month are used, each photo of "Improve photo" uses one
-  credit he bought, and one that fails gives it back. Three packs (20, 50 and 100 photos at 0.15 JOD each; setting
+  credit, and one that fails gives it back. With none left, that window says so and takes him there to buy some. Three packs (20, 50 and 100 photos at 0.15 JOD each; setting
   `photo_credits` in Diwan > Settings: price, smallest pack, packs) are paid by CliQ as a theme is: the server works out the
   price (`server/photoCreditPay.ts`), the request (`photo_credit_requests`) waits in the same list in Diwan > Payments, and the
   credits are added once staff confirm it, together with its payment. They don't expire, stay when he changes plan and
   don't count in Bastah's 3,000 a month. The balance is the sum of `photo_credits` (`server/photoCredits.ts`), a record with one
-  line for every credit added, used or returned: the database refuses to change or delete a line, or a balance below zero.
-  Diwan > Photos shows each store's credits and the whole record. The switch of "Improve photo" stops buying and using them;
+  line for every credit added, used, returned or changed by staff: the database refuses to change or delete a line, or a balance below zero.
+  Diwan > Photos shows each store's credits and the whole record. There, and on the store's own page, staff add credits or
+  remove some by hand (`components/diwan/CreditsChange.tsx`, `/api/diwan/shops/[id]/credits`): up to 1,000 at a time, with a
+  reason and their own password. It is a new line of the record, never a payment, and the merchant is told the number and his
+  new balance. The switch of "Improve photo" stops buying and using them;
   the credits stay.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,

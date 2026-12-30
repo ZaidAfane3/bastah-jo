@@ -69,10 +69,11 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
   const pool = await db();
   const s = await readSetting("photo_ai", pool);
   if (!photoAiOn(s)) return { on: false };
-  const [free, all, credits, me, last] = await Promise.all([
+  const [free, all, credits, paying, me, last] = await Promise.all([
     freePhotos(accountId, s, pool),
     usedByAll(pool),
     creditsOf(accountId, pool),
+    pool.query(`SELECT 1 FROM photo_credit_requests WHERE account_id = $1 AND status = 'waiting'`, [accountId]),
     pool.query(`SELECT photo_ai_accepted_at AS at FROM accounts WHERE id = $1`, [accountId]),
     /* only his last one: after "Try again" the one before it is behind him, unless the new one failed */
     pool.query(
@@ -81,7 +82,7 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
       [accountId],
     ),
   ]);
-  return { on: true, ...free, full: all >= s.total, credits, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows[0] ? editOf(last.rows[0]) : null };
+  return { on: true, ...free, full: all >= s.total, credits, paying: paying.rows.length > 0, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows[0] ? editOf(last.rows[0]) : null };
 }
 
 export type PhotoAsked =

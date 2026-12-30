@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanPhotoCredits, creditsAnswer, creditsChanged, creditsShown, creditsState, joinLines, offers, packPrice, PHOTO_CREDITS_DEFAULT, photosText, type CreditLine, type CreditRequest, type PhotoCreditsInfo } from "./photoCredits";
+import { ADJUST_MAX, changeOf, cleanPhotoCredits, creditsAnswer, creditsChanged, creditsShown, creditsState, joinLines, offers, packPrice, PHOTO_CREDITS_DEFAULT, photosText, type CreditLine, type CreditRequest, type PhotoCreditsInfo } from "./photoCredits";
 import { ImprovePhoto } from "./ImprovePhoto";
 import { PhotoCreditsBody } from "./PhotoCredits";
 import { PrefsProvider } from "./Prefs";
@@ -71,9 +71,12 @@ describe("what the page makes of the answers", () => {
   it("hears Bastah's answer from the bell, only one that came after he sent it", () => {
     const at = Date.parse(request().sentAt);
     const n = (kind: string, ms: number) => ({ id: `${kind}${ms}`, kind, at: at + ms });
-    expect(creditsAnswer([n("themePaid", 5), n("creditsRefused", 5), n("creditsAdded", -5)], request())).toBe("creditsRefused5");
-    expect(creditsAnswer([n("creditsAdded", -5)], request())).toBeNull();
-    expect(creditsAnswer([n("creditsAdded", 5)], request({ status: "received" }))).toBeNull();
+    expect(creditsAnswer([n("themePaid", 5), n("creditsRefused", 5), n("creditsAdded", -5)], request(), at)).toBe("creditsRefused5");
+    expect(creditsAnswer([n("creditsAdded", -5)], request(), at)).toBeNull();
+    /* credits staff changed by hand are heard with no request too, once the page is open */
+    expect(creditsAnswer([n("creditsAdjusted", 5)], null, at)).toBe("creditsAdjusted5");
+    expect(creditsAnswer([n("creditsAdjusted", -5)], null, at)).toBeNull();
+    expect(creditsAnswer([n("creditsAdded", 5)], request({ status: "received" }), at)).toBeNull();
   });
   it("keeps the older lines he opened under the newest ones", () => {
     const shown = { history: [line(5), line(4), line(3), line(2)], next: "2" };
@@ -117,6 +120,11 @@ describe("his page", () => {
     expect(html).not.toContain('type="radio"');
     expect(t).not.toContain("TESTNAME");
   });
+  it("a change by Bastah's staff is a line of his record, in words that don't say who or why", () => {
+    const i = info({ history: [line(5, { kind: "adjusted", amount: -13, balance: 5 }), line(4, { kind: "adjusted", amount: 18, balance: 18 })] });
+    for (const s of ["Changed by Bastah", "-13", "Left: 5", "+18"]) expect(text(draw(i))).toContain(s);
+    expect(text(draw(i, "ar"))).toContain("تعديل من بسطة");
+  });
   it("without a CliQ name, paying isn't open yet", () => {
     const t = text(draw(info({ cliq: { cliq: "", name: "" } })));
     expect(t).toContain("You can buy credits here soon.");
@@ -124,8 +132,22 @@ describe("his page", () => {
   });
 });
 
+describe("a change by hand", () => {
+  it("is a whole number, up to the most at once, below zero to remove", () => {
+    expect([1, -1, ADJUST_MAX, -ADJUST_MAX].map(changeOf)).toEqual([1, -1, 1000, -1000]);
+    for (const v of [0, -0, 1.5, "20", null, undefined, NaN, ADJUST_MAX + 1, -ADJUST_MAX - 1]) expect(changeOf(v), String(v)).toBeNull();
+  });
+  it("is told in the bell with the number and the balance, in his language", async () => {
+    const { serverNotificationText, notificationLink } = await import("./notifications");
+    const n = (credits: string, balance: string) => ({ id: "s:1", kind: "creditsAdjusted", params: { credits, balance } }) as unknown as Parameters<typeof notificationLink>[0];
+    expect(serverNotificationText(n("20", "70"), "en")).toBe("Bastah added credits for 20 photos to your store. You now have credits for 70 photos.");
+    expect(serverNotificationText(n("-2", "1"), "ar")).toBe("خصمت بسطة من رصيد صورك: صورتان. رصيدك الآن: صورة واحدة.");
+    expect(notificationLink(n("20", "70"))).toBe("/settings/photo-credits");
+  });
+});
+
 describe("the Improve photo window", () => {
-  const ai = { on: true as const, limit: 30, used: 12, full: false, credits: 0, accepted: true, keepDays: 30, open: null };
+  const ai = { on: true as const, limit: 30, used: 12, full: false, credits: 0, paying: false, accepted: true, keepDays: 30, open: null };
   const window_ = (o: object, lang: "ar" | "en" = "en") => renderToStaticMarkup(createElement(ImprovePhoto, { lang, photo: "/p.jpg", product: { id: null, name: "" }, info: { ...ai, ...o }, max: 8, full: false, onInfo: async () => null, onUse: none, onClose: none }));
   const link = 'href="/settings/photo-credits"';
   it("counts the free ones first, then his credits", () => {
@@ -136,14 +158,41 @@ describe("the Improve photo window", () => {
     expect(t).not.toContain(link);
     expect(text(window_({ used: 30, credits: 2 }, "ar"))).toContain("تُخصم كل صورة جديدة من رصيدك، وفيه صورتان");
   });
-  it("at zero offers credits in place of the button; also when Bastah's free photos are used up", () => {
-    for (const o of [{ used: 30 }, { full: true }]) {
-      const html = window_(o);
-      expect(html).toContain(link);
-      expect(text(html)).toContain("Buy credits");
-      expect(html).not.toMatch(/pp-btn--ink"[^>]*>Improve photo/);
+  const done = { open: { id: "7", photo: "/p.jpg", style: "clean" as const, status: "done" as const } };
+  it("with none left opens on what happened and where to buy some, in place of the styles and the consent", () => {
+    for (const [o, en, ar] of [
+      [{ used: 30 }, /You're out of photo credits You've used all your free photos this month\. They come back on 1 \w+\. You can buy separate credits/, /نفد رصيد صورك استخدمت كل صورك المجانية هذا الشهر، وتعود في 1 \S+\. تستطيع شراء رصيد منفصل واستخدامه فور تأكيد الدفعة\./],
+      [{ full: true }, /Bastah's free photos for this month are used up\. They come back on 1 \w+\. You can buy/, /نفدت صور بسطة المجانية لهذا الشهر/],
+      /* a plan without free photos is not told that he used them */
+      [{ limit: 0, used: 0 }, /You're out of photo credits Your plan has no free photos\. You can buy/, /نفد رصيد صورك لا تشمل باقتك صورًا مجانية\./],
+    ] as const) {
+      for (const [lang, words, buy] of [["en", en, "Buy credits"], ["ar", ar, "اشترِ رصيدًا"]] as const) {
+        const html = window_({ ...o, accepted: false }, lang);
+        expect(text(html).replace(/&#x27;/g, "'")).toMatch(words);
+        /* a link in this tab, so the product form asks before anything typed is left (leaveWatch.ts) */
+        expect(html).toMatch(new RegExp(`<a (?![^>]*target)[^>]*${link}[^>]*>${buy}<`));
+        expect(html).not.toMatch(/type="radio"|type="checkbox"|pp-hint|pp-err|role="alert"/);
+      }
     }
     expect(window_({ full: true, credits: 1 })).not.toContain(link);
+    expect(window_({ limit: 0, used: 0, credits: 1 })).not.toContain(link);
+  });
+  it("while his payment is being checked says that, and doesn't ask for another", () => {
+    const html = window_({ used: 30, paying: true });
+    expect(text(html)).toMatch(/Your payment is being checked.*You don(&#x27;|')t need to pay again\..*See the payment/);
+    expect(text(html)).not.toMatch(/Buy credits|out of photo/);
+    expect(html).toContain(link);
+    expect(text(window_({ used: 30, paying: true }, "ar"))).toMatch(/دفعتك قيد التحقق.*شاهد الدفعة/);
+    /* with photos left nothing stops him */
+    expect(window_({ paying: true })).not.toContain(link);
+  });
+  it("a photo already made stays and can be used when it was the last one", () => {
+    const html = window_({ used: 30, ...done });
+    expect(html).toContain("/api/photo-edits/7/picture");
+    expect(text(html)).toMatch(/out of photo credits.*Buy credits Use $/);
+    expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Use</);
+    expect(html).not.toMatch(/type="radio"|Try again/);
+    expect(window_({ ...done })).toMatch(/Try again/);
   });
 });
 
@@ -155,14 +204,15 @@ describe("Diwan", () => {
     his.api = {
       "/api/diwan/photos?view=overview": { made: 120, paid: 34, failed: 2, total: 3000, costUsd: 1.6, incomeJod: 22.5, keepDays: 30, on: true, ready: true },
       "/api/diwan/photos?view=credits": { shop: null, next: null, rows: [
-        { ...of, id: "3", kind: "returned", amount: 1, balance: 50, by: null, paid: null, product: "Soap" },
+        { ...of, id: "3", kind: "returned", amount: 1, balance: 50, by: null, reason: null, paid: null, product: "Soap" },
+        { ...of, id: "4", kind: "adjusted", amount: -7, balance: 43, by: "Omar", reason: "Added twice by mistake", paid: null, product: "" },
         { ...of, id: "2", kind: "used", amount: -1, balance: 49, by: null, paid: null, product: "Soap" },
         { ...of, id: "1", kind: "added", amount: 50, balance: 50, by: "Rana", paid: { jod: 7.5, reference: "REF-9" }, product: "" },
       ] },
     };
     const html = await page(() => import("@/app/diwan/(console)/photos/page"));
     const t = text(html);
-    for (const s of ["120", "34", "22.5", "+50", "-1", "+1", "Rana", "REF-9", "استُخدم لصورة", "أُعيد: فشلت الصورة", "Soap"]) expect(t).toContain(s);
+    for (const s of ["120", "34", "22.5", "+50", "-1", "+1", "Rana", "REF-9", "استُخدم لصورة", "أُعيد: فشلت الصورة", "Soap", "-7", "Omar", "تعديل يدوي", "Added twice by mistake"]) expect(t).toContain(s);
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
     expect(table).not.toMatch(/<button|<input|<form/);
   });

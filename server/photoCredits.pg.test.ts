@@ -146,6 +146,15 @@ describe.skipIf(!ok)("photo credits", () => {
     expect((await info(s)).packs).toEqual([{ credits: 10, price: 1.25 }, { credits: 30, price: 3.75 }, { credits: 60, price: 7.5 }]);
   });
 
+  it("the Improve photo window is told while his payment waits, only his own, and no longer once it is answered", async () => {
+    const paying = async (who: Who) => (await call(await import("@/app/api/photo-edits/route"), "GET", who)).data.paying;
+    const [a, b, c] = [await asked(), await asked(), await store()];
+    expect([await paying(a), await paying(b), await paying(c)]).toEqual([true, true, false]);
+    await answerTo(a.request, { confirm: true });
+    await answerTo(b.request, { refuse: true, reason: "It did not arrive" });
+    expect([await paying(a), await paying(b)]).toEqual([false, false]);
+  });
+
   it("the price is the server's: another amount or another pack is refused, and nothing is kept", async () => {
     let s = await store();
     for (const price of [0.001, 7.499, 7.501, 3, 0, -7.5]) expect((await pay(s, { price })).data, String(price)).toEqual({ result: "price-changed", price: 7.5 });
@@ -398,6 +407,113 @@ describe.skipIf(!ok)("photo credits", () => {
     expect(await lines(s.id)).toEqual([]);
     const { DIWAN_SCHEMA } = await import("./schema");
     await pool.query(DIWAN_SCHEMA);
+  });
+
+  /* added or removed by hand */
+  const hand = () => import("@/app/api/diwan/shops/[id]/credits/route");
+  const showHand = async (id: string, change?: number | string, who: Who = one) => call(await hand(), "GET", who, undefined, { id }, `api/diwan/shops/${id}/credits${change === undefined ? "" : `?change=${change}`}`);
+  const byHand = async (id: string, o: object, who: Who = one, key?: string) => call(await hand(), "POST", who, { reason: "Sorry for the bad photos", myPassword: PASSWORD, ...o }, { id }, `api/diwan/shops/${id}/credits`, key ? { "x-request-key": key } : {});
+
+  it("by hand: added and removed with who and why, told once with the new balance, and never a payment", async () => {
+    const [s, other] = [await store(), await withCredits()];
+    const income = async () => (await photosPage("?view=overview")).data.incomeJod as number;
+    const before = await income();
+    expect((await showHand(s.id)).data).toEqual({ result: "ok", balance: 0, change: 0, after: 0 });
+    expect((await showHand(s.id, 30)).data).toEqual({ result: "ok", balance: 0, change: 30, after: 30 });
+    expect((await byHand(s.id, { change: 30, was: 0 })).data).toEqual({ result: "ok", balance: 30 });
+    expect((await showHand(s.id, -12)).data).toEqual({ result: "ok", balance: 30, change: -12, after: 18 });
+    expect((await byHand(s.id, { change: -12, was: 30, reason: "Added too many" }, two)).data).toEqual({ result: "ok", balance: 18 });
+    expect(await lines(s.id)).toEqual([{ kind: "adjusted", amount: 30, balance: 30 }, { kind: "adjusted", amount: -12, balance: 18 }]);
+    /* no money: no payment, and the month's income as it was */
+    expect([await paid(s.id), await income()]).toEqual([[], before]);
+    /* the merchant: a line with no name and no reason, one notice and one email for each */
+    const mine = await info(s);
+    expect(mine).toMatchObject({ credits: 18, history: [{ kind: "adjusted", amount: -12, balance: 18 }, { kind: "adjusted", amount: 30, balance: 30 }] });
+    expect(JSON.stringify(mine)).not.toMatch(/Rana|too many|bad photos/);
+    expect(await bell(s.id)).toEqual([{ kind: "creditsAdjusted", params: { credits: 30, balance: 30 } }, { kind: "creditsAdjusted", params: { credits: -12, balance: 18 } }]);
+    await vi.waitFor(() => expect(sent.filter((m) => /أضافت بسطة|خصمت بسطة/.test(m.text))).toHaveLength(2));
+    expect(sent.map((m) => m.text).join()).toMatch(/30 صورة[\s\S]*18 صورة/);
+    expect(sent.map((m) => m.text).join()).not.toMatch(/Rana|too many|bad photos/);
+    /* Diwan: who and why in the history, also by its own filter, and in the activity log; the reason is kept sealed */
+    const rows = (await photosPage(`?view=credits&shop=${s.id}&kind=adjusted`)).data.rows;
+    expect(rows).toMatchObject([{ kind: "adjusted", amount: -12, by: "Rana", reason: "Added too many", paid: null }, { amount: 30, reason: "Sorry for the bad photos" }]);
+    expect((await photosPage(`?view=credits&shop=${s.id}&kind=added`)).data.rows).toEqual([]);
+    expect(await rowsOf(`SELECT action, reason, meta->'change' AS change, meta->'after' AS after FROM audit_log WHERE target_type = 'shop' AND target_id = $1 AND action LIKE 'shop.%' ORDER BY id`, [s.id])).toEqual([
+      { action: "shop.credits", reason: "Sorry for the bad photos", change: 30, after: { credits: 30 } }, { action: "shop.credits", reason: "Added too many", change: -12, after: { credits: 18 } },
+    ]);
+    expect((await rowsOf(`SELECT count(*)::int AS n FROM photo_credits WHERE account_id = $1 AND reason LIKE '%too many%'`, [s.id]))[0].n).toBe(0);
+    /* bought ones stay counted apart, and the other store is untouched */
+    expect(((await photosPage("?view=stores")).data.rows as Record<string, any>[]).find((r) => r.id === s.id)).toMatchObject({ credits: 18, bought: 0 });
+    expect(await lines(other.id)).toEqual([{ kind: "added", amount: 20, balance: 20 }]);
+    expect((await bell(other.id)).map((b) => b.kind)).toEqual(["creditsAdded"]);
+  });
+
+  it("by hand: more than he has is refused, not cut, and so is a wrong number, reason or password", async () => {
+    const s = await withCredits(20);
+    expect((await showHand(s.id, -21)).data).toEqual({ result: "ok", balance: 20, change: -21, after: null });
+    expect(await byHand(s.id, { change: -21, was: 20 })).toMatchObject({ status: 409, data: { result: "too-few", balance: 20 } });
+    for (const change of [0, 1.5, "5", 1001, -1001, null]) expect((await byHand(s.id, { change, was: 20 })).data, String(change)).toEqual({ result: "invalid" });
+    for (const change of ["0", "1.5", "x", "1001"]) expect((await showHand(s.id, change)).status, change).toBe(400);
+    expect((await byHand(s.id, { change: 5 })).data).toEqual({ result: "invalid" });
+    expect((await byHand(s.id, { change: 5, was: 20, reason: "no" })).data).toEqual({ result: "reason-needed" });
+    expect(await byHand(s.id, { change: 5, was: 20, myPassword: "wrong" })).toMatchObject({ status: 403, data: { result: "password", why: "wrong" } });
+    expect((await byHand(s.id, { change: 5, was: 20, myPassword: "" })).data).toEqual({ result: "password", why: "missing" });
+    expect([(await byHand(s.id, { change: 5, was: 20 }, { cookie: "" })).status, (await byHand(s.id, { change: 5, was: 20 }, s)).status, (await showHand(s.id, 5, s)).status, (await byHand("999999999", { change: 5, was: 0 })).status]).toEqual([401, 401, 401, 404]);
+    expect(await lines(s.id)).toEqual([{ kind: "added", amount: 20, balance: 20 }]);
+    expect((await bell(s.id)).map((b) => b.kind)).toEqual(["creditsAdded"]);
+    /* all of them may go */
+    expect((await byHand(s.id, { change: -20, was: 20 })).data).toEqual({ result: "ok", balance: 0 });
+  });
+
+  it("by hand: the same press sent twice, or two staff at once, changes it once; another balance is asked about again", async () => {
+    const s = await withCredits(20);
+    const key = `credits-${++n}-press`;
+    const same = await Promise.all([byHand(s.id, { change: 10, was: 20 }, one, key), byHand(s.id, { change: 10, was: 20 }, one, key)]);
+    expect([...same, await byHand(s.id, { change: 10, was: 20 }, one, key)].map((r) => r.data)).toEqual(Array(3).fill({ result: "ok", balance: 30 }));
+    expect((await lines(s.id)).map((l) => l.amount)).toEqual([20, 10]);
+    const both = await Promise.all([byHand(s.id, { change: -25, was: 30 }), byHand(s.id, { change: 5, was: 30 }, two)]);
+    expect(both.filter((r) => r.data.result === "ok")).toHaveLength(1);
+    const lost = both.find((r) => r.data.result !== "ok")!;
+    expect(lost.data).toEqual({ result: "changed", balance: both[0].data.result === "ok" ? 5 : 35 });
+    expect((await lines(s.id)).length).toBe(3);
+    /* two removing the same credits: never below zero */
+    const t = await withCredits(20);
+    const r = await Promise.all([byHand(t.id, { change: -20, was: 20 }), byHand(t.id, { change: -20, was: 20 }, two)]);
+    expect(r.map((x) => x.data.result).sort()).toEqual(["ok", "too-few"]);
+    expect((await lines(t.id)).map((l) => l.balance)).toEqual([20, 0]);
+    expect((await bell(t.id)).map((b) => b.kind)).toEqual(["creditsAdded", "creditsAdjusted"]);
+  });
+
+  it("by hand while a photo is being made: its credit is not taken twice, and still comes back if it fails", async () => {
+    await photoAi({ limits: { basic: 0, growth: 0, pro: 0 } });
+    const s = await withCredits(20);
+    const photo = await photoOf(s);
+    let go = () => {};
+    reply = () => new Promise<Response>((done) => (go = () => done(broken())));
+    const id = (await improve(s, photo)).data.edit.id as string;
+    expect((await byHand(s.id, { change: -20, was: 20 })).data).toEqual({ result: "too-few", balance: 19 });
+    expect((await byHand(s.id, { change: -19, was: 19 })).data).toEqual({ result: "ok", balance: 0 });
+    await vi.waitFor(async () => expect((go(), (await editOf(id)).status)).toBe("failed"), { timeout: 15_000, interval: 50 });
+    expect((await lines(s.id)).map((l) => [l.kind, l.balance])).toEqual([["added", 20], ["used", 19], ["adjusted", 0], ["returned", 1]]);
+    /* at the very same moment: one of them has the last credit */
+    reply = made;
+    const [x, y] = await Promise.all([improve(s, photo), byHand(s.id, { change: -1, was: 1 })]);
+    expect([x.data.result, y.data.result].sort()).toEqual(x.data.result === "ok" ? ["ok", "too-few"] : ["limit", "ok"]);
+    expect(Math.min(...(await lines(s.id)).map((l) => l.balance))).toBe(0);
+    await vi.waitFor(async () => expect((await rowsOf(`SELECT 1 FROM photo_edits WHERE account_id = $1 AND status = 'running'`, [s.id])).length).toBe(0), { timeout: 15_000 });
+  });
+
+  it("by hand: works while Improve photo is off, and its line can't be changed or written without who and why", async () => {
+    await photoAi({ on: false });
+    const s = await store();
+    expect((await byHand(s.id, { change: 5, was: 0 })).data).toEqual({ result: "ok", balance: 5 });
+    expect(await info(s)).toMatchObject({ on: false, credits: 5, history: [{ kind: "adjusted" }] });
+    const [l] = await rowsOf(`SELECT id, staff_id FROM photo_credits WHERE account_id = $1`, [s.id]);
+    await expect(pool.query(`UPDATE photo_credits SET reason = 'x' WHERE id = $1`, [l.id])).rejects.toThrow(/append-only/);
+    await expect(pool.query(`DELETE FROM photo_credits WHERE id = $1`, [l.id])).rejects.toThrow(/append-only/);
+    const add = (staff: unknown, reason: string | null, amount = 5) => pool.query(`INSERT INTO photo_credits (account_id, kind, amount, balance, staff_id, reason) VALUES ($1, 'adjusted', $2, 10, $3, $4)`, [s.id, amount, staff, reason]);
+    for (const [staff, reason, amount] of [[null, "why", 5], [l.staff_id, null, 5], [l.staff_id, "", 5], [l.staff_id, "why", 0]] as const) await expect(add(staff, reason, amount)).rejects.toThrow(/check/);
+    expect(await lines(s.id)).toEqual([{ kind: "adjusted", amount: 5, balance: 5 }]);
   });
 
   it("switched off: nothing is bought or made, the credits stay, and a payment on its way can still be answered", async () => {

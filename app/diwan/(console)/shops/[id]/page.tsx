@@ -9,6 +9,7 @@ import { MerchantLineText, type MerchantLine } from "@/components/diwan/merchant
 import { visibleLength } from "@/components/safe";
 import { usePrefs } from "@/components/Prefs";
 import { askShopContacts, ContactCell, ContactDialog, type ContactInfo } from "@/components/diwan/Contact";
+import { CreditsChange } from "@/components/diwan/CreditsChange";
 import { ShopNotes } from "@/components/diwan/ShopNotes";
 import { DkIcon } from "@/components/dash/Icon";
 import { ticketHref } from "@/components/diwan/TicketChat";
@@ -154,6 +155,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
   const [panel, setPanel] = useState<Panel>(null);
   /* another action, or Cancel, asks first when something typed in the open one would go */
   const askPanel = useAskUnsaved("panel");
+  const [credits, setCredits] = useState(false);
   const openPanel = (p: Panel) => p !== panel && askPanel(() => setPanel(p));
   /* the owner's email and mobile, once asked for with the staff member's password (security F08) */
   const [contact, setContact] = useState<ContactInfo | null>(null);
@@ -313,6 +315,9 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
               {d.can.billing && (
                 <ActionCard icon="plan" title={t("Change the plan", "تغيير الباقة")} line={t("The store's plan and how long it is paid.", "باقة المتجر والمدة المدفوعة.")} onClick={() => openPanel("plan")} />
               )}
+              {d.can.billing && (
+                <ActionCard icon="photo" title={t("Photo credits", "رصيد الصور")} line={t("Add credits for “Improve photo”, or remove some.", "إضافة رصيد لميزة «حسّن الصورة» أو خصم منه.")} onClick={() => setCredits(true)} />
+              )}
               {d.can.status && sh.totp_on && (
                 <ActionCard
                   icon="key"
@@ -343,6 +348,18 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   />
                 ))}
             </section>
+            {credits && (
+              <CreditsChange
+                shopId={id}
+                name={sh.name || sh.owner}
+                number={sh.store_number}
+                onClose={() => setCredits(false)}
+                onDone={() => {
+                  setCredits(false);
+                  s.reload();
+                }}
+              />
+            )}
             {contact && <ContactDialog info={contact} onClose={() => setContact(null)} />}
 
             {panel && (
@@ -747,6 +764,13 @@ const actionIcons: Record<string, React.ReactNode> = {
     <>
       <path d="M12 3 4 7.5l8 4.5 8-4.5L12 3Z" />
       <path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" />
+    </>
+  ),
+  photo: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="8.5" cy="10" r="1.5" />
+      <path d="m4 17 5-4.5 3.5 3L16 12l5 4.5" />
     </>
   ),
   mail: (

@@ -40,9 +40,16 @@ export const photosText = (n: number, lang: "en" | "ar"): string =>
 /** Said before he pays (owner's rule, 30 Dec 2026) */
 export const NO_REFUND = bi("Unused credits can't be refunded, unless the mistake is ours.", "لا يُسترد ثمن الرصيد غير المستخدم، إلا إذا كان الخطأ منا.");
 
-/** A line of the record: credits added (staff confirmed a payment), used by a photo, or returned as that photo failed */
-export type CreditKind = "added" | "used" | "returned";
+/** A line of the record: credits added (staff confirmed a payment), used by a photo, returned as that photo failed, or
+    adjusted: added or removed by Bastah's staff by hand */
+export const CREDIT_KINDS = ["added", "used", "returned", "adjusted"] as const;
+export type CreditKind = (typeof CREDIT_KINDS)[number];
 export type CreditLine = { id: string; kind: CreditKind; amount: number; balance: number; at: string };
+
+/** The most credits staff add or remove at once: ten of the biggest pack */
+export const ADJUST_MAX = 1_000;
+/** A change staff may make by hand, or null: a whole number, never 0, below zero to remove */
+export const changeOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v !== 0 && Math.abs(v) <= ADJUST_MAX ? v : null);
 
 /** His request for a pack: waiting for staff, or their answer */
 export type CreditRequest = { id: string; credits: number; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string; receipt: Receipt | null };
@@ -94,9 +101,12 @@ export const joinLines = (shown: Lines | null, read: Lines): Lines => {
   return shown && at >= 0 ? { history: [...read.history, ...shown.history.slice(at + 1)], next: shown.next } : { history: read.history, next: read.next };
 };
 
-/** The bell's newest notice of an answer that came after `request` was sent, or null: the page then reads its own again */
-export const creditsAnswer = (list: { id: string; kind: string; at?: number }[], request: CreditRequest | null): string | null =>
-  request?.status === "waiting" ? (list.find((n) => (n.kind === "creditsAdded" || n.kind === "creditsRefused") && (n.at ?? 0) >= Date.parse(request.sentAt))?.id ?? null) : null;
+/** The bell's newest notice that changes what the page shows, or null: the page then reads its own again. An answer that
+    came after `request` was sent, or credits staff changed by hand since the page was opened (`opened`). */
+export const creditsAnswer = (list: { id: string; kind: string; at?: number }[], request: CreditRequest | null, opened: number): string | null =>
+  list.find((n) =>
+    n.kind === "creditsAdjusted" ? (n.at ?? 0) >= opened : (n.kind === "creditsAdded" || n.kind === "creditsRefused") && request?.status === "waiting" && (n.at ?? 0) >= Date.parse(request.sentAt),
+  )?.id ?? null;
 
 /** Where credits are bought, and seen */
 export const PHOTO_CREDITS_HREF = "/settings/photo-credits";

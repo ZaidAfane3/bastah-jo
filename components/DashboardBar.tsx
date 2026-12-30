@@ -185,7 +185,7 @@ export type BellItem = { id: string; kind: AppNotification["kind"]; read: boolea
 const KIND_ICON: Record<AppNotification["kind"], DkIconName> = {
   orderPlaced: "order", orderCreated: "order", lowStock: "products", outOfStock: "products", storeBusy: "alert", freeUsed: "alert", freePaused: "alert", planEnding: "alert", planClosed: "alert", planLate: "alert", planPaused: "alert", returnRequested: "back", contactMessage: "reply",
   documentStatus: "alert", shopSuspended: "alert", payOff: "alert", campaignStopped: "alert", twoStepOff: "alert",
-  paymentReceived: "pay", planPaymentRefused: "alert", themePaid: "done", themePaymentRefused: "alert", creditsAdded: "done", creditsRefused: "alert",
+  paymentReceived: "pay", planPaymentRefused: "alert", themePaid: "done", themePaymentRefused: "alert", creditsAdded: "done", creditsRefused: "alert", creditsAdjusted: "image",
   reminderSent: "cart", remindAllSent: "cart",
   ticketReplied: "reply", ticketStatus: "reply", ticketCreated: "reply", supportViewed: "reply",
   shipDelivered: "shipped", shipFailed: "shipped", shipUndone: "shipped", askArrived: "shipped", shipCityGone: "shipped",
@@ -193,8 +193,10 @@ const KIND_ICON: Record<AppNotification["kind"], DkIconName> = {
   couponCreated: "tag",
   announcement: "mega",
 };
-/** Its icon when the answer in it decides: a document that was approved is a tick, not the cross */
-export const answerIcon = (x: Pick<AppNotification, "kind" | "params">): DkIconName | undefined => (x.kind === "documentStatus" && x.params.status === "approved" ? "done" : undefined);
+/** Its icon when the answer in it decides: a document that was approved is a tick, not the cross, and so are photo credits
+    Bastah gave (some it removed: the picture) */
+export const answerIcon = (x: Pick<AppNotification, "kind" | "params">): DkIconName | undefined =>
+  (x.kind === "documentStatus" && x.params.status === "approved") || (x.kind === "creditsAdjusted" && Number(x.params.credits) > 0) ? "done" : undefined;
 
 /** The bell's open panel: its title, "mark all as read", the tabs on the gliding pill and the
     list, rows rising in one after another. Drawn by the bell, and by Diwan's preview of an announcement
