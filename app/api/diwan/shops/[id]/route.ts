@@ -198,8 +198,8 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
           true,
           `SELECT l.id, l.at, l.staff_id, st.name AS staff_name, l.action, l.target_type, l.target_id, l.reason, l.meta
              FROM audit_log l LEFT JOIN staff st ON st.id = l.staff_id
-            WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days') ORDER BY l.at DESC, l.id DESC`,
-          `SELECT count(*)::int AS n FROM audit_log l WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days')`,
+            WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days', 'shop.days_back') ORDER BY l.at DESC, l.id DESC`,
+          `SELECT count(*)::int AS n FROM audit_log l WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days', 'shop.days_back')`,
         ).then((p) => p && describeActivity(pool, p.rows).then((rows) => ({ rows, count: p.count })))
       : null,
     /* the activity lines in words (server/activityDetail.ts: only safe facts leave the server) */

@@ -306,6 +306,103 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     expect(mails.filter((m) => m.to === s.email)).toEqual([]);
   });
 
+  const most = async (id: string) => (await (await (await import("@/app/api/diwan/shops/[id]/days/route")).GET(req(`/api/diwan/shops/${id}/days?back=1`, "GET", undefined, staffCookie), ctx(id))).json()).most as number;
+  const look = async (id: string, days: number) => {
+    const r = await (await import("@/app/api/diwan/shops/[id]/days/route")).GET(req(`/api/diwan/shops/${id}/days?back=1&days=${days}`, "GET", undefined, staffCookie), ctx(id));
+    return { status: r.status, ...(await r.json()) };
+  };
+  const take = async (id: string, days: number, more: object = {}, key = "") => send(id, { back: true, days, until: (await look(id, days)).until ?? "", reason: "Typed 90 for 9", was: await last(id), myPassword: PASSWORD, ...more }, staffCookie, key);
+
+  it("taken back from a plan: never a day he paid for, the merchant is not told, and the history has the line", async () => {
+    const s = await store("growth");
+    await paidTo(s.id, real(10));
+    expect(await most(s.id)).toBe(0);
+    expect(await take(s.id, 1)).toEqual({ status: 409, result: "too-many", most: 0 });
+    await give(s.id, 90);
+    await give(s.id, 5);
+    await mailed(s, 2);
+    const told = await bell(s.id);
+    const paid = await payments();
+    expect(await most(s.id)).toBe(95);
+    expect(await look(s.id, 86)).toEqual({ status: 200, result: "ok", days: 86, from: real(105), until: real(19), ends: null });
+    expect(await take(s.id, 96)).toEqual({ status: 409, result: "too-many", most: 95 });
+    expect(await take(s.id, 86, { myPassword: "nope" })).toMatchObject({ status: 403 });
+    expect(await take(s.id, 86, { reason: "" })).toEqual({ status: 400, result: "reason-needed" });
+    expect(await take(s.id, 86, { until: real(20) })).toEqual({ status: 409, result: "date", until: real(19) });
+    expect(await take(s.id, 86, { was: { plan: "growth", last: real(10) } })).toEqual({ status: 409, result: "changed" });
+    const body = { back: true, days: 86, until: real(19), reason: "Typed 90 for 9", was: await last(s.id), myPassword: PASSWORD };
+    const both = await Promise.all([send(s.id, body, staffCookie, "back-1-key-0000001"), send(s.id, body, staffCookie, "back-1-key-0000002")]);
+    expect(both.map((r) => r.result).sort()).toEqual(["changed", "ok"]);
+    expect(await row(s.id)).toMatchObject({ until: real(19), plan_day: Number(real(19).slice(8)) });
+    expect(await take(s.id, 9)).toEqual({ status: 200, result: "ok" });
+    expect(await row(s.id)).toMatchObject({ until: real(10) });
+    expect(await most(s.id)).toBe(0);
+    expect(await bell(s.id)).toEqual(told);
+    expect(mails.filter((m) => m.to === s.email).length).toBe(2);
+    expect(await payments()).toEqual(paid);
+    expect((await log(s.id)).slice(2)).toMatchObject([{ action: "shop.days_back", reason: "Typed 90 for 9", meta: { days: 86, before: { lastDay: real(105) }, after: { lastDay: real(19) } } }, { action: "shop.days_back", meta: { days: 9 } }]);
+  });
+
+  it("only days still to come go back, down to today; none after another plan, a date typed by staff, or a plan that ended", async () => {
+    const s = await store("growth");
+    await paidTo(s.id, real(-3));
+    await give(s.id, 9);
+    expect(await most(s.id)).toBe(9);
+    expect(await look(s.id, 9)).toMatchObject({ until: real(0), ends: "store" });
+    await paidTo(s.id, real(4), null);
+    expect(await most(s.id)).toBe(4);
+    await paidTo(s.id, real(-1));
+    expect(await most(s.id)).toBe(0);
+    /* given again after it ended: the old ones are over */
+    await give(s.id, 7);
+    expect(await most(s.id)).toBe(7);
+    expect(Number((await one(`SELECT extra_days FROM shops WHERE account_id = $1`, [s.id])).extra_days)).toBe(7);
+    const plan = await (await import("@/app/api/diwan/shops/[id]/plan/route")).POST(req(`/api/diwan/shops/${s.id}/plan`, "POST", { plan: "growth", paidUntil: real(20), was: { plan: "growth", paidUntil: real(7) }, myPassword: PASSWORD }, staffCookie), ctx(s.id));
+    expect(plan.status).toBe(200);
+    expect(await most(s.id)).toBe(0);
+  });
+
+  it("a renewal confirmed after the days keeps them apart from the month he paid for; one of another plan ends them", async () => {
+    const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
+    const confirm = async (id: string, plan: PlanId, amount: number) => {
+      const was = await row(id);
+      const gives = payOutcome(PLANS_DEFAULT, { plan: was.plan, paidUntil: was.until, planDay: was.plan_day }, plan, storeToday());
+      const r = await one(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, $2, $3, $4) RETURNING id`, [id, plan, amount, `TB-${++n}`]);
+      const res = await POST(req(`/api/diwan/plan-requests/${r.id}`, "POST", { confirm: true, until: gives.until, myPassword: PASSWORD }, staffCookie), ctx(String(r.id)));
+      expect(await res.json()).toMatchObject({ result: "ok" });
+    };
+    const s = await store("growth");
+    await paidTo(s.id, real(10));
+    await give(s.id, 7);
+    await confirm(s.id, "growth", 19.99);
+    const { until } = await row(s.id);
+    expect(await most(s.id)).toBe(7);
+    expect(await take(s.id, 7)).toEqual({ status: 200, result: "ok" });
+    expect((await row(s.id)).until).toBe(plus(until, -7));
+    await give(s.id, 7);
+    await confirm(s.id, "pro", 39.99);
+    expect(await most(s.id)).toBe(0);
+  });
+
+  it("taken back from a store with no plan: its own days to choose stay, and paused orders pause again only after today", async () => {
+    const s = await store();
+    await freeAt(s.id, 1);
+    const own = (await last(s.id)).last;
+    await give(s.id, 90);
+    expect(await most(s.id)).toBe(90);
+    expect(await take(s.id, 81)).toEqual({ status: 200, result: "ok" });
+    expect(await most(s.id)).toBe(9);
+    expect(await take(s.id, 9)).toEqual({ status: 200, result: "ok" });
+    expect(await last(s.id)).toEqual({ plan: null, last: own });
+    expect((await row(s.id)).free_until).toBe(null);
+    const late = await store();
+    await freeAt(late.id, 20);
+    await give(late.id, 90);
+    expect(await look(late.id, 90)).toMatchObject({ until: real(0), ends: "orders" });
+    expect(await take(late.id, 90)).toEqual({ status: 200, result: "ok" });
+    expect(await order(late.slug)).toMatchObject({ status: 200 });
+  });
+
   it("the bell says the days and the last day in both languages", async () => {
     const { serverNotificationText } = await import("@/components/notifications");
     const say = (params: Record<string, string>) => (["en", "ar"] as const).map((l) => serverNotificationText({ id: "1", kind: "extraDays", params, ts: 0, read: false } as never, l));

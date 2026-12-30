@@ -170,7 +170,7 @@ PostgreSQL.
   (someone not signed in sees that store every time)
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
-  paused orders, each plan and past the paid date; a store's own page can give it free days, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
+  paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
   pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).

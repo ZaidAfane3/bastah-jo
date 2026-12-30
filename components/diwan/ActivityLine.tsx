@@ -74,7 +74,7 @@ const FIELD: Record<string, [string, string]> = {
   /* a store's plan (shop.plan) */
   plan: ["plan", "الباقة"],
   paidUntil: ["paid until", "مدفوعة حتى"],
-  /* free days given to a store (shop.days) */
+  /* free days given to a store, or taken back (shop.days, shop.days_back) */
   lastDay: ["last day", "آخر يوم"],
   /* a Bastah Ship mark (ship.order.mark) */
   shipState: ["delivery", "التوصيل"],
@@ -283,7 +283,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if (d.titles) bits.push(`“${t(d.titles.en || d.titles.ar, d.titles.ar || d.titles.en)}”`);
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
-  if (row.action === "shop.days" && d.count) bits.push(t(daysGivenText(d.count, "en"), daysGivenText(d.count, "ar")));
+  if ((row.action === "shop.days" || row.action === "shop.days_back") && d.count) bits.push(t(daysGivenText(d.count, "en"), daysGivenText(d.count, "ar")));
   /* a transfer by its plan or theme, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
   const transfer = row.action === "shop.payment_refused" || row.action === "shop.payment_linked";
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));

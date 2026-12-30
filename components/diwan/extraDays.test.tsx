@@ -92,6 +92,8 @@ describe("the extra days panel", () => {
     press("7 days");
     expect(button("7 days").props["aria-pressed"]).toBe(true);
     expect(net.asked.at(-1)).toBe("/api/diwan/shops/7/days?days=7");
+    expect(net.asked).toContain("/api/diwan/shops/7/days?back=1");
+    expect(button("Take days back")).toBeUndefined();
     /* a date no rule here would give: it is the server's that is shown */
     gives(7, "2027-03-03");
     expect(words(draw())).toContain("New last day: 3 March 2027");
@@ -154,6 +156,29 @@ describe("the extra days panel", () => {
       expect(net.again).toBe(again);
       expect(done).toBe(0);
     }
+  });
+
+  it("days given before can be taken back, up to those left, and the merchant is said not to be told", async () => {
+    Object.assign(net.api, { data: { most: 81 }, error: null, loading: false });
+    press("Take days back");
+    expect(words(draw())).toContain("The merchant is not told.");
+    type(box(), "82");
+    expect(words(draw())).toContain("At most 81 days.");
+    expect(net.asked.at(-1)).toBe(null);
+    press("All 81 days");
+    draw();
+    expect(net.asked.at(-1)).toBe("/api/diwan/shops/7/days?days=81&back=1");
+    /* an answer about giving is never taken for one about taking back */
+    Object.assign(net.api, { data: { most: 81, days: 81, from: "2027-01-10", until: "2027-04-01", fromToday: false, back: null } });
+    fill();
+    expect(button("Take the days back").props.disabled).toBe(true);
+    Object.assign(net.api, { data: { most: 81, days: 81, from: "2027-03-30", until: "2026-12-30", ends: "store" } });
+    expect(words(draw())).toContain("New last day: 30 December 2026");
+    expect(words(draw())).toContain("the store closes when it ends");
+    await press("Take the days back");
+    expect(net.sent.at(-1)?.body).toMatchObject({ days: 81, until: "2026-12-30", back: true, reason: "Opening trouble", myPassword: "pw" });
+    net.lang = "ar";
+    expect(renderToStaticMarkup(draw())).toContain("لا يُبلَّغ التاجر");
   });
 
   it("a store with no plan sends where its days end as `last`", async () => {

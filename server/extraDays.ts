@@ -11,7 +11,9 @@ import type { StorePlan } from "./plans";
    - A store with no plan, choosing one or paused for having none: its days to choose go on (shops.free_until,
      server/freeStart.ts) until the end of the new last day, and its orders start again by themselves.
    - The days count from its last day while that is still ahead, else from today: days given are always days to come.
-   - Not for a plan with no last day, nor before the free orders are used: there is no day to move (noExtraDays). */
+   - Not for a plan with no last day, nor before the free orders are used: there is no day to move (noExtraDays).
+   - Given by mistake, they can be taken back (owner, 30 Dec 2026): never more than were given, so no day he paid for goes,
+     and never to before today. The merchant is not told (owner). */
 
 export type DaysGiven = {
   plan: PlanId | null;
@@ -37,6 +39,12 @@ export const daysOf = (v: unknown): number | null => {
     changed meanwhile (another plan, a payment, or days given by somebody else) */
 export const lastOf = (p: StorePlan, now = Date.now()): string | null => (p.given ? p.paidUntil : (freeStart(p.setting, p.row, 0, now)?.endsAt ?? null));
 
+/** A whole number of days that may be taken back: as many as were given, in one or several times */
+export const daysBackOf = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,5}$/.test(v) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= 99_999 ? n : null;
+};
+
 /** Whether customers can buy from the store once its plan allows it; the columns of a shops row it asks */
 export const SELLS = `(status <> 'suspended' AND NOT paused AND published) AS sells`;
 
@@ -57,5 +65,44 @@ export function giveDays(p: StorePlan, days: number, sells: boolean, now = Date.
     freeUntil: p.given ? null : new Date(dayNumberStart(to + 1) - 1_000).toISOString(),
     fromToday: last < today || ended,
     back: ended && sells ? (p.given ? "store" : "orders") : null,
+  };
+}
+
+export type DaysTaken = {
+  plan: PlanId | null;
+  from: string;
+  until: string;
+  /** without a plan: the last moment of the new last day (shops.free_until), or null when no given day is left */
+  freeUntil: string | null;
+  /** the new last day is today, and customers can buy now: what stops when it ends */
+  ends: "store" | "orders" | null;
+};
+
+/** The most days that can be taken back now: those given that are still to come. `extra`: shops.extra_days (a store with
+    no plan has them in its own date: whatever is past its days to choose was given) */
+export function mostBack(p: StorePlan, extra: number, now = Date.now()): number {
+  const today = jordanDayNumber(now);
+  if (p.given) return p.paidUntil ? Math.max(0, Math.min(extra, dayNumberOfKey(p.paidUntil)! - today)) : 0;
+  const free = freeStart(p.setting, p.row, 0, now);
+  if (!free?.endsAt || free.paused) return 0;
+  return Math.max(0, jordanDayNumber(Date.parse(free.endsAt)) - Math.max(today, ownEnd(p, now)));
+}
+
+/* the day a store with no plan would have had to choose one by, had it been given none */
+const ownEnd = (p: StorePlan, now: number): number => jordanDayNumber(Date.parse(freeStart(p.setting, { ...p.row, freeUntil: null }, 0, now)!.endsAt!));
+
+/** What taking `days` of them back leaves the store, or that it has fewer (`most`) */
+export function takeDays(p: StorePlan, days: number, extra: number, sells: boolean, now = Date.now()): DaysTaken | { why: "too-many"; most: number } {
+  const most = mostBack(p, extra, now);
+  if (days > most) return { why: "too-many", most };
+  const today = jordanDayNumber(now);
+  const last = p.given ? dayNumberOfKey(p.paidUntil!)! : jordanDayNumber(Date.parse(lastOf(p, now)!));
+  const to = last - days;
+  return {
+    plan: p.given ? p.plan : null,
+    from: keyOfDayNumber(last),
+    until: keyOfDayNumber(to),
+    freeUntil: p.given || to === ownEnd(p, now) ? null : new Date(dayNumberStart(to + 1) - 1_000).toISOString(),
+    ends: to === today && sells ? (p.given ? "store" : "orders") : null,
   };
 }

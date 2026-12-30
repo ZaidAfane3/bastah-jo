@@ -16,9 +16,13 @@ import { useUnsaved } from "./useUnsaved";
 
 /* «أيام إضافية» / "Extra days" on a store's page in Diwan (owner, 30 Dec 2026): free days for one store. 7, 14, 30 or a
    number typed, the new last day as the server works it out (app/api/diwan/shops/[id]/days, never counted here), a reason
-   kept in the store's history, and the staff member's own password. */
+   kept in the store's history, and the staff member's own password. When it was given some that are still to come, they can
+   be taken back the same way (a slip: 90 typed for 9); the merchant is not told of that (owner, 30 Dec 2026). */
 
-type Gives = { days: number; from: string; until: string; fromToday: boolean; back: "store" | "orders" | null };
+type Gives = { days: number; from: string; until: string; fromToday?: boolean; back?: "store" | "orders" | null; ends?: "store" | "orders" | null };
+
+const pill = (on: boolean) =>
+  `h-10 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? "bg-ink text-onink" : "bg-soft ring-1 ring-fg/10 hover:bg-fg/[0.06]"}`;
 
 export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; plan: MerchantPlan; close: () => void; done: () => void }) {
   const t = useT();
@@ -37,10 +41,15 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
   const sending = useRef(false);
   useUnsaved({ days, reason }, 0, busy, "panel");
 
-  const n = /^\d{1,3}$/.test(days) && Number(days) >= 1 && Number(days) <= EXTRA_DAYS_MAX ? Number(days) : 0;
-  const asked = useApi<Gives>(n ? `${url}?days=${n}` : null);
+  const [back, setBack] = useState(false);
+  /* the days given before that can still be taken back; none, or not known: only giving is offered */
+  const given = useApi<{ most?: number }>(`${url}?back=1`);
+  const most = given.data?.most ?? 0;
+  const max = back ? most : EXTRA_DAYS_MAX;
+  const n = /^\d{1,5}$/.test(days) && Number(days) >= 1 && Number(days) <= max ? Number(days) : 0;
+  const asked = useApi<Gives>(n ? `${url}?days=${n}${back ? "&back=1" : ""}` : null);
   /* only the answer about the number in the box now */
-  const gives = n && asked.data?.days === n && !asked.error ? asked.data : null;
+  const gives = n && asked.data?.days === n && !asked.error && (asked.data.ends !== undefined) === back ? asked.data : null;
   const day = (d: string) => dateText(d, lang, "day");
 
   const errors: Record<string, string> = {
@@ -48,7 +57,8 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     invalid: t("Check the fields.", "تحقق من الحقول."),
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
     changed: t("Someone changed this store's plan or days meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر أو أيامه في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
-    date: t("The new last day has changed since. Check it above, then confirm again.", "تغيّر آخر يوم بعد الإضافة في هذه الأثناء. تحقق منه في الأعلى ثم أكّد من جديد."),
+    "too-many": t("Fewer free days are left than that. Reload the page and try again.", "الأيام المجانية المتبقية أقل من ذلك. أعد تحميل الصفحة وحاول مجددًا."),
+    date: t("The new last day has changed since. Check it above, then confirm again.", "تغيّر آخر يوم الجديد في هذه الأثناء. تحقق منه في الأعلى ثم أكّد من جديد."),
   };
 
   const give = async () => {
@@ -56,7 +66,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     sending.current = true;
     setBusy(true);
     setError("");
-    const r = await send(url, "POST", { days: gives.days, until: gives.until, reason, was, myPassword });
+    const r = await send(url, "POST", { days: gives.days, until: gives.until, reason, was, myPassword, ...(back ? { back: true } : {}) });
     sending.current = false;
     setBusy(false);
     if (r.ok) return done();
@@ -68,33 +78,58 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     <section ref={hold} className={`${card} mb-6 space-y-4 ring-2 ring-primary/30`}>
       <h2 className="text-lg font-bold">{t("Extra days", "أيام إضافية")}</h2>
       <p className="text-sm text-muted">
-        {t(
-          "Free days for this store. No payment is recorded. The merchant is told in Bastah and by email how many days they got and the new last day.",
-          "أيام مجانية لهذا المتجر. لا تُسجَّل أي دفعة. يُبلَّغ التاجر في بسطة وبالبريد بعدد الأيام وبآخر يوم بعد الإضافة.",
-        )}
+        {back
+          ? t(
+              "Takes back free days given by mistake. Days the merchant paid for stay. The merchant is not told.",
+              "تُسترجع الأيام المجانية التي أُعطيت بالخطأ. تبقى الأيام التي دفع التاجر ثمنها. لا يُبلَّغ التاجر.",
+            )
+          : t(
+              "Free days for this store. No payment is recorded. The merchant is told in Bastah and by email how many days they got and the new last day.",
+              "أيام مجانية لهذا المتجر. لا تُسجَّل أي دفعة. يُبلَّغ التاجر في بسطة وبالبريد بعدد الأيام وبآخر يوم بعد الإضافة.",
+            )}
       </p>
+      {most > 0 && (
+        <div role="group" aria-label={t("Extra days", "أيام إضافية")} className="flex flex-wrap gap-2">
+          {[false, true].map((x) => (
+            <button
+              key={String(x)}
+              type="button"
+              aria-pressed={back === x}
+              disabled={busy}
+              onClick={() => {
+                setBack(x);
+                setDays("");
+                setError("");
+              }}
+              className={pill(back === x)}
+            >
+              {x ? t("Take days back", "استرجاع أيام") : t("Give days", "إعطاء أيام")}
+            </button>
+          ))}
+        </div>
+      )}
       <div>
         <p className="mb-1.5 text-sm font-medium">{t("How many days *", "عدد الأيام *")}</p>
         <div className="flex flex-wrap items-center gap-2">
-          {EXTRA_DAYS.map((x) => (
+          {(back ? [most] : EXTRA_DAYS).map((x) => (
             <button
               key={x}
               type="button"
               aria-pressed={n === x}
               onClick={() => setDays(String(x))}
-              className={`h-10 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${n === x ? "bg-ink text-onink" : "bg-soft ring-1 ring-fg/10 hover:bg-fg/[0.06]"}`}
+              className={pill(n === x)}
             >
-              {daysGivenText(x, lang)}
+              {back ? t(`All ${daysGivenText(x, "en")}`, `كلها: ${daysGivenText(x, "ar")}`) : daysGivenText(x, lang)}
             </button>
           ))}
           <label className="flex items-center gap-2 text-sm">
             <span>{t("or a number", "أو اكتب عددًا")}</span>
             <span className="block w-20">
-              <input dir="ltr" type="text" inputMode="numeric" maxLength={3} value={days} onChange={(e) => setDays(latin(e.target.value).replace(/\D/g, ""))} className={`${field} text-center`} />
+              <input dir="ltr" type="text" inputMode="numeric" maxLength={back ? 5 : 3} value={days} onChange={(e) => setDays(latin(e.target.value).replace(/\D/g, ""))} className={`${field} text-center`} />
             </span>
           </label>
         </div>
-        {days && !n && <p role="alert" className="mt-1.5 text-sm text-red-600">{t(`From 1 to ${EXTRA_DAYS_MAX} days.`, `من يوم واحد إلى ${EXTRA_DAYS_MAX} يومًا.`)}</p>}
+        {days && !n && <p role="alert" className="mt-1.5 text-sm text-red-600">{back ? t(`At most ${daysGivenText(most, "en")}.`, `${daysGivenText(most, "ar")} على الأكثر.`) : t(`From 1 to ${EXTRA_DAYS_MAX} days.`, `من يوم واحد إلى ${EXTRA_DAYS_MAX} يومًا.`)}</p>}
       </div>
 
       {/* what it gives, before anything is saved */}
@@ -103,7 +138,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
           {gives ? (
             <>
               <p className="text-base font-bold">
-                {t("New last day: ", "آخر يوم بعد الإضافة: ")}
+                {t("New last day: ", back ? "آخر يوم بعد الاسترجاع: " : "آخر يوم بعد الإضافة: ")}
                 <bdi>{day(gives.until)}</bdi>
               </p>
               <p className="mt-0.5 text-muted">
@@ -111,6 +146,11 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
                 <bdi>{day(gives.from)}</bdi>
                 {gives.fromToday && ` ${t("(passed, so the days count from today)", "(انقضى، فتُحسب الأيام من اليوم)")}`}
               </p>
+              {gives.ends && (
+                <p className="mt-0.5 text-muted">
+                  {gives.ends === "store" ? t("That is today: the store closes when it ends, unless its plan is renewed.", "وهو اليوم: يُغلق المتجر بانتهائه ما لم تُجدَّد باقته.") : t("That is today: new orders pause when it ends, unless a plan is chosen.", "وهو اليوم: تتوقف الطلبات الجديدة بانتهائه ما لم تُختر باقة.")}
+                </p>
+              )}
               {gives.back && (
                 <p className="mt-0.5 text-muted">
                   {gives.back === "store" ? t("The store opens again.", "يُفتح المتجر من جديد.") : t("The store takes new orders again.", "يعود المتجر إلى استقبال الطلبات الجديدة.")}
@@ -119,13 +159,13 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
             </>
           ) : asked.error && !asked.loading ? (
             <p role="alert" className="text-red-600">
-              {errors[asked.error] ?? t("The new last day couldn't be worked out.", "تعذّر حساب آخر يوم بعد الإضافة.")}{" "}
+              {errors[asked.error] ?? t("The new last day couldn't be worked out.", "تعذّر حساب آخر يوم الجديد.")}{" "}
               <button type="button" onClick={asked.reload} className="font-semibold text-primary hover:underline">
                 {t("Try again", "حاول مجددًا")}
               </button>
             </p>
           ) : (
-            <p className="text-muted">{t("Working out the new last day…", "جارٍ حساب آخر يوم بعد الإضافة…")}</p>
+            <p className="text-muted">{t("Working out the new last day…", "جارٍ حساب آخر يوم الجديد…")}</p>
           )}
         </div>
       )}
@@ -143,8 +183,8 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Btn disabled={busy || !gives || visibleLength(reason) < STAFF_TEXT.reasonMin || !myPassword} onClick={give}>
-          {busy ? t("Working…", "جارٍ التنفيذ…") : t("Give the days", "أعطِ الأيام")}
+        <Btn kind={back ? "danger" : undefined} disabled={busy || !gives || visibleLength(reason) < STAFF_TEXT.reasonMin || !myPassword} onClick={give}>
+          {busy ? t("Working…", "جارٍ التنفيذ…") : back ? t("Take the days back", "استرجع الأيام") : t("Give the days", "أعطِ الأيام")}
         </Btn>
         <Btn kind="ghost" onClick={close}>
           {t("Cancel", "إلغاء")}
