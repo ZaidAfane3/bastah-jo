@@ -84,7 +84,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
         expect(offers(renderToStaticMarkup(<PrefsProvider><Apps /></PrefsProvider>))).toEqual([]);
         for (const app of APPS) {
           const page = renderToStaticMarkup(<PrefsProvider><AppPage app={app} /></PrefsProvider>);
-          expect(page.includes('href="/settings/plan?plan=growth"')).toBe(!!app.href);
+          expect(page.includes('href="/settings/plan?plan=growth"')).toBe(app.id === "claude");
           /* the page's one offer of support is its help box, the same for every app */
           expect(offers(page)).toEqual([lang === "ar" ? "تواصل مع الدعم" : "Contact support", 'href="/support"']);
         }

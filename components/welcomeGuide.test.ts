@@ -1,4 +1,4 @@
-/* The welcome guide (welcomeGuideState.ts): its nine steps and their words, moving through it, what is kept of it, and
+/* The welcome guide (welcomeGuideState.ts): its ten steps and their words, moving through it, what is kept of it, and
    when it may open by itself (WelcomeGuideStart.tsx). */
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,10 +91,10 @@ beforeEach(async () => {
   push.mockClear();
 });
 
-describe("the nine steps", () => {
+describe("the ten steps", () => {
   it("are every section of the side menu in its order, then Settings", () => {
     expect(GUIDE_PAGES.map((p) => p.key)).toEqual([...menuEntries("ar").map((e) => e.key), "settings"]);
-    expect(GUIDE_PAGES).toHaveLength(9);
+    expect(GUIDE_PAGES).toHaveLength(10);
     for (const p of GUIDE_PAGES) expect(existsSync(`app/(merchant)${p.href}/page.tsx`), p.href).toBe(true);
   });
 
@@ -106,12 +106,12 @@ describe("the nine steps", () => {
       expect(/[؀-ۿ]/.test(w.steps[key].text)).toBe(lang === "ar");
     }
     expect(w.steps.home.text).toContain(` ${GUIDE_PAGES.length} `);
-    const small = [w.count(3, 9), w.countLong(3, 9), w.againText(4, 9, "x")];
+    const small = [w.count(3, 10), w.countLong(3, 10), w.againText(4, 10, "x")];
     expect(JSON.stringify([w, small])).not.toMatch(/[\u2013\u2014]/);
   });
 
   it("the address says the step", () => {
-    expect(GUIDE_PAGES.map((p) => stepAt(p.href))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(GUIDE_PAGES.map((p) => stepAt(p.href))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect([stepAt("/design"), stepAt("/orders/returns"), stepAt("/orders", "?open=5"), stepAt("/")]).toEqual([0, 0, 0, 0]);
   });
 });
@@ -119,19 +119,19 @@ describe("the nine steps", () => {
 describe("going through it", () => {
   it("next to the end: each step is told to the server, then it ended", async () => {
     guide.openGuide({ step: 1, first: false });
-    for (let i = 2; i <= 9; i++) {
+    for (let i = 2; i <= 10; i++) {
       guide.guideTo(i, push);
       /* its page opens */
       const [path, search = ""] = GUIDE_PAGES[i - 1].href.split("?");
       guide.guideArrives(path, search && `?${search}`);
     }
-    expect(sent).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => ({ step })));
+    expect(sent).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((step) => ({ step })));
     expect(push.mock.calls.map(([href]) => href)).toEqual(GUIDE_PAGES.slice(1).map((p) => p.href));
-    expect(guide.guideNow()).toEqual({ step: 9, ask: false });
+    expect(guide.guideNow()).toEqual({ step: 10, ask: false });
     guide.endGuide("done");
     expect([guide.guideNow(), RUNNING(), guide.guideWaiting()]).toEqual([null, null, false]);
     await settle();
-    expect(sent.at(-1)).toEqual({ step: 9, end: "done" });
+    expect(sent.at(-1)).toEqual({ step: 10, end: "done" });
     expect(ENDED()).toBe("1");
   });
 

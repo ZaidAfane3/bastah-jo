@@ -31,6 +31,8 @@ const nextConfig = {
          dashboard search links to keeps its ?open=, Next passes the query on) */
       { source: "/marketing/coupons", destination: "/marketing/discounts", permanent: false },
       { source: "/marketing/free-delivery", destination: "/marketing/discounts", permanent: false },
+      /* Claude is connected in Connect Apps only (30 Dec 2026): emails already sent open its page there */
+      { source: "/settings/claude", destination: "/apps/claude", permanent: false },
       /* Addresses people and old tools guess. Permanent (301): there is no /login page, sign-in is a tab of /signup, and
          /index.html is the home page. */
       { source: "/login", destination: "/signup?tab=login", statusCode: 301 },

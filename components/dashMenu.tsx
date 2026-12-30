@@ -1,14 +1,13 @@
 import { content } from "./content";
 import { ordersCopy } from "./ordersContent";
 import { DkIcon, type DkIconName } from "./dash/Icon";
-import { APPS, appPath } from "./appsList";
 import { DESIGNER_PATH } from "./designerPath";
 
 /* The dashboard side menu's own list: its entries, their order, names and icons. Kept apart from DashboardBar.tsx so the
    pictures of the menu (Diwan's preview of the dashboard, the landing page's dashboard row: components/DashMenuPicture.tsx)
    read the very same list without loading the whole bar. */
 
-export type Section = "home" | "pages" | "store" | "orders" | "products" | "marketing" | "reports" | "support" | "settings" | "dukkan" | "wallet";
+export type Section = "home" | "pages" | "store" | "orders" | "products" | "marketing" | "reports" | "apps" | "support" | "settings" | "dukkan" | "wallet";
 
 export type MenuEntry = {
   key: string;
@@ -26,7 +25,7 @@ export type MenuEntry = {
 export const tt = (name: DkIconName) => <DkIcon name={name} size={20} />;
 
 /** The dashboard's side menu: its entries, their icons and links, in the mock-up's order (Home, Orders,
-    Products, Wallet, Marketing, Store, Info pages, Reports). Drawn by the bar, and by Diwan's preview of the merchant
+    Products, Wallet, Marketing, Store, Info pages, Reports, Connect Apps). Drawn by the bar, and by Diwan's preview of the merchant
     dashboard (components/diwan/MerchantPreview.tsx) and by the landing page's picture of the menu (components/DashMenuPicture.tsx). */
 export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
   const nav = content[lang].onboarding.nav;
@@ -88,8 +87,6 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
         { label: ar ? "رابط المتجر" : "Store link", href: "/store-link" },
         { label: ar ? "ثيماتي" : "My themes", href: "/themes/mine" },
         { label: ar ? "متجر الثيمات" : "Theme store", href: "/themes" },
-        /* the apps he can connect to his store (components/Apps.tsx; owner, 29 Dec 2026) */
-        { label: ar ? "ربط التطبيقات" : "Connect Apps", href: "/apps", also: APPS.map((a) => appPath(a.id)) },
         ...(tour ? [] : [{ label: ar ? "خيارات التوصيل" : "Delivery options", href: "/delivery" }]),
       ],
     },
@@ -107,6 +104,8 @@ export function menuEntries(lang: "en" | "ar", tour = false): MenuEntry[] {
     },
     /* Bastah's guides and news (/from-bastah) open from the bell's panel and the profile menu, not from here */
     { key: "reports", label: nav[6], icon: tt("reports"), href: "/reports", section: "reports" },
+    /* the apps he can connect to his store (components/Apps.tsx): a row of its own, last (owner, 30 Dec 2026) */
+    { key: "apps", label: ar ? "ربط التطبيقات" : "Connect Apps", icon: tt("grid"), href: "/apps", section: "apps" },
   ];
 }
 
