@@ -21,6 +21,14 @@ export type ReturnState = (typeof RETURN_STATES)[number];
 const OPEN_RETURNS: readonly ReturnState[] = ["requested", "accepted", "received"];
 export const isOpenReturn = (s: ReturnState): boolean => OPEN_RETURNS.includes(s);
 
+/** Why an order at `status` can't move to `to` by hand because of its returns, for every order (a customer's, one he
+    added himself, the tour's); null: it can.
+    - "return-open": products came back and the money did not (`open`): it waits, but an order that is somehow no longer
+      delivered may always go back to delivered, the one place that return can be finished from;
+    - "returned": all of it came back (`whole`), so it stays refunded. */
+export const returnHold = (back: { open: boolean; whole: boolean }, status: string, to: string): "return-open" | "returned" | null =>
+  back.open && to !== "delivered" ? "return-open" : back.whole && status === "refunded" ? "returned" : null;
+
 export const RETURN_REASONS = ["damaged", "wrong", "different", "size", "changed", "other"] as const;
 export type ReturnReason = (typeof RETURN_REASONS)[number];
 export const returnReason = (v: unknown): ReturnReason | null => ((RETURN_REASONS as readonly unknown[]).includes(v) ? (v as ReturnReason) : null);

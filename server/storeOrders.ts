@@ -71,6 +71,7 @@ import { langIn, storeLangOf } from "./storeEnglish";
 import { noteStockAlerts, stockCrossings, type StockAlert } from "./stockAlerts";
 import { ARCHIVE_BATCH, ARCHIVE_HOURS, ARCHIVE_START_HOURS, ARCHIVED_AT_ONCE, archivable, type ArchiveSetting } from "@/components/orderArchive";
 import { INVOICE_KEY } from "@/components/ordersContent";
+import { returnHold } from "@/components/returnRules";
 import { lineFacts, stockMoves, taxNumberAtSale, waivedFee, type LineFacts } from "@/components/reportFacts";
 import { connectInLine } from "./storeLine";
 import { noteOrderChange, noteStatusMove, noteStockMoves, msSql, orderFactsFor, stockReasonFor, storeTax } from "./reportData";
@@ -1257,10 +1258,8 @@ export async function changeStatusIn(c: PoolClient, accountId: string, serverId:
     x.was.status = o.status;
     if (!x.byReturn && o.status !== status) {
       const back = await c.query(`SELECT bool_or(status = 'received') AS open, bool_or(status = 'refunded' AND full_return) AS whole FROM order_returns WHERE store_order_id = $1`, [serverId]);
-      /* its products are back and the money is not: it waits, but an order that is somehow no longer delivered may always
-         go back to delivered, the one place that return can be finished from */
-      if (back.rows[0]?.open === true && status !== "delivered") return { result: "return-open" };
-      if (back.rows[0]?.whole === true && o.status === "refunded") return { result: "returned" };
+      const why = returnHold({ open: back.rows[0]?.open === true, whole: back.rows[0]?.whole === true }, o.status, status);
+      if (why) return { result: why };
     }
     const held = holdsStockNow(o);
     const holds = holdsStockAfter({ pay: o.payment_method, paid: o.payment_method !== "cash" && o.payment_status === "paid" }, held, o.status, status);

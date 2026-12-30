@@ -820,4 +820,31 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
       spy.mockRestore();
     }
   });
+
+  it("an order he added himself, with products that came back: it waits for the money, then stays refunded", async () => {
+    const R = await import("../returns");
+    const s = await store();
+    const id = await numbered(add(s));
+    const other = await numbered(add(s));
+    for (const x of [id, other]) for (const [from, to] of [["pending", "processing"], ["processing", "delivered"]]) expect((await move(s, x, from, to)).status).toBe(200);
+    const asked = await R.askReturn({ accountId: s.id, source: "hand", number: id }, { lines: [{ i: 0, q: 2 }], reason: "other" }, "merchant");
+    if (asked.result !== "ok") throw new Error(asked.result);
+    expect((await R.receiveReturn(s.id, asked.id, [true])).result).toBe("ok");
+    const outcome = (r: Answer) => r.body.outcomes?.[id] ?? r.body.result;
+    for (const to of ["pending", "processing", "refunded", "cancelled"]) expect(outcome(await move(s, id, "delivered", to))).toBe("return-open");
+    expect((await order(s, id)).status).toBe("delivered");
+    /* moved with others: only it is refused */
+    const many = await ask(s, "move", "many", { moves: [{ id, from: "delivered", to: "processing" }, { id: other, from: "delivered", to: "processing" }] });
+    expect(JSON.stringify(many.body.outcomes)).toContain("return-open");
+    expect((await order(s, id)).status).toBe("delivered");
+    expect((await order(s, other)).status).toBe("processing");
+    expect((await R.refundReturn(s.id, asked.id, { amount: 22, pay: "cash" })).result).toBe("ok");
+    expect((await order(s, id)).status).toBe("refunded");
+    for (const to of ["pending", "processing", "delivered", "cancelled"]) expect(outcome(await move(s, id, "refunded", to))).toBe("returned");
+    expect((await order(s, id)).status).toBe("refunded");
+    /* refunded by its status, with no return: he may still take it back */
+    expect((await move(s, other, "processing", "delivered")).status).toBe(200);
+    expect((await move(s, other, "delivered", "refunded")).status).toBe(200);
+    expect((await move(s, other, "refunded", "delivered")).status).toBe(200);
+  });
 });
