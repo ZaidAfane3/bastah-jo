@@ -1,4 +1,4 @@
-import { arCount, countNum, spanText, arProducts } from "@/components/arCount";
+import { arCount, countNum, daysGivenText, spanText, arProducts } from "@/components/arCount";
 import { SITE_HOST } from "@/components/siteAddress";
 import { roundFils, jodText } from "@/components/moneyText";
 import { cutText } from "@/components/safe";
@@ -539,6 +539,34 @@ export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string
         text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.\nIts last paid day is ${until}.`,
         button,
       };
+};
+
+/** Staff gave his store free days: the new last day of his plan, or of his days to choose one (`plan` null); `back`:
+    "store" it was closed and is open again, "orders" its new orders were paused and started again */
+export const extraDaysEmail = (lang: EmailLang, p: { days: number; until: string; plan: string | null; back: string }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح باقتك" : "Open your plan", url: link("/settings#plan") };
+  const days = daysGivenText(p.days, lang);
+  const until = dateText(p.until, lang, "day");
+  if (lang === "ar") {
+    const back = p.back === "store" ? "\nعاد متجرك مفتوحًا أمام العملاء." : p.back === "orders" ? "\nعاد متجرك يستقبل الطلبات الجديدة." : "";
+    return {
+      subject: "أيام مجانية لمتجرك من بسطة",
+      heading: "أيام مجانية لمتجرك",
+      text: p.plan
+        ? `أضافت بسطة ${days} إلى باقتك مجانًا.\nآخر يوم فيها الآن هو ${until}.${back}`
+        : `أضافت بسطة ${days} إلى مدتك لاختيار باقة.\nآخر يوم الآن هو ${until}.${back}`,
+      button,
+    };
+  }
+  const back = p.back === "store" ? "\nYour store is open again." : p.back === "orders" ? "\nYour store takes new orders again." : "";
+  return {
+    subject: "Free days for your store from Bastah",
+    heading: "Free days for your store",
+    text: p.plan
+      ? `Bastah added ${days} to your plan for free.\nIts last day is now ${until}.${back}`
+      : `Bastah added ${days} to your time to choose a plan.\nThe last day is now ${until}.${back}`,
+    button,
+  };
 };
 
 /** Staff did not confirm the CliQ transfer he sent for a plan (`reason`: what staff wrote) */

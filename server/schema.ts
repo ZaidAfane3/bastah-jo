@@ -165,6 +165,8 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_at TIMESTAMPTZ;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_used_of INT;
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
+  /* its days to choose a plan go on until then at least: free days staff gave it (server/extraDays.ts) */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_until TIMESTAMPTZ;
   /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
      transfer turns out not to be confirmed (server/freeStart.ts) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_untold BOOLEAN NOT NULL DEFAULT false;

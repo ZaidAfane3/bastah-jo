@@ -192,14 +192,14 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
   }
   /* asked together, each on its own (none needs another's answer): */
   const [planHistory, activity, visitors30, saved, platform, merchantLog] = await Promise.all([
-    /* who gave it which plan, and when (the activity log's own lines), for staff who may open the payments */
+    /* who gave it which plan or free days, and when (the activity log's own lines), for staff who may open the payments */
     billing
       ? part(
           true,
           `SELECT l.id, l.at, l.staff_id, st.name AS staff_name, l.action, l.target_type, l.target_id, l.reason, l.meta
              FROM audit_log l LEFT JOIN staff st ON st.id = l.staff_id
-            WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action = 'shop.plan' ORDER BY l.at DESC, l.id DESC`,
-          `SELECT count(*)::int AS n FROM audit_log l WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action = 'shop.plan'`,
+            WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days') ORDER BY l.at DESC, l.id DESC`,
+          `SELECT count(*)::int AS n FROM audit_log l WHERE l.target_type = 'shop' AND l.target_id = $1::text AND l.action IN ('shop.plan', 'shop.days')`,
         ).then((p) => p && describeActivity(pool, p.rows).then((rows) => ({ rows, count: p.count })))
       : null,
     /* the activity lines in words (server/activityDetail.ts: only safe facts leave the server) */

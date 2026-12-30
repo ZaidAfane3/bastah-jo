@@ -46,6 +46,10 @@ export function spanText(n: number, unit: keyof typeof AR_SPANS, lang: "ar" | "e
   return arCount(n, { one: alone ? w.alone : w.one, two: w.two[subject ? 0 : 1], few: w.few, many: w.many });
 }
 
+/** Days given or added: "7 days"; in Arabic after a verb («أضافت بسطة يومًا واحدًا», «7 أيام») */
+export const daysGivenText = (n: number, lang: "ar" | "en"): string =>
+  lang === "en" ? spanText(n, "day", "en") : arCount(n, { one: "يومًا واحدًا", two: "يومين", few: "أيام", many: "يومًا" });
+
 /* counts more than one page shows, in both languages */
 const en = (n: number, one: string, many: string) => `${countNum(n)} ${n === 1 ? one : many}`;
 export const visitsText = (n: number, ar: boolean): string =>
