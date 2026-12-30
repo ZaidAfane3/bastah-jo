@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Lang } from "../content";
 import { countNum, arProducts } from "../arCount";
+import { PIC_SIZES, pictureProps } from "../picture";
 import { ProductImage } from "./parts";
 import type { StoreProduct } from "./useStoreData";
 
@@ -49,7 +50,7 @@ export type MegaCard = { key: string; title: string; image: string; link: MegaIt
 function ItemPic({ x, sizes, className }: { x: MegaItem; sizes: string; className: string }) {
   if (x.image)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={x.image} alt="" loading="lazy" decoding="async" className={`${className} object-cover`} />;
+    return <img {...pictureProps(x.image, sizes)} alt="" loading="lazy" decoding="async" className={`${className} object-cover`} />;
   return x.pic ? <ProductImage p={x.pic} flat sizes={sizes} className={className} /> : null;
 }
 
@@ -230,7 +231,7 @@ export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onCl
                   {cards.map((k) => (
                     <a key={k.key} {...k.link} onClick={go({ key: k.key, title: k.title, link: k.link })} className="block">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={k.image} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[var(--sf-ri)] object-cover" />
+                      <img {...pictureProps(k.image, PIC_SIZES.card)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[var(--sf-ri)] object-cover" />
                       {k.title && <bdi className="mt-1.5 block truncate text-xs font-bold uppercase tracking-wide">{k.title}</bdi>}
                     </a>
                   ))}
@@ -320,7 +321,7 @@ export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onCl
                     <a key={k.key} {...k.link} onClick={go({ key: k.key, title: k.title, link: k.link })} className="group/mc block min-w-0">
                       <span className={`block aspect-[4/5] overflow-hidden rounded-[var(--sf-ri)] ${pop ? "border-2 border-[var(--sf-text)]" : ""}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={k.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-300 group-hover/mc:scale-105" />
+                        <img {...pictureProps(k.image, PIC_SIZES.card)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-300 group-hover/mc:scale-105" />
                       </span>
                       {k.title && <bdi className="mt-2 block truncate text-sm font-bold uppercase tracking-wide transition group-hover/mc:text-[var(--sf-primarytext,var(--sf-primary))]">{k.title}</bdi>}
                     </a>
@@ -378,7 +379,7 @@ export function DrawerDropdown({ title, items, cards = [], viewAll, className, s
               {cards.map((k) => (
                 <a key={k.key} {...k.link} onClick={go({ key: k.key, title: k.title, link: k.link })} className="block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={k.image} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                  <img {...pictureProps(k.image, PIC_SIZES.card)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-lg object-cover" />
                   {k.title && <bdi className="mt-1 block truncate text-xs font-bold">{k.title}</bdi>}
                 </a>
               ))}

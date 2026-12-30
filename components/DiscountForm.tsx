@@ -27,6 +27,7 @@ import { StackToast } from "./dash/Toast";
 import { storeToday } from "./jordanTime";
 import { currencyWord, moneyText } from "./moneyText";
 import { Jod } from "./Jod";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { btnBad, btnGhost, btnInk, CloseX, field, Head, Icon, Modal, tone } from "./discountBits";
 import { details, num, toCoupon, toDraft, validate, type Draft, type Errors } from "./discountDraft";
 
@@ -58,7 +59,7 @@ function ProductsWindow({ w, products, chosen, onDone, onClose }: { w: DiscountW
               <input type="checkbox" checked={on} onChange={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} className="h-[17px] w-[17px] accent-dk-ink" />
               <span className="grid h-[46px] w-[46px] shrink-0 place-items-center overflow-hidden rounded-xl bg-dk-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {pic && <img src={pic} alt="" className="h-full w-full object-cover" />}
+                {pic && <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <b className="truncate text-sm font-semibold">{p.name}</b>
@@ -213,7 +214,7 @@ function Browse({ k }: { k: BrowseKey }) {
               return (
                 <span key={p.id} className={`inline-flex items-center gap-1.5 rounded-full border ${tone.line} bg-white py-[5px] pe-2 ps-3 text-[12.5px]`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {pic && <img src={pic} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />}
+                  {pic && <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />}
                   {p.name}
                   <button type="button" aria-label={`${w.remove}${p.name}`} onClick={() => set(k, d[k].filter((x) => x !== p.id))} className={`rounded-full px-1 py-0.5 text-[11px] leading-none ${tone.muted} hover:bg-dk-line hover:text-dk-ink`}>✕</button>
                 </span>
