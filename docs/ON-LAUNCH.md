@@ -265,12 +265,11 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
       In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,
       shippingContent and faqContent in `components/site/`. #71 changes only the payments words of the landing page.
-- [ ] **Loyalty rewards** («مكافآت ولاء», owner, 30 Dec 2026): not built yet, but the website already offers them to beauty stores
-      ("Routines, bundles and loyalty rewards.", `components/siteContent.ts` and `components/site/industriesContent.ts`). Build
-      them before launch. If they are not ready by then, take the words out in Arabic and English.
+- [ ] **Loyalty rewards** («مكافآت ولاء», owner, 30 Dec 2026): not built yet. The website used to offer them to beauty stores;
+      those words are gone (#100), so nothing public promises them now. Mention them again only once they work.
       - Decide first: how a customer earns (by amount or by order), what he gets (a discount, free delivery or a product),
         whether rewards expire, what a cancelled or returned order takes back, and which plans have them.
-      - Once they are on, say so in pricing, the FAQ, `public/llms.txt` and the skill guide.
+      - Once they are on, say so in Arabic and English on the website, in pricing, the FAQ, `public/llms.txt` and the skill guide.
 - [ ] **Exporting coupons:** the Marketing page shows "Export coupons" in its picture of the coupons (`components/site/marketingContent.ts`), but the
       Discounts page has no export.
 - [ ] **"Payments and inventory in one report"** (`components/site/marketingContent.ts`): they are two separate reports and two
