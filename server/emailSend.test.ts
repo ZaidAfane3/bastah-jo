@@ -108,4 +108,43 @@ describe("when Resend refuses", () => {
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/123456|sara@/);
   });
+
+  it("a notice refused for a moment is tried again under one key, and one that may have gone is not sent twice", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const tries: { key: string; answer: number }[] = [];
+      const answers = (...list: number[]) => {
+        tries.length = 0;
+        vi.stubGlobal("fetch", async (_: string, o: { headers: Record<string, string> }) => {
+          const answer = list[tries.length] ?? list[list.length - 1];
+          tries.push({ key: o.headers["Idempotency-Key"], answer });
+          if (!answer) throw new TypeError("fetch failed");
+          return new Response("{}", { status: answer });
+        });
+      };
+      const send = async () => {
+        log.mockClear();
+        sendEmailSoon(email(), "a notice");
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+        expect(new Set(tries.map((t) => t.key)).size).toBe(1);
+        return { tries: tries.length, failed: log.mock.calls.length };
+      };
+      answers(429, 503, 200);
+      expect(await send()).toEqual({ tries: 3, failed: 0 });
+      const first = tries[0].key;
+      /* no answer, and then Resend says the key was used: the first one went */
+      answers(0, 409);
+      expect(await send()).toEqual({ tries: 2, failed: 0 });
+      expect(tries[0].key).not.toBe(first);
+      /* an address Resend won't take: once, and logged */
+      answers(422);
+      expect(await send()).toEqual({ tries: 1, failed: 1 });
+      /* it never answers: a few tries, then logged */
+      answers(503);
+      expect(await send()).toEqual({ tries: 4, failed: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
