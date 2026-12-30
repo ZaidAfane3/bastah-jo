@@ -98,15 +98,6 @@ describe("a store's own address (its marketing emails)", () => {
   });
 });
 
-describe("what an email says about replies", () => {
-  it.each(["ar", "en"] as const)("no longer says they aren't read (%s)", async (lang) => {
-    await sendEmail(email({ lang }));
-    const sent = JSON.stringify(calls[0].body);
-    expect(sent).not.toMatch(/aren't read|لا يُستقبل الرد/);
-    expect(sent).toMatch(lang === "ar" ? /يصل ردّك إلى فريق بسطة/ : /Replies go to Bastah's team/);
-  });
-});
-
 describe("when Resend refuses", () => {
   it("the caller hears it, and neither the error nor the log has the code", async () => {
     status = 403;

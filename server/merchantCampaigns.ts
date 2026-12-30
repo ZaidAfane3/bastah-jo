@@ -12,7 +12,7 @@ import { reserveTry } from "./auth";
 import { blind, plainParams } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, type Email } from "./email";
-import { bastahCampaignFoot } from "./emailWords";
+import { bastahCampaignStop } from "./emailWords";
 import { type Reader } from "./settings";
 import { changedMeanwhile, sameValue } from "./sameSetting";
 import { inTransaction } from "./tickets";
@@ -535,7 +535,6 @@ function emailOf(c: MerchantCampaignContent & { id?: string }, to: string, accou
   const token = tokenOf(accountId ?? "0", lang);
   const url = bastahLink(c.buttonUrl);
   const heading = lang === "ar" ? c.headingAr : c.headingEn;
-  const foot = bastahCampaignFoot(lang);
   /* the mail app's own "Unsubscribe": one click (RFC 8058, see the top of this file); none on a staff member's test */
   const headers = accountId ? marketingUnsubHeaders(accountId, lang) : undefined;
   return {
@@ -545,8 +544,8 @@ function emailOf(c: MerchantCampaignContent & { id?: string }, to: string, accou
     ...(heading ? { heading } : {}),
     text: lang === "ar" ? c.bodyAr : c.bodyEn,
     ...(url ? { button: { label: lang === "ar" ? c.buttonLabelAr : c.buttonLabelEn, url } } : {}),
-    foot: { lang, text: foot.text, link: { label: foot.link, url: unsubPage(token) } },
-    /* the help line points merchants to Support, as their notices do */
+    foot: { lang, link: { label: bastahCampaignStop(lang), url: unsubPage(token) } },
+    /* "Contact support" takes merchants to Support, as their notices do */
     help: "dashboard",
     ...(headers ? { headers } : {}),
     ...(opens && accountId && c.id ? { pixel: openPixel(c.id, accountId) } : {}),

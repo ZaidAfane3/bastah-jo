@@ -99,6 +99,7 @@ function DailySales({ orders, now, lang, picked }: { orders: CountedOrder[]; now
           dayName={dayName}
           shortDay={shortDay}
           show={money}
+          axis={(v) => countNum(v)}
           label={`${w.dailySales}: ${curName} ${money(shown.reduce((a, b) => a + b, 0))} · ${prevName} ${money(lastMonth.reduce((a, b) => a + b, 0))}`}
         />
       )}

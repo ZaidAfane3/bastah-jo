@@ -3,7 +3,7 @@ import { isObj } from "./isObj";
 import type { Said } from "./merchantApi";
 import { isPlanId, type PlanId } from "./plans";
 
-/* What the settings tab «بسطة في Claude» (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) make of the server's
+/* What Claude's page of Connect Apps (Apps.tsx, ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) make of the server's
    answers (the routes: claudeConnect.ts) */
 
 const planOf = (v: unknown): PlanId | null => (isPlanId(v) ? v : null);
@@ -12,7 +12,7 @@ const isApp = (v: unknown): v is AppConnection =>
 
 export type ConnectionsState = { is: "loading" } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
 
-/** GET /api/connections, as the settings tab shows it */
+/** GET /api/connections, as Claude's page of Connect Apps shows it */
 export function connectionsState(r: Said): ConnectionsState {
   if (r?.status !== 200 || r.data.result !== "ok" || !Array.isArray(r.data.apps)) return { is: "failed", said: r };
   return { is: "ready", answer: { allowed: r.data.allowed === true, from: planOf(r.data.from), apps: r.data.apps.filter(isApp) } };
