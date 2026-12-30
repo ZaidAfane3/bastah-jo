@@ -167,8 +167,8 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_paused_told BOOLEAN NOT NULL DEFAULT false;
   /* its days to choose a plan go on until then at least: free days staff gave it (server/extraDays.ts) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS free_until TIMESTAMPTZ;
-  /* the free days staff gave that are part of its plan's last day: the most they can take back. None once another plan, or
-     a date typed by staff, took the place of the one they were given on. */
+  /* the free days staff gave that are part of its plan's last day: the most they can take back. None once a payment is
+     confirmed (its month goes on from that day, and no day he paid for may go), or staff set the plan or its date. */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS extra_days INT NOT NULL DEFAULT 0;
   /* his transfer for a plan was being checked when "choose a plan" would have been told: he is told it only if the
      transfer turns out not to be confirmed (server/freeStart.ts) */

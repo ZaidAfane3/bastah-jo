@@ -126,7 +126,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     if (gives) {
       /* the store's plan and "paid until" moved with the payment, or not at all, with their own line in the log */
       await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = CASE WHEN plan IS DISTINCT FROM $2 OR plan_paid_until < $4::date THEN 0 ELSE extra_days END WHERE account_id = $1`,
+        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = 0 WHERE account_id = $1`,
         [id, gives.plan, gives.until, today, gives.planDay],
       );
       await audit(req, staff.id, "shop.plan", { type: "shop", id }, null, { before: gives.before, after: { plan: gives.plan, paidUntil: gives.until }, payment, store }, c);
