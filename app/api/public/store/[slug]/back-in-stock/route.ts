@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
+import { addressBusy, answer, reserveTry, sameOrigin, storeForLimits, storeKey, readJsonOr, tooManyAtStore, unreadable } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { backInStockSignup } from "@/server/storeSignups";
 
@@ -22,14 +22,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   const p = await ctx.params;
   try {
     if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-    /* per visitor: a few products, a family on one connection */
-    if (tooMany(req, "store-back-in-stock", 20, 15)) return answer({ result: "slow-down" }, 429);
+    if (addressBusy(req, "store-back-in-stock")) return answer({ result: "slow-down" }, 429);
     const read = await readJsonOr(req, MAX_BODY);
     if (!("body" in read)) return unreadable(read.why);
     if (!formOk("storeBackInStock", read.body)) return answer({ result: "invalid" }, 400);
     /* per store, from every visitor together: only requests that went through count */
     const shop = await storeForLimits(p.slug);
     if (!shop) return answer({ result: "none" }, 404);
+    /* per visitor at this store: a few products, a family on one connection */
+    if (tooManyAtStore(req, "store-back-in-stock", shop, 20, 15)) return answer({ result: "slow-down" }, 429);
     const shopKey = storeKey("store-back-in-stock-shop", shop);
     /* taken before the database wait, so requests sent at the same moment can't all pass the look; given back when
        nothing was kept (as store orders, F10) */

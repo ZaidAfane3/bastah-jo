@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { latin } from "@/components/digits";
 import { inboxKey } from "@/components/safeOrder";
-import { answer, currentAccount, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable } from "@/server/auth";
+import { addressBusy, answer, currentAccount, reserveTry, sameOrigin, storeForLimits, storeKey, tooMany, readJsonOr, unreadable, visitorIp } from "@/server/auth";
 import { formProblems } from "@/server/forms";
 import { STORE_ORDERS_HOUR, storeBusy } from "@/server/storeBusy";
 import { findStoreAttempt, placeStoreOrder, previousAttempts, type PlacedOrder, type PlaceResult } from "@/server/storeOrders";
@@ -25,6 +25,9 @@ export const dynamic = "force-dynamic";
    took as many orders as it can in an hour: said apart, so the checkout doesn't blame a customer who sent nothing). */
 
 const MAX_BODY = 16_000;
+/* orders one address may place at one store in 15 minutes (only those that went in): a busy store's shoppers can share a
+   carrier's address, and it is still too few to fill a store with orders */
+const STORE_ORDERS_HERE = 40;
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const p = await ctx.params;
@@ -32,7 +35,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
     /* looking up whether a checkout got in (below) only reads: it has its own, looser limit per visitor, so a customer
        whose order went in gets his thank-you even after trying many times, while a script still can't read without end */
-    if (tooMany(req, "store-order-lookup", 120, 15)) return answer({ result: "slow-down" }, 429);
+    if (tooMany(req, "store-order-lookup", 600, 15)) return answer({ result: "slow-down" }, 429);
     const read = await readJsonOr(req, MAX_BODY);
     if (!("body" in read)) return unreadable(read.why);
     const bad = formProblems("storeOrder", read.body);
@@ -56,13 +59,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       break;
     }
     const slowDown = () => (before ? answer({ result: "ok", order: before }, 200) : answer({ result: "slow-down" }, 429));
-    /* per visitor, for placing an order: enough for a team testing from one office, too few to empty a store */
-    if (tooMany(req, "store-order", 20, 15)) return slowDown();
+    /* per address, over every store and every refused try: only a ceiling (server/auth.ts addressBusy). Its orders are
+       counted per store, below */
+    if (addressBusy(req, "store-order")) return slowDown();
     /* the store first: nothing below is counted for a link name no store has (server/auth.ts storeForLimits) */
     const shop = await storeForLimits(p.slug);
     /* (his order got in before the store changed its link: he hears of it, never "this store is gone") */
     if (!shop) return before ? answer({ result: "ok", order: before }, 200) : answer({ result: "none" }, 404);
-    /* per store, from every visitor together, per customer mobile and per customer email (a pickup or not-delivered
+    /* per visitor at this store (never across stores: mobile carriers put many shoppers behind one address), per store from
+       every visitor together, per customer mobile and per customer email (a pickup or not-delivered
        order may have no mobile: owner, 15 Dec 2026): only orders that went in count, so a stranger sending empty or
        broken orders can't use up a store's allowance and lock its real customers out. The email counts even when a
        mobile is given: else a script giving one person's email and a new mobile each time could send him «وصلنا طلبك»
@@ -89,6 +94,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     /* blocked from trying codes at this store (others' wrong codes there on a shared network may have done it): only the code is refused, never
        the order, so the cart takes the code off and he places it without */
     if (!codeTry) return answer({ result: "coupon", why: "slow" }, 409);
+    const backHere = reserveTry(`${storeKey("store-order-here", shop)}@visitor:${visitorIp(req)}`, STORE_ORDERS_HERE, 15);
+    if (!backHere) {
+      codeTry(false);
+      return slowDown();
+    }
     /* 1,000 orders an hour per store (owner decision, 4 Dec): far above a real store's busiest hour, still a ceiling for a flood */
     /* (a correction is no new order) */
     const backShop = before ? nothing : reserveTry(shopKey, STORE_ORDERS_HOUR, 60);
@@ -97,6 +107,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
        an hour, without the customer's answer waiting for it (server/storeBusy.ts) */
     if (!backShop) {
       codeTry(false);
+      backHere();
       storeBusy(req, p.slug);
       return answer({ result: "store-busy" }, 429);
     }
@@ -104,6 +115,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     const backMail = backPhone && (mailKey ? reserveTry(mailKey, 5, 60) : nothing);
     if (!backPhone || !backMail) {
       codeTry(false);
+      backHere();
       backShop();
       if (backPhone) backPhone();
       if (backMail) backMail();
@@ -119,6 +131,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
       return answer(r.body, r.status);
     } finally {
       if (r?.status !== 200) {
+        backHere();
         backShop();
         backPhone();
         backMail();

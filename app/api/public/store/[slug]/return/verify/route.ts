@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { answer, guarded, readJsonOr, sameOrigin, tooMany, tooManyFor, unreadable, visitorIp } from "@/server/auth";
+import { addressBusy, answer, guarded, readJsonOr, sameOrigin, storeForLimits, tooManyAtStore, tooManyFor, unreadable, visitorIp } from "@/server/auth";
 import { db } from "@/server/db";
 import { checkCodeOrLong, longReturnRef } from "@/server/emailVerify";
 import { formOk } from "@/server/forms";
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (!sameOrigin(r)) return answer({ result: "forbidden" }, 403);
     const read = await readJsonOr(r, 1_000);
     if (!("body" in read)) return unreadable(read.why);
-    if (tooMany(r, "return-verify", 30, 60)) return answer({ result: "slow-down" }, 429);
+    const at = await storeForLimits(slug);
+    if (addressBusy(r, "return-verify") || (at && tooManyAtStore(r, "return-verify", at, 30, 60))) return answer({ result: "slow-down" }, 429);
     if (!formOk("returnVerify", read.body)) return answer({ result: "invalid" }, 400);
     const code = typedCode(read.body.code);
     if (!code) return answer({ result: "invalid" }, 400);
