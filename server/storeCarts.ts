@@ -23,7 +23,7 @@ import { optedOut, unsubOf } from "./campaigns";
 import { resendTurn } from "./resendPace";
 import { promoOffAmong } from "./shoppers";
 import { readSetting } from "./settings";
-import { catalogOf, findShop, isOpen } from "./storeOrders";
+import { catalogOf, findShop, idsIn, isOpen } from "./storeOrders";
 import { langIn, storeLangOf } from "./storeEnglish";
 import type { StoreLanguage } from "@/components/storeEnglish";
 import { ordersPaused, planHas, planOf, planRefusal, planRemindersSql } from "./plans";
@@ -145,6 +145,26 @@ function onShelf(lines: unknown, { catalog, images }: Shelf): { items: Record<st
   return { items, subtotal: priced.subtotal };
 }
 
+/* A store's saved products, for the carts being saved. Opening and reading a big store's list keeps the whole server busy,
+   so many shoppers of one store saving at once made every other store wait: a store's list is read once at a time, and
+   the saves that came meanwhile share the next read. That one starts after they came, so each is priced from the
+   products as they were at its save or later, never earlier, as when each read its own. Nothing is kept once no save
+   waits, and nobody changes the list they share. Orders don't use this: they read theirs under the store's lock. */
+const productReads = new Map<string, { now: Promise<unknown>; next: Promise<unknown> | null }>();
+function productsNow(pool: Pool, accountId: string): Promise<unknown> {
+  const read = () => {
+    const now = savedValue(pool, accountId, "seen-products").then(parsed);
+    const mine = { now, next: null as Promise<unknown> | null };
+    productReads.set(accountId, mine);
+    /* (a read that failed fails the saves that shared it, as their own would have; the next one is still made) */
+    const done = () => void (mine.next ?? productReads.delete(accountId));
+    now.then(done, done);
+    return now;
+  };
+  const running = productReads.get(accountId);
+  return running ? (running.next ??= running.now.then(read, read)) : read();
+}
+
 /** A visitor's basket, from the public store: { key, lines: [{ id, qty, size? }], email?, phone?, name?, lang }. Kept
     when it has something the store sells and a valid email or mobile; an empty basket, or one with neither, deletes
     the open cart of that key. email or phone left out (or null): the cart keeps the one it has (he is still typing
@@ -203,8 +223,7 @@ export async function saveStoreCart(
   if (!lines.length || (!email && !phone && !keepEmail && !keepPhone)) return drop();
 
   /* priced from the store's saved products, as an order is (server/storeOrders.ts): what it sells now, at its prices */
-  const saved = await savedValue(pool, id, "seen-products");
-  const shelf = catalogOf(parsed(saved));
+  const shelf = catalogOf(await productsNow(pool, id), { only: idsIn(lines) });
   const { catalog } = shelf;
   const priced = onShelf(lines, shelf);
   if (!priced.items.length) return drop();

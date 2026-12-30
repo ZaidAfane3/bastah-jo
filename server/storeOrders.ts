@@ -127,10 +127,12 @@ export const isOpen = (s: Pick<Shop, "status" | "published" | "paused">) => s.st
 /** The products customers can buy (not in the bin, not hidden), as the cart prices them. `noShip`: the ones that are not
     delivered to an address (safeOrder productShips: a digital product, a service, or "Needs shipping" off). Also prices
     the carts customers leave (server/storeCarts.ts). Each product's colours too (safeOrder productColours): one must be
-    chosen. `colours` false: they are not read (the reminder's sample cart, server/storeCarts.ts previewCartAuto). `images` also has a colour's own first picture, under "<id>|<colour id>", for the order line of that colour. Each line also
+    chosen. `colours` false: they are not read (the reminder's sample cart, server/storeCarts.ts previewCartAuto). `only`: the
+    products some lines name (idsIn), the others are not read: a big store's whole list takes longer than all the rest of
+    pricing a cart. The answers about those lines are the same as with the whole list. `images` also has a colour's own first picture, under "<id>|<colour id>", for the order line of that colour. Each line also
     keeps the product's name in the other language (components/productWords.ts), whatever the store's languages: the order
     stays readable in the language it was bought in after the store changes them. */
-export function catalogOf(products: unknown, o: { colours?: boolean } = {}): { catalog: Sellable[]; images: Map<number | string, string>; noShip: Set<number>; cats: Map<number, string[]> } {
+export function catalogOf(products: unknown, o: { colours?: boolean; only?: ReadonlySet<number> } = {}): { catalog: Sellable[]; images: Map<number | string, string>; noShip: Set<number>; cats: Map<number, string[]> } {
   const list = Array.isArray(products) ? products.filter(isObj) : [];
   const catalog: Sellable[] = [];
   const images = new Map<number | string, string>();
@@ -141,7 +143,7 @@ export function catalogOf(products: unknown, o: { colours?: boolean } = {}): { c
   for (const p of list) {
     if (inBin(p) || p.hidden) continue;
     const id = productId(p.id);
-    if (id === null || seen.has(id)) continue;
+    if (id === null || seen.has(id) || (o.only && !o.only.has(id))) continue;
     seen.add(id);
     const price = money(p.price);
     const sizes = productSizes(p);
@@ -163,6 +165,12 @@ export function catalogOf(products: unknown, o: { colours?: boolean } = {}): { c
   }
   return { catalog, images, noShip, cats };
 }
+
+/** The products some lines name, for catalogOf `only`. Read as linesNow reads an id (Number), which takes every id
+    priceCart takes (productId) and more. A line of a product that is in none of these lines never makes two lists of
+    lines the same (sameLines, cartInOrder), so a kept cart or order is compared with only the ids of the lines sent. */
+export const idsIn = (lines: readonly unknown[]): ReadonlySet<number> =>
+  new Set(lines.flatMap((l) => (isObj(l) && (typeof l.id === "number" || typeof l.id === "string") ? [Number(l.id)] : [])));
 
 /** The ways to pay the store checkout offers now (Diwan's platform settings), as the cart names them */
 export function storePaysFrom(methods: Record<string, { on: boolean }>): Payment[] {
@@ -424,7 +432,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const choices = { cities: offer ? offer.cities : null, pickup, pays };
     /* every price and the stock from the shop's saved products, never from the customer's browser */
     const products = parsed(data.get("seen-products"));
-    const { catalog, images, noShip, cats } = catalogOf(products);
+    const { catalog, images, noShip, cats } = catalogOf(products, { only: idsIn(lines) });
     /* a cart of only products that are not delivered (codes, gift cards, services: safeOrder productShips) has no
        delivery: no fee, no city or address, and no delivery choice needed. One product that ships: as usual. */
     const ships = (lines as { id?: unknown }[]).some((l) => {
@@ -658,7 +666,7 @@ export async function placeStoreOrder(slug: unknown, body: Record<string, unknow
     const id = shop.account_id;
     const waiting = await c.query(`SELECT id, shopper_hash, customer_phone FROM store_orders WHERE account_id = $1 AND number = $2 AND status = 'pending' AND payment_status = 'test' AND NOT stock_taken AND archived_at IS NULL FOR UPDATE`, [id, o.number]);
     if (!waiting.rows.length) return null;
-    const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")));
+    const { catalog } = catalogOf(parsed(await savedValue(c, id, "seen-products")), { only: idsIn(lines) });
     if (!sameLines(o.items, lines.filter(isObj), catalog)) return null;
     /* what the customer's «وصلنا طلبك» email says of it */
     const mail = async () => JSON.stringify(await orderForEmail(c, id, { number: o.number }, "", "customer"));
