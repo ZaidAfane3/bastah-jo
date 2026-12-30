@@ -68,13 +68,37 @@ it("a payment that is not his says so and leads back; none yet leads to his plan
   expect(html("en", null, [])).toContain("No payments yet");
 });
 
+it("a refused transfer offers to send it again, until it was paid", () => {
+  const refused = { ...plan, key: "r5", number: null, status: "refused" as const, reason: "Not found" };
+  expect(html("en", "r5", [refused])).toContain("Send it again");
+  expect(html("en", "r5", [{ ...refused, over: true }])).not.toContain("Send it again");
+});
+
+it("the pop-up never says a plan is active that is over by now, or that the store no longer has", () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-30T09:00:00Z") });
+  const box = (lang: "en" | "ar", until: string | null) => renderToStaticMarkup(<AcceptedBox lang={lang} a={{ kind: "plan", id: "1", until, payment: plan }} onClose={() => {}} />);
+  for (const until of ["2026-12-30", "2027-01-29"]) expect(words(box("en", until))).toContain("your plan is active");
+  for (const [lang, active, ended, renew] of [["en", "your plan is active", "Your plan has ended since", "Renew your plan"], ["ar", "وباقتك فعّالة", "انتهت مدة باقتك بعدها", "جدد باقتك"]] as const) {
+    const late = words(box(lang, "2026-12-29"));
+    expect(late).toContain(ended);
+    expect(late).toContain(renew);
+    expect(late).not.toContain(active);
+    expect(words(box(lang, null))).not.toContain(active);
+    expect(words(box(lang, null))).not.toContain(ended);
+  }
+  expect(box("en", "2026-12-29")).toContain('href="/settings/plan?plan=growth"');
+  vi.useRealTimers();
+});
+
 it("the pop-up says what was accepted and leads to that payment", () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-30T09:00:00Z") });
   for (const [lang, title, p, kind, said] of [["en", "Your payment is confirmed", plan, "plan", "your plan is active"], ["ar", "تأكدت دفعتك", theme, "theme", "وأصبح الثيم لك"]] as const) {
     const h = renderToStaticMarkup(<AcceptedBox lang={lang} a={{ kind, id: "1", until: kind === "plan" ? "2027-01-29" : null, payment: p }} onClose={() => {}} />);
     for (const w of [title, said, p.number!, boughtText(p, lang)]) expect(words(h)).toContain(w);
     expect(h).toContain(`href="/settings/payments?payment=${p.key}"`);
     expect(h.includes(lang === "en" ? "Paid until" : "مدفوعة حتى")).toBe(kind === "plan");
   }
+  vi.useRealTimers();
 });
 
 it("the number: written one way, read back as typed", () => {

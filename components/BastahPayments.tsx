@@ -190,7 +190,7 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
       </section>
       <div className="mt-[18px] flex flex-wrap items-center gap-x-4 gap-y-3 print:hidden">
         {paid && <button type="button" onClick={() => window.print()} className={dkBtn("ink")}>{c.print}</button>}
-        {p.status === "refused" && <Link href={p.theme ? payThemeHref(p.theme.id) : payPlanHref(p.plan)} className={dkBtn("ink")}>{c.again}</Link>}
+        {p.status === "refused" && !p.over && <Link href={p.theme ? payThemeHref(p.theme.id) : payPlanHref(p.plan)} className={dkBtn("ink")}>{c.again}</Link>}
         <p className="text-[13px] text-muted">
           {c.help} <Link href="/support" className="font-semibold text-primary underline underline-offset-2">{c.support}</Link>
         </p>
