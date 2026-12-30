@@ -346,7 +346,17 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const [p] = await paid(a.shop);
     const listed = async () => (await call(await import("@/app/api/diwan/plan-requests/route"), "GET")).body.rows.find((r: { id: string }) => r.id === a.id);
     const r = await listed();
-    expect(r).toMatchObject({ ended: true, held: true });
+    expect(r).toMatchObject({ ended: true, held: true, live: false });
+    await pool.query(`UPDATE shops SET published = true WHERE account_id = $1`, [a.shop]);
+    expect((await listed()).live).toBe(true);
+    for (const off of [`paused = true`, `status = 'suspended'`]) {
+      await pool.query(`UPDATE shops SET ${off} WHERE account_id = $1`, [a.shop]);
+      expect((await listed()).live, off).toBe(false);
+      await pool.query(`UPDATE shops SET paused = false, status = 'active' WHERE account_id = $1`, [a.shop]);
+    }
+    /* a box opened before the plan ended did not say that refusing closes the store */
+    expect(await answerTo(a.id, { refuse: true, reason: "No such transfer", held: false })).toEqual({ status: 409, body: { result: "closes" } });
+    expect((await requestNow(a.id)).status).toBe("waiting");
     expect((await answerTo(a.id, { confirm: true, until: r.gives.until })).body).toMatchObject({ result: "same-payment", payments: [{ id: p.id, months: 1 }] });
     expect(await answerTo(a.id, { confirm: true, same: true, payment: p.id })).toEqual({ status: 409, body: { result: "spent" } });
     expect((await requestNow(a.id)).status).toBe("waiting");
@@ -356,6 +366,15 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     /* sent after the end: the store is closed already */
     const late = await ask("growth", { plan: "growth", paidUntil: at(-1) });
     expect((await call(await import("@/app/api/diwan/plan-requests/route"), "GET")).body.rows.find((x: { id: string }) => x.id === late.id)).toMatchObject({ ended: true, held: false });
+    await pool.query(`UPDATE shops SET published = true WHERE account_id = $1`, [late.shop]);
+    expect((await answerTo(late.id, { refuse: true, reason: "No such transfer", held: false })).status).toBe(200);
+    /* told that it closes the store, or a page from before this */
+    for (const held of [true, undefined]) {
+      const b = await ask("growth", { plan: "growth", paidUntil: at(-1) });
+      await pool.query(`UPDATE plan_requests SET created_at = now() - interval '1 day' WHERE id = $1`, [b.id]);
+      await pool.query(`UPDATE shops SET published = true WHERE account_id = $1`, [b.shop]);
+      expect((await answerTo(b.id, { refuse: true, reason: "No such transfer", held })).status).toBe(200);
+    }
   });
 
   it("a number sent in place of another is news to staff who saw the first, though it keeps its moment", async () => {

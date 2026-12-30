@@ -299,7 +299,7 @@ describe("the transfers to confirm", () => {
 
   it("refusing what keeps a store open says that it closes it, and a payment of an earlier month is never this one", async () => {
     const body = () => shown();
-    server.rows = [{ ...row("1"), ended: true, held: true, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, { ...row("2"), gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, row("3")];
+    server.rows = [{ ...row("1"), ended: true, held: true, live: true, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, { ...row("2"), gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, row("3"), { ...row("4"), ended: true, held: true, live: false, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }];
     await start(createElement(Console));
     const refusing = async (i: number) => {
       await press("Refuse", i);
@@ -308,8 +308,10 @@ describe("the transfers to confirm", () => {
       return said;
     };
     expect(await refusing(0)).toContain("Refusing it closes the store to customers now.");
+    /* closed by its merchant already (it comes second, its plan ended too): refusing closes nothing */
     expect(await refusing(1)).toContain("The plan isn't renewed.");
-    expect(await refusing(2)).toContain("The plan doesn't start.");
+    expect(await refusing(2)).toContain("The plan isn't renewed.");
+    expect(await refusing(3)).toContain("The plan doesn't start.");
     net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "55", other: false, amount: "19.990", paidOn: "2026-11-28", method: "cliq", reference: "FT1", why: "number", months: 1, plan: "growth" }] } });
     await press("Confirm", 0);
     type(password, "pw");
@@ -318,6 +320,21 @@ describe("the transfers to confirm", () => {
     expect(body()).not.toContain("It is this payment");
     await press("Another transfer, confirm");
     expect(net.sent.at(-1)!.body).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55"] });
+  });
+
+  it("a plan that ended while the box was open: refusing asks again, saying it closes the store", async () => {
+    server.rows = [{ ...row("1"), live: true, held: false, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }];
+    await start(createElement(Console));
+    net.answer = (_, __, b) => (b.held ? { ok: true, status: 200, data: { result: "ok" } } : { ok: false, status: 409, data: { result: "closes" } });
+    await press("Refuse", 0);
+    await press("The transfer didn't arrive.");
+    type(password, "pw");
+    await enter();
+    expect(shown()).toContain("refusing now closes the store");
+    expect(shown()).toContain("Refusing it closes the store to customers now.");
+    await enter();
+    expect(net.sent.at(-1)!.body).toMatchObject({ refuse: true, held: true });
+    expect(dialog()).toBeUndefined();
   });
 
   it("asks again every minute while some wait, so the waiting time and an ended plan stay true", async () => {
