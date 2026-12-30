@@ -96,8 +96,8 @@ export default function SigninsPage() {
                     <DataTable head={[t("Connection", "الاتصال"), t("Signing in to", "الدخول إلى"), ""]}>
                       {d.addresses.map((x) => (
                         <tr key={x.id}>
-                          <td className={td}><bdi dir="ltr" className="font-semibold">{x.shown}</bdi></td>
-                          <td className={td}>{x.diwan ? "Diwan" : t("Stores", "المتاجر")}{phone(button("address", x.id, x.shown))}</td>
+                          <td className={td}><bdi dir="ltr" className="font-semibold">{x.shown}</bdi>{phone(button("address", x.id, x.shown))}</td>
+                          <td className={td}>{x.diwan ? "Diwan" : t("Stores", "المتاجر")}</td>
                           <td className={wide}>{button("address", x.id, x.shown)}</td>
                         </tr>
                       ))}
