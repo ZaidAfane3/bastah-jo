@@ -46,7 +46,9 @@ const EDGE = 8;
     focusing or pressing it shows a dark bubble with `title` in bold over `text`. Escape or a press elsewhere closes it.
     The bubble is in the page only while open (a hidden one still widened phone pages, review 19 Dec 2026), and kept
     inside the window: it starts at the icon's edge (left in English, right in Arabic) and moves in when it would cross
-    the window's side. `more`: a second heading and its list in the same bubble, so a page never needs two «?» (owner, 29 Dec
+    the window's side. Until it is placed it hangs from the icon's far edge (end-0), out of the side no page scrolls to:
+    from the near one it widened an Arabic phone page before it was measured, so the page jumped, the bubble was placed
+    wrong and the tap that opened it closed it. `more`: a second heading and its list in the same bubble, so a page never needs two «?» (owner, 29 Dec
     2026). */
 export function InfoNote({ title, text, more }: { title: string; text: string; more?: { title: string; lines: readonly string[] } }) {
   const [open, setOpen] = useState(false);
@@ -88,14 +90,14 @@ export function InfoNote({ title, text, more }: { title: string; text: string; m
     };
   }, [open]);
   return (
-    <span ref={box} className="relative ms-2.5 inline-grid align-middle" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span ref={box} className="relative ms-2.5 inline-grid align-middle" onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}>
       <button
         type="button"
         aria-label={title}
         aria-describedby={open ? id : undefined}
         aria-expanded={open}
         /* a press only opens it: the pointer's hover or the tap's focus has opened it already, so a toggle closed it
-           again (on a phone one tap never opened it). Escape, a press outside it and leaving it close it. */
+           again (on a phone one tap never opened it; a finger has no hover, so only a mouse leaving closes it). Escape, a press outside it and leaving it close it. */
         onClick={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -113,7 +115,7 @@ export function InfoNote({ title, text, more }: { title: string; text: string; m
           ref={tip}
           id={id}
           role="tooltip"
-          className="pointer-events-none absolute start-0 top-[calc(100%+10px)] z-30 block w-[min(340px,calc(100vw-16px))] animate-[dk-fade_200ms_ease-out] rounded-[14px] bg-fg px-3.5 py-3 text-[12.5px] font-normal not-italic leading-[1.7] tracking-normal text-white shadow-[0_12px_30px_rgb(var(--dark)/0.18)] [font-family:var(--font-sans)]"
+          className="pointer-events-none absolute end-0 top-[calc(100%+10px)] z-30 block w-[min(340px,calc(100vw-16px))] animate-[dk-fade_200ms_ease-out] rounded-[14px] bg-fg px-3.5 py-3 text-[12.5px] font-normal not-italic leading-[1.7] tracking-normal text-white shadow-[0_12px_30px_rgb(var(--dark)/0.18)] [font-family:var(--font-sans)]"
         >
           <b className="mb-0.5 block font-semibold">{title}</b>
           <span className="block">{text}</span>
