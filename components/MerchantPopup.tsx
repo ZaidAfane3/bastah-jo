@@ -1,112 +1,35 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { merchantCall } from "./merchantApi";
 import { useEffect, useRef, useState } from "react";
-import { refreshCatalog } from "./catalog";
 import { isStaffPage } from "./diwan/nav";
+import { lateCode } from "./lateCode";
+import { merchantCall } from "./merchantApi";
 import { serverMode } from "./notifications";
-import { PopStyle, usePopupKeys } from "./popupOver";
 import type { PopupView } from "./popupRules";
-import { isTemplateId, valueOf } from "./popupTemplateRules";
-import { PopupTemplate, type PopupAction } from "./popupTemplates";
-import { usePrefs } from "./Prefs";
-import { PreviewWindow } from "./ThemePopup";
-import { applyTheme, findTheme, ownsLook, type ThemeInfo } from "./themes";
+import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
+import { isTemplateId } from "./popupTemplateRules";
 
-/* A pop-up from Bastah's team (Diwan: /diwan/popups), drawn by its template (components/popupTemplates.tsx). It is shown
+type Card = typeof import("./MerchantPopupCard").MerchantPopupCard;
+
+/* A pop-up from Bastah's team (Diwan: /diwan/popups), drawn by its template (components/popupTemplates.tsx) in
+   MerchantPopupCard.tsx, whose code (with every theme of Bastah) is loaded only when there is one to show. It is shown
    from the dashboard's shared bar (DashboardBar), so every merchant page can show one: the home page asks for home and
    any-page pop-ups, the other pages for any-page ones only. One at a time, and at most one per page view: each shop sees
    each pop-up once (it is marked seen on the server as soon as it shows), so after one is closed the next one waiting
-   shows on the next page. It never lands on something the merchant has started on the page (pageIsCalm, watchStarted
-   below): then it waits for a later page. A rejected document (DocumentRejected.tsx) goes first on the same page: this one waits for
+   shows on the next page. It never lands on something the merchant has started on the page (popupSlot.ts
+   pageIsCalm, watchStarted): then it waits for a later page. A rejected document (DocumentRejected.tsx) goes first on the same page: this one waits for
    it to be closed, or for the documents answer to say there is none (a few seconds at most, so a slow or failed answer
    does not hold it back). Signed in only; never in the platform tour, never on staff pages. */
 
 const tell = (id: string, action: "seen" | "clicked") =>
   void merchantCall(`/api/popups/${id}`, "POST", { action }, { leaving: true, fresh: true });
 
-/** One pop-up open in the whole tab, whatever page draws the bar: Bastah's pop-ups here, the rejected-document one
-    (DocumentRejected.tsx) and the 2-step sign-in one after signing in (TwoStepPrompt.tsx, which takes it first) take
-    turns through it. `doc`: the rejected-document one has this page first (its answer is coming, or it is waiting or
-    open), so Bastah's pop-up waits behind it */
-export const popupSlot = { open: false, doc: false };
-
-/* whoever waits for the place on this page tries again when it is freed (or the documents answer is in) */
-const waiting = new Set<() => void>();
-/** Calls `f` each time the pop-up place may have changed hands; returns the way to stop */
-export function onPopupSlot(f: () => void): () => void {
-  waiting.add(f);
-  return () => void waiting.delete(f);
-}
-/** Tells the ones waiting to try again. Not called when a page goes away: its waiting ones go with it */
-export function popupSlotChanged() {
-  for (const f of [...waiting]) f();
-}
-
-/** Whether an address is one of these pages, or under one */
-export const onPages = (path: string, pages: readonly string[]) => pages.some((p) => path === p || path.startsWith(`${p}/`));
-
-/* A pop-up never lands on something the merchant has started: each one, when its turn comes, checks that nothing was
-   started on this page since it opened (watchStarted) and that the page is calm (pageIsCalm); if not, it waits for a
-   later page. The pop-ups' own outer layers carry data-bastah-popup: clicks and keys inside them, and the closing one
-   still on screen, do not count, so one can follow another on the same page. */
-
-/** Nothing on the page is open or being filled in: no dialog, checkout, drawer or menu over it, the page not held still
-    by one, and nothing focused to type in (Bastah's own pop-ups, data-bastah-popup, are not counted) */
-export function pageIsCalm(): boolean {
-  const ours = (el: Element) => !!el.closest("[data-bastah-popup]");
-  for (const el of Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open], [data-theme-preview]'))) {
-    if (!ours(el)) return false;
-  }
-  /* the app's own layers over the whole page (dialogs, the theme checkout, the mobile menu's backdrop) */
-  for (const el of Array.from(document.querySelectorAll<HTMLElement>(".fixed.inset-0"))) {
-    if (ours(el)) continue;
-    const s = getComputedStyle(el);
-    if (s.display !== "none" && s.visibility !== "hidden" && s.pointerEvents !== "none" && Number(s.opacity) > 0.05) return false;
-  }
-  /* the page held still by something else (one of Bastah's pop-ups closing still holds it for a moment) */
-  if (document.body.style.overflow === "hidden" && !document.querySelector("[data-bastah-popup]")) return false;
-  const a = document.activeElement;
-  if (a instanceof HTMLElement && !ours(a) && (a.isContentEditable || a.matches("input, textarea, select"))) return false;
-  return true;
-}
-
-/** From now on, whether the merchant starts something on this page: a click or tap, a key, typing, the browser's back
-    or forward. `busy()`: started, or the page not calm right now. `stop()` when the page goes away or it is decided */
-export function watchStarted(): { started: () => boolean; busy: () => boolean; stop: () => void } {
-  let on = false;
-  const touch = (e: Event) => {
-    if (e.target instanceof Element && e.target.closest("[data-bastah-popup]")) return;
-    on = true;
-  };
-  const events = ["pointerdown", "keydown", "input", "popstate"] as const;
-  for (const e of events) window.addEventListener(e, touch, true);
-  return {
-    started: () => on,
-    busy: () => on || !pageIsCalm(),
-    stop: () => {
-      for (const e of events) window.removeEventListener(e, touch, true);
-    },
-  };
-}
-
 /* how long Bastah's pop-up, once ready, waits for the documents answer before it shows anyway */
 const DOC_WAIT = 4000;
 
-/** The theme a theme gift gives (a theme made in Diwan needs the theme store's list first) */
-async function giftTheme(id: string): Promise<ThemeInfo | null> {
-  if (!id) return null;
-  if (!findTheme(id)) await refreshCatalog(true);
-  return findTheme(id);
-}
-
 export function MerchantPopup() {
-  const { lang } = usePrefs();
-  const router = useRouter();
   const [popup, setPopup] = useState<PopupView | null>(null);
-  const [previewing, setPreviewing] = useState<ThemeInfo | null>(null);
-  const box = useRef<HTMLDivElement>(null);
+  const [Card, setCard] = useState<Card | null>(null);
   /* whether this one holds the tab's pop-up place (read when the page goes away, after the state may have moved on) */
   const holds = useRef({ on: false });
 
@@ -127,6 +50,10 @@ export function MerchantPopup() {
       const p = j?.popup as PopupView | null | undefined;
       /* a template this version of the page does not know yet is left for later (not marked seen) */
       if (gone || !p || !isTemplateId(p.template)) return;
+      /* its card's code, before it takes the place: not here (no connection, or Bastah was updated since the page opened),
+         it is left for a later page, not marked seen */
+      const card = await lateCode(() => import("./MerchantPopupCard"));
+      if (gone || !card) return;
       let patient = true;
       const show = () => {
         if (gone || popupSlot.open || (patient && popupSlot.doc)) return false;
@@ -137,6 +64,7 @@ export function MerchantPopup() {
         if (watch.busy()) return true;
         popupSlot.open = true;
         h.on = true;
+        setCard(() => card.MerchantPopupCard);
         setPopup(p);
         void tell(p.id, "seen");
         return true;
@@ -169,43 +97,6 @@ export function MerchantPopup() {
     popupSlotChanged();
   };
 
-  const act = async (a: PopupAction) => {
-    if (!popup) return;
-    if (a === "close" || a === "later") return close();
-    if (a === "button") {
-      void tell(popup.id, "clicked");
-      return close();
-    }
-    const theme = await giftTheme(valueOf(popup.slots, "theme"));
-    /* pressed twice, or closed while the theme store's list was on its way: done once, or not at all */
-    if (!holds.current.on) return;
-    if (a === "preview") return theme && setPreviewing(theme);
-    /* "use": a theme he has (a free one, or one he bought) goes on his store; one he does not own opens in the theme store */
-    void tell(popup.id, "clicked");
-    close();
-    /* applyTheme refuses a paid theme the store has not bought (themes.ts unboughtBase): that one opens in the theme store too */
-    if (theme && ownsLook(theme.id) && (await applyTheme(theme, lang)).result === "ok") router.push("/themes/mine");
-    else router.push("/themes");
-  };
-
-  /* while it is open: Esc closes it, Tab stays inside it, the page under it does not scroll, and the focus comes back after */
-  usePopupKeys(box, popup, () => {
-    /* the theme preview window closes itself first */
-    if (!document.querySelector("[data-theme-preview]")) close();
-  });
-
-  if (!popup) return null;
-  return (
-    <div data-bastah-popup className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={close}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="bastah-popup-title" className="dk-pop flex w-full justify-center" onClick={(e) => e.stopPropagation()}>
-        <PopupTemplate template={popup.template} slots={popup.slots} lang={lang} titleId="bastah-popup-title" act={(a) => void act(a)} />
-      </div>
-      {previewing && (
-        <div data-theme-preview onClick={(e) => e.stopPropagation()}>
-          <PreviewWindow theme={previewing} onClose={() => setPreviewing(null)} />
-        </div>
-      )}
-      <PopStyle />
-    </div>
-  );
+  if (!popup || !Card) return null;
+  return <Card popup={popup} close={close} open={() => holds.current.on} clicked={() => tell(popup.id, "clicked")} />;
 }

@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useCatalog } from "./catalog";
-import { signedInAs } from "./demoSandbox";
+import { useEffect, useRef, useState } from "react";
+import { isOwnCopy, signedInAs } from "./demoSandbox";
+import { lateCode } from "./lateCode";
 import { onServer } from "./merchantApi";
 import { pageTab } from "./pageStorage";
 import { usePrefs, usePrefsReady } from "./Prefs";
-import { findTheme, leaveUnboughtTheme, themeAddress } from "./themes";
+import { ready, kindNow } from "./store/memory";
+import { refreshThemeAccess, themeAccess } from "./themeAccess";
 
 /* On the merchant's home page (Dashboard.tsx): a store whose theme in use is a paid one it never bought (no purchase
    recorded on the server: server/themeOwnership.ts) goes back to Bastah's free default theme, the normal way
    (themes.ts leaveUnboughtTheme: saved like any change, his design kept in My themes as a draft copy), and this says so,
-   once, with a way to buy the theme. Its customers already see the free theme (server/publicStore.ts). */
+   once, with a way to buy the theme. Its customers already see the free theme (server/publicStore.ts).
+   themes.ts brings every theme of Bastah with it, so it is loaded only for a store this is about: nearly none. */
 
 const words = {
   en: { back: (name: string) => `Your store is back on the free theme: ${name} wasn't bought.`, buy: "Buy it", close: "Close" },
@@ -37,42 +39,70 @@ const writeNote = (id: string | null) => {
     /* storage blocked: the note shows on this page only */
   }
 };
+/* Whether the store may have a theme to leave: the server's lists and his themes say so. leaveUnboughtTheme, which decides,
+   asks more, so this is never less than what it leaves. */
+async function mayLeave(): Promise<boolean> {
+  if (!onServer() || isOwnCopy() || !(await refreshThemeAccess()) || !(await ready("themes"))) return false;
+  const [access, s] = [themeAccess(), kindNow("themes")];
+  if (!access || !s) return false;
+  const base = s.custom.find((c) => c.id === s.active)?.from ?? s.active;
+  return access.paid.has(base) && !access.bought.has(base);
+}
+type Left = { name: { en: string; ar: string }; address: string };
+const lateThemes = () => lateCode(() => Promise.all([import("./themes"), import("./catalog")]));
+
 /* once per page load and account: React may run the effect twice */
 let ran: string | null = null;
 
 export function ThemeAccessNotice() {
   const { lang } = usePrefs();
   const langRead = usePrefsReady();
-  /* the theme's name, also for a theme made in Diwan (the theme store's list) */
-  useCatalog();
-  const [left, setLeft] = useState("");
+  const [left, setLeft] = useState<Left | null>(null);
+  const here = useRef(true);
+  const shown = useRef(false);
 
   /* not before his language is read: his copy is named, and the free theme's words are written, in it */
   useEffect(() => {
     if (!langRead) return;
+    here.current = true;
     const before = readNote();
-    if (before) setLeft(before);
     /* (nobody's while the made-up store shows behind the welcome guide: his own is looked at after it) */
     const me = onServer() ? (signedInAs() ?? "") : "";
-    if (ran === me) return;
+    const look = ran !== me;
     ran = me;
-    void leaveUnboughtTheme(lang).then((id) => {
+    void (async () => {
+      const leave = look && (await mayLeave());
+      if (!before && !leave) return;
+      const code = await lateThemes();
+      /* its code did not come: nothing changed, and the next visit to the home page looks again */
+      if (!code) return void (ran = null);
+      const [{ findTheme, leaveUnboughtTheme, themeAddress }, { refreshCatalog }] = code;
+      /* the theme store's list first: it says which themes are free now, and names one made in Diwan */
+      await refreshCatalog();
+      const show = (id: string) => {
+        if (!here.current) return;
+        shown.current = true;
+        setLeft({ name: findTheme(id)?.name ?? { en: id, ar: id }, address: themeAddress(id) });
+      };
+      if (before) show(before);
+      const id = leave ? await leaveUnboughtTheme(lang) : null;
       if (!id) return;
       writeNote(id);
-      setLeft(id);
-    });
+      show(id);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [langRead]);
-  /* leaving the page: said once */
-  useEffect(() => () => writeNote(null), []);
+  /* leaving the page: said once (one not shown yet is for the next visit) */
+  useEffect(() => () => {
+    here.current = false;
+    if (shown.current) writeNote(null);
+  }, []);
 
   if (!left) return null;
   const w = words[lang];
-  const t = findTheme(left);
-  const name = t ? t.name[lang] : left;
   const close = () => {
     writeNote(null);
-    setLeft("");
+    setLeft(null);
   };
   return (
     <section role="status" className="flex items-start gap-3 rounded-2xl bg-amber-500/12 p-4 ring-1 ring-amber-500/30">
@@ -84,8 +114,8 @@ export function ThemeAccessNotice() {
         </svg>
       </span>
       <p className="min-w-0 flex-1 text-sm font-semibold leading-relaxed">
-        {w.back(name)}{" "}
-        <Link href={`/themes?theme=${encodeURIComponent(themeAddress(left))}`} onClick={close} className="whitespace-nowrap font-bold text-primary underline underline-offset-2">
+        {w.back(left.name[lang])}{" "}
+        <Link href={`/themes?theme=${encodeURIComponent(left.address)}`} onClick={close} className="whitespace-nowrap font-bold text-primary underline underline-offset-2">
           {w.buy}
         </Link>
       </p>

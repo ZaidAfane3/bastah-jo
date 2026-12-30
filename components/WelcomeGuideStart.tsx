@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { TWO_STEP_ASK } from "./accounts";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
-import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { loadGuideCard } from "./WelcomeGuide";
 import { changesDone } from "./store/memory";
 import { askGuide, guideJustClosed, guideNow, guideWaiting, openGuide, sendGuideEnd, useGuide } from "./welcomeGuideState";
@@ -23,7 +23,7 @@ const marked = (key: string) => {
 };
 
 /** Home opened: the welcome guide opens by itself, once in an account's life, when «كيف سمعت عن بسطة؟» and the 2-step
-    ask are over, no other pop-up has the tab's place (MerchantPopup.tsx popupSlot), and he started nothing on the page
+    ask are over, no other pop-up has the tab's place (popupSlot.ts popupSlot), and he started nothing on the page
     meanwhile. Else on a later visit. Returns the way to stop. */
 export function waitToStart(): () => void {
   if (!guideWaiting()) return () => {};
