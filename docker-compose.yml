@@ -22,6 +22,16 @@ services:
       # The key for encrypting stored data. Run openssl rand -base64 32 in your shell, then put its output in .env as
       # DUKKAN_DATA_KEY=<generated value>. Keep it safe and never change it once data has been saved with it.
       DUKKAN_DATA_KEY: ${DUKKAN_DATA_KEY:-}
+      # Optional. "on" once the first real store exists: an empty database (a lost disk) then keeps the app closed instead of
+      # opening it as a new Bastah. Keep it off for a new installation (docs/restore.md).
+      DATABASE_MUST_HAVE_DATA: ${DATABASE_MUST_HAVE_DATA:-}
+      # "on" at launch only: lets search engines read the site (app/robots.ts). Never on a test server.
+      SEARCH_INDEXING: ${SEARCH_INDEXING:-}
+      # "Connect with Instagram" (server/instagramLogin.ts): with all three, merchants can press the button; with any of
+      # them missing it shows switched off.
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_LOGIN_CONFIG_ID: ${META_LOGIN_CONFIG_ID:-}
       # Optional. The most all stored files may take together, in bytes (default 40 GB).
       STORAGE_MAX_BYTES: ${STORAGE_MAX_BYTES:-}
       # Optional. Merchants' own domains (docs/ON-LAUNCH.md "Custom domains"): the name their DNS records point under. CLOUDFLARE_* are
