@@ -385,6 +385,8 @@ describe.skipIf(!ok)("a change of a store on a local Postgres", () => {
     const [first, second] = [await order(1), await order(2)];
     const shown = async () => ((await invoiceForLink(invoiceToken(s.id, first))) as { settings: { customTitle: string; thanksText: string } }).settings;
     const mails = async (id: string) => (await pool.query(`SELECT status FROM store_invoice_emails_sent WHERE order_id = $1`, [id])).rows.map((r) => r.status);
+    /* invoices other tests left in line on this database: they are first in it, and would go before this one */
+    await pool.query(`UPDATE store_invoice_emails_sent SET email_at = NULL WHERE email_at IS NOT NULL`);
     mail.on = true;
     /* it starts as "delivered": confirmed sends none */
     invoiceEmailSoon(s.id, first, "processing");
