@@ -13,8 +13,9 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
 | 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
+| 4 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2 and E5 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E19 and E21 to E23 below.
 
 ## How things are measured
 
@@ -152,8 +153,20 @@ Being built, not ranked until measured in a pull request: E2 and E5 to E23 below
 - **Before → trial:** Diwan's home with 10,000 stores: 3,283 → 397 ms, of which SQL 2,046 → 198 ms.
 
 ### E20. Diwan's store log looks through all history
-- **Status:** being built.
-- **Before → trial:** each query about 40 → 0.4 ms; the page about 2 times faster.
+- **Status:** pull request [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131). **Win low, risk low.** `server/activityDetail.ts` aboutShopSql.
+- **Before → after**, one query, 300,000 log lines: about 3,340 → 104 database pages, 57 → 0.7 ms. The whole store page, old and new in turn, medians of 25:
+
+  | Request | 300,000 lines | 500 lines |
+  | --- | --- | --- |
+  | Store page, ordinary store | 90 → 21 ms | 16 → 15 ms |
+  | Store page, 60,000 orders | 260 → 235 ms | 261 → 208 ms |
+  | "See all", ordinary store | 49 → 10 ms | 5.5 → 5.6 ms |
+  | "See all", 60,000 orders | **11 → 52 ms, slower** | 72 → 18 ms |
+
+- **Not a 10x:** about 4 times for the page, and nothing while the log is small.
+- **Failed on the way:** the hunt's own rewrite, an `IN (… UNION ALL …)`, took 8.6 s and 15 s for the store with 60,000 orders, and lost campaign lines whose number starts with zeros. A test keeps it from coming back.
+- **Same lines:** 221 stores, 195,644 lines compared, 0 different.
+- **Not tested:** a cold database. Slow network and old phones get the same bytes.
 
 ### E21. Saving a cart or an order cleans the store's whole product list
 - **Status:** being built. `server/storeOrders.ts` catalogOf, `server/storeCarts.ts`.
