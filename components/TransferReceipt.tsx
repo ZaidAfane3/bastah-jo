@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { Lang } from "./content";
+import { demoActive } from "./demoSandbox";
 import { toBase64 } from "./fileBase64";
 import { FileDrop } from "./FileDrop";
 import { FILE_TIMEOUT, merchantCall } from "./merchantApi";
@@ -13,8 +14,10 @@ import { whyRefused } from "./whyRefused";
 /* The receipt of a CliQ transfer to Bastah, on the plan's payment page (PayPlan.tsx) and in the theme checkout
    (ThemePayPanel.tsx): the rest of the form (the transfer's number, "I've paid" and how long it takes) shows once the receipt
    is on the server (owner, 30 Dec 2026). The page holds it beside what he typed (useReceipt), so picking another plan keeps
-   it. It goes to app/api/plan/receipt, and only staff and he can open it (ReceiptLink.tsx). In the tour and for a guest the
-   file is only looked at here: nothing is sent. */
+   it. It goes to app/api/plan/receipt, and only staff and he can open it (ReceiptLink.tsx). The tour can upload
+   nothing (its forms are locked: DemoBoot.tsx), so the step shows there as already done, with a sample receipt that can't be
+   changed, and the whole payment stays in view: no file is read and nothing is sent. A guest outside the tour picks a file
+   that is only looked at here. */
 
 const API = "/api/plan/receipt";
 /* what the server takes, named for the phone's own picker too */
@@ -32,6 +35,7 @@ export const receiptWords = {
     slow: "Too many tries. Wait a few minutes and try again.",
     failed: "The receipt wasn't uploaded. Try again.",
     again: "Upload the receipt again, then send your request.",
+    sample: "receipt.jpg",
   },
   ar: {
     title: "إيصال التحويل",
@@ -44,6 +48,7 @@ export const receiptWords = {
     slow: "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.",
     failed: "لم يُرفع الإيصال. حاول مجددًا.",
     again: "ارفع الإيصال مرة أخرى، ثم أرسل طلبك.",
+    sample: "إيصال.jpg",
   },
 };
 
@@ -51,6 +56,8 @@ export type ReceiptUpload = {
   receipt: Receipt | null;
   busy: boolean;
   problem: string;
+  /** the tour's sample: it can't be changed */
+  locked?: boolean;
   pick: (file: File) => Promise<void>;
   /** another receipt or none (a request sent, or another one opened); a file still going up no longer counts */
   set: (r: Receipt | null, problem?: string) => void;
@@ -62,6 +69,7 @@ export function useReceipt(lang: Lang, local: boolean): ReceiptUpload {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const turn = useRef(0);
+  const locked = local && demoActive();
   const set = (r: Receipt | null, why = "") => {
     turn.current++;
     setBusy(false);
@@ -69,6 +77,7 @@ export function useReceipt(lang: Lang, local: boolean): ReceiptUpload {
     setProblem(why);
   };
   const pick = async (file: File) => {
+    if (locked) return;
     const w = receiptWords[lang];
     const mine = ++turn.current;
     const name = cleanFileName(file.name);
@@ -94,14 +103,14 @@ export function useReceipt(lang: Lang, local: boolean): ReceiptUpload {
       r?.status === 413 ? uploadProblemFor("size", imageRules.proof, lang) : r?.data.result === "invalid" ? uploadProblemFor("broken", imageRules.proof, lang) : r?.status === 429 ? w.slow : whyRefused(lang, r) || w.failed,
     );
   };
-  return { receipt, busy, problem, pick, set };
+  return { receipt: receipt ?? (locked ? { id: "sample", name: receiptWords[lang].sample } : null), busy, problem, locked, pick, set };
 }
 
 /** The upload box, or the receipt he uploaded with "Change". `next`: the field that shows once there is one, focused then */
 export function TransferReceipt({ lang, up, next, className = "" }: { lang: Lang; up: ReceiptUpload; next: React.RefObject<HTMLInputElement | null>; className?: string }) {
   const w = receiptWords[lang];
   const id = useId();
-  const { receipt, busy, problem } = up;
+  const { receipt, busy, problem, locked } = up;
   const had = useRef(!!receipt);
   useEffect(() => {
     if (receipt && !had.current) next.current?.focus();
@@ -117,6 +126,7 @@ export function TransferReceipt({ lang, up, next, className = "" }: { lang: Lang
         label={w.add}
         hint={w.hint}
         note={w.limit}
+        disabled={locked}
         busy={busy}
         busyLabel={w.sending}
         invalid={!!problem}
@@ -129,7 +139,7 @@ export function TransferReceipt({ lang, up, next, className = "" }: { lang: Lang
                     <span className="fd-name" title={receipt.name}><bdi>{receipt.name}</bdi></span>
                     <span className="fd-state" role="status">{busy ? w.sending : w.done}</span>
                   </span>
-                  <button type="button" className="fd-change" onClick={pick} disabled={busy} aria-describedby={`${id}-t`}>{w.change}</button>
+                  <button type="button" className="fd-change" onClick={pick} disabled={busy || locked} aria-describedby={`${id}-t`}>{w.change}</button>
                 </div>
               )
             : undefined
