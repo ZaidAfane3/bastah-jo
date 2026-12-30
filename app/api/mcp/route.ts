@@ -34,7 +34,7 @@ export const POST = guarded(async (req) => {
       return { why: `This store's plan does not include connecting an app${from ? ` (${planPhrase(from, "en")} does)` : ""}. The merchant can change his plan from the Bastah dashboard.` };
     }
     if (tooManyFor(`mcp:${who.accountId}`, 120, 10)) return { why: "Too many questions in a short time. Try again in a few minutes." };
-    /* a big store's orders are read whole: two questions at a time for one store */
+    /* a big store's figures are worked out from all its orders: two questions at a time for one store */
     const done = startRunning(`mcp:${who.accountId}`, 2);
     if (!done) return { why: "Two questions are being answered already. Ask again in a moment." };
     try {
