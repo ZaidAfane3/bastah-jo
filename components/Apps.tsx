@@ -188,6 +188,12 @@ export function AppPage({ app }: { app: StoreApp }) {
             )}
             {claude && state.is === "ready" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                {/* connected before, and his plan no longer has it: the way back to it stays beside Disconnect */}
+                {made.length > 0 && !state.answer.allowed && (
+                  <Link href={payPlanHref(state.answer.from)} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                    {planLockWords[lang].upgrade}
+                  </Link>
+                )}
                 {/* one connection is ended here; several are listed, each with its own Disconnect, further down */}
                 {made.length === 1 && (
                   <button type="button" onClick={() => !busy && askOff(made[0])} aria-disabled={busy || undefined} className={dkBtn("bad", "md", "min-w-[160px] justify-center aria-disabled:cursor-wait aria-disabled:opacity-60")}>
@@ -195,7 +201,7 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : made.length ? CLAUDE_AT.apps : CLAUDE_AT.connect} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : made.length ? CLAUDE_AT.apps : CLAUDE_AT.connect} className={dkBtn(made.length && !state.answer.allowed ? "ghost" : "ink", "md", "min-w-[160px] justify-center")}>
                     {made.length ? w.manage : stands.is === "plan" ? planLockWords[lang].upgrade : w.connect}
                   </Link>
                 )}

@@ -38,7 +38,7 @@ export const CLAUDE_PAGE_WORDS = {
     points: [
       bi("It sees your orders, products and reports.", "يرى طلباتك ومنتجاتك وتقاريرك."),
       bi("It never sees your customers' names, mobile numbers, emails or addresses.", "لا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم."),
-      bi("Disconnect it from Settings whenever you want.", "افصله من الإعدادات متى شئت."),
+      bi("Disconnect it from Connect Apps whenever you want.", "افصله من «ربط التطبيقات» متى شئت."),
     ],
   },
   plans: bi("Available on the Growth and Pro plans.", "متاح في باقتَي النمو والاحترافية."),

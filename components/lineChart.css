@@ -18,6 +18,9 @@
 .lc path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .lc .lc-line { stroke: var(--lc); stroke-width: 2.5; }
 .lc-strip .lc-line[data-line="1"], .lc [data-line="1"] .lc-line { stroke-width: 1.75; stroke-dasharray: 2 5; }
+/* more than about a quarter: thick lines would cover themselves */
+.lc[data-dense] .lc-plot .lc-line { stroke-width: 1.5; }
+.lc[data-dense] .lc-plot [data-line="1"] .lc-line { stroke-width: 1; }
 /* a period of one day is a dot */
 .lc .lc-line[data-one] { stroke-width: 9; stroke-dasharray: none; }
 .lc-fill-0 { stop-color: rgb(var(--brand)); stop-opacity: .26; }
@@ -34,12 +37,13 @@
 
 /* the day pointed at: an open ring over its dot */
 .lc-on { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid var(--lc); border-radius: 50%; background: rgb(var(--card)); pointer-events: none; }
-.lc-tip { position: absolute; top: 0; z-index: 2; display: grid; gap: 5px; min-width: 128px; padding: 8px 11px; border-radius: 10px; background: rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--dk-line)), var(--dk-shadow); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+/* never wider than the half it opens over, so it stays inside the chart: a long name takes two lines */
+.lc-tip { position: absolute; top: 0; z-index: 2; display: grid; gap: 5px; min-width: 128px; max-width: calc(50% - 14px); padding: 8px 11px; border-radius: 10px; background: rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--dk-line)), var(--dk-shadow); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
 .lc-tip[data-side="after"] { transform: translateX(14px); }
 .lc-tip[data-side="before"] { transform: translateX(calc(-100% - 14px)); }
 .lc-tip b { font-weight: 600; }
 .lc-tip span { display: flex; align-items: center; gap: 7px; }
-.lc-tip em { font-style: normal; color: rgb(var(--dk-muted)); }
+.lc-tip em { font-style: normal; white-space: normal; color: rgb(var(--dk-muted)); }
 .lc-tip strong { margin-inline-start: auto; padding-inline-start: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* as wide as the lines, so each day is under its own point */

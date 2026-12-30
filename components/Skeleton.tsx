@@ -87,10 +87,10 @@ function PageSkeleton() {
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
           <div className="mt-[22px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[8.4em] max-w-full" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em]" />
             </div>
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[2.63em] max-w-full ltr:w-[7.9em]" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em]" />
             </div>
           </div>
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
@@ -107,10 +107,10 @@ function PageSkeleton() {
           </div>
           {/* the two text links (home.css .actions, .btn--lg) */}
           <div className="mt-8 flex flex-wrap justify-center gap-x-[34px] gap-y-3.5">
-            <div className="flex h-[46px] w-[195px] items-center ltr:w-[272px]">
+            <div className="flex h-[52px] w-[195px] items-center ltr:w-[272px]">
               <Bar className="h-4 flex-1" />
             </div>
-            <div className="flex h-[46px] w-[122px] items-center ltr:w-[130px]">
+            <div className="flex h-[52px] w-[122px] items-center ltr:w-[130px]">
               <Bar className="h-4 flex-1" />
             </div>
           </div>

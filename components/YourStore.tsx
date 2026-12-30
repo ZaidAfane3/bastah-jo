@@ -175,8 +175,8 @@ export function YourStorePage() {
   return (
     <>
       <Nav />
-      <main id="main" data-lang-fade className="overflow-x-clip">
-        <section className="relative bg-gradient-to-b from-soft from-60% to-page">
+      <main id="main" data-lang-fade className="soft-light overflow-x-clip">
+        <section className="soft-light bg-gradient-to-b from-soft from-60% to-page">
           {/* two soft glows in the brand's colours behind the window */}
           <span aria-hidden className="pointer-events-none absolute -top-24 start-[8%] h-72 w-72 rounded-full bg-brand/20 blur-3xl" />
           <span aria-hidden className="pointer-events-none absolute end-[6%] top-80 h-80 w-80 rounded-full bg-brand-2/20 blur-3xl" />

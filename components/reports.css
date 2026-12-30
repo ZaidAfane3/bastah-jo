@@ -303,4 +303,6 @@
 /* a card still waiting for the period's figures (ReportsOverview.tsx WaitCard) */
 /* as tall as the chart, its days and its strip (LineChart.tsx) */
 .rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 322px; }
+/* a month's chart has no strip (LineChart.tsx STRIP_FROM) */
+.rp-wait.is-month:is(.rp-s8, .rp-s4) .rp-ph { height: 252px; }
 .rp-wait .rp-ph { display: block; height: 140px; border-radius: 12px; background: var(--r-soft); animation: rpPulse 1.4s ease-in-out infinite; }
