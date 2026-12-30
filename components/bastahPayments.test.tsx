@@ -1,4 +1,5 @@
 /* «دفعاتك لبسطة» (BastahPayments.tsx): the list, one payment with its receipt, and the words of the pop-up, in both languages */
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
@@ -6,6 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/settings/payments", use
 vi.mock("./DashModal", () => ({ DashModal: (p: { title: string; children: React.ReactNode; footer: React.ReactNode }) => <div>{p.title}{p.children}{p.footer}</div> }));
 const { PaymentsBody } = await import("./BastahPayments");
 const { AcceptedBox } = await import("./PaymentAccepted");
+const { StatusChip } = await import("./payLook");
 const { boughtText, paymentNumber, readPaymentNumber } = await import("./paidToBastah");
 const { notificationLink } = await import("./notifications");
 const { tourPayments } = await import("./demoData");
@@ -123,4 +125,15 @@ it("the bell's «payment received» opens the page, and the tour has payments of
   const { payments } = tourPayments("ar");
   expect(payments.length).toBeGreaterThan(2);
   expect(payments.map((p) => p.day)).toEqual(payments.map((p) => p.day).sort().reverse());
+});
+
+it("one colour and one mark for each state: green paid, amber being checked, red not confirmed (owner, 30 Dec 2026)", () => {
+  const seen = (["received", "waiting", "refused"] as const).map((is) => renderToStaticMarkup(<StatusChip is={is}>{is}</StatusChip>));
+  for (const [i, colour] of ["bg-success-fill", "bg-dk-warn-tint", "bg-dk-bad-tint"].entries()) expect(seen.map((h) => h.includes(colour))).toEqual([0, 1, 2].map((x) => x === i));
+  /* never by the colour alone: a different drawing in each */
+  expect(new Set(seen.map((h) => /<svg.*<\/svg>/.exec(h)?.[0])).size).toBe(3);
+  /* and nothing moves for who asked for less motion */
+  const css = readFileSync("components/payLook.css", "utf8");
+  const still = /reduced-motion: reduce\) \{\n {2}([^{]*)\{ animation: none/.exec(css)?.[1] ?? "";
+  for (const [, name] of css.matchAll(/^(\.pl-[\w-]+)(?:\.[\w-]+)?(?:::\w+)? \{[^}]*animation: /gm)) expect(still).toContain(name);
 });

@@ -140,6 +140,9 @@ PostgreSQL.
   `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
   shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
   30 days and its record stays.
+- **How a payment looks** (`components/payLook.tsx`, `payLook.css`): one meaning per colour on every payment page and in
+  Diwan's transfers: confirmed is emerald with a check, being checked is amber with a clock, not confirmed is red with a
+  cross. Icons for a plan, a theme and photos, and short CSS movement, none with reduced motion.
 - **Photo credits** («رصيد الصور», Settings and `/settings/photo-credits`, `components/PhotoCredits.tsx`, rules in
   `components/photoCredits.ts`): once his plan's free photos of the month are used, each photo of "Improve photo" uses one
   credit, and one that fails gives it back. With none left, that window says so and takes him there to buy some. Three packs (20, 50 and 100 photos at 0.15 JOD each; setting

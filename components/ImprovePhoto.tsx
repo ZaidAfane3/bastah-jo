@@ -10,6 +10,7 @@ import { getNotifications, onNotificationsChange } from "./notifications";
 import { PHOTO_ACCEPT, PHOTO_STYLES, type PhotoAiInfo, type PhotoEdit, type PhotoStyle } from "./photoAi";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { PHOTO_WORDS, PHOTO_STYLE_WORDS } from "./photoWords";
+import { StatusGlyph, StatusMark } from "./payLook";
 
 /* «حسّن الصورة» / "Improve photo" in the product editor (owner, 30 Dec 2026; server/photoAi.ts): the pop-up opened from
    one of a product's photos. He picks a style, waits (or closes it: the new photo waits for him), then sees both side by
@@ -196,8 +197,8 @@ export function ImprovePhoto({
   const buy = (look: "ink" | "ghost") => <Link href={PHOTO_CREDITS_HREF} className={`pp-btn pp-btn--${look}`}>{info.paying ? w.none.see : w.none.buy}</Link>;
   const day = dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth");
   const message = none && (
-    <div className="pp-ai-none">
-      <span className="pp-ai-none-i"><DkIcon name={info.paying ? "clock" : "image"} size={24} /></span>
+    <div className={`pp-ai-none ${info.paying ? "is-paying" : ""}`}>
+      <span className="pp-ai-none-i">{info.paying ? <StatusMark is="waiting" /> : <DkIcon name="image" size={28} />}</span>
       <div>
         <h3 ref={head} tabIndex={-1} aria-describedby="pp-ai-none">{info.paying ? w.none.paying : w.none.title}</h3>
         <p id="pp-ai-none">{info.paying ? w.none.wait : `${none === "full" ? w.none.full(day) : info.limit > 0 ? w.none.used(day) : w.none.plan} ${w.none.can}`}</p>
@@ -239,7 +240,7 @@ export function ImprovePhoto({
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/photo-edits/${edit.id}/picture`} alt={w.result} onError={() => setProblem(w.problems.gone)} />
-              <figcaption>{w.result}</figcaption>
+              <figcaption className="is-done"><StatusGlyph is="received" draw />{w.result}</figcaption>
             </figure>
           </div>
           <p className="pp-ai-check">{w.check}</p>
@@ -272,7 +273,7 @@ export function ImprovePhoto({
         </>
       )}
 
-      {problem && <p role="alert" className="pp-err">{problem}</p>}
+      {problem && <p role="alert" className="pp-err pp-ai-bad"><StatusGlyph is="refused" size={16} />{problem}</p>}
       {!making && full && (ready || !none) && <p className="pp-err">{w.noRoom(max)}</p>}
 
       <div className="pp-ai-foot">

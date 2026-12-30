@@ -15,6 +15,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
 import { boughtText, paymentHref, PAYMENTS_PAGE, receiptHref, type BastahPayment, type PaidStatus, type PaymentsAnswer } from "./paidToBastah";
+import { BoughtIcon, RefusedReason, StatusChip, StatusMark } from "./payLook";
 import { hasPayLogo, PaymentMark, type PaymentMethod } from "./PaymentMethodIcon";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { payPlanHref } from "./planPay";
@@ -57,8 +58,7 @@ const copy = {
 };
 
 const card = "rounded-[28px] border border-fg/10 bg-card";
-const TONE: Record<PaidStatus, string> = { received: "bg-success-fill text-fg", waiting: "bg-dk-warn-tint text-fg", refused: "bg-silver text-fg" };
-const Status = ({ lang, is }: { lang: Lang; is: PaidStatus }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${TONE[is]}`}>{copy[lang].status[is]}</span>;
+const Status = ({ lang, is }: { lang: Lang; is: PaidStatus }) => <StatusChip is={is}>{copy[lang].status[is]}</StatusChip>;
 const Code = ({ children }: { children: string }) => <bdi dir="ltr" className="inline-block max-w-full break-all tabular-nums">{children}</bdi>;
 
 export type PaymentsState = { is: "loading" } | { is: "failed"; said: string | null } | ({ is: "ready" } & PaymentsAnswer);
@@ -127,10 +127,13 @@ export function PaymentsBody({ lang, state, open, onRetry }: { lang: Lang; state
   if (!state.payments.length) return <EmptyState icon="pay" title={c.none} hint={c.noneHint} action={{ label: c.see, href: "/settings#plan" }} />;
   return (
     <ul aria-label={c.page} className={`${card} divide-y divide-fg/10 overflow-hidden`}>
-      {state.payments.map((p) => (
-        <li key={p.key}>
+      {state.payments.map((p, i) => (
+        <li key={p.key} className="pl-rise" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
           <Link href={paymentHref(p.key)} className="flex items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6">
-            <span className="min-w-0">
+            <span className="flex-none">
+              <BoughtIcon of={p.theme ? "theme" : p.credits !== null ? "credits" : p.plan ? "plan" : null} />
+            </span>
+            <span className="min-w-0 flex-1">
               <span className="block text-[14.5px] font-semibold">{boughtText(p, lang)}</span>
               <span className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-muted">
                 <span>{dateText(p.day, lang, "day")}</span>
@@ -165,7 +168,7 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
     ...(p.receipt ? [[c.file, <ReceiptLink key="f" lang={lang} receipt={p.receipt} href={receiptHref(p.receipt)} />, true] as [string, React.ReactNode, boolean]] : []),
     ...(store.name ? [[c.store, <span key="s"><bdi>{store.name}</bdi>{store.number && <> · <Code>{store.number}</Code></>}</span>] as [string, React.ReactNode]] : []),
     [c.state, <Status key="t" lang={lang} is={p.status} />],
-    ...(p.reason ? [[c.why, <bdi key="w" className="whitespace-pre-line">{p.reason}</bdi>] as [string, React.ReactNode]] : []),
+    ...(p.reason ? [[c.why, <RefusedReason key="w" className="whitespace-pre-line">{p.reason}</RefusedReason>] as [string, React.ReactNode]] : []),
   ];
   return (
     <>
@@ -176,7 +179,10 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
       {/* what goes on paper: this alone (app/globals.css, data-paper) */}
       <section data-paper aria-labelledby="payment-title" className={`${card} p-6 sm:p-8 print:rounded-none print:border-0 print:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-fg/10 pb-5">
-          <h2 id="payment-title" className="text-[19px] !font-bold">{paid ? c.receipt : c.request}</h2>
+          <div className="flex items-center gap-3">
+            <StatusMark is={p.status} size={40} className="print:!hidden" />
+            <h2 id="payment-title" className="text-[19px] !font-bold">{paid ? c.receipt : c.request}</h2>
+          </div>
           <BastahLogo height={40} />
         </div>
         <dl className="divide-y divide-fg/10">

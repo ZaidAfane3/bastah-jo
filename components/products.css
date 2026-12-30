@@ -303,6 +303,7 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-ai-styles { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .pp-ai-styles legend { padding: 0; margin-bottom: 8px; font: 600 13.5px var(--display); }
 .pp-ai-styles label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.pp-ai-styles label:hover { border-color: rgb(var(--purple-text)); }
 .pp-ai-styles label.on { border-color: rgb(var(--purple-text)); background: var(--brand-tint); }
 .pp-ai-styles label:focus-within { box-shadow: 0 0 0 2px rgb(var(--purple-text)); }
 .pp-ai-styles input { margin-top: 3px; accent-color: rgb(var(--purple-text)); outline: none; }
@@ -315,6 +316,11 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-ai-pair figure { margin: 0; min-width: 0; }
 .pp-ai-pair img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 16px; background: rgb(var(--neutral)); }
 .pp-ai-pair figcaption { margin-top: 6px; text-align: center; font-size: 12.5px; color: rgb(var(--muted-text)); }
+/* the new photo comes in once, with a green check by its name */
+.pp-ai-pair figure:last-child img { animation: pl-rise .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+.pp-ai-pair figcaption.is-done { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 600; color: rgb(var(--success)); }
+.pp-ai-bad { display: flex; gap: 8px; align-items: flex-start; }
+.pp-ai-bad svg { margin-top: .25em; }
 .pp-ai-check { margin: 12px 0 14px; font-size: 13px; line-height: 1.65; font-weight: 600; }
 .pp-ai-pair ~ .pp-ai-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pp-ai-pair ~ .pp-ai-styles small { display: none; }
@@ -326,6 +332,8 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-ai-foot .pp-acts { margin-top: 0; margin-inline-start: auto; }
 /* none left: what happened and what he can do, in place of the styles */
 .pp-ai-none { display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; padding: 18px; border-radius: 18px; background: var(--brand-tint); }
+.pp-ai-none.is-paying { background: rgb(var(--dk-warn-tint)); }
+.pp-ai-none.is-paying .pl-mark { background: #fff; }
 .pp-ai-none-i { flex: none; display: grid; place-items: center; }
 .pp-ai-none h3 { margin: 0 0 6px; font: 600 16px/1.5 var(--display); outline: none; }
 .pp-ai-none p { margin: 0; font-size: 14px; line-height: 1.75; }
@@ -336,7 +344,7 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-ai-pair ~ .pp-ai-styles { grid-template-columns: minmax(0, 1fr); }
   .pp-ai-foot .pp-acts { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .pp-ai .pp-scan { animation-duration: 3s; } }
+@media (prefers-reduced-motion: reduce) { .pp-ai .pp-scan { animation-duration: 3s; } .pp-ai-pair figure:last-child img { animation: none; } }
 
 /* ---------- narrower screens: the list OR the editor, with a way back ---------- */
 @media (max-width: 1099px) {

@@ -66,6 +66,11 @@
 .fd-name { display: block; overflow: hidden; font-size: 13.5px; font-weight: 600; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .fd-state { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.5; color: rgb(var(--muted)); }
 .fd-state svg { color: rgb(var(--success)); }
+/* the file is in (components/TransferReceipt.tsx): the box is green */
+.fd-box:has(.fd-done) { background: rgb(var(--emerald-tint)); }
+.fd-box.is-filled:has(.fd-done) .fd-edge rect { stroke: rgb(var(--success) / .45); }
+.fd-done { padding-inline-start: 12px; }
+.fd-done .fd-state { color: rgb(var(--success)); font-weight: 600; }
 .fd-change, .fd-x { flex: none; border-radius: 999px; transition: background-color .14s, border-color .14s, scale .16s; }
 .fd-change { padding: 5px 12px; border: 1px solid rgb(var(--divider)); font-size: 12px; font-weight: 600; background: #fff; }
 .fd-x { display: grid; width: 32px; height: 32px; place-items: center; color: rgb(var(--muted)); }

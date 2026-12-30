@@ -28,6 +28,7 @@ import { bounceIfSuspended } from "./suspended";
 import { useSaveState } from "./saveState";
 import { receiptWords, TransferReceipt, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
+import { CREDIT_ICON, creditTone, RefusedReason, StatusGlyph, StatusMark } from "./payLook";
 
 /* «رصيد الصور» / "Photo credits", /settings/photo-credits (owner, 30 Dec 2026; the rules: photoCredits.ts): the photos he
    has, then a pack to buy by CliQ as a plan is paid (PayPlan.tsx, whose parts and words are used here): he sends the money,
@@ -225,10 +226,10 @@ export function PhotoCreditsBody({ lang, info, onSent, onStale }: { lang: Lang; 
     onSent(r);
   };
   const refused = request?.status === "refused" ? request : null;
-  const note = (icon: React.ReactNode, title: string, children: React.ReactNode) => (
-    <section role="status" className={`${card} flex items-start gap-3`}>
-      {icon}
-      <div className="min-w-0 text-[13px] leading-relaxed">
+  const note = (is: "refused" | "received", title: string, children: React.ReactNode) => (
+    <section role="status" className={`${card} flex items-start gap-3 ${is === "received" ? "!border-success/20 !bg-success-tint" : ""}`}>
+      <StatusMark is={is} />
+      <div className="min-w-0 flex-1 text-[13px] leading-relaxed">
         <h2 className="text-[15px] !font-bold">{title}</h2>
         {children}
       </div>
@@ -246,20 +247,20 @@ export function PhotoCreditsBody({ lang, info, onSent, onStale }: { lang: Lang; 
       </section>
       {refused &&
         note(
-          <TwoTone name="alert" />,
+          "refused",
           c.refused,
           <>
-            {refused.reason && <p dir="auto" className="mt-1 break-words font-semibold">{refused.reason}</p>}
-            <p className="mt-1 text-muted">
+            {refused.reason && <RefusedReason>{refused.reason}</RefusedReason>}
+            <p className="mt-2 text-muted">
               {c.ref}: <bdi className="break-all">{refused.reference}</bdi>. {info.on && c.refusedText}
             </p>
           </>,
         )}
-      {request?.status === "received" && note(<DkIcon name="check" size={22} />, w.confirmed, <p className="mt-1 text-muted">{w.added(photosText(request.credits, lang))}</p>)}
+      {request?.status === "received" && note("received", w.confirmed, <p className="mt-1 text-muted">{w.added(photosText(request.credits, lang))}</p>)}
       {waits && !replaced && <Waiting lang={lang} request={waits} topRef={top} onAnother={info.cliq.cliq ? () => turn(waits) : null} />}
       {replaced && (
         <section className={`${card} flex items-start gap-3`}>
-          <DkIcon name="clock" size={22} />
+          <StatusMark is="waiting" />
           <div className="min-w-0 text-[13px] leading-relaxed">
             <p>{c.replaces}</p>
             <p className="mt-1 text-muted">
@@ -311,9 +312,13 @@ function Packs({ lang, packs, picked, topRef, onPick }: { lang: Lang; packs: Pho
       <h2 id={`${name}-t`} ref={topRef} tabIndex={-1} className={`${head} mb-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{words[lang].pick}</h2>
       <div role="radiogroup" aria-labelledby={`${name}-t`} className="grid gap-2.5 sm:grid-cols-3">
         {packs.map((p) => (
-          <label key={p.credits} className="relative flex cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-control bg-card px-4 py-3.5 transition-colors hover:bg-soft has-[:checked]:border-dk-ink has-[:checked]:bg-dk-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary sm:flex-col sm:items-start">
+          <label key={p.credits} className="pl-pack relative flex cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-control bg-card px-4 py-3.5 hover:bg-soft has-[:checked]:border-dk-ink has-[:checked]:bg-dk-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary sm:flex-col sm:items-start">
             <input type="radio" name={name} value={p.credits} checked={p.credits === picked} onChange={() => onPick(p.credits)} className="sr-only" />
-            <b className="text-[15px] font-bold">{photosText(p.credits, lang)}</b>
+            <span className="flex items-center gap-2.5">
+              <DkIcon name="image" size={20} />
+              <b className="text-[15px] font-bold">{photosText(p.credits, lang)}</b>
+            </span>
+            {p.credits === picked && <span aria-hidden className="pl-pick"><StatusGlyph is="received" draw /></span>}
             <span className="text-[12.5px] text-muted">
               <Jod n={p.price} lang={lang} curAs="span" numAs="span" numClass="text-[15px] font-semibold tabular-nums text-fg" />
             </span>
@@ -448,7 +453,7 @@ function Waiting({ lang, request, topRef, onAnother }: { lang: Lang; request: Cr
   return (
     <section className={card}>
       <h2 ref={topRef} tabIndex={-1} className={`${head} rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-        <DkIcon name="clock" size={22} />
+        <StatusMark is="waiting" />
         {c.waiting}
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{w.waitingText}</p>
@@ -495,14 +500,15 @@ function History({ lang, info }: { lang: Lang; info: PhotoCreditsInfo }) {
         <p className="text-[13px] text-muted">{w.none}</p>
       ) : (
         <ul className="divide-y divide-dk-line text-[13.5px]">
-          {lines.history.map((l) => (
-            <li key={l.id} className="flex items-baseline justify-between gap-4 py-3">
-              <div className="min-w-0">
+          {lines.history.map((l, i) => (
+            <li key={l.id} className="pl-rise flex items-start gap-3 py-3" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
+              <DkIcon name={CREDIT_ICON[l.kind]} size={20} className="mt-0.5" />
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">{w.kinds[l.kind]}</p>
                 <p className="mt-0.5 text-[12.5px] text-muted">{dateText(l.at, lang, "stamp")}</p>
               </div>
               <div className="shrink-0 text-end tabular-nums">
-                <p className="font-semibold"><bdi dir="ltr">{l.amount > 0 ? `+${l.amount}` : l.amount}</bdi></p>
+                <p className={`font-semibold ${creditTone(l)}`}><bdi dir="ltr">{l.amount > 0 ? `+${l.amount}` : l.amount}</bdi></p>
                 <p className="mt-0.5 text-[12.5px] text-muted">{w.balance(countNum(l.balance))}</p>
               </div>
             </li>

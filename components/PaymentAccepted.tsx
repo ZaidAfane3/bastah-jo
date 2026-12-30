@@ -20,6 +20,7 @@ import { boughtText, paymentHref, type AcceptedPayment } from "./paidToBastah";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { usePrefs } from "./Prefs";
 import { guideOn } from "./welcomeGuideState";
+import { ConfirmedBurst } from "./payLook";
 
 /* Bastah's team confirmed a CliQ transfer of his, for a plan, a theme or photo credits (owner, 30 Dec 2026): a pop-up says so once, with
    what he bought, and leads to the payment's details. As soon as it shows that is kept on the server (POST
@@ -160,6 +161,7 @@ export function AcceptedBox({ lang, a, onClose }: { lang: "en" | "ar"; a: Accept
           </>
         }
       >
+        {!over && <ConfirmedBurst />}
         <p className="text-sm leading-relaxed text-muted">{over ? w.over : a.kind === "plan" && !a.until ? w.sent : w[a.kind]}</p>
         <dl className="mt-4 divide-y divide-fg/10 rounded-[14px] bg-soft px-4">
           {rows.map(([label, value]) => (

@@ -7,7 +7,6 @@ import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { DashboardBar } from "./DashboardBar";
 import { dkBtn } from "./dash/Button";
-import { DkIcon } from "./dash/Icon";
 import { toast } from "./dash/Toast";
 import { demoActive } from "./demoSandbox";
 import { dateText, storeToday } from "./jordanTime";
@@ -31,6 +30,7 @@ import { bounceIfSuspended } from "./suspended";
 import { useSaveState } from "./saveState";
 import { receiptWords, TransferReceipt, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
+import { RefusedReason, StatusMark } from "./payLook";
 
 /* Paying for a plan by CliQ, /settings/plan (owner, 28 Dec 2026; the rules: planPay.ts): he picks a plan and sees what
    the payment does, sends the money from his bank's app, uploads the transfer's receipt (TransferReceipt.tsx), and only then
@@ -370,7 +370,7 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
     <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
       {replaced && (
         <section className={`${card} flex items-start gap-3`}>
-          <DkIcon name="clock" size={22} />
+          <StatusMark is="waiting" />
           <div className="min-w-0 text-[13px] leading-relaxed">
             <p>{c.replaces}</p>
             <p className="mt-1 text-muted">
@@ -384,19 +384,19 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
       )}
       {request?.status === "refused" && (
         <section role="status" className={`${card} flex items-start gap-3`}>
-          <TwoTone name="alert" />
-          <div className="min-w-0 text-[13px] leading-relaxed">
+          <StatusMark is="refused" />
+          <div className="min-w-0 flex-1 text-[13px] leading-relaxed">
             <h2 className="text-[15px] !font-bold">{c.refused}</h2>
-            {request.reason && <p dir="auto" className="mt-1 break-words font-semibold">{request.reason}</p>}
-            <p className="mt-1 text-muted">
+            {request.reason && <RefusedReason>{request.reason}</RefusedReason>}
+            <p className="mt-2 text-muted">
               {c.ref}: <bdi className="break-all">{request.reference}</bdi>. {c.refusedText}
             </p>
           </div>
         </section>
       )}
       {request?.status === "received" && (
-        <section role="status" className={`${card} flex items-start gap-3`}>
-          <DkIcon name="check" size={22} />
+        <section role="status" className={`${card} flex items-start gap-3 !border-success/20 !bg-success-tint`}>
+          <StatusMark is="received" />
           <div className="min-w-0 text-[13px] leading-relaxed">
             <h2 className="text-[15px] !font-bold">{c.confirmed}</h2>
             {info.plan && (
@@ -625,7 +625,7 @@ function Waiting({ lang, request, renews, starts, local, topRef, onAnother }: { 
   return (
     <section className={card}>
       <h2 ref={topRef} tabIndex={-1} className={`${head} rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-        <DkIcon name="clock" size={22} />
+        <StatusMark is="waiting" />
         {c.waiting}
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.waitingText}</p>

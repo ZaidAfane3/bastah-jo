@@ -7,6 +7,7 @@ import { STAFF_TEXT } from "../limits";
 import { EXTRA_DAYS, EXTRA_DAYS_MAX, type MerchantPlan } from "../plans";
 import { usePrefs } from "../Prefs";
 import { visibleLength } from "../safe";
+import { toast } from "../dash/Toast";
 import { useSaveHold } from "../saveHold";
 import { daysGivenText } from "../arCount";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
@@ -70,7 +71,10 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     const r = await send(url, "POST", { days: gives.days, until: gives.until, reason, was, myPassword, ...(back ? { back: true } : {}) });
     sending.current = false;
     setBusy(false);
-    if (r.ok) return done();
+    if (r.ok) {
+      toast({ key: "extra-days", title: back ? t("Days taken back", "استُرجعت الأيام") : t("Days given", "أُعطيت الأيام"), sub: <>{t("New last day: ", back ? "آخر يوم بعد الاسترجاع: " : "آخر يوم بعد الإضافة: ")}<bdi>{day(gives.until)}</bdi></> });
+      return done();
+    }
     if (r.data?.result === "date") asked.reload();
     setError(passwordAgainWords(t, r.data) ?? errors[r.data?.result] ?? saveFailWords(t, saveFail(r)));
   };
@@ -135,10 +139,10 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
 
       {/* what it gives, before anything is saved */}
       {n > 0 && (
-        <div aria-live="polite" className="min-h-[4.5rem] rounded-xl bg-soft px-4 py-3 text-sm">
+        <div aria-live="polite" className={`min-h-[4.5rem] rounded-xl px-4 py-3 text-sm transition-colors duration-300 ${gives ? (back ? "bg-dk-bad-tint" : "bg-success-tint") : "bg-soft"}`}>
           {gives ? (
             <>
-              <p className="text-base font-bold">
+              <p className={`text-base font-bold ${back ? "text-dk-bad" : "text-success"}`}>
                 {t("New last day: ", back ? "آخر يوم بعد الاسترجاع: " : "آخر يوم بعد الإضافة: ")}
                 <bdi>{day(gives.until)}</bdi>
               </p>
@@ -184,7 +188,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Btn kind={back ? "danger" : undefined} disabled={busy || !gives || visibleLength(reason) < STAFF_TEXT.reasonMin || !myPassword} onClick={give}>
+        <Btn kind={back ? "danger" : "good"} disabled={busy || !gives || visibleLength(reason) < STAFF_TEXT.reasonMin || !myPassword} onClick={give}>
           {busy ? t("Working…", "جارٍ التنفيذ…") : back ? t("Take the days back", "استرجع الأيام") : t("Give the days", "أعطِ الأيام")}
         </Btn>
         <Btn kind="ghost" onClick={close}>

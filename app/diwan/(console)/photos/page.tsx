@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { countNum } from "@/components/arCount";
+import { DkIcon } from "@/components/dash/Icon";
 import { CreditsChange } from "@/components/diwan/CreditsChange";
 import { FilterBar } from "@/components/diwan/Filters";
 import { PhotosSkeleton } from "@/components/diwan/skeletons";
@@ -12,6 +13,7 @@ import { PHOTO_FATES, PHOTO_STYLES, photoJod, type PhotoCreditRow, type PhotoFat
 import { CREDIT_KINDS, type CreditKind } from "@/components/photoCredits";
 import { PHOTO_STYLE_WORDS } from "@/components/photoWords";
 import { Jod } from "@/components/Jod";
+import { CREDIT_ICON, creditTone } from "@/components/payLook";
 import { usePrefs } from "@/components/Prefs";
 
 /* The photos «حسّن الصورة» / "Improve photo" made (owner, 30 Dec 2026; server/photoAi.ts): the month so far, every photo
@@ -287,10 +289,10 @@ function CreditTable({ rows, none }: { rows: PhotoCreditRow[]; none: string }) {
       {rows.map((r) => (
         <tr key={r.id}>
           <td className={td}><ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} /></td>
-          <td className={`${td} font-semibold tabular-nums`}><bdi dir="ltr">{r.amount > 0 ? `+${f.num(r.amount)}` : f.num(r.amount)}</bdi></td>
+          <td className={`${td} font-semibold tabular-nums ${creditTone(r)}`}><bdi dir="ltr">{r.amount > 0 ? `+${f.num(r.amount)}` : f.num(r.amount)}</bdi></td>
           <td className={`${td} tabular-nums`}>{f.num(r.balance)}</td>
           <td className={td}>
-            {kind[r.kind]}
+            <span className="flex items-center gap-2"><DkIcon name={CREDIT_ICON[r.kind]} size={18} />{kind[r.kind]}</span>
             {r.paid && <span className="block text-xs text-dk-muted">{f.jod(r.paid.jod)} · <bdi className="break-all">{r.paid.reference}</bdi></span>}
             {r.reason && <bdi dir="auto" className="block max-w-xs break-words text-xs text-dk-muted">{r.reason}</bdi>}
             {r.product && <span className="block text-xs text-dk-muted"><bdi dir="auto">{r.product}</bdi></span>}

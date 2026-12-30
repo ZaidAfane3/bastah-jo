@@ -8,6 +8,8 @@ import { STAFF_TEXT } from "../limits";
 import { photosText } from "../photoCredits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
+import { toast } from "../dash/Toast";
+import { BoughtIcon, StatusGlyph, StatusMark } from "../payLook";
 import { ReceiptLink } from "../ReceiptLink";
 import { visibleLength } from "../safe";
 import { receiptWords } from "../TransferReceipt";
@@ -30,7 +32,7 @@ import { chip, area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useF
 
 /* A row of the table from 1280 px up, a card on anything narrower: the two buttons are never cut off or out of view. The
    widths leave the store and the number what the rest does not need. */
-const WIDTHS = ["8.5rem", "", "8.5rem", "", "9.5rem", "12.5rem"];
+const WIDTHS = ["9rem", "", "8.5rem", "", "9.5rem", "13.75rem"];
 /* a plan's, a theme's and photo credits' requests are numbered apart */
 const kindOf = (r: WaitingTransfer) => ("theme" in r ? "theme" : "credits" in r ? "photo-credit" : "plan");
 const keyOf = (r: WaitingTransfer) => `${kindOf(r)}-${r.id}`;
@@ -80,17 +82,22 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
               </tr>
             </thead>
             <tbody className="block divide-y divide-dk-line xl:table-row-group">
-              {rows.map((r) => (
-                <tr key={keyOf(r)} className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 transition-colors hover:bg-dk-soft xl:table-row xl:p-0">
-                  <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}<span className={`block text-xs ${endedOf(r) ? "font-semibold text-dk-bad" : "text-muted"}`}>{waitedText(t, r.sentAt)}</span></td>
+              {rows.map((r, i) => (
+                <tr key={keyOf(r)} className="pl-rise grid grid-cols-2 gap-x-4 gap-y-3 p-4 transition-colors hover:bg-dk-soft xl:table-row xl:p-0" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
+                  <td className={`${cell} order-2`}><Label>{heads[0]}</Label>{f.dateTime(r.sentAt)}<span className={`mt-0.5 flex items-center gap-1 text-xs font-semibold ${endedOf(r) ? "text-dk-bad" : "text-dk-warn"}`}><StatusGlyph is="waiting" size={13} />{waitedText(t, r.sentAt)}</span></td>
                   <td className={`${cell} order-1 col-span-2`}>
                     <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} truncate />
                     {r.suspended && <span className="mt-1 block"><StatusBadge status="suspended" /></span>}
                   </td>
                   <td className={`${cell} order-4 font-medium`}>
                     <Label>{heads[2]}</Label>
-                    {whatOf(t, r)}
-                    <span className="block tabular-nums">{f.jod(r.amount)}</span>
+                    <span className="flex items-start gap-2">
+                      <BoughtIcon of={"theme" in r ? "theme" : "credits" in r ? "credits" : "plan"} />
+                      <span className="min-w-0">
+                        {whatOf(t, r)}
+                        <span className="block tabular-nums">{f.jod(r.amount)}</span>
+                      </span>
+                    </span>
                   </td>
                   <td className={`${cell} order-5`}><Label>{heads[3]}</Label><Reference value={r.reference} />{r.receipt && <ReceiptLink lang={lang} receipt={r.receipt} href={receiptUrl(r.receipt)} className="mt-1 text-xs" />}</td>
                   <td className={`${cell} order-3`}>
@@ -100,8 +107,8 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
                   </td>
                   <td className={`${cell} order-6 col-span-2 xl:text-end`}>
                     <span className="flex gap-2 xl:inline-flex">
-                      <Btn className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "confirm" })}>{t("Confirm", "تأكيد")}</Btn>
-                      <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setOpen({ row: r, how: "refuse" })}>{t("Refuse", "رفض")}</Btn>
+                      <Btn kind="good" className="h-8 !gap-1 !px-3 text-xs" onClick={() => setOpen({ row: r, how: "confirm" })}><StatusGlyph is="received" />{t("Confirm", "تأكيد")}</Btn>
+                      <Btn kind="danger" className="h-8 !gap-1 !px-3 text-xs" onClick={() => setOpen({ row: r, how: "refuse" })}><StatusGlyph is="refused" />{t("Refuse", "رفض")}</Btn>
                     </span>
                   </td>
                 </tr>
@@ -192,7 +199,10 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     setError("");
     const r = await send(`/api/diwan/${kindOf(row)}-requests/${row.id}`, "POST", confirm ? (same && own ? { confirm: true, same: true, payment: own.id, ...(gives && forPlan ? { until } : {}), myPassword } : { confirm: true, ...(forPlan ? { until } : {}), myPassword, ...(others.length ? { others } : {}) }) : { refuse: true, reason, ...(forPlan ? { held } : {}), myPassword });
     setBusy(false);
-    if (r.ok) return onDone();
+    if (r.ok) {
+      toast({ key: "transfer", icon: <StatusMark is={confirm ? "received" : "refused"} size={28} />, title: confirm ? t("Transfer confirmed", "أُكّد التحويل") : t("Transfer refused", "رُفض التحويل"), sub: `${whatOf(t, row)}${t(", ", "، ")}${f.jod(row.amount)}` });
+      return onDone();
+    }
     const d = r.data;
     if (r.status === 409 && d?.result === "changed" && typeof d.until === "string") {
       setUntil(d.until);
@@ -269,7 +279,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           <>
             <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
             {mayBe && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
-            <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!mayBe) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
+            <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!mayBe) : undefined} kind={confirm ? "good" : "danger"} disabled={!ready}>
               {busy ? t("Saving…", "جارٍ الحفظ…") : mayBe ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : pack ? t("It is this payment, add the credits", "هي الدفعة نفسها، أضف الرصيد") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>
