@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { latin } from "@/components/digits";
-import { answer, checkPassword, currentAccount, guarded, readJson, sameOrigin, signedOut, tooMany, tooManyFor, otherAccount } from "@/server/auth";
+import { answer, checkPassword, currentAccount, endWaitingSignIns, guarded, readJson, sameOrigin, signedOut, tooMany, tooManyFor, otherAccount } from "@/server/auth";
 import { db } from "@/server/db";
 import { checkCodeFor, verifyLang } from "@/server/emailVerify";
 import { sendTwoStepCode, sendTwoStepCodeByEmail, twoStepDest } from "@/server/twoStep";
@@ -55,6 +55,7 @@ export const POST = guarded(async (req: NextRequest) => {
   /* only while still on: two requests at once turn it off (and tell the owner) once */
   const { rowCount } = await pool.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on`, [a.id]);
   if (!rowCount) return answer({ result: "ok", on: false });
+  await endWaitingSignIns(a.id);
   logMerchant(a.id, "twostep.off");
   await notify(a.id, "twoStepOff", { by: "self" });
   return answer({ result: "ok", on: false });

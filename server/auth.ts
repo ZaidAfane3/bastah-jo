@@ -226,6 +226,12 @@ export async function pendingAccount(req: NextRequest): Promise<{ id: string; em
   return { id: String(r.a.id), email: r.a.email, name: r.a.name, phone: r.a.phone, ref: `l:${tokenHash(r.token)}` };
 }
 
+/** Ends the account's sign-ins that still wait for their 2-step code: when its email changes, its 2-step is turned off or
+    the store is suspended, a code already sent (to the old email or phone) no longer signs anyone in. */
+export async function endWaitingSignIns(accountId: string): Promise<void> {
+  await (await db()).query(`DELETE FROM sessions WHERE account_id = $1 AND pending_totp`, [accountId]);
+}
+
 /** The code was right: the waiting session ends and a full one (60 days) starts in its place, with a brand-new token
     and cookie. The waiting session's token is never made the signed-in one: a token the browser brought (which someone
     else could have planted there, or seen while it waited) never becomes a signed-in session.
@@ -545,9 +551,10 @@ export function noteFailure(key: string, minutes: number): void {
   if (!f || f.until < now) list.set(key, { n: 1, until: now + minutes * 60_000 });
   else f.n++;
 }
-/** Forgets the wrong tries of this key (the right password was given), and those counted for it per address
-    (signInTries) */
+/** Forgets the wrong tries of this key (the right password was given, or a new one set), those counted for it per address, and the hold they
+    put on its sign-in (signInTries) */
 export function clearFailures(key: string): void {
+  holds.delete(key);
   const list = fails.get(kindOf(key));
   if (!list) return;
   list.delete(key);

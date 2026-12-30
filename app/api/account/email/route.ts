@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { latin } from "@/components/digits";
-import { accountBusy, answer, currentAccount, guarded, readJson, sameOrigin, signedOut, tooManyFor, otherAccount } from "@/server/auth";
+import { accountBusy, answer, currentAccount, endWaitingSignIns, guarded, readJson, sameOrigin, signedOut, tooManyFor, otherAccount } from "@/server/auth";
 import { emailKey, seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { checkCodeFor, codeRouteBusy, endCodes, pendingEmailChange, sendCodeEmail, sendRefused, verifyLang } from "@/server/emailVerify";
@@ -148,7 +148,9 @@ export const POST = guarded(async (req: NextRequest) => {
     if ((e as { code?: string }).code === "23505") return answer({ result: "taken" }, 409);
     throw e;
   }
-  /* a password reset asked for at the old email no longer works: whoever still has that mailbox can't use it */
+  /* a password reset asked for at the old email no longer works, nor a sign-in waiting for a code sent there: whoever
+     still has that mailbox can't use them */
+  await endWaitingSignIns(a.id);
   await pool.query(`UPDATE password_resets SET used_at = now() WHERE account_id = $1 AND used_at IS NULL`, [a.id]);
   logMerchant(a.id, "email.change", { from: a.email, to: email });
   /* the old address hears of it: a change its owner did not make is found out at once */

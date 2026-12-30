@@ -1,4 +1,4 @@
-import { answer } from "@/server/auth";
+import { answer, endWaitingSignIns } from "@/server/auth";
 import { db } from "@/server/db";
 import { notify } from "@/server/notify";
 import { body, notFound, reasonOf, shopId, shopNameOf } from "@/server/shopActions";
@@ -23,6 +23,7 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
   if (refused) return refused;
   const { rowCount } = await (await db()).query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on`, [id]);
   if (!rowCount) return answer({ result: "already" }, 409);
+  await endWaitingSignIns(id);
   await audit(req, staff.id, "shop.totp.off", { type: "shop", id }, reason, { store: await shopNameOf(id) });
   await notify(id, "twoStepOff");
   return answer({ result: "ok" });
