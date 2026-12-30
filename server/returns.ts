@@ -754,6 +754,11 @@ async function returnEmailNow(accountId: string, id: string, kind: ReturnMail["k
 const line = orderMailLine({
   table: "order_return_emails_sent", what: "step", log: "returns", stage: () => null,
   email: (accountId, _order, step) => ((id, kind) => returnEmailNow(accountId, id, kind as ReturnMail["kind"]))(...(step.split(":") as [string, string])),
+  still: async (accountId, step) => {
+    const [id, kind] = step.split(":") as [string, ReturnMail["kind"]];
+    const { rows } = await (await db()).query(`SELECT status FROM order_returns WHERE id = $1 AND account_id = $2`, [id, accountId]);
+    return !!TRUE_WHILE[kind]?.includes(rows[0]?.status);
+  },
 });
 /** Sends the return emails that wait in line (every minute: instrumentation.ts) */
 export const sweepReturnEmails = line.sweep;

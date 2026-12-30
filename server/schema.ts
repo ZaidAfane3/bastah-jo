@@ -1960,6 +1960,19 @@ export const DIWAN_SCHEMA = `
     PRIMARY KEY (order_id, step)
   );
   CREATE INDEX IF NOT EXISTS order_return_emails_sent_due ON order_return_emails_sent (email_at) WHERE email_at IS NOT NULL;
+  /* 30 Dec 2026, new columns in the three tables of order emails, for several sent in one request (server/orderMail.ts).
+     email_batch: the request an email is in, from before it leaves until a clear answer: its key, a dot, and a
+     fingerprint of what Resend checks of the email. batch_at: when that request is to be sent (again); with no
+     email_batch, the email_at an email was put back at when surely nothing went. */
+  ALTER TABLE store_order_notices_sent ADD COLUMN IF NOT EXISTS email_batch TEXT;
+  ALTER TABLE store_order_notices_sent ADD COLUMN IF NOT EXISTS batch_at TIMESTAMPTZ;
+  ALTER TABLE store_invoice_emails_sent ADD COLUMN IF NOT EXISTS email_batch TEXT;
+  ALTER TABLE store_invoice_emails_sent ADD COLUMN IF NOT EXISTS batch_at TIMESTAMPTZ;
+  ALTER TABLE order_return_emails_sent ADD COLUMN IF NOT EXISTS email_batch TEXT;
+  ALTER TABLE order_return_emails_sent ADD COLUMN IF NOT EXISTS batch_at TIMESTAMPTZ;
+  CREATE INDEX IF NOT EXISTS store_order_notices_sent_batch ON store_order_notices_sent (batch_at) WHERE email_batch IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS store_invoice_emails_sent_batch ON store_invoice_emails_sent (batch_at) WHERE email_batch IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS order_return_emails_sent_batch ON order_return_emails_sent (batch_at) WHERE email_batch IS NOT NULL;
   /* The merchant's own choices (no row: components/returnRules.ts RETURNS_START): whether customers may ask,
      the days after delivery, the products that can't be returned (their ids), and digital products and services. */
   CREATE TABLE IF NOT EXISTS store_returns (

@@ -20,12 +20,15 @@ export const STORES_PAGE = 50;
 /* how many lines one store's own list shows of each */
 export const LINES_MAX = 100;
 
+/* when an order's email is due: with its request, when it is in one (server/orderMail.ts) */
+const DUE = "CASE WHEN t.email_batch IS NULL THEN t.email_at ELSE t.batch_at END";
+
 /* every waiting email: its store, kind, order, how many, since when, and when it is due (NULL: not known).
    $1: today in Jordan, $2 and $3: the queue in memory (stores, times) */
 const WAITING = `
-  SELECT o.account_id, 'notice' AS kind, o.number AS order_number, 1 AS n, t.sent_at AS since, t.email_at AS next FROM store_order_notices_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
-  UNION ALL SELECT o.account_id, 'invoice', o.number, 1, t.sent_at, t.email_at FROM store_invoice_emails_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
-  UNION ALL SELECT o.account_id, 'return', o.number, 1, t.sent_at, t.email_at FROM order_return_emails_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
+  SELECT o.account_id, 'notice' AS kind, o.number AS order_number, 1 AS n, t.sent_at AS since, ${DUE} AS next FROM store_order_notices_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
+  UNION ALL SELECT o.account_id, 'invoice', o.number, 1, t.sent_at, ${DUE} FROM store_invoice_emails_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
+  UNION ALL SELECT o.account_id, 'return', o.number, 1, t.sent_at, ${DUE} FROM order_return_emails_sent t JOIN store_orders o ON o.id = t.order_id WHERE t.email_at IS NOT NULL
   UNION ALL SELECT n.account_id, 'next-code', n.order_number, 1, d.at, GREATEST(d.at + interval '${CODE_EMAIL_AFTER_MINUTES} minutes', n.email_at)
        FROM store_next_codes n JOIN store_orders o ON o.account_id = n.account_id AND o.number = n.order_number JOIN shops sh ON sh.account_id = n.account_id
        CROSS JOIN LATERAL (SELECT GREATEST(n.created_at, COALESCE(o.delivered_at, n.created_at)) AS at) d

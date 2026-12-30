@@ -10,7 +10,7 @@ import { refundsIn, type CountedOrder } from "@/components/storeNumbers";
 type Mail = { to: string; subject: string; text?: string; code?: string; foot?: { link?: { url: string } } };
 const mails = vi.hoisted(() => [] as unknown[]) as Mail[];
 /* what the email service answers the next emails about a return with, instead of taking them */
-const refuse = vi.hoisted(() => ({ with: [] as number[], keys: [] as string[] }));
+const refuse = vi.hoisted(() => ({ with: [] as number[], keys: [] as string[], together: [] as string[][] }));
 vi.mock("./email", async (real) => ({
   ...(await real<typeof import("./email")>()),
   emailOn: () => true,
@@ -23,11 +23,18 @@ vi.mock("./email", async (real) => ({
     mails.push(e);
   },
   sendEmailSoon: (e: Mail) => void mails.push(e),
-  sendEmailBatch: async () => 200,
+  sendEmailBatch: async (list: Mail[], key: string) => {
+    if (key.startsWith("order-mail-batch:")) {
+      refuse.together.push(list.map((e) => e.to));
+      mails.push(...list);
+    }
+    return 200;
+  },
 }));
 
 /* the emails of the orders delivered here go in line, one after the other: no wait between them */
-vi.mock("./resendPace", () => ({ PACE_MS: 0, resendTurn: async () => {} }));
+const turn = vi.hoisted(() => ({ comes: async () => {} }));
+vi.mock("./resendPace", () => ({ PACE_MS: 0, resendTurn: () => turn.comes() }));
 
 /* the code check reads the visitor from the request's own headers (next/headers): the last request made here */
 const now = vi.hoisted(() => ({ ip: "" }));
@@ -489,6 +496,32 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     await pool.query(`UPDATE order_return_emails_sent SET email_at = now() WHERE order_id = $1 AND email_at IS NOT NULL`, [o.id]);
     await sweepReturnEmails();
     expect(got()).toEqual([expect.stringContaining("Opened and used")]);
+  });
+
+  it("the answers to two returns wait in line and go in one request; one changed right before is not said", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sweepReturnEmails } = await import("./returns");
+    const s = await store();
+    const all: { o: Awaited<ReturnType<typeof order>>; id: string; before: number }[] = [];
+    for (let k = 0; k < 3; k++) {
+      const o = await order(s);
+      const a = await ask(s, o, [{ i: 0, q: 1 }]);
+      if (a.result !== "ok") throw new Error(a.result);
+      await vi.waitFor(async () => expect((await pool.query(`SELECT 1 FROM order_return_emails_sent WHERE order_id = $1 AND email_at IS NULL`, [o.id])).rows).toHaveLength(1));
+      Object.assign(refuse, { with: [429], keys: [] });
+      expect((await step(s, a.id, { step: "accept" })).status).toBe(200);
+      await vi.waitFor(async () => expect((await pool.query(`SELECT 1 FROM order_return_emails_sent WHERE order_id = $1 AND batch_at = email_at`, [o.id])).rows).toHaveLength(1));
+      all.push({ o, id: a.id, before: mails.filter((m) => m.to === o.email).length });
+    }
+    log.mockRestore();
+    await pool.query(`UPDATE order_return_emails_sent SET email_at = now(), batch_at = now() WHERE order_id = ANY($1) AND email_at IS NOT NULL`, [all.map((x) => x.o.id)]);
+    Object.assign(refuse, { with: [], together: [] });
+    /* the third is refused while the request waits for its turn */
+    turn.comes = async () => void (await pool.query(`UPDATE order_returns SET status = 'refused' WHERE id = $1`, [all[2].id]));
+    await sweepReturnEmails();
+    turn.comes = async () => {};
+    expect(all.map((x) => mails.filter((m) => m.to === x.o.email).length - x.before)).toEqual([1, 1, 0]);
+    expect(refuse.together).toEqual([all.slice(0, 2).map((x) => x.o.email)]);
   });
 
   it("a part, then the order refunded by its status: only the rest goes back, and undoing it takes only the rest", async () => {
