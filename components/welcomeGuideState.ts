@@ -5,7 +5,7 @@ import { merchantCall } from "./merchantApi";
 import { startGuideStore } from "./tourStart";
 import { GUIDE_PAGES, stepAt, type GuideEnd } from "./welcomeGuidePages";
 
-/* THE WELCOME GUIDE («جولة تعريفية», owner, 24 Dec 2026): nine cards that show a new merchant his dashboard's pages, each
+/* THE WELCOME GUIDE («جولة تعريفية», owner, 24 Dec 2026): ten cards that show a new merchant his dashboard's pages, each
    with its page open behind it. Called "guide" in the code: "tour" is the made-up store at /demo, where it never shows.
    Only the first time it opens by itself, that made-up store is what shows behind the cards, until the guide closes
    (tourStart.ts startGuideStore). Continued later, or taken again from the account menu: his own store. Someone not signed

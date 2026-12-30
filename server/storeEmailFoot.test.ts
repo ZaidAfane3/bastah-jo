@@ -1,6 +1,7 @@
-/* Under a store's emails there is no line on why the email came, who sent it or where replies go (owner, 29 Dec 2026): only
-   a link, when there is one (the unsubscribe link of a campaign or a cart reminder). Bastah's own emails keep their line. */
+/* No email says why it came, who sent it or where replies go (owner, 29 and 30 Dec 2026): a store's emails
+   have "Contact the store", Bastah's own "Need any help?" with "Contact support" under it and nothing more, and a campaign or a cart reminder its unsubscribe link. */
 import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
 import { htmlOf, textOf } from "./emailLayout";
 import { backInStockEmail, campaignStop, customerMailFrame, invoiceEmail, orderNoticeFrame, reminderEmail, returnEmail, type ReceiptOrder } from "./emailWords";
 import { CART_AUTO_DEFAULT } from "@/components/cartReminderRules";
@@ -24,7 +25,7 @@ describe.each(["ar", "en"] as const)("a campaign email in %s", (lang) => {
   });
 });
 
-const LINE = /undefined|You got this email|[Rr]eplies go to|Sent (with|through|by) Bastah|وصلتك هذه الرسالة|أُرسلت (عبر|هذه)|يصل ردّك|والرد عليها/;
+const LINE = /undefined|hesitate|You got it because|لا تتردد|وصلتك لأن|You got this email|[Rr]eplies go to|Sent (with|through|by) Bastah|وصلتك هذه الرسالة|أُرسلت (عبر|هذه)|يصل ردّك|والرد عليها/;
 const order = { store: "Rose Shop", number: 7, name: "Sara Ali", items: [{ id: 1, name: "Cup", qty: 1, price: 2 }], total: 2, subtotal: 2 } as unknown as ReceiptOrder;
 
 describe.each(["ar", "en"] as const)("a store's other emails in %s", (lang) => {
@@ -46,7 +47,18 @@ describe.each(["ar", "en"] as const)("a store's other emails in %s", (lang) => {
     expect(htmlOf(e)).not.toMatch(LINE);
     expect(textOf(e)).not.toMatch(LINE);
   });
-  it("Bastah's own emails keep theirs", () => {
-    expect(textOf({ lang, subject: "S", text: "T" })).toMatch(LINE);
+  it("Bastah's own emails: the question with Contact support alone under it, and none for Diwan's team", () => {
+    for (const [help, to] of [["dashboard", "/support"], [undefined, lang === "en" ? "/en/contact" : "/contact"], ["staff", null]] as const)
+      for (const out of [htmlOf, textOf].map((f) => f({ lang, subject: "S", text: "T", ...(help ? { help } : {}) }))) {
+        expect(out).not.toMatch(LINE);
+        expect(out.split(lang === "ar" ? "تواصل مع الدعم" : "Contact support").length - 1).toBe(to ? 1 : 0);
+        expect(out.includes(lang === "ar" ? "تحتاج مساعدة؟" : "Need any help?")).toBe(!!to);
+        if (to) expect(out).toContain(`https://bastah.co${to}`);
+      }
   });
+});
+
+it("nothing that writes an email has those words, and Diwan's preview neither", () => {
+  const files = [...readdirSync("server").filter((f) => f.endsWith(".ts") && !f.includes(".test.")).map((f) => `server/${f}`), "app/diwan/(console)/merchant-campaigns/page.tsx"];
+  for (const f of files) expect(readFileSync(f, "utf8").match(/Don't hesitate|Replies go to|You got this email|يصل ردّك|لأن لديك متجرًا|لا تتردد في/g), f).toBeNull();
 });

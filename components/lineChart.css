@@ -1,4 +1,5 @@
-/* The merchant's line chart (LineChart.tsx) in Bastah's colours: the line that matters in Purple, the one before in Lavender */
+/* The merchant's line chart (LineChart.tsx) in Bastah's colours: the line that matters in Purple over a soft fill, the one
+   before in pale dashes */
 .lc { --lc-0: rgb(var(--primary)); --lc-1: rgb(var(--brand)); container-type: inline-size; }
 .lc [data-line="0"] { --lc: var(--lc-0); }
 .lc [data-line="1"] { --lc: var(--lc-1); }
@@ -12,12 +13,19 @@
 
 .lc-plot { position: relative; padding-bottom: 26px; }
 .lc-area { position: relative; }
-.lc-plot svg { display: block; width: 100%; height: 220px; overflow: visible; touch-action: pan-y; }
+.lc-plot svg { position: relative; display: block; width: 100%; height: 220px; overflow: visible; touch-action: pan-y; }
 .lc-plot svg g { transition: opacity .2s; }
 .lc path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
-.lc .lc-line { stroke: var(--lc); stroke-width: 1.5; }
-.lc .lc-halo { stroke: rgb(var(--card)); stroke-width: 9; }
-.lc .lc-dots { stroke: var(--lc); stroke-width: 5.5; }
+.lc .lc-line { stroke: var(--lc); stroke-width: 2.5; }
+.lc-strip .lc-line[data-line="1"], .lc [data-line="1"] .lc-line { stroke-width: 1.75; stroke-dasharray: 2 5; }
+/* a period of one day is a dot */
+.lc .lc-line[data-one] { stroke-width: 9; stroke-dasharray: none; }
+.lc-fill-0 { stop-color: rgb(var(--brand)); stop-opacity: .26; }
+.lc-fill-1 { stop-color: rgb(var(--brand)); stop-opacity: 0; }
+/* the amounts at the side, each beside its faint line */
+.lc-plot[data-axis] { padding-left: 44px; }
+.lc-mark { position: absolute; left: -44px; right: 0; height: 16px; margin-top: -8px; font-size: 11px; line-height: 16px; color: rgb(var(--dk-muted)); font-variant-numeric: tabular-nums; pointer-events: none; }
+.lc-mark::after { content: ""; position: absolute; left: 44px; right: 0; top: 8px; border-top: 1px solid rgb(var(--dk-line) / .7); }
 .lc .lc-guide { stroke: rgb(var(--control)); stroke-width: 1; stroke-dasharray: 3 3; }
 /* drawn from the left, each dot as the line reaches it. Its clip ends with it (never `both`): the days the strip leaves out
    are cut by the picture's own clipPath, which a clip kept from here would replace */
@@ -34,6 +42,9 @@
 .lc-tip em { font-style: normal; color: rgb(var(--dk-muted)); }
 .lc-tip strong { margin-inline-start: auto; padding-inline-start: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* as wide as the lines, so each day is under its own point */
+.lc-days { position: absolute; bottom: 0; left: 0; right: 0; height: 16px; }
+.lc-plot[data-axis] .lc-days { left: 44px; }
 .lc-days span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; line-height: 16px; color: rgb(var(--dk-muted)); white-space: nowrap; }
 .lc-days span::before { content: ""; position: absolute; top: -6px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgb(var(--divider)); }
 .lc-days [data-edge="first"] { transform: none; }
@@ -55,12 +66,7 @@
 
 .lc.is-small { margin-top: 12px; }
 .lc.is-small .lc-plot svg { height: 90px; }
-.lc.is-small :is(.lc-halo, .lc-dots) { display: none; }
-/* more than about a quarter: on any screen the dots would cover the line */
-.lc[data-dense] :is(.lc-halo, .lc-dots) { display: none; }
-/* many days in a narrow box: the dots would touch */
 @container (max-width: 480px) {
-  .lc[data-many] :is(.lc-halo, .lc-dots) { display: none; }
   /* no room beside the day: in the middle, whole */
   .lc-tip[data-side] { left: 0 !important; right: 0; width: max-content; max-width: 100%; margin-inline: auto; transform: none; white-space: normal; }
   /* half the days, so their names have room */

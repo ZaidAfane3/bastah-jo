@@ -47,9 +47,8 @@ type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; wide:
 export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLink };
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
 type SiteTheme = { name: Bi; href: string; src: Bi; widths: number[]; width: number; height: number; alt: Bi };
-/** One question of the FAQ section (/#faq) and its answer. `pending`: a part of the answer still to be confirmed,
-    marked on the page and left out of the search engines' copy (components/jsonLd.tsx) */
-export type SiteQuestion = { q: Bi; a: Bi; pending?: Bi };
+/** One question of the FAQ section (/#faq) and its answer */
+export type SiteQuestion = { q: Bi; a: Bi };
 type PaymentLogo = { name: Bi; src: string; width: number; height: number };
 
 export type SiteContent = {
@@ -186,10 +185,9 @@ export const MONEY_Q = {
 export const DELIVERY_Q = {
   q: bi("How are orders delivered?", "كيف يتم توصيل الطلبات؟"),
   a: bi(
-    "Bastah Ship is our own delivery at a flat price per order. Already have a courier? Add them and keep working together. Every order is tracked from pickup to the doorstep. The flat price and the cities covered",
-    "شحن بسطة هو توصيلنا الخاص بسعر ثابت لكل طلب. وإذا كانت لديك شركة توصيل، أضفها وواصل العمل معها. وتتبّع كل طلب من الاستلام حتى باب البيت. سعر الشحن الثابت والمدن المشمولة",
+    "Bastah Ship is our own delivery at a flat price per order. Already have a courier? Add them and keep working together. Every order is tracked from pickup to the doorstep.",
+    "شحن بسطة هو توصيلنا الخاص بسعر ثابت لكل طلب. وإذا كانت لديك شركة توصيل، أضفها وواصل العمل معها. وتتبّع كل طلب من الاستلام حتى باب البيت.",
   ),
-  pending: bi("To confirm with Bastah", "بانتظار التأكيد من بسطة"),
 };
 
 /** Today's landing page, word for word. Links that pointed nowhere ("#") have an empty address, so they stay hidden until
@@ -215,7 +213,7 @@ export const SITE_DEFAULTS: SiteContent = {
   },
   hero: {
     eyebrow: bi("Built for merchants in Jordan", "مُصمّم للتجّار في الأردن"),
-    title: head(bi("Lay out your goods. You're\u00a0", "ابسُط بضاعتك، ومتجرك\u00a0"), bi("open", "مفتوح"), bi(".", ".")),
+    title: head(bi("Lay out your goods. You're\u00a0", "ابسط بضاعتك، ومتجرك\u00a0"), bi("open", "مفتوح"), bi(".", ".")),
     sub: bi(
       "Build your store in minutes and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
       "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
@@ -325,7 +323,7 @@ export const SITE_DEFAULTS: SiteContent = {
   experience: {
     buy: {
       eyebrow: bi("Checkout", "تجربة الشراء"),
-      title: head(bi("A", "زبونك"), bi("happy", "مبســــــــــــــــــــــــــــوط"), bi("customer, from first tap to doorstep.", "من\u00a0أول\u00a0ضغطة حتى\u00a0باب\u00a0بيته.")),
+      title: head(bi("A", "زبونك"), bi("happy", "مبسوط"), bi("customer, from first tap to doorstep.", "من أول ضغطة حتى باب بيته.")),
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
@@ -385,7 +383,7 @@ export const SITE_DEFAULTS: SiteContent = {
       { icon: "jewelry", name: bi("Jewelry", "المجوهرات"), blurb: bi("Premium presentation with secure checkout.", "عرض فاخر مع دفع آمن.") },
       { icon: "digital", name: bi("Digital products", "المنتجات الرقمية"), blurb: bi("Instant delivery for downloads, courses and licenses.", "تسليم فوري للملفات والدورات والتراخيص.") },
       { icon: "electronics", name: bi("Electronics", "الإلكترونيات"), blurb: bi("Warranty, serial tracking and fast fulfilment.", "ضمان وتتبع للأرقام التسلسلية وتجهيز سريع للطلبات.") },
-      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines, bundles and loyalty rewards.", "روتين وباقات ومكافآت ولاء لعملائك.") },
+      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك.") },
       { icon: "home", name: bi("Home", "مستلزمات المنزل"), blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة.") },
     ],
     all: bi("All industries", "كل القطاعات"),

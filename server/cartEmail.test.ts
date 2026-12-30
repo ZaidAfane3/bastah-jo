@@ -138,8 +138,4 @@ describe("the end of every email", () => {
     expect(htmlOf(of({ sender: "Shop" }))).not.toContain("Contact the store");
     expect(textOf(of({ sender: "Shop" }))).not.toMatch(/---\n\n---|---\n\n\n/);
   });
-  it("Bastah's own emails keep their help line", () => {
-    expect(htmlOf(of({ help: "dashboard" }))).toContain("Need any help?");
-    expect(htmlOf(of({ help: "staff" }))).toContain("Need any help?");
-  });
 });

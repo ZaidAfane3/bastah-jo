@@ -26,8 +26,8 @@ export const FAQ_WORDS = {
 export const CLAUDE_Q: SiteQuestion = {
   q: bi("Can I ask Claude about my store?", "هل يمكنني أن أسأل Claude عن متجري؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Connect Claude from Settings, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. اربط Claude من الإعدادات، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    "Yes, on the Growth and Pro plans. Connect Claude from Connect Apps, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
+    "نعم، في باقتَي النمو والاحترافية. اربط Claude من صفحة «ربط التطبيقات»، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
   ),
 };
 

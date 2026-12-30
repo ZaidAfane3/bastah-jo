@@ -11,7 +11,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { bounceIfSuspended } from "./suspended";
 import { whyRefused } from "./whyRefused";
 
-/* Claude's connections to his store and Disconnect, the same on the settings tab (ClaudeSettings.tsx) and on Connect Apps
+/* Claude's connections to his store and Disconnect, for its page and its card in Connect Apps
    (Apps.tsx): read when the page opens and when he comes back to it, asked about before one is disconnected. */
 
 export const connectionWords = {

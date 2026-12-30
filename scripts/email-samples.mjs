@@ -146,7 +146,6 @@ const EMAILS = [
     "Bastah's campaign to merchants",
     "Bastah's team sends a campaign from Diwan (the words below are only an example of theirs).",
     (l) => {
-      const foot = W.bastahCampaignFoot(l);
       return {
         lang: l,
         subject: tr("استعد لموسم الأعياد", "Get ready for the holiday season")(l),
@@ -156,7 +155,7 @@ const EMAILS = [
           "Gift orders rise in the coming weeks.\nAdd clear photos of your products, set up a discount coupon for your customers, and check your stock before it runs out.",
         )(l),
         button: { label: tr("افتح لوحة التحكم", "Open your dashboard")(l), url: site("/dashboard") },
-        foot: { lang: l, text: foot.text, link: { label: foot.link, url: site("/unsubscribe/bastah?t=sample") } },
+        foot: { lang: l, link: { label: W.bastahCampaignStop(l), url: site("/unsubscribe/bastah?t=sample") } },
         help: "dashboard",
       };
     },

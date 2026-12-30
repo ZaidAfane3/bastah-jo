@@ -5,6 +5,7 @@ import { AppAccess } from "./AppAccess";
 import { APPS, appPath, type AppId, type StoreApp } from "./appsList";
 import { CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import type { ConnectionsState } from "./claudeConnections";
+import { ClaudeBody, CLAUDE_AT } from "./ClaudeSettings";
 import { brandName, type Lang } from "./content";
 import { dkBtn, TextLink } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
@@ -22,10 +23,9 @@ import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
 import { whyRefused } from "./whyRefused";
 
-/* Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
-   (/apps/<id>) with what it does and the button that connects it. Claude is connected on its own settings page
-   (ClaudeSettings.tsx), Google Analytics here on its page (GoogleAnalyticsForm.tsx), and an app that can't be connected yet
-   says «قريبًا». */
+/* «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
+   (/apps/<id>) with what it does and, on the same page, where he connects it (Claude: ClaudeSettings.tsx, Google Analytics:
+   GoogleAnalyticsForm.tsx, Meta Pixel: MetaPixelForm.tsx). This is the only place they are connected (owner, 30 Dec 2026). */
 
 const words = {
   en: {
@@ -119,7 +119,7 @@ export function Apps() {
   usePageTitle(`${brandName(lang)} | ${w.page}`);
   return (
     <div className="dash min-h-screen bg-page">
-      <DashboardBar active="store" subtabs={[w.page]} activeSub={0} />
+      <DashboardBar active="apps" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
         <PageHead icon="grid" eyebrow={w.page} title={w.title} accent={w.accent} note={w.note} />
         <Cards apps={APPS} lang={lang} all={standsOf(state, analytics.state, pixel.state)} />
@@ -133,20 +133,21 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { lang } = usePrefs();
   const w = words[lang];
   const { id } = app;
+  const claude = id === "claude";
   const { state, going, home, askOff, retry, box: question } = useConnections(lang);
   const analytics = useGoogleAnalytics();
   const pixel = usePixelSettings();
   const all = standsOf(state, analytics.state, pixel.state);
   const stands = all[id];
   /* the connections are Claude's: another app's page shows none of them */
-  const made = app.href && state.is === "ready" ? state.answer.apps : [];
+  const made = claude && state.is === "ready" ? state.answer.apps : [];
   /* of several, the newest use; 0: none was used */
   const lastUsed = Math.max(0, ...made.map((a) => (a.usedAt ? Date.parse(a.usedAt) : 0)));
   const busy = made.length === 1 && going.includes(made[0].id);
   usePageTitle(`${brandName(lang)} | ${app.name[lang]}`);
   return (
     <div className="dash min-h-screen bg-page">
-      <DashboardBar active="store" subtabs={[w.page]} activeSub={0} />
+      <DashboardBar active="apps" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
         <Link href="/apps" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
           <span aria-hidden className="rtl:-scale-x-100">←</span>
@@ -168,8 +169,8 @@ export function AppPage({ app }: { app: StoreApp }) {
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
             {made.length > 0 && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
-            {app.href && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
-            {app.href && state.is === "failed" && (
+            {claude && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
+            {claude && state.is === "failed" && (
               <div role="alert" className="mt-4 max-w-[460px]">
                 <p className="text-sm font-semibold leading-relaxed">{whyRefused(lang, state.said) || connectionWords[lang].failed}</p>
                 {/* the button goes while it is read again: the focus waits on the app's name */}
@@ -185,16 +186,16 @@ export function AppPage({ app }: { app: StoreApp }) {
                 </button>
               </div>
             )}
-            {app.href && state.is === "ready" && (
+            {claude && state.is === "ready" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                {/* one connection is ended here; several are listed, each with its own Disconnect, on its settings page */}
+                {/* one connection is ended here; several are listed, each with its own Disconnect, further down */}
                 {made.length === 1 && (
                   <button type="button" onClick={() => !busy && askOff(made[0])} aria-disabled={busy || undefined} className={dkBtn("bad", "md", "min-w-[160px] justify-center aria-disabled:cursor-wait aria-disabled:opacity-60")}>
                     {connectionWords[lang][busy ? "offing" : "off"]}
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : app.href} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
+                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : made.length ? CLAUDE_AT.apps : CLAUDE_AT.connect} className={dkBtn("ink", "md", "min-w-[160px] justify-center")}>
                     {made.length ? w.manage : stands.is === "plan" ? planLockWords[lang].upgrade : w.connect}
                   </Link>
                 )}
@@ -211,6 +212,7 @@ export function AppPage({ app }: { app: StoreApp }) {
         </section>
 
         {/* set up here, on its own page */}
+        {claude && <ClaudeBody lang={lang} state={state} going={going} onDisconnect={askOff} />}
         {id === "google-analytics" && (
           <div className="mt-[18px]">
             <GoogleAnalyticsForm lang={lang} state={analytics.state} onRetry={analytics.retry} onSaved={analytics.onSaved} />
@@ -235,7 +237,7 @@ export function AppPage({ app }: { app: StoreApp }) {
                 </li>
               ))}
             </ul>
-            {id === "claude" && (
+            {claude && (
               <>
                 <h2 className="mt-6 text-[17px] !font-bold">{w.access}</h2>
                 <AppAccess lang={lang} className="mt-3" />

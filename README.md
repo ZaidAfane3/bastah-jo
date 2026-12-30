@@ -134,17 +134,17 @@ PostgreSQL.
   neither, and order emails still come (`server/campaigns.ts`).
 - **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
-  mobile, email, address or note. He connects and disconnects it in Settings, and allows it once on `/connect`. Which
+  mobile, email, address or note. He connects and disconnects it on its page of Connect Apps (`/apps/claude`), and allows it once on `/connect`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
   (`components/AgentButton.tsx`, copies a prompt), a question in the FAQ and its page `/solutions/claude`
   (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
-- **Connect Apps** («ربط التطبيقات», `/apps`, in the Store menu): a card and a page (`/apps/<app>`) for each app a store can
-  be connected to: Claude, Meta Pixel and Google Analytics. Claude's page says whether it is connected, when it was last
-  used, and has Connect or Disconnect; Google Analytics and Meta Pixel are set up on their own pages. The list of apps:
+- **Connect Apps** («ربط التطبيقات», `/apps`, the last row of the side menu, under Reports): a card and a page (`/apps/<app>`) for each app a store can
+  be connected to: Claude, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. Claude's page says whether it is connected and when it was last
+  used, and has the address, the steps and Disconnect. The list of apps:
   `components/appsList.ts`; the pages: `components/Apps.tsx`.
-- **Google Analytics** (Store > «ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
+- **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
@@ -158,7 +158,7 @@ PostgreSQL.
   or the shopper's account pages. Another tool adds its word to `consent.ts` and its own frame.
 - **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock
   emails carry utm_source, utm_medium and utm_campaign, and the visitor report counts those visits under "Email".
-- **Meta Pixel** («بكسل ميتا», Store > Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+- **Meta Pixel** («بكسل ميتا», Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
@@ -166,7 +166,7 @@ PostgreSQL.
   AddToCart, InitiateCheckout and Purchase with product numbers and amounts in JOD (`components/storefront/pixel.ts`),
   never a customer's details, an order number or a private address. Not in the designer, previews, the tour, the
   shopper's account or return pages.
-- **Welcome guide** («جولة تعريفية» / "Welcome tour"): nine cards with Next, Back and Skip that open each page of the dashboard and say
+- **Welcome guide** («جولة تعريفية» / "Welcome tour"): ten cards with Next, Back and Skip that open each page of the dashboard and say
   what it is for. It opens by itself once, the first time a new merchant is on Home, and again from the account menu.
   That first time the pages behind it show the platform tour's made-up store, until he skips, finishes or leaves it
   (someone not signed in sees that store every time)
@@ -178,8 +178,9 @@ PostgreSQL.
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
-- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a day's amounts under the
-  pointer, a name pressed in the legend, a strip to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
+- **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
+  over a soft fill, last month's in pale dashes, a day's amounts under the pointer, a name pressed in the legend, and for more than six weeks a strip
+  to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
   not with reduced motion).
 - **Platform tour** (`/demo`): a made-up perfume store to try the dashboard with fake data.
 

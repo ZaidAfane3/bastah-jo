@@ -1,12 +1,11 @@
 import type { Lang } from "./content";
 
-/* The apps on Store > «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026), each with a card and a page of its own
-   (Apps.tsx). Kept apart from the pages because the side menu reads the addresses too (dashMenu.tsx).
-   `href`: the other page where he connects it (none: on its own page: Apps.tsx). */
+/* The apps on «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026), each with a card and a page of its own
+   (Apps.tsx), where he connects it. */
 
 type Words = Record<Lang, string>;
 export type AppId = "claude" | "meta-pixel" | "google-analytics";
-export type StoreApp = { id: AppId; name: Words; line: Words; about: Words; gets: Record<Lang, string[]>; href?: string };
+export type StoreApp = { id: AppId; name: Words; line: Words; about: Words; gets: Record<Lang, string[]> };
 
 export const APPS: StoreApp[] = [
   {
@@ -21,7 +20,6 @@ export const APPS: StoreApp[] = [
       en: ["Ask how your sales went this month", "Find the orders still waiting for you", "Know which products sell best and which are running out"],
       ar: ["اسأل كيف كانت مبيعاتك هذا الشهر", "اعثر على الطلبات التي ما زالت بانتظارك", "اعرف أكثر منتجاتك مبيعًا وأيها يوشك على النفاد"],
     },
-    href: "/settings/claude",
   },
   {
     id: "meta-pixel",

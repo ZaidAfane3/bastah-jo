@@ -18,7 +18,6 @@ import { useStoreLanguagesRow } from "./StoreLanguages";
 import { copyToClipboard } from "./CopyButton";
 import { PIC_SIZES, pictureProps } from "./picture";
 import { DkIcon } from "./dash/Icon";
-import { FEATURE_NAMES } from "./plans";
 import { GooeyChevron, GooeyMenu } from "./dash/Select";
 import { guideTo } from "./welcomeGuideState";
 
@@ -234,11 +233,6 @@ export function ProfileMenu() {
               {t.notif}
             </button>
           )}
-          {/* it opens in the tour too, with a made-up connection */}
-          <button type="button" role="menuitem" className="dk-row" onClick={() => go("/settings/claude")}>
-            <DkIcon name="chat" size={20} />
-            {FEATURE_NAMES.claudeConnect[lang]}
-          </button>
           <button type="button" role="menuitem" className="dk-row" onClick={() => go("/support")}>
             <DkIcon name="headset" size={20} />
             {t.customer}

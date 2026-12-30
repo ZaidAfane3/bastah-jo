@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PayPlanPage() {
   /* it reads the picked plan from the address (?plan=) */
   return (
-    <Suspense fallback={<DashSkeleton variant="claude" />}>
+    <Suspense fallback={<DashSkeleton variant="plan" />}>
       <PayPlan />
     </Suspense>
   );
