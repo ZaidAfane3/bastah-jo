@@ -83,9 +83,9 @@ function PageSkeleton() {
       <SiteBar />
       <div className="relative px-[18px] pt-[clamp(44px,6vw,88px)] min-[521px]:px-6">
         <div className="mx-auto flex max-w-[980px] flex-col items-center">
-          <Bone className="h-[30px] w-[193px] !rounded-full ltr:w-[251px]" />
+          <Bone className="h-[27px] w-[193px] !rounded-full ltr:w-[251px]" />
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
-          <div className="mt-[22px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
+          <div className="mt-[23px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
               <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em]" />
             </div>
@@ -101,8 +101,12 @@ function PageSkeleton() {
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
               <Bar className="h-[0.75em] w-[15.3em] max-w-full ltr:w-[29.8em]" />
             </div>
-            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:max-[640px]:flex">
-              <Bar className="h-[0.75em] w-[5.1em]" />
+            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:max-[550px]:flex">
+              <Bar className="h-[0.75em] w-[5.1em] max-[395px]:w-[17.5em]" />
+            </div>
+            {/* the narrowest phones: one line more in both languages */}
+            <div className="hidden h-[1.75em] w-full items-center justify-center max-[395px]:flex ltr:h-[1.65em]">
+              <Bar className="h-[0.75em] w-[2.3em] ltr:w-[5.1em]" />
             </div>
           </div>
           {/* the two text links (home.css .actions, .btn--lg) */}
@@ -116,7 +120,7 @@ function PageSkeleton() {
           </div>
           {/* the registered-company line (home.css .hero__note) with its map pin at the start (.rgp: 88 px wide, 72 px on
               phones, where the words wrap to two lines); the bone is the pin's flag, which the picture never mirrors */}
-          <div className="flex h-[113px] items-start gap-[18px] pt-[18px] max-[600px]:h-[96px] max-[600px]:gap-[14px]">
+          <div className="flex h-[122px] items-start gap-[18px] pt-[18px] max-[600px]:h-[105px] max-[600px]:gap-[14px]">
             <div className="relative h-[95px] w-[88px] shrink-0 max-[600px]:h-[78px] max-[600px]:w-[72px]">
               <Bone className="absolute left-[19px] top-[11px] h-[43px] w-[60px] !rounded-md max-[600px]:left-[16px] max-[600px]:top-[9px] max-[600px]:h-[35px] max-[600px]:w-[49px]" />
             </div>

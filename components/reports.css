@@ -302,7 +302,9 @@
 .rp-head p.rp-closed { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--r-brand-ink); }
 /* a card still waiting for the period's figures (ReportsOverview.tsx WaitCard) */
 /* as tall as the chart, its days and its strip (LineChart.tsx) */
-.rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 322px; }
+.rp-wait:is(.rp-s8, .rp-s4) .rp-ph { height: 314px; }
 /* a month's chart has no strip (LineChart.tsx STRIP_FROM) */
 .rp-wait.is-month:is(.rp-s8, .rp-s4) .rp-ph { height: 252px; }
+/* one card under the other: the payments are only as tall as their own circle */
+@media (max-width: 1100px) { .rp-wait.rp-s4 .rp-ph, .rp-wait.is-month.rp-s4 .rp-ph { height: 140px; } }
 .rp-wait .rp-ph { display: block; height: 140px; border-radius: 12px; background: var(--r-soft); animation: rpPulse 1.4s ease-in-out infinite; }
