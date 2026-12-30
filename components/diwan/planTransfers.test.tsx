@@ -112,6 +112,9 @@ vi.mock("../planClient", async (real) => ({ ...(await real<object>()), usePlan: 
 vi.mock("../merchantApi", async (real) => ({ ...(await real<object>()), onServer: () => true }));
 /* the parts of the store page beside its payment form */
 vi.mock("./Contact", () => ({ askShopContacts: () => {}, ContactCell: () => null, ContactDialog: () => null }));
+/* the upload box: a stand-in that keeps what a chosen file is given to */
+vi.mock("../FileDrop", () => ({ FileDrop: (p: { onFiles: unknown; filled?: (pick: () => void) => ReactNode }) => createElement("section", { "data-drop": p.onFiles }, p.filled?.(() => {})) }));
+vi.mock("../fileBase64", () => ({ toBase64: async () => "QUJD" }));
 vi.mock("./ShopNotes", () => ({ ShopNotes: () => null }));
 vi.mock("./dialogs", async (real) => ({ ...(await real<object>()), Dialog: (p: { title: ReactNode; body: ReactNode; children: ReactNode; footer: ReactNode }) => [createElement("h2", { key: "t" }, p.title), createElement("p", { key: "b" }, p.body), p.children, p.footer] }));
 vi.mock("./ui", async (real) => ({ ...(await real<object>()), SaveBtn: (p: object) => createElement("button", p) }));
@@ -125,10 +128,10 @@ const { PlanCliqCard } = await import("@/app/diwan/(console)/settings/PlanCliqCa
 
 const row = (id: string, o: object = {}) => ({
   id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
-  current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
+  receipt: null, current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
 });
 const theme = (id: string, o: object = {}) => ({
-  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z",
+  id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z", receipt: null,
   current: { plan: null, paidUntil: null }, suspended: false, ...o,
 });
 /* what the server has: the waiting transfers (null: it does not answer), the themes' too, and the red number */
@@ -216,6 +219,22 @@ describe("the transfers to confirm", () => {
     await press("Try again");
     expect(shown()).toContain("FT1");
     expect(shown()).not.toContain("couldn't");
+  });
+
+  it("the receipt is one press away in the list and in the answer: a picture is shown there, a PDF downloads; none is said", async () => {
+    const links = () => on("a").filter((d) => String(d.props.href).startsWith("/api/diwan/receipts/")).map((d) => [d.props.href, text(d.props.children)]);
+    const pictures = () => on("img").map((d) => d.props.src);
+    server.rows = [row("1", { receipt: { id: "aa", name: "r.png", picture: true } }), row("2")];
+    server.themes = [theme("3", { receipt: { id: "bb", name: "r.pdf", picture: false } })];
+    await start(createElement(Console));
+    expect(links()).toEqual([["/api/diwan/receipts/aa", "Open the receipt"], ["/api/diwan/receipts/bb", "Download the receipt (PDF)"]]);
+    expect(pictures()).toEqual([]);
+    for (const [nth, picture, count] of [[0, ["/api/diwan/receipts/aa"], 3], [1, [], 2], [2, [], 3]] as const) {
+      await press("Confirm", nth);
+      expect([pictures(), links().length]).toEqual([picture, count]);
+      expect(draw().some((d) => d.type === "dd" && text(d.props.children) === "None")).toBe(nth === 1);
+      await press("Cancel");
+    }
   });
 
   it("asks again when its number goes up, when Payments is pressed again and when the window comes back", async () => {
@@ -522,7 +541,7 @@ describe("the merchant's payment page while his transfer waits", () => {
   it("sends another request in its place, or goes back without sending", async () => {
     const { PayPlanBody } = await import("../PayPlan");
     const { samplePay } = await import("../planPayPage");
-    const request = { id: "7", plan: "growth", amount: 19.99, reference: "WRONG 1", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "" };
+    const request = { id: "7", plan: "growth", amount: 19.99, reference: "WRONG 1", sentAt: "2026-12-28T09:00:00.000Z", status: "waiting", reason: "", receipt: { id: "a1", name: "first.png" } };
     const info = { ...samplePay("growth", "2026-12-28", "2026-12-29"), cliq: { cliq: "TESTNAME", name: "Test Holder" }, request };
     const got: unknown[] = [];
     const none = () => {};
@@ -533,6 +552,11 @@ describe("the merchant's payment page while his transfer waits", () => {
     await press("Send another request");
     expect(shown()).toContain("replaces the one that is waiting");
     expect(box()!.props.value).toBe("");
+    /* its receipt stays, and nothing changed yet: back asks nothing */
+    expect(shown()).toContain("first.png");
+    await press("Back to my waiting request");
+    expect([leaveAsking(), box()]).toEqual([null, undefined]);
+    await press("Send another request");
     /* back: asked first when a number is typed */
     type(number, "RIGHT 1");
     await press("Back to my waiting request");
@@ -545,8 +569,43 @@ describe("the merchant's payment page while his transfer waits", () => {
     net.answer = () => ({ ok: true, status: 200, data: { result: "ok", request: { ...request, id: "8", reference: "RIGHT 1" } } });
     (on("form")[0].props.onSubmit as (e: object) => void)({ preventDefault: none });
     await settle();
-    expect(net.sent.filter((x) => x.url === "/api/plan/pay").map((x) => x.body)).toEqual([{ plan: "growth", price: 19.99, reference: "RIGHT 1", cliq: "TESTNAME", replaces: "7" }]);
+    expect(net.sent.filter((x) => x.url === "/api/plan/pay").map((x) => x.body)).toEqual([{ plan: "growth", price: 19.99, reference: "RIGHT 1", cliq: "TESTNAME", receipt: "a1", replaces: "7" }]);
     expect(got).toMatchObject([{ id: "8", reference: "RIGHT 1" }]);
+  });
+
+  it("the receipt first: uploaded, then the number and the button; one the server let go of is asked for again", async () => {
+    const { PayPlanBody } = await import("../PayPlan");
+    const { samplePay } = await import("../planPayPage");
+    const info = { ...samplePay("growth", "2026-12-28", "2026-12-29"), cliq: { cliq: "TESTNAME", name: "Test Holder" } };
+    const none = () => {};
+    await start(createElement(PayPlanBody as unknown as (p: Record<string, unknown>) => ReactElement, { lang: "en", state: { is: "ready", info }, asked: null, onPick: none, onSent: none, onStale: none, onRetry: none }));
+    const number = (p: Record<string, unknown>) => p.id === "id-ref";
+    const later = () => [draw().some((d) => d.type === "input" && number(d.props)), on("button").some((d) => text(d.props.children) === "I've paid"), shown().includes("5 to 60 minutes")];
+    const upload = async (file: File) => {
+      (draw().find((d) => d.props["data-drop"])!.props["data-drop"] as (f: File[]) => void)([file]);
+      await settle();
+    };
+    const png = new File([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")], "my receipt.png", { type: "image/png" });
+    const uploads = () => net.sent.filter((x) => x.url === "/api/plan/receipt").map((x) => x.body);
+    expect(later()).toEqual([false, false, false]);
+
+    /* not a file we take, never sent; then the server's own trouble: said, and still nothing to fill in */
+    await upload(new File(["hello"], "note.png", { type: "image/png" }));
+    expect([uploads(), later(), shown().includes("This file type isn't accepted")]).toEqual([[], [false, false, false], true]);
+    net.answer = () => ({ ok: false, status: 503, data: { result: "storage-full" } });
+    await upload(png);
+    expect([later(), shown().includes("The receipt wasn't uploaded")]).toEqual([[false, false, false], true]);
+
+    net.answer = (url) => (url === "/api/plan/receipt" ? { ok: true, status: 200, data: { result: "ok", receipt: { id: "b2", name: "my receipt.png" } } } : { ok: false, status: 409, data: { result: "no-receipt" } });
+    await upload(png);
+    expect(uploads().at(-1)).toEqual({ name: "my receipt.png", data: "QUJD" });
+    expect([later(), shown().includes("my receipt.png")]).toEqual([[true, true, true], true]);
+
+    type(number, "FT 1");
+    (on("form")[0].props.onSubmit as (e: object) => void)({ preventDefault: none });
+    await settle();
+    expect(net.sent.at(-1)).toMatchObject({ url: "/api/plan/pay", body: { reference: "FT 1", receipt: "b2" } });
+    expect([later(), shown().includes("Upload the receipt again")]).toEqual([[false, false, false], true]);
   });
 });
 

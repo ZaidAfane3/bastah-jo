@@ -24,7 +24,15 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
   const setting = (key: string, value: unknown) => pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2`, [key, JSON.stringify(value)]);
   const open = () => setting("plan_cliq", { cliq: "TESTNAME", name: "Test Holder" });
 
-  const call = async (method: "GET" | "POST" | "DELETE", who: { cookie: string }, body?: unknown, headers: Record<string, string> = {}) => {
+  /* the receipt every request needs (server/transferReceipts.ts): one of his own */
+  const receipts = new Map<string, string>();
+  const receiptFor = async (account: string) => {
+    if (!receipts.has(account)) receipts.set(account, ((await (await import("./transferReceipts")).keepReceipt(account, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id);
+    return receipts.get(account)!;
+  };
+
+  const call = async (method: "GET" | "POST" | "DELETE", who: { cookie: string; id?: string }, body?: unknown, headers: Record<string, string> = {}) => {
+    if (method === "POST" && who.id && body && typeof body === "object" && "reference" in body) body = { receipt: await receiptFor(who.id), ...body };
     const route = await import("@/app/api/plan/pay/route");
     const req = new NextRequest(`http://${HOST}/api/plan/pay`, {
       method,

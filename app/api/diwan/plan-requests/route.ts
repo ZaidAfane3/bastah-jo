@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
 import { themeNames } from "@/server/themeNames";
+import { receiptOf } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +17,17 @@ export const GET = staffRoute("billing", async () => {
   const pool = await db();
   const from = (table: string, what: string) =>
     pool.query(
-      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
+      `SELECT r.id, r.account_id, r.${what}, r.amount, r.reference, r.created_at, t.public_id AS receipt_public, t.name AS receipt_name, t.mime AS receipt_mime, s.name AS shop, s.store_number, s.status = 'suspended' AS suspended, a.name AS owner,
               s.plan AS now_plan, s.plan_paid_until::text AS until, s.plan_day
-         FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id
+         FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id LEFT JOIN transfer_receipts t ON t.id = r.receipt_id
         WHERE r.status = 'waiting' ORDER BY r.created_at, r.id LIMIT 200`,
     );
   const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id")]);
   const today = storeToday();
+  const receiptFor = (r: Record<string, unknown>) => {
+    const one = receiptOf(r);
+    return one && { ...one, picture: String(r.receipt_mime).startsWith("image/") };
+  };
   const sent = (r: Record<string, unknown>) => ({
     id: String(r.id),
     shopId: String(r.account_id),
@@ -31,6 +36,7 @@ export const GET = staffRoute("billing", async () => {
     owner: r.owner as string,
     amount: String(r.amount),
     reference: r.reference as string,
+    receipt: receiptFor(r),
     sentAt: new Date(r.created_at as string).toISOString(),
     current: { plan: isPlanId(r.now_plan) ? r.now_plan : null, paidUntil: (r.until as string | null) ?? null },
     suspended: r.suspended === true,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { content } from "./content";
+import { toBase64 } from "./fileBase64";
 import { FILE_TIMEOUT, merchantCall, onServer, type Said } from "./merchantApi";
 import { whyRefused } from "./whyRefused";
 import { checkImage, cleanFileName, imageRules, uploadProblemText } from "./safe";
@@ -130,18 +131,6 @@ export function keepHeld(toastId: number, ids: string[], since: number) {
   end = window.setTimeout(close, Math.max(0, until - Date.now()));
   document.addEventListener("visibilitychange", onShow);
 }
-
-/* the file as base64, without the "data:...;base64," in front */
-const toBase64 = (file: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => {
-      const s = String(r.result);
-      resolve(s.slice(s.indexOf(",") + 1));
-    };
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
 
 /* an Undo the server did not answer, or not now (its own trouble, too many calls): nothing changed, it can be tried again */
 const notNow = (r: { status: number }) => r.status >= 500 || r.status === 429;
