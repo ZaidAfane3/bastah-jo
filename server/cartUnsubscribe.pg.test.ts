@@ -138,4 +138,20 @@ describe.skipIf(!ok)("a cart reminder's unsubscribe link", () => {
     expect(await sweep(email)).toEqual([]);
     expect(await reminders(id)).toBe(1);
   }, 60_000);
+
+  it("a shopper who turned promotional messages off for every Bastah store gets no reminder, and gets them again once it is on", async () => {
+    const m = await import("./shoppers");
+    const { seal } = await import("./crypto");
+    const s = await store();
+    const email = `promo${++n}@people.test`;
+    const { rows } = await pool.query(`INSERT INTO shopper_accounts (email, email_hash) VALUES ($1, $2) RETURNING id`, [seal(email), m.shopperKey(email)]);
+    const me = { id: String(rows[0].id), hash: m.shopperKey(email) };
+    await m.setShopperPromo(me, false);
+    const id = await cart(s, email);
+    expect(await sweep(email)).toHaveLength(0);
+    /* nothing is counted: the cart's first reminder is still to come if he turns them on in time */
+    expect(await reminders(id)).toBe(0);
+    await m.setShopperPromo(me, true);
+    expect(await sweep(email)).toHaveLength(1);
+  });
 });

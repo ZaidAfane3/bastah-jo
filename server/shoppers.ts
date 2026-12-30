@@ -434,7 +434,7 @@ export async function setShopperPromo(me: { id: string; hash: string }, on: bool
 
 /** Of these contacts (a store's campaign's addresses or mobiles, in their saved forms), the fingerprints of those whose
     owner turned promotional messages off (server/campaigns.ts leaves them out) */
-export async function promoOffAmong(q: Pool | PoolClient, channel: "email" | "mobile", contacts: string[]): Promise<Set<string>> {
+export async function promoOffAmong(q: Pick<PoolClient, "query">, channel: "email" | "mobile", contacts: string[]): Promise<Set<string>> {
   if (!contacts.length) return new Set();
   await shopperReady();
   const keys = contacts.map((x) => promoKey(channel, x));
