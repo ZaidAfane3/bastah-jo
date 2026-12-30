@@ -13,7 +13,8 @@ export const GET = staffRoute("billing", async (_req, _staff, ctx) => {
   if (!id) return answer({ result: "none" }, 404);
   const { rows } = await (await db()).query(
     `SELECT data, mime, name FROM transfer_receipts t WHERE public_id = $1
-        AND (EXISTS (SELECT 1 FROM plan_requests p WHERE p.receipt_id = t.id) OR EXISTS (SELECT 1 FROM theme_requests h WHERE h.receipt_id = t.id))`,
+        AND (EXISTS (SELECT 1 FROM plan_requests p WHERE p.receipt_id = t.id) OR EXISTS (SELECT 1 FROM theme_requests h WHERE h.receipt_id = t.id)
+          OR EXISTS (SELECT 1 FROM photo_credit_requests c WHERE c.receipt_id = t.id))`,
     [id],
   );
   return fileResponse(rows[0]);

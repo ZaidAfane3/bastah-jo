@@ -12,7 +12,7 @@ import { askShopContacts, ContactCell, ContactDialog, type ContactInfo } from "@
 import { ShopNotes } from "@/components/diwan/ShopNotes";
 import { DkIcon } from "@/components/dash/Icon";
 import { ticketHref } from "@/components/diwan/TicketChat";
-import { cityName, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
+import { cityName, creditsWords, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
 import { timeLeftText } from "@/components/diwan/planBits";
@@ -100,7 +100,7 @@ type Shop = {
 };
 /* a part of the store's history: its newest rows and how many there are; null when this role can't see that part */
 type Part<R> = { rows: R[]; count: number } | null;
-type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null; /* the theme it bought */ theme_id: string | null; theme_name: Bi | null };
+type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null; /* the theme it bought */ theme_id: string | null; theme_name: Bi | null; /* the photos of the pack it bought */ credits: number | null };
 type ThemeRow = { id: string; theme_id: string; theme_name: Bi | null; price: string; method: string | null; paid_at: string; /* false: taken before themes were paid for */ charged: boolean };
 type TicketRow = { number: number; subject: string; kind: TKind; status: TStatus; priority: TPriority; created_at: string; updated_at: string };
 type DocRow = {
@@ -498,6 +498,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                         {[
                           f.date(r.paid_on),
                           r.theme_id ? t(`theme: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`, `ثيم: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`) : "",
+                          r.credits ? creditsWords(t, r.credits) : "",
                           r.marked_by ? t(`marked by ${r.marked_by}`, `سجّلها ${r.marked_by}`) : "",
                         ]
                           .filter(Boolean)

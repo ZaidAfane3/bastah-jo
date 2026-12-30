@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dateText, jordanMonthEnd } from "./jordanTime";
 import { pictureLimitWords } from "./mediaRules";
 import { merchantCall, onServer } from "./merchantApi";
 import { PHOTO_ACCEPT, PHOTO_STYLES, type PhotoAiInfo, type PhotoEdit, type PhotoStyle } from "./photoAi";
+import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { PHOTO_WORDS, PHOTO_STYLE_WORDS } from "./photoWords";
 
 /* «حسّن الصورة» / "Improve photo" in the product editor (owner, 30 Dec 2026; server/photoAi.ts): the pop-up opened from
@@ -149,8 +151,16 @@ export function ImprovePhoto({
     onClose();
   };
 
-  const over = left === 0 ? w.problems.limit : info.full ? w.problems.full : null;
-  const count = <p className="pp-ai-left">{w.left(left, info.limit)}</p>;
+  /* no free photo is left: his credits are used, one a photo, and with none he can buy some */
+  const noFree = left === 0 ? w.problems.limit : info.full ? w.problems.full : null;
+  const over = info.credits > 0 ? null : noFree;
+  const count = (
+    <p className="pp-ai-left">
+      {noFree && !over ? w.usesCredit(info.credits) : w.left(left, info.limit)}
+      {!noFree && info.credits > 0 && <span className="block">{w.credits(info.credits)}</span>}
+    </p>
+  );
+  const buy = (look: "ink" | "ghost") => <Link href={PHOTO_CREDITS_HREF} className={`pp-btn pp-btn--${look}`}>{w.buy}</Link>;
   const styles = (
     <fieldset className="pp-ai-styles" disabled={!!busy}>
       <legend>{w.pick}</legend>
@@ -231,11 +241,14 @@ export function ImprovePhoto({
           ) : (
             <>
               <button type="button" onClick={cancel} className="pp-btn pp-btn--ghost">{w.cancel}</button>
-              {ready && <button type="button" onClick={() => void make()} disabled={!!busy || !!over} aria-busy={busy === "ask"} className="pp-btn pp-btn--ghost">{w.again}</button>}
+              {ready && over && buy("ghost")}
+              {ready && !over && <button type="button" onClick={() => void make()} disabled={!!busy} aria-busy={busy === "ask"} className="pp-btn pp-btn--ghost">{w.again}</button>}
               {ready ? (
                 <button type="button" onClick={() => void use()} disabled={!!busy || full} aria-busy={busy === "use"} className="pp-btn pp-btn--ink">{w.use}</button>
+              ) : over ? (
+                buy("ink")
               ) : (
-                <button type="button" onClick={() => void make()} disabled={!!busy || !!over || full || (!info.accepted && !accept)} aria-busy={busy === "ask"} className="pp-btn pp-btn--ink">{w.make}</button>
+                <button type="button" onClick={() => void make()} disabled={!!busy || full || (!info.accepted && !accept)} aria-busy={busy === "ask"} className="pp-btn pp-btn--ink">{w.make}</button>
               )}
             </>
           )}

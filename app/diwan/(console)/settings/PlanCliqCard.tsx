@@ -9,7 +9,7 @@ import { Btn, SaveBtn, field, useFmt, useT } from "@/components/diwan/ui";
 import { LockIcon, lockedWords, type LockProblem, UnlockDialog, useLockedSaver } from "./locked";
 import { type Entry, isProblem } from "./parts";
 
-/* Where merchants send the money for their plans and themes (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
+/* Where merchants send the money for their plans, themes and photo credits (platform setting "plan_cliq", components/planPay.ts): Bastah's CliQ name
    and the account holder's, shown on every merchant's payment page (/settings/plan) and in the theme store's checkout. Whoever changes it decides where
    that money goes, so it is locked like the stores' legal pages (./locked.tsx). Both empty: paying is not open. */
 export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { owner: boolean; hasPassword: boolean } }) {
@@ -39,10 +39,10 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
   return (
     <Fold
       id="plans-paid-to"
-      title={t("Where merchants pay for plans and themes", "أين يدفع التجار ثمن الباقات والثيمات")}
-      sub={t("Every merchant's payment page and the theme store show this CliQ name, and the money for plans and themes goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر وفي متجر الثيمات، وإليه يذهب ثمن الباقات والثيمات.")}
+      title={t("Where merchants pay Bastah", "أين يدفع التجار لبسطة")}
+      sub={t("Every merchant's payment page and the theme store show this CliQ name, and the money for plans, themes and photo credits goes to it.", "يظهر اسم كليك هذا في صفحة الدفع لكل تاجر وفي متجر الثيمات، وإليه يذهب ثمن الباقات والثيمات ورصيد الصور.")}
       word={unlocked ? t("Unlocked", "مفتوحة") : t("Locked", "مقفلة")}
-      needs={kept.cliq ? undefined : t("Not set yet, so merchants can't pay for a plan or a theme themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن باقة أو ثيم بأنفسهم.")}
+      needs={kept.cliq ? undefined : t("Not set yet, so merchants can't pay for a plan, a theme or photo credits themselves.", "لم يُحدَّد بعد، فلا يستطيع التجار دفع ثمن باقة أو ثيم أو رصيد صور بأنفسهم.")}
       typed={s.typed}
       problem={!!problem || isProblem(state) || s.state === "changed"}
       mark={<span className={unlocked ? "text-amber-700" : "text-muted"}><LockIcon open={unlocked} /></span>}

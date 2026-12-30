@@ -415,7 +415,7 @@ describe("the transfers to confirm", () => {
     await press("It is this payment, give the theme");
     expect(answered()).toEqual({ confirm: true, same: true, payment: "55", myPassword: "pw" });
     /* it paid for a plan, or bought another theme: never closed as this one, and Enter answers nothing */
-    for (const spent of [{ months: 1, theme: false }, { months: null, theme: false }, { months: 0, plan: null, theme: true }]) {
+    for (const spent of [{ months: 1, spent: false }, { months: null, spent: false }, { months: 0, plan: null, spent: true }]) {
       await themeWith(spent);
       expect(shown()).not.toContain("It is this payment");
       const before = net.sent.length;
@@ -427,7 +427,7 @@ describe("the transfers to confirm", () => {
   });
 
   it("a payment that bought a theme never closes a plan's request", async () => {
-    await confirmWith(found(one({ why: "number", months: 0, plan: null, theme: true })));
+    await confirmWith(found(one({ why: "number", months: 0, plan: null, spent: true })));
     expect(shown()).not.toContain("It is this payment");
     const before = confirms().length;
     await enter();

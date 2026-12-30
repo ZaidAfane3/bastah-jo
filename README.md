@@ -116,7 +116,7 @@ PostgreSQL.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.
-  **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans and themes): a JPG,
+  **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans, themes and photo credits): a JPG,
   PNG, WebP or PDF of 5 MB at most, checked by its bytes and kept encrypted in `transfer_receipts`. A request without one is
   refused. Only staff open it (`/api/diwan/receipts/[id]`), from Diwan > Payments; no public or merchant's link serves it. One no request names
   is deleted after a day.
@@ -129,6 +129,16 @@ PostgreSQL.
   `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
   shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
   30 days and its record stays.
+- **Photo credits** («رصيد الصور», Settings and `/settings/photo-credits`, `components/PhotoCredits.tsx`, rules in
+  `components/photoCredits.ts`): once his plan's free photos of the month are used, each photo of "Improve photo" uses one
+  credit he bought, and one that fails gives it back. Three packs (20, 50 and 100 photos at 0.15 JOD each; setting
+  `photo_credits` in Diwan > Settings: price, smallest pack, packs) are paid by CliQ as a theme is: the server works out the
+  price (`server/photoCreditPay.ts`), the request (`photo_credit_requests`) waits in the same list in Diwan > Payments, and the
+  credits are added once staff confirm it, together with its payment. They don't expire, stay when he changes plan and
+  don't count in Bastah's 3,000 a month. The balance is the sum of `photo_credits` (`server/photoCredits.ts`), a record with one
+  line for every credit added, used or returned: the database refuses to change or delete a line, or a balance below zero.
+  Diwan > Photos shows each store's credits and the whole record. The switch of "Improve photo" stops buying and using them;
+  the credits stay.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it

@@ -5,6 +5,7 @@ import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
   contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
+  creditsAddedEmail, creditsRefusedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -27,6 +28,9 @@ import type { StockAlert } from "./stockAlerts";
      themePaid       { theme, nameEn, nameAr, amount }  staff confirmed his CliQ transfer for a theme: it is his now
                                                 (app/api/diwan/theme-requests); emailed too
      themePaymentRefused { theme, nameEn, nameAr, reason }  staff did not confirm it; emailed too
+     creditsAdded    { credits, amount }        staff confirmed his CliQ transfer for photo credits: they are his
+                                                (app/api/diwan/photo-credit-requests); emailed too
+     creditsRefused  { credits, reason }        staff did not confirm it; emailed too
      orderPlaced     { number, total, name,     a customer placed an order on the store's page (server/storeOrders.ts);
                        pay, fulfil }            how it is paid (cash, card, cliq) and taken (delivery, pickup); older
                                                 notices have neither
@@ -76,7 +80,7 @@ export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
   | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
-  | "planEnding" | "planClosed" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "returnRequested";
+  | "planEnding" | "planClosed" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "returnRequested";
 
 /* the free-text details (a ticket's subject, a staff note, a suspension reason) are stored encrypted; numbers, kinds
    and statuses stay plain so the bell can find a ticket's notices. db() opens them again on the way out. */
@@ -127,6 +131,8 @@ const EMAILED = new Set<NotifyKind>([
   "paymentReceived", "planPaymentRefused",
   /* staff answered the transfer he sent for a theme */
   "themePaid", "themePaymentRefused",
+  /* and the one for photo credits */
+  "creditsAdded", "creditsRefused",
 ]);
 
 type Params = Record<string, string | number>;
@@ -165,6 +171,10 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => themePaidEmail(l, { theme: String(p.theme), name: String((l === "ar" ? p.nameAr : p.nameEn) ?? "") });
     case "themePaymentRefused":
       return (l) => themePaymentRefusedEmail(l, { theme: String(p.theme), name: String((l === "ar" ? p.nameAr : p.nameEn) ?? ""), reason: String(p.reason ?? "") });
+    case "creditsAdded":
+      return (l) => creditsAddedEmail(l, { credits: Number(p.credits) || 0, amount: p.amount });
+    case "creditsRefused":
+      return (l) => creditsRefusedEmail(l, { credits: Number(p.credits) || 0, reason: String(p.reason ?? "") });
     case "shipFailed":
       return (l) => shipFailedEmail(l, { number: p.number, note: String(p.note ?? "") });
     case "twoStepOff":

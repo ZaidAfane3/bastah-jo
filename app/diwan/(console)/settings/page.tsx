@@ -16,6 +16,7 @@ import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { type Entry, Section, useBox, useSaver } from "./parts";
 import { PhotoAiCard } from "./PhotoAiCard";
+import { PhotoCreditsCard } from "./PhotoCreditsCard";
 import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the
@@ -58,6 +59,7 @@ export default function SettingsPage() {
               <TemplateCard info={d.template} onChange={s.reload} />
               <InstagramImport e={d.settings.instagram_import} />
               <PhotoAiCard e={d.settings.photo_ai} ready={d.photoKey} />
+              <PhotoCreditsCard e={d.settings.photo_credits} />
               <CustomDomains e={d.settings.custom_domains} />
               <GoogleAnalyticsSetting e={d.settings.google_analytics} />
               <MetaPixelSetting e={d.settings.meta_pixel} />

@@ -1,4 +1,4 @@
-import { arCount, spanText } from "./arCount";
+import { arCount, countNum, spanText } from "./arCount";
 import type { PhotoStyle } from "./photoAi";
 import { bi, type Bi } from "./site/words";
 
@@ -26,16 +26,19 @@ export const PHOTO_WORDS = {
     making: (style: string) => `Making your photo: ${style}`,
     wait: "It can take up to two minutes. You can close this and keep working: press the photo's button again to see it.",
     outside: (days: number) => `Your photo is sent to an outside AI service to make the new one, without its location. Bastah's team can see both photos. A new photo you don't use is deleted after ${spanText(days, "day", "en")}.`,
-    left: (left: number, of: number) => `${left} of ${of} photos left this month`,
+    left: (left: number, of: number) => `${left} of ${of} free photos left this month`,
     back: (day: string) => `They come back on ${day}.`,
+    credits: (n: number) => `Photo credits: ${countNum(n)}`,
+    usesCredit: (n: number) => `Each new photo uses 1 credit. You have ${countNum(n)}.`,
+    buy: "Buy credits",
     noRoom: (max: number) => `This product already has ${max} photos. Remove one first.`,
     added: "The new photo is with the product's photos. Save the product to show it in your store.",
     notUsed: "The photo couldn't be added. Try again in a moment.",
     problems: {
       failed: "The photo couldn't be made this time, and it isn't counted. Try again in a moment.",
       busy: "Another photo is still being made. Wait until it is ready.",
-      limit: "You have used all of this month's photos.",
-      full: "Bastah's photos for this month are used up. Try again next month.",
+      limit: "You have used all of this month's free photos.",
+      full: "Bastah's free photos for this month are used up. Try again next month.",
       off: "Improve photo is off right now.",
       invalid: "This photo can't be improved. Use a JPG, PNG or WebP photo saved in your store.",
       accept: "Accept the line above first.",
@@ -59,16 +62,19 @@ export const PHOTO_WORDS = {
     making: (style: string) => `نُنشئ صورتك الآن: ${style}`,
     wait: "قد يستغرق ذلك حتى دقيقتين. يمكنك إغلاق النافذة ومتابعة عملك، ثم اضغط زر الصورة مجددًا لتراها.",
     outside: (days: number) => `تُرسل صورتك إلى خدمة ذكاء اصطناعي خارجية لإنشاء الصورة الجديدة، دون موقع التقاطها. يستطيع فريق بسطة رؤية الصورتين. وتُحذف الصورة الجديدة التي لا تستخدمها بعد ${spanText(days, "day", "ar")}.`,
-    left: (left: number, of: number) => `بقي ${left} من ${of} صورة هذا الشهر`,
+    left: (left: number, of: number) => `بقي ${left} من ${of} صورة مجانية هذا الشهر`,
     back: (day: string) => `تعود في ${day}.`,
+    credits: (n: number) => `رصيد الصور: ${countNum(n)}`,
+    usesCredit: (n: number) => `تُخصم كل صورة جديدة من رصيدك، وفيه ${arCount(n, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة" })}`,
+    buy: "اشترِ رصيدًا",
     noRoom: (max: number) => `لهذا المنتج ${arCount(max, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة" })}. احذف واحدة أولًا.`,
     added: "أصبحت الصورة الجديدة مع صور المنتج. احفظ المنتج لتظهر في متجرك.",
     notUsed: "تعذّرت إضافة الصورة. حاول مجددًا بعد قليل.",
     problems: {
       failed: "تعذّر إنشاء الصورة هذه المرة، ولم تُحسب عليك. حاول مجددًا بعد قليل.",
       busy: "هناك صورة أخرى قيد الإنشاء. انتظر حتى تجهز.",
-      limit: "استخدمت كل صور هذا الشهر.",
-      full: "نفدت صور بسطة لهذا الشهر. حاول مجددًا الشهر القادم.",
+      limit: "استخدمت كل صورك المجانية هذا الشهر.",
+      full: "نفدت صور بسطة المجانية لهذا الشهر. حاول مجددًا الشهر القادم.",
       off: "«حسّن الصورة» متوقفة الآن.",
       invalid: "لا يمكن تحسين هذه الصورة. استخدم صورة JPG أو PNG أو WebP محفوظة في متجرك.",
       accept: "وافق على السطر أعلاه أولًا.",

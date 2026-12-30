@@ -5,6 +5,7 @@ import { open, openBytes, seal, sealBytes } from "./crypto";
 import { db } from "./db";
 import { jordanStart } from "./jordanSql";
 import { mediaInfo, type MediaProblem, putMedia, readMedia, storageFull } from "./media";
+import { creditLine, creditsOf } from "./photoCredits";
 import { askPhotoModel, photoModelReady, photoPrompt } from "./photoModel";
 import { planOf } from "./plans";
 import { readSetting, type Reader } from "./settings";
@@ -15,7 +16,10 @@ import { inTransaction } from "./tickets";
    a page that is closed loses nothing: it is waiting for him when he comes back.
 
    The count is the rows themselves: every photo made this month in Jordan's time (one that failed is not one), under one
-   lock, so two presses at the same moment can't pass a limit together, his or Bastah's. */
+   lock, so two presses at the same moment can't pass a limit together, his or Bastah's.
+
+   The free photos go first: his plan's, while Bastah has some left. After them each photo uses one of the credits he
+   bought (server/photoCredits.ts), which count in neither limit; one that fails gives its credit back. */
 
 /** The longest side of a photo kept, and how it is kept: as components/media.ts keeps the ones he uploads (mediaRules.ts) */
 const SIDE = 1_600;
@@ -27,27 +31,48 @@ const STALE = "interval '5 minutes'";
 /** How long his last one is offered again when he comes back to the photo */
 const OPEN_FOR = "interval '1 day'";
 
-const MONTH = `created_at >= ${jordanStart("month")} AND status <> 'failed'`;
-const stopStale = (q: Reader) => q.query(`UPDATE photo_edits SET status = 'failed', problem = 'stopped', done_at = now() WHERE status = 'running' AND created_at < now() - ${STALE}`, []);
+const FREE = `created_at >= ${jordanStart("month")} AND status <> 'failed' AND NOT paid`;
+
+/** The photos still being made that failed (`which`: SQL about its row), and the credit each one used back in its store: both or
+    neither (`c`: a connection inside a transaction). A photo fails once, so its credit comes back once. */
+async function endFailed(c: Reader, which: string, params: unknown[], problem: string): Promise<void> {
+  const { rows } = await c.query(
+    `UPDATE photo_edits SET status = 'failed', problem = $${params.length + 1}, done_at = now()
+      WHERE id IN (SELECT id FROM photo_edits WHERE status = 'running' AND ${which} ORDER BY id FOR UPDATE) RETURNING id, account_id, paid`,
+    [...params, problem],
+  );
+  for (const r of rows) if (r.paid) await creditLine(c, { account: String(r.account_id), kind: "returned", amount: 1, edit: String(r.id) });
+}
+const OLD = `created_at < now() - ${STALE}`;
+const endStale = (c: Reader) => endFailed(c, OLD, [], "stopped");
+/* asked by every read, so nothing is locked while there is none */
+async function stopStale(): Promise<void> {
+  if ((await (await db()).query(`SELECT 1 FROM photo_edits WHERE status = 'running' AND ${OLD} LIMIT 1`)).rows.length) await inTransaction(endStale);
+}
 
 const editOf = (r: Record<string, unknown>): PhotoEdit => ({ id: String(r.id), photo: mediaUrl(String(r.photo)), style: r.style as PhotoStyle, status: r.status as PhotoEdit["status"] });
 
 /** Whether merchants have it now: Diwan's switch, and the server's key */
 export const photoAiOn = (s: PhotoAiSetting): boolean => s.on && photoModelReady();
 
-const usedBy = async (accountId: string, q: Reader): Promise<number> => Number((await q.query(`SELECT count(*)::int AS n FROM photo_edits WHERE account_id = $1 AND ${MONTH}`, [accountId])).rows[0].n);
-const usedByAll = async (q: Reader): Promise<number> => Number((await q.query(`SELECT count(*)::int AS n FROM photo_edits WHERE ${MONTH}`, [])).rows[0].n);
+const usedBy = async (accountId: string, q: Reader): Promise<number> => Number((await q.query(`SELECT count(*)::int AS n FROM photo_edits WHERE account_id = $1 AND ${FREE}`, [accountId])).rows[0].n);
+const usedByAll = async (q: Reader): Promise<number> => Number((await q.query(`SELECT count(*)::int AS n FROM photo_edits WHERE ${FREE}`, [])).rows[0].n);
+
+/** His plan's free photos this month: how many, and how many he made. A photo that failed is not one. */
+export async function freePhotos(accountId: string, s: PhotoAiSetting, q: Reader): Promise<{ limit: number; used: number }> {
+  await stopStale();
+  return { limit: s.limits[(await planOf(accountId, q)).plan], used: await usedBy(accountId, q) };
+}
 
 /** What the product editor shows */
 export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
   const pool = await db();
   const s = await readSetting("photo_ai", pool);
   if (!photoAiOn(s)) return { on: false };
-  await stopStale(pool);
-  const [plan, used, all, me, last] = await Promise.all([
-    planOf(accountId, pool),
-    usedBy(accountId, pool),
+  const [free, all, credits, me, last] = await Promise.all([
+    freePhotos(accountId, s, pool),
     usedByAll(pool),
+    creditsOf(accountId, pool),
     pool.query(`SELECT photo_ai_accepted_at AS at FROM accounts WHERE id = $1`, [accountId]),
     /* only his last one: after "Try again" the one before it is behind him, unless the new one failed */
     pool.query(
@@ -56,7 +81,7 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
       [accountId],
     ),
   ]);
-  return { on: true, limit: s.limits[plan.plan], used, full: all >= s.total, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows[0] ? editOf(last.rows[0]) : null };
+  return { on: true, ...free, full: all >= s.total, credits, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows[0] ? editOf(last.rows[0]) : null };
 }
 
 export type PhotoAsked =
@@ -78,17 +103,19 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
     await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('photo-ai', 0))`);
     const s = await readSetting("photo_ai", c);
     if (!photoAiOn(s)) return { result: "off" };
-    await stopStale(c);
+    await endStale(c);
     const going = (await c.query(`SELECT id, photo, style, status FROM photo_edits WHERE account_id = $1 AND status = 'running'`, [accountId])).rows[0];
     if (going) return { result: "busy", edit: editOf(going) };
     if (ask.accept) await c.query(`UPDATE accounts SET photo_ai_accepted_at = now() WHERE id = $1 AND photo_ai_accepted_at IS NULL`, [accountId]);
     if (!(await c.query(`SELECT 1 FROM accounts WHERE id = $1 AND photo_ai_accepted_at IS NOT NULL`, [accountId])).rows.length) return { result: "accept" };
-    if ((await usedBy(accountId, c)) >= s.limits[(await planOf(accountId, c)).plan]) return { result: "limit" };
-    if ((await usedByAll(c)) >= s.total) return { result: "full" };
+    /* a free one while there is one, else one of his credits */
+    const over = (await usedBy(accountId, c)) >= s.limits[(await planOf(accountId, c)).plan] ? "limit" : (await usedByAll(c)) >= s.total ? "full" : null;
+    if (over && (await creditsOf(accountId, c)) < 1) return { result: over };
     const { rows } = await c.query(
-      `INSERT INTO photo_edits (account_id, photo, product_id, product_name, style, prompt, model) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, photo, style, status`,
-      [accountId, file.id, ask.product.id, ask.product.name ? seal(ask.product.name) : "", ask.style, prompt, s.model],
+      `INSERT INTO photo_edits (account_id, photo, product_id, product_name, style, prompt, model, paid) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, photo, style, status`,
+      [accountId, file.id, ask.product.id, ask.product.name ? seal(ask.product.name) : "", ask.style, prompt, s.model, over !== null],
     );
+    if (over && !(await creditLine(c, { account: accountId, kind: "used", amount: -1, edit: String(rows[0].id) }))) throw new Error("the credit just counted is gone");
     return { result: "ok", edit: editOf(rows[0]), model: s.model };
   });
   if (got.result !== "ok") return got;
@@ -100,10 +127,11 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
   return { ...said, done };
 }
 
-/* a failure gives the photo back: it is not counted. Only while it is running: one given up on already stays so. */
+/* a failure gives the photo back: it is not counted, and the credit it used returns. Only while it is running: one given
+   up on already stays so. */
 async function fail(id: string, problem: string, said: string): Promise<void> {
   console.warn(`[photo-ai] ${id} failed: ${problem} (${said})`);
-  await (await db()).query(`UPDATE photo_edits SET status = 'failed', problem = $2, done_at = now() WHERE id = $1 AND status = 'running'`, [id, `${problem}: ${said}`.slice(0, 400)]);
+  await inTransaction((c) => endFailed(c, "id = $1", [id], `${problem}: ${said}`.slice(0, 400)));
 }
 
 async function make(id: string, file: { id: string; backend: string }, model: string, prompt: string): Promise<void> {
@@ -128,9 +156,8 @@ async function make(id: string, file: { id: string; backend: string }, model: st
 
 /** One of his own, or null */
 export async function photoEdit(accountId: string, id: string): Promise<PhotoEdit | null> {
-  const pool = await db();
-  await stopStale(pool);
-  const { rows } = await pool.query(`SELECT id, photo, style, status FROM photo_edits WHERE id = $1 AND account_id = $2`, [id, accountId]);
+  await stopStale();
+  const { rows } = await (await db()).query(`SELECT id, photo, style, status FROM photo_edits WHERE id = $1 AND account_id = $2`, [id, accountId]);
   return rows[0] ? editOf(rows[0]) : null;
 }
 

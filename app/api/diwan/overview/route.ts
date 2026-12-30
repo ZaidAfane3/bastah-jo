@@ -47,8 +47,9 @@ export const GET = staffRoute("shops.read", async (req) => {
              (SELECT count(*) FROM store_reports WHERE status IN ('new', 'checking'))::int AS reports,
              (SELECT count(*) FROM documents WHERE status = 'waiting' AND removed_at IS NULL AND NOT draft)::int AS documents,
              (SELECT count(*) FROM documents WHERE kind = 'courier_proof' AND status = 'waiting' AND removed_at IS NULL AND NOT draft)::int AS proofs,
-             /* merchants' CliQ transfers for a plan or a theme, waiting at the top of Payments */
-             ((SELECT count(*) FROM plan_requests WHERE status = 'waiting') + (SELECT count(*) FROM theme_requests WHERE status = 'waiting'))::int AS transfers`),
+             /* merchants' CliQ transfers for a plan, a theme or photo credits, waiting at the top of Payments */
+             ((SELECT count(*) FROM plan_requests WHERE status = 'waiting') + (SELECT count(*) FROM theme_requests WHERE status = 'waiting')
+               + (SELECT count(*) FROM photo_credit_requests WHERE status = 'waiting'))::int AS transfers`),
     pool.query(
       `SELECT s.account_id AS id, s.name, s.slug, s.theme_id, ct.name AS theme_name, s.created_at, s.setup_done, (${STATUS_SQL}) AS status
          FROM shops s LEFT JOIN catalog_themes ct ON ct.id = s.theme_id

@@ -90,7 +90,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     } else if (same) {
       await lockReference(c, foldReference(r.reference));
       const [twin] = await sameMoney(c, money, { only: samePayment });
-      if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
+      if (!twin || twin.other || twin.spent) return await stop({ result: "no-payment" });
       if (twin.months === 0) {
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);

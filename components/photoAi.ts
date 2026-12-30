@@ -1,4 +1,5 @@
 import { bi } from "./site/words";
+import type { CreditKind } from "./photoCredits";
 import { PLAN_IDS, type PlanId } from "./plans";
 
 /* «حسّن الصورة» / "Improve photo" (owner, 30 Dec 2026): a product's photo is sent to an outside AI service, which gives a
@@ -11,7 +12,7 @@ export type PhotoStyle = (typeof PHOTO_STYLES)[number];
 export const isPhotoStyle = (v: unknown): v is PhotoStyle => PHOTO_STYLES.includes(v as PhotoStyle);
 
 /** Diwan's setting: whether merchants have it, the model's name at OpenRouter, the photos a month each plan gets, the
-    most for all of Bastah, and the days a photo nobody used is kept (then its picture goes and its record stays). Every
+    most free ones for all of Bastah, and the days a photo nobody used is kept (then its picture goes and its record stays). Every
     photo the model made counts ("Try again" too), one that failed doesn't. */
 export type PhotoAiSetting = { on: boolean; model: string; total: number; limits: Record<PlanId, number>; keepDays: number };
 
@@ -59,6 +60,8 @@ export type PhotoAiInfo =
       used: number;
       /** Bastah's photos for the month are used up */
       full: boolean;
+      /** the ones he bought (components/photoCredits.ts), used once there is no free one */
+      credits: number;
       accepted: boolean;
       /** the days a photo he doesn't use is kept, told before he accepts */
       keepDays: number;
@@ -82,8 +85,11 @@ export const PHOTO_FATES = ["used", "unused", "failed", "running"] as const;
 export type PhotoFate = (typeof PHOTO_FATES)[number];
 export const fateOf = (status: PhotoEdit["status"]): PhotoFate => (status === "done" || status === "dropped" ? "unused" : status);
 
-export type PhotoOverview = { made: number; total: number; failed: number; costUsd: number; keepDays: number; on: boolean; ready: boolean };
-export type PhotoStoreRow = { id: string; shop: string; owner: string; storeNumber: number | null; used: number; limit: number; all: number; last: string };
+/** `made`: free ones, out of Bastah's `total`; `paid`: with a credit a store bought; `incomeJod`: packs confirmed this month */
+export type PhotoOverview = { made: number; paid: number; incomeJod: number; total: number; failed: number; costUsd: number; keepDays: number; on: boolean; ready: boolean };
+export type PhotoStoreRow = { id: string; shop: string; owner: string; storeNumber: number | null; used: number; limit: number; /** credits left, and bought since the start */ credits: number; bought: number; all: number; last: string | null };
+/** A line of the credit history: `by`: the staff member who confirmed the payment; `request`: that payment's pack; `product`: the photo's */
+export type PhotoCreditRow = { id: string; shopId: string; shop: string; owner: string; storeNumber: number | null; kind: CreditKind; amount: number; balance: number; at: string; by: string | null; paid: { jod: number; reference: string } | null; product: string };
 export type PhotoRow = {
   id: string;
   shopId: string;
@@ -95,6 +101,8 @@ export type PhotoRow = {
   prompt: string;
   model: string;
   fate: PhotoFate;
+  /** made with a credit he bought, not a free one */
+  paid: boolean;
   problem: string;
   costUsd: number | null;
   /** the new photo can still be seen */

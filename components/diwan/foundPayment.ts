@@ -5,8 +5,8 @@ import type { useFmt, useT } from "./ui";
 /** A recorded payment that may be the money staff are about to record, confirm or correct (server/planTransfers.ts).
     `other`: another store's. `why`: it has the same transfer number; or it is this store's, of the same amount in the same
     days, whatever its method or number. `months`: what it added to the plan (0: nothing; null: recorded before this was
-    kept). `theme`: it bought a theme, so it can't be the money of anything else */
-export type FoundPayment = { id: string; other: boolean; amount: string; paidOn: string; method: string; reference: string; why: "number" | "amount"; months: number | null; plan: string | null; theme?: boolean };
+    kept). `spent`: it bought a theme or photo credits, so it can't be the money of anything else */
+export type FoundPayment = { id: string; other: boolean; amount: string; paidOn: string; method: string; reference: string; why: "number" | "amount"; months: number | null; plan: string | null; spent?: boolean };
 
 type T = ReturnType<typeof useT>;
 type F = ReturnType<typeof useFmt>;

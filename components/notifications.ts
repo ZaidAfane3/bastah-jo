@@ -10,6 +10,7 @@ import { dateText } from "./jordanTime";
 import { howPaid } from "./orderWords";
 import { payPlanHref } from "./planPay";
 import { isPlanId, planPhrase } from "./plans";
+import { PHOTO_CREDITS_HREF, photosText } from "./photoCredits";
 import { payThemeHref } from "./themePay";
 
 /* The bell's list. Two sources, shown as one list:
@@ -27,7 +28,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
    sell after a plan ends since 29 Dec 2026); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -47,6 +48,8 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   planPaymentRefused: 4, /* staff did not confirm the transfer he sent for a plan */
   themePaid: 4, /* staff confirmed the transfer he sent for a theme, or did not */
   themePaymentRefused: 4,
+  creditsAdded: 4, /* the same for photo credits */
+  creditsRefused: 4,
   orderPlaced: 2, /* a customer's order on the public store (Orders) */
   shipDelivered: 2, /* Bastah Ship delivered one of his orders */
   shipFailed: 2, /* Bastah Ship could not deliver it */
@@ -102,7 +105,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "themePaid", "themePaymentRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "themePaid", "themePaymentRefused", "creditsAdded", "creditsRefused", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -296,6 +299,7 @@ export function notificationLink(item: AppNotification): string | null {
   /* where the transfer is sent again */
   if (item.kind === "planPaymentRefused") return payPlanHref();
   if (item.kind === "themePaymentRefused" && item.params.theme) return payThemeHref(item.params.theme);
+  if (item.kind === "creditsAdded" || item.kind === "creditsRefused") return PHOTO_CREDITS_HREF;
   /* the theme he paid for, where he puts it on */
   if (item.kind === "themePaid") return `/themes/mine${item.params.theme ? `#theme-${encodeURIComponent(item.params.theme)}` : ""}`;
   /* "Support ticket #1008 was created": Support, with that ticket open when it was sent to Bastah */
@@ -349,6 +353,9 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
     case "themePaid":
     case "themePaymentRefused":
       return fill(w[item.kind], { name: iso((lang === "ar" ? p.nameAr : p.nameEn) || p.theme || ""), reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
+    case "creditsAdded":
+    case "creditsRefused":
+      return fill(w[item.kind], { photos: photosText(Number(p.credits) || 0, lang), reason: p.reason ? `${w.sep}${iso(p.reason)}` : "" });
     case "supportViewed":
       return w.supportViewed;
     case "orderPlaced": {

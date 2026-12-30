@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { shaped, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
-import { MethodBadge, MethodSelect, ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
+import { creditsWords, MethodBadge, MethodSelect, ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { ListTop, Badge, Btn, card, DataTable, downloadCsv, field, Loaded, LoadMore, PageHead, send, td, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
@@ -40,6 +40,8 @@ type Pay = {
   theme_id: string | null;
   /* the theme store's name for it (catalog_themes); empty for a code theme whose name Diwan never changed */
   theme_name: Bi | null;
+  /* the photos of the pack it bought (photo credits) */
+  credits: number | null;
 };
 /* a card with a little less room inside (a second padding class would lose to the card's own p-5) */
 const tile = card.replace("p-5", "p-4");
@@ -107,7 +109,7 @@ export default function PaymentsPage() {
   const whatFor = (r: Pay) =>
     r.kind === "theme"
       ? t(`Theme: ${themeLabel(t, r)}`, `ثيم: ${themeLabel(t, r)}`)
-      : t("Payment", "دفعة");
+      : r.credits ? creditsWords(t, r.credits) : t("Payment", "دفعة");
   /* a theme taken before themes were paid for: the price it had, and that nothing was charged */
   const notCharged = (r: Pay) => r.kind === "theme" && !r.charged;
   /* the two are numbered apart */

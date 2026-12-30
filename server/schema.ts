@@ -2108,6 +2108,63 @@ export const DIWAN_SCHEMA = `
   CREATE INDEX IF NOT EXISTS plan_requests_receipt ON plan_requests (receipt_id) WHERE receipt_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS theme_requests_receipt ON theme_requests (receipt_id) WHERE receipt_id IS NOT NULL;
 
+  /* ---------- «رصيد الصور» / "Photo credits" (owner, 30 Dec 2026; server/photoCredits.ts, server/photoCreditPay.ts) ----------
+     photo_credit_requests: a pack paid by CliQ, waiting for staff, as theme_requests: the photos and the price as they were
+     when he sent it. One waiting request a store at a time. payment_id: the payment it became once confirmed, so a payment
+     that bought credits is found by it; one payment buys one pack. */
+  CREATE TABLE IF NOT EXISTS photo_credit_requests (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    credits     INTEGER NOT NULL CHECK (credits > 0),
+    amount      NUMERIC(10, 3) NOT NULL CHECK (amount > 0),
+    reference   TEXT NOT NULL,
+    receipt_id  BIGINT NOT NULL REFERENCES transfer_receipts (id),
+    status      TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'received', 'refused')),
+    reason      TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at  TIMESTAMPTZ,
+    decided_by  BIGINT REFERENCES staff (id),
+    payment_id  BIGINT REFERENCES payments (id) ON DELETE SET NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS photo_credit_requests_waiting ON photo_credit_requests (account_id) WHERE status = 'waiting';
+  CREATE UNIQUE INDEX IF NOT EXISTS photo_credit_requests_payment ON photo_credit_requests (payment_id) WHERE payment_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS photo_credit_requests_account ON photo_credit_requests (account_id, id DESC);
+  CREATE INDEX IF NOT EXISTS photo_credit_requests_receipt ON photo_credit_requests (receipt_id);
+  /* photo_credits: the record, one line for every credit added (request_id: what was paid for, staff_id: who confirmed it),
+     used or returned (edit_id: the photo). balance: what he had after it, never under zero. A payment adds once, and a photo
+     uses and gives back once. Lines are never changed, and go only with the account (a trigger refuses the rest). */
+  CREATE TABLE IF NOT EXISTS photo_credits (
+    id          BIGSERIAL PRIMARY KEY,
+    account_id  BIGINT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,
+    amount      INTEGER NOT NULL,
+    balance     INTEGER NOT NULL CHECK (balance >= 0),
+    edit_id     BIGINT REFERENCES photo_edits (id),
+    request_id  BIGINT REFERENCES photo_credit_requests (id),
+    staff_id    BIGINT REFERENCES staff (id),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK ((kind = 'added' AND amount > 0 AND request_id IS NOT NULL AND staff_id IS NOT NULL AND edit_id IS NULL)
+        OR (kind = 'used' AND amount = -1 AND edit_id IS NOT NULL AND request_id IS NULL)
+        OR (kind = 'returned' AND amount = 1 AND edit_id IS NOT NULL AND request_id IS NULL))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS photo_credits_request ON photo_credits (request_id) WHERE request_id IS NOT NULL;
+  CREATE UNIQUE INDEX IF NOT EXISTS photo_credits_edit ON photo_credits (edit_id, kind) WHERE edit_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS photo_credits_account ON photo_credits (account_id, id DESC);
+  CREATE INDEX IF NOT EXISTS photo_credits_created ON photo_credits (created_at);
+  CREATE OR REPLACE FUNCTION photo_credits_frozen() RETURNS trigger AS $f$
+  BEGIN
+    IF TG_OP = 'DELETE' THEN
+      IF NOT EXISTS (SELECT 1 FROM accounts WHERE id = OLD.account_id) THEN RETURN OLD; END IF;
+    END IF;
+    RAISE EXCEPTION 'photo_credits is append-only';
+  END $f$ LANGUAGE plpgsql;
+  DROP TRIGGER IF EXISTS photo_credits_frozen ON photo_credits;
+  CREATE TRIGGER photo_credits_frozen BEFORE UPDATE OR DELETE ON photo_credits FOR EACH ROW EXECUTE FUNCTION photo_credits_frozen();
+  DROP TRIGGER IF EXISTS photo_credits_no_truncate ON photo_credits;
+  CREATE TRIGGER photo_credits_no_truncate BEFORE TRUNCATE ON photo_credits FOR EACH STATEMENT EXECUTE FUNCTION photo_credits_frozen();
+  /* made with a bought credit: it doesn't count in his plan's free photos, or in Bastah's */
+  ALTER TABLE photo_edits ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT false;
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

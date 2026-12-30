@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { CopyButton } from "../CopyButton";
 import { latin } from "../digits";
 import { STAFF_TEXT } from "../limits";
+import { photosText } from "../photoCredits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { usePrefs } from "../Prefs";
 import { visibleLength } from "../safe";
@@ -12,21 +13,22 @@ import { Dialog } from "./dialogs";
 import { creditWords, dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
-import { ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
+import { creditsWords, ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import type { WaitingTransfer, WaitingTransfers } from "./waitingTransfer";
 import { area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
 
-/* The CliQ transfers merchants say they sent for a plan (components/planPay.ts) or a theme (components/themePay.ts), oldest
+/* The CliQ transfers merchants say they sent for a plan (components/planPay.ts), a theme (components/themePay.ts) or photo credits (components/photoCredits.ts), oldest
    first, at the top of Diwan's Payments page and only while some wait. Staff look at the receipt he
-   uploaded and for the money in Bastah's bank, then confirm (the payment is recorded and the plan starts, or the theme is his) or refuse with a reason the merchant reads
-   (app/api/diwan/plan-requests and theme-requests). The list asks again by itself (useNews); an open answer keeps its own transfer and what was typed in it. */
+   uploaded and for the money in Bastah's bank, then confirm (the payment is recorded and the plan starts, or the theme or the credits are his) or refuse with a reason the merchant reads
+   (app/api/diwan/plan-requests, theme-requests and photo-credit-requests). The list asks again by itself (useNews); an open answer keeps its own transfer and what was typed in it. */
 
 /* A row of the table from 1280 px up, a card on anything narrower: the two buttons are never cut off or out of view. The
    widths leave the store and the number what the rest does not need. */
 const WIDTHS = ["8.5rem", "", "8.5rem", "", "9.5rem", "12.5rem"];
-/* a plan's and a theme's requests are numbered apart */
-const keyOf = (r: WaitingTransfer) => `${"theme" in r ? "theme" : "plan"}-${r.id}`;
+/* a plan's, a theme's and photo credits' requests are numbered apart */
+const kindOf = (r: WaitingTransfer) => ("theme" in r ? "theme" : "credits" in r ? "photo-credit" : "plan");
+const keyOf = (r: WaitingTransfer) => `${kindOf(r)}-${r.id}`;
 const cell = "min-w-0 xl:table-cell xl:px-4 xl:py-4 xl:align-top xl:first:ps-5 xl:last:pe-5";
 export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const t = useT();
@@ -35,7 +37,7 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const s = useApi<WaitingTransfers>("/api/diwan/plan-requests");
   const [open, setOpen] = useState<{ row: WaitingTransfer; how: "confirm" | "refuse" } | null>(null);
   useNews("payments", s.follow);
-  const rows: WaitingTransfer[] = [...(s.data?.rows ?? []), ...(s.data?.themes ?? [])].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt));
+  const rows: WaitingTransfer[] = [...(s.data?.rows ?? []), ...(s.data?.themes ?? []), ...(s.data?.credits ?? [])].sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt));
   /* a list that did not load is not an empty one; and it is empty while the last one's dialog still says what happened */
   if (!rows.length && !open && !s.error) return null;
   const close = () => setOpen(null);
@@ -98,9 +100,9 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   );
 }
 
-/* what the money is for: the plan's name, or the theme's and that it is a theme */
+/* what the money is for: the plan's name, the theme's and that it is a theme, or how many photos */
 const whatOf = (t: ReturnType<typeof useT>, r: WaitingTransfer): string =>
-  "theme" in r ? t(`Theme: ${r.themeName.en}`, `ثيم: ${r.themeName.ar}`) : t(PLAN_NAMES[r.plan].en, PLAN_NAMES[r.plan].ar);
+  "theme" in r ? t(`Theme: ${r.themeName.en}`, `ثيم: ${r.themeName.ar}`) : "credits" in r ? creditsWords(t, r.credits) : t(PLAN_NAMES[r.plan].en, PLAN_NAMES[r.plan].ar);
 
 /* what a card's value is; the table's head says it on a wide screen */
 const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-0.5 block text-xs font-normal text-muted xl:hidden">{children}</span>;
@@ -140,7 +142,8 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const [error, setError] = useState("");
   /* the last paid day the staff member sees: what confirming sends, and is held to */
   const theme = "theme" in row ? row : null;
-  const forPlan = "theme" in row ? null : row;
+  const pack = "credits" in row ? row : null;
+  const forPlan = "plan" in row ? row : null;
   const [until, setUntil] = useState(forPlan?.gives.until ?? "");
   const [moved, setMoved] = useState(false);
   /* the payments that may be this same money (the server's "same-payment"): he says whether it is, or records another */
@@ -156,8 +159,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const ready = !gone && !busy && !!myPassword && (confirm || visibleLength(reason) >= STAFF_TEXT.reasonMin);
 
   /* this store's own payment: it can be the same money. One that gave no plan gives it now, or he would have paid for a
-     plan that never started. One that bought a theme is spent, and only one that gave nothing yet can buy this theme. */
-  const owns = found.filter((p) => !p.other && !p.theme && (!theme || p.months === 0));
+     plan that never started. One that bought a theme or photo credits is spent, and only one that gave nothing yet can buy
+     this theme or these credits. */
+  const owns = found.filter((p) => !p.other && !p.spent && (forPlan || p.months === 0));
   const own = owns[0];
   const gives = own?.months === 0;
 
@@ -166,7 +170,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     if (!ready) return;
     setBusy(true);
     setError("");
-    const r = await send(`/api/diwan/${theme ? "theme" : "plan"}-requests/${row.id}`, "POST", confirm ? (same && own ? { confirm: true, same: true, payment: own.id, ...(gives && !theme ? { until } : {}), myPassword } : { confirm: true, ...(theme ? {} : { until }), myPassword, ...(others.length ? { others } : {}) }) : { refuse: true, reason, myPassword });
+    const r = await send(`/api/diwan/${kindOf(row)}-requests/${row.id}`, "POST", confirm ? (same && own ? { confirm: true, same: true, payment: own.id, ...(gives && forPlan ? { until } : {}), myPassword } : { confirm: true, ...(forPlan ? { until } : {}), myPassword, ...(others.length ? { others } : {}) }) : { refuse: true, reason, myPassword });
     setBusy(false);
     if (r.ok) return onDone();
     const d = r.data;
@@ -205,8 +209,8 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     [t("Amount", "المبلغ"), f.jod(row.amount)],
     [t("Transfer number", "رقم التحويل"), <Reference key="r" value={row.reference} />],
     [t("Receipt", "الإيصال"), row.receipt ? <ReceiptLink key="f" receipt={row.receipt} /> : t("None", "بدون")],
-    theme ? [t("Theme", "الثيم"), t(theme.themeName.en, theme.themeName.ar)] : [t("Plan", "الباقة"), plan],
-    ...(confirm && !theme ? [[t("Paid until", "مدفوعة حتى"), f.date(until)] as [string, React.ReactNode]] : []),
+    theme ? [t("Theme", "الثيم"), t(theme.themeName.en, theme.themeName.ar)] : pack ? [t("Photo credits", "رصيد الصور"), t(photosText(pack.credits, "en"), photosText(pack.credits, "ar"))] : [t("Plan", "الباقة"), plan],
+    ...(confirm && forPlan ? [[t("Paid until", "مدفوعة حتى"), f.date(until)] as [string, React.ReactNode]] : []),
   ];
   return (
     <Dialog
@@ -215,9 +219,13 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         confirm
           ? theme
             ? t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and gives the store the theme.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويمنح المتجر الثيم.")
+            : pack
+              ? t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and adds the credits to the store.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويضيف الرصيد إلى المتجر.")
             : t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and starts the plan.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويبدأ الباقة.")
           : theme
             ? t("The store doesn't get the theme. The merchant is told in Bastah and by email, and can send the request again.", "لا يحصل المتجر على الثيم. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")
+            : pack
+              ? t("No credits are added. The merchant is told in Bastah and by email, and can send the request again.", "لا يُضاف أي رصيد. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")
             : t("The plan doesn't start. The merchant is told in Bastah and by email, and can send the request again.", "لا تبدأ الباقة. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")
       }
       tone={confirm ? "normal" : "danger"}
@@ -234,7 +242,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
             <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
             {own && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
             <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!own) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
-              {busy ? t("Saving…", "جارٍ الحفظ…") : own ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
+              {busy ? t("Saving…", "جارٍ الحفظ…") : own ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : pack ? t("It is this payment, add the credits", "هي الدفعة نفسها، أضف الرصيد") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>
         )
@@ -273,6 +281,8 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
                 ? t("Check the bank again. Confirm only if this is really another transfer.", "راجع البنك مرة أخرى. أكّد فقط إذا كان هذا تحويلًا مختلفًا فعلًا.")
                 : theme
                   ? t("This store's payment gave nothing yet. If it is the same money, nothing is recorded again, and the store gets the theme now. If the store paid twice, confirm this one too.", "دفعة هذا المتجر لم تُعطِه شيئًا بعد. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، ويحصل المتجر على الثيم الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")
+                : pack
+                  ? t("This store's payment gave nothing yet. If it is the same money, nothing is recorded again, and the credits are added now. If the store paid twice, confirm this one too.", "دفعة هذا المتجر لم تُعطِه شيئًا بعد. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، ويُضاف الرصيد الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")
                 : gives
                   ? t(`That payment gave no plan. If it is the same money, nothing is recorded again, and ${plan} is given now, paid until ${f.date(until)}. If the store paid twice, confirm this one too.`, `تلك الدفعة لم تفعّل أي باقة. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، وتُفعّل الآن باقة ${plan}، مدفوعة حتى ${f.date(until)}. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.`)
                   : t("If it is the same money, close the request: nothing is recorded again and the plan stays as it is now. If the store paid twice, confirm this one too.", "إذا كان المبلغ نفسه، فأغلق الطلب: لا تُسجّل دفعة ثانية وتبقى الباقة كما هي الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")}

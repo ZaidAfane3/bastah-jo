@@ -7,6 +7,7 @@ import { lineName } from "@/components/productWords";
 import { feeIsOpen, feeOpenWords } from "@/components/feeOpen";
 import { CASH_WORDS, howPaid } from "@/components/orderWords";
 import { payPlanHref } from "@/components/planPay";
+import { PHOTO_CREDITS_HREF, photosText } from "@/components/photoCredits";
 import { payThemeHref } from "@/components/themePay";
 import { isPlanId, planPhrase } from "@/components/plans";
 import { PRODUCT_MAX } from "@/components/records";
@@ -595,6 +596,44 @@ export const themePaymentRefusedEmail = (lang: EmailLang, p: { theme: string; na
         subject: "Your transfer wasn't confirmed",
         heading: "Your transfer wasn't confirmed",
         text: `Bastah couldn't confirm your transfer for the ${line(p.name)} theme.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
+        button,
+      };
+};
+
+/** Staff confirmed the CliQ transfer he sent for photo credits: they are his */
+export const creditsAddedEmail = (lang: EmailLang, p: { credits: number; amount: string | number }): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح رصيد الصور" : "Open Photo credits", url: link(PHOTO_CREDITS_HREF) };
+  return lang === "ar"
+    ? {
+        subject: "أُضيف رصيد الصور",
+        heading: "أُضيف رصيد الصور",
+        text: `أكدت بسطة استلام ${jod(p.amount, "ar")}، وأُضيف إلى متجرك رصيد ${photosText(p.credits, "ar")} لميزة «حسّن الصورة».\nتُستخدم صور باقتك المجانية أولًا، ثم رصيدك.`,
+        button,
+      }
+    : {
+        subject: "Your photo credits were added",
+        heading: "Your photo credits were added",
+        text: `Bastah confirmed your payment of ${jod(p.amount, "en")}, and your store got credits for ${photosText(p.credits, "en")} with "Improve photo".\nYour plan's free photos are used first, then your credits.`,
+        button,
+      };
+};
+
+/** Staff did not confirm the CliQ transfer he sent for photo credits (`reason`: what staff wrote) */
+export const creditsRefusedEmail = (lang: EmailLang, p: { credits: number; reason: string }): EmailWords => {
+  /* whole, as staff wrote it and as his bell shows it */
+  const reason = line(p.reason, STAFF_TEXT.reason);
+  const button = { label: lang === "ar" ? "افتح صفحة الدفع" : "Open the payment page", url: link(PHOTO_CREDITS_HREF) };
+  return lang === "ar"
+    ? {
+        subject: "لم يُؤكَّد تحويلك",
+        heading: "لم يُؤكَّد تحويلك",
+        text: `لم تؤكد بسطة استلام تحويلك عن رصيد ${photosText(p.credits, "ar")}، ولم يُضف الرصيد.${reason ? `\nالسبب: ${reason}` : ""}\nافتح صفحة الدفع لترفع الإيصال وترسل طلبك مجددًا.`,
+        button,
+      }
+    : {
+        subject: "Your transfer wasn't confirmed",
+        heading: "Your transfer wasn't confirmed",
+        text: `Bastah couldn't confirm your transfer for ${photosText(p.credits, "en")}, so the credits weren't added.${reason ? `\nReason: ${reason}` : ""}\nOpen the payment page to upload the receipt and send your request again.`,
         button,
       };
 };

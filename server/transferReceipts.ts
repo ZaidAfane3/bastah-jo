@@ -6,8 +6,9 @@ import { storageFull } from "./media";
 import type { Reader } from "./settings";
 import { inTransaction } from "./tickets";
 
-/* The receipt of a CliQ transfer a merchant sent Bastah for a plan or a theme (owner, 30 Dec 2026): he uploads it on the
-   payment page, then sends his request with it (server/planPay.ts askPlan, server/themePay.ts askTheme). Kept encrypted in
+/* The receipt of a CliQ transfer a merchant sent Bastah for a plan, a theme or photo credits (owner, 30 Dec 2026): he uploads it on the
+   payment page, then sends his request with it (server/planPay.ts askPlan, server/themePay.ts askTheme,
+   server/photoCreditPay.ts askCredits). Kept encrypted in
    its own row, under a random public code, and only ever served to staff (app/api/diwan/receipts).
    One no request names is let go after KEEP_HOURS: he closed the page, or sent another in its place. */
 
@@ -19,7 +20,8 @@ export const LOOSE = 5;
 /** A receipt's address: its random code, never its counting number */
 export const receiptId = (v: unknown): string | null => (typeof v === "string" && /^[0-9a-f]{64}$/.test(v) ? v : null);
 
-const LOOSE_SQL = `NOT EXISTS (SELECT 1 FROM plan_requests p WHERE p.receipt_id = t.id) AND NOT EXISTS (SELECT 1 FROM theme_requests h WHERE h.receipt_id = t.id)`;
+const LOOSE_SQL = `NOT EXISTS (SELECT 1 FROM plan_requests p WHERE p.receipt_id = t.id) AND NOT EXISTS (SELECT 1 FROM theme_requests h WHERE h.receipt_id = t.id)
+  AND NOT EXISTS (SELECT 1 FROM photo_credit_requests c WHERE c.receipt_id = t.id)`;
 
 /** Keeps one receipt. "storage-full": the platform has no room (server/media.ts) */
 export const keepReceipt = (accountId: string, name: string, file: CheckedFile): Promise<Receipt | "storage-full"> =>

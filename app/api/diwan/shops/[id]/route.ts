@@ -128,8 +128,8 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
         WHERE s.account_id = $1`),
     part(
       billing,
-      `SELECT pay.id, pay.amount, pay.method, pay.reference, pay.paid_on::text AS paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name
-         FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by LEFT JOIN theme_purchases tp ON tp.payment_id = pay.id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id WHERE pay.account_id = $1 ORDER BY pay.paid_on DESC, pay.id DESC`,
+      `SELECT pay.id, pay.amount, pay.method, pay.reference, pay.paid_on::text AS paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name, pc.credits
+         FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by LEFT JOIN theme_purchases tp ON tp.payment_id = pay.id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id LEFT JOIN photo_credit_requests pc ON pc.payment_id = pay.id WHERE pay.account_id = $1 ORDER BY pay.paid_on DESC, pay.id DESC`,
       `SELECT count(*)::int AS n, COALESCE(sum(amount), 0)::numeric(14, 3) AS total FROM payments WHERE account_id = $1`,
     ),
     /* every theme it holds, free ones too (a free theme is no payment, so the Payments page lists only the paid ones).

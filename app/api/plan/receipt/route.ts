@@ -6,9 +6,9 @@ import { keepReceipt, ownReceipt, receiptId } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
-/* The receipt of a CliQ transfer to Bastah, for a plan or a theme (server/transferReceipts.ts): a picture (JPG, PNG, WebP) or
+/* The receipt of a CliQ transfer to Bastah, for a plan, a theme or photo credits (server/transferReceipts.ts): a picture (JPG, PNG, WebP) or
    a PDF, 5 MB at most, read from its bytes and kept without its hidden data (server/documents.ts checkUpload). Nothing here
-   says he paid: his request does, and names this receipt (app/api/plan/pay, app/api/themes/pay). A suspended store may send
+   says he paid: his request does, and names this receipt (app/api/plan/pay, app/api/themes/pay, app/api/photo-credits). A suspended store may send
    one, as it may pay.
    - POST { name, data (base64) }: "ok" with { receipt: { id, name } }; "invalid" (400: not a file we take); "too-big" (413);
      "too-many-tries" (429); "storage-full" (503). */

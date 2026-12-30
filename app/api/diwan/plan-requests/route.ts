@@ -1,4 +1,4 @@
-import type { PlanTransfer, ThemeTransfer } from "@/components/diwan/waitingTransfer";
+import type { CreditTransfer, PlanTransfer, ThemeTransfer } from "@/components/diwan/waitingTransfer";
 import { payOutcome } from "@/components/planPay";
 import { isPlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
@@ -11,8 +11,9 @@ import { receiptOf } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
-/* The transfers waiting for staff, oldest first: `rows` for a plan, `themes` for a theme. Diwan's Payments page shows them
-   together at its top; one is confirmed or refused by ./[id], a theme's by ../theme-requests/[id]. No email or mobile here (security F08): the store's page shows them after the staff member's password. */
+/* The transfers waiting for staff, oldest first: `rows` for a plan, `themes` for a theme, `credits` for photo credits. Diwan's Payments page shows them
+   together at its top; one is confirmed or refused by ./[id], a theme's by ../theme-requests/[id], photo credits' by
+   ../photo-credit-requests/[id]. No email or mobile here (security F08): the store's page shows them after the staff member's password. */
 export const GET = staffRoute("billing", async () => {
   const pool = await db();
   const from = (table: string, what: string) =>
@@ -22,7 +23,7 @@ export const GET = staffRoute("billing", async () => {
          FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id LEFT JOIN transfer_receipts t ON t.id = r.receipt_id
         WHERE r.status = 'waiting' ORDER BY r.created_at, r.id LIMIT 200`,
     );
-  const [setting, plans, themes] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id")]);
+  const [setting, plans, themes, credits] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan"), from("theme_requests", "theme_id"), from("photo_credit_requests", "credits")]);
   const today = storeToday();
   const receiptFor = (r: Record<string, unknown>) => {
     const one = receiptOf(r);
@@ -53,5 +54,5 @@ export const GET = staffRoute("billing", async () => {
     names.set(id, known);
     return known;
   };
-  return answer({ result: "ok", rows, themes: await Promise.all(themes.rows.map(async (r): Promise<ThemeTransfer> => ({ ...sent(r), theme: r.theme_id, themeName: await nameOf(r.theme_id) }))) });
+  return answer({ result: "ok", rows, credits: credits.rows.map((r): CreditTransfer => ({ ...sent(r), credits: Number(r.credits) })), themes: await Promise.all(themes.rows.map(async (r): Promise<ThemeTransfer> => ({ ...sent(r), theme: r.theme_id, themeName: await nameOf(r.theme_id) }))) });
 });
