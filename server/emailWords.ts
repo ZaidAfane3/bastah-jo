@@ -716,6 +716,25 @@ export const shipFailedEmail = (lang: EmailLang, p: { number: number | string; n
       };
 };
 
+/** His own domain moved to another store, which showed in the domain's DNS that it is its (server/customDomains.ts) */
+export const domainMovedEmail = (lang: EmailLang, domain: string): EmailWords => {
+  const button = { label: lang === "ar" ? "افتح رابط المتجر" : "Open Store link", url: link("/store-link") };
+  const d = ltr(line(domain, 253));
+  return lang === "ar"
+    ? {
+        subject: "انتقل نطاقك الخاص إلى متجر آخر",
+        heading: "انتقل نطاقك إلى متجر آخر",
+        text: `صار النطاق ${d} مرتبطًا بمتجر آخر على بسطة، لأن إعدادات DNS للنطاق تشير إلى ذلك المتجر. رابط متجرك المجاني يعمل كما هو.\nإن كان هذا خطأ، فافتح صفحة رابط المتجر وأعد سجل النطاق إلى القيمة الظاهرة فيها، وتأكد من أن حسابك لدى مزوّد النطاق آمن.`,
+        button,
+      }
+    : {
+        subject: "Your own domain moved to another store",
+        heading: "Your domain moved to another store",
+        text: `${d} is now connected to another Bastah store, because the domain's DNS names that store. Your store's free link works as before.\nIf this is wrong, open Store link and set the domain's record back to the value shown there, and make sure your account at your domain provider is safe.`,
+        button,
+      };
+};
+
 /** The merchant's 2-step sign-in was turned off: by Bastah's team (they could no longer get its codes), or by the
     merchant in Settings (`self`). A safety notice, so a merchant who never asked for it knows at once */
 export const twoStepOffEmail = (lang: EmailLang, self = false): EmailWords => {

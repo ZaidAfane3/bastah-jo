@@ -7,7 +7,7 @@ export const MERCHANT_GROUPS = {
   signin: { en: "Sign-ins", ar: "تسجيلات الدخول", is: ["signin", "signout"] },
   account: { en: "Account", ar: "الحساب", is: ["signup", "password.", "email.", "phone.", "profile.", "twostep."] },
   paid: { en: "Getting paid", ar: "طرق الدفع", is: ["store.pays"] },
-  store: { en: "Store", ar: "المتجر", is: ["store."] },
+  store: { en: "Store", ar: "المتجر", is: ["store.", "domain."] },
   bastah: { en: "Themes and support", ar: "الثيمات والدعم", is: ["theme.", "ticket.", "document."] },
   customers: { en: "Messages to customers", ar: "رسائل العملاء", is: ["campaign.", "customer."] },
   apps: { en: "Apps", ar: "التطبيقات", is: ["app.", "analytics."] },

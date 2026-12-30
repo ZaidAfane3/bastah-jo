@@ -377,6 +377,7 @@ export type Content = {
       /* Bastah switched off the last way to pay his store had on */
       payOff: string;
       /* Bastah's team turned his 2-step sign-in off */
+      domainMoved: string;
       twoStepOff: string;
       /* an order took a product down to his low-stock number ({left} still there), or took its last piece */
       lowStock: string;
@@ -985,6 +986,7 @@ export const content: Record<Lang, Content> = {
         },
         shipCityGone: "Bastah Ship no longer picks up from {city}. Choose another pickup city on Delivery options so your orders can be collected.",
         payOff: "Bastah switched off a way to pay your store used, so customers can't complete an order now. Turn on another way to pay.",
+        domainMoved: "Your domain {domain} moved to another Bastah store, because its DNS names that store. If this is wrong, open Store link and set the record back.",
         twoStepOff: "Bastah's team turned off 2-step sign-in on your account. You can turn it on again in Settings. If you did not ask for this, change your password now.",
         lowStock: "“{name}” is almost out of stock: {left} left",
         outOfStock: "“{name}” has run out. Customers can't order it until you add more.",
@@ -1566,6 +1568,7 @@ export const content: Record<Lang, Content> = {
         },
         shipCityGone: "لم يعد شحن بسطة يستلم الطلبات من {city}. اختر مدينة استلام أخرى في خيارات التوصيل ليتمكّن من استلام طلباتك.",
         payOff: "أوقفت بسطة طريقة دفع كان متجرك يستخدمها، لذلك لا يستطيع العملاء إتمام الطلب الآن. فعّل طريقة دفع أخرى.",
+        domainMoved: "انتقل نطاقك {domain} إلى متجر آخر على بسطة، لأن إعدادات DNS له تشير إلى ذلك المتجر. إن كان هذا خطأ، فافتح رابط المتجر وأعد السجل كما كان.",
         twoStepOff: "أوقف فريق بسطة التحقق بخطوتين في حسابك. يمكنك تشغيله من جديد من الإعدادات. إذا لم تطلب هذا، فغيّر كلمة المرور الآن.",
         lowStock: "قاربت كمية «{name}» على النفاد: بقي {left}",
         outOfStock: "نفدت كمية «{name}». لن يستطيع العملاء طلبه حتى تضيف كمية جديدة.",

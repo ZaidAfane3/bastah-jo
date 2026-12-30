@@ -4,47 +4,36 @@ import { SITE_HOST } from "./siteAddress";
    app/api/shop/domain, server/customDomains.ts). A merchant who already owns a domain connects it to Bastah, as on Salla,
    Zid or Shopify. He buys it himself, wherever he likes: Bastah sells none (owner, 29 Dec 2026).
 
-   The main case is his root domain, example.com (owner, 16 Dec 2026): an A record (Name "@") naming Bastah's server
-   address (CUSTOM_DOMAIN_IP, and AAAA for CUSTOM_DOMAIN_IPV6 when set) plus a CNAME record for www naming
-   CUSTOM_DOMAIN_TARGET. Both example.com and www.example.com open the store: the root is served and www.example.com
-   is sent to it (301). One row keeps the root; www is worked out from it (domainHosts), so typing www.example.com
-   connects example.com. A sub-name (shop.example.com) still works on its own with one CNAME record.
+   Every connection has its own CNAME target, <token>.<CUSTOM_DOMAIN_TARGET> (owner, 30 Dec 2026): the DNS itself says
+   which store the domain is for. His root domain, example.com, has an A record (Name "@") naming Bastah's server address
+   (CUSTOM_DOMAIN_IP, and AAAA for CUSTOM_DOMAIN_IPV6 when set) and a CNAME for www naming his own target; both are
+   needed. A sub-name (shop.example.com) has one CNAME, naming his own target. Only when no CNAME can be seen
+   (Cloudflare's proxy hides it), a TXT record with a one-time code shows it is his instead. example.com and
+   www.example.com are one domain: the root is kept and served, and www is sent to it (301).
 
-   The rules here are the same on the page and on the server: what a domain he types must look like, how its DNS record
-   is written, and the states it goes through. Nothing here reads the network. */
+   What a typed domain must look like is the same on the page and on the server; where its root is comes from the Public
+   Suffix List, on the server only (server/customDomains.ts). Nothing here reads the network. */
 
-/** The address every CNAME record names (a root domain's www, or a sub-name), until the server says otherwise: the server reads
-    CUSTOM_DOMAIN_TARGET (server/customDomains.ts domainTarget) and sends it to the page. A placeholder until whoever runs
-    the server sets it up (docs/ON-LAUNCH.md "Custom domains"). */
-export const DEFAULT_DOMAIN_TARGET = "stores.bastah.co";
+/** update: connected before each connection had its own target, so its DNS has to change (nothing serves it until then);
+    pending: a record isn't there yet; found: it is this store's, the certificate waits for the server (infra); active:
+    the domain opens the store (set only by the server's own setup, never by a check); error: see DomainError */
+export type DomainState = "update" | "pending" | "found" | "active" | "error";
 
-/** Bastah's server address (IPv4) that a root domain's A record names, until the server says otherwise: the server reads
-    CUSTOM_DOMAIN_IP (server/customDomains.ts domainAddresses). 192.0.2.1 is an address kept for documentation (RFC
-    5737), never anyone's server: a placeholder until whoever runs the server sets it (docs/ON-LAUNCH.md "Custom domains"). */
-export const DEFAULT_DOMAIN_IP = "192.0.2.1";
+/** What is wrong in the "error" state. elsewhere: the CNAME (www's, or the sub-name's) names another address
+    (`pointsTo`); other-server: the root's A or AAAA records are not Bastah's, or a sub-name has address records where its
+    CNAME should be; www: the root is right and www has address records where its CNAME should be; moved: another store
+    showed the domain is its */
+export type DomainError = "elsewhere" | "other-server" | "www" | "moved";
 
-/** pending: no record found yet; found: the record points at Bastah, the certificate waits for the server (infra);
-    active: the domain opens the store (set only by the server's own setup, never by a check); error: see DomainProblem */
-export type DomainState = "pending" | "found" | "active" | "error";
-
-/** What is wrong with a domain in the "error" state: its CNAME names another address (elsewhere), it has an address
-    record (A or AAAA) of another server (other-server), another store connected it first (taken), or, for a root domain
-    whose own records are right, its www name is wrong (www: wwwState says how) */
-export type DomainError = "elsewhere" | "other-server" | "taken" | "www";
-
-/** Where a root domain's www name stands at the last check (null for a sub-name): its CNAME names Bastah's target or its
-    addresses are Bastah's (found), nothing there yet (none), a CNAME to another address (elsewhere), another server's
-    address (other-server) */
-export type WwwState = "found" | "none" | "elsewhere" | "other-server";
+/** What the last check saw at the name whose CNAME says which store it is (www of a root domain, or the sub-name):
+    his own target (found), nothing (none), another name (elsewhere), or addresses with no CNAME (other-server) */
+export type CnameState = "found" | "none" | "elsewhere" | "other-server";
 
 /** Why a typed domain can't be used: nothing typed, not a domain's shape (a path, a port, spaces, symbols, or only an
     ending like com.jo), too long, one of Bastah's own addresses, or a name kept for tests and private networks (.local,
     .test, example.com) */
 export type DomainProblem = "empty" | "shape" | "long" | "ours" | "reserved";
 
-/* the second-level endings sold like a top-level one (example.com.jo, example.co.uk): with them, the root domain has
-   three parts. Not the whole public suffix list: the ones merchants in the region are likely to have. */
-const SECOND_LEVEL = new Set(["com", "net", "org", "edu", "gov", "co", "ac", "sch", "name", "info", "biz", "ltd", "plc", "me", "mil"]);
 /* endings that never reach Bastah from the internet, or are kept for examples (RFC 2606, 6761, 6762) */
 const RESERVED_ENDINGS = ["localhost", "local", "internal", "test", "invalid", "example", "onion", "arpa", "lan", "home", "corp"];
 const RESERVED_ROOTS = ["example.com", "example.net", "example.org"];
@@ -53,29 +42,11 @@ const OURS = ["bastah.co", "bastah.store", "afaneh.dev", "dukkan.store"];
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** How many parts the domain's root has (2 for example.com, 3 for example.com.jo) */
-function rootParts(labels: string[]): number {
-  const n = labels.length;
-  return n >= 3 && labels[n - 1].length === 2 && SECOND_LEVEL.has(labels[n - 2]) ? 3 : 2;
-}
-
-/** True for a root domain (example.com, example.com.jo), false for a name under one (shop.example.com) */
-export function isRootDomain(host: string): boolean {
-  const labels = host.split(".");
-  return labels.length === rootParts(labels);
-}
-
-/** The host names one kept domain opens the store at: a root domain and its www name (the root first: it is the one
-    served, www is sent to it), or a sub-name alone */
-export function domainHosts(domain: string): string[] {
-  return isRootDomain(domain) ? [domain, `www.${domain}`] : [domain];
-}
-
 /** A typed domain made into the form it is kept in (lower case, Arabic and other letters as punycode, "xn--..."), or why
     it can't be used. "https://" in front and a "/" or "." at the end are let go (pasted from a browser); anything else
-    that is not a host name is refused, never guessed. www.example.com is kept as example.com (its www name comes with
-    it, domainHosts). `target`: the CNAME target, which is Bastah's own too. */
-export function cleanDomain(raw: unknown, target = DEFAULT_DOMAIN_TARGET): { ok: true; host: string } | { ok: false; why: DomainProblem } {
+    that is not a host name is refused, never guessed. The server also takes the www off a root domain and refuses a mere
+    ending like com.jo (server/customDomains.ts storeDomain). `base`: CUSTOM_DOMAIN_TARGET, which is Bastah's own too. */
+export function cleanDomain(raw: unknown, base = ""): { ok: true; host: string } | { ok: false; why: DomainProblem } {
   if (typeof raw !== "string") return { ok: false, why: "empty" };
   let s = raw.trim().toLowerCase();
   if (s.length > 300) return { ok: false, why: "long" };
@@ -92,30 +63,15 @@ export function cleanDomain(raw: unknown, target = DEFAULT_DOMAIN_TARGET): { ok:
   }
   host = host.replace(/\.$/, "");
   if (host.length > 253) return { ok: false, why: "long" };
-  let labels = host.split(".");
-  /* www in front of a root domain: the root is what is kept, and www comes with it */
-  if (labels.length > 2 && labels[0] === "www" && labels.length - 1 === rootParts(labels.slice(1))) {
-    labels = labels.slice(1);
-    host = labels.join(".");
-  }
+  const labels = host.split(".");
   if (labels.length < 2 || labels.some((l) => !LABEL.test(l))) return { ok: false, why: labels.some((l) => l.length > 63) ? "long" : "shape" };
   const tld = labels[labels.length - 1];
   /* the ending is letters (or punycode), never a number: an IP address is not a domain */
   if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(tld)) return { ok: false, why: "shape" };
   if (RESERVED_ENDINGS.includes(tld) || RESERVED_ROOTS.some((r) => host === r || host.endsWith(`.${r}`))) return { ok: false, why: "reserved" };
-  const own = [...OURS, SITE_HOST.replace(/:\d+$/, ""), target].map((d) => d.toLowerCase().replace(/\.$/, "")).filter(Boolean);
+  const own = [...OURS, SITE_HOST.replace(/:\d+$/, ""), base].map((d) => d.toLowerCase().replace(/\.$/, "")).filter(Boolean);
   if (own.some((d) => host === d || host.endsWith(`.${d}`))) return { ok: false, why: "ours" };
-  /* only an ending, with no name of his own in front (com.jo, co.uk): nobody's domain */
-  if (labels.length === 2 && labels[1].length === 2 && SECOND_LEVEL.has(labels[0])) return { ok: false, why: "shape" };
   return { ok: true, host };
-}
-
-/** The record's "Name" (also called Host) as registrars ask for it: the part before his root domain ("shop" for
-    shop.example.com, "" for example.com itself, which registrars write "@"), and the root domain itself */
-export function recordName(host: string): { name: string; root: string } {
-  const labels = host.split(".");
-  const r = rootParts(labels);
-  return { name: labels.slice(0, labels.length - r).join("."), root: labels.slice(-r).join(".") };
 }
 
 /** A punycode domain as people read it (xn--mgbh0fb.com as مثال.com), for showing only: what is kept and sent is the
@@ -175,15 +131,21 @@ function decodePunycode(input: string): string | null {
 /** What a page holds about his domain (GET /api/shop/domain): none connected, or the domain and where it stands */
 export type DomainInfo = {
   domain: string;
+  /* a root domain (example.com): an A record and www's CNAME; false: a sub-name with one CNAME */
+  root: boolean;
+  /* the CNAME record he adds: its Name as registrars ask for it ("www", "shop") and its whole name, and the value that is
+     his alone (null while CUSTOM_DOMAIN_TARGET is not set on the server) */
+  cname: { name: string; host: string; target: string | null; state: CnameState | null };
+  /* the last check found the root's A record right */
+  rootOk: boolean;
   status: DomainState;
   problem: DomainError | null;
-  /* what his record points at instead, with "elsewhere" (a host name, shown to him so he can fix it) */
+  /* what the CNAME names instead, with "elsewhere" (a host name, shown to him so he can fix it) */
   pointsTo: string | null;
   checkedAt: string | null;
-  /* when a check found the domain's own record pointing at Bastah (for a root domain: its A record(s)) */
+  /* when a check found it is this store's, and by what: the CNAME (and A) records, or the TXT code */
   verifiedAt: string | null;
-  /* a root domain's www name at the last check (null for a sub-name, or not checked yet), and what its CNAME names
-     instead with "elsewhere" */
-  www: WwwState | null;
-  wwwPointsTo: string | null;
+  proof: "cname" | "txt" | null;
+  /* the TXT record he asked for, until it is used */
+  txt: { name: string; host: string; value: string; expiresAt: string; expired: boolean } | null;
 };

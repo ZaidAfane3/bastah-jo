@@ -29,7 +29,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
    sell after a plan ends since 29 Dec 2026); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested";
+  | "paymentReceived" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested" | "domainMoved";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -60,6 +60,7 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   askArrived: 2, /* orders out for delivery for days: did they arrive? */
   shipCityGone: 1, /* Bastah Ship no longer picks up from his city */
   payOff: 1, /* Bastah switched off the last way to pay his store had */
+  domainMoved: 1, /* his own domain went to another store that showed it is its */
   twoStepOff: 1, /* his 2-step sign-in was turned off (by Bastah, or by him in Settings) */
   twoStepOn: 1, /* 2-step sign-in was turned on in his Settings (by email, or by WhatsApp to a phone) */
   lowStock: 1, /* an order took a product down to his low-stock number */
@@ -108,7 +109,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "extraDays", "themePaid", "themePaymentRefused", "creditsAdded", "creditsRefused", "creditsAdjusted", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "extraDays", "themePaid", "themePaymentRefused", "creditsAdded", "creditsRefused", "creditsAdjusted", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested", "domainMoved"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -285,6 +286,8 @@ export function notificationLink(item: AppNotification): string | null {
   if (item.kind === "payOff") return "/wallet#wl-methods"; /* the ways to pay live in the Wallet (owner, 16 Dec 2026) */
   /* his 2-step sign-in was turned off (Settings, where he turns it on again) or on (where he sees how) */
   if (item.kind === "twoStepOff" || item.kind === "twoStepOn") return "/settings#two-step";
+  /* his own domain moved to another store: its card, with the record that brings it back */
+  if (item.kind === "domainMoved") return "/store-link";
   /* a product running low or out: Products opens it, where he adds stock */
   if ((item.kind === "lowStock" || item.kind === "outOfStock") && /^-?\d+$/.test(item.params.id ?? "")) return `/products?open=${item.params.id}`;
   /* an order from his own store preview, kept in this browser: Orders opens it */
@@ -393,6 +396,8 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return fill(w.shipCityGone);
     case "payOff":
       return w.payOff;
+    case "domainMoved":
+      return fill(w.domainMoved);
     case "twoStepOff":
       return p.by === "self" ? w.twoStepOffSelf : w.twoStepOff;
     case "twoStepOn":

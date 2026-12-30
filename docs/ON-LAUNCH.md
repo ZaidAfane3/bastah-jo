@@ -73,9 +73,10 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       stays closed instead of opening as a new Bastah (docs/restore.md, with the line docker-compose.yml needs).
 - [ ] **Connect with Instagram:** `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` (the read-only configuration
       that asks for `instagram_basic` only). Details in "Instagram import" below.
-- [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET`, the address merchants point their www (or sub-name) CNAME at;
+- [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET`, the name every merchant's own CNAME target is under (e.g. `connect.bastah.co`);
       `CUSTOM_DOMAIN_IP`, Bastah's public IPv4 address that a merchant's root domain's A record names (one, or several
-      comma-separated); optional `CUSTOM_DOMAIN_IPV6` for an AAAA record. Details in "Custom domains".
+      comma-separated); optional `CUSTOM_DOMAIN_IPV6` for an AAAA record. Until the first two are set, no domain can be
+      connected and the card says so. Details in "Custom domains".
 - [ ] After changing the `.env`, make the app's container again on the version that is running (a plain restart keeps the
       old values, and `docker compose up -d` alone may start another version, the server's own copy of `latest`):
       `IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://') docker compose up -d --no-build app`
@@ -173,27 +174,31 @@ types example.com (www.example.com is kept as example.com) and adds at his regis
 |---|---|---|
 | A | @ | `CUSTOM_DOMAIN_IP` |
 | AAAA | @ | `CUSTOM_DOMAIN_IPV6` (only when it is set) |
-| CNAME | www | `CUSTOM_DOMAIN_TARGET` |
+| CNAME | www | `<token>.<CUSTOM_DOMAIN_TARGET>` |
 
-"@" passes when its CNAME names the target or every A/AAAA address it has is `CUSTOM_DOMAIN_IP`/`CUSTOM_DOMAIN_IPV6`
-or one of the target's own addresses (a flattened CNAME/ALIAS at the root, e.g. Cloudflare); a leftover parking-page
-address fails it. www passes the same way. "@" right = verified (first verified store wins; one row per store keeps
-the root, www is worked out from it, so example.com and www.example.com can never be two stores'); "@" and www right
-= "found". A sub-name (shop.example.com) still works on its own with `CNAME shop → <target>`. Both example.com and
-www.example.com open the store: **the root is served and www.example.com is sent to it with a 301**
-(`storeForHost()` gives the host to serve). Nothing serves a store at its domain yet, but Diwan's switch starts on:
-unless staff turned it off, merchants already see the card, with addresses that don't work. Today the app is reached only
-through the Cloudflare tunnel, so there is no public server address for a root domain's A record: settle that first.
+**Whose domain it is** (owner, 30 Dec 2026): the token is new and random for every connection, so the DNS itself says which
+store the domain is for. A domain is a store's only when the CNAME names exactly that store's target and every A/AAAA
+address of "@" is `CUSTOM_DOMAIN_IP`/`CUSTOM_DOMAIN_IPV6`. A sub-name (shop.example.com) has only `CNAME shop → <token>.<target>`.
+Pointing at the shared address, or at `CUSTOM_DOMAIN_TARGET` itself, shows nothing. When DNS answers that there is no CNAME
+(Cloudflare's proxy hides it), the merchant can ask for a one-time code and add `TXT _bastah.<domain>` =
+`bastah-verify=<code>` (7 days). When another store had the domain, it moves to the one the DNS names, both stores' logs
+say so and the old store is told (bell and email). A DNS question that got no answer changes nothing. Domains connected
+before this (status "update") must change their record; they are neither served nor certified until they pass. The root
+is found with the Public Suffix List (package `tldts-icann`: keep it current, it carries the list).
+
+One row per store keeps the root (www is worked out from it). Both example.com and www.example.com open the store: **the
+root is served and www.example.com is sent to it with a 301** (`storeForHost()` gives the host to serve). Nothing serves a
+store at its domain yet. Diwan's switch starts on: until the two settings below are set, merchants see the card with
+"isn't available yet" and can't connect. Today the app is reached only through the Cloudflare tunnel, so there is no public
+server address for a root domain's A record: settle that first.
 For whoever runs the server (Zaid):
 
-- [ ] **Pick the target and set `CUSTOM_DOMAIN_TARGET`** in the production environment (e.g. `stores.bastah.co`, a
-      hostname in Bastah's Cloudflare zone, proxied, pointing at the app). Without it the app shows the placeholder
-      `stores.bastah.co`, which does not exist yet. Changing it later means every connected merchant must change his
-      record, so pick it once.
+- [ ] **Pick the targets' name and set `CUSTOM_DOMAIN_TARGET`** in the production environment (e.g. `connect.bastah.co`), and
+      add a **wildcard DNS record** for it, `*.connect.bastah.co`, that reaches the app: every merchant's target is a name
+      under it. Changing it later means every connected merchant must change his record, so pick it once.
 - [ ] **Set `CUSTOM_DOMAIN_IP`** (and `CUSTOM_DOMAIN_IPV6` if the server has a public IPv6 address): the fixed public
-      address merchants' root domains point at with an A (AAAA) record; it must reach the same app/proxy as the target.
-      Without it the card shows the placeholder `192.0.2.1` (an address kept for documentation, never a server's), and
-      no root domain can pass the check. It must be a static address that stays: changing it means every merchant with
+      address merchants' root domains point at with an A (AAAA) record; it must reach the same app/proxy as the targets.
+      It must be a static address that stays: changing it means every merchant with
       a root domain must change his A record. Cloudflare for SaaS gives apex (A record) custom hostnames only on
       Enterprise; without it, this address is the server's own (or a load balancer's) IP and certificates are issued
       on it directly (next item).
@@ -219,9 +224,9 @@ For whoever runs the server (Zaid):
       `storeForHost()` or `domainsToCertify()` knows, so nobody can make it request certificates for random names), or
       Cloudflare for SaaS Enterprise apex proxying. Nothing in Dockerfile, docker-compose, .github or deploy files was
       changed for this.
-- [ ] **Decide: ownership proof.** Today a domain is the store's once its record (a root's A record, a sub-name's CNAME) points at Bastah's shared address and it is
-      checked first. Someone could type another merchant's domain between that merchant adding the record and checking
-      it. A per-store TXT record (`_bastah.<domain>` = a token) or Cloudflare's own hostname validation would close that.
+- [ ] **Check connected domains again once a day** (`checkDomain()` in server/customDomains.ts) once stores open on them, so a
+      domain whose DNS no longer names its store stops being served. A domain shown by a TXT code passes no such check
+      (the code is used): it can be this store's and still not reach Bastah, so make its certificate only when it does.
 
 ## 4. Later improvements (not needed for launch)
 
