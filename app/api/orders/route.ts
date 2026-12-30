@@ -4,6 +4,7 @@ import { allStoreOrders, findStoreOrders, listStoreOrders, onlineRev, storeArchi
 import { merchantRoute } from "@/server/tickets";
 import { orderFactsFor } from "@/server/reportData";
 import { ALL_ORDERS_PAGE } from "@/components/orderCut";
+import { changedOrders, ordersTag } from "@/server/changedOrders";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,11 @@ export const dynamic = "force-dynamic";
      GET /api/orders?all=1          the orders for the home page's and Reports' numbers, newest first, ALL_PAGE at a time,
                                     each with its history's dates (`facts`), and those of the orders kept in his browser:
                                     { orders, handFacts, next }; with &before=<id> (its "next") the page older than that
-                                    one, until "next" is null (components/useStoreOrders.ts reads every page)
+                                    one, until "next" is null (components/useStoreOrders.ts reads every page). The newest
+                                    page also says how many there are (`total`) and carries the `tag` of this read
+     GET /api/orders?all=1&since=<tag>   only what changed since that read: { changed, total, tag } (and `handFacts` when
+                                    they may have changed); or, when that can't be said, the newest page of ?all=1
+                                    (server/changedOrders.ts)
      GET /api/orders?hand=1         only the facts of the orders kept in his browser, by their number: { handFacts } (the
                                     Orders page: one ever a sale can't be deleted, components/orderDeleteRule.ts everSale)
      GET /api/orders?number=<n>     one order by its number (a link to an order not loaded yet): { orders: [it] or [] }
@@ -57,8 +62,13 @@ export const GET = merchantRoute(async (req, me) => {
        he keeps himself (`handFacts`, by their number, with the first page: components/useStoreOrders.ts puts them on his
        browser's orders) */
     const before = sp.get("before");
+    const since = before ? null : sp.get("since");
+    const news = since ? await changedOrders(me.id, since) : null;
+    if (news) return answer({ result: "ok", changed: news.orders, ...(news.hand ? { handFacts: news.hand } : {}), total: news.total, tag: news.tag });
+    /* the tag before the orders: what changes while they are read comes again with the next ask */
+    const read = before ? null : await ordersTag(me.id);
     const all = await allStoreOrders(me.id, ALL_PAGE, undefined, before);
-    return answer({ result: "ok", orders: all.orders, ...(before ? {} : { handFacts: all.hand }), next: all.next });
+    return answer({ result: "ok", orders: all.orders, ...(before ? {} : { handFacts: all.hand }), next: all.next, ...read });
   }
   const before = sp.get("before");
   const page = await listStoreOrders(me.id, before, undefined, view);

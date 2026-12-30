@@ -1007,14 +1007,24 @@ export async function allStoreOrders(
   );
   const more = rows.length > max;
   const page = rows.slice(0, max);
-  const orders = page.map(merchantRow);
   /* this page's orders' history only; his own orders' facts only with the first page, the one that sends them (R32) */
-  const facts = await orderFactsFor(pool, accountId, orders, older === null, book);
+  return { ...(await dated(pool, accountId, page.map(merchantRow), older === null, book)), next: more ? String(page[page.length - 1].id) : null };
+}
+
+/* the orders with what their history says, and (`hand`) the facts of those he keeps himself */
+async function dated(q: { query: PoolClient["query"] }, accountId: string, orders: MerchantStoreOrder[], hand: boolean, book?: MarkBook | null): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
+  const facts = await orderFactsFor(q, accountId, orders, hand, book);
   return {
     orders: orders.map((o) => (facts.store.has(o.serverId) ? { ...o, facts: { ...facts.store.get(o.serverId), ...(o.facts ?? {}) } } : o)),
     hand: Object.fromEntries(facts.hand),
-    next: more ? String(page[page.length - 1].id) : null,
   };
+}
+
+/** These of the shop's store orders (their server ids), each exactly as allStoreOrders gives it, newest first
+    (server/changedOrders.ts); `hand`: the facts of the orders he keeps himself too */
+export async function storeOrdersOf(accountId: string, ids: string[], hand: boolean, a: ArchiveSetting, q: { query: PoolClient["query"] }): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
+  const { rows } = ids.length ? await q.query(`SELECT ${rowCols(a)} FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) ORDER BY id DESC`, [accountId, ids]) : { rows: [] };
+  return dated(q, accountId, rows.map(merchantRow), hand);
 }
 
 /** The store orders placed from `from` (ms) that a campaign's link brought (server/storeVisits.ts noteOrderCampaign), as
