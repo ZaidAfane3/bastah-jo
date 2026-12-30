@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
-import { noteLogin, noteSigninPlace, secureCookies, startSession } from "./auth";
+import { noteLogin, noteSigninPlace, rememberBrowser, secureCookies, startSession } from "./auth";
 import { emailKey, NAME_KEYS_VERSION, nameKeys, seal } from "./crypto";
 import { db } from "./db";
 import { type CodeLang, codeWords, longSignupRef, sendCodeEmail, sendCodeOrLong } from "./emailVerify";
@@ -130,6 +130,7 @@ export async function signInMade(res: NextResponse, req: NextRequest, id: string
   /* this address counts as one the owner signed in from, as after a sign-in (app/api/auth/login): a new owner who
      never signs in again is still let through here while a password-guessing flood holds the account */
   await noteSigninPlace(req, `m:${id}`);
+  await rememberBrowser(res, req, id);
   touchShop(id);
   clearPendingCookie(res, req);
 }

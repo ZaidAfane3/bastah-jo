@@ -170,6 +170,7 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       return { member: str(m.name) ?? undefined, changes: str(m.role) ? [{ field: "role", from: null, to: str(m.role) }] : undefined };
     case "staff.role":
       return { member: targetName ?? undefined, changes: [{ field: "role", from: str(m.before), to: str(m.after) }] };
+    case "signin.lift":
     case "staff.deactivate":
     case "staff.reactivate":
     case "staff.reset_2step":

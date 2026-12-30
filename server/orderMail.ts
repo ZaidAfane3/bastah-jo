@@ -2,6 +2,8 @@ import { BOARD_STAGES } from "@/components/ordersContent";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail, type Email } from "./email";
+import { emailWentAfterAll, noteEmailFailure, statusOf } from "./emailFailures";
+import { WAITED_TOO_LONG } from "@/components/diwan/emailKinds";
 import { resendTurn } from "./resendPace";
 
 /* The emails an order's customer gets once each: its steps' (server/orderNotices.ts), its invoice
@@ -15,6 +17,7 @@ import { resendTurn } from "./resendPace";
    - no answer, or Resend's own trouble: it may have gone; it is sent again under the same key, which Resend answers
      without sending twice. The wait between tries doubles, and after KEEP_HOURS it is left;
    - any other refusal (an address Resend won't take), or an order that is no longer at that stage: the claim is dropped.
+   One refused or left is kept for Diwan > Emails (server/emailFailures.ts).
    Sweeps go every minute (instrumentation.ts). */
 
 /* under the 24 hours Resend keeps a key */
@@ -41,6 +44,8 @@ const reached = (status: string, stage: string) => {
   const stages = BOARD_STAGES as readonly string[];
   return status === stage || (stages.includes(stage) && stages.indexOf(status) >= stages.indexOf(stage));
 };
+
+const KIND = { store_order_notices_sent: "notice", store_invoice_emails_sent: "invoice", order_return_emails_sent: "return" } as const;
 
 export function orderMailLine(line: Line) {
   const { table, what, log } = line;
@@ -73,8 +78,12 @@ export function orderMailLine(line: Line) {
     const pool = await db();
     const done = () => pool.query(`UPDATE ${table} t SET email_at = NULL WHERE ${MINE}`, mine(r));
     const drop = async (): Promise<Outcome> => (await pool.query(`DELETE FROM ${table} t WHERE ${MINE}`, mine(r)), "dropped");
+    const kind = KIND[table];
+    const ref = `${r.order_id}:${r.what}`;
+    const failed = (status: number) => noteEmailFailure({ accountId: String(r.account_id), kind, ref, orderId: String(r.order_id), status }, pool);
     if (r.old) {
       console.error(`[${log}] ${r.what} of order ${r.order_id} could not be sent for ${KEEP_HOURS} hours: left`);
+      await failed(WAITED_TOO_LONG);
       return (await done(), "dropped");
     }
     const stage = line.stage(r.what);
@@ -89,16 +98,17 @@ export function orderMailLine(line: Line) {
       }
       await turn?.();
       await sendEmail(email, { key: `${table === "order_return_emails_sent" ? "return-mail" : "order-mail"}:${what}:${r.order_id}:${r.what}:${r.at}` });
+      await emailWentAfterAll(String(r.account_id), kind, ref, pool);
       return (await done(), "sent");
     } catch (e) {
       const why = String((e as Error)?.message ?? e);
-      /* server/email.ts sendEmail names Resend's status in its error ("(429)"); none: no answer, or the database's */
-      const status = Number(/\((\d{3})\)/.exec(why)?.[1] ?? 0);
+      /* 0: no answer, or the database's */
+      const status = statusOf(e);
       /* the key was taken by an earlier try whose answer was lost: that email went */
       if (status === 409) return (await done(), "sent");
       console.error(`[${log}] ${r.what} of order ${r.order_id} could not be sent:`, why);
       const busy = status === 429 || status === 401 || status === 403;
-      if (!busy && status >= 400 && status < 500 && status !== 408) return drop();
+      if (!busy && status >= 400 && status < 500 && status !== 408) return (await failed(status), drop());
       await pool.query(`UPDATE ${table} t SET email_at = now() + GREATEST(interval '1 minute', now() - t.sent_at) WHERE ${MINE}`, mine(r));
       return busy ? "busy" : "later";
     }

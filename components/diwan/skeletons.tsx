@@ -99,6 +99,8 @@ export const PopupsSkeleton = () => (
 
 /* Documents and Store reports: the mock-up's one table of four columns */
 export const DocumentsSkeleton = () => <SkelTable cols={4} rows={4} />;
+export const EmailsSkeleton = () => <SkelTable cols={3} rows={5} />;
+export const SigninsSkeleton = () => <SkelTable cols={4} rows={3} />;
 export const ComplaintsSkeleton = () => <SkelTable cols={4} rows={5} />;
 
 /** Bugs and ideas: cards three in a row (its kind and status, the title, the words, who and when at the foot) */
@@ -537,6 +539,7 @@ export function DeskSkeleton() {
 /* The row above each list (its tabs, search and filters), in grey: on the route's loading page, and on the page itself until
    it knows whether there is anything to filter (ui.tsx ListTop) */
 export const DocumentsBarSkeleton = () => <SkelBar tabs={w(83, 80, 70, 74, 41)} className="mb-4" />;
+export const EmailsBarSkeleton = () => <SkelBar tabs={w(41, 95, 95)} filters={false} className="mb-4" />;
 export const ComplaintsBarSkeleton = () => <SkelBar tabs={w(58, 45, 95, 60, 41)} className="mb-4" />;
 export const CampaignsBarSkeleton = () => <SkelBar tabs={w(41, 75, 53, 77, 61)} filters={false} />;
 export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search="w-56" />;

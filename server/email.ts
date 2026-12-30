@@ -204,8 +204,11 @@ async function sendAgain(e: Email): Promise<void> {
 }
 
 /** The same, never throwing: for notices that must not stop what caused them (a staff change, an order). Refused for a
-    moment, it is tried again a few times over about a minute, and never delivered twice. */
-export function sendEmailSoon(e: Email, what: string): void {
+    moment, it is tried again a few times over about a minute, and never delivered twice. `failed`: told when it did not go. */
+export function sendEmailSoon(e: Email, what: string, failed?: (err: unknown) => void): void {
   if (!emailOn()) return;
-  void sendAgain(e).catch((err) => console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err));
+  void sendAgain(e).catch((err) => {
+    console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err);
+    failed?.(err);
+  });
 }

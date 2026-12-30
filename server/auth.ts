@@ -229,8 +229,8 @@ export async function pendingAccount(req: NextRequest): Promise<{ id: string; em
 
 /** Ends the account's sign-ins that still wait for their 2-step code: when its email changes, its 2-step is turned off or
     the store is suspended, a code already sent (to the old email or phone) no longer signs anyone in. */
-export async function endWaitingSignIns(accountId: string): Promise<void> {
-  await (await db()).query(`DELETE FROM sessions WHERE account_id = $1 AND pending_totp`, [accountId]);
+export async function endWaitingSignIns(accountId: string, q?: { query: (sql: string, params: unknown[]) => Promise<unknown> }): Promise<void> {
+  await (q ?? (await db())).query(`DELETE FROM sessions WHERE account_id = $1 AND pending_totp`, [accountId]);
 }
 
 /** The code was right: the waiting session ends and a full one (60 days) starts in its place, with a brand-new token
@@ -572,7 +572,8 @@ export function clearFailures(key: string): void {
 /* Wrong passwords (or 2-step codes) at a sign-in. Someone who only knows a merchant's or a staff member's email or mobile
    must not be able to keep the real owner out by typing wrong passwords. So the wrong tries are counted twice:
    - per account AND address: after `max` of them in `minutes`, that address waits ("slow-down") for this account. The
-     owner, on his own address, is not held back by tries from somewhere else.
+     owner, on his own address, is not held back by tries from somewhere else; on a browser he signed in on before, nor by
+     tries from the same address (each such browser has a count of its own, `browser`).
    - per account, from every address together: a wait before the password is checked that grows with the wrong tries
      (slowDown), so guessing from many addresses gets slow. The wait comes before the check, for a right and a wrong
      password alike, so it gives nothing away. And a ceiling (security audit N05): once ACCOUNT_CAP wrong tries came from
@@ -590,8 +591,11 @@ export const ACCOUNT_CAP = 50;
 export const HOLD_MINUTES = 5;
 /* until when each account's sign-in is held (only accounts that reached ACCOUNT_CAP have one) */
 const holds = new Map<string, number>();
-export function signInTries(req: NextRequest, key: string, max: number, minutes: number) {
-  const here = `${key}|${visitorIp(req)}`;
+/* `browser`: this browser's fingerprint when the account signed in on it before (knownBrowser; staff: deviceKnown). Its
+   wrong tries are then counted on it alone, so wrong passwords somebody else types behind the same address (the shop's
+   Wi-Fi, a mobile carrier) don't make it wait. */
+export function signInTries(req: NextRequest, key: string, max: number, minutes: number, browser?: string | null) {
+  const here = `${key}|${browser ? `browser ${browser}` : visitorIp(req)}`;
   return {
     /** True while this address has had too many wrong tries for this account */
     blocked: () => failedTooOften(here, max),
@@ -624,21 +628,97 @@ export function signInTries(req: NextRequest, key: string, max: number, minutes:
   };
 }
 
+/* The passwords' limits at the two sign-ins (merchants', Diwan's), in `minutes`: `account`: wrong ones on one account from
+   one address; `address`: wrong ones from one address on every account together. A right password uses up neither, so
+   many merchants behind one mobile address can all sign in. The kinds are the first part of the limits' keys. */
+export const SIGN_IN = { login: { account: 10, address: 20 }, "diwan-login": { account: 5, address: 10 }, minutes: 15 } as const;
+type SignInKind = "login" | "diwan-login";
+const addressKey = (kind: SignInKind, ip: string) => `${kind}@visitor:${ip}`;
+
+/** One password try from this address, counted at once as a wrong one: call the function it gives when it turns out not to
+    be. Null when the address has no wrong tries left (only a browser the account signed in on before still gets through). */
+export const addressTry = (req: NextRequest, kind: SignInKind) => reserveTry(addressKey(kind, visitorIp(req)), SIGN_IN[kind].address, SIGN_IN.minutes);
+
+/** A sign-in that waits now because of wrong passwords, for Diwan (app/api/diwan/signins). `who`: the account's id, the
+    staff member's email fingerprint, or null for an email or mobile without an account; `from`: the addresses that wait,
+    `browsers`: how many known browsers do; `held`: every new place waits; `until`: when the last of them ends. */
+export type SignInBlock = { key: string; kind: SignInKind; who: string | null; from: string[]; browsers: number; held: boolean; until: number };
+
+/** Every sign-in that waits now, and the addresses with no wrong tries left */
+export function signInBlocks(): { accounts: SignInBlock[]; addresses: { kind: SignInKind; ip: string }[] } {
+  const now = Date.now();
+  const found = new Map<string, SignInBlock>();
+  const of = (key: string, kind: SignInKind) => {
+    let b = found.get(key);
+    const rest = key.slice(kind.length + 1);
+    if (!b) found.set(key, (b = { key, kind, who: kind === "diwan-login" ? rest : rest.startsWith("account:") ? rest.slice(8) : null, from: [], browsers: 0, held: false, until: 0 }));
+    return b;
+  };
+  const addresses: { kind: SignInKind; ip: string }[] = [];
+  for (const kind of ["login", "diwan-login"] as const) {
+    fails.get(kind)?.forEach((f, k) => {
+      const at = k.indexOf("|");
+      if (at < 0 || f.until <= now || f.n < SIGN_IN[kind].account) return;
+      const b = of(k.slice(0, at), kind);
+      const place = k.slice(at + 1);
+      if (place.startsWith("browser ")) b.browsers++;
+      else b.from.push(place);
+      b.until = Math.max(b.until, f.until);
+    });
+    holds.forEach((until, key) => {
+      if (until <= now || kindOf(key) !== kind) return;
+      const b = of(key, kind);
+      b.held = true;
+      b.until = Math.max(b.until, until);
+    });
+    const start = addressKey(kind, "");
+    tries.get(kindOf(start))?.forEach((_w, key) => {
+      if (usedNow(key, SIGN_IN.minutes, now) >= SIGN_IN[kind].address) addresses.push({ kind, ip: key.slice(start.length) });
+    });
+  }
+  return { accounts: [...found.values()], addresses };
+}
+
+/** Lets an address try passwords again */
+export const freeAddress = (kind: SignInKind, ip: string): void => forgetTries(addressKey(kind, ip));
+
 /* ---------------- where an account signed in before ----------------
    Kept for the sign-in hold above: a keyed fingerprint (server/crypto.ts blind) of each address an account fully signed
    in from (never the address itself), in signin_places, for PLACE_DAYS, at most PLACE_MAX per account (the newest).
-   `who`: "m:<account id>" for a merchant, "s:<staff id>" for staff. */
+   `who`: "m:<account id>" for a merchant, "s:<staff id>" for staff.
+   A merchant's browser is remembered too ("b:<account id>"): a random token in a cookie only the sign-in reads, kept here as
+   its fingerprint. It never signs anyone in: it only keeps other people's wrong passwords from holding this browser back. */
 const PLACE_DAYS = 90;
 const PLACE_MAX = 20;
 const placeOf = (req: NextRequest) => blind(`signin-place:${visitorIp(req)}`);
 
+const BROWSER_COOKIE = "bastah-browser";
+const browserOf = (token: string | undefined) => (token && /^[A-Za-z0-9_-]{43}$/.test(token) ? blind(`signin-browser:${token}`) : null);
+
+/** Remembers the browser a merchant just fully signed in on. Never holds up or breaks the sign-in. */
+export async function rememberBrowser(res: NextResponse, req: NextRequest, accountId: string): Promise<void> {
+  const had = req.cookies.get(BROWSER_COOKIE)?.value;
+  /* one token a browser, whatever accounts sign in on it */
+  const token = had && browserOf(had) ? had : randomBytes(32).toString("base64url");
+  await notePlace(`b:${accountId}`, browserOf(token)!);
+  res.cookies.set(BROWSER_COOKIE, token, { ...cookieOptions(req, PLACE_DAYS * 86400), path: "/api/auth" });
+}
+/** Whether this request brings a browser token at all (it says nothing of whose) */
+export const bringsBrowser = (req: NextRequest) => !!browserOf(req.cookies.get(BROWSER_COOKIE)?.value);
+/** This browser's fingerprint, when the account signed in on it within PLACE_DAYS; else null */
+export async function knownBrowser(req: NextRequest, accountId: string): Promise<string | null> {
+  const place = browserOf(req.cookies.get(BROWSER_COOKIE)?.value);
+  return place && (await knownPlace(`b:${accountId}`, place)) ? place : null;
+}
+
 /** Notes that `who` fully signed in from this request's address. Never holds up or breaks the sign-in. */
-export async function noteSigninPlace(req: NextRequest, who: string): Promise<void> {
+export const noteSigninPlace = (req: NextRequest, who: string): Promise<void> => notePlace(who, placeOf(req));
+async function notePlace(who: string, place: string): Promise<void> {
   try {
     const pool = await db();
     await pool.query(
       `INSERT INTO signin_places (who, place) VALUES ($1, $2) ON CONFLICT (who, place) DO UPDATE SET last_at = now()`,
-      [who, placeOf(req)],
+      [who, place],
     );
     await pool.query(
       `DELETE FROM signin_places WHERE who = $1 AND (last_at < now() - make_interval(days => $2)
@@ -665,10 +745,11 @@ export async function refreshSigninPlace(req: NextRequest, who: string): Promise
 }
 
 /** True when `who` fully signed in from this request's address within PLACE_DAYS */
-export async function knownSigninPlace(req: NextRequest, who: string): Promise<boolean> {
+export const knownSigninPlace = (req: NextRequest, who: string): Promise<boolean> => knownPlace(who, placeOf(req));
+async function knownPlace(who: string, place: string): Promise<boolean> {
   const { rows } = await (await db()).query(
     `SELECT 1 FROM signin_places WHERE who = $1 AND place = $2 AND last_at > now() - make_interval(days => $3)`,
-    [who, placeOf(req), PLACE_DAYS],
+    [who, place, PLACE_DAYS],
   );
   return rows.length > 0;
 }

@@ -213,6 +213,11 @@ PostgreSQL.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
   pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  Diwan > Emails (`/diwan/emails`, `server/emailTrouble.ts`) lists the stores with emails that wait or never went in the last 30 days
+  (`email_failures`: the kind, the order and why, never who it was for). Diwan > Blocked sign-ins (`/diwan/signins`,
+  `server/signinBlocks.ts`) lists who must wait after too many wrong passwords, with a button that lets them try again at once
+  (saved in the staff log). Only wrong passwords use up an address's tries, and a browser the merchant or staff member signed
+  in on before has a count of its own (`server/auth.ts`), so other people behind the same address don't hold them back.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text

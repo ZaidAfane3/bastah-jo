@@ -44,14 +44,15 @@ export const DELETE = staffRoute("shops.status", async (req, staff) => {
   if (!reason) return answer({ result: "reason-needed" }, 400);
   const refused = await passwordAgain(req, staff, b?.myPassword, "media.takedown");
   if (refused) return refused;
-  const file = await takeDownMedia(await db(), id, staff.id);
+  const file = await takeDownMedia(await db(), id, staff.id, async (c, f) =>
+    audit(req, staff.id, "media.takedown", f.accountId ? { type: "shop", id: f.accountId } : { type: "media", id: f.id }, reason, {
+      file: f.id,
+      mime: f.mime,
+      bytes: f.bytes,
+      ...(f.accountId ? { store: await shopNameOf(f.accountId, c) } : {}),
+    }, c),
+  );
   if (!file) return answer({ result: "not-found" }, 404);
-  await audit(req, staff.id, "media.takedown", file.accountId ? { type: "shop", id: file.accountId } : { type: "media", id: file.id }, reason, {
-    file: file.id,
-    mime: file.mime,
-    bytes: file.bytes,
-    ...(file.accountId ? { store: await shopNameOf(file.accountId) } : {}),
-  });
   return answer({ result: "ok" });
 });
 

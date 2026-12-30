@@ -66,7 +66,9 @@ export const POST = staffRoute("documents", async (req: NextRequest, me, { param
         WHERE id = $1 AND removed_at IS NULL AND status = $5 RETURNING id`,
       [id, status, seal(note), me.id, seen, seal(approvedPhone)],
     );
-    return rows.length > 0;
+    if (!rows.length) return false;
+    await audit(req, me.id, "document.review", { type: "document", id }, note || null, { shop: String(b.account_id), before: { status: b.status, note: b.note }, after: { status, note } }, c);
+    return true;
   });
   if (changed === "courier-changed") return answer({ result: changed }, 409);
   if (!changed) {
@@ -74,10 +76,5 @@ export const POST = staffRoute("documents", async (req: NextRequest, me, { param
     return answer({ result: now.rows[0] && !now.rows[0].removed_at ? "reviewed" : "removed" }, 409);
   }
   await notify(b.account_id, "documentStatus", { name: b.name, status, note });
-  await audit(req, me.id, "document.review", { type: "document", id }, note || null, {
-    shop: String(b.account_id),
-    before: { status: b.status, note: b.note },
-    after: { status, note },
-  });
   return answer({ result: "ok" });
 }, doneAgain);

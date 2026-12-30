@@ -6,6 +6,8 @@ import { shopOf } from "./campaigns";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail } from "./email";
+import { noteEmailFailure } from "./emailFailures";
+import { WAITED_TOO_LONG } from "@/components/diwan/emailKinds";
 import { firstName, nextCodeEmail, nextCodeLine, orderNo, orderNoticeFrame } from "./emailWords";
 import { CODE_EMAIL_AFTER_MINUTES, liveOrderSql, nextCodeOfOrder } from "./nextOrderCodes";
 import { orderForEmail } from "./orderEmailData";
@@ -119,9 +121,12 @@ export async function sweepNextCodeEmails(q?: Q): Promise<number> {
   const today = storeToday();
   /* ended before their email could go: closed, and said once */
   const ended = await pool.query(
-    `UPDATE store_next_codes SET email_state = 'done' WHERE used_order IS NULL AND email_state IS NULL AND ends < $1::date RETURNING order_number`,
+    `UPDATE store_next_codes SET email_state = 'done' WHERE used_order IS NULL AND email_state IS NULL AND ends < $1::date 
+     RETURNING account_id, order_number, EXISTS (SELECT 1 FROM store_orders o WHERE o.account_id = store_next_codes.account_id AND o.number = store_next_codes.order_number AND ${liveOrderSql("o")}) AS live`,
     [today],
   );
+  /* (the code of an order undone meanwhile was never to go) */
+  for (const r of ended.rows) if (r.live) await noteEmailFailure({ accountId: String(r.account_id), kind: "next-code", ref: String(r.order_number), order: Number(r.order_number), status: WAITED_TOO_LONG }, pool);
   if (ended.rows.length) console.warn(`[next-order codes] ${ended.rows.length} not emailed: past their last day before their email could go`);
   const tried = new Set<string>();
   let sent = 0;
@@ -274,6 +279,7 @@ async function sendCodeEmail(pool: Q, c: { accountId: string; code: string; orde
     if (status >= 400 && status < 500 && status !== 408) {
       giveBack();
       console.error(`[next-order codes] email for order ${c.orderId} refused (${status}): not tried again`);
+      await noteEmailFailure({ accountId: c.accountId, kind: "next-code", ref: String(c.number), order: Number(c.number), status }, pool as Pool);
       return (await done(), "skip");
     }
     /* no answer, or Resend's own trouble: it may have gone; it stays 'sending' and is sent again under the same key

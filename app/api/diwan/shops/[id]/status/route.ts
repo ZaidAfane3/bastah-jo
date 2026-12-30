@@ -7,6 +7,7 @@ import { planEnded, planOf } from "@/server/plans";
 import { body, notFound, reasonOf, shopId, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
+import { inTransaction } from "@/server/tickets";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +30,19 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
   if (refused) return refused;
   if (action === "suspend") {
     const reason = reasonOf(b?.reason)!;
-    const { rowCount } = await pool.query(
-      `UPDATE shops SET status = 'suspended', suspend_reason = $2, suspended_at = now(), updated_at = now() WHERE account_id = $1 AND status <> 'suspended'`,
-      /* staff-written text about the merchant: stored encrypted, like the other reasons (server/encryptData.ts) */
-      [id, seal(reason)],
-    );
-    if (!rowCount) return answer({ result: "already" }, 409);
-    await endWaitingSignIns(id);
-    await audit(req, staff.id, "shop.suspend", { type: "shop", id }, reason, { store: await shopNameOf(id) });
+    /* its line in the log is saved with it, or neither is */
+    const done = await inTransaction(async (c) => {
+      const { rows } = await c.query(
+        `UPDATE shops SET status = 'suspended', suspend_reason = $2, suspended_at = now(), updated_at = now() WHERE account_id = $1 AND status <> 'suspended' RETURNING account_id`,
+        /* staff-written text about the merchant: stored encrypted, like the other reasons (server/encryptData.ts) */
+        [id, seal(reason)],
+      );
+      if (!rows.length) return false;
+      await endWaitingSignIns(id, c);
+      await audit(req, staff.id, "shop.suspend", { type: "shop", id }, reason, { store: await shopNameOf(id, c) }, c);
+      return true;
+    });
+    if (!done) return answer({ result: "already" }, 409);
     await notify(id, "shopSuspended", { reason });
     return answer({ result: "ok" });
   }
@@ -53,6 +59,7 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
         `UPDATE shops SET status = 'active', suspend_reason = NULL, suspended_at = NULL, updated_at = now() WHERE account_id = $1 AND status = 'suspended'`,
         [id],
       )).rowCount ?? 0;
+      if (rowCount) await audit(req, staff.id, "shop.reactivate", { type: "shop", id }, reason || null, { store: await shopNameOf(id, c) }, c);
       await c.query(rowCount ? "COMMIT" : "ROLLBACK");
     } catch (e) {
       await c.query("ROLLBACK").catch(() => {});
@@ -61,7 +68,6 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
       c.release();
     }
     if (!rowCount) return answer({ result: "already" }, 409);
-    await audit(req, staff.id, "shop.reactivate", { type: "shop", id }, reason || null, { store: await shopNameOf(id) });
     /* its plan ended: the suspension is over, but customers still can't open it (server/planEnd.ts) */
     await notify(id, "shopReactivated", planEnded(await planOf(id)) ? { planEnded: 1 } : {});
     return answer({ result: "ok" });

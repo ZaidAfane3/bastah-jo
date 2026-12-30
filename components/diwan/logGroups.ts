@@ -14,7 +14,7 @@ export const MERCHANT_GROUPS = {
 } satisfies LogGroups;
 
 export const STAFF_GROUPS = {
-  signin: { en: "Sign-ins", ar: "تسجيلات الدخول", is: ["staff.login", "staff.logout", "staff.code_failed", "staff.email_confirmed", "staff.setup_wrong_key", "staff.devices_forgotten"] },
+  signin: { en: "Sign-ins", ar: "تسجيلات الدخول", is: ["staff.login", "staff.logout", "staff.code_failed", "staff.email_confirmed", "staff.setup_wrong_key", "staff.devices_forgotten", "signin."] },
   team: { en: "Team", ar: "الفريق", is: ["staff."] },
   payments: { en: "Payments and plans", ar: "المدفوعات والباقات", is: ["shop.payment", "shop.plan", "shop.credits", "shop.days", "payments.", "subscriptions.", "plan."] },
   stores: { en: "Stores", ar: "المتاجر", is: ["shop.", "shops.", "store_order.", "ship."] },

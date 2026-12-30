@@ -4,6 +4,7 @@ import { notify } from "@/server/notify";
 import { body, notFound, reasonOf, shopId, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
+import { inTransaction } from "@/server/tickets";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,15 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
   if (!reason) return answer({ result: "reason-needed" }, 400);
   const refused = await passwordAgain(req, staff, b?.myPassword, "shop.totp.off");
   if (refused) return refused;
-  const { rowCount } = await (await db()).query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on`, [id]);
-  if (!rowCount) return answer({ result: "already" }, 409);
-  await endWaitingSignIns(id);
-  await audit(req, staff.id, "shop.totp.off", { type: "shop", id }, reason, { store: await shopNameOf(id) });
+  /* its line in the log is saved with it, or neither is */
+  const done = await inTransaction(async (c) => {
+    const { rows } = await c.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on RETURNING id`, [id]);
+    if (!rows.length) return false;
+    await endWaitingSignIns(id, c);
+    await audit(req, staff.id, "shop.totp.off", { type: "shop", id }, reason, { store: await shopNameOf(id, c) }, c);
+    return true;
+  });
+  if (!done) return answer({ result: "already" }, 409);
   await notify(id, "twoStepOff");
   return answer({ result: "ok" });
   /* the merchant turned it on again since: off now, never the old "ok" */

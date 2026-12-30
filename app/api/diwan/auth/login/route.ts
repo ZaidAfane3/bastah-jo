@@ -1,13 +1,13 @@
 import type { NextRequest } from "next/server";
 import { emailOf } from "@/components/safe";
-import { answer, checkPassword, guarded, hashPassword, knownSigninPlace, noteSigninPlace, readJson, sameOrigin, signInTries, tooMany } from "@/server/auth";
+import { addressBusy, addressTry, answer, checkPassword, guarded, hashPassword, knownSigninPlace, noteSigninPlace, readJson, sameOrigin, SIGN_IN, signInTries } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { emailKey } from "@/server/crypto";
 import { db } from "@/server/db";
 import { dataKeyWorks } from "@/server/dataKey";
 import { maskEmail } from "@/server/emailVerify";
 import { audit, startStaffSession } from "@/server/staff";
-import { deviceKnown, deviceRemembered, sendSigninCode, staffCodesOn, startSignin } from "@/server/staffSignin";
+import { deviceHash, deviceKnown, deviceRemembered, sendSigninCode, staffCodesOn, startSignin } from "@/server/staffSignin";
 import { PASSWORD } from "@/components/safe";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,10 @@ const dummyHash = () => (dummy ??= hashPassword("diwan-no-such-staff"));
    - "wrong", "invalid", "slow-down", "forbidden". */
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-  if (tooMany(req, "diwan-login", 10, 15)) return answer({ result: "slow-down" }, 429);
+  /* as a merchant's sign-in: a ceiling on every sign-in from one address, and the wrong ones (given back when it was not one) */
+  if (addressBusy(req, "diwan-login", 60, SIGN_IN.minutes)) return answer({ result: "slow-down" }, 429);
+  const notWrong = addressTry(req, "diwan-login");
+  if (!notWrong && !deviceHash(req)) return answer({ result: "slow-down" }, 429);
   const body = await readJson(req, 2_000);
   if (!formOk("staffLogin", body)) return answer({ result: "invalid" }, 400);
   const email = emailOf(body?.email);
@@ -39,7 +42,7 @@ export const POST = guarded(async (req: NextRequest) => {
   const pool = await db();
   /* the server's data key is missing or wrong (server/dataKey.ts): the server's problem, not a wrong password, and not
      counted as a wrong try. The page says Diwan can't be reached right now. */
-  if (!(await dataKeyWorks(pool))) return answer({ result: "error" }, 503);
+  if (!(await dataKeyWorks(pool))) return (notWrong?.(), answer({ result: "error" }, 503));
   const { rows } = await pool.query(
     `SELECT id, email, lang, password_hash, active, must_change_password FROM staff WHERE email_hash = $1`,
     [emailKey(email)],
@@ -48,11 +51,14 @@ export const POST = guarded(async (req: NextRequest) => {
   /* as a merchant's sign-in (server/auth.ts signInTries): five wrong passwords on this email from one address and that
      address waits 15 minutes; wrong ones from everywhere together make each try wait longer, and at 50 hold the sign-in
      for 5 minutes except where the member signed in before, so nobody can keep a staff member out for long. Counted by the email typed, so an email that is not staff waits the same way. */
-  const gate = signInTries(req, `diwan-login:${emailKey(email)}`, 5, 15);
-  if (gate.blocked()) return answer({ result: "slow-down" }, 429);
+  const browser = await deviceKnown(req, String(s?.id ?? 0));
+  if (!notWrong && !browser) return answer({ result: "slow-down" }, 429);
+  const gate = signInTries(req, `diwan-login:${emailKey(email)}`, SIGN_IN["diwan-login"].account, SIGN_IN.minutes, browser);
+  const wait = () => (notWrong?.(), answer({ result: "slow-down" }, 429));
+  if (gate.blocked()) return wait();
   /* 50 wrong passwords on this email from everywhere together in 15 minutes: no password is checked for 5 minutes,
      except on a browser remembered for the member or from an address they signed in from before */
-  if (gate.held() && !(s && ((await deviceKnown(req, String(s.id))) || (await knownSigninPlace(req, `s:${s.id}`))))) return answer({ result: "slow-down" }, 429);
+  if (gate.held() && !browser && !(s && (await knownSigninPlace(req, `s:${s.id}`)))) return wait();
   gate.failed();
   await gate.slowDown();
   const ok = await checkPassword(password, s?.password_hash ?? (await dummyHash()));
@@ -61,6 +67,7 @@ export const POST = guarded(async (req: NextRequest) => {
     return answer({ result: "wrong" }, 401);
   }
   gate.passed();
+  notWrong?.();
 
   const id = String(s.id);
   /* a browser remembered for THIS member, with the account's current password and email: signed in now, no code */

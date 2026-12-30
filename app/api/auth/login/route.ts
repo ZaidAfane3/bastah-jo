@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { savedMobile } from "@/components/phone";
-import { answer, checkPassword, guarded, hashPassword, knownSigninPlace, noteLogin, noteSigninPlace, readJson, sameOrigin, signInTries, startSession, suspendedReply, tooMany } from "@/server/auth";
+import { addressBusy, addressTry, answer, bringsBrowser, checkPassword, guarded, hashPassword, knownBrowser, knownSigninPlace, noteLogin, noteSigninPlace, readJson, rememberBrowser, sameOrigin, SIGN_IN, signInTries, startSession, suspendedReply } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { emailKey, phoneKey } from "@/server/crypto";
 import { db } from "@/server/db";
@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 
 /* Signs in with an email or the mobile number the account signed up with. Answers: "ok"; "wrong" (no such account, or
    the password does not match: the same answer, after the same wait, so nobody can test which emails and mobiles have an
-   account); "slow-down" (too many tries from this address, or too many wrong ones on this email or mobile from this
-   address: wait 15 minutes; or 50 wrong ones on the account from everywhere together in 15 minutes: no password is
+   account); "slow-down" (too many wrong tries from this address, or too many of them on this email or mobile from this
+   address: wait 15 minutes, except on a browser the account signed in on before, which has a count of its own; or 50 wrong ones on the account from everywhere together in 15 minutes: no password is
    checked for 5 minutes, except from an address the account signed in from before, so nobody can keep the owner out
    where he usually signs in: server/auth.ts signInTries. Before that they only make each try wait longer); "suspended" (Bastah suspended the store: no sign-in until it is back; with the reason staff wrote and since
    when, told only after the right password); "code" (the account has 2-step sign-in on: a code went to its email, or by
@@ -27,13 +27,13 @@ export const dynamic = "force-dynamic";
 let dummy: Promise<string> | null = null;
 const dummyHash = () => (dummy ??= hashPassword("dukkan-no-such-account"));
 
-/* wrong tries on one email or mobile from one address */
-const ACCOUNT_TRIES = 10;
-const ACCOUNT_WAIT = 15;
-
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-  if (tooMany(req, "login", 20, 15)) return answer({ result: "slow-down" }, 429);
+  /* a ceiling on sign-ins from one address, right ones too (each costs the server a password check), and the wrong ones
+     (given back below when it was not one). A known browser is let past the second, once its account is found. */
+  if (addressBusy(req, "login", 100, SIGN_IN.minutes)) return answer({ result: "slow-down" }, 429);
+  const notWrong = addressTry(req, "login");
+  if (!notWrong && !bringsBrowser(req)) return answer({ result: "slow-down" }, 429);
   const body = await readJson(req, 2_000);
   if (!formOk("login", body)) return answer({ result: "invalid" }, 400);
   const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
@@ -43,7 +43,7 @@ export const POST = guarded(async (req: NextRequest) => {
   const pool = await db();
   /* the server's data key is missing or wrong: no account could be found, so this is not "wrong" (and not counted as a
      wrong try), it is the server's problem (server/dataKey.ts). The page says to try again later. */
-  if (!(await dataKeyWorks(pool))) return answer({ result: "error" }, 503);
+  if (!(await dataKeyWorks(pool))) return (notWrong?.(), answer({ result: "error" }, 503));
   const { rows } = await pool.query(
     `SELECT a.id, a.email, a.name, a.phone, a.password_hash, a.totp_on, COALESCE(s.status = 'suspended', false) AS suspended,
             s.suspend_reason, s.suspended_at
@@ -57,17 +57,22 @@ export const POST = guarded(async (req: NextRequest) => {
      what was typed, so it waits the same way as a real one */
   const mobile = savedMobile(id);
   const who = a ? `login:account:${a.id}` : `login:${mobile ? phoneKey(mobile) : emailKey(id)}`;
-  const gate = signInTries(req, who, ACCOUNT_TRIES, ACCOUNT_WAIT);
-  if (gate.blocked()) return answer({ result: "slow-down" }, 429);
+  const browser = await knownBrowser(req, String(a?.id ?? 0));
+  if (!notWrong && !browser) return answer({ result: "slow-down" }, 429);
+  const gate = signInTries(req, who, SIGN_IN.login.account, SIGN_IN.minutes, browser);
+  /* no password is checked: it uses up none of the address's wrong tries */
+  const wait = () => (notWrong?.(), answer({ result: "slow-down" }, 429));
+  if (gate.blocked()) return wait();
   /* wrong passwords from everywhere together reached the account's ceiling: held a few minutes, except where the
      account signed in before (server/auth.ts signInTries) */
-  if (gate.held() && !(a && (await knownSigninPlace(req, `m:${a.id}`)))) return answer({ result: "slow-down" }, 429);
+  if (gate.held() && !browser && !(a && (await knownSigninPlace(req, `m:${a.id}`)))) return wait();
   /* the try is counted before the password is checked, in the same step as the look above: tries sent all at once
      can't all pass the look while the first ones are still being checked. The right password forgets them again. */
   gate.failed();
   await gate.slowDown();
   if (!(await checkPassword(password, a?.password_hash ?? (await dummyHash()))) || !a) return answer({ result: "wrong" }, 401);
   gate.passed();
+  notWrong?.();
   /* told only to someone who knows the password, and the reason only then */
   if (a.suspended) return answer(suspendedReply(a.suspend_reason, a.suspended_at), 403);
 
@@ -94,6 +99,7 @@ export const POST = guarded(async (req: NextRequest) => {
   if (!(await startSession(res, req, String(a.id), { passwordHash: a.password_hash }))) return answer({ result: "wrong" }, 401);
   await noteLogin(String(a.id), req);
   await noteSigninPlace(req, `m:${a.id}`);
+  await rememberBrowser(res, req, String(a.id));
   logMerchant(a.id, "signin", { twoStep: false });
   touchShop(a.id);
   return res;
