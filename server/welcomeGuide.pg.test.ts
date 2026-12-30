@@ -2,6 +2,7 @@
    runs only with LOCAL_PG=1 and a DATABASE_URL given in the environment of a database on this computer whose name ends
    in _test:
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_guide_test npx vitest run server/welcomeGuide.pg.test.ts */
+import { GUIDE_PAGES } from "@/components/welcomeGuidePages";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -57,13 +58,13 @@ describe.skipIf(!ok)("the welcome guide of an account", () => {
   it("the first end is the one kept, and nothing changes it", async () => {
     const m = await merchant();
     expect(await m.post({ step: 6, end: "skip" })).toBe(200);
-    expect(await m.post({ step: 10, end: "done" })).toBe(200);
+    expect(await m.post({ step: GUIDE_PAGES.length, end: "done" })).toBe(200);
     expect(await m.post({ step: 7 })).toBe(200);
     expect(await m.kept()).toEqual({ step: 6, end: "skip", ended: true });
     expect(await m.get()).toMatchObject({ ask: false });
   });
 
-  it.each([{}, { step: 0 }, { step: 10 }, { step: 2.5 }, { step: "4" }, { end: "skip" }, { step: 2, end: "later" }, { step: 2, end: null }])("%j is refused", async (body) => {
+  it.each([{}, { step: 0 }, { step: GUIDE_PAGES.length + 1 }, { step: 2.5 }, { step: "4" }, { end: "skip" }, { step: 2, end: "later" }, { step: 2, end: null }])("%j is refused", async (body) => {
     const m = await merchant();
     expect(await m.post(body)).toBe(400);
     expect(await m.kept()).toEqual({ step: null, end: null, ended: false });
