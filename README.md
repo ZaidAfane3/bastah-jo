@@ -110,8 +110,8 @@ PostgreSQL.
   "Renew", "Upgrade" and the plan emails all lead there. The merchant picks a plan, sends one month's price to Bastah's
   CliQ name, uploads the transfer's receipt and only then types its number and sends the request (cards and Apple Pay are shown there as "coming soon"); the request (`plan_requests`) waits until staff confirm it in Diwan (the page tells him within 5 to 60 minutes: `cliqTimeNote`), which
   records the payment and starts, renews or changes the plan. While it waits he can send another request, with the right
-  number say: it keeps the receipt, replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
-  another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
+  number say: it keeps the receipt, replaces the first and counts from when the first was sent, so a store it keeps open stays open. Another
+  plan never cuts a paid one short: it waits and starts the day after the last paid day (`server/nextPlan.ts`). The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan, a theme or photo credits and correcting a payment go through `server/planTransfers.ts`.
   Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.

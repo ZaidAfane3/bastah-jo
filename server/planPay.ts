@@ -1,9 +1,10 @@
 import { payOutcome, PLAN_CLIQ_DEFAULT, type PlanPayInfo, type PlanRequest } from "@/components/planPay";
-import { isPlanId, PLAN_IDS, type PlanId } from "@/components/plans";
+import { isPlanId, nextPlanOf, PLAN_IDS, type PlanId } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
 import { plainText } from "./crypto";
 import { db } from "./db";
 import { readSetting, type Reader } from "./settings";
+import { nextOf } from "./nextPlan";
 import { sentInTimeSql } from "./planEnd";
 import { storeNumberText } from "./storeNumber";
 import { spentSql } from "./planTransfers";
@@ -13,14 +14,14 @@ import { ownReceipt, receiptOf } from "./transferReceipts";
 /* The merchant's side of paying for a plan by CliQ (components/planPay.ts): what the payment page shows, the request he
    sends once he paid, and another one in its place while it waits. Staff confirm or refuse it (app/api/diwan/plan-requests). */
 
-type ShopRow = { plan: PlanId | null; paidUntil: string | null; planDay: number | null; sentInTime: boolean; storeNumber: string };
+type ShopRow = { plan: PlanId | null; paidUntil: string | null; planDay: number | null; sentInTime: boolean; storeNumber: string; next: ReturnType<typeof nextOf> };
 
 /** The store's plan as saved. `lock`: held until the transaction ends, so a request is never sent, replaced or
     confirmed at the same moment as another (the confirming route locks the same row). */
 async function shopRow(accountId: string, q: Reader, lock = false): Promise<ShopRow | null> {
-  const { rows } = await q.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time, store_number FROM shops WHERE account_id = $1${lock ? " FOR UPDATE" : ""}`, [accountId]);
+  const { rows } = await q.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time, store_number, next_plan, next_months FROM shops WHERE account_id = $1${lock ? " FOR UPDATE" : ""}`, [accountId]);
   const r = rows[0];
-  return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true, storeNumber: storeNumberText(r.store_number) } : null;
+  return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true, storeNumber: storeNumberText(r.store_number), next: nextOf(r) } : null;
 }
 
 /** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it (a theme's or photo credits' aside):
@@ -41,7 +42,7 @@ async function requestOf(accountId: string, q: Reader): Promise<PlanRequest | nu
 export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
   const on = await db();
   const [plans, cliq, shop, request] = await Promise.all([readSetting("plans", on), readSetting("plan_cliq", on), shopRow(accountId, on), requestOf(accountId, on)]);
-  const now = shop ?? { plan: null, paidUntil: null, planDay: null, sentInTime: false, storeNumber: "" };
+  const now = shop ?? { plan: null, paidUntil: null, planDay: null, sentInTime: false, storeNumber: "", next: null };
   const today = storeToday();
   return {
     cliq: cliq ?? PLAN_CLIQ_DEFAULT,
@@ -50,24 +51,27 @@ export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
     paidUntil: now.paidUntil,
     sentInTime: now.sentInTime,
     plans: PLAN_IDS.map((id) => {
-      const { kind, until, credit } = payOutcome(plans, now, id, today);
-      return { id, price: plans.plans[id].price, kind, until, credit };
+      const { kind, until, starts } = payOutcome(now, id, today);
+      return { id, price: plans.plans[id].price, kind, until, starts };
     }),
+    next: nextPlanOf(now),
     request,
   };
 }
 
-export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "decided" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number } | { result: "cliq-changed" } | { result: "no-receipt" };
+export type Asked = { result: "ok"; request: PlanRequest } | { result: "waiting" } | { result: "decided" } | { result: "next" } | { result: "not-open" } | { result: "no-store" } | { result: "price-changed"; price: number } | { result: "cliq-changed" } | { result: "no-receipt" };
 
 /** "I've paid": one month of `plan` at `price` to `cliq`, as the page showed them, with the transfer's number and its receipt
     ("no-receipt": none, or not one of his). One waits at a time. `cliq` undefined: a page opened before it was sent along.
     `replaces`: the waiting request the page showed, which this one takes the place of (he typed a wrong number, say). It is
     a new row with its own id, so staff with the old one open can't confirm a number they did not check; it keeps the
     moment the first was sent, so a store kept open by it (server/planEnd.ts sentInTimeSql) stays open. "decided": staff
-    answered that one meanwhile. Refused for any reason: the first one stays as it was. */
+    answered that one meanwhile. "next": another plan he paid for waits already. Refused for any reason: the first one stays as it was. */
 export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; reference: string; receipt?: string | null; cliq?: string; replaces?: string }): Promise<Asked> =>
   inTransaction(async (c): Promise<Asked> => {
-    if (!(await shopRow(accountId, c, true))) return { result: "no-store" };
+    const shop = await shopRow(accountId, c, true);
+    if (!shop) return { result: "no-store" };
+    if (shop.next) return { result: "next" };
     const cliq = await readSetting("plan_cliq", c);
     if (!cliq?.cliq) return { result: "not-open" };
     const last = await requestOf(accountId, c);

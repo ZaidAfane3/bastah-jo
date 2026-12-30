@@ -460,7 +460,7 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
     search still finds an owner by the full email or mobile typed (their fingerprints, shopListSql). */
 export const SHOP_LIST_COLUMNS = `s.account_id AS id, s.name, s.slug, s.store_number, a.name AS owner,
   (${STATUS_SQL}) AS status, s.setup_done, s.published, (s.opened_at IS NOT NULL) AS opened, s.paused, s.ship_mode, s.product_count, ${STORE_PAGE_SQL},
-  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.free_used_at, s.free_used_of, s.free_until, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue`;
+  s.last_seen_at, s.created_at, s.plan, s.plan_paid_until::text AS plan_paid_until, s.next_plan, s.next_months, s.free_used_at, s.free_used_of, s.free_until, ${sentInTimeSql("s")} AS sent_in_time, COALESCE(s.plan_paid_until < ${JORDAN_TODAY}, false) AS overdue`;
 /** Where a listed store is on its free start (components/plans.ts freeStart), or null with a plan */
 export const freeStartOf = (r: { plan: PlanId | null; free_used_at: Date | null; free_used_of: number | null; free_until: Date | null; free_orders: number }, plans: PlansSetting, now: number): FreeStart | null =>
   freeStart(plans, { plan: r.plan, since: null, paidUntil: null, freeUsedAt: r.free_used_at?.toISOString() ?? null, freeUsedOf: r.free_used_of, freeUntil: r.free_until?.toISOString() ?? null }, Number(r.free_orders), now);

@@ -15,10 +15,10 @@ import { JORDAN_TODAY, jordanDate } from "./jordanSql";
 export const sentInTimeSql = (shop: string): string =>
   `EXISTS (SELECT 1 FROM plan_requests ends WHERE ends.account_id = ${shop}.account_id AND ends.status = 'waiting' AND ${jordanDate("ends.created_at")} <= ${shop}.plan_paid_until)`;
 
-/** Whether a shops row is closed because its plan ended: its last paid day passed, and no transfer sent by then waits for
-    staff. `shop`: the row's name in the query, never a value from outside. */
+/** Whether a shops row is closed because its plan ended: its last paid day passed, no transfer sent by then waits for
+    staff, and no other plan he paid for is about to start (server/nextPlan.ts). `shop`: the row's name in the query, never a value from outside. */
 export const planClosedSql = (shop: string): string =>
-  `COALESCE(${shop}.plan IS NOT NULL AND ${shop}.plan_paid_until < ${JORDAN_TODAY} AND NOT ${sentInTimeSql(shop)}, false)`;
+  `COALESCE(${shop}.plan IS NOT NULL AND ${shop}.plan_paid_until < ${JORDAN_TODAY} AND ${shop}.next_plan IS NULL AND NOT ${sentInTimeSql(shop)}, false)`;
 
 /** Whether a shops row is closed to customers: by its merchant, or because its plan ended */
 export const shutSql = (shop: string): string => `(${shop}.paused OR ${planClosedSql(shop)})`;

@@ -34,7 +34,3 @@ export function foundWords(t: T, f: F, p: FoundPayment): string {
 export type Dismissed = { about: string; ids: string[] };
 export const moneyKey = (m: { amount: string; reference: string; paidOn: string }): string => JSON.stringify([m.amount, m.reference, m.paidOn]);
 export const dismissed = (was: Dismissed | null, about: string, told: FoundPayment[]): Dismissed => ({ about, ids: [...new Set([...(was?.about === about ? was.ids : []), ...told.map((p) => p.id)])] });
-
-/** The days a change of plan keeps from the old one */
-export const creditWords = (t: T, f: F, credit: number): string =>
-  `${t("This counts the paid days left of the old plan, turned into days of the new one: ", "يشمل ذلك الأيام المدفوعة الباقية من الباقة السابقة بعد تحويلها إلى أيام من الجديدة: ")}${f.count(credit, ["day", "days"], { one: "يوم واحد", two: "يومان", few: "أيام", many: "يومًا" })}.`;

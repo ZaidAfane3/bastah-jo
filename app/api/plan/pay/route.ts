@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
    - POST { plan, price, reference, cliq, receipt, replaces? }: "I've paid". `receipt`: the id app/api/plan/receipt gave;
      "no-receipt" (409): none, or one that was let go. "ok" with the request; "waiting" (409: one waits
      already, other than `replaces`: the id of the waiting request this one takes the place of); "decided" (409: staff
-     answered that one meanwhile);
+     answered that one meanwhile); "next" (409: another plan he paid for starts when this one ends);
      "price-changed" (409, with the price now: staff changed it since the page opened); "cliq-changed" (409: the
      CliQ name did); "not-open" (409: Diwan has no CliQ
      name); "invalid" (400); "slow-down" (429: 10 in an hour).

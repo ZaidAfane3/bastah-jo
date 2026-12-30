@@ -15,6 +15,8 @@
    - A paid plan ends with its last paid day, in Jordan (owner, 29 Dec 2026): not renewed by then, the store closes to its
      customers at once (planClosed, server/planEnd.ts). His dashboard stays open to him, nothing is deleted, and a
      recorded payment opens the store again by itself.
+   - Another plan never cuts a paid one short (owner, 30 Dec 2026): paid for while one runs, it waits (shops.next_plan) and
+     starts the day after its last paid day (server/nextPlan.ts).
    - No trial days and no fourth plan. Bastah Ship and WhatsApp messages are outside the plans. */
 
 import type { Lang } from "./content";
@@ -157,6 +159,10 @@ export type StorePlanRow = {
   sentInTime?: boolean;
   /** published, and not closed by its merchant: customers can open it, unless its plan ended */
   live?: boolean;
+  /** another plan he paid for, which starts when this one ends (shops.next_plan, server/nextPlan.ts) */
+  next?: { plan: PlanId; months: number } | null;
+  /** the day of the month it is paid to (planDayOf) */
+  planDay?: number | null;
 };
 
 /** The plan a store has: the one given, else the free start's */
@@ -166,11 +172,11 @@ export const planIn = (s: PlansSetting, row: Pick<StorePlanRow, "plan">): PlanId
     day after it. A transfer he sent by that day keeps it open until staff answer; one sent later doesn't open it. A plan
     with no date never ends. The same rule in SQL: server/planEnd.ts planClosedSql. */
 export const planClosed = (row: StorePlanRow, today: string): boolean =>
-  row.plan !== null && row.paidUntil !== null && today > row.paidUntil && !row.sentInTime;
+  row.plan !== null && row.paidUntil !== null && today > row.paidUntil && !row.sentInTime && !row.next;
 
 const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const daysBetween = (from: string, to: string) => Math.round((dayAt(to) - dayAt(from)) / 86_400_000);
-const addDays = (d: string, n: number) => new Date(dayAt(d) + n * 86_400_000).toISOString().slice(0, 10);
+export const addDays = (d: string, n: number) => new Date(dayAt(d) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Where a store stands near and past the last paid day of its plan */
 export type Renewal = {
@@ -183,9 +189,9 @@ export type Renewal = {
   closesOn: string;
 };
 
-/** Null while there is nothing to say: no plan, no paid-until date, or more than `warnDays` days left */
+/** Null while there is nothing to say: no plan, no paid-until date, more than `warnDays` days left, or his next plan is paid */
 export function renewalOf(s: PlansSetting, row: StorePlanRow, today: string): Renewal | null {
-  if (row.plan === null || row.paidUntil === null) return null;
+  if (row.plan === null || row.paidUntil === null || row.next) return null;
   const left = daysBetween(today, row.paidUntil);
   if (left > s.warnDays) return null;
   return { state: left >= 0 ? "ending" : planClosed(row, today) ? "closed" : "held", left, closesOn: addDays(row.paidUntil, 1) };
@@ -259,6 +265,12 @@ export function extendPaidUntil(paidUntil: string | null, months: number, today:
   return `${last.getUTCFullYear()}-${String(last.getUTCMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/** A plan he paid for that waits for the one he is on to end: its first and last days */
+export type NextPlan = { plan: PlanId; from: string; until: string };
+/** The same from the store's saved row; null: none waits */
+export const nextPlanOf = (row: Pick<StorePlanRow, "paidUntil" | "next" | "planDay">): NextPlan | null =>
+  row.next && row.paidUntil ? { plan: row.next.plan, from: addDays(row.paidUntil, 1), until: extendPaidUntil(row.paidUntil, row.next.months, row.paidUntil, row.planDay ?? null) } : null;
+
 /** The first Jordan month ("2026-10") the reports of a plan go back to, or null for all of them */
 export function reportsFrom(months: number, today: string): string | null {
   if (months <= 0) return null;
@@ -328,6 +340,8 @@ export type MerchantPlan = {
   fromPrice: number;
   since: string | null;
   paidUntil: string | null;
+  /** another plan he paid for, which starts when this one ends */
+  next: NextPlan | null;
   /** his plan ends soon, or ended (renewalOf) */
   renewal: Renewal | null;
   /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
@@ -359,6 +373,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     fromPrice: s.plans.basic.price,
     since: row.since,
     paidUntil: row.paidUntil,
+    next: nextPlanOf(row),
     renewal,
     /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
     checking: checking || renewal?.state === "held",

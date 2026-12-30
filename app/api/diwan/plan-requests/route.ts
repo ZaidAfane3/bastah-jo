@@ -6,7 +6,6 @@ import { answer } from "@/server/auth";
 import { db } from "@/server/db";
 import { JORDAN_TODAY } from "@/server/jordanSql";
 import { liveSql, sentInTimeSql } from "@/server/planEnd";
-import { readSetting } from "@/server/settings";
 import { staffRoute } from "@/server/staff";
 import { themeNames } from "@/server/themeNames";
 import { sentReceiptOf } from "@/server/transferReceipts";
@@ -26,7 +25,7 @@ export const GET = staffRoute("billing", async () => {
          FROM ${table} r JOIN shops s ON s.account_id = r.account_id JOIN accounts a ON a.id = r.account_id LEFT JOIN transfer_receipts t ON t.id = r.receipt_id
         WHERE r.status = 'waiting' ORDER BY ${first}r.created_at, r.id LIMIT 200`,
     );
-  const [setting, plans, themes, credits] = await Promise.all([readSetting("plans", pool), from("plan_requests", "plan", "ended DESC, "), from("theme_requests", "theme_id"), from("photo_credit_requests", "credits")]);
+  const [plans, themes, credits] = await Promise.all([from("plan_requests", "plan", "ended DESC, "), from("theme_requests", "theme_id"), from("photo_credit_requests", "credits")]);
   const today = storeToday();
   const sent = (r: Record<string, unknown>) => ({
     id: String(r.id),
@@ -44,8 +43,8 @@ export const GET = staffRoute("billing", async () => {
   });
   const rows = plans.rows.map((r): PlanTransfer => {
     const row = sent(r);
-    const { kind, until, credit } = payOutcome(setting, { ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true }, r.plan, today);
-    return { ...row, plan: r.plan, ended: r.ended === true, held: r.ended === true && r.sent_in_time === true, live: r.live === true, gives: { kind, until, credit } };
+    const { kind, until, starts } = payOutcome({ ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true }, r.plan, today);
+    return { ...row, plan: r.plan, ended: r.ended === true, held: r.ended === true && r.sent_in_time === true, live: r.live === true, gives: { kind, until, starts } };
   });
   /* each theme's name is asked for once */
   const names = new Map<string, ReturnType<typeof themeNames>>();

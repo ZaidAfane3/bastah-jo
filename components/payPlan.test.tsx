@@ -38,13 +38,13 @@ describe("the page's state", () => {
     expect(pickedPlan(null, info({ plan: null }))).toBeNull();
     expect(payPlanHref("pro")).toBe("/settings/plan?plan=pro");
   });
-  it("says the last day for sure only when renewing a plan still paid", () => {
-    expect(fixedDay(info(), "renew", today)).toBe(true);
-    expect(fixedDay(info({ paidUntil: "2026-12-20" }), "renew", today)).toBe(false);
+  it("says the last day for sure only while the plan he is on is still paid", () => {
+    expect(fixedDay(info(), { kind: "renew", starts: null }, today)).toBe(true);
+    expect(fixedDay(info({ paidUntil: "2026-12-20" }), { kind: "renew", starts: null }, today)).toBe(false);
     /* his transfer was sent by that day: the month goes on from it, whichever day it is confirmed */
-    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "renew", today)).toBe(true);
-    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), "change", today)).toBe(false);
-    expect(fixedDay(info(), "change", today)).toBe(false);
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), { kind: "renew", starts: null }, today)).toBe(true);
+    expect(fixedDay(info({ paidUntil: "2026-12-20", sentInTime: true }), { kind: "change", starts: null }, today)).toBe(false);
+    expect(fixedDay(info(), { kind: "change", starts: null }, today)).toBe(false);
   });
 });
 
@@ -143,9 +143,9 @@ describe("the page", () => {
     expect(draw("ar", ready(i))).toContain("تأكد وصول تحويلك");
     expect(pickedPlan(null, info({ plan: "pro", request: request({ status: "received", plan: "growth" }) }))).toBe("pro");
   });
-  it("shows where to send the money, how much, his store number, and what his days left become", () => {
+  it("shows where to send the money, how much, his store number, and when it starts", () => {
     const html = draw("en", ready(info()), "pro");
-    for (const x of ["TESTNAME", "Test Holder", "39.99", "1042", "9 days", "I&#x27;ve paid"]) expect(html).toContain(x);
+    for (const x of ["TESTNAME", "Test Holder", "39.99", "1042", "18 January 2027", "I&#x27;ve paid"]) expect(html).toContain(x);
     expect(draw("ar", ready(info()), "pro")).toContain("دفعت");
   });
   it("shows a card and Apple Pay beside CliQ, off and coming soon", () => {
@@ -218,12 +218,19 @@ describe("the page", () => {
     expect(draw("en", refused(39.99))).not.toContain("Your last request was for");
     expect(draw("en", refused(29.99), "basic")).not.toContain("Your last request was for");
   });
-  it("counts one day left as one day in Arabic", () => {
-    const left = (credit: number) => ready(info({ plans: base.plans.map((p) => (p.id === "pro" ? { ...p, credit } : p)) }));
-    expect(draw("ar", left(1), "pro")).toContain("أيامك المدفوعة المتبقية تصبح يومًا واحدًا منها");
-    expect(draw("ar", left(2), "pro")).toContain("تصبح يومين منها");
-    expect(draw("ar", left(11), "pro")).toContain("تصبح 11 يومًا منها");
-    expect(draw("en", left(1), "pro")).toContain("become 1 day of it");
+  it("says another plan starts after the one he is on, with the day, and that this one starts at once when the old one ended", () => {
+    expect(draw("en", ready(info()), "pro")).toContain("You keep the Growth plan until its last paid day. This one starts on 18 January 2027.");
+    expect(draw("ar", ready(info()), "basic")).toContain("تبقى على باقة النمو حتى آخر يوم مدفوع فيها، ثم تبدأ هذه الباقة في");
+    expect(draw("en", ready(info()), "pro")).not.toContain("if confirmed today");
+    const ended = ready(info({ paidUntil: "2026-12-20", plans: samplePay("growth", "2026-12-20", today).plans }));
+    expect(draw("en", ended, "pro")).toContain("It starts the day your transfer is confirmed.");
+  });
+  it("shows the next plan he paid for, and nothing to pay until it starts", () => {
+    const next = { plan: "pro", from: "2027-01-18", until: "2027-02-17" } as const;
+    const html = draw("en", ready(info({ next })), "basic");
+    expect(html).toContain("The Pro plan starts by itself on 18 January 2027");
+    expect(html).not.toMatch(/<form|TESTNAME|radio/);
+    expect(draw("ar", ready(info({ next })))).toContain("باقتك التالية مدفوعة");
   });
   it("opens the plans page in the same tab, from here and from Settings, so its buttons come back to the payment page", () => {
     for (const [lang, href] of [["en", "/en/pricing"], ["ar", "/pricing"]] as const) {

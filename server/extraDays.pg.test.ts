@@ -174,7 +174,7 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     expect((await give(s.id, 7)).status).toBe(200);
     const r = await row(s.id);
     expect(r).toMatchObject({ until: "2031-02-28", plan_day: 28 });
-    expect(payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: r.until, planDay: r.plan_day }, "growth", "2031-02-01")).toMatchObject({ kind: "renew", until: "2031-03-28" });
+    expect(payOutcome({ plan: "growth", paidUntil: r.until, planDay: r.plan_day }, "growth", "2031-02-01")).toMatchObject({ kind: "renew", until: "2031-03-28" });
   });
 
   it("a transfer sent before or after the days, confirmed later: its month starts from the new last day", async () => {
@@ -190,7 +190,7 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
       expect((await row(s.id)).until).toBe(to);
       expect(planEnded(await planOf(s.id))).toBe(false);
       const id = String((await one(`SELECT id FROM plan_requests WHERE account_id = $1`, [s.id])).id);
-      const gives = payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: to, planDay: Number(to.slice(8)) }, "growth", storeToday());
+      const gives = payOutcome({ plan: "growth", paidUntil: to, planDay: Number(to.slice(8)) }, "growth", storeToday());
       const r = await POST(req(`/api/diwan/plan-requests/${id}`, "POST", { confirm: true, until: gives.until, myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id }) });
       expect(await r.json()).toMatchObject({ result: "ok" });
       expect((await row(s.id)).until).toBe(gives.until);
@@ -206,7 +206,7 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     expect(await give(s.id, 7, { until: real(7) })).toEqual({ status: 409, result: "waiting" });
     expect((await row(s.id)).until).toBe(real(-20));
     const id = String((await one(`SELECT id FROM plan_requests WHERE account_id = $1`, [s.id])).id);
-    const { until } = payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: real(-20), planDay: Number(real(-20).slice(8)), sentInTime: true }, "growth", storeToday());
+    const { until } = payOutcome({ plan: "growth", paidUntil: real(-20), planDay: Number(real(-20).slice(8)), sentInTime: true }, "growth", storeToday());
     const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
     const r = await POST(req(`/api/diwan/plan-requests/${id}`, "POST", { confirm: true, until, myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id }) });
     expect([r.status, await r.json()]).toMatchObject([200, { result: "ok" }]);
@@ -266,7 +266,7 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     await transfer(s.id);
     expect((await give(s.id, 14)).status).toBe(200);
     const id = String((await one(`SELECT id FROM plan_requests WHERE account_id = $1`, [s.id])).id);
-    const gives = payOutcome(PLANS_DEFAULT, { plan: null, paidUntil: null, planDay: null }, "growth", storeToday());
+    const gives = payOutcome({ plan: null, paidUntil: null, planDay: null }, "growth", storeToday());
     const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
     expect((await POST(req(`/api/diwan/plan-requests/${id}`, "POST", { confirm: true, until: gives.until, myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id }) })).status).toBe(200);
     expect(await row(s.id)).toMatchObject({ plan: "growth", until: gives.until });
@@ -381,12 +381,12 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
     const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
     const confirm = async (id: string, plan: PlanId, amount: number) => {
       const was = await row(id);
-      const gives = payOutcome(PLANS_DEFAULT, { plan: was.plan, paidUntil: was.until, planDay: was.plan_day }, plan, storeToday());
+      const gives = payOutcome({ plan: was.plan, paidUntil: was.until, planDay: was.plan_day }, plan, storeToday());
       const r = await one(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, $2, $3, $4) RETURNING id`, [id, plan, amount, `TB-${++n}`]);
       const res = await POST(req(`/api/diwan/plan-requests/${r.id}`, "POST", { confirm: true, until: gives.until, myPassword: PASSWORD }, staffCookie), ctx(String(r.id)));
       expect(await res.json()).toMatchObject({ result: "ok" });
     };
-    for (const [plan, amount] of [["growth", 19.99], ["pro", 39.99]] as const) {
+    for (const [plan, amount] of [["growth", 19.99]] as const) {
       const s = await store("growth");
       /* given 30 days, 29 of them used by now */
       await paidTo(s.id, real(1));

@@ -5,9 +5,9 @@ import { answer } from "@/server/auth";
 import { seal } from "@/server/crypto";
 import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
+import { givenPlan, givePlan } from "@/server/nextPlan";
 import { liveSql, sentInTimeSql } from "@/server/planEnd";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney } from "@/server/planTransfers";
-import { readSetting } from "@/server/settings";
 import { body, dayOf, notFound, reasonOf, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -30,6 +30,7 @@ export const dynamic = "force-dynamic";
      is open only while this transfer waits: closing it would shut the store with no word of why;
    - { refuse: true, reason, held? }: it did not. The merchant reads the reason word for word, in his bell and by email.
      `held` false: the box did not say that this closes the store; 409 "closes" when it now does, and nothing is saved;
+   Another plan than the one that runs waits for it to end (server/nextPlan.ts); 409 "next" when one waits already.
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const id = /^\d{1,18}$/.test(ctx.params.id ?? "") ? ctx.params.id : null;
@@ -61,7 +62,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     const { rows: owner } = await c.query(`SELECT account_id FROM plan_requests WHERE id = $1`, [id]);
     if (!owner.length) return await stop({ result: "not-found" }, 404);
     const shop = String(owner[0].account_id);
-    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time, ${liveSql("shops")} AS live FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
+    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, next_plan, ${sentInTimeSql("shops")} AS sent_in_time, ${liveSql("shops")} AS live FROM shops WHERE account_id = $1 FOR UPDATE`, [shop]);
     const { rows: asked } = await c.query(`SELECT plan, amount::text AS amount, reference, status, ${jordanDate("created_at")}::text AS sent_on FROM plan_requests WHERE id = $1 FOR UPDATE`, [id]);
     const [s, r] = [shops[0], asked[0] as { plan: PlanId; amount: string; reference: string; status: string; sent_on: string } | undefined];
     if (!s || !r) return await stop({ result: "not-found" }, 404);
@@ -74,17 +75,16 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     /* it moved between the day he sent its number and today */
     const money = { shop, amount, reference: r.reference, from: r.sent_on, to: today };
     const before = { plan: isPlanId(s.plan) ? s.plan : null, paidUntil: (s.until as string | null) ?? null };
-    const gives = payOutcome(await readSetting("plans", c), { ...before, planDay: s.plan_day == null ? null : Number(s.plan_day), sentInTime: s.sent_in_time === true }, r.plan, today);
+    const gives = payOutcome({ ...before, planDay: s.plan_day == null ? null : Number(s.plan_day), sentInTime: s.sent_in_time === true }, r.plan, today);
     /* the plan ended, and only this transfer keeps it from closing the store (planEnd.ts) */
     const held = s.sent_in_time === true && before.paidUntil !== null && before.paidUntil < today;
-    /* the store's plan starts or goes on, paid by this payment */
+    /* the store's plan starts or goes on, or the next one waits for it to end, paid by this payment */
     const start = async (payment: string) => {
-      await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = 0 WHERE account_id = $1`,
-        [shop, r.plan, gives.until, today, gives.planDay],
-      );
-      await audit(req, staff.id, "shop.plan", target, null, { before, after: { plan: r.plan, paidUntil: gives.until }, payment, store }, c);
+      await givePlan(c, shop, r.plan, gives, 1, today);
+      await audit(req, staff.id, "shop.plan", target, null, { ...givenPlan(before, r.plan, gives), payment, store }, c);
     };
+    /* one plan waits at a time (askPlan refuses another transfer until it starts) */
+    const nextWaits = s.next_plan !== null;
 
     if (!confirm) {
       /* the plan ended since he opened the box, which did not say that refusing closes the store */
@@ -102,17 +102,19 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
          shut while he reads that his transfer was confirmed. Refused with the reason, or confirmed as other money. */
       if (twin.months !== 0 && held) return await stop({ result: "spent" });
       if (twin.months === 0) {
+        if (nextWaits) return await stop({ result: "next" });
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);
         await start(twin.id);
         /* the payment was told of when it was recorded; that it pays for a plan is new */
-        const news = { amount: twin.amount, method: twin.method, plan: r.plan, until: gives.until };
+        const news = { amount: twin.amount, method: twin.method, plan: r.plan, until: gives.until, ...(gives.starts ? { starts: gives.starts } : {}) };
         await notify(shop, "paymentReceived", news, c);
         tell = () => emailNotice(shop, "paymentReceived", news);
       }
       await closeTransfer(c, transfer, twin.id, String(staff.id));
       await audit(req, staff.id, "shop.payment_linked", target, null, { request: id, payment: twin.id, plan: r.plan, amount, method: "cliq", reference: r.reference, store }, c);
     } else {
+      if (nextWaits) return await stop({ result: "next" });
       if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
       await lockReference(c, foldReference(r.reference));
       /* the same money marked by hand already ("Mark as paid"), sent twice by the merchant, or another store's transfer */
@@ -122,7 +124,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await start(payment);
       await closeTransfer(c, transfer, payment, String(staff.id));
       await audit(req, staff.id, "shop.payment", target, null, { payment, amount, method: "cliq", store }, c);
-      const news = { amount, method: "cliq", plan: r.plan, until: gives.until };
+      const news = { amount, method: "cliq", plan: r.plan, until: gives.until, ...(gives.starts ? { starts: gives.starts } : {}) };
       await notify(shop, "paymentReceived", news, c);
       tell = () => emailNotice(shop, "paymentReceived", news);
     }

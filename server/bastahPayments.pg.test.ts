@@ -57,7 +57,7 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
   /* a transfer sent, and staff's answer to it through Diwan's own route */
   const sendPlan = async (s: Shop, reference: string) => String((await one(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, 'growth', $2, $3) RETURNING id`, [s.id, PLANS_DEFAULT.plans.growth.price, reference])).id);
   const sendTheme = async (s: Shop, reference: string) => String((await one(`INSERT INTO theme_requests (account_id, theme_id, amount, reference) VALUES ($1, 'lamma', 39, $2) RETURNING id`, [s.id, reference])).id);
-  const until = payOutcome(PLANS_DEFAULT, { plan: null, paidUntil: null, planDay: null }, "growth", today).until;
+  const until = payOutcome({ plan: null, paidUntil: null, planDay: null }, "growth", today).until;
   const answerPlan = async (id: string, body: object) => call(await import("@/app/api/diwan/plan-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
   const answerTheme = async (id: string, body: object) => call(await import("@/app/api/diwan/theme-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
   /* a pack of photo credits, bought through his own page's route with its receipt */

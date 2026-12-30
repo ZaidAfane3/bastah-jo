@@ -129,7 +129,7 @@ const { PlanCliqCard } = await import("@/app/diwan/(console)/settings/PlanCliqCa
 
 const row = (id: string, o: object = {}) => ({
   id, shopId: "7", shop: "Cedar", storeNumber: 91001, owner: "Rami", lang: "ar", suspended: false, plan: "growth", amount: "19.990", reference: `FT${id}`, sentAt: "2026-12-28T10:00:00Z",
-  receipt: null, current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", credit: 0 }, ...o,
+  receipt: null, current: { plan: null, paidUntil: null }, gives: { kind: "start", until: "2027-01-28", starts: null }, ...o,
 });
 const theme = (id: string, o: object = {}) => ({
   id, shopId: "8", shop: "Olive", storeNumber: 91002, owner: "Dana", lang: "en", theme: "lamma", themeName: { en: "Lamma", ar: "لَمّة" }, amount: "39.000", reference: `FT-T${id}`, sentAt: "2026-12-28T11:00:00Z", receipt: null,
@@ -318,7 +318,7 @@ describe("the transfers to confirm", () => {
 
   it("refusing what keeps a store open says that it closes it, and a payment of an earlier month is never this one", async () => {
     const body = () => shown();
-    server.rows = [{ ...row("1"), ended: true, held: true, live: true, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, { ...row("2"), gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, row("3"), { ...row("4"), ended: true, held: true, live: false, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }];
+    server.rows = [{ ...row("1"), ended: true, held: true, live: true, gives: { kind: "renew", until: "2027-01-28", starts: null } }, { ...row("2"), gives: { kind: "renew", until: "2027-01-28", starts: null } }, row("3"), { ...row("4"), ended: true, held: true, live: false, gives: { kind: "renew", until: "2027-01-28", starts: null } }];
     await start(createElement(Console));
     const refusing = async (i: number) => {
       await press("Refuse", i);
@@ -342,7 +342,7 @@ describe("the transfers to confirm", () => {
   });
 
   it("a plan that ended while the box was open: refusing asks again, saying it closes the store", async () => {
-    server.rows = [{ ...row("1"), live: true, held: false, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }];
+    server.rows = [{ ...row("1"), live: true, held: false, gives: { kind: "renew", until: "2027-01-28", starts: null } }];
     await start(createElement(Console));
     net.answer = (_, __, b) => (b.held ? { ok: true, status: 200, data: { result: "ok" } } : { ok: false, status: 409, data: { result: "closes" } });
     await press("Refuse", 0);
