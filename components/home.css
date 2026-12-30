@@ -56,6 +56,8 @@ html[lang=en] .lp{line-height:1.65}
 html[lang=en] .lp h1,html[lang=en] .lp h2{letter-spacing:-.025em}
 .lp .display{font-weight:700;font-size:clamp(34px,4.2vw,56px);line-height:1.12}
 html[lang=en] .lp .display{line-height:1.02}
+/* a page's title with a picture beside it (site/parts.tsx) */
+.lp .display--beside{font-size:clamp(31px,3.4vw,46px)}
 .lp .h2{font-weight:700;font-size:clamp(26px,2.8vw,38px);line-height:1.18}
 html[lang=en] .lp .h2{line-height:1.06}
 .lp .h3{font-weight:600;font-size:clamp(19px,1.6vw,21px);line-height:1.35}
@@ -162,7 +164,7 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .burger svg{width:22px;height:22px}
 .lp .sheet{position:fixed;inset:0;z-index:200;background:var(--page);display:flex;flex-direction:column;visibility:hidden;opacity:0;transition:opacity .3s var(--ease),visibility .3s;overflow-y:auto}
 .lp .sheet.open{visibility:visible;opacity:1}
-.lp .sheet__top{display:flex;align-items:center;justify-content:space-between;height:64px;padding-inline:18px;border-bottom:1px solid var(--line)}
+.lp .sheet__top{flex:none;display:flex;align-items:center;justify-content:space-between;height:64px;padding-inline:18px;border-bottom:1px solid var(--line)}
 .lp .sheet__body{padding:12px 18px 28px;display:flex;flex-direction:column}
 .lp .sheet__group{font:600 13px/1 var(--display);color:var(--muted);margin:22px 0 6px}
 .lp .sheet__body a.sl{display:flex;align-items:center;min-height:50px;font:500 19px/1.3 var(--display);color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
@@ -868,5 +870,8 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 @property --light-x{syntax:"<length>";inherits:false;initial-value:-600px}
 @property --light-y{syntax:"<length>";inherits:false;initial-value:-600px}
 @property --light{syntax:"<number>";inherits:false;initial-value:0}
-.lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr,.lp .bst-happy{background-image:radial-gradient(circle 270px at var(--light-x) var(--light-y),rgb(var(--lavender)/calc(.14*var(--light))),rgb(var(--lavender)/calc(.07*var(--light))) 56%,transparent)}
-.lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky,.bst-happy){transition:--light .5s}
+.lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr,.lp .bst-happy{background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
+.lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky,.bst-happy),.soft-light{transition:--light .5s}
+/* the same light on a page that isn't built from .lp (YourStore.tsx): behind what is in it, over its own colour */
+.soft-light{position:relative;isolation:isolate}
+.soft-light::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--light:inherit;--light-x:inherit;--light-y:inherit;background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}

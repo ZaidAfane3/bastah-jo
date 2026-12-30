@@ -32,7 +32,7 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside,
   const words = (
     <div className="head">
       <span className="eyebrow">{eyebrow[lang]}</span>
-      <h1 className="display" style={{ fontSize: beside ? "clamp(36px,4.2vw,58px)" : "clamp(38px,5.4vw,72px)" }}>
+      <h1 className={beside ? "display display--beside" : "display"}>
         <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
       </h1>
       <p className="lead">{lead[lang]}</p>
