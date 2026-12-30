@@ -41,7 +41,7 @@ export function nearestRatio(w: number, h: number): (typeof RATIOS)[number] {
 /** Why there is no photo: "busy" (too many asked, or its host is down), "slow" (no answer in time), "setup" (the key, its
     credit or the model's name: Bastah's to fix), "refused" (the model won't do this picture), "answer" (not a picture) */
 export type PhotoProblem = "busy" | "slow" | "setup" | "refused" | "answer";
-export type PhotoMade = { picture: Buffer; cost: number | null } | { problem: PhotoProblem; said: string };
+export type PhotoMade = { picture: Buffer; cost: number | null } | { problem: PhotoProblem; said: string; cost: number | null };
 
 async function textOf(r: Response): Promise<string | null> {
   const parts: Uint8Array[] = [];
@@ -90,13 +90,14 @@ export async function askPhotoModel(o: { model: string; prompt: string; jpeg: Bu
       /* not JSON: told below */
     }
     const said = `${r.status} ${String(data?.error?.message ?? "").slice(0, 300)}`.trim();
-    if (!r.ok) return { problem: problemOf(r.status), said };
+    const took = data?.usage?.cost;
+    const cost = typeof took === "number" && took >= 0 && took < 1_000 ? took : null;
+    if (!r.ok) return { problem: problemOf(r.status), said, cost };
     const b64 = data?.data?.[0]?.b64_json;
-    if (typeof b64 !== "string" || !b64) return { problem: data?.error ? "refused" : "answer", said: data?.error ? said : "no picture in the answer" };
-    const cost = data?.usage?.cost;
-    return { picture: Buffer.from(b64.replace(/^data:[^,]*,/, ""), "base64"), cost: typeof cost === "number" && cost >= 0 && cost < 1_000 ? cost : null };
+    if (typeof b64 !== "string" || !b64) return { problem: data?.error ? "refused" : "answer", said: data?.error ? said : "no picture in the answer", cost };
+    return { picture: Buffer.from(b64.replace(/^data:[^,]*,/, ""), "base64"), cost };
   } catch (e) {
     const slow = (e as Error)?.name === "TimeoutError";
-    return { problem: slow ? "slow" : "busy", said: slow ? `no answer in ${WAIT / 1000} s` : "the service could not be reached" };
+    return { problem: slow ? "slow" : "busy", said: slow ? `no answer in ${WAIT / 1000} s` : "the service could not be reached", cost: null };
   }
 }

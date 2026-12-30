@@ -390,6 +390,26 @@ describe.skipIf(!ok)("photo credits", () => {
     expect((await lines(s.id)).length).toBe(5);
   });
 
+  it("a photo that can't be sent never uses a credit, and one the service refuses gives it back once, its cost kept for staff", async () => {
+    await photoAi({ limits: { basic: 0, growth: 0, pro: 0 } });
+    const s = await withCredits();
+    const before = calls;
+    /* a picture that moves is told at once: no row, no call, no credit */
+    const frame = (c: string) => sharp({ create: { width: 30, height: 30, channels: 3, background: c } }).png().toBuffer();
+    const moving = await sharp([await frame("#a00"), await frame("#0a0")], { join: { animated: true } }).webp({ loop: 0 }).toBuffer();
+    const kept = await (await import("./media")).putMedia(pool, s.id, "product", new Uint8Array(moving));
+    if (!kept.ok) throw new Error(kept.problem);
+    expect((await improve(s, kept.url)).data).toEqual({ result: "invalid" });
+    expect((await improve(s, "/media/none")).data).toEqual({ result: "invalid" });
+    expect([calls, await lines(s.id)]).toEqual([before, [{ kind: "added", amount: 20, balance: 20 }]]);
+    /* refused by the service, which took money for it */
+    reply = () => Response.json({ error: { message: "policy" }, usage: { cost: 0.03 } }, { status: 403 });
+    const bad = await makeOne(s, await photoOf(s));
+    expect(bad).toMatchObject({ status: "failed", paid: true });
+    expect((await lines(s.id)).slice(1)).toEqual([{ kind: "used", amount: -1, balance: 19 }, { kind: "returned", amount: 1, balance: 20 }]);
+    expect((await rowsOf(`SELECT cost::float AS cost, problem LIKE 'refused:%' AS refused FROM photo_edits WHERE id = $1`, [bad.id]))[0]).toEqual({ cost: 0.03, refused: true });
+  });
+
   it("the record can't be changed or deleted, only added to; it goes with the account", async () => {
     const s = await withCredits();
     const [line] = await rowsOf(`SELECT id FROM photo_credits WHERE account_id = $1`, [s.id]);

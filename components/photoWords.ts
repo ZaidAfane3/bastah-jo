@@ -46,9 +46,10 @@ export const PHOTO_WORDS = {
     notUsed: "The photo couldn't be added. Try again in a moment.",
     problems: {
       failed: "The photo couldn't be made this time, and it isn't counted. Try again in a moment.",
+      refused: "The AI service didn't accept this photo, and it isn't counted. Try another photo or style.",
       busy: "Another photo is still being made. Wait until it is ready.",
       off: "Improve photo is off right now.",
-      invalid: "This photo can't be improved. Use a JPG, PNG or WebP photo saved in your store.",
+      invalid: "This photo can't be improved. Use a JPG, PNG or WebP photo that is saved in your store and doesn't move.",
       accept: "Accept the line above first.",
       "slow-down": "That's many photos in a short time. Try again in a few minutes.",
       gone: "The new photo isn't there any more. Make another one.",
@@ -89,9 +90,10 @@ export const PHOTO_WORDS = {
     notUsed: "تعذّرت إضافة الصورة. حاول مجددًا بعد قليل.",
     problems: {
       failed: "تعذّر إنشاء الصورة هذه المرة، ولم تُحسب عليك. حاول مجددًا بعد قليل.",
+      refused: "لم تقبل خدمة الذكاء الاصطناعي هذه الصورة، ولم تُحسب عليك. جرّب صورة أخرى أو نمطًا آخر.",
       busy: "هناك صورة أخرى قيد الإنشاء. انتظر حتى تجهز.",
       off: "«حسّن الصورة» متوقفة الآن.",
-      invalid: "لا يمكن تحسين هذه الصورة. استخدم صورة JPG أو PNG أو WebP محفوظة في متجرك.",
+      invalid: "لا يمكن تحسين هذه الصورة. استخدم صورة JPG أو PNG أو WebP ثابتة ومحفوظة في متجرك.",
       accept: "وافق على السطر أعلاه أولًا.",
       "slow-down": "صور كثيرة في وقت قصير. حاول مجددًا بعد بضع دقائق.",
       gone: "الصورة الجديدة لم تعد موجودة. أنشئ صورة أخرى.",

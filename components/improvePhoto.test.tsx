@@ -20,8 +20,8 @@ vi.mock("next/link", () => ({ default: (p: { href: string; children: ReactNode }
 
 import { ImprovePhoto } from "./ImprovePhoto";
 
-const info = { on: true as const, limit: 30, used: 29, full: false, credits: 0, paying: false, accepted: true, keepDays: 30, open: null };
 const done = { id: "7", photo: "/media/1", style: "clean" as const, status: "done" as const };
+const info = { on: true as const, limit: 30, used: 29, full: false, credits: 0, paying: false, accepted: true, keepDays: 30, open: [] as (typeof done)[] };
 let now: Parameters<typeof ImprovePhoto>[0]["info"] = info;
 const draw = () => ((h.at = 0), ImprovePhoto({ lang: "en", photo: "/media/1", product: { id: null, name: "" }, info: now, max: 8, full: false, onInfo: async () => null, onUse: () => {}, onClose: () => {} }));
 const html = () => renderToStaticMarkup(draw());
@@ -55,7 +55,7 @@ describe("the last photo went meanwhile", () => {
     expect(html()).not.toContain("/settings/photo-credits");
   });
   it("Try again says so, and the photo he has stays to be used", async () => {
-    now = { ...info, open: done };
+    now = { ...info, open: [done] };
     h.call.mockResolvedValueOnce({ status: 409, data: { result: "limit" } });
     await press("Try again");
     expect(html()).toContain("/api/photo-edits/7/picture");

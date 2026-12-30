@@ -147,7 +147,7 @@ describe("a change by hand", () => {
 });
 
 describe("the Improve photo window", () => {
-  const ai = { on: true as const, limit: 30, used: 12, full: false, credits: 0, paying: false, accepted: true, keepDays: 30, open: null };
+  const ai = { on: true as const, limit: 30, used: 12, full: false, credits: 0, paying: false, accepted: true, keepDays: 30, open: [] };
   const window_ = (o: object, lang: "ar" | "en" = "en") => renderToStaticMarkup(createElement(ImprovePhoto, { lang, photo: "/p.jpg", product: { id: null, name: "" }, info: { ...ai, ...o }, max: 8, full: false, onInfo: async () => null, onUse: none, onClose: none }));
   const link = 'href="/settings/photo-credits"';
   it("counts the free ones first, then his credits", () => {
@@ -158,7 +158,7 @@ describe("the Improve photo window", () => {
     expect(t).not.toContain(link);
     expect(text(window_({ used: 30, credits: 2 }, "ar"))).toContain("تُخصم كل صورة جديدة من رصيدك، وفيه صورتان");
   });
-  const done = { open: { id: "7", photo: "/p.jpg", style: "clean" as const, status: "done" as const } };
+  const done = { open: [{ id: "8", photo: "/q.jpg", style: "clean" as const, status: "done" as const }, { id: "7", photo: "/p.jpg", style: "clean" as const, status: "done" as const }] };
   it("with none left opens on what happened and where to buy some, in place of the styles and the consent", () => {
     for (const [o, en, ar] of [
       [{ used: 30 }, /You're out of photo credits You've used all your free photos this month\. They come back on 1 \w+\. You can buy separate credits/, /نفد رصيد صورك استخدمت كل صورك المجانية هذا الشهر، وتعود في 1 \S+\. تستطيع شراء رصيد منفصل واستخدامه فور تأكيد الدفعة\./],

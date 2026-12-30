@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 /* Diwan's Photos page: every photo «حسّن الصورة» made (server/photoAi.ts), read only. The pictures themselves come one by
    one from ./[id]/picture, never as an address of a store.
    - ?view=overview: the month in Jordan's time: free ones made out of Bastah's most, those made with credits, failed,
-     what they all cost, and what stores paid for credits.
+     what they all cost (one that failed only when the service said it took money for it), and what stores paid for credits.
    - ?view=stores: each store that ever made one or got credits, most this month first.
    - ?view=credits: the credit history (server/photoCredits.ts), newest first, 30 at a time, by store, kind (?kind=) and Jordan
      day. Only read: no route changes or deletes a line, and the database refuses to.
@@ -43,7 +43,7 @@ export const GET = staffRoute("shops.read", async (req) => {
     const { photo_ai: s } = await readSettings(["photo_ai"] as const);
     const { rows } = await pool.query(
       `SELECT count(*) FILTER (WHERE status <> 'failed' AND NOT paid)::int AS made, count(*) FILTER (WHERE status <> 'failed' AND paid)::int AS paid, count(*) FILTER (WHERE status = 'failed')::int AS failed,
-              COALESCE(sum(COALESCE(cost, $1::numeric)) FILTER (WHERE status IN ('done', 'used', 'dropped')), 0)::float AS cost,
+              COALESCE(sum(CASE WHEN status IN ('done', 'used', 'dropped') THEN COALESCE(cost, $1::numeric) ELSE cost END), 0)::float AS cost,
               (SELECT COALESCE(sum(pay.amount), 0)::float FROM payments pay JOIN photo_credit_requests r ON r.payment_id = pay.id WHERE r.decided_at >= ${jordanStart("month")}) AS income
          FROM photo_edits WHERE ${THIS_MONTH}`,
       [PHOTO_USD],

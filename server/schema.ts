@@ -2064,7 +2064,7 @@ export const DIWAN_SCHEMA = `
      One row a press: what was sent to the model and what came of it. photo: the store's own picture it was made from
      (media.id); prompt and model: exactly what was sent; product_name: sealed, as every product's words are; picture:
      the new photo until he uses it (then it is a file of his store: result_id) or its days are over (owner: 30, set in
-     Diwan; server/endedRows.ts). The row stays as the record, and goes with the account. One is made at a time in a
+     Diwan; server/endedRows.ts; keep_days: the days he was told before he made it). The row stays as the record, and goes with the account. One is made at a time in a
      store: a double press meets the first one. */
   CREATE TABLE IF NOT EXISTS photo_edits (
     id           BIGSERIAL PRIMARY KEY,
@@ -2081,7 +2081,8 @@ export const DIWAN_SCHEMA = `
     picture      BYTEA,
     result_id    TEXT,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    done_at      TIMESTAMPTZ
+    done_at      TIMESTAMPTZ,
+    keep_days    INTEGER
   );
   CREATE UNIQUE INDEX IF NOT EXISTS photo_edits_running ON photo_edits (account_id) WHERE status = 'running';
   CREATE INDEX IF NOT EXISTS photo_edits_account ON photo_edits (account_id, id DESC);

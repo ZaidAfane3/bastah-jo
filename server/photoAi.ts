@@ -26,20 +26,20 @@ const SIDE = 1_600;
 const WEBP = 82;
 /* the most points of a picture that is opened at all */
 const PIXELS = 40_000_000;
+/* a photo of the kinds that can be sent, still and readable: a moving WebP is one photo to the store, and many to a model */
+const KINDS = ["image/jpeg", "image/png", "image/webp"];
 /** One still "running" after this long was cut off by a restart of the server: it failed */
 const STALE = "interval '5 minutes'";
-/** How long his last one is offered again when he comes back to the photo */
-const OPEN_FOR = "interval '1 day'";
 
 const FREE = `created_at >= ${jordanStart("month")} AND status <> 'failed' AND NOT paid`;
 
 /** The photos still being made that failed (`which`: SQL about its row), and the credit each one used back in its store: both or
     neither (`c`: a connection inside a transaction). A photo fails once, so its credit comes back once. */
-async function endFailed(c: Reader, which: string, params: unknown[], problem: string): Promise<void> {
+async function endFailed(c: Reader, which: string, params: unknown[], problem: string, cost: number | null = null): Promise<void> {
   const { rows } = await c.query(
-    `UPDATE photo_edits SET status = 'failed', problem = $${params.length + 1}, done_at = now()
+    `UPDATE photo_edits SET status = 'failed', problem = $${params.length + 1}, cost = $${params.length + 2}::numeric, done_at = now()
       WHERE id IN (SELECT id FROM photo_edits WHERE status = 'running' AND ${which} ORDER BY id FOR UPDATE) RETURNING id, account_id, paid`,
-    [...params, problem],
+    [...params, problem, cost],
   );
   for (const r of rows) if (r.paid) await creditLine(c, { account: String(r.account_id), kind: "returned", amount: 1, edit: String(r.id) });
 }
@@ -50,7 +50,7 @@ async function stopStale(): Promise<void> {
   if ((await (await db()).query(`SELECT 1 FROM photo_edits WHERE status = 'running' AND ${OLD} LIMIT 1`)).rows.length) await inTransaction(endStale);
 }
 
-const editOf = (r: Record<string, unknown>): PhotoEdit => ({ id: String(r.id), photo: mediaUrl(String(r.photo)), style: r.style as PhotoStyle, status: r.status as PhotoEdit["status"] });
+const editOf = (r: Record<string, unknown>): PhotoEdit => ({ id: String(r.id), photo: mediaUrl(String(r.photo)), style: r.style as PhotoStyle, status: r.status as PhotoEdit["status"], ...(String(r.problem ?? "").startsWith("refused:") ? { refused: true } : {}) });
 
 /** Whether merchants have it now: Diwan's switch, and the server's key */
 export const photoAiOn = (s: PhotoAiSetting): boolean => s.on && photoModelReady();
@@ -75,14 +75,15 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
     creditsOf(accountId, pool),
     pool.query(`SELECT 1 FROM photo_credit_requests WHERE account_id = $1 AND status = 'waiting'`, [accountId]),
     pool.query(`SELECT photo_ai_accepted_at AS at FROM accounts WHERE id = $1`, [accountId]),
-    /* only his last one: after "Try again" the one before it is behind him, unless the new one failed */
+    /* the last one of each photo: after "Try again" the one before it is behind him, unless the new one failed. Another
+       photo's stays his to answer, for as long as its picture is kept. */
     pool.query(
-      `SELECT * FROM (SELECT id, photo, style, status, picture IS NOT NULL AS kept, created_at FROM photo_edits WHERE account_id = $1 AND status <> 'failed' ORDER BY id DESC LIMIT 1) l
-        WHERE status = 'running' OR (status = 'done' AND kept AND created_at > now() - ${OPEN_FOR})`,
+      `SELECT id, photo, style, status FROM (SELECT DISTINCT ON (photo) id, photo, style, status, picture IS NOT NULL AS kept FROM photo_edits WHERE account_id = $1 AND status <> 'failed' ORDER BY photo, id DESC) l
+        WHERE status = 'running' OR (status = 'done' AND kept)`,
       [accountId],
     ),
   ]);
-  return { on: true, ...free, full: all >= s.total, credits, paying: paying.rows.length > 0, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows[0] ? editOf(last.rows[0]) : null };
+  return { on: true, ...free, full: all >= s.total, credits, paying: paying.rows.length > 0, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows.map(editOf) };
 }
 
 export type PhotoAsked =
@@ -91,6 +92,16 @@ export type PhotoAsked =
   | { result: "busy"; edit: PhotoEdit }
   | { result: "off" | "invalid" | "accept" | "limit" | "full" };
 
+/** Whether a picture can be opened and doesn't move */
+async function still(bytes: Buffer | null): Promise<boolean> {
+  if (!bytes) return false;
+  const { default: sharp } = await import("sharp");
+  return sharp(bytes, { limitInputPixels: PIXELS })
+    .metadata()
+    .then((m) => (m.pages ?? 1) === 1 && m.width * m.height <= PIXELS)
+    .catch(() => false);
+}
+
 /** "Make the photo": counts it, then makes it in the background. `photo`: the address of one of his own pictures;
     `accept`: he accepts PHOTO_ACCEPT with this press (its date is kept the first time). `done`: only for the tests. */
 export async function askPhoto(accountId: string, ask: { photo: string; style: PhotoStyle; accept: boolean; product: { id: string | null; name: string } }): Promise<PhotoAsked & { done?: Promise<void> }> {
@@ -98,7 +109,8 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
   const ids = mediaIdsIn(ask.photo);
   /* only a picture of his own store, whichever address he sends */
   const file = ids.length === 1 && ask.photo === mediaUrl(ids[0]) ? await mediaInfo(pool, ids[0]) : null;
-  if (!file || file.accountId !== accountId || !["image/jpeg", "image/png", "image/webp"].includes(file.mime)) return { result: "invalid" };
+  if (!file || file.accountId !== accountId || !KINDS.includes(file.mime)) return { result: "invalid" };
+  if (!(await still(await readMedia(pool, file)))) return { result: "invalid" };
   const prompt = photoPrompt(ask.style);
   const got = await inTransaction(async (c): Promise<PhotoAsked & { model?: string }> => {
     await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('photo-ai', 0))`);
@@ -113,8 +125,8 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
     const over = (await usedBy(accountId, c)) >= s.limits[(await planOf(accountId, c)).plan] ? "limit" : (await usedByAll(c)) >= s.total ? "full" : null;
     if (over && (await creditsOf(accountId, c)) < 1) return { result: over };
     const { rows } = await c.query(
-      `INSERT INTO photo_edits (account_id, photo, product_id, product_name, style, prompt, model, paid) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, photo, style, status`,
-      [accountId, file.id, ask.product.id, ask.product.name ? seal(ask.product.name) : "", ask.style, prompt, s.model, over !== null],
+      `INSERT INTO photo_edits (account_id, photo, product_id, product_name, style, prompt, model, keep_days, paid) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, photo, style, status`,
+      [accountId, file.id, ask.product.id, ask.product.name ? seal(ask.product.name) : "", ask.style, prompt, s.model, s.keepDays, over !== null],
     );
     if (over && !(await creditLine(c, { account: accountId, kind: "used", amount: -1, edit: String(rows[0].id) }))) throw new Error("the credit just counted is gone");
     return { result: "ok", edit: editOf(rows[0]), model: s.model };
@@ -129,10 +141,10 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
 }
 
 /* a failure gives the photo back: it is not counted, and the credit it used returns. Only while it is running: one given
-   up on already stays so. */
-async function fail(id: string, problem: string, said: string): Promise<void> {
+   up on already stays so. `cost`: what the service took all the same, for staff to see. */
+async function fail(id: string, problem: string, said: string, cost: number | null = null): Promise<void> {
   console.warn(`[photo-ai] ${id} failed: ${problem} (${said})`);
-  await inTransaction((c) => endFailed(c, "id = $1", [id], `${problem}: ${said}`.slice(0, 400)));
+  await inTransaction((c) => endFailed(c, "id = $1", [id], `${problem}: ${said}`.slice(0, 400), cost));
 }
 
 async function make(id: string, file: { id: string; backend: string }, model: string, prompt: string): Promise<void> {
@@ -148,17 +160,17 @@ async function make(id: string, file: { id: string; backend: string }, model: st
   })().catch(() => null);
   if (!sent) return fail(id, "photo", "the photo could not be read, or it moves");
   const made = await askPhotoModel({ model, prompt, jpeg: sent.data, width: sent.info.width, height: sent.info.height });
-  if ("problem" in made) return fail(id, made.problem, made.said);
+  if ("problem" in made) return fail(id, made.problem, made.said, made.cost);
   const webp = await sharp(made.picture, { limitInputPixels: PIXELS }).rotate().resize(SIDE, SIDE, { fit: "inside", withoutEnlargement: true }).webp({ quality: WEBP }).toBuffer().catch(() => null);
-  if (!webp) return fail(id, "answer", "the answer is not a picture");
-  if (await storageFull(pool, webp.length)) return fail(id, "answer", "Bastah has no room for files");
+  if (!webp) return fail(id, "answer", "the answer is not a picture", made.cost);
+  if (await storageFull(pool, webp.length)) return fail(id, "answer", "Bastah has no room for files", made.cost);
   await pool.query(`UPDATE photo_edits SET status = 'done', picture = $2, cost = $3, done_at = now() WHERE id = $1 AND status = 'running'`, [id, sealBytes(webp), made.cost]);
 }
 
 /** One of his own, or null */
 export async function photoEdit(accountId: string, id: string): Promise<PhotoEdit | null> {
   await stopStale();
-  const { rows } = await (await db()).query(`SELECT id, photo, style, status FROM photo_edits WHERE id = $1 AND account_id = $2`, [id, accountId]);
+  const { rows } = await (await db()).query(`SELECT id, photo, style, status, problem FROM photo_edits WHERE id = $1 AND account_id = $2`, [id, accountId]);
   return rows[0] ? editOf(rows[0]) : null;
 }
 
@@ -182,10 +194,11 @@ export async function dropPhoto(accountId: string, id: string): Promise<void> {
   await (await db()).query(`UPDATE photo_edits SET status = 'dropped' WHERE id = $1 AND account_id = $2 AND status = 'done'`, [id, accountId]);
 }
 
-/** The pictures nobody used go once their days are over; the rows stay. Once a day (server/endedRows.ts). */
+/** The pictures nobody used go once their days are over; the rows stay. Once a day (server/endedRows.ts). The days he was
+    told before he made it (keep_days), or fewer when Diwan has fewer now: never more. */
 export async function clearOldPhotos(q: Reader): Promise<void> {
   const { keepDays } = await readSetting("photo_ai", q);
-  await q.query(`UPDATE photo_edits SET picture = NULL WHERE picture IS NOT NULL AND created_at < now() - make_interval(days => $1::int)`, [keepDays]);
+  await q.query(`UPDATE photo_edits SET picture = NULL WHERE picture IS NOT NULL AND created_at < now() - make_interval(days => LEAST(COALESCE(keep_days, $1::int), $1::int))`, [keepDays]);
 }
 
 /* ---------------- the pictures, for their two readers ---------------- */
