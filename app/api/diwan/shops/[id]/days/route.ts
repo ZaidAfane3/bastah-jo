@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 /* GET ?days=7: what they would give, for the form to show before anything is saved: { days, from, until, fromToday, back }, or
    409
-   with why this store can't have them ("no-date", "not-started").
+   with why this store can't have them ("no-date", "not-started", or "waiting": answer its transfer first).
    GET ?back=1: { most }, the free days that can be taken back; with days=7, what taking them back leaves: { days, from,
    until, ends }, or 409 "too-many" with `most`. */
 export const GET = staffRoute("billing", async (req, _staff, ctx) => {

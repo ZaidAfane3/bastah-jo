@@ -180,9 +180,8 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
   it("a transfer sent before or after the days, confirmed later: its month starts from the new last day", async () => {
     const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
     const { planEnded, planOf } = await import("./plans");
-    /* [last day, when he sent it] : waiting for a plan near its end, for one that ended yesterday (sent in time, so it was
-       held open), and sent late, after it closed */
-    for (const [until, sent] of [[real(2), null], [real(-1), `${real(-2)}T10:00:00Z`], [real(-5), `${real(-1)}T10:00:00Z`]] as const) {
+    /* [last day, when he sent it] : waiting for a plan near its end, and sent late, after it closed */
+    for (const [until, sent] of [[real(2), null], [real(-5), `${real(-1)}T10:00:00Z`]] as const) {
       const s = await store("growth");
       await paidTo(s.id, until);
       await transfer(s.id, sent);
@@ -197,6 +196,22 @@ describe.skipIf(!ok)("free days for one store on a local Postgres", () => {
       expect((await row(s.id)).until).toBe(gives.until);
       expect(gives.until > plus(to, 27)).toBe(true);
     }
+  });
+
+  it("a store open only because its renewal is checked: the transfer is answered first, so the days it waited are not given away", async () => {
+    const s = await store("growth");
+    await paidTo(s.id, real(-20));
+    await transfer(s.id, `${real(-21)}T10:00:00Z`);
+    expect(await ask(s.id, 7)).toEqual({ status: 409, result: "waiting" });
+    expect(await give(s.id, 7, { until: real(7) })).toEqual({ status: 409, result: "waiting" });
+    expect((await row(s.id)).until).toBe(real(-20));
+    const id = String((await one(`SELECT id FROM plan_requests WHERE account_id = $1`, [s.id])).id);
+    const { until } = payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: real(-20), planDay: Number(real(-20).slice(8)), sentInTime: true }, "growth", storeToday());
+    const { POST } = await import("@/app/api/diwan/plan-requests/[id]/route");
+    const r = await POST(req(`/api/diwan/plan-requests/${id}`, "POST", { confirm: true, until, myPassword: PASSWORD }, staffCookie), { params: Promise.resolve({ id }) });
+    expect([r.status, await r.json()]).toMatchObject([200, { result: "ok" }]);
+    expect((await give(s.id, 7)).status).toBe(200);
+    expect((await row(s.id)).until).toBe(plus(until, 7));
   });
 
   it("a store choosing a plan: its own days go on, to the end of the new last day in Jordan, whatever Diwan's number becomes", async () => {
