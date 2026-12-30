@@ -76,7 +76,7 @@ describe.skipIf(!ok)("paying for a plan on a local Postgres", () => {
     expect(info).toMatchObject({ cliq: { cliq: "TESTNAME", name: "Test Holder" }, plan: "growth", paidUntil: storeToday(), request: null });
     expect(info.storeNumber).toMatch(/^\d{5}$/);
     const now = { plan: "growth" as const, paidUntil: storeToday(), planDay: null };
-    expect(info.plans.map((p) => [p.id, p.until])).toEqual((["basic", "growth", "pro"] as const).map((id) => [id, payOutcome(PLANS_DEFAULT, now, id, storeToday()).until]));
+    expect(info.plans.map((p) => [p.id, p.until])).toEqual((["basic", "growth", "pro"] as const).map((id) => [id, payOutcome(now, id, storeToday()).until]));
     expect((await call("GET", { cookie: "" })).status).toBe(401);
   });
 

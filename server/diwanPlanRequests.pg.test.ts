@@ -2,7 +2,7 @@
    LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_plan_test npx vitest run server/diwanPlanRequests.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { payMonths, payOutcome } from "@/components/planPay";
+import { payOutcome } from "@/components/planPay";
 import { extendPaidUntil, PLANS_DEFAULT, type PlanId } from "@/components/plans";
 import { dateText, storeToday } from "@/components/jordanTime";
 
@@ -61,10 +61,10 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     if (now) await pool.query(`UPDATE shops SET plan = $2, plan_paid_until = $3 WHERE account_id = $1`, [shop, now.plan, now.paidUntil]);
     const reference = `TR-${k}`;
     const id = String((await rowsOf(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, $2, $3, $4) RETURNING id`, [shop, plan, PLANS_DEFAULT.plans[plan].price, reference]))[0].id);
-    const gives = payOutcome(PLANS_DEFAULT, { plan: now?.plan ?? null, paidUntil: now?.paidUntil ?? null, planDay: null }, plan, today);
+    const gives = payOutcome({ plan: now?.plan ?? null, paidUntil: now?.paidUntil ?? null, planDay: null }, plan, today);
     return { shop, id, reference, until: gives.until, gives };
   };
-  const shopNow = async (id: string) => (await rowsOf(`SELECT plan, plan_paid_until::text AS until, plan_since::text AS since, plan_day FROM shops WHERE account_id = $1`, [id]))[0];
+  const shopNow = async (id: string) => (await rowsOf(`SELECT plan, plan_paid_until::text AS until, plan_since::text AS since, plan_day, next_plan, next_months FROM shops WHERE account_id = $1`, [id]))[0];
   const requestNow = async (id: string) => (await rowsOf(`SELECT status, reason, decided_by, decided_at, payment_id FROM plan_requests WHERE id = $1`, [id]))[0];
   const paid = (shop: string) => rowsOf(`SELECT id, amount::text AS amount, method, reference, months, plan, paid_on::text AS paid_on FROM payments WHERE account_id = $1`, [shop]);
   const bell = (shop: string) => rowsOf(`SELECT kind, params FROM notifications WHERE account_id = $1 ORDER BY id`, [shop]);
@@ -86,15 +86,15 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     const a = await ask("pro", { plan: "growth", paidUntil: at(20) });
     const row = async () => (await call(list, "GET")).body.rows.find((r: { id: string }) => r.id === a.id);
     const r = await row();
-    expect(r).toMatchObject({ shopId: a.shop, shop: "S", plan: "pro", reference: a.reference, current: { plan: "growth", paidUntil: at(20) }, gives: { kind: "change", until: a.until, credit: a.gives.credit }, suspended: false });
+    expect(r).toMatchObject({ shopId: a.shop, shop: "S", plan: "pro", reference: a.reference, current: { plan: "growth", paidUntil: at(20) }, gives: { kind: "change", until: a.until, starts: at(21) }, suspended: false });
     await pool.query(`UPDATE shops SET status = 'suspended' WHERE account_id = $1`, [a.shop]);
     expect((await row()).suspended).toBe(true);
     expect(Number(r.amount)).toBe(PLANS_DEFAULT.plans.pro.price);
-    expect(a.gives.credit).toBeGreaterThan(0);
     expect(JSON.stringify(r)).not.toContain("@shop.test");
     expect((await answerTo(a.id, { confirm: true, until: a.until })).status).toBe(200);
     expect(await row()).toBeUndefined();
-    expect(await shopNow(a.shop)).toMatchObject({ plan: "pro", until: a.until, since: today });
+    /* the plan he is on goes on, and Pro waits for it to end */
+    expect(await shopNow(a.shop)).toMatchObject({ plan: "growth", until: at(20), next_plan: "pro", next_months: 1 });
   });
 
   it("confirmed: one payment, the plan, the log and the merchant's bell, all linked", async () => {
@@ -362,7 +362,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect((await requestNow(a.id)).status).toBe("waiting");
     /* he paid twice: confirmed as other money, from the old last day */
     expect((await answerTo(a.id, { confirm: true, until: r.gives.until, others: [p.id] })).status).toBe(200);
-    expect(await shopNow(a.shop)).toMatchObject({ until: payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: at(-1), planDay: null, sentInTime: true }, "growth", today).until });
+    expect(await shopNow(a.shop)).toMatchObject({ until: payOutcome({ plan: "growth", paidUntil: at(-1), planDay: null, sentInTime: true }, "growth", today).until });
     /* sent after the end: the store is closed already */
     const late = await ask("growth", { plan: "growth", paidUntil: at(-1) });
     expect((await call(await import("@/app/api/diwan/plan-requests/route"), "GET")).body.rows.find((x: { id: string }) => x.id === late.id)).toMatchObject({ ended: true, held: false });
@@ -410,15 +410,15 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
       /* he paid for Pro; the form has the plan he is on */
       const a = await ask("pro", { plan: "growth", paidUntil: at(20) });
       const form = { amount: PLANS_DEFAULT.plans.pro.price, plan: "growth", reference: reference && a.reference.toLowerCase() };
-      expect(await byHand(a, form)).toEqual({ status: 409, body: { result: "other-plan", plan: "pro", until: a.until, credit: a.gives.credit } });
+      expect(await byHand(a, form)).toEqual({ status: 409, body: { result: "other-plan", plan: "pro", until: a.until, starts: at(21) } });
       expect([await paid(a.shop), await shopNow(a.shop), (await requestNow(a.id)).status]).toMatchObject([[], { plan: "growth", until: at(20) }, "waiting"]);
       /* the plan asked for closes it */
       expect((await byHand(a, { ...form, plan: "pro" })).status).toBe(200);
       expect(await requestNow(a.id)).toMatchObject({ status: "received", payment_id: (await paid(a.shop))[0].id });
-      expect(await shopNow(a.shop)).toMatchObject({ plan: "pro", until: a.until, plan_day: a.gives.planDay });
+      expect(await shopNow(a.shop)).toMatchObject({ plan: "growth", until: at(20), next_plan: "pro", next_months: 1 });
       /* his own choice is recorded, and the request waits on */
       const b = await ask("pro", { plan: "growth", paidUntil: at(20) });
-      expect((await byHand(b, { ...form, reference: "", keep: "basic" })).body).toEqual({ result: "other-plan", plan: "pro", until: b.until, credit: b.gives.credit });
+      expect((await byHand(b, { ...form, reference: "", keep: "basic" })).body).toEqual({ result: "other-plan", plan: "pro", until: b.until, starts: at(21) });
       expect((await byHand(b, { ...form, reference: "", keep: "pro" })).status).toBe(200);
       expect(await paid(b.shop)).toMatchObject([{ plan: "growth", months: 1 }]);
       expect(await requestNow(b.id)).toMatchObject({ status: "waiting", payment_id: null });
@@ -434,20 +434,21 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     ] as [PlanId, { plan: PlanId; paidUntil: string } | null, number][]) {
       const a = await ask(plan, now);
       const as = `${now?.plan} to ${plan}, ${months}`;
-      const { until, planDay, credit } = payMonths(PLANS_DEFAULT, { plan: now?.plan ?? null, paidUntil: now?.paidUntil ?? null, planDay: null }, plan, months, today);
+      const { until, planDay, starts } = payOutcome({ plan: now?.plan ?? null, paidUntil: now?.paidUntil ?? null, planDay: null }, plan, today, months);
+      const after = starts ? { ...now && { plan: now.plan, until: now.paidUntil }, next_plan: plan, next_months: months } : { plan, until, plan_day: planDay, next_plan: null };
       if (months === 1) expect([until, planDay], as).toEqual([a.until, a.gives.planDay]);
       const form = { plan, months, amount: PLANS_DEFAULT.plans[plan].price };
       /* another date than he saw: nothing saved, and the right one told */
-      expect(await byHand(a, { ...form, until: at(400) }), as).toEqual({ status: 409, body: { result: "date", plan, until, credit } });
+      expect(await byHand(a, { ...form, until: at(400) }), as).toEqual({ status: 409, body: { result: "date", plan, until, starts } });
       expect([await paid(a.shop), (await requestNow(a.id)).status, (await shopNow(a.shop)).until], as).toEqual([[], "waiting", now?.paidUntil ?? null]);
       expect(await byHand(a, { ...form, until }), as).toEqual({ status: 200, body: { result: "ok" } });
-      expect(await shopNow(a.shop), as).toMatchObject({ plan, until, plan_day: planDay });
+      expect(await shopNow(a.shop), as).toMatchObject(after);
       expect((await requestNow(a.id)).status, as).toBe("received");
       /* and the same with no transfer waiting */
       const b = await ask(plan, now);
       await pool.query(`DELETE FROM plan_requests WHERE id = $1`, [b.id]);
       expect((await byHand(b, { ...form, until })).status, as).toBe(200);
-      expect(await shopNow(b.shop), as).toMatchObject({ plan, until, plan_day: planDay });
+      expect(await shopNow(b.shop), as).toMatchObject(after);
     }
   });
 

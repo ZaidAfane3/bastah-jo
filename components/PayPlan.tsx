@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { spanText } from "./arCount";
 import { card, head } from "./ClaudeSettings";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
@@ -50,8 +49,11 @@ export const copy = {
     compare: "Compare the plans",
     start: "It starts once Bastah's team confirms your transfer.",
     renew: "One more month of your plan.",
-    change: (from: string) => `It replaces ${from} the day your transfer is confirmed.`,
-    credit: (days: number) => `The paid days you have left become ${spanText(days, "day", "en")} of it, worth the same money.`,
+    change: "It starts the day your transfer is confirmed.",
+    starts: (now: string, day: string) => `You keep ${now} until its last paid day. This one starts on ${day}.`,
+    nextTitle: "Your next plan is paid",
+    next: (plan: string, from: string, until: string) => `${plan} starts by itself on ${from}, when your plan now ends, and is paid until ${until}. You can pay again from that day.`,
+    nextWaits: "It wasn't sent: you already paid for your next plan.",
     paidUntil: (day: string) => `Paid until ${day}`,
     until: "With this payment, paid until",
     ifToday: "if confirmed today",
@@ -106,8 +108,11 @@ export const copy = {
     compare: "قارن الباقات",
     start: "تبدأ حين يؤكد فريق بسطة وصول تحويلك.",
     renew: "شهر إضافي من باقتك.",
-    change: (from: string) => `تحل محل ${from} يوم تأكيد تحويلك.`,
-    credit: (days: number) => `أيامك المدفوعة المتبقية تصبح ${days === 1 ? "يومًا واحدًا" : spanText(days, "day", "ar")} منها بالقيمة نفسها.`,
+    change: "تبدأ يوم تأكيد تحويلك.",
+    starts: (now: string, day: string) => `تبقى على ${now} حتى آخر يوم مدفوع فيها، ثم تبدأ هذه الباقة في ${day}.`,
+    nextTitle: "باقتك التالية مدفوعة",
+    next: (plan: string, from: string, until: string) => `تبدأ ${plan} وحدها في ${from} بعد انتهاء باقتك الحالية، وهي مدفوعة حتى ${until}. يمكنك الدفع من جديد ابتداءً من ذلك اليوم.`,
+    nextWaits: "لم يُرسل: سبق أن دفعت باقتك التالية.",
     paidUntil: (day: string) => `مدفوعة حتى ${day}`,
     until: "بهذه الدفعة تصبح مدفوعة حتى",
     ifToday: "إن تأكد التحويل اليوم",
@@ -349,6 +354,16 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
   const { info } = state;
   const { request } = info;
   if (waits && !replaced) return <Waiting lang={lang} request={waits} renews={waits.plan === info.plan} local={local} topRef={topRef} onAnother={info.cliq.cliq ? () => turn(waits) : null} />;
+  if (info.next)
+    return (
+      <section role="status" className={`${card} flex items-start gap-3`}>
+        <DkIcon name="check" size={22} />
+        <div className="min-w-0 text-[13px] leading-relaxed">
+          <h2 ref={topRef} tabIndex={-1} className="text-[15px] !font-bold outline-none">{c.nextTitle}</h2>
+          <p className="mt-1 text-muted">{c.next(upperFirst(planPhrase(info.next.plan, lang)), dateText(info.next.from, lang, "day"), dateText(info.next.until, lang, "day"))}</p>
+        </div>
+      </section>
+    );
   const picked = pickedPlan(asked, info);
   const plan = info.plans.find((p) => p.id === picked) ?? null;
   return (
@@ -400,6 +415,7 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
 }
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 type Offer = PlanPayInfo["plans"][number];
 
 function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayInfo; plan: Offer | null; topRef?: React.Ref<HTMLHeadingElement>; onPick: (plan: PlanId) => void }) {
@@ -428,12 +444,11 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
       {plan && (
         <div aria-live="polite" className="mt-4 rounded-[14px] bg-soft px-4 py-3.5 text-[13px] leading-relaxed">
           <p>
-            {plan.kind === "start" ? c.start : plan.kind === "renew" ? c.renew : c.change(info.plan ? planPhrase(info.plan, lang) : "")}
-            {plan.credit > 0 && ` ${c.credit(plan.credit)}`}
+            {plan.kind === "start" ? c.start : plan.kind === "renew" ? c.renew : plan.starts && info.plan ? c.starts(planPhrase(info.plan, lang), dateText(plan.starts, lang, "day")) : c.change}
           </p>
           <p className="mt-1">
             <span className="text-muted">{c.until}</span> <b className="font-semibold">{dateText(plan.until, lang, "day")}</b>
-            {!fixedDay(info, plan.kind, storeToday()) && <span className="text-muted"> ({c.ifToday})</span>}
+            {!fixedDay(info, plan, storeToday()) && <span className="text-muted"> ({c.ifToday})</span>}
           </p>
         </div>
       )}
@@ -531,12 +546,12 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, up, changed, on
     if (r?.status === 401) void bounceIfSuspended();
     if (said === "invalid") setBad(true);
     /* the page turns to the one that waits, so this is said over it */
-    else if (said === "waiting" || said === "decided") toast({ key: "plan-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
+    else if (said === "waiting" || said === "decided" || said === "next") toast({ key: "plan-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : said === "next" ? c.nextWaits : c.decided, role: "alert" });
     else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
     else if (said === "cliq-changed") setProblem(c.cliqChanged);
     else setProblem(said === "price-changed" ? c.priceChanged(jodText(Number(r?.data.price), lang)) : whyRefused(lang, r) || c.notDone);
     /* the page is out of date: another tab sent one, or Bastah answered it, changed the price or closed paying */
-    if (said === "waiting" || said === "decided" || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
+    if (said === "waiting" || said === "decided" || said === "next" || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
   };
 
   return (

@@ -171,7 +171,7 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => planClosedEmail(l, { plan: String(p.plan), until: String(p.until ?? ""), checking: !!p.checking });
     case "paymentReceived":
       if (!p.plan || !p.until) return null;
-      return (l) => planPaidEmail(l, { plan: String(p.plan), amount: p.amount, until: String(p.until) });
+      return (l) => planPaidEmail(l, { plan: String(p.plan), amount: p.amount, until: String(p.until), starts: p.starts ? String(p.starts) : null });
     case "planPaymentRefused":
       return (l) => planPaymentRefusedEmail(l, { plan: String(p.plan), reason: String(p.reason ?? "") });
     case "extraDays":

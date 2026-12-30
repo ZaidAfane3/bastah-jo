@@ -475,8 +475,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "إذا لم تُجدَّد باقتك، يُغلق متجرك أمام العملاء عند نهاية آخر يوم مدفوع بتوقيت الأردن. لا يُحذف شيء، وتبقى لوحة التحكم مفتوحة لك، ويُفتح المتجر من جديد عند تأكيد دفعة. والتحويل الذي ترسله قبل نهاية آخر يوم مدفوع يُبقي المتجر مفتوحًا إلى أن نتحقق منه، وعند تأكيده يستمر تجديد الباقة نفسها من ذلك اليوم.",
             ),
             bi(
-              "You can move to another plan at any time. The paid days you have left become days of the new plan, worth the same money.",
-              "يمكنك الانتقال إلى باقة أخرى في أي وقت. وتتحول أيامك المدفوعة المتبقية إلى أيام من الباقة الجديدة بالقيمة نفسها.",
+              "You can pay for another plan at any time. The plan you are on runs until its last paid day, and the new one starts the day after. Paid days aren't turned into days of another plan.",
+              "يمكنك دفع باقة أخرى في أي وقت. تستمر باقتك الحالية حتى آخر يوم مدفوع فيها، وتبدأ الباقة الجديدة في اليوم التالي. ولا تتحول الأيام المدفوعة إلى أيام من باقة أخرى.",
             ),
             bi(
               "Some themes are paid, once each, by CliQ, at the price shown in the theme store. You can use the theme in your store once Bastah's team confirms your transfer.",

@@ -6,8 +6,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { storeToday } from "@/components/jordanTime";
-import { payMonths } from "@/components/planPay";
-import { PLANS_DEFAULT, type PlanId } from "@/components/plans";
+import { payOutcome } from "@/components/planPay";
+import { nextPlanOf, planDayOf, PLANS_DEFAULT, type PlanId } from "@/components/plans";
 
 vi.mock("./email", async (real) => ({ ...(await real<typeof import("./email")>()), emailOn: () => true, sendEmail: async () => undefined, sendEmailSoon: () => undefined, sendEmailBatch: async () => 200 }));
 
@@ -27,7 +27,10 @@ const RANDOM_MS = 30_000;
 
 type Found = { id: string; other: boolean; amount: string; paidOn: string; method: string; reference: string; why: "number" | "amount"; months: number | null; plan: string | null };
 type Said = { status: number; body: { result: string; payments?: Found[]; [k: string]: unknown } };
-type Now = { plan: PlanId | null; until: string | null; day: number | null };
+type Now = { plan: PlanId | null; until: string | null; day: number | null; /** another plan paid for, which starts when this one ends */ next?: { plan: PlanId; months: number } };
+
+/** What `months` of a plan give a store, as the pages work it out */
+const payMonths = (_plans: typeof PLANS_DEFAULT, now: Parameters<typeof payOutcome>[0], plan: PlanId, months: number, day: string) => payOutcome(now, plan, day, months);
 
 describe.skipIf(!ok)("money is recorded once", () => {
   let pool: import("pg").Pool;
@@ -83,8 +86,8 @@ describe.skipIf(!ok)("money is recorded once", () => {
     return r.request.id;
   };
   const nowOf = async (shop: string): Promise<Now> => {
-    const [r] = await rowsOf(`SELECT plan, plan_paid_until::text AS until, plan_day FROM shops WHERE account_id = $1`, [shop]);
-    return { plan: r.plan, until: r.until, day: r.plan_day == null ? null : Number(r.plan_day) };
+    const [r] = await rowsOf(`SELECT plan, plan_paid_until::text AS until, plan_day, next_plan, next_months FROM shops WHERE account_id = $1`, [shop]);
+    return { plan: r.plan, until: r.until, day: r.plan_day == null ? null : Number(r.plan_day), ...(r.next_plan ? { next: { plan: r.next_plan, months: Number(r.next_months) } } : {}) };
   };
   const gives = (now: Now, plan: PlanId, months = 1) => payMonths(PLANS_DEFAULT, { plan: now.plan, paidUntil: now.until, planDay: now.day }, plan, months, today);
   const paid = (shop: string) => rowsOf(`SELECT id::text AS id, amount::text AS amount, method, reference, months, plan, repeats FROM payments WHERE account_id = $1 ORDER BY payments.id`, [shop]);
@@ -134,19 +137,34 @@ describe.skipIf(!ok)("money is recorded once", () => {
     const shops = [...state.keys()];
 
     /** The model's own sum: a payment gave `months` of `plan`, from the store as staff saw it */
-    const given: { shop: string; r: Real; months: number; from: Now }[] = [];
+    const given: { shop: string; /** null: the plan that waited started */ r: Real | null; months: number; from: Now }[] = [];
     const settleGiven = () => {
       while (given.length) {
         /* two at the same moment: the one that saw the store as it was came first */
         const i = given.findIndex((g) => JSON.stringify(g.from) === JSON.stringify(state.get(g.shop)));
         if (i < 0) throw new Error(`months given from a store nobody saw: ${JSON.stringify([given, [...state]])}`);
         const [g] = given.splice(i, 1);
+        if (!g.r) {
+          const next = nextPlanOf({ paidUntil: at(-1), planDay: g.from.day, next: g.from.next })!;
+          state.set(g.shop, { plan: next.plan, until: next.until, day: planDayOf(at(-1), at(-1), g.from.day) });
+          continue;
+        }
         g.r.given += g.months;
         if (g.r.given > g.r.months) throw new Error(`transfer ${g.r.id} gave ${g.r.given} months, paid for ${g.r.months}`);
         const to = gives(g.from, g.r.plan, g.months);
-        state.set(g.shop, { plan: g.r.plan, until: to.until, day: to.planDay });
+        state.set(g.shop, to.starts ? { ...g.from, next: { plan: g.r.plan, months: g.months } } : { plan: g.r.plan, until: to.until, day: to.planDay });
       }
     };
+    /** Another plan of the store waits, so nothing more is paid for until it starts: the days pass, and it does */
+    let turns = Promise.resolve();
+    const nextStarts = (shop: string) => (turns = turns.then(async () => {
+      const from = await nowOf(shop);
+      if (!from.next) return;
+      await pool.query(`UPDATE shops SET plan_paid_until = $2 WHERE account_id = $1`, [shop, at(-1)]);
+      await (await import("./nextPlan")).startNextPlans(today);
+      given.push({ shop, r: null, months: 0, from });
+      say(`  the ${from.next.plan} plan of store ${shop} starts`);
+    }));
     const recorded = (r: Real, payment: string) => {
       if (r.payment && r.payment !== payment) throw new Error(`transfer ${r.id} recorded twice: payments ${r.payment} and ${payment}`);
       if (moneyOf.has(payment) && moneyOf.get(payment) !== r) throw new Error(`payment ${payment} is two transfers`);
@@ -234,7 +252,8 @@ describe.skipIf(!ok)("money is recorded once", () => {
           if (w?.real === r) plan = r.plan;
           else [keep, plan] = [String(b.plan), r.plan];
           say(`  asked for ${b.plan}: ${keep ? "keeps" : "picks"}`);
-        } else if (b.result !== "changed" && b.result !== "date") throw new Error(`marking by hand: ${JSON.stringify([body, said])}`);
+        } else if (b.result === "next") await nextStarts(r.shop);
+        else if (b.result !== "changed" && b.result !== "date") throw new Error(`marking by hand: ${JSON.stringify([body, said])}`);
         /* "changed" and "date": the page is loaded again */
       }
       throw new Error("marking by hand never ended");
@@ -267,6 +286,10 @@ describe.skipIf(!ok)("money is recorded once", () => {
         const { status, body: b } = await answerTo(a.id, { confirm: true, until, ...(others.length ? { others } : {}) }, who);
         if (b.result === "decided" || status === 404) return;
         if (b.result === "changed") continue;
+        if (b.result === "next") {
+          await nextStarts(a.shop);
+          continue;
+        }
         if (b.result === "ok") {
           if (!money) throw new Error(`request ${a.id} confirmed with the number of payment ${known}, and nobody asked`);
           const { payment } = await requestNow(a.id);
@@ -288,7 +311,8 @@ describe.skipIf(!ok)("money is recorded once", () => {
           if (r.body.result === "decided" || r.status === 404) return;
           /* the server won't take one payment for two requests: this one is refused */
           if (r.body.result === "no-payment" && i > 3) return refuse(a, who);
-          if (!["changed", "no-payment"].includes(r.body.result)) throw new Error(`"it is this payment": ${JSON.stringify([same, r])}`);
+          if (r.body.result === "next") await nextStarts(a.shop);
+          else if (!["changed", "no-payment"].includes(r.body.result)) throw new Error(`"it is this payment": ${JSON.stringify([same, r])}`);
           continue;
         }
         if (!more.some((x) => !others.includes(x))) throw new Error(`asked again about what he answered: ${JSON.stringify([others, b])}`);
@@ -299,6 +323,7 @@ describe.skipIf(!ok)("money is recorded once", () => {
     /** The merchant sends (again) a transfer of his; his mistakes: a digit typed wrong, another store's number */
     const sendIt = async (r: Real, how: "right" | "wrong" = "right", shop = r.shop) => {
       if (await waiting(shop)) return null;
+      await nextStarts(shop);
       const id = await send(shop, r.plan, how === "right" ? number(r.number).trim() : `${r.number.slice(0, -1)}X${++n}`);
       const a = { id, shop, plan: r.plan, real: r, right: how === "right" };
       asked.push(a);
@@ -524,15 +549,14 @@ describe.skipIf(!ok)("money is recorded once", () => {
 
   it("another date than the page showed is never saved, by hand or confirming", async () => {
     const shop = await store({ plan: "growth", until: at(20), day: null });
-    const { until, credit } = gives(await nowOf(shop), "pro", 2);
-    expect(credit).toBeGreaterThan(0);
-    expect(await record(shop, await form(shop, "pro", { until: at(400) }, 2))).toEqual({ status: 409, body: { result: "date", plan: "pro", until, credit } });
+    const { until, starts } = gives(await nowOf(shop), "pro", 2);
+    expect(await record(shop, await form(shop, "pro", { until: at(400) }, 2))).toEqual({ status: 409, body: { result: "date", plan: "pro", until, starts } });
     const id = await send(shop, "pro", `FT-105${++n}`);
     expect(await answerTo(id, { confirm: true, until: at(400) })).toEqual({ status: 409, body: { result: "changed", until: gives(await nowOf(shop), "pro").until } });
     expect(await paid(shop)).toEqual([]);
     expect(await nowOf(shop)).toEqual({ plan: "growth", until: at(20), day: null });
     expect((await record(shop, await form(shop, "pro", {}, 2))).status).toBe(200);
-    expect((await nowOf(shop)).until).toBe(until);
+    expect(await nowOf(shop)).toMatchObject({ plan: "growth", until: at(20), next: { plan: "pro", months: 2 } });
   });
 
   it("the database itself refuses a used number, however it is typed", async () => {

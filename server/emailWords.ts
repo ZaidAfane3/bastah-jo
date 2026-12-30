@@ -524,20 +524,21 @@ export const pausedCheckingEmail = (lang: EmailLang): EmailWords => {
 };
 
 /** Staff confirmed a payment that starts, renews or changes his plan (`until`: its last paid day) */
-export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string | number; until: string }): EmailWords => {
+export const planPaidEmail = (lang: EmailLang, p: { plan: string; amount: string | number; until: string; /* it waits for the plan he is on to end */ starts?: string | null }): EmailWords => {
   const button = { label: lang === "ar" ? "افتح باقتك" : "Open your plan", url: link("/settings#plan") };
   const until = dateText(p.until, lang, "day");
+  const starts = p.starts ? dateText(p.starts, lang, "day") : "";
   return lang === "ar"
     ? {
         subject: "تأكدت دفعة باقتك",
         heading: "تأكدت دفعة باقتك",
-        text: `أكدت بسطة استلام ${jod(p.amount, "ar")} عن ${planNamed("ar", p.plan)}.\nآخر يوم مدفوع هو ${until}.`,
+        text: `أكدت بسطة استلام ${jod(p.amount, "ar")} عن ${planNamed("ar", p.plan)}.${starts ? `\nتبدأ في ${starts}، بعد انتهاء باقتك الحالية.` : ""}\nآخر يوم مدفوع هو ${until}.`,
         button,
       }
     : {
         subject: "Your plan payment is confirmed",
         heading: "Your plan payment is confirmed",
-        text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.\nIts last paid day is ${until}.`,
+        text: `Bastah confirmed your payment of ${jod(p.amount, "en")} for ${planNamed("en", p.plan)}.${starts ? `\nIt starts on ${starts}, when your plan now ends.` : ""}\nIts last paid day is ${until}.`,
         button,
       };
 };

@@ -142,7 +142,7 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       /* a theme's payment says which theme it bought, and photo credits' how many */
       return { amount: str(m.amount) ?? undefined, method: str(m.method) ?? undefined, theme: themeOf(m), credits: creditsOf(m) };
     case "shop.plan":
-      return { changes: ["plan", "paidUntil"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };
+      return { changes: ["plan", "paidUntil", "nextPlan", "nextFrom"].filter((f) => !same(before?.[f], after?.[f])).map((field) => ({ field, from: str(before?.[field]), to: str(after?.[field]) })) };
     case "shop.credits":
       return { ...(typeof m.change === "number" ? { credits: m.change } : {}), changes: [{ field: "credits", from: str(before?.credits), to: str(after?.credits) }] };
     case "shop.days":

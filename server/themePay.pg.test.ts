@@ -306,7 +306,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
 
   const askPlan = async (shop: string, reference: string, plan: "basic" | "growth" = "basic") => {
     const [r] = await rowsOf(`INSERT INTO plan_requests (account_id, plan, amount, reference) VALUES ($1, $2, $3, $4) RETURNING id`, [shop, plan, PLANS_DEFAULT.plans[plan].price, reference]);
-    return { id: String(r.id), until: payOutcome(PLANS_DEFAULT, { plan: null, paidUntil: null, planDay: null }, plan, today).until };
+    return { id: String(r.id), until: payOutcome({ plan: null, paidUntil: null, planDay: null }, plan, today).until };
   };
 
   it("one transfer number for a plan and for a theme: whichever is second is asked about, and can't be given for the same money", async () => {

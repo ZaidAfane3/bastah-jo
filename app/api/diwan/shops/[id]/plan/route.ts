@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 /* Changes a store's plan: { plan: "basic" | "growth" | "pro" | null (back to the free start), paidUntil: "yyyy-mm-dd" |
    null, note?, was: { plan, paidUntil } }. `was` is what the form showed: 409 "changed" when somebody changed it since.
+   409 "next": no last day while another plan he paid for waits for this one to end.
    A lower plan never deletes or hides anything of the store (components/plans.ts). Needs the staff member's own password
    ({ myPassword }), and leaves a line in the activity log with both plans and dates. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -30,7 +31,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   const c = await (await db()).connect();
   try {
     await c.query("BEGIN");
-    const { rows } = await c.query(`SELECT plan, plan_paid_until::text AS until FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
+    const { rows } = await c.query(`SELECT plan, plan_paid_until::text AS until, next_plan FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
     const before = { plan: (rows[0]?.plan as string | null) ?? null, paidUntil: (rows[0]?.until as string | null) ?? null };
     if (before.plan === plan && before.paidUntil === paidUntil) {
       await c.query("ROLLBACK");
@@ -40,13 +41,19 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await c.query("ROLLBACK");
       return answer({ result: "changed", ...before }, 409);
     }
+    /* his next plan is paid and starts the day after this one's last (server/nextPlan.ts): with no last day it never would.
+       Taking his plan away takes the one that waits too. */
+    if (plan !== null && paidUntil === null && rows[0]?.next_plan) {
+      await c.query("ROLLBACK");
+      return answer({ result: "next" }, 409);
+    }
     await c.query(
       /* another date sets the plan's day of the month anew (shops.plan_day); no date has none. Free days given before are no
          longer known apart from it (shops.extra_days). */
       `UPDATE shops SET plan = $2, plan_paid_until = $3::date,
               plan_day = CASE WHEN plan_paid_until IS NOT DISTINCT FROM $3::date THEN plan_day ELSE EXTRACT(DAY FROM $3::date)::smallint END,
               plan_since = CASE WHEN $2::text IS NULL THEN NULL WHEN plan IS DISTINCT FROM $2 THEN ${JORDAN_TODAY} ELSE plan_since END,
-              extra_days = 0
+              extra_days = 0, next_plan = CASE WHEN $2::text IS NULL THEN NULL ELSE next_plan END, next_months = CASE WHEN $2::text IS NULL THEN NULL ELSE next_months END
         WHERE account_id = $1`,
       [id, plan, paidUntil],
     );

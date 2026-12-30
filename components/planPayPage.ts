@@ -19,8 +19,8 @@ export function samplePay(plan: PlanId | null, paidUntil: string | null, today: 
     plan,
     paidUntil,
     plans: PLAN_IDS.map((id) => {
-      const { kind, until, credit } = payOutcome(PLANS_DEFAULT, { plan, paidUntil, planDay: null }, id, today);
-      return { id, price: PLANS_DEFAULT.plans[id].price, kind, until, credit };
+      const { kind, until, starts } = payOutcome({ plan, paidUntil, planDay: null }, id, today);
+      return { id, price: PLANS_DEFAULT.plans[id].price, kind, until, starts };
     }),
     request: null,
   };
@@ -61,6 +61,6 @@ export function changedSince(first: PlanPayInfo | null, info: PlanPayInfo, plan:
 export const answerNotice = (list: { id: string; kind: string; at?: number }[], request: PlanRequest | null): string | null =>
   request?.status === "waiting" ? (list.find((n) => (n.kind === "planPaymentRefused" || n.kind === "paymentReceived") && (n.at ?? 0) >= Date.parse(request.sentAt))?.id ?? null) : null;
 
-/** Whether the last paid day stays the same whichever day the transfer is confirmed: only when renewing a plan still paid,
-    or with a request that was sent while it was */
-export const fixedDay = (info: PlanPayInfo, kind: PlanPayInfo["plans"][number]["kind"], today: string): boolean => kind === "renew" && info.paidUntil !== null && (info.paidUntil >= today || info.sentInTime === true);
+/** Whether the last paid day stays the same whichever day the transfer is confirmed: when the plan he is on is still paid
+    (renewed, or another after it), or renewed with a request that was sent while it was */
+export const fixedDay = (info: PlanPayInfo, plan: Pick<PlanPayInfo["plans"][number], "kind" | "starts">, today: string): boolean => plan.starts !== null || plan.kind === "renew" && info.paidUntil !== null && (info.paidUntil >= today || info.sentInTime === true);

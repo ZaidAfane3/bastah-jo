@@ -1,5 +1,5 @@
 import { latin } from "@/components/digits";
-import { payMonths } from "@/components/planPay";
+import { payOutcome, type Gives } from "@/components/planPay";
 import { isPlanId, type PlanId } from "@/components/plans";
 import { answer } from "@/server/auth";
 import { plainText, seal } from "@/server/crypto";
@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { emailNotice, notify } from "@/server/notify";
 import { sentInTimeSql } from "@/server/planEnd";
 import { closeTransfer, foldReference, lockReference, othersOf, recordPayment, sameMoney, transferOf } from "@/server/planTransfers";
-import { readSetting } from "@/server/settings";
+import { givenPlan, givePlan } from "@/server/nextPlan";
 import { body, dayOf, jodOf, notFound, shopId, shopNameOf, textOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -21,16 +21,16 @@ const METHODS = ["cliq", "cash", "card"];
 /* No page of Diwan calls this since 29 Dec 2026 (the owner took its form off the store's page).
    Marks a payment as received: { amount (JOD), method, reference?, paidOn: "yyyy-mm-dd", note? }. With
    { months: 1 to 24 } it also pays for that many months of the store's plan, or of { plan } (needed for a store with none):
-   what confirming a merchant's transfer gives (components/planPay.ts payMonths), so the paid days left of another plan
-   become days of this one worth the same money. Without months the payment stands on its own. With months it sends
+   what confirming a merchant's transfer gives (components/planPay.ts payOutcome), so another plan than
+   the one that runs starts when that one ends (409 "next" when one waits already). Without months the payment stands on its own. With months it sends
    { was: { plan, paidUntil }, until }, what the form showed (`until`: the last paid day after this payment): 409
-   "changed", nothing saved, when that changed since; 409 "date" with `plan`, `until` and `credit` (the days kept) when
+   "changed", nothing saved, when that changed since; 409 "date" with `plan`, `until` and `starts` (the first day of a plan that waits) when
    the last paid day would be another: he confirms again with it in front of him.
    Money recorded before (server/planTransfers.ts sameMoney): 409 "same-payment" with `payments` (which ones), nothing
    saved, until each of them is in { others: [ids] }: he was shown them and says this is another payment.
    With months it also closes the store's waiting CliQ transfer when this is clearly its money (transferOf), and has its
    number. When that transfer asks for another plan than this payment gives: 409 "other-plan" with `plan` (the one it asks
-   for), `until` and `credit` (the date that plan would be paid until), nothing saved, unless { keep: that plan } is sent: then the
+   for), `until` and `starts` (the days that plan would run), nothing saved, unless { keep: that plan } is sent: then the
    payment is recorded as typed and the transfer keeps waiting. A payment that moves no plan leaves it waiting too:
    closed, the merchant would have paid for a plan that never started. The merchant gets a message in their bell, and by email
    when the payment gave a plan.
@@ -70,7 +70,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
   try {
     await c.query("BEGIN");
     /* one payment of a store at a time, and one of a number: two staff recording the same one at once wait for each other */
-    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
+    const { rows: shops } = await c.query(`SELECT plan, plan_paid_until::text AS until, plan_day, next_plan, ${sentInTimeSql("shops")} AS sent_in_time FROM shops WHERE account_id = $1 FOR UPDATE`, [id]);
     await lockReference(c, foldReference(reference));
 
     /* already saved by an earlier press of this form: the same payment answers as the first one did (no second log line
@@ -92,9 +92,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     }
 
     /* what it does to the plan, worked out before anything is written */
-    let gives: { before: { plan: PlanId | null; paidUntil: string | null }; plan: PlanId; until: string; planDay: number | null } | null = null;
+    let gives: { before: { plan: PlanId | null; paidUntil: string | null }; plan: PlanId; given: Gives } | null = null;
     let transfer: Awaited<ReturnType<typeof transferOf>> = null;
-    let asks = { until: "", credit: 0 };
+    let asks: { until: string; starts: string | null } = { until: "", starts: null };
     if (months) {
       const before = { plan: (shops[0]?.plan as string | null) ?? null, paidUntil: (shops[0]?.until as string | null) ?? null };
       /* changed since the form was opened (another plan, or the same payment recorded by somebody else) */
@@ -102,15 +102,15 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       const now = { plan: isPlanId(before.plan) ? before.plan : null, paidUntil: before.paidUntil, planDay: shops[0]?.plan_day == null ? null : Number(shops[0].plan_day) };
       const next = plan ?? now.plan;
       if (!next) return await stop({ result: "no-plan" });
-      const setting = await readSetting("plans", c);
+      if (shops[0]?.next_plan) return await stop({ result: "next" });
       /* the money of the transfer that waits counts from the day confirming the transfer itself would */
       transfer = await transferOf(c, { shop: id, amount, method, reference, paidOn });
       const own = { ...now, sentInTime: shops[0]?.sent_in_time === true };
-      const to = payMonths(setting, transfer?.plan === next ? own : now, next, months, today);
+      const to = payOutcome(transfer?.plan === next ? own : now, next, today, months);
       /* the form showed another date (the day changed at midnight, or a price): never saved as something he did not see */
-      if (typeof b?.until === "string" && b.until !== to.until) return await stop({ result: "date", plan: next, until: to.until, credit: to.credit });
-      gives = { before: { plan: now.plan, paidUntil: now.paidUntil }, plan: next, until: to.until, planDay: to.planDay };
-      if (transfer) asks = payMonths(setting, own, transfer.plan, months, today);
+      if (typeof b?.until === "string" && b.until !== to.until) return await stop({ result: "date", plan: next, until: to.until, starts: to.starts });
+      gives = { before: { plan: now.plan, paidUntil: now.paidUntil }, plan: next, given: to };
+      if (transfer) asks = payOutcome(own, transfer.plan, today, months);
     }
     const closes = transfer && gives && transfer.plan === gives.plan ? transfer : null;
     const number = reference || closes?.reference || "";
@@ -118,18 +118,15 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
 
     const payments = await sameMoney(c, { shop: id, amount, reference: number, from: paidOn, to: paidOn }, { others: othersOf(b?.others) });
     if (payments.length) return await stop({ result: "same-payment", payments });
-    if (transfer && !closes && b?.keep !== transfer.plan) return await stop({ result: "other-plan", plan: transfer.plan, until: asks.until, credit: asks.credit });
+    if (transfer && !closes && b?.keep !== transfer.plan) return await stop({ result: "other-plan", plan: transfer.plan, until: asks.until, starts: asks.starts });
 
     const payment = await recordPayment(c, { shop: id, amount, method, reference: number, paidOn, staff: String(staff.id), note: seal(note), key, months, plan });
     const store = await shopNameOf(id, c);
-    if (gives) news = { ...news, plan: gives.plan, until: gives.until };
+    if (gives) news = { ...news, plan: gives.plan, until: gives.given.until, ...(gives.given.starts ? { starts: gives.given.starts } : {}) };
     if (gives) {
       /* the store's plan and "paid until" moved with the payment, or not at all, with their own line in the log */
-      await c.query(
-        `UPDATE shops SET plan = $2, plan_paid_until = $3::date, plan_day = $5, plan_since = CASE WHEN plan IS DISTINCT FROM $2 THEN $4::date ELSE plan_since END, extra_days = 0 WHERE account_id = $1`,
-        [id, gives.plan, gives.until, today, gives.planDay],
-      );
-      await audit(req, staff.id, "shop.plan", { type: "shop", id }, null, { before: gives.before, after: { plan: gives.plan, paidUntil: gives.until }, payment, store }, c);
+      await givePlan(c, id, gives.plan, gives.given, months, today);
+      await audit(req, staff.id, "shop.plan", { type: "shop", id }, null, { ...givenPlan(gives.before, gives.plan, gives.given), payment, store }, c);
     }
     if (closes) await closeTransfer(c, closes, payment, String(staff.id));
     await audit(req, staff.id, "shop.payment", { type: "shop", id }, note || null, { payment, amount, method, store, ...(closes ? { request: closes.id } : {}) }, c);

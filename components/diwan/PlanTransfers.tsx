@@ -13,7 +13,7 @@ import { visibleLength } from "../safe";
 import { receiptWords } from "../TransferReceipt";
 import { useNews } from "./badges";
 import { Dialog } from "./dialogs";
-import { creditWords, dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
+import { dismissed, type FoundPayment, foundWords, whichPayment } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { creditsWords, ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
@@ -249,7 +249,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
             ? t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and gives the store the theme.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويمنح المتجر الثيم.")
             : pack
               ? t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and adds the credits to the store.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويضيف الرصيد إلى المتجر.")
-            : t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and starts the plan.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويبدأ الباقة.")
+            : t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and gives the store the plan.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويمنح المتجر الباقة.")
           : theme
             ? t("The store doesn't get the theme. The merchant is told in Bastah and by email, and can send the request again.", "لا يحصل المتجر على الثيم. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الطلب مجددًا.")
             : pack
@@ -289,9 +289,10 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           /* eslint-disable-next-line @next/next/no-img-element */
           <img src={receiptUrl(row.receipt)} alt={t("The merchant's transfer receipt", "إيصال تحويل التاجر")} className="max-h-80 w-full rounded-xl bg-soft object-contain" />
         )}
-        {confirm && !moved && forPlan && forPlan.gives.credit > 0 && (
+        {confirm && !moved && forPlan?.gives.starts && (
           <p className="text-xs text-muted">
-            {creditWords(t, f, forPlan.gives.credit)}
+            {t("The store's plan now runs to its last paid day. This one starts by itself on ", "تستمر باقة المتجر الحالية حتى آخر يوم مدفوع، ثم تبدأ هذه الباقة وحدها في ")}
+            {f.date(forPlan.gives.starts)}.
           </p>
         )}
         {!confirm && (

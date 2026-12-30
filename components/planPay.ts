@@ -7,7 +7,7 @@
 import type { Lang } from "./content";
 import { latin } from "./digits";
 import { isObj } from "./isObj";
-import { extendPaidUntil, planDayOf, type PlanId, type PlansSetting } from "./plans";
+import { addDays, extendPaidUntil, planDayOf, type NextPlan, type PlanId } from "./plans";
 import { cleanLine } from "./safe";
 
 /** Where the plans' money goes (platform setting "plan_cliq"); both empty: paying is not open yet */
@@ -39,34 +39,24 @@ type Paid = { plan: PlanId | null; paidUntil: string | null; planDay: number | n
 
 /** The day a payment's months are counted on. A renewal he sent by his last paid day kept his store open while it waited, so
     confirmed after that day it goes on from it: no free days, no lost ones (owner, 30 Dec 2026). Anything else counts from
-    today: a store that closed first, and another plan, which starts the day it is confirmed. */
+    today: a store that closed first, and another plan once the old one ended. */
 const countsFrom = (now: Paid, to: PlanId, today: string): string =>
   now.sentInTime && now.plan === to && now.paidUntil !== null && now.paidUntil < today ? now.paidUntil : today;
 
-const dayAt = (d: string) => Date.parse(`${d}T00:00:00Z`);
+/** What a payment gives: the last day it pays for, the day of the month to keep (shops.plan_day), and `starts`: the first
+    day of a plan that waits for the one he is on (shops.next_plan), null when it counts at once */
+export type Gives = { kind: PayKind; until: string; planDay: number | null; starts: string | null };
 
-/** One month of `to`, paid today (Jordan's day): what it is, the last day it pays for and the day of the month to keep
-    (shops.plan_day). Another plan starts today, and the paid days left of the old one are not lost: they become days of
-    the new one worth the same money (20 days of Growth at 19.99 are 9 days of Pro at 39.99, rounded down). */
-export function payOutcome(s: PlansSetting, now: Paid, to: PlanId, today: string): { kind: PayKind; until: string; planDay: number | null; credit: number } {
-  if (now.plan === to) {
-    const from = countsFrom(now, to, today);
-    return { kind: "renew", until: extendPaidUntil(now.paidUntil, 1, from, now.planDay), planDay: planDayOf(now.paidUntil, from, now.planDay), credit: 0 };
-  }
-  const month = extendPaidUntil(null, 1, today);
-  if (now.plan === null) return { kind: "start", until: month, planDay: planDayOf(null, today, null), credit: 0 };
-  const left = now.paidUntil === null ? 0 : Math.max(0, Math.round((dayAt(now.paidUntil) - dayAt(today)) / 86_400_000));
-  const credit = Math.floor((left * s.plans[now.plan].price) / s.plans[to].price + 1e-9);
-  if (!credit) return { kind: "change", until: month, planDay: planDayOf(null, today, null), credit: 0 };
-  return { kind: "change", until: new Date(dayAt(month) + credit * 86_400_000).toISOString().slice(0, 10), planDay: null, credit };
-}
-
-/** The same for `months` months paid at once (staff recording a merchant's transfer by hand): the first as payOutcome
-    gives it, the others on from there */
-export function payMonths(s: PlansSetting, now: Paid, to: PlanId, months: number, today: string): { until: string; planDay: number | null; credit: number } {
-  const { until, planDay, credit } = payOutcome(s, now, to, today);
+/** `months` months of `to`, paid today (Jordan's day). The plan he is on runs to its last paid day: another one starts the
+    day after it, whether it is bigger or smaller, and no day of the old plan becomes days of the new one (owner, 30 Dec
+    2026). With no plan, or one that ended or has no last day, it starts today. */
+export function payOutcome(now: Paid, to: PlanId, today: string, months = 1): Gives {
   const from = countsFrom(now, to, today);
-  return months <= 1 ? { until, planDay, credit } : { until: extendPaidUntil(until, months - 1, from, planDay), planDay: planDayOf(until, from, planDay), credit };
+  const same = now.plan === to;
+  const starts = !same && now.plan !== null && now.paidUntil !== null && now.paidUntil >= today ? addDays(now.paidUntil, 1) : null;
+  /* what the months are added to: the last paid day of the plan it goes on from, or today */
+  const [last, day] = same || starts ? [now.paidUntil, now.planDay] : [null, null];
+  return { kind: same ? "renew" : now.plan === null ? "start" : "change", until: extendPaidUntil(last, months, from, day), planDay: planDayOf(last, from, day), starts };
 }
 
 /** The receipt he uploaded for a transfer (server/transferReceipts.ts): its code and the file's name */
@@ -89,7 +79,9 @@ export type PlanPayInfo = {
       (also one sent in its place, which keeps the first one's moment) */
   sentInTime?: boolean;
   /** one month of each plan, paid today */
-  plans: { id: PlanId; price: number; kind: PayKind; until: string; credit: number }[];
+  plans: { id: PlanId; price: number; kind: PayKind; until: string; starts: string | null }[];
+  /** another plan he paid for already, which starts when this one ends: until then there is nothing to pay */
+  next?: NextPlan | null;
   /** his last request: waiting; refused, until he sends another or a payment is recorded; or received, for the days its
       confirmation is news */
   request: PlanRequest | null;

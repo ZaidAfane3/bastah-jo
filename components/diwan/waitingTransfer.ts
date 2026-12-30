@@ -40,7 +40,7 @@ export type PlanTransfer = Sent & {
   /** customers can open the store now, its plan aside: not closed by its merchant or staff, so an answer can close it */
   live?: boolean;
   /** what confirming it today gives: the last day the plan is paid for, and the days kept from the old plan */
-  gives: { kind: PayKind; until: string; credit: number };
+  gives: { kind: PayKind; until: string; starts: string | null };
 };
 /** The same for a theme of the theme store (components/themePay.ts), with its name */
 export type ThemeTransfer = Sent & { theme: string; themeName: { en: string; ar: string } };

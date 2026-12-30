@@ -8,7 +8,7 @@ import { dkBtn, TextLink } from "./dash/Button";
 import { Skeleton } from "./Skeleton";
 import { PAYMENTS_PAGE } from "./paidToBastah";
 import { payPlanHref } from "./planPay";
-import { PLAN_NAMES, type MerchantPlan } from "./plans";
+import { PLAN_NAMES, planPhrase, type MerchantPlan } from "./plans";
 import { refreshPlan, usePlan, usePlanFailed } from "./planClient";
 import { onServer } from "./merchantApi";
 import { useDemo } from "./demoSandbox";
@@ -29,6 +29,7 @@ const words = {
     since: "Since",
     until: "Paid until",
     noDate: "No date set yet",
+    next: (plan: string, from: string, until: string) => `Your next plan is paid: ${plan} starts on ${from} and is paid until ${until}.`,
     ending: (last: string) => `It is paid until the end of ${last}. If it isn't renewed by then, your store closes: customers can't open it until you renew.`,
     closedTitle: "Your store is closed because your plan ended",
     closed: "Customers can't open it until you renew your plan. Your orders, products, design and reports stay open to you.",
@@ -71,6 +72,7 @@ const words = {
     since: "منذ",
     until: "مدفوعة حتى",
     noDate: "لم يُحدد تاريخ بعد",
+    next: (plan: string, from: string, until: string) => `باقتك التالية مدفوعة: تبدأ ${plan} في ${from}، وهي مدفوعة حتى ${until}.`,
     ending: (last: string) => `مدفوعة حتى نهاية يوم ${last}. إن لم تُجدَّد قبل ذلك يُغلق متجرك، ولا يستطيع العملاء فتحه حتى تجدّدها.`,
     closedTitle: "متجرك مغلق لأن باقتك انتهت",
     closed: "لا يستطيع العملاء فتحه حتى تجدّد باقتك. تبقى طلباتك ومنتجاتك وتصميمك وتقاريرك مفتوحة لك.",
@@ -178,10 +180,10 @@ export const PLAN_ICON = (
 );
 
 /* what his button pays for: renewing, or the next plan up; the transfer being checked, while one is; nothing on the free
-   start, where he picks one on the plans page */
+   start, where he picks one on the plans page, or while the next plan he paid for waits */
 function mainPay(p: MerchantPlan, lang: Lang): { button: string; href: string } | null {
   if (p.checking) return checkingText(p, lang);
-  if (p.free) return null;
+  if (p.free || p.next) return null;
   if (p.renewal) return renewText(p, lang);
   const more = p.more.products ?? p.more.pictureMb ?? p.more.campaignEmails;
   return more ? { button: words[lang].upgrade, href: payPlanHref(more) } : null;
@@ -276,6 +278,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
               </p>
             )
           )}
+          {p.next && <p className="text-[13px] leading-relaxed text-muted">{w.next(planPhrase(p.next.plan, lang), date(p.next.from), date(p.next.until))}</p>}
           <div className="grid gap-4">
             <Usage label={w.products} used={p.used.products} limit={p.limits.products} text={w.of(countNum(p.used.products), countNum(p.limits.products))} note={noteOf(p.used.products, p.limits.products)} />
             <Usage label={w.pictures} used={p.used.pictureBytes} limit={p.pictureBytes} text={w.of(roomText(p.used.pictureBytes), roomText(p.pictureBytes))} note={noteOf(p.used.pictureBytes, p.pictureBytes)} />

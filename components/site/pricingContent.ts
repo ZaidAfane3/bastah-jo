@@ -98,8 +98,8 @@ export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
   {
     q: bi("Can I change my plan later?", "هل يمكنني تغيير الباقة لاحقًا؟"),
     a: bi(
-      "Yes, you can move to a bigger or smaller plan whenever your store needs it. The paid days you have left become days of the new plan, worth the same money.",
-      "نعم، يمكنك الانتقال إلى باقة أكبر أو أصغر متى احتاج متجرك إلى ذلك. تتحول أيامك المدفوعة المتبقية إلى أيام من الباقة الجديدة بالقيمة نفسها.",
+      "Yes, to a bigger or a smaller plan. You keep the plan you paid for until its last paid day, and the new one starts the day after.",
+      "نعم، إلى باقة أكبر أو أصغر. تبقى على الباقة التي دفعتها حتى آخر يوم مدفوع فيها، وتبدأ الباقة الجديدة في اليوم التالي.",
     ),
   },
   {

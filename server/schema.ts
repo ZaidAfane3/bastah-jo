@@ -157,6 +157,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan_paid_until DATE;
   /* the day of the month it is paid to, kept through shorter months (components/plans.ts planDayOf); NULL: the date's own */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan_day SMALLINT;
+  /* another plan he paid for while this one runs, and for how many months: it starts the day after plan_paid_until
+     (server/nextPlan.ts). NULL: none waits. */
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS next_plan TEXT CHECK (next_plan IN ('basic', 'growth', 'pro'));
+  ALTER TABLE shops ADD COLUMN IF NOT EXISTS next_months SMALLINT CHECK (next_months > 0);
+  CREATE INDEX IF NOT EXISTS shops_next_plan ON shops (plan_paid_until) WHERE next_plan IS NOT NULL;
   /* the last thing the merchant was told of his plan ending, with the date it was about (server/planRenewals.ts) */
   ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan_told TEXT;
   /* the free start of a store with no plan (server/freeStart.ts): free_used_at: when its last free order came, saved once,

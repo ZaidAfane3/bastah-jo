@@ -74,6 +74,8 @@ const FIELD: Record<string, [string, string]> = {
   /* a store's plan (shop.plan) */
   plan: ["plan", "الباقة"],
   paidUntil: ["paid until", "مدفوعة حتى"],
+  nextPlan: ["next plan", "الباقة التالية"],
+  nextFrom: ["starts on", "تبدأ في"],
   /* a store's photo credits changed by hand (shop.credits) */
   credits: ["photo credits", "رصيد الصور"],
   /* free days given to a store, or taken back (shop.days, shop.days_back) */
@@ -122,7 +124,7 @@ function valueWords(t: T, action: string, field: string, v: string | null): stri
     return Number.isFinite(n) ? t(jodText(n, "en"), jodText(n, "ar")) : String(v);
   }
   if (field === "lastDay") return t(dateText(v, "en", "day"), dateText(v, "ar", "day"));
-  if (field === "plan" && isPlanId(v)) return t(PLAN_NAMES[v].en, PLAN_NAMES[v].ar);
+  if ((field === "plan" || field === "nextPlan") && isPlanId(v)) return t(PLAN_NAMES[v].en, PLAN_NAMES[v].ar);
   if (field === "status") {
     if (v === "new") return t("New", "جديد");
     if (v === "closed") return t("Closed", "مغلق");

@@ -1,6 +1,7 @@
 import type { PlansSetting } from "@/components/plans";
 import { db } from "./db";
 import { emailNotice, queueNoticeEmail, sendQueuedNotices } from "./notify";
+import { startNextPlans } from "./nextPlan";
 import { sweepRenewals } from "./planRenewals";
 import { purgeReceipts } from "./transferReceipts";
 import { readSetting, type Reader } from "./settings";
@@ -143,7 +144,7 @@ async function runSweep(): Promise<void> {
   try {
     /* the bell notices first, then their emails one at a time; a step that fails never stops the next, and the next
        sweep starts only after this one's emails */
-    for (const step of [sweepFreeStarts, sweepRenewals, sendQueuedNotices, purgeReceipts])
+    for (const step of [sweepFreeStarts, () => startNextPlans(), sweepRenewals, sendQueuedNotices, purgeReceipts])
       await step().catch((e) => console.error("[free start] sweep stopped, trying again in a minute:", (e as Error)?.message ?? e));
   } finally {
     loop.running = false;

@@ -906,6 +906,12 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
               </span>
             }
           />
+          {p.next && (
+            <Line
+              k={t("Next plan, paid", "الباقة التالية، مدفوعة")}
+              v={t(`${PLAN_NAMES[p.next.plan].en}, from ${f.date(p.next.from)} to ${f.date(p.next.until)}`, `${PLAN_NAMES[p.next.plan].ar}، من ${f.date(p.next.from)} إلى ${f.date(p.next.until)}`)}
+            />
+          )}
         </>
       )}
       <Line k={t("Products", "المنتجات")} v={of(f.num(p.used.products), f.num(p.limits.products))} />
@@ -1067,6 +1073,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
     already: t("Already done.", "تم ذلك بالفعل."),
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
     changed: t("Someone changed this store's plan meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
+    next: t("Another plan is already paid and starts when this one ends, so this plan needs a last day.", "دُفعت باقة أخرى وتبدأ عند انتهاء هذه، فلا بد من تاريخ لآخر يوم في هذه الباقة."),
   };
 
   /* shop: what the store's state is once the server said yes, for the page to show before it has loaded again */
