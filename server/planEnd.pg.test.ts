@@ -183,7 +183,7 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect((await pool.query(`SELECT params FROM notifications WHERE account_id = $1 AND kind = 'planPaymentRefused'`, [s.id])).rows[0].params).toMatchObject({ reason: "No transfer with this number" });
     const { askPlan, planPayInfo } = await import("./planPay");
     await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plan_cliq', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cliq: "BASTAH", name: "Bastah" })]);
-    const again = await askPlan(s.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `AG${++who}${n}`, cliq: "BASTAH" });
+    const again = await askPlan(s.id, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `AG${++who}${n}`, cliq: "BASTAH", receipt: ((await (await import("./transferReceipts")).keepReceipt(s.id, "r.png", { bytes: Buffer.from("x"), mime: "image/png", size: 1 })) as { id: string }).id });
     if (again.result !== "ok") throw new Error(String(again.result));
     expect([await state(s), (await order(s)).status]).toEqual(["paused", 409]);
     const until = (await planPayInfo(s.id)).plans.find((p) => p.id === "growth")!.until;

@@ -12,6 +12,8 @@ import type { StorePlan } from "./plans";
      server/freeStart.ts) until the end of the new last day, and its orders start again by themselves.
    - The days count from its last day while that is still ahead, else from today: days given are always days to come.
    - Not for a plan with no last day, nor before the free orders are used: there is no day to move (noExtraDays).
+   - Not while the store is open only because its transfer is checked (server/planEnd.ts): the renewed month goes on from the
+     old last day, so days counted from today would also give away the days it waited. The transfer is answered first.
    - Given by mistake, they can be taken back (owner, 30 Dec 2026): never more than were given, so no day he paid for goes,
      and never to before today. The merchant is not told (owner). */
 
@@ -49,7 +51,7 @@ export const daysBackOf = (v: unknown): number | null => {
 export const SELLS = `(status <> 'suspended' AND NOT paused AND published) AS sells`;
 
 /** What `days` more give a store (`sells`: SELLS above), or why it can't have them */
-export function giveDays(p: StorePlan, days: number, sells: boolean, now = Date.now()): DaysGiven | { why: "no-date" | "not-started" } {
+export function giveDays(p: StorePlan, days: number, sells: boolean, now = Date.now()): DaysGiven | { why: "no-date" | "not-started" | "waiting" } {
   const free = freeStart(p.setting, p.row, 0, now);
   const why = noExtraDays({ given: p.given, paidUntil: p.paidUntil, freeEndsAt: free?.endsAt ?? null });
   if (why) return { why };
@@ -57,6 +59,7 @@ export function giveDays(p: StorePlan, days: number, sells: boolean, now = Date.
   const last = p.given ? dayNumberOfKey(p.paidUntil!)! : jordanDayNumber(Date.parse(free!.endsAt!));
   const to = Math.max(last, today) + days;
   const ended = p.given ? planClosed(p.row, keyOfDayNumber(today)) : free!.paused;
+  if (p.given && last < today && !ended) return { why: "waiting" };
   return {
     plan: p.given ? p.plan : null,
     from: keyOfDayNumber(last),

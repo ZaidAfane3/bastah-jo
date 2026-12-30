@@ -57,6 +57,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     invalid: t("Check the fields.", "تحقق من الحقول."),
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
     changed: t("Someone changed this store's plan or days meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر أو أيامه في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
+    waiting: t("Its transfer for the renewal is still being checked. Answer it in Payments first, then give the days.", "ما زال تحويل تجديد الباقة قيد التحقق. أجب عنه في المدفوعات أولًا، ثم أعطِ الأيام."),
     "too-many": t("Fewer free days are left than that. Reload the page and try again.", "الأيام المجانية المتبقية أقل من ذلك. أعد تحميل الصفحة وحاول مجددًا."),
     date: t("The new last day has changed since. Check it above, then confirm again.", "تغيّر آخر يوم الجديد في هذه الأثناء. تحقق منه في الأعلى ثم أكّد من جديد."),
   };
