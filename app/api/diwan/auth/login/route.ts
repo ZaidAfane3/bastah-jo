@@ -29,15 +29,16 @@ const dummyHash = () => (dummy ??= hashPassword("diwan-no-such-staff"));
    - "wrong", "invalid", "slow-down", "forbidden". */
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-  /* as a merchant's sign-in: a ceiling on every sign-in from one address, and the wrong ones (given back when it was not one) */
+  /* as a merchant's sign-in: a ceiling on every sign-in from one address, and the wrong ones (addressTry below) */
   if (addressBusy(req, "diwan-login", 60, SIGN_IN.minutes)) return answer({ result: "slow-down" }, 429);
-  const notWrong = addressTry(req, "diwan-login");
-  if (!notWrong && !deviceHash(req)) return answer({ result: "slow-down" }, 429);
   const body = await readJson(req, 2_000);
   if (!formOk("staffLogin", body)) return answer({ result: "invalid" }, 400);
   const email = emailOf(body?.email);
   const password = body?.password;
   if (!email || typeof password !== "string" || !password || password.length > PASSWORD.max) return answer({ result: "invalid" }, 400);
+  /* counted as a wrong try until it turns out not to be one */
+  const notWrong = addressTry(req, "diwan-login");
+  if (!notWrong && !deviceHash(req)) return answer({ result: "slow-down" }, 429);
 
   const pool = await db();
   /* the server's data key is missing or wrong (server/dataKey.ts): the server's problem, not a wrong password, and not

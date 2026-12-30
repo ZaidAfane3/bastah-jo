@@ -121,7 +121,7 @@ export async function sweepNextCodeEmails(q?: Q): Promise<number> {
   const today = storeToday();
   /* ended before their email could go: closed, and said once */
   const ended = await pool.query(
-    `UPDATE store_next_codes SET email_state = 'done' WHERE used_order IS NULL AND email_state IS NULL AND ends < $1::date 
+    `UPDATE store_next_codes SET email_state = 'done' WHERE used_order IS NULL AND email_state IS NULL AND ends < $1::date
      RETURNING account_id, order_number, EXISTS (SELECT 1 FROM store_orders o WHERE o.account_id = store_next_codes.account_id AND o.number = store_next_codes.order_number AND ${liveOrderSql("o")}) AS live`,
     [today],
   );

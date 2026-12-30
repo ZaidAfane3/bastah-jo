@@ -30,15 +30,16 @@ const dummyHash = () => (dummy ??= hashPassword("dukkan-no-such-account"));
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   /* a ceiling on sign-ins from one address, right ones too (each costs the server a password check), and the wrong ones
-     (given back below when it was not one). A known browser is let past the second, once its account is found. */
+     (addressTry below). A known browser is let past the second, once its account is found. */
   if (addressBusy(req, "login", 100, SIGN_IN.minutes)) return answer({ result: "slow-down" }, 429);
-  const notWrong = addressTry(req, "login");
-  if (!notWrong && !bringsBrowser(req)) return answer({ result: "slow-down" }, 429);
   const body = await readJson(req, 2_000);
   if (!formOk("login", body)) return answer({ result: "invalid" }, 400);
   const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
   const password = body?.password;
   if (!id || typeof password !== "string" || password.length > PASSWORD.max) return answer({ result: "invalid" }, 400);
+  /* counted as a wrong try until it turns out not to be one */
+  const notWrong = addressTry(req, "login");
+  if (!notWrong && !bringsBrowser(req)) return answer({ result: "slow-down" }, 429);
 
   const pool = await db();
   /* the server's data key is missing or wrong: no account could be found, so this is not "wrong" (and not counted as a
