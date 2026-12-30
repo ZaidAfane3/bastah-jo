@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { onceByKey } from "@/server/onceKey";
-import { answer, guarded, readJsonOr, sameOrigin, tooMany, unreadable } from "@/server/auth";
+import { addressBusy, answer, guarded, readJsonOr, sameOrigin, unreadable } from "@/server/auth";
 import { currentShopper, deleteShopper, endShopperSession, otherShopper } from "@/server/shoppers";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
-  if (tooMany(req, "shopper-save", 30, 15)) return answer({ result: "slow-down" }, 429);
+  if (addressBusy(req, "shopper-save")) return answer({ result: "slow-down" }, 429);
   const read = await readJsonOr(req, 200);
   if (!("body" in read)) return unreadable(read.why);
   if (read.body.confirm !== "delete") return answer({ result: "invalid" }, 400);

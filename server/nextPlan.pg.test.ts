@@ -132,10 +132,53 @@ describe.skipIf(!ok)("another plan waits for the one he is on", () => {
     const route = await import("@/app/api/diwan/shops/[id]/plan/route");
     const s = await store("growth", at(10));
     await pay(s, "pro");
-    const was = { plan: "growth", paidUntil: at(10) };
+    const was = { plan: "growth", paidUntil: at(10), next: "pro" };
     expect(await post(route, s, { plan: "growth", paidUntil: null, was })).toEqual({ status: 409, body: { result: "next" } });
     expect((await post(route, s, { plan: null, paidUntil: null, was })).status).toBe(200);
     expect(await row(s)).toMatchObject({ plan: null, next_plan: null, next_months: null });
+  });
+
+  it("two staff at once: a plan paid for since the form opened is never wiped or given twice by it", async () => {
+    const route = await import("@/app/api/diwan/shops/[id]/plan/route");
+    for (const to of [{ plan: null, paidUntil: null }, { plan: "pro", paidUntil: at(30) }]) {
+      const s = await store("growth", at(10));
+      /* what the form of the first showed, before the second confirmed the transfer */
+      const was = { plan: "growth", paidUntil: at(10), next: null };
+      await pay(s, "pro");
+      expect(await post(route, s, { ...to, was })).toMatchObject({ status: 409, body: { result: "changed", next: "pro" } });
+      expect(await row(s)).toMatchObject({ plan: "growth", until: at(10), next_plan: "pro", next_months: 1 });
+    }
+  });
+
+  it("a last day typed wrong never uses up the plan that waits; yesterday starts it now, for its whole month", async () => {
+    const route = await import("@/app/api/diwan/shops/[id]/plan/route");
+    const { startNextPlans } = await import("./nextPlan");
+    const s = await store("growth", at(10));
+    await pay(s, "pro");
+    const was = { plan: "growth", paidUntil: at(10), next: "pro" };
+    for (const day of [at(-355), at(-2)]) expect(await post(route, s, { plan: "growth", paidUntil: day, was })).toEqual({ status: 409, body: { result: "next-past" } });
+    await startNextPlans();
+    expect(await row(s)).toMatchObject({ plan: "growth", until: at(10), next_plan: "pro" });
+    expect((await post(route, s, { plan: "growth", paidUntil: at(-1), was })).status).toBe(200);
+    await startNextPlans();
+    expect(await row(s)).toMatchObject({ plan: "pro", since: today, until: extendPaidUntil(at(-1), 1, at(-1)), next_plan: null });
+  });
+
+  it("taking the plan away leaves in the activity log that a paid one went with it", async () => {
+    const s = await store("growth", at(10));
+    await pay(s, "pro");
+    expect((await post(await import("@/app/api/diwan/shops/[id]/plan/route"), s, { plan: null, paidUntil: null, was: { plan: "growth", paidUntil: at(10), next: "pro" } })).status).toBe(200);
+    const { rows } = await pool.query(`SELECT meta FROM audit_log WHERE action = 'shop.plan' AND target_id = $1 ORDER BY id DESC LIMIT 1`, [s]);
+    expect(rows[0].meta).toMatchObject({ before: { plan: "growth", nextPlan: "pro" }, after: { plan: null } });
+  });
+
+  it("free days taken back to today don't say that the store closes: his paid plan starts tomorrow", async () => {
+    const { takeDays } = await import("./extraDays");
+    const { planOf } = await import("./plans");
+    const s = await store("growth", at(5));
+    expect(takeDays(await planOf(s), 5, 5, true)).toMatchObject({ until: today, ends: "store" });
+    await pay(s, "pro");
+    expect(takeDays(await planOf(s), 5, 5, true)).toMatchObject({ until: today, ends: null });
   });
 
   it("the activity log says which plan waits and its first day", async () => {

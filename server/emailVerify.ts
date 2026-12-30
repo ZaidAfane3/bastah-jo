@@ -591,7 +591,8 @@ export async function checkCodeFor(ref: string, code: string): Promise<CheckResu
    - "sa:<address fingerprint>": right for any sign-up waiting for that address, in the browser it is typed in (it shows
      who reads the mailbox; a stranger's sign-up with the same address never sees it);
    - "rl:<order id>": right for that order.
-   So nobody is refused a code because of what others asked for, and one mailbox gets at most one an hour. */
+   So nobody is refused a code because of what others asked for, and one mailbox gets at most one an hour
+   (a return's: one an hour for each delivered order, and one for all the others together: the return/code route). */
 export const longSignupRef = (emailHash: string) => `sa:${emailHash}`;
 export const longReturnRef = (orderId: string | number) => `rl:${orderId}`;
 

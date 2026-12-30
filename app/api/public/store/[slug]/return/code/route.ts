@@ -1,12 +1,14 @@
 import type { NextRequest } from "next/server";
+import { inboxKey } from "@/components/safeOrder";
 import { addressBusy, answer, guarded, readJsonOr, reserveTry, sameOrigin, storeForLimits, tooManyAtStore, unreadable, visitorIp } from "@/server/auth";
 import { shopOf } from "@/server/campaigns";
 import { db } from "@/server/db";
 import { returnCodeEmail } from "@/server/emailWords";
 import { CODE_MINUTES, longReturnRef, oneAtATime, RESEND_SECONDS, sendCodeOrLong, sendCodeTo, verifyLang } from "@/server/emailVerify";
 import { formOk } from "@/server/forms";
-import { LONG_MINUTES } from "@/server/longCodes";
+import { LONG_LEFT, LONG_MINUTES } from "@/server/longCodes";
 import { orderAt, returnRef, storeReturns } from "@/server/returns";
+import { shopperKey } from "@/server/shoppers";
 import { mailLangOf } from "@/server/storeEnglish";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +20,14 @@ export const dynamic = "force-dynamic";
    Limits: per visitor and store 10 in 15 minutes; per order 10 six-digit codes really sent a day whoever asks, 4 of them for one
    visitor. Past those a long code goes instead, once an hour at most (server/emailVerify.ts sendCodeOrLong), so strangers
    never keep the customer from getting one. The page takes either, and the answer never says which; server/emailVerify.ts's own (3 per order
-   and connection in 15 minutes, one a minute, 60 an hour per connection). */
+   and connection in 15 minutes, one a minute, 60 an hour per connection).
+   Anyone can place an order with someone else's email, so the orders not delivered yet (nothing of them can be returned)
+   share one mailbox's limit, over every store: A_DAY_INBOX six-digit codes a day and one long code an hour. A delivered
+   order keeps its own, so those never use up what its customer needs. */
 
 const A_DAY = 10;
 const A_DAY_EACH = 4;
+const A_DAY_INBOX = 10;
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
@@ -43,13 +49,23 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
         if (!s.ask && !(await (await db()).query(`SELECT 1 FROM order_returns WHERE store_order_id = $1 LIMIT 1`, [o.id])).rows.length) return;
         const mine = reserveTry(`return-code-each:${o.id}|${visitorIp(r)}`, A_DAY_EACH, 24 * 60);
         const all = mine && reserveTry(`return-code-order:${o.id}`, A_DAY, 24 * 60);
-        const back = () => (all?.(), mine?.());
+        const inbox = o.delivered ? null : shopperKey(inboxKey(o.email));
+        const box = all && inbox ? reserveTry(`return-code-inbox:${inbox}`, A_DAY_INBOX, 24 * 60) : all;
+        const back = () => (box?.(), all?.(), mine?.());
         const note: { reused?: boolean } = {};
         const shop = await shopOf(await db(), o.accountId);
         const to = (await mailLangOf(await db(), o.accountId, o.lang ?? lang)) ?? "ar";
         const words = (minutes: number) => returnCodeEmail(to, { store: shop?.store ?? "", number: o.number, minutes });
-        const short = async () => (all ? sendCodeTo(r, "order-return", returnRef(o.id), { by: "email", to: o.email }, to, "", words(CODE_MINUTES), note) : ("slow-down" as const));
+        let hold: (() => void) | null = null;
+        const short = async () => {
+          const s = box ? await sendCodeTo(r, "order-return", returnRef(o.id), { by: "email", to: o.email }, to, "", words(CODE_MINUTES), note) : ("slow-down" as const);
+          if (s !== "slow-down" || !inbox) return s;
+          /* a long one is next: not when this mailbox had its one of the hour ("failed" sends nothing) */
+          hold = reserveTry(`return-code-long:${inbox}`, 1, LONG_MINUTES - LONG_LEFT);
+          return hold ? s : ("failed" as const);
+        };
         const { sent, long } = await sendCodeOrLong(r, "order-return", short, longReturnRef(o.id), o.email, to, words(LONG_MINUTES));
+        if (sent !== "sent") (hold as (() => void) | null)?.();
         if (sent !== "sent" || long || note.reused) back();
       }).catch((e) => console.error("[returns] the code could not be sent:", (e as Error)?.message ?? e));
     return answer({ result: "sent", again: RESEND_SECONDS });

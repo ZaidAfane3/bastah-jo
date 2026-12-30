@@ -48,8 +48,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     let r: CartSaveResult | null = null;
     try {
       /* new carts per connection and store a day: a shopper starts a handful at most (a few devices, a basket emptied and
-         filled again); more is someone filling the store's reminder day with made-up addresses */
-      r = await saveStoreCart(p.slug, body, { newCart: () => reserveTry(`${storeKey("store-cart-new", shop)}@visitor:${visitorIp(req)}`, 10, 24 * 60) });
+         filled again), and many shoppers share one carrier's address; more is someone filling the store's reminder day with made-up addresses */
+      r = await saveStoreCart(p.slug, body, { newCart: () => reserveTry(`${storeKey("store-cart-new", shop)}@visitor:${visitorIp(req)}`, 60, 24 * 60) });
       return answer(r.body, r.status);
     } finally {
       if (r?.status !== 200) back();

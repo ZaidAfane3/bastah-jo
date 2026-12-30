@@ -469,6 +469,28 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect(await due()).toEqual([{ step: `${a.id}:refused`, sent: true }, { step: `${a.id}:requested`, sent: true }]);
   });
 
+  it("accepted waits in line, then he refuses: the customer gets the refusal, never \"accepted\" after it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { sweepReturnEmails } = await import("./returns");
+    const s = await store();
+    const o = await order(s);
+    const a = await ask(s, o, [{ i: 0, q: 1 }]);
+    if (a.result !== "ok") throw new Error(a.result);
+    const asked = async () => (await pool.query(`SELECT 1 FROM order_return_emails_sent WHERE order_id = $1 AND email_at IS NULL`, [o.id])).rows.length;
+    await vi.waitFor(async () => expect(await asked()).toBe(1));
+    const before = mails.filter((m) => m.to === o.email).length;
+    const got = () => mails.filter((m) => m.to === o.email).slice(before).map((m) => m.text);
+    Object.assign(refuse, { with: [429], keys: [] });
+    expect((await step(s, a.id, { step: "accept" })).status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    log.mockRestore();
+    expect((await step(s, a.id, { step: "refuse", reason: "Opened and used" })).status).toBe(200);
+    await vi.waitFor(() => expect(got()).toHaveLength(1));
+    await pool.query(`UPDATE order_return_emails_sent SET email_at = now() WHERE order_id = $1 AND email_at IS NOT NULL`, [o.id]);
+    await sweepReturnEmails();
+    expect(got()).toEqual([expect.stringContaining("Opened and used")]);
+  });
+
   it("a part, then the order refunded by its status: only the rest goes back, and undoing it takes only the rest", async () => {
     const s = await store();
     const o = await order(s);

@@ -56,8 +56,9 @@ describe("the unsaved question in Diwan", () => {
 
 it("the plan form sends the plan it opened with, not the one loaded since", () => {
   const s = part(read("app/diwan/(console)/shops/[id]/page.tsx"), "function ActionPanel", "\n}\n");
-  expect(s).toContain("useState({ plan: sh.plan, paidUntil: sh.plan_paid_until })");
+  expect(s).toContain("useState({ plan: sh.plan, paidUntil: sh.plan_paid_until, next: d.plan?.next?.plan ?? null })");
   expect(s.match(/sh\.plan_paid_until/g)).toHaveLength(2);
+  expect(s).toContain("const was = opened;");
   expect(s).not.toMatch(/was: \{ plan: sh\./);
 });
 

@@ -353,11 +353,11 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
     );
   const { info } = state;
   const { request } = info;
-  if (waits && !replaced) return <Waiting lang={lang} request={waits} renews={waits.plan === info.plan} local={local} topRef={topRef} onAnother={info.cliq.cliq ? () => turn(waits) : null} />;
+  if (waits && !replaced) return <Waiting lang={lang} request={waits} renews={waits.plan === info.plan} starts={info.plans.find((p) => p.id === waits.plan)?.starts ?? null} local={local} topRef={topRef} onAnother={info.cliq.cliq ? () => turn(waits) : null} />;
   if (info.next)
     return (
       <section role="status" className={`${card} flex items-start gap-3`}>
-        <DkIcon name="check" size={22} />
+        {PLAN_ICON}
         <div className="min-w-0 text-[13px] leading-relaxed">
           <h2 ref={topRef} tabIndex={-1} className="text-[15px] !font-bold outline-none">{c.nextTitle}</h2>
           <p className="mt-1 text-muted">{c.next(upperFirst(planPhrase(info.next.plan, lang)), dateText(info.next.from, lang, "day"), dateText(info.next.until, lang, "day"))}</p>
@@ -606,14 +606,14 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, up, changed, on
           </StatefulButton>
           {local && <span className="text-[12.5px] text-muted">{c.sample}</span>}
         </div>
-        <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, plan.kind === "renew" ? "renewal" : "plan")}</p>
+        <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, plan.kind === "renew" ? "renewal" : "plan", plan.starts)}</p>
       </form>}
     </section>
   );
 }
 
 /** `onAnother`: he typed a wrong number, say, and sends another request in this one's place (null: no CliQ name to send to) */
-function Waiting({ lang, request, renews, local, topRef, onAnother }: { lang: Lang; request: PlanRequest; renews: boolean; local: boolean; topRef?: React.Ref<HTMLHeadingElement>; onAnother: (() => void) | null }) {
+function Waiting({ lang, request, renews, starts, local, topRef, onAnother }: { lang: Lang; request: PlanRequest; renews: boolean; starts: string | null; local: boolean; topRef?: React.Ref<HTMLHeadingElement>; onAnother: (() => void) | null }) {
   const c = copy[lang];
   const rows: [string, React.ReactNode][] = [
     [c.plan, PLAN_NAMES[request.plan][lang]],
@@ -629,7 +629,7 @@ function Waiting({ lang, request, renews, local, topRef, onAnother }: { lang: La
         {c.waiting}
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.waitingText}</p>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, renews ? "renewal" : "plan")}</p>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{cliqTimeNote(lang, renews ? "renewal" : "plan", starts)}</p>
       <dl className="mt-4 divide-y divide-dk-line rounded-[14px] border border-dk-line text-[13.5px]">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 px-4 py-3">

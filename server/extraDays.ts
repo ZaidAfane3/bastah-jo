@@ -106,6 +106,7 @@ export function takeDays(p: StorePlan, days: number, extra: number, sells: boole
     from: keyOfDayNumber(last),
     until: keyOfDayNumber(to),
     freeUntil: p.given || to === ownEnd(p, now) ? null : new Date(dayNumberStart(to + 1) - 1_000).toISOString(),
-    ends: to === today && sells ? (p.given ? "store" : "orders") : null,
+    /* another plan he paid for starts the day after (server/nextPlan.ts): nothing stops */
+    ends: to === today && sells && !p.row.next ? (p.given ? "store" : "orders") : null,
   };
 }

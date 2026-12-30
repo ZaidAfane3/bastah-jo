@@ -1055,8 +1055,8 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
   const [note, setNote] = useState("");
   /* the plan as this form showed it when it opened, sent as `was`: the page can load again under an open form (a payment
      corrected), and what is typed here still goes by the older one, so a change made meanwhile is refused, not undone */
-  const [opened] = useState({ plan: sh.plan, paidUntil: sh.plan_paid_until });
-  const was = { plan: opened.plan, paidUntil: opened.paidUntil };
+  const [opened] = useState({ plan: sh.plan, paidUntil: sh.plan_paid_until, next: d.plan?.next?.plan ?? null });
+  const was = opened;
   /* the plan panel: the plan given ("" none) and its last paid day */
   const [planTo, setPlanTo] = useState<string>(sh.plan ?? "");
   const [until, setUntil] = useState(sh.plan_paid_until ?? "");
@@ -1077,6 +1077,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
     changed: t("Someone changed this store's plan meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
     next: t("Another plan is already paid and starts when this one ends, so this plan needs a last day.", "دُفعت باقة أخرى وتبدأ عند انتهاء هذه، فلا بد من تاريخ لآخر يوم في هذه الباقة."),
+    "next-past": t("Another plan is already paid and starts when this one ends. Pick yesterday or a later day, or days of that plan are lost.", "دُفعت باقة أخرى وتبدأ عند انتهاء هذه. اختر أمس أو يومًا بعده، وإلا ضاعت أيام من تلك الباقة."),
   };
 
   /* shop: what the store's state is once the server said yes, for the page to show before it has loaded again */
@@ -1158,10 +1159,22 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
     title = t("Change the store's plan", "تغيير باقة المتجر");
     ok = (planTo || null) !== opened.plan || (until || null) !== opened.paidUntil;
     /* a last day already passed closes the store as soon as it is saved (server/planEnd.ts): a mistyped year would too */
-    danger = !!until && until < storeToday() && until !== opened.paidUntil;
+    const passed = !!until && until < storeToday() && until !== opened.paidUntil;
+    /* with another plan paid and waiting, a last day that passed starts that one (server/nextPlan.ts), and no plan takes it away */
+    const next = opened.next && PLAN_NAMES[opened.next];
+    danger = next ? !planTo : passed;
     body = (
       <>
-        {danger && (
+        {next && (
+          <p role={planTo ? undefined : "alert"} className={`text-sm font-semibold ${planTo ? "" : "text-red-600"}`}>
+            {!planTo
+              ? t(`The ${next.en} plan he already paid for is removed too, and doesn't start.`, `تُزال معها الباقة ${next.ar} التي دفعها، ولن تبدأ.`)
+              : passed
+                ? t(`This last day has already passed: the ${next.en} plan he paid for starts today.`, `هذا اليوم الأخير انقضى: تبدأ اليوم الباقة ${next.ar} التي دفعها.`)
+                : t(`The ${next.en} plan he already paid for starts the day after this plan's last day.`, `تبدأ الباقة ${next.ar} التي دفعها في اليوم التالي لآخر يوم في هذه الباقة.`)}
+          </p>
+        )}
+        {passed && !next && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {t("This last day has already passed. Once you save, the store is closed to its customers.", "هذا اليوم الأخير انقضى. بمجرد الحفظ يصبح المتجر مغلقًا أمام عملائه.")}
           </p>

@@ -397,6 +397,55 @@ describe.skipIf(!ok)("a store's own domain", () => {
     expect(await storeForHost(domain)).toBeNull();
   });
 
+  it("shown his by a TXT code, it stops being his once the CNAME names another store; one that names nobody changes nothing", async () => {
+    const domain = `sold${++n}.com`;
+    const [a, b] = [await store(), await store()];
+    await connect(a, domain);
+    dns.a.set(domain, [IP]);
+    setCode(await code(a));
+    expect(short(await check(a))).toEqual(["found", null, "txt"]);
+    expect(short(await check(a))).toEqual(["found", null, "txt"]);
+    /* sold: the new owner names his store, and leaves an old address on the root */
+    dns.cname.set(`www.${domain}`, String((await connect(b, domain)).cname.target));
+    dns.a.set(domain, ["198.51.100.7"]);
+    expect(short(await check(b))?.[0]).toBe("error");
+    expect(short(await check(a))).toEqual(["error", "other-server", null]);
+    expect(await verified(domain)).toEqual([]);
+  });
+
+  it("a check that asked DNS before the domain moved doesn't take it back", async () => {
+    const domain = `late${++n}.com`;
+    const a = await owner(domain);
+    const b = await store();
+    const d = await connect(b, domain);
+    let first = true;
+    dns.asked = async () => {
+      if (!first) return;
+      first = false;
+      /* A's question is answered as things were; meanwhile the DNS changes and B passes */
+      const was = String(dns.cname.get(`www.${domain}`));
+      addRecords(d);
+      expect(short(await check(b))).toEqual(YES);
+      dns.cname.set(`www.${domain}`, was);
+    };
+    await check(a);
+    expect(await verified(domain)).toEqual([b.id]);
+    expect(told.list.map((x) => x.to)).toEqual([a.id]);
+  });
+
+  it("a domain only typed needs the plan to be connected; one connected before goes on being checked without it", async () => {
+    const domain = `typed${++n}.com`;
+    const [a, b] = [await store(), await owner(`kept${n}.com`)];
+    const d = await connect(a, domain);
+    for (const s of [a, b]) await pool.query(`UPDATE shops SET plan = 'basic' WHERE account_id = $1`, [s.id]);
+    addRecords(d);
+    expect((await call("POST", a)).status).toBe(403);
+    expect((await call("PATCH", a)).status).toBe(403);
+    expect(await verified(domain)).toEqual([]);
+    expect(short(await check(b))).toEqual(YES);
+    expect((await call("DELETE", a)).status).toBe(200);
+  });
+
   it("the upgrade: a domain verified the old way keeps its row and gets a token, but holds the domain from nobody", async () => {
     const domain = `before${++n}.web.tr`;
     const [a, b, c, d] = [await store(), await store(), await store(), await store()];
@@ -405,6 +454,9 @@ describe.skipIf(!ok)("a store's own domain", () => {
     await pool.query(old, [a.id, domain, "active", null, true]);
     await pool.query(old, [b.id, `www.${domain}`, "found", null, true]);
     await pool.query(old, [c.id, domain, "error", "taken", false]);
+    /* never verified: its last check was about the old shared name */
+    const e = await store();
+    await pool.query(`INSERT INTO store_domains (account_id, domain, status, problem, points_to, www_state, checked_at) VALUES ($1, $2, 'error', 'elsewhere', 'parking.example.net', 'found', '2026-12-20')`, [e.id, `never${n}.com`]);
     const { domainsToCertify, storeForHost } = await import("./customDomains");
     expect([await storeForHost(domain), (await domainsToCertify()).filter((x) => x.domain.endsWith(domain))]).toEqual([null, []]);
     for (let twice = 0; twice < 2; twice++) await pool.query(DIWAN_SCHEMA);
@@ -414,6 +466,7 @@ describe.skipIf(!ok)("a store's own domain", () => {
       { id: b.id, domain: `www.${domain}`, status: "update", problem: null, verified_at: null, token: 32 },
       { id: c.id, domain, status: "pending", problem: null, verified_at: null, token: 32 },
     ]);
+    expect((await call("GET", e)).domain).toMatchObject({ status: "pending", problem: null, cname: { state: null } });
     expect((await call("GET", b)).domain).toMatchObject({ domain, root: true, status: "update", cname: { name: "www", host: `www.${domain}` } });
     /* a new store with the right records gets it, past all three */
     addRecords(await connect(d, domain));
