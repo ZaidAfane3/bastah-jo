@@ -178,6 +178,18 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
     expect(await info(m)).toMatchObject({ limit: 3, used: 0 });
   });
 
+  it("a plan with 0 photos, or 0 for all of Bastah, has no button; a photo made before is still his to answer", async () => {
+    await setting();
+    const m = await merchant("pro");
+    const photo = await photoOf(m);
+    const id = await makeOne(m, photo);
+    for (const none of [{ limits: { basic: 7, growth: 8, pro: 0 } }, { total: 0 }]) {
+      await setting(none);
+      expect(await info(await merchant("pro"))).toEqual({ result: "ok", on: false });
+      expect(await info(m)).toMatchObject({ on: true, open: [{ id, status: "done" }] });
+    }
+  });
+
   it("a store on its free start has Basic's photos", async () => {
     await setting({ limits: { basic: 7, growth: 8, pro: 9 } });
     expect((await info(await merchant(null))).limit).toBe(7);

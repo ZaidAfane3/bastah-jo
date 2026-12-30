@@ -150,7 +150,9 @@ export function ImprovePhoto({
   };
 
   const over = left === 0 ? w.problems.limit : info.full ? w.problems.full : null;
-  const count = <p className="pp-ai-left">{w.left(left, info.limit)}</p>;
+  /* his plan has none now (Diwan's 0): the photo he made before is his to use, and nothing says more will come */
+  const none = info.limit === 0;
+  const count = none ? null : <p className="pp-ai-left">{w.left(left, info.limit)}</p>;
   const styles = (
     <fieldset className="pp-ai-styles" disabled={!!busy}>
       <legend>{w.pick}</legend>
@@ -220,7 +222,7 @@ export function ImprovePhoto({
       )}
 
       {problem && (making || problem !== over) && <p role="alert" className="pp-err">{problem}</p>}
-      {!making && over && <p role={problem === over ? "alert" : undefined} className="pp-err">{over}{left === 0 ? ` ${w.back(dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth"))}` : ""}</p>}
+      {!making && over && !none && <p role={problem === over ? "alert" : undefined} className="pp-err">{over}{left === 0 ? ` ${w.back(dateText(jordanMonthEnd(Date.now()) + 1, lang, "dayMonth"))}` : ""}</p>}
       {!making && full && <p className="pp-err">{w.noRoom(max)}</p>}
 
       <div className="pp-ai-foot">

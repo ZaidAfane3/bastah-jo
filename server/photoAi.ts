@@ -57,7 +57,10 @@ export async function photoAiInfo(accountId: string): Promise<PhotoAiInfo> {
       [accountId],
     ),
   ]);
-  return { on: true, limit: s.limits[plan.plan], used, full: all >= s.total, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows.map(editOf) };
+  const limit = s.limits[plan.plan];
+  /* no photos for his plan, or for anyone (0 in Diwan): no button, unless one he made before still waits for him */
+  if ((limit === 0 || s.total === 0) && !last.rows.length) return { on: false };
+  return { on: true, limit, used, full: all >= s.total, accepted: !!me.rows[0]?.at, keepDays: s.keepDays, open: last.rows.map(editOf) };
 }
 
 export type PhotoAsked =
