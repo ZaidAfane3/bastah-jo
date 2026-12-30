@@ -204,6 +204,11 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-img:focus-within .pp-imx,
 .pp-img:focus-within .pp-imc { opacity: 1; transform: none; }
 @media (hover: none) { .pp-imx, .pp-imc { opacity: 1; transform: none; } }
+/* «حسّن الصورة»: always there, with its words, on one line; the crop button moves up under the remove one */
+.pp-img:has(.pp-imi) .pp-imc { top: 42px; bottom: auto; }
+.pp-imi { position: absolute; bottom: 8px; inset-inline-start: 8px; max-width: calc(100% - 16px); min-height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: rgb(var(--lavender)); color: rgb(var(--dark)); font: 600 11px/1.25 var(--display); text-align: start; }
+.pp-imi svg { flex: none; }
+.pp-imi:hover { background: rgb(var(--lavender-hover)); }
 .pp-img.up img { filter: blur(2px) saturate(0.6); }
 .pp-scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgb(var(--lavender) / .33) 48%, rgb(var(--lavender)) 50%, transparent 52%); background-size: 100% 220%; animation: ppscan 0.9s linear infinite; }
 .pp-broken { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(192, 54, 44, 0.82); padding: 4px; text-align: center; font: 600 10px/1.3 var(--display); color: #fff; }
@@ -290,6 +295,43 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-cropb { width: min(560px, 100%); }
 .pp-crh { display: flex; justify-content: space-between; align-items: center; }
 .pp-crh b { font: 600 17px var(--display); }
+
+/* the «حسّن الصورة» pop-up (components/ImprovePhoto.tsx) */
+.pp-ai { width: min(620px, 100%); outline: none; }
+.pp-ai-start { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 16px; }
+.pp-ai-start > img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 16px; background: rgb(var(--neutral)); }
+.pp-ai-styles { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pp-ai-styles legend { padding: 0; margin-bottom: 8px; font: 600 13.5px var(--display); }
+.pp-ai-styles label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.pp-ai-styles label.on { border-color: rgb(var(--purple-text)); background: var(--brand-tint); }
+.pp-ai-styles label:focus-within { box-shadow: 0 0 0 2px rgb(var(--purple-text)); }
+.pp-ai-styles input { margin-top: 3px; accent-color: rgb(var(--purple-text)); outline: none; }
+.pp-ai-styles b { display: block; font: 600 13px/1.4 var(--display); }
+.pp-ai-styles small { display: block; font-size: 12px; line-height: 1.5; color: rgb(var(--muted-text)); }
+.pp-ai > .pp-hint { margin-top: 14px; }
+.pp-ai-accept { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 13px; line-height: 1.6; cursor: pointer; }
+.pp-ai-accept input { margin-top: 4px; width: 16px; height: 16px; flex: none; accent-color: rgb(var(--purple-text)); }
+.pp-ai-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.pp-ai-pair figure { margin: 0; min-width: 0; }
+.pp-ai-pair img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 16px; background: rgb(var(--neutral)); }
+.pp-ai-pair figcaption { margin-top: 6px; text-align: center; font-size: 12.5px; color: rgb(var(--muted-text)); }
+.pp-ai-check { margin: 12px 0 14px; font-size: 13px; line-height: 1.65; font-weight: 600; }
+.pp-ai-pair ~ .pp-ai-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pp-ai-pair ~ .pp-ai-styles small { display: none; }
+.pp-ai-wait { display: grid; justify-items: center; gap: 6px; margin-top: 18px; text-align: center; }
+.pp-ai-wait .pp-img { width: min(240px, 70%); margin-bottom: 8px; }
+.pp-ai-wait b { font: 600 14.5px/1.5 var(--display); }
+.pp-ai-wait p { max-width: 40ch; margin: 0; font-size: 13px; line-height: 1.65; color: rgb(var(--muted-text)); }
+.pp-ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; }
+.pp-ai-foot .pp-acts { margin-top: 0; margin-inline-start: auto; }
+.pp-ai-left { margin: 0; font-size: 12.5px; color: rgb(var(--muted-text)); }
+@media (max-width: 560px) {
+  .pp-ai-start { grid-template-columns: minmax(0, 1fr); }
+  .pp-ai-start > img { width: 130px; margin: 0 auto; }
+  .pp-ai-pair ~ .pp-ai-styles { grid-template-columns: minmax(0, 1fr); }
+  .pp-ai-foot .pp-acts { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .pp-ai .pp-scan { animation-duration: 3s; } }
 
 /* ---------- narrower screens: the list OR the editor, with a way back ---------- */
 @media (max-width: 1099px) {

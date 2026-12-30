@@ -29,6 +29,14 @@ export const CampaignsSkeleton = () => <SkelTable cols={7} />;
 /** Plans: the stores by where they stand with their plan */
 export const PlansSkeleton = () => <SkelTable cols={5} />;
 
+/** Photos: the pairs of pictures, or the stores that made them */
+export const PhotosSkeleton = ({ stores = false }: { stores?: boolean }) =>
+  stores ? <SkelTable cols={5} /> : (
+    <div aria-hidden className="grid gap-4 2xl:grid-cols-2">
+      {[0, 1, 2, 3].map((i) => <div key={i} className="h-[430px] rounded-[18px] bg-fg/[0.06] sm:h-[270px]" />)}
+    </div>
+  );
+
 /** Staff: one card per member, four in a row: the round initial, the name and email, the labels, the last sign-in, then
     the member's buttons one under the other at the card's foot */
 export const StaffSkeleton = () => (

@@ -30,6 +30,8 @@ import { tempId, type Op } from "./store/ops";
 import { MANY, MANY_MAX, movedInAll, productDiff, productOnForm, undoAddOf, undoOf } from "./store/products";
 import { KindFailed, notKept } from "./store/words";
 import { toast } from "./dash/Toast";
+import { ImprovePhoto, usePhotoAi } from "./ImprovePhoto";
+import { PHOTO_WORDS } from "./photoWords";
 import { keptInBrowser, readPhoto } from "./designer/image";
 import { demoActive } from "./demoSandbox";
 import { FocusPicker } from "./FocusPicker";
@@ -192,6 +194,7 @@ const matches: Record<FilterKey, (p: Product) => boolean> = {
 /* owner, 9 Dec: the round Refresh keeps its old icon */
 const RefreshIcon = () => <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>;
 const CropIcon = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" /></svg>;
+const SparkIcon = () => <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden><path d="M10 3c.7 4.600 2.400 6.300 7 7-4.600.7-6.300 2.400-7 7-.7-4.600-2.400-6.300-7-7 4.600-.7 6.300-2.400 7-7ZM18.500 14c.35 2.200 1.300 3.150 3.500 3.500-2.200.35-3.150 1.300-3.500 3.500-.35-2.200-1.300-3.150-3.500-3.500 2.200-.35 3.150-1.300 3.500-3.500Z" /></svg>;
 const BackIcon = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 6L15 12L9 18" /></svg>;
 /* the featured star inside the tinted tag: one colour */
 const PinIcon = () => <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden><path d={IC.star.d} /></svg>;
@@ -529,6 +532,12 @@ export function Products() {
   /* the photo being cropped, in the «قصّ الصورة» pop-up */
   const [cropAt, setCropAt] = useState<number | null>(null);
   const [cropShown, cropOn] = useLinger(cropAt);
+  /* «حسّن الصورة» (components/ImprovePhoto.tsx): the photo its pop-up is open for, and what the merchant has of it */
+  const [improve, setImprove] = useState<string | null>(null);
+  const [improveShown, improveOn] = useLinger(improve);
+  /* it goes with the editor it was opened from: over the list, "Use" would add its photo to nothing */
+  if (improve !== null && editing === null) setImprove(null);
+  const [photoAi, readPhotoAi] = usePhotoAi(editing !== null);
   /* the photo as it is being cropped, shown in its place right away (back to the old one on Cancel) */
   const [photoLive, setPhotoLive] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ x: number; y: number; zoom?: number }>({ x: 50, y: 50 });
@@ -689,6 +698,7 @@ export function Products() {
     setErrors({});
     setPhotos(x.images ?? []);
     setCropAt(null);
+    setImprove(null);
     setFocus(x.focus ?? { x: 50, y: 50 });
     setClean(snapshot(d, x.images ?? [], x.focus ?? { x: 50, y: 50 }));
     setPhotoBad(false);
@@ -761,11 +771,14 @@ export function Products() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && editing !== null && !isDeleted) {
         e.preventDefault();
+        /* a new photo waits for his answer first */
+        if (improve !== null) return;
         (saving.hold.current as HTMLFormElement | null)?.requestSubmit();
         return;
       }
       /* (one a colour's swatch box already used closes only that box: ColoursEditor.tsx) */
       if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (improve !== null) return setImprove(null);
       if (cropAt !== null) return closeCrop();
       if (ask) return setAsk(null);
       if (filterOpen) return setFilterOpen(false);
@@ -775,7 +788,7 @@ export function Products() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, dirty, ask, cropAt, filterOpen, isDeleted, lang]);
+  }, [editing, dirty, ask, cropAt, improve, filterOpen, isDeleted, lang]);
 
   /* the filter list closes on a press anywhere else */
   useEffect(() => {
@@ -1522,6 +1535,10 @@ export function Products() {
                             {i === 0 && <span className="pp-main">{p.primary}</span>}
                             <button type="button" className="pp-imx" onClick={() => { if (cropAt === i) closeCrop(); setPhotos((cur) => cur.filter((x) => x !== u)); }} title={p.removeImage} aria-label={p.removeImage}><XIcon /></button>
                             {!demoActive() && <button type="button" className="pp-imc" onClick={() => { setPhotoLive(null); setCropAt(i); }} title={p.cropBtn} aria-label={p.cropBtn}><CropIcon /></button>}
+                            {/* only a photo kept in the store: one not sent yet has no address the server knows */}
+                            {photoAi && u.startsWith("/media/") && !broken.includes(u) && (
+                              <button type="button" className="pp-imi" onClick={() => setImprove(u)}><SparkIcon />{photoAi.open.some((e) => e.photo === u) ? PHOTO_WORDS[lang].waiting : PHOTO_WORDS[lang].title}</button>
+                            )}
                           </div>
                         ))}
                         {pending.map((m) => (
@@ -1894,6 +1911,29 @@ export function Products() {
               }}
             />
           </div>
+        </div>
+      )}
+
+      {/* the «حسّن الصورة» pop-up: his photo stays as it is, the new one joins the product's photos */}
+      {improveShown !== null && photoAi && (
+        <div className={`pp-ov ${improveOn ? "on" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && setImprove(null)}>
+          <ImprovePhoto
+            key={improveShown}
+            lang={lang}
+            photo={improveShown}
+            product={{ id: typeof editing === "number" ? String(editing) : null, name: draft.name }}
+            info={photoAi}
+            max={MAX_PHOTOS}
+            full={photos.length + uploading >= MAX_PHOTOS}
+            onInfo={readPhotoAi}
+            onClose={() => setImprove(null)}
+            onUse={(url) => {
+              setPhotos((cur) => (cur.includes(url) ? cur : [...cur, url].slice(0, MAX_PHOTOS)));
+              setPhotoBad(false);
+              setImprove(null);
+              toast({ key: "photo-ai", tone: "good", title: PHOTO_WORDS[lang].added });
+            }}
+          />
         </div>
       )}
     </div>

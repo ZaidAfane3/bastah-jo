@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { db } from "./db";
+import { clearOldPhotos } from "./photoAi";
 
 /* The sign-ins, emailed codes and unfinished sign-ups that have ended are deleted once a day (and a minute after the
    server starts: instrumentation.ts), so a sign-up nobody finished keeps nobody's details on a quiet site. None of these
@@ -34,6 +35,11 @@ export async function deleteEndedRows(q: Pick<Pool, "query">): Promise<boolean> 
       console.error(`[clean-up] ended rows of ${t.table} not deleted:`, (e as Error)?.message ?? e);
     }
   }
+  /* a new photo nobody used: its picture, not its row (Diwan sets the days) */
+  await clearOldPhotos(q).catch((e) => {
+    ok = false;
+    console.error("[clean-up] old photos not cleared:", (e as Error)?.message ?? e);
+  });
   return ok;
 }
 

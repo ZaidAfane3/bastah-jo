@@ -19,7 +19,7 @@ it("a table that can't be cleaned doesn't keep the others, and the failure is to
   const asked: string[] = [];
   const q = { query: async (sql: string) => (asked.push(sql), sql.includes("shopper_sessions") ? Promise.reject(new Error("no")) : { rows: [] }) };
   expect(await deleteEndedRows(q as never)).toBe(false);
-  expect(asked).toHaveLength(11);
+  expect(asked).toHaveLength(13);
   expect(log).toHaveBeenCalledTimes(1);
   log.mockRestore();
 });

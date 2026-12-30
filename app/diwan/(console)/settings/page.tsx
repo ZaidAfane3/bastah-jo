@@ -15,11 +15,12 @@ import { Payments } from "./Payments";
 import { PlanCliqCard } from "./PlanCliqCard";
 import { PlansCard } from "./PlansCard";
 import { type Entry, Section, useBox, useSaver } from "./parts";
+import { PhotoAiCard } from "./PhotoAiCard";
 import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the
    starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
-   the eight in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
+   the nine in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
    its own form and its own Save, checked again by the server, and every save is written to the activity log with what it
    was before. Bastah Ship has its own page
    (/diwan/ship); the free themes and the search engine defaults are set in the code (components/platformDefaults.ts).
@@ -33,6 +34,8 @@ type Data = {
   legal: { owner: boolean; hasPassword: boolean };
   /* WhatsApp is set up on the server (server/whatsapp.ts) */
   whatsapp: boolean;
+  /* the key of «حسّن الصورة»'s AI service is on the server (server/photoModel.ts) */
+  photoKey: boolean;
 };
 
 export default function SettingsPage() {
@@ -54,6 +57,7 @@ export default function SettingsPage() {
             <FoldGroup title={t("Stores", "المتاجر")}>
               <TemplateCard info={d.template} onChange={s.reload} />
               <InstagramImport e={d.settings.instagram_import} />
+              <PhotoAiCard e={d.settings.photo_ai} ready={d.photoKey} />
               <CustomDomains e={d.settings.custom_domains} />
               <GoogleAnalyticsSetting e={d.settings.google_analytics} />
               <MetaPixelSetting e={d.settings.meta_pixel} />

@@ -23,6 +23,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/payments", en: "Payments", ar: "المدفوعات", perm: "billing", group: "stores", badge: "payments", icon: "card" },
   { href: "/diwan/ship", en: "Bastah Ship", ar: "شحن بسطة", perm: "settings", group: "stores", badge: "ship", icon: "truck" },
   { href: "/diwan/themes", en: "Themes", ar: "الثيمات", perm: "marketplace", group: "stores", icon: "palette" },
+  /* the photos «حسّن الصورة» made (owner, 30 Dec 2026; server/photoAi.ts) */
+  { href: "/diwan/photos", en: "Photos", ar: "الصور", perm: "shops.read", group: "stores", icon: "image" },
   { href: "/diwan/funnel", en: "Onboarding funnel", ar: "مراحل البدء", perm: "shops.read", group: "stores", icon: "funnel" },
   { href: "/diwan/tickets", en: "Tickets", ar: "التذاكر", perm: "tickets", group: "support", badge: "tickets", icon: "chat" },
   { href: "/diwan/complaints", en: "Store reports", ar: "بلاغات المتاجر", perm: "complaints", group: "support", badge: "complaints", icon: "flag" },
@@ -72,6 +74,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/plans": {
     en: "Where each store stands with its plan: on the free start, choosing a plan, paid, near its end or closed. Open a store to give or change its plan. The prices are in Platform settings.",
     ar: "أين يقف كل متجر من باقته: في البداية المجانية، أو يختار باقة، أو دفع، أو اقترب موعد انتهائها، أو أُغلق. افتح المتجر لتعطيه باقة أو تغيّرها. الأسعار في إعدادات المنصة.",
+  },
+  "/diwan/photos": {
+    en: "The product photos merchants improved with AI: the original beside the result, what each one cost and how much each store uses it. The limits and the on/off switch are in Platform settings.",
+    ar: "صور المنتجات التي حسّنها التجار بالذكاء الاصطناعي: الأصلية بجانب النتيجة، وتكلفة كل صورة، وكم يستخدمها كل متجر. الحدود وزر التشغيل والإيقاف في إعدادات المنصة.",
   },
   "/diwan/payments": {
     en: "What stores paid Bastah for plans and themes. When a merchant sends a CliQ transfer it shows here with its receipt: check the bank first, then confirm or reject it. Each payment has a number, the same one the merchant sees: type it in the search to find it.",
