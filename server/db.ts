@@ -5,7 +5,7 @@ import { ENCRYPT_PLAN, encryptOldRows } from "./encryptData";
 import { cleanOldFiles } from "./media";
 import { repairOrderItems } from "./orderItemsRepair";
 import { moveFreeDelivery } from "./store/oldFreeDelivery";
-import { DIWAN_SCHEMA } from "./schema";
+import { DIWAN_SCHEMA, REPAIR_MARK } from "./schema";
 import { recordSavedThemes } from "./themeOwnership";
 
 /* The database. Accounts, their sign-in sessions and every store's saved data live here, so a merchant can close the
@@ -142,7 +142,8 @@ export async function stopOnEmpty(): Promise<void> {
 
 /* The tables and the sealing of older plain rows take locks and read whole tables, so they are done only when this
    database has not yet run this exact setup to the end: its fingerprint (the SQL above and what encryptData.ts seals) is
-   kept in start_seeds once both succeeded. Any change to either runs them again, as before, on the next start. */
+   kept in start_seeds once both succeeded. Any change to either runs them again, as before, on the next start; only the repairs of old
+   rows already marked done are left out then (schema.ts repairOnce). */
 const SETUP_KEY = `setup:${createHash("sha256").update(SCHEMA).update(ENCRYPT_PLAN).digest("hex").slice(0, 32)}`;
 async function setUp(): Promise<void> {
   await stopOnEmpty();
@@ -151,7 +152,7 @@ async function setUp(): Promise<void> {
   if (done) return;
   await pool.query(SCHEMA);
   await encryptOldRows(pool);
-  await pool.query(`DELETE FROM start_seeds WHERE key LIKE 'setup:%' AND key <> $1`, [SETUP_KEY]);
+  await pool.query(`DELETE FROM start_seeds WHERE key LIKE 'setup:%' AND key <> $1 AND NOT starts_with(key, $2)`, [SETUP_KEY, REPAIR_MARK]);
   await pool.query(`INSERT INTO start_seeds (key) VALUES ($1) ON CONFLICT (key) DO NOTHING`, [SETUP_KEY]);
 }
 

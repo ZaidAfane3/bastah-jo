@@ -729,7 +729,10 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     await pool.query(`ALTER TABLE store_orders DROP CONSTRAINT IF EXISTS store_orders_status_check`);
     await pool.query(`UPDATE store_orders SET status = 'review' WHERE id = $1`, [o.id]);
     await pool.query(`UPDATE order_status_history SET to_value = 'review' WHERE store_order_id = $1`, [o.id]);
-    await pool.query((await import("./schema")).DIWAN_SCHEMA);
+    /* (it has none of the marks of the repairs done either: server/schema.ts repairOnce) */
+    const { DIWAN_SCHEMA, REPAIR_MARK } = await import("./schema");
+    await pool.query(`DELETE FROM start_seeds WHERE starts_with(key, $1)`, [REPAIR_MARK]);
+    await pool.query(DIWAN_SCHEMA);
     expect(await statusOf(o)).toBe("pending");
     const { setStoreOrderStatus } = await import("./storeOrders");
     for (const st of ["processing", "shipping", "delivered"]) expect(await setStoreOrderStatus(s.id, o.id, st)).toMatchObject({ result: "ok" });

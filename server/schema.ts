@@ -7,6 +7,22 @@ import { CONNECT_SCHEMA } from "./connect/schema";
 import { foldReferenceSql } from "./planTransfers";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
+/** The marks (start_seeds) of the repairs below. An app from before them clears every "setup:" mark when it sets itself up
+    (server/db.ts), so after a rollback to one the repairs look once more at what it wrote. */
+export const REPAIR_MARK = "setup:repair:";
+
+/* A repair of rows that only an older version of the app could write: done once and marked in the same transaction, as
+   finding none means reading the whole table (of orders, of their history...) while every request waits for the start.
+   Only for rows no code of today writes; one that still finds new rows stays a plain statement. A database from before
+   the mark, an older copy put back too (docs/restore.md), gets it on its next start. `done`: what must be true for it
+   to be marked; else the next set-up looks again. */
+const repairOnce = (key: string, sql: string, done = "true") => `DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM start_seeds WHERE key = '${REPAIR_MARK}${key}') THEN
+      ${sql.trim()}
+      INSERT INTO start_seeds (key) SELECT '${REPAIR_MARK}${key}' WHERE ${done};
+    END IF;
+  END $$;`;
+
 export const DIWAN_SCHEMA = `
   /* ---------- merchant accounts: sign-in history ---------- */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
@@ -871,12 +887,15 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS ship_note TEXT;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS ship_at TIMESTAMPTZ;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS ship_staff BIGINT REFERENCES staff (id) ON DELETE SET NULL;
-  UPDATE store_orders o
-     SET ship_by = CASE WHEN o.fulfil = 'pickup' THEN 'pickup' WHEN COALESCE(s.ship_mode, '') = 'own' THEN 'own' ELSE 'dukkan' END,
-         /* an order its store already marked delivered was delivered: it never comes back as one to deliver */
-         ship_state = CASE WHEN o.status = 'delivered' THEN 'delivered' ELSE o.ship_state END
-    FROM shops s
-   WHERE o.ship_by IS NULL AND s.account_id = o.account_id;
+  /* (an account from before the shops table gets its shops row only after this start, server/shops.ts prepareShops: its
+     orders are given theirs on the next one, so this is done once none is left) */
+  ${repairOnce("ship-by", `
+    UPDATE store_orders o
+       SET ship_by = CASE WHEN o.fulfil = 'pickup' THEN 'pickup' WHEN COALESCE(s.ship_mode, '') = 'own' THEN 'own' ELSE 'dukkan' END,
+           /* an order its store already marked delivered was delivered: it never comes back as one to deliver */
+           ship_state = CASE WHEN o.status = 'delivered' THEN 'delivered' ELSE o.ship_state END
+      FROM shops s
+     WHERE o.ship_by IS NULL AND s.account_id = o.account_id;`, "NOT EXISTS (SELECT 1 FROM store_orders WHERE ship_by IS NULL)")}
   CREATE INDEX IF NOT EXISTS store_orders_dukkan_ship ON store_orders (id DESC) WHERE ship_by = 'dukkan';
 
   /* ---------- announcements and pop-ups that were ended early ----------
@@ -1172,9 +1191,9 @@ export const DIWAN_SCHEMA = `
      opened the page is still new to them. Orders from before it was kept take the time they were placed. */
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS ship_ready_at TIMESTAMPTZ;
   ALTER TABLE store_orders ALTER COLUMN ship_ready_at SET DEFAULT now();
-  UPDATE store_orders SET ship_ready_at = created_at WHERE ship_ready_at IS NULL;
+  ${repairOnce("ship-ready-at", `UPDATE store_orders SET ship_ready_at = created_at WHERE ship_ready_at IS NULL;`)}
   /* "Awaiting review" is gone (owner, 23 Dec 2026): an order saved with it is a new one */
-  UPDATE store_orders SET status = 'pending' WHERE status = 'review';
+  ${repairOnce("no-review", `UPDATE store_orders SET status = 'pending' WHERE status = 'review';`)}
   CREATE INDEX IF NOT EXISTS store_orders_ship_ready ON store_orders (ship_ready_at) WHERE ship_by = 'dukkan';
   CREATE INDEX IF NOT EXISTS shops_created ON shops (created_at);
   CREATE INDEX IF NOT EXISTS store_reports_created ON store_reports (created_at);
@@ -1449,13 +1468,14 @@ export const DIWAN_SCHEMA = `
      deliveredSet keeps it). Orders delivered before it take their delivered_at, once
      (only rows that have one and none yet: safe to run again). */
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS first_delivered_at TIMESTAMPTZ;
-  UPDATE store_orders SET first_delivered_at = delivered_at WHERE first_delivered_at IS NULL AND delivered_at IS NOT NULL;
+  ${repairOnce("first-delivered-at", `UPDATE store_orders SET first_delivered_at = delivered_at WHERE first_delivered_at IS NULL AND delivered_at IS NOT NULL;`)}
   /* Bastah Ship's state follows the merchant's status (server/storeOrders.ts shipFollows, 23 Dec 2026): the orders whose
      status he changed before it did are put right once */
-  UPDATE store_orders SET ship_state = 'delivered', ship_note = NULL, ship_staff = NULL, ship_at = COALESCE(delivered_at, updated_at)
-   WHERE ship_by = 'dukkan' AND status = 'delivered' AND ship_state <> 'delivered';
-  UPDATE store_orders SET ship_state = 'waiting', ship_note = NULL, ship_staff = NULL, ship_at = NULL, ship_ready_at = now()
-   WHERE ship_by = 'dukkan' AND status IN ('pending', 'processing', 'shipping') AND ship_state = 'delivered';
+  ${repairOnce("ship-follows", `
+    UPDATE store_orders SET ship_state = 'delivered', ship_note = NULL, ship_staff = NULL, ship_at = COALESCE(delivered_at, updated_at)
+     WHERE ship_by = 'dukkan' AND status = 'delivered' AND ship_state <> 'delivered';
+    UPDATE store_orders SET ship_state = 'waiting', ship_note = NULL, ship_staff = NULL, ship_at = NULL, ship_ready_at = now()
+     WHERE ship_by = 'dukkan' AND status IN ('pending', 'processing', 'shipping') AND ship_state = 'delivered';`)}
   /* a store's delivered orders, counted for its card */
   CREATE INDEX IF NOT EXISTS store_orders_delivered ON store_orders (account_id) WHERE status = 'delivered';
 
@@ -1514,15 +1534,19 @@ export const DIWAN_SCHEMA = `
      at (server/invoiceEmails.ts; claimed before it is sent, given back when it could not go), so it is never sent twice
      for one order. Added 2026-12-14, a new table only. 15 Dec: one row per order (it was one per order and status, so
      moving the store's «متى تُرسل الفاتورة» later could send a second one): the extra rows of an order are dropped
-     (its first kept), then order_id is made unique. Both are safe to run again. */
+     (its first kept), then order_id is made unique. Once it is, there can be no extra row to look for. */
   CREATE TABLE IF NOT EXISTS store_invoice_emails_sent (
     order_id BIGINT NOT NULL REFERENCES store_orders (id) ON DELETE CASCADE,
     status   TEXT NOT NULL,
     sent_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (order_id, status)
   );
-  DELETE FROM store_invoice_emails_sent a USING store_invoice_emails_sent b
-    WHERE a.order_id = b.order_id AND (a.sent_at, a.status) > (b.sent_at, b.status);
+  DO $$ BEGIN
+    IF to_regclass('store_invoice_emails_sent_order') IS NULL THEN
+      DELETE FROM store_invoice_emails_sent a USING store_invoice_emails_sent b
+        WHERE a.order_id = b.order_id AND (a.sent_at, a.status) > (b.sent_at, b.status);
+    END IF;
+  END $$;
   CREATE UNIQUE INDEX IF NOT EXISTS store_invoice_emails_sent_order ON store_invoice_emails_sent (order_id);
   /* 24 Dec 2026, a new column in both: when the email is to be sent (again); NULL: it went (server/orderMail.ts) */
   ALTER TABLE store_order_notices_sent ADD COLUMN IF NOT EXISTS email_at TIMESTAMPTZ;
@@ -1814,10 +1838,11 @@ export const DIWAN_SCHEMA = `
   ALTER TABLE store_next_codes ADD COLUMN IF NOT EXISTS email_state TEXT CHECK (email_state IN ('sending', 'done'));
   ALTER TABLE store_next_codes ADD COLUMN IF NOT EXISTS email_at TIMESTAMPTZ;
   ALTER TABLE store_next_codes ADD COLUMN IF NOT EXISTS email_key_at TIMESTAMPTZ;
-  UPDATE store_next_codes n SET email_state = 'done'
-    FROM store_orders o JOIN store_order_notices_sent s ON s.order_id = o.id AND s.step = 'next-code'
-   WHERE o.account_id = n.account_id AND o.number = n.order_number AND n.email_state IS NULL;
-  DELETE FROM store_order_notices_sent WHERE step = 'next-code';
+  ${repairOnce("next-code-emails", `
+    UPDATE store_next_codes n SET email_state = 'done'
+      FROM store_orders o JOIN store_order_notices_sent s ON s.order_id = o.id AND s.step = 'next-code'
+     WHERE o.account_id = n.account_id AND o.number = n.order_number AND n.email_state IS NULL;
+    DELETE FROM store_order_notices_sent WHERE step = 'next-code';`)}
   /* the codes whose email is not done: what the code emails' sweep reads every minute */
   DROP INDEX IF EXISTS store_next_codes_unused;
   CREATE INDEX IF NOT EXISTS store_next_codes_unsent ON store_next_codes (created_at)
@@ -1871,8 +1896,9 @@ export const DIWAN_SCHEMA = `
   /* Diwan's sales across every store go by the time of each change (server/orderSql.ts SALE_MOVES_SQL) */
   CREATE INDEX IF NOT EXISTS order_status_history_time ON order_status_history (changed_at) WHERE source = 'store';
   /* the status "Awaiting review" is gone (see store_orders above): its rows say New */
-  UPDATE order_status_history SET from_value = 'pending' WHERE field = 'status' AND from_value = 'review';
-  UPDATE order_status_history SET to_value = 'pending' WHERE field = 'status' AND to_value = 'review';
+  ${repairOnce("no-review-history", `
+    UPDATE order_status_history SET from_value = 'pending' WHERE field = 'status' AND from_value = 'review';
+    UPDATE order_status_history SET to_value = 'pending' WHERE field = 'status' AND to_value = 'review';`)}
 
   /* Refunds: one row per refund, with its amount. lines NULL: the whole order (what was left of it), written when an
      order becomes refunded. lines [{ i, q, b, n }]: some of its products came back through a return request (order_returns):
