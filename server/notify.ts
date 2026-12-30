@@ -4,7 +4,7 @@ import { PRIVATE_PARAMS, seal } from "./crypto";
 import { db } from "./db";
 import { emailOn, sendEmail, sendEmailSoon } from "./email";
 import {
-  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
+  contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, extraDaysEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
@@ -24,6 +24,9 @@ import type { StockAlert } from "./stockAlerts";
                        plan?, until? }          plan's last paid day, it is emailed too
      planPaymentRefused { plan, reason }        staff did not confirm the CliQ transfer he sent for a plan
                                                 (app/api/diwan/plan-requests); emailed too
+     extraDays       { days, until, plan?, back? }  staff gave his store free days (app/api/diwan/shops/[id]/days): the new
+                                                last day of his plan, or with no plan of his days to choose one; back:
+                                                "store" it opened again, "orders" its new orders started again; emailed too
      themePaid       { theme, nameEn, nameAr, amount }  staff confirmed his CliQ transfer for a theme: it is his now
                                                 (app/api/diwan/theme-requests); emailed too
      themePaymentRefused { theme, nameEn, nameAr, reason }  staff did not confirm it; emailed too
@@ -76,7 +79,7 @@ export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
   | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
-  | "planEnding" | "planClosed" | "planPaymentRefused" | "themePaid" | "themePaymentRefused" | "returnRequested";
+  | "planEnding" | "planClosed" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "returnRequested";
 
 /* the free-text details (a ticket's subject, a staff note, a suspension reason) are stored encrypted; numbers, kinds
    and statuses stay plain so the bell can find a ticket's notices. db() opens them again on the way out. */
@@ -125,6 +128,8 @@ const EMAILED = new Set<NotifyKind>([
   "planEnding", "planClosed",
   /* staff confirmed the payment of his plan (a payment of anything else: the bell only), or did not confirm his transfer */
   "paymentReceived", "planPaymentRefused",
+  /* staff gave his store free days */
+  "extraDays",
   /* staff answered the transfer he sent for a theme */
   "themePaid", "themePaymentRefused",
 ]);
@@ -161,6 +166,8 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => planPaidEmail(l, { plan: String(p.plan), amount: p.amount, until: String(p.until) });
     case "planPaymentRefused":
       return (l) => planPaymentRefusedEmail(l, { plan: String(p.plan), reason: String(p.reason ?? "") });
+    case "extraDays":
+      return (l) => extraDaysEmail(l, { days: Number(p.days) || 0, until: String(p.until ?? ""), plan: p.plan ? String(p.plan) : null, back: String(p.back ?? "") });
     case "themePaid":
       return (l) => themePaidEmail(l, { theme: String(p.theme), name: String((l === "ar" ? p.nameAr : p.nameEn) ?? "") });
     case "themePaymentRefused":

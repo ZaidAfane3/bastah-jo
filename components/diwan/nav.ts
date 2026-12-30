@@ -66,8 +66,8 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     ar: "ما ينتظر الفريق اليوم: المستندات التي تحتاج مراجعة، والتذاكر المفتوحة، وبلاغات المتاجر. وتحتها المتاجر الجديدة، ومراحل البدء، وأحدث التذاكر، ومبيعات كل المتاجر.",
   },
   "/diwan/shops": {
-    en: "Every store on Bastah. Find a store and open it to see its details and history, contact the merchant, change its plan or suspend it.",
-    ar: "كل المتاجر على بسطة. ابحث عن متجر وافتحه لترى تفاصيله وسجله، وتتواصل مع التاجر، وتغيّر باقته أو توقفه.",
+    en: "Every store on Bastah. Find a store and open it to see its details and history, contact the merchant, change its plan, give it free days (or take them back) or suspend it.",
+    ar: "كل المتاجر على بسطة. ابحث عن متجر وافتحه لترى تفاصيله وسجله، وتتواصل مع التاجر، وتغيّر باقته أو تعطيه أيامًا مجانية أو تسترجعها أو توقفه.",
   },
   "/diwan/plans": {
     en: "Where each store stands with its plan: on the free start, choosing a plan, paid, near its end or closed. Open a store to give or change its plan. The prices are in Platform settings.",

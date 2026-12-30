@@ -72,12 +72,17 @@ export const newAnswer = (list: { id: string; kind: string }[], heard: string): 
   return id && id !== heard ? id : null;
 };
 let heard = "";
-/* the bell hears of the answer by itself, so a page left open does not go on saying "we're checking your transfer":
-   the plan is read again, once for each answer, after a read that began before it */
+let heardDays = "";
+/* the bell hears of the answer by itself, so a page left open does not go on saying "we're checking your transfer", nor
+   that his store is closed after staff gave it free days: the plan is read again, once for each answer or gift, after a
+   read that began before it */
 function hear(): void {
-  const id = known?.plan?.checking ? newAnswer(getNotifications(), heard) : null;
-  if (!id) return;
-  heard = id;
+  const list = getNotifications();
+  const id = known?.plan?.checking ? newAnswer(list, heard) : null;
+  const days = known?.plan ? list.find((n) => n.kind === "extraDays")?.id : undefined;
+  if (!id && (!days || days === heardDays)) return;
+  if (id) heard = id;
+  if (days) heardDays = days;
   void Promise.resolve(asking).then(refreshPlan);
 }
 

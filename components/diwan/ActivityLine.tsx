@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ActivityRow, Change, DocumentFacts } from "@/server/activityDetail";
-import { arCount } from "../arCount";
+import { arCount, daysGivenText } from "../arCount";
 import { latin } from "../digits";
 import { isPlanId, PLAN_NAMES } from "../plans";
 import { REASON_WORDS, type ReportReason } from "../storeReports";
@@ -11,6 +11,7 @@ import { can, roleName } from "./perms";
 import { methodText, themeNameOf } from "./shopBits";
 import { PRIORITY, STATUS, type TPriority, type TStatus } from "./ticketWords";
 import { useFmt, useStaff, useT } from "./ui";
+import { dateText } from "../jordanTime";
 import { jodText } from "../moneyText";
 import { SHIP_STATE_WORDS } from "../orderWords";
 
@@ -73,6 +74,8 @@ const FIELD: Record<string, [string, string]> = {
   /* a store's plan (shop.plan) */
   plan: ["plan", "الباقة"],
   paidUntil: ["paid until", "مدفوعة حتى"],
+  /* free days given to a store, or taken back (shop.days, shop.days_back) */
+  lastDay: ["last day", "آخر يوم"],
   /* a Bastah Ship mark (ship.order.mark) */
   shipState: ["delivery", "التوصيل"],
 };
@@ -116,6 +119,7 @@ function valueWords(t: T, action: string, field: string, v: string | null): stri
     const n = Number(v);
     return Number.isFinite(n) ? t(jodText(n, "en"), jodText(n, "ar")) : String(v);
   }
+  if (field === "lastDay") return t(dateText(v, "en", "day"), dateText(v, "ar", "day"));
   if (field === "plan" && isPlanId(v)) return t(PLAN_NAMES[v].en, PLAN_NAMES[v].ar);
   if (field === "status") {
     if (v === "new") return t("New", "جديد");
@@ -279,6 +283,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   if (d.titles) bits.push(`“${t(d.titles.en || d.titles.ar, d.titles.ar || d.titles.en)}”`);
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
+  if ((row.action === "shop.days" || row.action === "shop.days_back") && d.count) bits.push(t(daysGivenText(d.count, "en"), daysGivenText(d.count, "ar")));
   /* a transfer by its plan or theme, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
   const transfer = row.action === "shop.payment_refused" || row.action === "shop.payment_linked";
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));
