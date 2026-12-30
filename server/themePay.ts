@@ -13,8 +13,8 @@ import { ownReceipt, receiptOf } from "./transferReceipts";
    once he paid, and another one in its place while it waits. Staff confirm or refuse it (app/api/diwan/theme-requests), and only
    then is the theme his (theme_purchases). As server/planPay.ts for a plan. */
 
-/** Where a theme's price goes; empty: paying is not open (no CliQ name in Diwan, or CliQ is switched off there) */
-async function cliqOf(q: Reader): Promise<PlanCliq> {
+/** Where the price of a theme goes, or of photo credits (server/photoCreditPay.ts); empty: paying is not open (no CliQ name in Diwan, or CliQ is switched off there) */
+export async function cliqOf(q: Reader): Promise<PlanCliq> {
   /* one after the other: `q` may be one connection, inside a transaction */
   const cliq = await readSetting("plan_cliq", q);
   const methods = await readSetting("payment_methods", q);

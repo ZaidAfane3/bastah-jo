@@ -12,11 +12,13 @@ const { tourPayments } = await import("./demoData");
 import type { BastahPayment } from "./paidToBastah";
 import type { Lang } from "./content";
 
-const plan: BastahPayment = { key: "p17", number: "P-000017", status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: "2026-12-29", method: "cliq", reference: "CLQ-1", receipt: null, reason: "" };
+const plan: BastahPayment = { key: "p17", number: "P-000017", status: "received", plan: "growth", months: 1, theme: null, credits: null, amount: 19.99, day: "2026-12-29", method: "cliq", reference: "CLQ-1", receipt: null, reason: "" };
 const theme: BastahPayment = { ...plan, key: "p18", number: "P-000018", plan: null, months: null, theme: { id: "lamma", en: "Lamma", ar: "لَمّة" }, amount: 39, reference: "CLQ-2" };
 const waiting: BastahPayment = { ...plan, key: "r3", number: null, status: "waiting", reference: "CLQ-3" };
 const refused: BastahPayment = { ...waiting, key: "r2", status: "refused", reason: "Not in our account" };
-const all = [waiting, theme, plan, refused];
+const pack: BastahPayment = { ...plan, key: "p19", number: "P-000019", plan: null, months: null, credits: 50, amount: 7.5, reference: "CLQ-4" };
+const packRefused: BastahPayment = { ...pack, key: "c5", number: null, status: "refused", reason: "Not in our account" };
+const all = [waiting, theme, plan, refused, pack, packRefused];
 const html = (lang: Lang, open: string | null, payments = all) =>
   renderToStaticMarkup(<PaymentsBody lang={lang} state={{ is: "ready", store: { name: "My shop", number: "48213" }, payments }} open={open} onRetry={() => {}} />);
 const words = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -25,9 +27,9 @@ it("each payment is a row that opens it, with its numbers, amount and state", ()
   const h = html("en", null);
   for (const p of all) expect(h).toContain(`href="/settings/payments?payment=${p.key}"`);
   const t = words(h);
-  for (const said of ["The Growth plan, 1 month", "Lamma theme", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
+  for (const said of ["The Growth plan, 1 month", "Lamma theme", "Photo credits: 50 photos", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
   const ar = words(html("ar", null));
-  for (const said of ["باقة", "شهر واحد", "ثيم لَمّة", "رقم الدفعة P-000017", "رقم التحويل", "قيد التحقق", "لم تُؤكَّد"]) expect(ar).toContain(said);
+  for (const said of ["باقة", "شهر واحد", "ثيم لَمّة", "رصيد الصور: 50 صورة", "رقم الدفعة P-000017", "رقم التحويل", "قيد التحقق", "لم تُؤكَّد"]) expect(ar).toContain(said);
 });
 
 it("one paid: every detail and a receipt to print, never called a tax invoice", () => {
@@ -48,6 +50,14 @@ it("one not paid has no receipt: why, and where to send it again", () => {
     expect(html("en", k)).not.toContain("Payment receipt");
     expect(html("en", k)).not.toContain("Payment number");
   }
+});
+
+it("photo credits: a receipt with the number of photos, and one refused is sent again from their own page", () => {
+  for (const said of ["Payment receipt", "P-000019", "Photo credits: 50 photos", "7.5", "Print the receipt"]) expect(words(html("en", "p19"))).toContain(said);
+  const no = html("ar", "c5");
+  expect(words(no)).toContain("رصيد الصور: 50 صورة");
+  expect(no).toContain('href="/settings/photo-credits"');
+  expect(no).not.toContain('href="/settings/plan');
 });
 
 it("his transfer receipt opens from its payment's details, paid or not, and stays off the paper", () => {
@@ -92,11 +102,12 @@ it("the pop-up never says a plan is active that is over by now, or that the stor
 
 it("the pop-up says what was accepted and leads to that payment", () => {
   vi.useFakeTimers({ now: Date.parse("2026-12-30T09:00:00Z") });
-  for (const [lang, title, p, kind, said] of [["en", "Your payment is confirmed", plan, "plan", "your plan is active"], ["ar", "تأكدت دفعتك", theme, "theme", "وأصبح الثيم لك"]] as const) {
+  for (const [lang, title, p, kind, said] of [["en", "Your payment is confirmed", plan, "plan", "your plan is active"], ["ar", "تأكدت دفعتك", theme, "theme", "وأصبح الثيم لك"], ["en", "Your payment is confirmed", pack, "credits", "added to your credits"], ["ar", "تأكدت دفعتك", pack, "credits", "وأُضيفت الصور إلى رصيدك"]] as const) {
     const h = renderToStaticMarkup(<AcceptedBox lang={lang} a={{ kind, id: "1", until: kind === "plan" ? "2027-01-29" : null, payment: p }} onClose={() => {}} />);
     for (const w of [title, said, p.number!, boughtText(p, lang)]) expect(words(h)).toContain(w);
     expect(h).toContain(`href="/settings/payments?payment=${p.key}"`);
     expect(h.includes(lang === "en" ? "Paid until" : "مدفوعة حتى")).toBe(kind === "plan");
+    expect(h.includes('href="/settings/photo-credits"')).toBe(kind === "credits");
   }
   vi.useRealTimers();
 });

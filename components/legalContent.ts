@@ -125,8 +125,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
             ),
             bi(
-              "Your payments to Bastah: the plan or theme, the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
-              "مدفوعاتك لبسطة: الباقة أو الثيم، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
+              "Your payments to Bastah: the plan, theme or photo credits (where they are available), the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
+              "مدفوعاتك لبسطة: الباقة أو الثيم أو رصيد الصور (حيث يكون متاحًا)، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
             ),
             bi(
               "Whether you opened an email with news from Bastah: a yes or no for each email, reported by a tiny picture in it, so we can count how many merchants opened it.",
@@ -321,8 +321,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "أسماء العملاء وبريدهم الإلكتروني وأرقام هواتفهم وعناوينهم في الطلبات: 3 سنوات من تاريخ الطلب، ثم تُمحى. وتبقى أصناف الطلب ومبالغه وتاريخه كي تبقى سجلات المتجر وتقاريره صحيحة.",
             ),
             bi(
-              "Photos made with “Improve photo”: Bastah's team can see the original and the new one, to check the service and its cost. A new photo you don't use is deleted after the number of days shown before you start (30, unless we tell you otherwise there), and only its record stays: the style, the time, the cost and the product's name. One you use stays with your store's photos.",
-              "الصور التي تُنشأ عبر «حسّن الصورة»: يستطيع فريق بسطة رؤية الصورة الأصلية والجديدة، للتحقق من الخدمة وتكلفتها. تُحذف الصورة الجديدة التي لا تستخدمها بعد عدد الأيام الظاهر قبل أن تبدأ (30 يومًا ما لم نذكر غير ذلك هناك)، ويبقى سجلها فقط: النمط والوقت والتكلفة واسم المنتج. أما التي تستخدمها فتبقى مع صور متجرك.",
+              "Photos made with “Improve photo”: Bastah's team can see the original and the new one, to check the service and its cost. A new photo you don't use is deleted after the number of days shown before you start (30, unless we tell you otherwise there), and only its record stays: the style, the time, the cost and the product's name. One you use stays with your store's photos. If your store has photo credits, we also keep a record of each one added, used, returned or changed by our team.",
+              "الصور التي تُنشأ عبر «حسّن الصورة»: يستطيع فريق بسطة رؤية الصورة الأصلية والجديدة، للتحقق من الخدمة وتكلفتها. تُحذف الصورة الجديدة التي لا تستخدمها بعد عدد الأيام الظاهر قبل أن تبدأ (30 يومًا ما لم نذكر غير ذلك هناك)، ويبقى سجلها فقط: النمط والوقت والتكلفة واسم المنتج. أما التي تستخدمها فتبقى مع صور متجرك. وإن كان لمتجرك رصيد صور، نحفظ أيضًا سجلًا بكل ما أُضيف إليه أو استُخدم منه أو أُعيد إليه أو عدّله فريقنا.",
             ),
             bi("Baskets left without an order: 30 days.", "السلال المتروكة دون طلب: 30 يومًا."),
             bi("Detailed visit records: 2 days; after that only daily totals.", "سجلات الزيارة التفصيلية: يومان، ثم المجاميع اليومية فقط."),
@@ -481,6 +481,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Some themes are paid, once each, by CliQ, at the price shown in the theme store. You can use the theme in your store once Bastah's team confirms your transfer.",
               "بعض الثيمات مدفوعة، تدفع ثمن كل منها مرة واحدة عبر كليك بالسعر المعروض في متجر الثيمات. وتستطيع استخدام الثيم في متجرك حين يؤكد فريق بسطة وصول تحويلك.",
+            ),
+            bi(
+              "Where “Improve photo” is available, you can buy photo credits by CliQ, at the price shown before you pay. They are added once Bastah's team confirms your transfer. Your plan's free photos are used first, then your credits, one for each photo made. A photo that fails gives its credit back. Credits don't expire and stay if you change your plan. Unused credits can't be refunded, unless the mistake is ours.",
+              "حيث تكون «حسّن الصورة» متاحة، يمكنك شراء رصيد صور عبر كليك بالسعر المعروض قبل الدفع، ويُضاف حين يؤكد فريق بسطة وصول تحويلك. تُستخدم صور باقتك المجانية أولًا، ثم رصيدك، صورة من الرصيد لكل صورة تُنشأ. وإن فشلت صورة، عادت إلى رصيدك. لا تنتهي صلاحية الرصيد، ويبقى لك إن غيّرت باقتك. ولا يُسترد ثمن الرصيد غير المستخدم، إلا إذا كان الخطأ منا.",
             ),
           ),
         ],

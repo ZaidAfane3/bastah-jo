@@ -76,12 +76,12 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     ar: "أين يقف كل متجر من باقته: في البداية المجانية، أو يختار باقة، أو دفع، أو اقترب موعد انتهائها، أو أُغلق. افتح المتجر لتعطيه باقة أو تغيّرها. الأسعار في إعدادات المنصة.",
   },
   "/diwan/photos": {
-    en: "The product photos merchants improved with AI: the original beside the result, what each one cost and how much each store uses it. The limits and the on/off switch are in Platform settings.",
-    ar: "صور المنتجات التي حسّنها التجار بالذكاء الاصطناعي: الأصلية بجانب النتيجة، وتكلفة كل صورة، وكم يستخدمها كل متجر. الحدود وزر التشغيل والإيقاف في إعدادات المنصة.",
+    en: "The product photos merchants improved with AI: the original beside the result, what each one cost, how much each store uses it, and every photo credit bought, used or returned. Under Stores you can add credits to a store or remove some, with a reason and your password. The limits, the packs and the on/off switch are in Platform settings.",
+    ar: "صور المنتجات التي حسّنها التجار بالذكاء الاصطناعي: الأصلية بجانب النتيجة، وتكلفة كل صورة، وكم يستخدمها كل متجر، وكل رصيد صور اشتُري أو استُخدم أو أُعيد. من «المتاجر» تستطيع إضافة رصيد إلى متجر أو الخصم منه، مع السبب وكلمة مرورك. الحدود وأعداد الصور المعروضة للبيع وزر التشغيل والإيقاف في إعدادات المنصة.",
   },
   "/diwan/payments": {
-    en: "What stores paid Bastah for plans and themes. When a merchant sends a CliQ transfer it shows here with its receipt: check the bank first, then confirm or reject it. Each payment has a number, the same one the merchant sees: type it in the search to find it.",
-    ar: "ما دفعته المتاجر لبسطة ثمن الباقات والثيمات. عندما يرسل التاجر تحويل كليك يظهر هنا مع إيصاله: تحقق من البنك أولًا، ثم أكّده أو ارفضه. لكل دفعة رقم، وهو نفسه الذي يراه التاجر: اكتبه في البحث لتجدها.",
+    en: "What stores paid Bastah for plans, themes and photo credits. When a merchant sends a CliQ transfer it shows here with its receipt: check the bank first, then confirm or reject it. Each payment has a number, the same one the merchant sees: type it in the search to find it.",
+    ar: "ما دفعته المتاجر لبسطة ثمن الباقات والثيمات ورصيد الصور. عندما يرسل التاجر تحويل كليك يظهر هنا مع إيصاله: تحقق من البنك أولًا، ثم أكّده أو ارفضه. لكل دفعة رقم، وهو نفسه الذي يراه التاجر: اكتبه في البحث لتجدها.",
   },
   "/diwan/ship": {
     en: "The orders Bastah Ship delivers. Mark each one as delivered or not delivered. Its price, cities and delivery speeds are under Settings.",

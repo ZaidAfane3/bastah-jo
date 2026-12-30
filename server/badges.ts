@@ -34,6 +34,7 @@ const COUNT_SQL: Record<BadgeTab, string> = {
   payments: `SELECT (SELECT count(*) FROM payments p WHERE p.created_at > seen.at AND p.marked_by IS DISTINCT FROM $1)
                   + (SELECT count(*) FROM plan_requests r WHERE r.status = 'waiting' AND COALESCE(r.asked_at, r.created_at) > seen.at)
                   + (SELECT count(*) FROM theme_requests r WHERE r.status = 'waiting' AND COALESCE(r.asked_at, r.created_at) > seen.at)
+                  + (SELECT count(*) FROM photo_credit_requests r WHERE r.status = 'waiting' AND COALESCE(r.asked_at, r.created_at) > seen.at)
                   + (SELECT count(*) FROM theme_purchases tp WHERE tp.price > 0 AND tp.payment_id IS NULL AND tp.paid_at > seen.at)`,
   /* as the Orders list's "Waiting" (server/shipOrders.ts) */
   ship: `SELECT count(*) FROM store_orders o WHERE o.ship_by = 'dukkan' AND o.ship_ready_at > seen.at

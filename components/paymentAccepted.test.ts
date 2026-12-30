@@ -96,6 +96,12 @@ it("asks once, not on every page; again when the bell brings a confirmed payment
     }),
   ).toEqual(["7"]);
   expect(gets()).toBe(2);
+  /* photo credits too */
+  now.queue = [];
+  await open("/orders");
+  const before = gets();
+  expect(await open("/orders", () => ((now.queue = [paid("8")]), ring("n3", "creditsAdded")))).toEqual(["8"]);
+  expect(gets()).toBe(before + 1);
 });
 
 it("not answered: asked again on the next page", async () => {

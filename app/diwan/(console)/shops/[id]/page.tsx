@@ -10,10 +10,11 @@ import { MerchantLineText, type MerchantLine } from "@/components/diwan/merchant
 import { visibleLength } from "@/components/safe";
 import { usePrefs } from "@/components/Prefs";
 import { askShopContacts, ContactCell, ContactDialog, type ContactInfo } from "@/components/diwan/Contact";
+import { CreditsChange } from "@/components/diwan/CreditsChange";
 import { ShopNotes } from "@/components/diwan/ShopNotes";
 import { DkIcon } from "@/components/dash/Icon";
 import { ticketHref } from "@/components/diwan/TicketChat";
-import { cityName, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
+import { cityName, creditsWords, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
 import { ExtraDaysPanel } from "@/components/diwan/ExtraDays";
@@ -102,7 +103,7 @@ type Shop = {
 };
 /* a part of the store's history: its newest rows and how many there are; null when this role can't see that part */
 type Part<R> = { rows: R[]; count: number } | null;
-type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null; /* the theme it bought */ theme_id: string | null; theme_name: Bi | null };
+type PayRow = { id: string; amount: string; method: string; reference: string; paid_on: string; note: string; marked_by: string | null; /* the theme it bought */ theme_id: string | null; theme_name: Bi | null; /* the photos of the pack it bought */ credits: number | null };
 type ThemeRow = { id: string; theme_id: string; theme_name: Bi | null; price: string; method: string | null; paid_at: string; /* false: taken before themes were paid for */ charged: boolean };
 type TicketRow = { number: number; subject: string; kind: TKind; status: TStatus; priority: TPriority; created_at: string; updated_at: string };
 type DocRow = {
@@ -156,6 +157,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
   const [panel, setPanel] = useState<Panel>(null);
   /* another action, or Cancel, asks first when something typed in the open one would go */
   const askPanel = useAskUnsaved("panel");
+  const [credits, setCredits] = useState(false);
   const openPanel = (p: Panel) => p !== panel && askPanel(() => setPanel(p));
   /* the owner's email and mobile, once asked for with the staff member's password (security F08) */
   const [contact, setContact] = useState<ContactInfo | null>(null);
@@ -315,6 +317,9 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
               {d.can.billing && (
                 <ActionCard icon="plan" title={t("Change the plan", "تغيير الباقة")} line={t("The store's plan and how long it is paid.", "باقة المتجر والمدة المدفوعة.")} onClick={() => openPanel("plan")} />
               )}
+              {d.can.billing && (
+                <ActionCard icon="photo" title={t("Photo credits", "رصيد الصور")} line={t("Add credits for “Improve photo”, or remove some.", "إضافة رصيد لميزة «حسّن الصورة» أو خصم منه.")} onClick={() => setCredits(true)} />
+              )}
               {d.can.billing && d.plan && (
                 <ActionCard
                   icon="gift"
@@ -354,6 +359,18 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   />
                 ))}
             </section>
+            {credits && (
+              <CreditsChange
+                shopId={id}
+                name={sh.name || sh.owner}
+                number={sh.store_number}
+                onClose={() => setCredits(false)}
+                onDone={() => {
+                  setCredits(false);
+                  s.reload();
+                }}
+              />
+            )}
             {contact && <ContactDialog info={contact} onClose={() => setContact(null)} />}
 
             {panel === "days" && d.plan && (
@@ -523,6 +540,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                           f.date(r.paid_on),
                           `\u2066${paymentNumber(r.id)}\u2069`,
                           r.theme_id ? t(`theme: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`, `ثيم: ${themeName({ theme_id: r.theme_id, theme_name: r.theme_name })}`) : "",
+                          r.credits ? creditsWords(t, r.credits) : "",
                           r.marked_by ? t(`marked by ${r.marked_by}`, `سجّلها ${r.marked_by}`) : "",
                         ]
                           .filter(Boolean)
@@ -771,6 +789,13 @@ const actionIcons: Record<string, React.ReactNode> = {
     <>
       <path d="M12 3 4 7.5l8 4.5 8-4.5L12 3Z" />
       <path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" />
+    </>
+  ),
+  photo: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="8.5" cy="10" r="1.5" />
+      <path d="m4 17 5-4.5 3.5 3L16 12l5 4.5" />
     </>
   ),
   gift: (

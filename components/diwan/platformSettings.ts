@@ -1,4 +1,5 @@
 import { cleanPhotoAi, PHOTO_AI_DEFAULT, type PhotoAiSetting } from "../photoAi";
+import { cleanPhotoCredits, PHOTO_CREDITS_DEFAULT, type PhotoCreditsSetting } from "../photoCredits";
 import { latin, plainAmount } from "../digits";
 import { cleanEmail, cleanLine, cleanMoney, noLongDash, visibleLength } from "../safe";
 import { cleanPlans, PLANS_DEFAULT, type PlansSetting } from "../plans";
@@ -176,6 +177,9 @@ export type PlatformSettings = {
      model, the photos a month of each plan and of all of Bastah, and the days an unused one is kept. Not public. Its key
      is the server's (OPENROUTER_API_KEY). */
   photo_ai: PhotoAiSetting;
+  /* the photo credits merchants buy for it (owner, 30 Dec 2026; components/photoCredits.ts): a photo's price, the smallest
+     pack and the three packs. Not public: a merchant reads the packs on his page (GET /api/photo-credits). */
+  photo_credits: PhotoCreditsSetting;
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
@@ -203,7 +207,7 @@ export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "p
    "best_selling", "coupon_guesses", "sales_tax", "bastah_card", "arrived_reminder", "cart_reminders",
    "campaign_limits", "campaign_tracking", "heard_about", "support_reply_hours", "store_legal_templates") is never read, sent or shown; the free themes and the search engine defaults are set in
    the code (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai", "photo_credits"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
    whether merchants can connect a domain.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
@@ -278,6 +282,7 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   custom_domains: { on: true },
   google_analytics: { on: true },
   photo_ai: PHOTO_AI_DEFAULT,
+  photo_credits: PHOTO_CREDITS_DEFAULT,
 };
 
 /* The info pages a store starts with, from the legal pages' text (LEGAL_TEMPLATES): the return policy, the terms and the
@@ -598,6 +603,8 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
       return cleanPlanCliq(v);
     case "photo_ai":
       return cleanPhotoAi(v);
+    case "photo_credits":
+      return cleanPhotoCredits(v);
   }
   return null;
 }

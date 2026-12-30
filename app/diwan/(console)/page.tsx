@@ -80,7 +80,7 @@ export default function OverviewPage() {
                 </Link>
               ))}
             </div>
-            {/* the plan and theme transfers waiting for staff, a line of its own only while there are some */}
+            {/* the plan, theme and photo credit transfers waiting for staff, a line of its own only while there are some */}
             {d.waiting.transfers > 0 && (
               <Link
                 href="/diwan/payments"

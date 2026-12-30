@@ -44,6 +44,8 @@ export type PlanTransfer = Sent & {
 };
 /** The same for a theme of the theme store (components/themePay.ts), with its name */
 export type ThemeTransfer = Sent & { theme: string; themeName: { en: string; ar: string } };
-export type WaitingTransfer = PlanTransfer | ThemeTransfer;
+/** The same for photo credits (components/photoCredits.ts): the photos of the pack */
+export type CreditTransfer = Sent & { credits: number };
+export type WaitingTransfer = PlanTransfer | ThemeTransfer | CreditTransfer;
 /** GET /api/diwan/plan-requests */
-export type WaitingTransfers = { rows: PlanTransfer[]; themes?: ThemeTransfer[] };
+export type WaitingTransfers = { rows: PlanTransfer[]; themes?: ThemeTransfer[]; credits?: CreditTransfer[] };

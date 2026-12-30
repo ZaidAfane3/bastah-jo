@@ -44,6 +44,8 @@ const W: Record<string, [en: string, ar: string]> = {
   "shop.payment_edit": ["Corrected a recorded payment", "صحّح دفعة مسجّلة"],
   /* its plan or "paid until" changed (app/api/diwan/shops/[id]/plan) */
   "shop.plan": ["Changed a store's plan", "غيّر باقة متجر"],
+  /* its photo credits added or removed by hand (app/api/diwan/shops/[id]/credits): never a payment */
+  "shop.credits": ["Changed a store's photo credits", "عدّل رصيد صور متجر"],
   /* free days given to it (app/api/diwan/shops/[id]/days): never a payment */
   "shop.days": ["Gave free days", "أعطى أيامًا مجانية"],
   "shop.days_back": ["Took back free days", "استرجع أيامًا مجانية"],
@@ -176,6 +178,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   sales_tax: ["Sales tax rates", "نسب ضريبة المبيعات"],
   plans: ["Plans", "الباقات"],
   photo_ai: ["Improve photo", "حسّن الصورة"],
+  photo_credits: ["Photo credits", "رصيد الصور"],
   plan_cliq: ["CliQ for plans and themes", "كليك لدفع الباقات والثيمات"],
   instagram_import: ["Import from Instagram", "الاستيراد من إنستغرام"],
   custom_domains: ["Connect your own domain", "ربط نطاق خاص"],
@@ -244,6 +247,7 @@ const SETTING_PART: Record<string, Record<string, [en: string, ar: string]>> = {
     model: ["AI model", "نموذج الذكاء الاصطناعي"], total: ["photos a month for all of Bastah", "الصور في الشهر لكل بسطة"],
     limits: ["photos a month by plan", "الصور في الشهر لكل باقة"], keepDays: ["days unused photos are kept", "أيام حفظ الصور غير المستخدمة"],
   },
+  photo_credits: { each: ["price of a photo", "سعر الصورة"], min: ["smallest pack allowed", "أقل عدد للبيع"], packs: ["packs", "الكميات المعروضة"] },
   plan_cliq: { cliq: ["CliQ name", "اسم كليك"], name: ["account holder", "اسم صاحب الحساب"] },
   sales_tax: { rates: ["rates", "النسب"], standard: ["standard rate", "النسبة الأساسية"] },
   heard_about: { choices: ["choices", "الخيارات"], other: ["“Other” choice", "خيار «أخرى»"] },

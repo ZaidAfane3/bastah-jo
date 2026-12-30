@@ -97,7 +97,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     } else if (same) {
       await lockReference(c, foldReference(r.reference));
       const [twin] = await sameMoney(c, money, { only: samePayment });
-      if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
+      if (!twin || twin.other || twin.spent) return await stop({ result: "no-payment" });
       /* it paid for an earlier month, and only this transfer keeps the store open: closed as that payment, the store would
          shut while he reads that his transfer was confirmed. Refused with the reason, or confirmed as other money. */
       if (twin.months !== 0 && held) return await stop({ result: "spent" });

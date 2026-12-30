@@ -126,6 +126,10 @@ const EMAILS = [
   [MERCHANTS, "Plan payment confirmed", "Staff in Diwan record a payment that starts, renews or changes a plan.", notice((l) => W.planPaidEmail(l, { plan: "growth", amount: 19.99, until: "2027-01-18" }))],
   [MERCHANTS, "Plan transfer not confirmed", "Staff in Diwan refuse the CliQ transfer a merchant sent for a plan.", notice((l) => W.planPaymentRefusedEmail(l, { plan: "growth", reason: l === "ar" ? "لم يصل أي تحويل بهذا الرقم." : "No transfer with this number arrived." }))],
   [MERCHANTS, "Theme transfer confirmed", "Staff in Diwan confirm the CliQ transfer a merchant sent for a theme.", notice((l) => W.themePaidEmail(l, { theme: "lamma", name: l === "ar" ? "لَمّة" : "Lamma" }))],
+  [MERCHANTS, "Photo credits confirmed", "Staff in Diwan confirm the CliQ transfer a merchant sent for photo credits.", notice((l) => W.creditsAddedEmail(l, { credits: 50, amount: "7.500" }))],
+  [MERCHANTS, "Photo credits not confirmed", "Staff in Diwan refuse the CliQ transfer a merchant sent for photo credits.", notice((l) => W.creditsRefusedEmail(l, { credits: 50, reason: l === "ar" ? "لم يصل أي تحويل بهذا الرقم." : "No transfer with this number arrived." }))],
+  [MERCHANTS, "Photo credits added by Bastah", "Staff in Diwan add photo credits to a store by hand.", notice((l) => W.creditsAdjustedEmail(l, { credits: 20, balance: 70 }))],
+  [MERCHANTS, "Photo credits removed by Bastah", "Staff in Diwan remove some of a store's photo credits by hand.", notice((l) => W.creditsAdjustedEmail(l, { credits: -20, balance: 50 }))],
   [MERCHANTS, "Theme transfer not confirmed", "Staff in Diwan refuse the CliQ transfer a merchant sent for a theme.", notice((l) => W.themePaymentRefusedEmail(l, { theme: "lamma", name: l === "ar" ? "لَمّة" : "Lamma", reason: l === "ar" ? "لم يصل أي تحويل بهذا الرقم." : "No transfer with this number arrived." }))],
   /* ---- the store ---- */
   [MERCHANTS, "New order", "A customer orders (if New orders by email is on).", notice((l) => W.orderPlacedEmail(l, { number: S.order, total: S.total, count: 1, pay: "cash", fulfil: "delivery", order: sampleOrder(l) }))],

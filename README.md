@@ -113,22 +113,23 @@ PostgreSQL.
   number say: it keeps the receipt, replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
-  confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
+  confirming a request for a plan, a theme or photo credits and correcting a payment go through `server/planTransfers.ts`.
   Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.
   The box says so when refusing closes the store (`held`: only this transfer keeps it open), and such a transfer can't be closed as a payment of an earlier month.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.
-  **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans and themes): a JPG,
+  **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans, themes and photo credits): a JPG,
   PNG, WebP or PDF of 5 MB at most, checked by its bytes and kept encrypted in `transfer_receipts`. A request without one is
   refused. Staff open it from Diwan > Payments (`/api/diwan/receipts/[id]`), and the merchant only his own, from its payment's
   details (`GET /api/plan/receipt/[id]`); no public link serves it. One no request names is deleted after a day.
   **His payments to Bastah** (`/settings/payments`, a tab of Settings, `components/BastahPayments.tsx`, `server/bastahPayments.ts`):
-  each plan month and theme he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
+  each plan month, theme and pack of photo credits he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
   number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
   number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
-  it. When staff confirm a CliQ transfer for a plan or a theme, a pop-up tells him once (`components/PaymentAccepted.tsx`);
-  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`).
+  it. When staff confirm a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`,
+  `photo_credit_requests.told_at`). Credits staff add or remove by hand are no payment and are not in it.
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
   product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
   studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new
@@ -138,6 +139,19 @@ PostgreSQL.
   `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
   shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
   30 days and its record stays.
+- **Photo credits** («رصيد الصور», Settings and `/settings/photo-credits`, `components/PhotoCredits.tsx`, rules in
+  `components/photoCredits.ts`): once his plan's free photos of the month are used, each photo of "Improve photo" uses one
+  credit, and one that fails gives it back. With none left, that window says so and takes him there to buy some. Three packs (20, 50 and 100 photos at 0.15 JOD each; setting
+  `photo_credits` in Diwan > Settings: price, smallest pack, packs) are paid by CliQ as a theme is: the server works out the
+  price (`server/photoCreditPay.ts`), the request (`photo_credit_requests`) waits in the same list in Diwan > Payments, and the
+  credits are added once staff confirm it, together with its payment. They don't expire, stay when he changes plan and
+  don't count in Bastah's 3,000 a month. The balance is the sum of `photo_credits` (`server/photoCredits.ts`), a record with one
+  line for every credit added, used, returned or changed by staff: the database refuses to change or delete a line, or a balance below zero.
+  Diwan > Photos shows each store's credits and the whole record. There, and on the store's own page, staff add credits or
+  remove some by hand (`components/diwan/CreditsChange.tsx`, `/api/diwan/shops/[id]/credits`): up to 1,000 at a time, with a
+  reason and their own password. It is a new line of the record, never a payment, and the merchant is told the number and his
+  new balance. The switch of "Improve photo" stops buying and using them;
+  the credits stay.
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it

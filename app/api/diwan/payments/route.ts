@@ -21,7 +21,7 @@ const KINDS = ["payment", "theme"];
 const MONEY = "x.charged";
 
 /* Every payment to Bastah in one list: the payments staff recorded (a transfer confirmed) and the
-   themes merchants bought in the theme store. A theme paid for is one row, its payment, of kind "theme". A theme taken
+   themes merchants bought in the theme store. A theme paid for is one row, its payment, of kind "theme"; one that bought photo credits is a payment with `credits`, the photos of its pack. A theme taken
    before themes were paid for has no payment: it is listed with the price it had, `charged` false, and is not money
    received, so the total and the summary by method leave it out. A free theme is not listed. A purchase's day is its day in Jordan, so it sorts and
    filters with the marked payments' paid-on days. Newest first.
@@ -59,12 +59,13 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   /* both kinds as one set of rows with the same columns; a theme with no payment has no reference, note or staff member */
   const joins = `FROM (
         SELECT CASE WHEN tp.id IS NULL THEN 'payment' ELSE 'theme' END AS kind, true AS charged, pay.id, pay.account_id, pay.amount, pay.method,
-               pay.reference, pay.paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name
+               pay.reference, pay.paid_on, pay.note, st.name AS marked_by, pay.created_at, tp.theme_id, ct.name AS theme_name, pc.credits
           FROM payments pay LEFT JOIN staff st ON st.id = pay.marked_by
                LEFT JOIN theme_purchases tp ON tp.payment_id = pay.id LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id
+               LEFT JOIN photo_credit_requests pc ON pc.payment_id = pay.id
         UNION ALL
         SELECT 'theme', false, tp.id, tp.account_id, tp.price, tp.method, '', ${jordanDate("tp.paid_at")}, '',
-               NULL, tp.paid_at, tp.theme_id, ct.name
+               NULL, tp.paid_at, tp.theme_id, ct.name, NULL
           FROM theme_purchases tp LEFT JOIN catalog_themes ct ON ct.id = tp.theme_id
          WHERE tp.price > 0 AND tp.payment_id IS NULL
       ) x JOIN accounts a ON a.id = x.account_id LEFT JOIN shops s ON s.account_id = x.account_id`;
@@ -89,7 +90,7 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   const [rows, sum, byMethod, byKind, shopRow] = await Promise.all([
     pool.query(
       `SELECT x.kind, x.charged, x.id, x.account_id AS shop_id, s.name AS shop, s.store_number, a.name AS owner, ${exporting ? "a.email, " : ""}x.amount, x.method, x.reference,
-              x.paid_on::text AS paid_on, x.note, x.marked_by, x.theme_id, x.theme_name, x.created_at
+              x.paid_on::text AS paid_on, x.note, x.marked_by, x.theme_id, x.theme_name, x.credits, x.created_at
          ${fromSql} ORDER BY x.paid_on DESC, x.created_at DESC, x.kind, x.charged, x.id DESC
          LIMIT ${exporting ? EXPORT_MAX : PAGE} OFFSET ${exporting ? 0 : (page - 1) * PAGE}`,
       params,

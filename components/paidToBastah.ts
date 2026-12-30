@@ -2,25 +2,27 @@ import { latin } from "./digits";
 import type { Lang } from "./content";
 import { countNum } from "./arCount";
 import type { SentReceipt } from "./planPay";
+import { photosText } from "./photoCredits";
 import { isPlanId, planPhrase, type PlanId } from "./plans";
 
 /* What a merchant paid Bastah (owner, 30 Dec 2026: "so he can see his payment to bastah and what he bought with the
-   invoice number and details"): his plan's months and the themes he bought, each with its payment number, and the CliQ
+   invoice number and details"): his plan's months, the themes and the photo credits he bought, each with its payment number, and the CliQ
    transfers staff have not answered or did not confirm. The page: components/BastahPayments.tsx (/settings/payments); the
    server: server/bastahPayments.ts. A payment number is the payment's own id, written the same for him and in Diwan. It is
    a receipt's number, never a tax invoice's (docs/ON-LAUNCH.md). */
 
 export type PaidStatus = "received" | "waiting" | "refused";
 export type BastahPayment = {
-  /* its place in the address: p<payment>, r<plan request>, t<theme request> */
+  /* its place in the address: p<payment>, r<plan request>, t<theme request>, c<photo credits request> */
   key: string;
   /* the payment number; null until staff confirm the transfer */
   number: string | null;
   status: PaidStatus;
-  /* what he bought: a plan (and its months, when they were kept) or a theme; neither: not said on the payment */
+  /* what he bought: a plan (and its months, when they were kept), a theme or a pack of photo credits (its photos); none of them: not said on the payment */
   plan: PlanId | null;
   months: number | null;
   theme: { id: string; en: string; ar: string } | null;
+  credits: number | null;
   amount: number;
   /* paid on, or the day he sent the transfer (yyyy-mm-dd, Jordan) */
   day: string;
@@ -38,7 +40,7 @@ export type PaymentsAnswer = { store: { name: string; number: string }; payments
 
 /** A CliQ payment staff confirmed and he has not been told of yet (components/PaymentAccepted.tsx). `until`: the day his
     plan is paid until, for a plan he still has. */
-export type AcceptedPayment = { kind: "plan" | "theme"; id: string; until: string | null; payment: BastahPayment };
+export type AcceptedPayment = { kind: "plan" | "theme" | "credits"; id: string; until: string | null; payment: BastahPayment };
 
 /** Where he sees them, and one of them */
 export const PAYMENTS_PAGE = "/settings/payments";
@@ -56,10 +58,11 @@ export function readPaymentNumber(typed: string): string | null {
   return m && Number(m[1]) > 0 ? m[1] : null;
 }
 
-/** What he bought, in words: "The Growth plan, 1 month", "Lamma theme" */
-export function boughtText(p: Pick<BastahPayment, "plan" | "months" | "theme">, lang: Lang): string {
+/** What he bought, in words: "The Growth plan, 1 month", "Lamma theme", "Photo credits: 50 photos" */
+export function boughtText(p: Pick<BastahPayment, "plan" | "months" | "theme" | "credits">, lang: Lang): string {
   const ar = lang === "ar";
   if (p.theme) return ar ? `ثيم ${p.theme.ar}` : `${p.theme.en} theme`;
+  if (p.credits !== null) return ar ? `رصيد الصور: ${photosText(p.credits, lang)}` : `Photo credits: ${photosText(p.credits, lang)}`;
   if (!isPlanId(p.plan)) return ar ? "دفعة لبسطة" : "Payment to Bastah";
   const plan = planPhrase(p.plan, lang).replace(/^the /, "The ");
   const n = p.months ?? 0;

@@ -16,6 +16,7 @@ import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
 import { boughtText, paymentHref, PAYMENTS_PAGE, receiptHref, type BastahPayment, type PaidStatus, type PaymentsAnswer } from "./paidToBastah";
 import { hasPayLogo, PaymentMark, type PaymentMethod } from "./PaymentMethodIcon";
+import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { payPlanHref } from "./planPay";
 import { usePrefs } from "./Prefs";
 import { ReceiptLink } from "./ReceiptLink";
@@ -25,7 +26,7 @@ import { payThemeHref } from "./themePay";
 import { receiptWords } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
 
-/* «دفعاتك لبسطة» / "Payments to Bastah" (owner, 30 Dec 2026), a tab of Settings: every plan month and theme he paid for, and
+/* «دفعاتك لبسطة» / "Payments to Bastah" (owner, 30 Dec 2026), a tab of Settings: every plan month, theme and pack of photo credits he paid for, and
    the CliQ transfers staff have not answered or did not confirm; one opens on its own (?payment=) with its details, the
    transfer receipt he uploaded and,
    once paid, a receipt he can print. Only his own store's (server/bastahPayments.ts). In the tour the list is made up. */
@@ -190,7 +191,7 @@ function Details({ lang, p, store }: { lang: Lang; p: BastahPayment; store: Paym
       </section>
       <div className="mt-[18px] flex flex-wrap items-center gap-x-4 gap-y-3 print:hidden">
         {paid && <button type="button" onClick={() => window.print()} className={dkBtn("ink")}>{c.print}</button>}
-        {p.status === "refused" && !p.over && <Link href={p.theme ? payThemeHref(p.theme.id) : payPlanHref(p.plan)} className={dkBtn("ink")}>{c.again}</Link>}
+        {p.status === "refused" && !p.over && <Link href={p.credits !== null ? PHOTO_CREDITS_HREF : p.theme ? payThemeHref(p.theme.id) : payPlanHref(p.plan)} className={dkBtn("ink")}>{c.again}</Link>}
         <p className="text-[13px] text-muted">
           {c.help} <Link href="/support" className="font-semibold text-primary underline underline-offset-2">{c.support}</Link>
         </p>

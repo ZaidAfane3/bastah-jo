@@ -17,10 +17,11 @@ import { getNotifications, onNotificationsChange } from "./notifications";
 import { pageTab } from "./pageStorage";
 import { payPlanHref } from "./planPay";
 import { boughtText, paymentHref, type AcceptedPayment } from "./paidToBastah";
+import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { usePrefs } from "./Prefs";
 import { guideOn } from "./welcomeGuideState";
 
-/* Bastah's team confirmed a CliQ transfer of his, for a plan or a theme (owner, 30 Dec 2026): a pop-up says so once, with
+/* Bastah's team confirmed a CliQ transfer of his, for a plan, a theme or photo credits (owner, 30 Dec 2026): a pop-up says so once, with
    what he bought, and leads to the payment's details. As soon as it shows that is kept on the server (POST
    /api/plan/accepted), so it never comes back, on any device. Asked as the first page opens, and again each time the bell brings such news, so it
    shows on the page he has open.
@@ -30,14 +31,14 @@ import { guideOn } from "./welcomeGuideState";
 
 const NOT_ON = ["/design", "/demo"];
 const words = {
-  en: { title: "Your payment is confirmed", plan: "Bastah confirmed your transfer, and your plan is active.", sent: "Bastah confirmed your transfer.", over: "Bastah confirmed your transfer. Your plan has ended since, so your store is closed until you renew.", renew: "Renew your plan", theme: "Bastah confirmed your transfer, and the theme is yours.", bought: "What you bought", amount: "Amount", until: "Paid until", number: "Payment number", details: "Payment details", themes: "Open My themes", close: "Close" },
-  ar: { title: "تأكدت دفعتك", plan: "أكد فريق بسطة وصول تحويلك، وباقتك فعّالة.", sent: "أكد فريق بسطة وصول تحويلك.", over: "أكد فريق بسطة وصول تحويلك. انتهت مدة باقتك بعدها، ومتجرك مغلق حتى تجددها.", renew: "جدد باقتك", theme: "أكد فريق بسطة وصول تحويلك، وأصبح الثيم لك.", bought: "ما اشتريته", amount: "المبلغ", until: "مدفوعة حتى", number: "رقم الدفعة", details: "تفاصيل الدفعة", themes: "افتح ثيماتي", close: "إغلاق" },
+  en: { title: "Your payment is confirmed", plan: "Bastah confirmed your transfer, and your plan is active.", sent: "Bastah confirmed your transfer.", over: "Bastah confirmed your transfer. Your plan has ended since, so your store is closed until you renew.", renew: "Renew your plan", theme: "Bastah confirmed your transfer, and the theme is yours.", credits: "Bastah confirmed your transfer, and the photos were added to your credits.", bought: "What you bought", amount: "Amount", until: "Paid until", number: "Payment number", details: "Payment details", themes: "Open My themes", seeCredits: "Your photo credits", close: "Close" },
+  ar: { title: "تأكدت دفعتك", plan: "أكد فريق بسطة وصول تحويلك، وباقتك فعّالة.", sent: "أكد فريق بسطة وصول تحويلك.", over: "أكد فريق بسطة وصول تحويلك. انتهت مدة باقتك بعدها، ومتجرك مغلق حتى تجددها.", renew: "جدد باقتك", theme: "أكد فريق بسطة وصول تحويلك، وأصبح الثيم لك.", credits: "أكد فريق بسطة وصول تحويلك، وأُضيفت الصور إلى رصيدك.", bought: "ما اشتريته", amount: "المبلغ", until: "مدفوعة حتى", number: "رقم الدفعة", details: "تفاصيل الدفعة", themes: "افتح ثيماتي", seeCredits: "رصيد صورك", close: "إغلاق" },
 };
 
 /* what this tab knows, whatever page is open: whose, whether it was asked, the one to tell, and those told here */
 const known = { who: "", asked: false, asking: Promise.resolve(), news: "", next: null as AcceptedPayment | null, told: new Set<string>() };
 const keyOf = (a: AcceptedPayment) => `${a.kind}:${a.id}`;
-const newest = () => getNotifications().find((n) => n.kind === "paymentReceived" || n.kind === "themePaid")?.id ?? "";
+const newest = () => getNotifications().find((n) => n.kind === "paymentReceived" || n.kind === "themePaid" || n.kind === "creditsAdded")?.id ?? "";
 
 async function ask(): Promise<void> {
   const who = signedInAs() ?? "";
@@ -155,6 +156,7 @@ export function AcceptedBox({ lang, a, onClose }: { lang: "en" | "ar"; a: Accept
             {over && <Link href={payPlanHref(p.plan)} onClick={onClose} data-autofocus className={dkBtn("ink")}>{w.renew}</Link>}
             <Link href={paymentHref(p.key)} onClick={onClose} data-autofocus={over ? undefined : true} className={dkBtn(over ? "ghost" : "ink")}>{w.details}</Link>
             {p.theme && <Link href="/themes/mine" onClick={onClose} className={dkBtn("ghost")}>{w.themes}</Link>}
+            {p.credits !== null && <Link href={PHOTO_CREDITS_HREF} onClick={onClose} className={dkBtn("ghost")}>{w.seeCredits}</Link>}
           </>
         }
       >

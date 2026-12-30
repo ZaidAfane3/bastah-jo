@@ -315,7 +315,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     const planA = await askPlan(a.shop, a.reference.toLowerCase());
     expect((await answerTo(a.request, { confirm: true })).status).toBe(200);
     const [p] = await paid(a.shop);
-    expect((await answerPlan(planA.id, { confirm: true, until: planA.until })).data).toMatchObject({ result: "same-payment", payments: [{ id: p.id, other: false, theme: true, why: "number" }] });
+    expect((await answerPlan(planA.id, { confirm: true, until: planA.until })).data).toMatchObject({ result: "same-payment", payments: [{ id: p.id, other: false, spent: true, why: "number" }] });
     expect((await answerPlan(planA.id, { confirm: true, same: true, payment: p.id, until: planA.until })).data).toEqual({ result: "no-payment" });
     expect((await rowsOf(`SELECT plan FROM shops WHERE account_id = $1`, [a.shop]))[0].plan).toBeNull();
     expect(await paid(a.shop)).toHaveLength(1);
@@ -338,7 +338,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     const r = await Promise.all([answerTo(a.request, { confirm: true }), answerTo(b.request, { confirm: true }, two)]);
     expect(r.map((x) => x.data.result).sort()).toEqual(["ok", "same-payment"]);
     expect([...(await paid(a.shop)), ...(await paid(b.shop))]).toHaveLength(1);
-    expect(r.find((x) => x.status === 409)!.data.payments).toMatchObject([{ other: true, theme: true }]);
+    expect(r.find((x) => x.status === 409)!.data.payments).toMatchObject([{ other: true, spent: true }]);
   });
 
   it("a payment typed by hand: it gives the theme once, and the same transfer is not recorded by hand again", async () => {
@@ -364,7 +364,7 @@ describe.skipIf(!ok)("paying for a theme by CliQ", () => {
     /* confirmed, then typed by hand with no number */
     const b = await ask();
     expect((await answerTo(b.request, { confirm: true })).status).toBe(200);
-    for (const o of [{}, { reference: b.reference }]) expect((await byHand(b.shop, o)).data).toMatchObject({ result: "same-payment", payments: [{ theme: true }] });
+    for (const o of [{}, { reference: b.reference }]) expect((await byHand(b.shop, o)).data).toMatchObject({ result: "same-payment", payments: [{ spent: true }] });
     expect(await paid(b.shop)).toHaveLength(1);
   });
 

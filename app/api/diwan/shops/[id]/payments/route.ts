@@ -81,7 +81,8 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
     if (key) {
       const { rows } = await c.query(
         `SELECT amount = $3::numeric AND method = $4 AND paid_on = $5::date AS same, reference, months IS NULL OR (months = $6 AND plan IS NOT DISTINCT FROM $7) AS same_plan,
-                EXISTS (SELECT 1 FROM plan_requests r WHERE r.payment_id = payments.id) OR EXISTS (SELECT 1 FROM theme_requests r WHERE r.payment_id = payments.id) AS closed
+                EXISTS (SELECT 1 FROM plan_requests r WHERE r.payment_id = payments.id) OR EXISTS (SELECT 1 FROM theme_requests r WHERE r.payment_id = payments.id)
+                  OR EXISTS (SELECT 1 FROM photo_credit_requests r WHERE r.payment_id = payments.id) AS closed
            FROM payments WHERE account_id = $1 AND request_key = $2`,
         [id, key, amount, method, paidOn, months, plan],
       );

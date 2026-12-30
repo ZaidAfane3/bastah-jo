@@ -46,8 +46,11 @@ Keep this list up to date: add an item whenever something is left "for launch", 
         photos a month.
       - `OPENROUTER_API_KEY` in the production `.env`, and named under the app's `environment` in docker-compose.yml (Zaid).
       - Try real product photos in every style, with Arabic text and logos on them, before merchants do.
+      - Check the photo credits' price and packs in Diwan > Settings > "Photo credits": merchants can buy them by CliQ as soon
+        as Improve photo is on.
       - Turn on Diwan > Settings > "Improve photo", then say so where visitors read it: pricing, the FAQ, `public/llms.txt`
-        and the skill guide don't mention it while it is off.
+        and the skill guide don't mention it, or its photo credits (20 photos for 3 JOD, 50 for 7.5, 100 for 15), while it is
+        off.
 
 ## The production `.env` in one list (owner, 16 Dec 2026)
 

@@ -29,6 +29,7 @@ export type DashVariant =
   | "settings"
   | "notifications"
   | "plan"
+  | "credits"
   | "payments"
   | "design"
   | "link"
@@ -1088,6 +1089,29 @@ function PayPlan() {
   );
 }
 
+/* Photo credits (PhotoCredits.tsx): what he has, then the packs and the payment */
+function PhotoCredits() {
+  return (
+    <>
+      <SettingsHead />
+      <div className="grid gap-[18px]">
+        <div className={setCard}>
+          <Line h={26} w="w-40" bar="h-5" className="mb-4" />
+          <Skeleton className="h-[78px] w-full !rounded-[14px]" />
+        </div>
+        <div className={setCard}>
+          <Line h={26} w="w-32" bar="h-5" className="mb-4" />
+          <Skeleton className="h-[78px] w-full !rounded-[14px]" />
+        </div>
+        <div className={setCard}>
+          <Line h={26} w="w-40" bar="h-5" className="mb-5" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    </>
+  );
+}
+
 /* the head of the store pages (StoreDesign.tsx, StoreLink.tsx): the chip, the 44px title and its line */
 function StoreHead({ chip }: { chip: string }) {
   return (
@@ -1317,6 +1341,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   abandoned: { body: Abandoned, main: WIDE, group: "marketing", crumb: "w-28" },
   settings: { body: Settings, main: NARROW, crumb: "w-28" },
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
+  credits: { body: PhotoCredits, main: NARROW, crumb: "w-28" },
   plan: { body: PayPlan, main: NARROW, crumb: "w-28" },
   payments: { body: Payments, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },

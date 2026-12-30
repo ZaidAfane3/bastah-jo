@@ -96,11 +96,12 @@ export type PlanPayInfo = {
 };
 
 /** How soon he gets what he pays Bastah for by CliQ (owner, 29 Dec 2026), said wherever he pays that way: a plan (his first
-    or another one), one more month of the plan he is on, or a theme */
-export function cliqTimeNote(lang: Lang, bought: "plan" | "renewal" | "theme"): string {
+    or another one), one more month of the plan he is on, a theme, or photo credits */
+export function cliqTimeNote(lang: Lang, bought: "plan" | "renewal" | "theme" | "credits"): string {
   const ar = lang === "ar";
   if (bought === "plan") return ar ? "تحصل على باقتك خلال 5 إلى 60 دقيقة من إرسال الطلب." : "You get your plan within 5 to 60 minutes after you send the request.";
   if (bought === "renewal") return ar ? "يُضاف شهرك الجديد خلال 5 إلى 60 دقيقة من إرسال الطلب." : "Your new month is added within 5 to 60 minutes after you send the request.";
+  if (bought === "credits") return ar ? "يُضاف رصيدك خلال 5 إلى 60 دقيقة من إرسال الطلب." : "Your credits are added within 5 to 60 minutes after you send the request.";
   return ar ? "تحصل على الثيم خلال 5 إلى 60 دقيقة من إرسال الطلب." : "You get the theme within 5 to 60 minutes after you send the request.";
 }
 /** The payment page, with a plan picked or not (then he picks one there) */

@@ -1,3 +1,4 @@
+import type { AcceptedPayment } from "@/components/paidToBastah";
 import { answer, readJson } from "@/server/auth";
 import { accepted, acceptedOf } from "@/server/bastahPayments";
 import { formOk } from "@/server/forms";
@@ -13,6 +14,6 @@ export const GET = merchantRoute(async (_req, me) => answer({ result: "ok", acce
 export const POST = merchantRoute(async (req, me) => {
   const body = await readJson(req, 500);
   if (!formOk("paymentTold", body)) return answer({ result: "invalid" }, 400);
-  const { kind, id } = body as { kind: "plan" | "theme"; id: string };
+  const { kind, id } = body as { kind: AcceptedPayment["kind"]; id: string };
   return (await accepted(me.id, kind, id)) ? answer({ result: "ok" }) : answer({ result: "none" }, 404);
 });

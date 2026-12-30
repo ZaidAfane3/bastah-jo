@@ -8,7 +8,7 @@ import { isPlanId, PLAN_NAMES } from "../plans";
 import { REASON_WORDS, type ReportReason } from "../storeReports";
 import { actionWords, documentKindWords, documentNumber, settingPartWords, settingWords } from "./activityWords";
 import { can, roleName } from "./perms";
-import { methodText, themeNameOf } from "./shopBits";
+import { creditsWords, methodText, themeNameOf } from "./shopBits";
 import { PRIORITY, STATUS, type TPriority, type TStatus } from "./ticketWords";
 import { useFmt, useStaff, useT } from "./ui";
 import { dateText } from "../jordanTime";
@@ -74,6 +74,8 @@ const FIELD: Record<string, [string, string]> = {
   /* a store's plan (shop.plan) */
   plan: ["plan", "الباقة"],
   paidUntil: ["paid until", "مدفوعة حتى"],
+  /* a store's photo credits changed by hand (shop.credits) */
+  credits: ["photo credits", "رصيد الصور"],
   /* free days given to a store, or taken back (shop.days, shop.days_back) */
   lastDay: ["last day", "آخر يوم"],
   /* a Bastah Ship mark (ship.order.mark) */
@@ -284,11 +286,13 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
   if ((row.action === "shop.days" || row.action === "shop.days_back") && d.count) bits.push(t(daysGivenText(d.count, "en"), daysGivenText(d.count, "ar")));
-  /* a transfer by its plan or theme, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
+  /* a transfer by its plan, theme or photo credits, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
   const transfer = row.action === "shop.payment_refused" || row.action === "shop.payment_linked";
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));
   if ((row.action === "shop.payment" || transfer) && d.theme) bits.push(`${t("Theme: ", "ثيم: ")}${themeNameOf(t, d.theme.id, d.theme)}`);
+  if ((row.action === "shop.payment" || transfer) && d.credits) bits.push(creditsWords(t, d.credits));
   if ((row.action === "shop.payment" || transfer) && d.amount) bits.push(`${f.jod(d.amount)}${d.method ? `${t(", ", "، ")}${methodText(t, d.method)}` : ""}`);
+  if (row.action === "shop.credits" && d.credits) bits.push(`\u2066${d.credits > 0 ? "+" : ""}${f.num(d.credits)}\u2069`);
   /* (isolate marks: a number typed in the other language keeps its own order) */
   if (transfer && d.reference) bits.push(`\u2068${latin(d.reference)}\u2069`);
   if (row.action === "settings.change" && row.targetId) bits.push(settingWords(t, row.targetId));

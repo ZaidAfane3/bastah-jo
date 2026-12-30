@@ -76,7 +76,7 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await lockReference(c, foldReference(r.reference));
       if (same) {
         const [twin] = await sameMoney(c, money, { only: samePayment });
-        if (!twin || twin.other || twin.theme || twin.months !== 0) return await stop({ result: "no-payment" });
+        if (!twin || twin.other || twin.spent || twin.months !== 0) return await stop({ result: "no-payment" });
         payment = twin.id;
         await audit(req, staff.id, "shop.payment_linked", target, null, { request: id, payment, reference: r.reference, ...about }, c);
       } else {

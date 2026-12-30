@@ -6,7 +6,7 @@ import { db } from "./db";
 import { readSetting, type Reader } from "./settings";
 import { sentInTimeSql } from "./planEnd";
 import { storeNumberText } from "./storeNumber";
-import { boughtThemeSql } from "./planTransfers";
+import { spentSql } from "./planTransfers";
 import { inTransaction } from "./tickets";
 import { ownReceipt, receiptOf } from "./transferReceipts";
 
@@ -23,12 +23,12 @@ async function shopRow(accountId: string, q: Reader, lock = false): Promise<Shop
   return r ? { plan: isPlanId(r.plan) ? r.plan : null, paidUntil: (r.until as string | null) ?? null, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true, storeNumber: storeNumberText(r.store_number) } : null;
 }
 
-/** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it (a theme's aside):
+/** His last request (PlanPayInfo `request`). A refused one is over once a payment was recorded after it (a theme's or photo credits' aside):
     the money was found and marked by hand. A received one is told for 2 days. */
 async function requestOf(accountId: string, q: Reader): Promise<PlanRequest | null> {
   const { rows } = await q.query(
     `SELECT r.id, r.plan, r.amount, r.reference, r.status, r.reason, r.created_at, t.public_id AS receipt_public, t.name AS receipt_name,
-            CASE r.status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${boughtThemeSql("p")})
+            CASE r.status WHEN 'refused' THEN EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${spentSql("p")})
                         WHEN 'received' THEN r.decided_at < now() - interval '2 days' ELSE false END AS over
      FROM plan_requests r LEFT JOIN transfer_receipts t ON t.id = r.receipt_id WHERE r.account_id = $1 ORDER BY r.id DESC LIMIT 1`,
     [accountId],

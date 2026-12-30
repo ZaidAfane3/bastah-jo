@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { paymentNumber } from "@/components/paidToBastah";
+import { PHOTO_AI_DEFAULT } from "@/components/photoAi";
 import { payOutcome } from "@/components/planPay";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { storeToday } from "@/components/jordanTime";
@@ -59,11 +60,25 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
   const until = payOutcome(PLANS_DEFAULT, { plan: null, paidUntil: null, planDay: null }, "growth", today).until;
   const answerPlan = async (id: string, body: object) => call(await import("@/app/api/diwan/plan-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
   const answerTheme = async (id: string, body: object) => call(await import("@/app/api/diwan/theme-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
+  /* a pack of photo credits, bought through his own page's route with its receipt */
+  const upload = async (s: Shop, name: string) => (await call(await import("@/app/api/plan/receipt/route"), "POST", s.cookie, { name, data: PNG })).body.receipt as { id: string; name: string };
+  const sendCredits = async (s: Shop, reference: string) => {
+    const receipt = await upload(s, `${reference}.png`);
+    const r = await call(await import("@/app/api/photo-credits/route"), "POST", s.cookie, { credits: 50, price: 7.5, reference, cliq: "PAIDTEST", receipt: receipt.id });
+    expect(r.body).toMatchObject({ result: "ok" });
+    return { id: r.body.request.id as string, receipt: { ...receipt, picture: true } };
+  };
+  const answerCredits = async (id: string, body: object) => call(await import("@/app/api/diwan/photo-credit-requests/[id]/route"), "POST", staff, { myPassword: PASSWORD, ...body }, { id });
+  const creditsOpen = async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "test-only");
+    for (const [key, value] of [["photo_ai", { ...PHOTO_AI_DEFAULT, on: true }], ["plan_cliq", { cliq: "PAIDTEST", name: "T" }]])
+      await pool.query(`INSERT INTO platform_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify(value)]);
+  };
 
   beforeAll(async () => {
     process.env.DUKKAN_DATA_KEY ||= randomBytes(32).toString("base64");
     pool = (await (await import("./db")).db()) as import("pg").Pool;
-    await pool.query(`DELETE FROM platform_settings WHERE key IN ('plans', 'plan_cliq')`);
+    await pool.query(`DELETE FROM platform_settings WHERE key IN ('plans', 'plan_cliq', 'photo_ai', 'photo_credits')`);
     const hash = await (await import("./auth")).hashPassword(PASSWORD);
     const s = await one(`INSERT INTO staff (email, name, role, password_hash) VALUES ($1, 'Staff', 'owner', $2) RETURNING id`, [`pd${++n}@example.test`, hash]);
     const res = NextResponse.json({});
@@ -90,7 +105,7 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const [t, p, no, old] = body.payments;
     expect(body.payments).toHaveLength(4);
     const ids = (await pool.query(`SELECT id FROM payments WHERE account_id = $1 ORDER BY id`, [s.id])).rows.map((r) => String(r.id));
-    expect(p).toEqual({ key: `p${ids[0]}`, number: paymentNumber(ids[0]), status: "received", plan: "growth", months: 1, theme: null, amount: 19.99, day: today, method: "cliq", reference: "CLQ-1", receipt: null, reason: "" });
+    expect(p).toEqual({ key: `p${ids[0]}`, number: paymentNumber(ids[0]), status: "received", plan: "growth", months: 1, theme: null, credits: null, amount: 19.99, day: today, method: "cliq", reference: "CLQ-1", receipt: null, reason: "" });
     expect(t).toMatchObject({ key: `p${ids[1]}`, status: "received", plan: null, months: null, theme: { id: "lamma", en: "Lamma" }, amount: 39, reference: "CLQ-2" });
     expect(no).toMatchObject({ key: `r${refused}`, number: null, status: "refused", reason: "Not in our account" });
     expect(old).toMatchObject({ key: `p${ids[2]}`, plan: null, theme: null, amount: 10, day: "2026-01-02", method: "cash" });
@@ -113,7 +128,6 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
 
   it("the transfer receipt he uploaded opens from its payment, waiting, refused or paid, for his own store alone", async () => {
     const [a, b] = [await store("A"), await store("B")];
-    const upload = async (s: Shop, name: string) => (await call(await import("@/app/api/plan/receipt/route"), "POST", s.cookie, { name, data: PNG })).body.receipt as { id: string; name: string };
     const open = async (id: string, cookie: string) =>
       (await import("@/app/api/plan/receipt/[id]/route")).GET(new NextRequest(`http://${HOST}/api/x`, { headers: { host: HOST, cookie, "x-forwarded-for": `10.6.0.${++ipN % 250}` } }), { params: Promise.resolve({ id }) });
     /* the send routes keep it so (server/planPay.ts, server/themePay.ts) */
@@ -180,6 +194,51 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const id = await sendPlan(s, "OLD-2");
     expect((await answerPlan(id, { confirm: true, until })).status).toBe(200);
     await pool.query(`UPDATE plan_requests SET decided_at = now() - interval '31 days' WHERE id = $1`, [id]);
+    expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("a pack of photo credits is a payment of its own: waiting, refused, then paid with its number, photos and receipt", async () => {
+    await creditsOpen();
+    const [s, other] = [await store("Photos"), await store("Other")];
+    const no = await sendCredits(s, "PIC-1");
+    expect((await list(s)).body.payments).toEqual([{ key: `c${no.id}`, number: null, status: "waiting", plan: null, months: null, theme: null, credits: 50, amount: 7.5, day: today, method: "cliq", reference: "PIC-1", receipt: no.receipt, reason: "" }]);
+    expect((await answerCredits(no.id, { refuse: true, reason: "No such transfer" })).body).toEqual({ result: "ok" });
+    expect((await list(s)).body.payments[0].over).toBeUndefined();
+    const yes = await sendCredits(s, "PIC-2");
+    expect((await answerCredits(yes.id, { confirm: true })).body).toEqual({ result: "ok" });
+    const [paid, refused, ...more] = (await list(s)).body.payments;
+    const { id } = await one(`SELECT id FROM payments WHERE account_id = $1`, [s.id]);
+    expect(paid).toEqual({ key: `p${id}`, number: paymentNumber(id), status: "received", plan: null, months: null, theme: null, credits: 50, amount: 7.5, day: today, method: "cliq", reference: "PIC-2", receipt: yes.receipt, reason: "" });
+    /* he bought some later: nothing asks him to send the refused one again */
+    expect(refused).toMatchObject({ key: `c${no.id}`, number: null, status: "refused", credits: 50, receipt: no.receipt, reason: "No such transfer", over: true });
+    expect(more).toEqual([]);
+    expect((await list(other)).body.payments).toEqual([]);
+  });
+
+  it("the pop-up tells of bought photo credits once, only their own store, and never of refused ones", async () => {
+    await creditsOpen();
+    const [s, other] = [await store("Photos"), await store("Other")];
+    const no = await sendCredits(s, "PICPOP-1");
+    expect((await next(s)).body.accepted).toBeNull();
+    expect((await answerCredits(no.id, { refuse: true, reason: "No such transfer" })).status).toBe(200);
+    expect((await next(s)).body.accepted).toBeNull();
+    const { id } = await sendCredits(s, "PICPOP-2");
+    expect((await shows(s, { kind: "credits", id })).status).toBe(404);
+    expect((await answerCredits(id, { confirm: true })).status).toBe(200);
+    expect((await next(s)).body.accepted).toMatchObject({ kind: "credits", id, until: null, payment: { credits: 50, plan: null, theme: null, amount: 7.5, reference: "PICPOP-2" } });
+    expect((await next(other)).body.accepted).toBeNull();
+    expect((await shows(other, { kind: "credits", id })).status).toBe(404);
+    expect((await next(s)).body.accepted.id).toBe(id);
+    expect((await shows(s, { kind: "credits", id })).status).toBe(200);
+    expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("credits staff add or remove by hand are no payment: not in the list, and no pop-up", async () => {
+    const s = await store("By hand");
+    const hand = await import("@/app/api/diwan/shops/[id]/credits/route");
+    for (const change of [30, -10]) expect((await call(hand, "POST", staff, { change, was: change > 0 ? 0 : 30, reason: "Sorry for the bad photos", myPassword: PASSWORD }, { id: s.id })).body.result).toBe("ok");
+    expect((await one(`SELECT count(*)::int AS n, sum(amount)::int AS left FROM photo_credits WHERE account_id = $1`, [s.id]))).toEqual({ n: 2, left: 20 });
+    expect((await list(s)).body.payments).toEqual([]);
     expect((await next(s)).body.accepted).toBeNull();
   });
 

@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { PHOTO_AI_DEFAULT } from "@/components/photoAi";
 import { PLANS_DEFAULT } from "@/components/plans";
 
 const ok = (() => {
@@ -42,6 +43,7 @@ describe.skipIf(!ok)("the receipt of a transfer", () => {
   const upload = async (who: { cookie: string }, data: unknown = PNG, name: unknown = "my receipt.png") => said(await ask(await import("@/app/api/plan/receipt/route"), "POST", who.cookie, { name, data }));
   const plan = async (who: Who, o: object) => said(await ask(await import("@/app/api/plan/pay/route"), "POST", who.cookie, { plan: "growth", price: PLANS_DEFAULT.plans.growth.price, reference: `FT ${++n}`, cliq: "TESTNAME", ...o }));
   const theme = async (who: Who, o: object) => said(await ask(await import("@/app/api/themes/pay/route"), "POST", who.cookie, { theme: "lamma", price: 39, reference: `FT ${++n}`, cliq: "TESTNAME", ...o }));
+  const credits = async (who: Who, o: object) => said(await ask(await import("@/app/api/photo-credits/route"), "POST", who.cookie, { credits: 50, price: 7.5, reference: `FT ${++n}`, cliq: "TESTNAME", ...o }));
   const open = async (id: string, cookie = staff) => ask(await import("@/app/api/diwan/receipts/[id]/route"), "GET", cookie, undefined, id);
   const kept = async (who: Who) => (await rowsOf(`SELECT public_id FROM transfer_receipts WHERE account_id = $1 ORDER BY id`, [who.id])).map((r) => r.public_id as string);
 
@@ -49,6 +51,9 @@ describe.skipIf(!ok)("the receipt of a transfer", () => {
     process.env.DUKKAN_DATA_KEY ||= randomBytes(32).toString("base64");
     pool = await (await import("./db")).db();
     await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plan_cliq', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cliq: "TESTNAME", name: "Test Holder" })]);
+    vi.stubEnv("OPENROUTER_API_KEY", "test-only");
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('photo_ai', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ ...PHOTO_AI_DEFAULT, on: true })]);
+    await pool.query(`DELETE FROM platform_settings WHERE key = 'photo_credits'`);
     await pool.query(`UPDATE catalog_themes SET price = 39, status = 'live' WHERE id = 'lamma'`);
     const [s] = await rowsOf(`INSERT INTO staff (email, name, role, password_hash) VALUES ($1, 'Staff', 'owner', 'none') RETURNING id`, [`tr${++n}@example.test`]);
     const res = NextResponse.json({});
@@ -56,15 +61,16 @@ describe.skipIf(!ok)("the receipt of a transfer", () => {
     staff = jar(res);
   }, 60_000);
 
-  it("a plan or a theme is asked for only with a receipt of his own", async () => {
+  it("a plan, a theme or photo credits are asked for only with a receipt of his own", async () => {
     const [a, b] = [await store(), await store()];
     const mine = await upload(a);
     expect(mine).toMatchObject({ status: 200, result: "ok", receipt: { id: expect.stringMatching(/^[0-9a-f]{64}$/), name: "my receipt.png" } });
-    for (const send of [plan, theme])
+    for (const send of [plan, theme, credits])
       for (const o of [{}, { receipt: "" }, { receipt: "0".repeat(64) }, { receipt: mine.receipt.id }]) expect(await send(b, o), JSON.stringify(o)).toMatchObject({ status: 409, result: "no-receipt" });
-    expect(await rowsOf(`SELECT id FROM plan_requests WHERE account_id = $1 UNION ALL SELECT id FROM theme_requests WHERE account_id = $1`, [b.id])).toEqual([]);
+    expect(await rowsOf(`SELECT id FROM plan_requests WHERE account_id = $1 UNION ALL SELECT id FROM theme_requests WHERE account_id = $1 UNION ALL SELECT id FROM photo_credit_requests WHERE account_id = $1`, [b.id])).toEqual([]);
     expect(await plan(a, { receipt: mine.receipt.id })).toMatchObject({ status: 200, request: { status: "waiting", receipt: mine.receipt } });
     expect(await theme(b, { receipt: (await upload(b)).receipt.id })).toMatchObject({ status: 200, request: { status: "waiting", receipt: { name: "my receipt.png" } } });
+    expect(await credits(b, { receipt: (await upload(b)).receipt.id })).toMatchObject({ status: 200, request: { status: "waiting", receipt: { name: "my receipt.png" } } });
   });
 
   it("takes only a real picture or PDF of 5 MB at most, from a signed-in merchant, and keeps it encrypted", async () => {

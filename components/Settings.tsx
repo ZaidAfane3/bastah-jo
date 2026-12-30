@@ -6,6 +6,7 @@ import { brandName, content } from "./content";
 import { pageTab } from "./pageStorage";
 import { inLang } from "./safeOrder";
 import { DashboardBar } from "./DashboardBar";
+import { PhotoCreditsCard } from "./PhotoCreditsCard";
 import { PlanCard } from "./PlanCard";
 import { PAYMENTS_PAGE } from "./paidToBastah";
 import { FlagJO } from "./Flag";
@@ -109,9 +110,9 @@ const live = {
 
 /* The head the settings pages share: the chip «الإعدادات», a title whose last
    words are in the purple script, and the tabs. */
-const heads: Record<Lang, { account: [string, string]; notif: [string, string]; plan: [string, string]; payments: [string, string] }> = {
-  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], plan: ["Your plan, ", "month by month"], payments: ["What you paid ", "Bastah"] },
-  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], plan: ["باقتك ", "شهرًا بشهر"], payments: ["ما دفعته ", "لبسطة"] },
+const heads: Record<Lang, { account: [string, string]; notif: [string, string]; plan: [string, string]; credits: [string, string]; payments: [string, string] }> = {
+  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], plan: ["Your plan, ", "month by month"], credits: ["Your photos, ", "one by one"], payments: ["What you paid ", "Bastah"] },
+  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], plan: ["باقتك ", "شهرًا بشهر"], credits: ["رصيد صورك ", "صورة بصورة"], payments: ["ما دفعته ", "لبسطة"] },
 };
 
 /* ---------------- two-tone icons ----------------
@@ -148,14 +149,15 @@ export function TwoTone({ name, size = 22 }: { name: keyof typeof SET_ICONS; siz
 }
 
 /* The head of the settings pages: the chip, the title with its script words, and the tab bar. The tab of the open page is
-   the dark pill; paying for a plan ("plan") is part of the account's tab, where the plan is. */
-export function SettingsTop({ page }: { page: "account" | "notif" | "plan" | "payments" }) {
+   the dark pill; paying for a plan ("plan") or photo credits ("credits") is part of the account's
+   tab, where both are. */
+export function SettingsTop({ page }: { page: "account" | "notif" | "plan" | "credits" | "payments" }) {
   const { lang } = usePrefs();
   const s = content[lang].settings;
   const [plain, accent] = heads[lang][page];
   /* the tour keeps its own copy of the notification switches (NotificationPrefs.tsx), so both tabs open there too */
   const tabs: [string, string, boolean][] = [
-    [s.entries[0], "/settings", page === "account" || page === "plan"],
+    [s.entries[0], "/settings", page === "account" || page === "plan" || page === "credits"],
     [s.entries[1], "/settings/notifications", page === "notif"],
     [lang === "ar" ? "دفعاتك لبسطة" : "Payments to Bastah", PAYMENTS_PAGE, page === "payments"],
   ];
@@ -630,6 +632,7 @@ export function Settings() {
 
         {/* his plan, what is paid and what he used of it (owner, 22 Dec 2026) */}
         <PlanCard lang={lang} className={`${card} mb-[18px]`} />
+        <PhotoCreditsCard lang={lang} className={`${card} mb-[18px]`} />
 
         {/* a form, so Enter in any field saves */}
         <form

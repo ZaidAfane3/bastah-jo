@@ -4,8 +4,9 @@ import { isPlanId } from "@/components/plans";
 import { THEME_NAMES } from "@/components/themeNames";
 import { db } from "./db";
 import { jordanDate } from "./jordanSql";
-import { boughtThemeSql } from "./planTransfers";
-import type { Reader } from "./settings";
+import { spentSql } from "./planTransfers";
+import { sells } from "./photoCreditPay";
+import { readSetting, type Reader } from "./settings";
 import { storeNumberText } from "./storeNumber";
 import { sentReceiptOf } from "./transferReceipts";
 
@@ -16,37 +17,44 @@ import { sentReceiptOf } from "./transferReceipts";
 const MOST = 500;
 
 /* every row of the list, in one shape. A confirmed transfer is its payment's row, with the receipt he sent with it; a payment kept with no
-   number has the transfer's. over: a refused one he paid later, or has the theme of, as on the payment page (server/planPay.ts
+   number has the transfer's. Photo credits staff add or remove by hand are no payment (server/photoCredits.ts): never here.
+   over: a refused one he paid later, or has the theme of, as on the payment page (server/planPay.ts
    and themePay.ts requestOf). $1: the account. */
 const ROWS = `
-  SELECT 'p' || p.id AS key, p.id::text AS payment, 'received' AS status, p.plan, p.months, tp.theme_id, p.amount::float8 AS amount, p.paid_on::text AS day, p.method,
-         COALESCE(NULLIF(p.reference, ''), q.reference, '') AS reference, q.receipt_id, '' AS reason, p.created_at AS at, false AS over
-    FROM payments p LEFT JOIN theme_purchases tp ON tp.payment_id = p.id
+  SELECT 'p' || p.id AS key, p.id::text AS payment, 'received' AS status, p.plan, p.months, tp.theme_id, pc.credits, p.amount::float8 AS amount, p.paid_on::text AS day, p.method,
+         COALESCE(NULLIF(p.reference, ''), pc.reference, q.reference, '') AS reference, COALESCE(pc.receipt_id, q.receipt_id) AS receipt_id, '' AS reason, p.created_at AS at, false AS over
+    FROM payments p LEFT JOIN theme_purchases tp ON tp.payment_id = p.id LEFT JOIN photo_credit_requests pc ON pc.payment_id = p.id
     LEFT JOIN LATERAL (SELECT r.reference, r.receipt_id FROM plan_requests r WHERE r.payment_id = p.id
                        UNION ALL SELECT r.reference, r.receipt_id FROM theme_requests r WHERE r.payment_id = p.id LIMIT 1) q ON true
    WHERE p.account_id = $1
   UNION ALL
-  SELECT 'r' || r.id, NULL, r.status, r.plan, 1, NULL, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at,
-         r.status = 'refused' AND EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${boughtThemeSql("p")})
+  SELECT 'r' || r.id, NULL, r.status, r.plan, 1, NULL, NULL, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at,
+         r.status = 'refused' AND EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${spentSql("p")})
     FROM plan_requests r WHERE r.account_id = $1 AND r.status <> 'received'
   UNION ALL
-  SELECT 't' || r.id, NULL, r.status, NULL, NULL, r.theme_id, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at,
+  SELECT 't' || r.id, NULL, r.status, NULL, NULL, r.theme_id, NULL, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at,
          r.status = 'refused' AND EXISTS (SELECT 1 FROM theme_purchases tp WHERE tp.account_id = r.account_id AND tp.theme_id = r.theme_id)
-    FROM theme_requests r WHERE r.account_id = $1 AND r.status <> 'received'`;
+    FROM theme_requests r WHERE r.account_id = $1 AND r.status <> 'received'
+  UNION ALL
+  SELECT 'c' || r.id, NULL, r.status, NULL, NULL, NULL, r.credits, r.amount::float8, ${jordanDate("r.created_at")}::text, 'cliq', r.reference, r.receipt_id, r.reason, r.created_at,
+         r.status = 'refused' AND EXISTS (SELECT 1 FROM photo_credit_requests o WHERE o.account_id = r.account_id AND o.id > r.id AND o.status = 'received')
+    FROM photo_credit_requests r WHERE r.account_id = $1 AND r.status <> 'received'`;
 
-type Row = { key: string; payment: string | null; status: string; plan: string | null; months: number | null; theme_id: string | null; theme_name: { en?: string; ar?: string } | null; amount: number; day: string; method: string; reference: string; reason: string; over: boolean; receipt_public: string | null; receipt_name: string | null; receipt_mime: string | null };
+type Row = { key: string; payment: string | null; status: string; plan: string | null; months: number | null; theme_id: string | null; credits: number | null; theme_name: { en?: string; ar?: string } | null; amount: number; day: string; method: string; reference: string; reason: string; over: boolean; receipt_public: string | null; receipt_name: string | null; receipt_mime: string | null };
 
 function shown(r: Row): BastahPayment {
   const code = r.theme_id ? THEME_NAMES[r.theme_id] : undefined;
+  const other = !!r.theme_id || r.credits !== null;
   const [en, ar] = [r.theme_name?.en || code?.en, r.theme_name?.ar || code?.ar];
   return {
     key: r.key,
     number: r.payment === null ? null : paymentNumber(r.payment),
     status: r.status as PaidStatus,
-    /* a payment that bought a theme gives no plan */
-    plan: !r.theme_id && isPlanId(r.plan) ? r.plan : null,
-    months: r.theme_id || !r.months ? null : Number(r.months),
+    /* a payment that bought a theme or photo credits gives no plan */
+    plan: !other && isPlanId(r.plan) ? r.plan : null,
+    months: other || !r.months ? null : Number(r.months),
     theme: r.theme_id ? { id: r.theme_id, en: en || ar || r.theme_id, ar: ar || en || r.theme_id } : null,
+    credits: r.credits === null ? null : Number(r.credits),
     amount: Number(r.amount),
     day: r.day,
     method: r.method,
@@ -70,8 +78,10 @@ async function rowsOf(accountId: string, q: Reader, payment: string | null = nul
 /** His payments to Bastah, newest first, with his store as the receipt names it */
 export async function paymentsOf(accountId: string): Promise<PaymentsAnswer> {
   const on = await db();
-  const [shop, payments] = await Promise.all([on.query(`SELECT name, store_number FROM shops WHERE account_id = $1`, [accountId]), rowsOf(accountId, on)]);
-  return { store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(shop.rows[0]?.store_number) }, payments };
+  const [shop, payments, ai] = await Promise.all([on.query(`SELECT name, store_number FROM shops WHERE account_id = $1`, [accountId]), rowsOf(accountId, on), readSetting("photo_ai", on)]);
+  /* no credits sold now: a refused transfer for some has nothing to send again */
+  const said = sells(ai) ? payments : payments.map((p) => (p.credits !== null && p.status === "refused" ? { ...p, over: true as const } : p));
+  return { store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(shop.rows[0]?.store_number) }, payments: said };
 }
 
 /** The oldest CliQ transfer of his that staff confirmed and he was not told of, for a month after it; null: none.
@@ -82,10 +92,13 @@ export async function acceptedOf(accountId: string): Promise<AcceptedPayment | n
     `SELECT x.*, s.plan AS now_plan, s.plan_paid_until::text AS until FROM (
        SELECT 'plan' AS kind, id::text AS id, payment_id::text AS payment, plan, decided_at FROM plan_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL
        UNION ALL
-       SELECT 'theme', id::text, payment_id::text, NULL, decided_at FROM theme_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL) x
+       SELECT 'theme', id::text, payment_id::text, NULL, decided_at FROM theme_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL
+       UNION ALL
+       SELECT 'credits', id::text, payment_id::text, NULL, decided_at FROM photo_credit_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL) x
        LEFT JOIN shops s ON s.account_id = $1
       WHERE x.payment IS NOT NULL AND NOT EXISTS (SELECT 1 FROM plan_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL)
-        AND NOT EXISTS (SELECT 1 FROM theme_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL) AND x.decided_at > now() - interval '30 days' ORDER BY x.decided_at, x.kind LIMIT 1`,
+        AND NOT EXISTS (SELECT 1 FROM theme_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM photo_credit_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL) AND x.decided_at > now() - interval '30 days' ORDER BY x.decided_at, x.kind LIMIT 1`,
     [accountId],
   );
   const r = rows[0];
@@ -94,10 +107,12 @@ export async function acceptedOf(accountId: string): Promise<AcceptedPayment | n
   return { kind: r.kind as AcceptedPayment["kind"], id: String(r.id), until: r.kind === "plan" && r.now_plan === r.plan ? ((r.until as string | null) ?? null) : null, payment };
 }
 
+const REQUESTS: Record<AcceptedPayment["kind"], string> = { plan: "plan_requests", theme: "theme_requests", credits: "photo_credit_requests" };
+
 /** The pop-up shows: never told of this one again. False: no confirmed transfer of his has this id. */
 export async function accepted(accountId: string, kind: AcceptedPayment["kind"], id: string): Promise<boolean> {
   const { rowCount } = await (await db()).query(
-    `UPDATE ${kind === "plan" ? "plan_requests" : "theme_requests"} SET told_at = COALESCE(told_at, now()) WHERE id = $2 AND account_id = $1 AND status = 'received'`,
+    `UPDATE ${REQUESTS[kind]} SET told_at = COALESCE(told_at, now()) WHERE id = $2 AND account_id = $1 AND status = 'received'`,
     [accountId, id],
   );
   return !!rowCount;
