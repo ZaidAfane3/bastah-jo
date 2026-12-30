@@ -30,6 +30,7 @@ export type DashVariant =
   | "notifications"
   | "plan"
   | "credits"
+  | "payments"
   | "design"
   | "link"
   | "apps"
@@ -1040,6 +1041,29 @@ function Notifications() {
   );
 }
 
+/* «دفعاتك لبسطة» (BastahPayments.tsx): a row for each payment, its name over its date and numbers, the amount over its state */
+function Payments() {
+  return (
+    <>
+      <SettingsHead />
+      <div className="divide-y divide-fg/10 overflow-hidden rounded-[28px] border border-fg/10 bg-card">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-start justify-between gap-4 px-6 py-4">
+            <div>
+              <Line h={22} w="w-44" bar="h-4" />
+              <Line h={24} w="w-72 max-w-[45vw]" bar="h-3" />
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              <Skeleton className="h-[22px] w-20 !rounded-md" />
+              <Skeleton className="h-[22px] w-16 !rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* Paying for a plan (PayPlan.tsx) */
 function PayPlan() {
   return (
@@ -1318,6 +1342,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   notifications: { body: Notifications, main: NARROW, crumb: "w-40" },
   credits: { body: PhotoCredits, main: NARROW, crumb: "w-28" },
   plan: { body: PayPlan, main: NARROW, crumb: "w-28" },
+  payments: { body: Payments, main: NARROW, crumb: "w-28" },
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
   apps: { body: AppsBody, main: MID, crumb: "w-20" },

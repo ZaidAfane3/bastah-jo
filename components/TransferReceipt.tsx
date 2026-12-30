@@ -13,7 +13,7 @@ import { whyRefused } from "./whyRefused";
 /* The receipt of a CliQ transfer to Bastah, on the plan's payment page (PayPlan.tsx) and in the theme checkout
    (ThemePayPanel.tsx): the rest of the form (the transfer's number, "I've paid" and how long it takes) shows once the receipt
    is on the server (owner, 30 Dec 2026). The page holds it beside what he typed (useReceipt), so picking another plan keeps
-   it. It goes to app/api/plan/receipt, and only staff can open it. In the tour and for a guest the
+   it. It goes to app/api/plan/receipt, and only staff and he can open it (ReceiptLink.tsx). In the tour and for a guest the
    file is only looked at here: nothing is sent. */
 
 const API = "/api/plan/receipt";

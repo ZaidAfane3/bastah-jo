@@ -13,6 +13,9 @@ import type { MerchantReturn } from "@/server/returns";
 import { TOUR_RETURNS_KEY, type TourReturns } from "./tourReturnsKept";
 import { roundFils, keptMoney } from "./moneyText";
 import { mulberry32 } from "./mulberry32";
+import { paymentNumber, type BastahPayment, type PaymentsAnswer } from "./paidToBastah";
+import { THEME_NAMES } from "./themeNames";
+import { THEME_PRICES } from "./themePrices";
 
 /* Everything the platform tour shows: a made-up perfume store with made-up products, orders,
    customers and coupons. Nothing here belongs to a real store, person or phone number. */
@@ -577,6 +580,25 @@ export function readTourCarts(): TourCart[] {
 export function tourPlan(products: number, nowMs = Date.now()): MerchantPlan {
   const day = (add: number) => jordanDayKey(nowMs + add * DAY);
   return merchantPlan(PLANS_DEFAULT, { plan: "pro", since: day(-70), paidUntil: day(20) }, day(0), 0, { products, pictureBytes: 212_000_000, campaignEmails: 2_754 });
+}
+
+/** The tour store's payments to Bastah: each month of its plan, and a theme (/settings/payments) */
+export function tourPayments(lang: Lang, nowMs = Date.now()): PaymentsAnswer {
+  const day = (add: number) => jordanDayKey(nowMs + add * DAY);
+  const paid = (id: number, ago: number, amount: number, reference: string, what: Partial<BastahPayment>): BastahPayment => ({
+    key: `p${id}`, number: paymentNumber(id), status: "received", plan: null, months: null, theme: null, credits: null, amount, day: day(-ago), method: "cliq", reference, receipt: null, reason: "", ...what,
+  });
+  const month = { plan: "pro" as const, months: 1 };
+  const { price } = PLANS_DEFAULT.plans.pro;
+  return {
+    store: { name: perfumeStore.name[lang], number: "48213" },
+    payments: [
+      paid(1274, 10, price, "CLQ7730412", month),
+      paid(1102, 34, THEME_PRICES.lamma, "CLQ7418826", { theme: { id: "lamma", ...THEME_NAMES.lamma } }),
+      paid(1041, 40, price, "CLQ7359071", month),
+      paid(873, 70, price, "CLQ7102385", month),
+    ],
+  };
 }
 
 /** The sums of the tour's carts for a period (0: the last 7 days, 1: the last 30 days, 2: this month), as the server

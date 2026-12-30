@@ -42,6 +42,7 @@ import { RevealAdded } from "./RevealAdded";
 import { HeardAbout } from "./HeardAbout";
 import { TwoStepPrompt } from "./TwoStepPrompt";
 import { PlanEndPopup } from "./PlanEndPopup";
+import { PaymentAccepted } from "./PaymentAccepted";
 import { useGuide } from "./welcomeGuideState";
 import { WelcomeGuideStart } from "./WelcomeGuideStart";
 import { UndoToast } from "./UndoToast";
@@ -815,6 +816,8 @@ export function DashboardBar({
       {/* his plan ends in the last days before its date, or ended and his store is closed: at each sign-in, after those two
           (PlanEndPopup.tsx) */}
       <PlanEndPopup />
+      {/* Bastah confirmed his CliQ transfer for a plan, a theme or photo credits: told once (PaymentAccepted.tsx) */}
+      <PaymentAccepted />
       {/* the welcome guide, by itself once in an account's life, when those two are over (WelcomeGuideStart.tsx) */}
       <WelcomeGuideStart />
       {/* Bastah's pop-ups (Diwan: /diwan/popups): every merchant page draws this bar, so a pop-up for "any page" can show on

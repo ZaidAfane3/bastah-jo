@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { card, head } from "./ClaudeSettings";
+import { countNum } from "./arCount";
 import { brandName, type Lang } from "./content";
 import { DashboardBar } from "./DashboardBar";
 import { dkBtn } from "./dash/Button";
@@ -494,7 +495,7 @@ function History({ lang, info }: { lang: Lang; info: PhotoCreditsInfo }) {
               </div>
               <div className="shrink-0 text-end tabular-nums">
                 <p className="font-semibold"><bdi dir="ltr">{l.amount > 0 ? `+${l.amount}` : l.amount}</bdi></p>
-                <p className="mt-0.5 text-[12.5px] text-muted">{w.balance(l.balance.toLocaleString("en-US"))}</p>
+                <p className="mt-0.5 text-[12.5px] text-muted">{w.balance(countNum(l.balance))}</p>
               </div>
             </li>
           ))}

@@ -64,8 +64,9 @@ describe("the Apps page", () => {
         expect(top).not.toContain(soon[l]);
         expect(top.includes("dk-btn")).toBe(a.id === "claude");
         for (const x of ['href="#connect-claude"', 'id="connect-claude"', MCP_ADDRESS]) expect(page.includes(x), `${a.id} ${x}`).toBe(a.id === "claude");
+        /* its tabs: account, notifications, payments to Bastah */
         const settings = html(l, createElement(SettingsTop, { page: "account" }));
-        expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([2, false]);
+        expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([3, false]);
       }
     expect(appOf("nothing")).toBeUndefined();
   });

@@ -60,6 +60,8 @@ export function payMonths(s: PlansSetting, now: Paid, to: PlanId, months: number
 
 /** The receipt he uploaded for a transfer (server/transferReceipts.ts): its code and the file's name */
 export type Receipt = { id: string; name: string };
+/** One a sent request names; `picture`: it opens in the browser, a PDF downloads (components/ReceiptLink.tsx) */
+export type SentReceipt = Receipt & { picture: boolean };
 
 /** A request as his page shows it: waiting for staff, or the last one's answer */
 export type PlanRequest = { id: string; plan: PlanId; amount: number; reference: string; sentAt: string; status: "waiting" | "received" | "refused"; reason: string; /** null: sent before receipts were asked for */ receipt: Receipt | null };

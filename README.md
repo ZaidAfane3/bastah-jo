@@ -112,14 +112,21 @@ PostgreSQL.
   number say: it keeps the receipt, replaces the first and counts from when the first was sent, so a store it keeps open stays open. Moving to
   another plan starts it that day, and the paid days left become days of the new one worth the same money. The CliQ name is a Diwan setting: until it is filled in,
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
-  confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
+  confirming a request for a plan, a theme or photo credits and correcting a payment go through `server/planTransfers.ts`.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.
   **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans, themes and photo credits): a JPG,
   PNG, WebP or PDF of 5 MB at most, checked by its bytes and kept encrypted in `transfer_receipts`. A request without one is
-  refused. Only staff open it (`/api/diwan/receipts/[id]`), from Diwan > Payments; no public or merchant's link serves it. One no request names
-  is deleted after a day.
+  refused. Staff open it from Diwan > Payments (`/api/diwan/receipts/[id]`), and the merchant only his own, from its payment's
+  details (`GET /api/plan/receipt/[id]`); no public link serves it. One no request names is deleted after a day.
+  **His payments to Bastah** (`/settings/payments`, a tab of Settings, `components/BastahPayments.tsx`, `server/bastahPayments.ts`):
+  each plan month, theme and pack of photo credits he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
+  number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
+  number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
+  it. When staff confirm a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`,
+  `photo_credit_requests.told_at`). Credits staff add or remove by hand are no payment and are not in it.
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
   product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
   studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new

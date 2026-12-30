@@ -2055,6 +2055,9 @@ export const DIWAN_SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS theme_requests_waiting ON theme_requests (account_id) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS theme_requests_account ON theme_requests (account_id, id DESC);
+  /* when the pop-up said his transfer was confirmed (server/bastahPayments.ts); empty: not told yet */
+  ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
+  ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
      charged for it, so it is never counted as money). One payment buys one theme. */
   ALTER TABLE theme_purchases ADD COLUMN IF NOT EXISTS payment_id BIGINT REFERENCES payments (id) ON DELETE SET NULL;
@@ -2131,6 +2134,8 @@ export const DIWAN_SCHEMA = `
   CREATE UNIQUE INDEX IF NOT EXISTS photo_credit_requests_payment ON photo_credit_requests (payment_id) WHERE payment_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS photo_credit_requests_account ON photo_credit_requests (account_id, id DESC);
   CREATE INDEX IF NOT EXISTS photo_credit_requests_receipt ON photo_credit_requests (receipt_id);
+  /* as plan_requests.told_at: the pop-up of a confirmed transfer */
+  ALTER TABLE photo_credit_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   /* photo_credits: the record, one line for every credit added (request_id: what was paid for, staff_id: who confirmed it),
      used or returned (edit_id: the photo), or adjusted by hand (staff_id: who, reason: why, kept sealed). balance: what he had after it, never under zero. A payment adds once, and a photo
      uses and gives back once. Lines are never changed, and go only with the account (a trigger refuses the rest). */

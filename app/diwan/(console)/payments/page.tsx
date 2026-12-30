@@ -14,6 +14,7 @@ import { FilterBar } from "@/components/diwan/Filters";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
 import { storeToday } from "@/components/jordanTime";
+import { paymentNumber } from "@/components/paidToBastah";
 import { PaymentMark } from "@/components/PaymentMethodIcon";
 import { SEARCH_BOX_MAX } from "@/components/limits";
 
@@ -112,6 +113,8 @@ export default function PaymentsPage() {
       : r.credits ? creditsWords(t, r.credits) : t("Payment", "دفعة");
   /* a theme taken before themes were paid for: the price it had, and that nothing was charged */
   const notCharged = (r: Pay) => r.kind === "theme" && !r.charged;
+  /* the number the merchant reads on his receipt, under the day */
+  const payNo = (r: Pay) => !notCharged(r) && <span className="block text-xs text-muted">{t("Payment number", "رقم الدفعة")} <bdi dir="ltr" className="tabular-nums">{paymentNumber(r.id)}</bdi></span>;
   /* the two are numbered apart */
   const keyOf = (r: Pay) => `${r.kind}-${notCharged(r) ? "free-" : ""}${r.id}`;
 
@@ -170,10 +173,11 @@ export default function PaymentsPage() {
   };
   const saveCsv = (rows: Pay[]) =>
     downloadCsv(`bastah-payments-${storeToday()}.csv`, [
-      ["kind", "id", "store id", "store number", "store", "owner", "email", "paid on", "amount JOD", "listed price JOD (not charged)", "method", "what for", "theme", "reference", "marked by", "note"],
+      ["kind", "id", "payment number", "store id", "store number", "store", "owner", "email", "paid on", "amount JOD", "listed price JOD (not charged)", "method", "what for", "theme", "reference", "marked by", "note"],
       ...rows.map((r) => [
         r.kind !== "theme" ? "marked payment" : notCharged(r) ? "theme chosen (not charged)" : "theme purchase",
         r.id,
+        notCharged(r) ? "" : paymentNumber(r.id),
         r.shop_id,
         r.store_number ?? "",
         r.shop ?? "",
@@ -236,7 +240,7 @@ export default function PaymentsPage() {
             maxLength={SEARCH_BOX_MAX}
             value={q}
             onChange={(e) => (setQ(e.target.value))}
-            placeholder={t("Store or its number, reference, or the full email or mobile", "المتجر أو رقمه، المرجع، أو البريد أو الهاتف كاملًا")}
+            placeholder={t("Store or its number, payment number, reference, or the full email or mobile", "المتجر أو رقمه، رقم الدفعة، المرجع، أو البريد أو الهاتف كاملًا")}
             aria-label={t("Search payments", "البحث في المدفوعات")}
             className={field}
           />
@@ -350,7 +354,7 @@ export default function PaymentsPage() {
                 >
                   {d.rows.map((r) => (
                     <tr key={keyOf(r)}>
-                      <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}</td>
+                      <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}{payNo(r)}</td>
                       {/* the store gets the room it needs: a long name or owner ends in "…" (full on hover) instead of wrapping */}
                       <td className={`${td} min-w-[12rem] max-w-[18rem]`}>
                         <ShopAndOwner id={r.shop_id} shop={r.shop} owner={r.owner} number={r.store_number} truncate />
@@ -382,7 +386,7 @@ export default function PaymentsPage() {
                 >
                   {d.rows.map((r) => (
                     <tr key={keyOf(r)}>
-                      <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}</td>
+                      <td className={`${td} whitespace-nowrap`}>{f.date(r.paid_on)}{payNo(r)}</td>
                       {/* the store gets the room it needs: a long name or owner ends in "…" (full on hover) instead of wrapping */}
                       <td className={`${td} min-w-[12rem] max-w-[18rem]`}>
                         <ShopAndOwner id={r.shop_id} shop={r.shop} owner={r.owner} number={r.store_number} truncate />

@@ -1,4 +1,4 @@
-import type { Receipt } from "@/components/planPay";
+import type { Receipt, SentReceipt } from "@/components/planPay";
 import { seal, sealBytes } from "./crypto";
 import { db } from "./db";
 import type { CheckedFile } from "./documents";
@@ -9,7 +9,8 @@ import { inTransaction } from "./tickets";
 /* The receipt of a CliQ transfer a merchant sent Bastah for a plan, a theme or photo credits (owner, 30 Dec 2026): he uploads it on the
    payment page, then sends his request with it (server/planPay.ts askPlan, server/themePay.ts askTheme,
    server/photoCreditPay.ts askCredits). Kept encrypted in
-   its own row, under a random public code, and only ever served to staff (app/api/diwan/receipts).
+   its own row, under a random public code, and only ever served to staff (app/api/diwan/receipts) and to the merchant who
+   uploaded it (app/api/plan/receipt/[id]).
    One no request names is let go after KEEP_HOURS: he closed the page, or sent another in its place. */
 
 /** How long a receipt waits for its request */
@@ -47,6 +48,18 @@ export async function ownReceipt(accountId: string, id: string, q: Reader): Prom
 
 /** The receipt of a row that joined transfer_receipts as `receipt_public` and `receipt_name`; null: sent before receipts */
 export const receiptOf = (r: Record<string, unknown>): Receipt | null => (r.receipt_public ? { id: String(r.receipt_public), name: String(r.receipt_name ?? "") } : null);
+
+/** The same with `receipt_mime`, for a page that opens the file (components/ReceiptLink.tsx) */
+export function sentReceiptOf(r: Record<string, unknown>): SentReceipt | null {
+  const one = receiptOf(r);
+  return one && { ...one, picture: String(r.receipt_mime).startsWith("image/") };
+}
+
+/** The file of a receipt of his own (server/documents.ts fileResponse); undefined: another store's, or let go */
+export async function ownReceiptFile(accountId: string, id: string): Promise<{ data: Buffer; mime: string; name: string } | undefined> {
+  const { rows } = await (await db()).query(`SELECT data, mime, name FROM transfer_receipts WHERE account_id = $1 AND public_id = $2`, [accountId, id]);
+  return rows[0];
+}
 
 /** Lets go of every account's receipts no request took in KEEP_HOURS: a step of the minute's sweep (server/freeStart.ts), so
     they go though nobody uploads another. A failure waits for the next one (a request taking the receipt this moment refuses

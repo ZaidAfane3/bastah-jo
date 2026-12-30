@@ -1,4 +1,4 @@
-import type { PayKind, Receipt } from "../planPay";
+import type { PayKind, SentReceipt } from "../planPay";
 import type { PlanId } from "../plans";
 
 /* What every waiting transfer has: who sent it, how much and its number */
@@ -13,7 +13,7 @@ type Sent = {
   amount: string;
   reference: string;
   /** the receipt he uploaded (app/api/diwan/receipts); null: sent before receipts were asked for */
-  receipt: (Receipt & { picture: boolean }) | null;
+  receipt: SentReceipt | null;
   sentAt: string;
   /** the store's plan now, and its last paid day */
   current: { plan: PlanId | null; paidUntil: string | null };

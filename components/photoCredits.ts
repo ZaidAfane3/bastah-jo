@@ -1,4 +1,4 @@
-import { arCount } from "./arCount";
+import { arCount, countNum } from "./arCount";
 import { isObj } from "./isObj";
 import type { Said } from "./merchantApi";
 import type { PlanCliq, Receipt } from "./planPay";
@@ -35,7 +35,7 @@ export function cleanPhotoCredits(v: unknown): PhotoCreditsSetting | null {
 
 /** "50 photos" */
 export const photosText = (n: number, lang: "en" | "ar"): string =>
-  lang === "ar" ? arCount(n, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة" }) : `${n.toLocaleString("en-US")} ${n === 1 ? "photo" : "photos"}`;
+  lang === "ar" ? arCount(n, { one: "صورة واحدة", two: "صورتان", few: "صور", many: "صورة" }) : `${countNum(n)} ${n === 1 ? "photo" : "photos"}`;
 
 /** Said before he pays (owner's rule, 30 Dec 2026) */
 export const NO_REFUND = bi("Unused credits can't be refunded, unless the mistake is ours.", "لا يُسترد ثمن الرصيد غير المستخدم، إلا إذا كان الخطأ منا.");
