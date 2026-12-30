@@ -4,7 +4,7 @@
      LOCAL_PG=1 DATABASE_URL=postgres://.../receipts_test npx vitest run server/transferReceipts.pg.test.ts */
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PLANS_DEFAULT } from "@/components/plans";
 
 const ok = (() => {
@@ -110,7 +110,7 @@ describe.skipIf(!ok)("the receipt of a transfer", () => {
   });
 
   it("keeps few that no request names, and lets go of them after a day, never of one a request names", async () => {
-    const { LOOSE, purgeReceipts } = await import("./transferReceipts");
+    const { LOOSE } = await import("./transferReceipts");
     const a = await store();
     const sent = (await upload(a)).receipt.id as string;
     await plan(a, { receipt: sent });
@@ -118,11 +118,10 @@ describe.skipIf(!ok)("the receipt of a transfer", () => {
     for (let i = 0; i < LOOSE + 2; i++) loose.push((await upload(a, PNG, `${i}.png`)).receipt.id);
     expect(await kept(a)).toEqual([sent, ...loose.slice(-LOOSE)]);
     await pool.query(`UPDATE transfer_receipts SET created_at = now() - interval '25 hours' WHERE account_id = $1 AND public_id <> $2`, [a.id, loose.at(-1)]);
-    /* at most once a minute: the clock moves on */
-    const now = Date.now;
-    Date.now = () => now() + 120_000;
-    await purgeReceipts().finally(() => (Date.now = now));
-    expect(await kept(a)).toEqual([sent, loose.at(-1)]);
+    /* the server's own sweep, with nobody uploading */
+    await import("./freeStart");
+    (globalThis as unknown as { bastahFreeStarts: { tick: () => void } }).bastahFreeStarts.tick();
+    await vi.waitFor(async () => expect(await kept(a)).toEqual([sent, loose.at(-1)]), { timeout: 20_000, interval: 200 });
   });
 
   it("20 uploads in an hour, then slow down", async () => {

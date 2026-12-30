@@ -46,11 +46,9 @@ export async function ownReceipt(accountId: string, id: string, q: Reader): Prom
 /** The receipt of a row that joined transfer_receipts as `receipt_public` and `receipt_name`; null: sent before receipts */
 export const receiptOf = (r: Record<string, unknown>): Receipt | null => (r.receipt_public ? { id: String(r.receipt_public), name: String(r.receipt_name ?? "") } : null);
 
-let purged = 0;
-/** Lets go of every account's receipts no request took in KEEP_HOURS: at most once a minute, when one is uploaded. A failure
-    waits for the next one (a request taking the receipt this moment refuses the delete: schema.ts). */
+/** Lets go of every account's receipts no request took in KEEP_HOURS: a step of the minute's sweep (server/freeStart.ts), so
+    they go though nobody uploads another. A failure waits for the next one (a request taking the receipt this moment refuses
+    the delete: schema.ts). */
 export async function purgeReceipts(): Promise<void> {
-  if (Date.now() - purged < 60_000) return;
-  purged = Date.now();
-  await (await db()).query(`DELETE FROM transfer_receipts t WHERE t.created_at < now() - make_interval(hours => $1) AND ${LOOSE_SQL}`, [KEEP_HOURS]).catch(() => {});
+  await (await db()).query(`DELETE FROM transfer_receipts t WHERE t.created_at < now() - make_interval(hours => $1) AND ${LOOSE_SQL}`, [KEEP_HOURS]);
 }

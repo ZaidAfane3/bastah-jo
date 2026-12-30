@@ -2,7 +2,7 @@ import { answer, readJsonOr, startRunning, tooManyFor, unreadable } from "@/serv
 import { BODY_MAX, checkUpload, documentName } from "@/server/documents";
 import { db } from "@/server/db";
 import { merchantRoute } from "@/server/tickets";
-import { keepReceipt, ownReceipt, purgeReceipts, receiptId } from "@/server/transferReceipts";
+import { keepReceipt, ownReceipt, receiptId } from "@/server/transferReceipts";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,6 @@ export const POST = merchantRoute(async (req, me) => {
     if (!("body" in read)) return unreadable(read.why);
     const file = checkUpload(read.body.data);
     if (!file) return answer({ result: "invalid" }, 400);
-    await purgeReceipts();
     const kept = await keepReceipt(me.id, documentName(read.body.name), file);
     return kept === "storage-full" ? answer({ result: kept }, 503) : answer({ result: "ok", receipt: kept });
   } finally {
