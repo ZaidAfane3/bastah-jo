@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { arCount, countNum, spanText } from "./arCount";
 import { type Lang } from "./content";
-import { dkBtn } from "./dash/Button";
+import { dkBtn, TextLink } from "./dash/Button";
 import { Skeleton } from "./Skeleton";
+import { PAYMENTS_PAGE } from "./paidToBastah";
 import { payPlanHref } from "./planPay";
 import { PLAN_NAMES, type MerchantPlan } from "./plans";
 import { refreshPlan, usePlan, usePlanFailed } from "./planClient";
@@ -47,6 +48,7 @@ const words = {
     renew: "Renew",
     upgrade: "Upgrade",
     see: "See the plans",
+    payments: "Payments to Bastah",
     of: (a: string, b: string) => `${a} of ${b}`,
     freeTitle: "Your free orders are used",
     /* his transfer waits for staff: the words of the emails that say it (server/emailWords.ts pausedCheckingEmail,
@@ -86,6 +88,7 @@ const words = {
     renew: "جدّد",
     upgrade: "رقِّ باقتك",
     see: "شاهد الباقات",
+    payments: "دفعاتك لبسطة",
     of: (a: string, b: string) => `${a} من ${b}`,
     freeTitle: "استخدمت طلباتك المجانية",
     checkingTitle: "نتحقق من تحويلك",
@@ -285,6 +288,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
               </Link>
             )}
             <SeePlans lang={lang} main={!!p.free && !p.checking} />
+            <TextLink href={PAYMENTS_PAGE}>{w.payments}</TextLink>
           </div>
         </div>
       )}

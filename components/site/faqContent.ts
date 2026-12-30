@@ -1,5 +1,5 @@
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
-import { COST_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
+import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
 import { bi } from "./words";
 
 /* The words of the FAQ page (/faq, components/site/faq.tsx), in both languages. Plain data, so the pages' server files
@@ -63,6 +63,7 @@ export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,
   COST_Q,
   PLAN_PAY_Q,
+  PAID_Q,
   PLAN_END_Q,
   PAY_Q,
   MONEY_Q,

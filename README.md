@@ -118,8 +118,14 @@ PostgreSQL.
   the day the plan is then paid until. No page records a payment by hand.
   **The receipt** (`components/TransferReceipt.tsx`, `server/transferReceipts.ts`, `POST /api/plan/receipt`, for plans and themes): a JPG,
   PNG, WebP or PDF of 5 MB at most, checked by its bytes and kept encrypted in `transfer_receipts`. A request without one is
-  refused. Only staff open it (`/api/diwan/receipts/[id]`), from Diwan > Payments; no public or merchant's link serves it. One no request names
-  is deleted after a day.
+  refused. Staff open it from Diwan > Payments (`/api/diwan/receipts/[id]`), and the merchant only his own, from its payment's
+  details (`GET /api/plan/receipt/[id]`); no public link serves it. One no request names is deleted after a day.
+  **His payments to Bastah** (`/settings/payments`, a tab of Settings, `components/BastahPayments.tsx`, `server/bastahPayments.ts`):
+  each plan month and theme he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
+  number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
+  number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
+  it. When staff confirm a CliQ transfer for a plan or a theme, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`).
 - **Paying for a theme** (the theme store's checkout, `components/ThemePayPanel.tsx`, rules in `components/themePay.ts`)
   works the same way, to the same CliQ name: the request (`theme_requests`) waits in the same list in Diwan > Payments,
   and the theme is the store's once staff confirm it, together with its payment (`theme_purchases.payment_id`). While it

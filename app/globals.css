@@ -1029,6 +1029,13 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .invoice-page .a4-sheet { page: invoice; width: 210mm; max-width: none; min-height: 297mm; aspect-ratio: auto; border-radius: 0; box-shadow: none; padding: 14mm 15mm; font-size: 12px; }
 }
 
+/* ---- a payment's receipt (/settings/payments, components/BastahPayments.tsx): the card marked data-paper goes to paper
+   alone, without the dashboard's bar and menu ---- */
+@media print {
+  html:has([data-paper]), html:has([data-paper]) body, .dash:has(> main [data-paper]) { min-height: 0; background: none; }
+  .dash:has(> main [data-paper]) > :not(main) { display: none !important; }
+}
+
 /* A save that failed ("Try again" / "Check connection", components/StatefulButton.tsx): the button turns the dashboard's
    red with white words and icon, on every page and whatever the button's own colour (owner, 14 Dec 2026: red, not black).
    !important because each page gives its save button its own background and text classes. */

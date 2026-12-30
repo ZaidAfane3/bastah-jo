@@ -8,6 +8,7 @@ import { bounceIfSuspended } from "./suspended";
 import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { dateText } from "./jordanTime";
 import { howPaid } from "./orderWords";
+import { PAYMENTS_PAGE } from "./paidToBastah";
 import { payPlanHref } from "./planPay";
 import { isPlanId, planPhrase } from "./plans";
 import { payThemeHref } from "./themePay";
@@ -293,6 +294,8 @@ export function notificationLink(item: AppNotification): string | null {
   /* his transfer is being checked: the page that says so */
   if ((item.kind === "freePaused" || item.kind === "planClosed") && item.params.checking) return payPlanHref();
   if (["freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused"].includes(item.kind)) return "/settings#plan";
+  /* the payment, with its number and receipt */
+  if (item.kind === "paymentReceived") return PAYMENTS_PAGE;
   /* where the transfer is sent again */
   if (item.kind === "planPaymentRefused") return payPlanHref();
   if (item.kind === "themePaymentRefused" && item.params.theme) return payThemeHref(item.params.theme);

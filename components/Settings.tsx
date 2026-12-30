@@ -7,6 +7,7 @@ import { pageTab } from "./pageStorage";
 import { inLang } from "./safeOrder";
 import { DashboardBar } from "./DashboardBar";
 import { PlanCard } from "./PlanCard";
+import { PAYMENTS_PAGE } from "./paidToBastah";
 import { FlagJO } from "./Flag";
 import { usePrefs } from "./Prefs";
 import { shipWords, usePublicSettings } from "./platformPublic";
@@ -108,9 +109,9 @@ const live = {
 
 /* The head the settings pages share: the chip «الإعدادات», a title whose last
    words are in the purple script, and the tabs. */
-const heads: Record<Lang, { account: [string, string]; notif: [string, string]; plan: [string, string] }> = {
-  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], plan: ["Your plan, ", "month by month"] },
-  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], plan: ["باقتك ", "شهرًا بشهر"] },
+const heads: Record<Lang, { account: [string, string]; notif: [string, string]; plan: [string, string]; payments: [string, string] }> = {
+  en: { account: ["Your account, ", "your way"], notif: ["What reaches you, ", "and how"], plan: ["Your plan, ", "month by month"], payments: ["What you paid ", "Bastah"] },
+  ar: { account: ["حسابك ", "بين يديك"], notif: ["ما يصلك، ", "وكيف"], plan: ["باقتك ", "شهرًا بشهر"], payments: ["ما دفعته ", "لبسطة"] },
 };
 
 /* ---------------- two-tone icons ----------------
@@ -148,7 +149,7 @@ export function TwoTone({ name, size = 22 }: { name: keyof typeof SET_ICONS; siz
 
 /* The head of the settings pages: the chip, the title with its script words, and the tab bar. The tab of the open page is
    the dark pill; paying for a plan ("plan") is part of the account's tab, where the plan is. */
-export function SettingsTop({ page }: { page: "account" | "notif" | "plan" }) {
+export function SettingsTop({ page }: { page: "account" | "notif" | "plan" | "payments" }) {
   const { lang } = usePrefs();
   const s = content[lang].settings;
   const [plain, accent] = heads[lang][page];
@@ -156,6 +157,7 @@ export function SettingsTop({ page }: { page: "account" | "notif" | "plan" }) {
   const tabs: [string, string, boolean][] = [
     [s.entries[0], "/settings", page === "account" || page === "plan"],
     [s.entries[1], "/settings/notifications", page === "notif"],
+    [lang === "ar" ? "دفعاتك لبسطة" : "Payments to Bastah", PAYMENTS_PAGE, page === "payments"],
   ];
   return (
     <>
