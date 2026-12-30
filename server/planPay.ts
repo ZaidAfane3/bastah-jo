@@ -47,6 +47,7 @@ export async function planPayInfo(accountId: string): Promise<PlanPayInfo> {
     storeNumber: now.storeNumber,
     plan: now.plan,
     paidUntil: now.paidUntil,
+    sentInTime: now.sentInTime,
     plans: PLAN_IDS.map((id) => {
       const { kind, until, credit } = payOutcome(plans, now, id, today);
       return { id, price: plans.plans[id].price, kind, until, credit };
@@ -77,7 +78,7 @@ export const askPlan = (accountId: string, ask: { plan: PlanId; price: number; r
     const price = (await readSetting("plans", c)).plans[ask.plan].price;
     if (Math.abs(ask.price - price) >= 0.0005) return { result: "price-changed", price };
     const sent = old === null ? null : (await c.query(`DELETE FROM plan_requests WHERE account_id = $1 AND id = $2 AND status = 'waiting' RETURNING created_at::text AS at`, [accountId, old])).rows[0].at;
-    await c.query(`INSERT INTO plan_requests (account_id, plan, amount, reference, created_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()))`, [accountId, ask.plan, price, plainText(ask.reference), sent]);
+    await c.query(`INSERT INTO plan_requests (account_id, plan, amount, reference, created_at, asked_at) VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), now())`, [accountId, ask.plan, price, plainText(ask.reference), sent]);
     const request = await requestOf(accountId, c);
     if (!request) throw new Error("the plan request just saved can't be read");
     return { result: "ok", request };

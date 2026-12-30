@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { spanText } from "../arCount";
 import { CopyButton } from "../CopyButton";
 import { latin } from "../digits";
@@ -37,6 +37,15 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
   const s = useApi<WaitingTransfers>("/api/diwan/plan-requests");
   const [open, setOpen] = useState<{ row: WaitingTransfer; how: "confirm" | "refuse" } | null>(null);
   useNews("payments", s.follow);
+  /* how long each has waited, and whose plan ended at midnight, stay true on a page left open */
+  const follow = useRef(s.follow);
+  follow.current = s.follow;
+  const some = !!s.data && s.data.rows.length + (s.data.themes?.length ?? 0) > 0;
+  useEffect(() => {
+    if (!some) return;
+    const every = setInterval(() => document.visibilityState === "visible" && follow.current(), 60_000);
+    return () => clearInterval(every);
+  }, [some]);
   const rows: WaitingTransfer[] = [...(s.data?.rows ?? []), ...(s.data?.themes ?? [])].sort((a, b) => Number(endedOf(b)) - Number(endedOf(a)) || Date.parse(a.sentAt) - Date.parse(b.sentAt));
   /* a list that did not load is not an empty one; and it is empty while the last one's dialog still says what happened */
   if (!rows.length && !open && !s.error) return null;
@@ -158,6 +167,11 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const owns = found.filter((p) => !p.other && !p.theme && (!theme || p.months === 0));
   const own = owns[0];
   const gives = own?.months === 0;
+  /* the plan ended and only this transfer keeps the store open: a payment that already gave its month is not this one's
+     (the server's "spent") */
+  const [held, setHeld] = useState(forPlan?.held === true);
+  const spent = held && !!own && !gives;
+  const mayBe = spent ? undefined : own;
 
   /* `same`: the payment found is this transfer, so no other is recorded */
   const answerIt = async (same = false) => {
@@ -176,6 +190,10 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     if (d?.result === "same-payment" && d.payments?.length) {
       setOthers(dismissed({ about: "", ids: others }, "", d.payments).ids);
       return setFound(d.payments);
+    }
+    if (d?.result === "spent") {
+      setHeld(true);
+      return setError(t("Not closed: that payment already paid for an earlier month.", "لم يُغلق الطلب: سبق أن دُفع بتلك الدفعة عن شهر سابق."));
     }
     if (d?.result === "no-payment") {
       /* he said it is one of them, not that it is none: asked about them all again */
@@ -215,7 +233,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
             : t("Check the bank first: this exact amount arrived, with this transfer number. Confirming records the payment and starts the plan.", "تحقق من البنك أولًا: وصل هذا المبلغ بالضبط، وبرقم التحويل هذا. التأكيد يسجّل الدفعة ويبدأ الباقة.")
           : theme
             ? t("The store doesn't get the theme. The merchant is told in Bastah and by email, and can send the number again.", "لا يحصل المتجر على الثيم. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")
-            : t("The plan doesn't start. The merchant is told in Bastah and by email, and can send the number again.", "لا تبدأ الباقة. يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")
+            : `${held ? t("This store is open only while this transfer waits. Refusing it closes the store to customers now.", "هذا المتجر مفتوح فقط لأن هذا التحويل بانتظار الرد. رفضه يُغلق المتجر أمام العملاء الآن.") : forPlan?.gives.kind === "renew" ? t("The plan isn't renewed.", "لا تُجدَّد الباقة.") : t("The plan doesn't start.", "لا تبدأ الباقة.")} ${t("The merchant is told in Bastah and by email, and can send the number again.", "يُبلَّغ التاجر في بسطة وبالبريد، ويستطيع إرسال الرقم مجددًا.")}`
       }
       tone={confirm ? "normal" : "danger"}
       onClose={leave}
@@ -229,9 +247,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         ) : (
           <>
             <Btn type="button" kind="ghost" onClick={leave} disabled={busy}>{t("Cancel", "إلغاء")}</Btn>
-            {own && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
-            <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!own) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
-              {busy ? t("Saving…", "جارٍ الحفظ…") : own ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
+            {mayBe && <Btn type="button" kind="ghost" onClick={() => answerIt()} disabled={!ready}>{t("Another payment, confirm", "دفعة أخرى، تأكيد")}</Btn>}
+            <Btn type={found.length ? "button" : "submit"} onClick={found.length ? () => answerIt(!!mayBe) : undefined} kind={confirm ? "primary" : "danger"} disabled={!ready}>
+              {busy ? t("Saving…", "جارٍ الحفظ…") : mayBe ? (theme ? t("It is this payment, give the theme", "هي الدفعة نفسها، امنح الثيم") : gives ? t("It is this payment, give the plan", "هي الدفعة نفسها، فعّل الباقة") : t("It is this payment, close the request", "هي الدفعة نفسها، أغلق الطلب")) : found.length ? t("Another transfer, confirm", "تحويل آخر، تأكيد") : confirm ? t("Confirm", "تأكيد") : t("Refuse", "رفض")}
             </Btn>
           </>
         )
@@ -268,12 +286,14 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         {found.length > 0 && !gone && (
           <div role="alert" className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-500/30">
             {found.map((p) => <p key={p.id} className="font-semibold">{foundWords(t, f, p)}</p>)}
-            {own && owns.length > 1 && <p>{t(`“It is this payment” is about this one only: ${whichPayment(t, f, own)}.`, `«هي الدفعة نفسها» تعني هذه الدفعة وحدها: ${whichPayment(t, f, own)}.`)}</p>}
+            {mayBe && owns.length > 1 && <p>{t(`“It is this payment” is about this one only: ${whichPayment(t, f, own)}.`, `«هي الدفعة نفسها» تعني هذه الدفعة وحدها: ${whichPayment(t, f, own)}.`)}</p>}
             <p>
               {!own
                 ? t("Check the bank again. Confirm only if this is really another transfer.", "راجع البنك مرة أخرى. أكّد فقط إذا كان هذا تحويلًا مختلفًا فعلًا.")
                 : theme
                   ? t("This store's payment gave nothing yet. If it is the same money, nothing is recorded again, and the store gets the theme now. If the store paid twice, confirm this one too.", "دفعة هذا المتجر لم تُعطِه شيئًا بعد. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، ويحصل المتجر على الثيم الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")
+                : spent
+                  ? t("That payment already paid for an earlier month. If this is the same money, cancel and refuse the request with that reason: the store then closes. If the store paid again, confirm this one.", "سبق أن دُفع بتلك الدفعة عن شهر سابق. إذا كان المبلغ نفسه، فألغِ وارفض الطلب بهذا السبب، وعندها يُغلق المتجر. وإذا دفع المتجر مرة أخرى، فأكّد هذه.")
                 : gives
                   ? t(`That payment gave no plan. If it is the same money, nothing is recorded again, and ${plan} is given now, paid until ${f.date(until)}. If the store paid twice, confirm this one too.`, `تلك الدفعة لم تفعّل أي باقة. إذا كان المبلغ نفسه، فلا تُسجّل دفعة ثانية، وتُفعّل الآن باقة ${plan}، مدفوعة حتى ${f.date(until)}. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.`)
                   : t("If it is the same money, close the request: nothing is recorded again and the plan stays as it is now. If the store paid twice, confirm this one too.", "إذا كان المبلغ نفسه، فأغلق الطلب: لا تُسجّل دفعة ثانية وتبقى الباقة كما هي الآن. وإذا دفع المتجر مرتين، فأكّد هذه أيضًا.")}

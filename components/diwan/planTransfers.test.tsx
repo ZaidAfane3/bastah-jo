@@ -251,7 +251,8 @@ describe("the transfers to confirm", () => {
     await settle(46_000);
     const still = server.asked;
     await settle(46_000);
-    expect(server.asked).toBe(still);
+    /* (only the ask of each minute) */
+    expect(server.asked - still).toBeLessThanOrEqual(1);
   });
 
   it("an open answer keeps what is typed while the list changes, and asks before it is lost", async () => {
@@ -294,6 +295,45 @@ describe("the transfers to confirm", () => {
   });
   it("every ready reason is long enough to send, in both languages", () => {
     for (const r of REFUSE_REASONS) for (const x of [r.en, r.ar]) expect(x.length).toBeGreaterThanOrEqual(STAFF_TEXT.reasonMin);
+  });
+
+  it("refusing what keeps a store open says that it closes it, and a payment of an earlier month is never this one", async () => {
+    const body = () => shown();
+    server.rows = [{ ...row("1"), ended: true, held: true, gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, { ...row("2"), gives: { kind: "renew", until: "2027-01-28", credit: 0 } }, row("3")];
+    await start(createElement(Console));
+    const refusing = async (i: number) => {
+      await press("Refuse", i);
+      const said = body();
+      await press("Cancel");
+      return said;
+    };
+    expect(await refusing(0)).toContain("Refusing it closes the store to customers now.");
+    expect(await refusing(1)).toContain("The plan isn't renewed.");
+    expect(await refusing(2)).toContain("The plan doesn't start.");
+    net.answer = () => ({ ok: false, status: 409, data: { result: "same-payment", payments: [{ id: "55", other: false, amount: "19.990", paidOn: "2026-11-28", method: "cliq", reference: "FT1", why: "number", months: 1, plan: "growth" }] } });
+    await press("Confirm", 0);
+    type(password, "pw");
+    await enter();
+    expect(body()).toContain("already paid for an earlier month");
+    expect(body()).not.toContain("It is this payment");
+    await press("Another transfer, confirm");
+    expect(net.sent.at(-1)!.body).toEqual({ confirm: true, until: "2027-01-28", myPassword: "pw", others: ["55"] });
+  });
+
+  it("asks again every minute while some wait, so the waiting time and an ended plan stay true", async () => {
+    server.rows = [row("1")];
+    await start(createElement(Console));
+    server.rows = [{ ...row("1"), ended: true, current: { plan: "growth", paidUntil: "2026-12-28" } }];
+    await settle(30_000);
+    expect(shown()).not.toContain("Ended");
+    await settle(31_000);
+    expect(shown()).toContain("Ended");
+    /* none waits: nothing more is asked */
+    server.rows = [];
+    await settle(60_000);
+    const asked = server.asked;
+    await settle(180_000);
+    expect(server.asked).toBe(asked);
   });
 
   it("nothing typed closes at once", async () => {
@@ -519,12 +559,12 @@ describe("the merchant's own pages for his transfer", () => {
     };
     for (const [name, r] of Object.entries(rows))
       for (const lang of ["en", "ar"] as const)
-        /* (kept open only while its transfer waits) */
-        for (const checking of name === "held" ? [true] : [true, false]) {
-          his.plan = merchantPlan(PLANS_DEFAULT, { since: null, ...r } as unknown as Parameters<typeof merchantPlan>[1], "2026-12-29", 5, used, now, checking);
+        /* (kept open only while its transfer waits; `live` false: not opened yet, or closed by him) */
+        for (const [checking, live] of name === "held" ? [[true, true], [true, false]] : [[true, true], [true, false], [false, true]]) {
+          his.plan = merchantPlan(PLANS_DEFAULT, { since: null, live, ...r } as unknown as Parameters<typeof merchantPlan>[1], "2026-12-29", 5, used, now, checking);
           for (const page of [PlanCard, PlanNotice]) {
-            await start(createElement(page as unknown as (p: { lang: "en" | "ar"; className: string }) => ReactElement, { key: `${name}${lang}${checking}`, lang, className: "" }));
-            const at = `${name}, ${lang}, ${page.name}, checking ${checking}`;
+            await start(createElement(page as unknown as (p: { lang: "en" | "ar"; className: string }) => ReactElement, { key: `${name}${lang}${checking}${live}`, lang, className: "" }));
+            const at = `${name}, ${lang}, ${page.name}, checking ${checking}, live ${live}`;
             const all = draw().filter((d) => typeof d.type !== "string" || ["h2", "p", "b"].includes(d.type)).map((d) => text(d.props.children)).join(" ");
             const buttons = draw().filter((d) => "href" in d.props && String(d.props.href).startsWith("/settings/plan")).map((d) => [d.props.href, text(d.props.children)]);
             const email = pausedCheckingEmail(lang);
@@ -543,7 +583,8 @@ describe("the merchant's own pages for his transfer", () => {
             expect(all.includes(paused), at).toBe(name === "free start over");
             /* the owner's sentence, whole, wherever his store is open; it is closed when his plan ended and he sent it after */
             expect(/your store is closed|متجرك مغلق/.test(all), at).toBe(name === "closed");
-            expect(/We received your payment and are checking it\. Your store stays open\.|وصلتنا دفعتك ونتحقق منها الآن\. يبقى متجرك مفتوحًا\./.test(all), at).toBe(name !== "closed" && name !== "free start over");
+            expect(/We received your payment and are checking it\. Your store stays open\.|وصلتنا دفعتك ونتحقق منها الآن\. يبقى متجرك مفتوحًا\./.test(all), at).toBe(live && name !== "closed" && name !== "free start over");
+            if (!live) expect(all, at).not.toMatch(/stays open|يبقى متجرك مفتوح/);
             expect(all, at).not.toMatch(/Renew|Choose a plan|Upgrade|جدّد|اختر باقة|رقِّ/);
           }
         }

@@ -115,6 +115,7 @@ PostgreSQL.
   the page takes no payment and says it opens there soon. Bastah's money is recorded once:
   confirming a request for a plan or a theme and correcting a payment go through `server/planTransfers.ts`.
   Refusing needs a reason the merchant reads: staff press a ready one (`REFUSE_REASONS`, written in his language) or type it.
+  The box says so when refusing closes the store (`held`: only this transfer keeps it open), and such a transfer can't be closed as a payment of an earlier month.
   It asks first when the transfer's number is on any payment, or the store has a payment of the same amount in the same
   days, and the database refuses a number twice unless staff said it is other money. `payMonths` works out
   the day the plan is then paid until. No page records a payment by hand.

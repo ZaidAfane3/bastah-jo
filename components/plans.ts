@@ -152,6 +152,8 @@ export type StorePlanRow = {
   /** the transfer staff have not answered was sent by the last paid day, so it keeps the store open (server/planEnd.ts
       sentInTimeSql). Whether one waits at all, whenever it was sent, is MerchantPlan `checking`. */
   sentInTime?: boolean;
+  /** published, and not closed by its merchant: customers can open it, unless its plan ended */
+  live?: boolean;
 };
 
 /** The plan a store has: the one given, else the free start's */
@@ -318,6 +320,8 @@ export type MerchantPlan = {
   /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
       checked, never to pay */
   checking: boolean;
+  /** published and not closed by him (StorePlanRow live), so "your store stays open" is only said of an open one */
+  live: boolean;
   limits: PlanNumbers;
   pictureBytes: number;
   /** the first month his reports go back to ("2026-10"), null: all */
@@ -345,6 +349,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     renewal,
     /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
     checking: checking || renewal?.state === "held",
+    live: row.live === true,
     limits: s.plans[plan],
     pictureBytes: pictureBytes(s, plan),
     reportsFrom: reportsFrom(s.plans[plan].reportMonths, today),

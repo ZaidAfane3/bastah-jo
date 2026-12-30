@@ -211,10 +211,19 @@ describe.skipIf(!ok)("a plan's end on a local Postgres", () => {
     expect(right).toMatchObject({ result: "ok", request: { sentAt: noon(-1).toISOString(), status: "waiting" } });
     expect((await pool.query(`SELECT id::text AS id FROM plan_requests WHERE account_id = $1`, [s.id])).rows).toEqual([{ id: right.result === "ok" ? right.request.id : "" }]);
     expect([await state(s), (await order(s)).status]).toEqual(["open", 200]);
+    /* his pages: the date no longer depends on the day it is confirmed, and "stays open" only while customers can open it */
+    const { planForMerchant } = await import("./plans");
+    const { planPayInfo } = await import("./planPay");
+    expect([(await planPayInfo(s.id)).sentInTime, (await planForMerchant(s.id)).live]).toEqual([true, true]);
+    expect((await changeAs(s.cookie, [{ op: "set", kind: "pause", id: "main", was: { on: false }, set: { on: true } }])).status).toBe(200);
+    expect(await planForMerchant(s.id)).toMatchObject({ checking: true, live: false, renewal: { state: "held" } });
+    await pool.query(`UPDATE shops SET paused = false, published = false WHERE account_id = $1`, [s.id]);
+    expect((await planForMerchant(s.id)).live).toBe(false);
     /* sent after the end: closed, and so is the one that replaces it */
     const after = await ask(late);
     expect(after.result === "ok" && (await ask(late, after.request.id)).result).toBe("ok");
     expect([await state(late), (await order(late)).status]).toEqual(["paused", 409]);
+    expect((await planPayInfo(late.id)).sentInTime).toBe(false);
   });
 
   it("staff confirm the payment: open again by itself, unless he had closed it himself", async () => {

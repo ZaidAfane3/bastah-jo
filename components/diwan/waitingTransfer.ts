@@ -32,6 +32,9 @@ export type PlanTransfer = Sent & {
   plan: PlanId;
   /** the store's last paid day has passed: answered first */
   ended?: boolean;
+  /** and only this transfer, sent by that day, still keeps the store open (server/planEnd.ts): any answer that doesn't
+      give the plan closes it at once */
+  held?: boolean;
   /** what confirming it today gives: the last day the plan is paid for, and the days kept from the old plan */
   gives: { kind: PayKind; until: string; credit: number };
 };

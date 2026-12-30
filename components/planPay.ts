@@ -80,6 +80,9 @@ export type PlanPayInfo = {
   storeNumber: string;
   plan: PlanId | null;
   paidUntil: string | null;
+  /** the request that waits was sent by that last paid day, so a renewal goes on from it whichever day it is confirmed
+      (also one sent in its place, which keeps the first one's moment) */
+  sentInTime?: boolean;
   /** one month of each plan, paid today */
   plans: { id: PlanId; price: number; kind: PayKind; until: string; credit: number }[];
   /** his last request: waiting; refused, until he sends another or a payment is recorded; or received, for the days its

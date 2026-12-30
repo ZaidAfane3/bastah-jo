@@ -42,7 +42,7 @@ export const GET = staffRoute("billing", async () => {
   const rows = plans.rows.map((r): PlanTransfer => {
     const row = sent(r);
     const { kind, until, credit } = payOutcome(setting, { ...row.current, planDay: r.plan_day == null ? null : Number(r.plan_day), sentInTime: r.sent_in_time === true }, r.plan, today);
-    return { ...row, plan: r.plan, ended: r.ended === true, gives: { kind, until, credit } };
+    return { ...row, plan: r.plan, ended: r.ended === true, held: r.ended === true && r.sent_in_time === true, gives: { kind, until, credit } };
   });
   /* each theme's name is asked for once */
   const names = new Map<string, ReturnType<typeof themeNames>>();

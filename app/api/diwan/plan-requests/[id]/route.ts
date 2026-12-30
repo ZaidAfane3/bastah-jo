@@ -26,7 +26,8 @@ export const dynamic = "force-dynamic";
      The transfer is closed as received and linked to it: no other payment, and no message to the merchant, who was told
      of that one. The plan stays as it is, unless that payment gave none (`months` 0): then it gives the plan as { until }
      above does, 409 "changed" included, and the merchant is told, or he would have paid for a plan that never started. 409 "no-payment" when that payment is no
-     longer one it could be, or bought a theme;
+     longer one it could be, or bought a theme; 409 "spent" when it already gave its month and the store, its plan ended,
+     is open only while this transfer waits: closing it would shut the store with no word of why;
    - { refuse: true, reason }: it did not. The merchant reads the reason word for word, in his bell and by email.
    Only a waiting transfer is answered: 409 "decided" with the answer it got. */
 export const POST = staffRoute("billing", async (req, staff, ctx) => {
@@ -92,6 +93,9 @@ export const POST = staffRoute("billing", async (req, staff, ctx) => {
       await lockReference(c, foldReference(r.reference));
       const [twin] = await sameMoney(c, money, { only: samePayment });
       if (!twin || twin.other || twin.theme) return await stop({ result: "no-payment" });
+      /* it paid for an earlier month, and only this transfer keeps the store open: closed as that payment, the store would
+         shut while he reads that his transfer was confirmed. Refused with the reason, or confirmed as other money. */
+      if (twin.months !== 0 && s.sent_in_time === true && before.paidUntil !== null && before.paidUntil < today) return await stop({ result: "spent" });
       if (twin.months === 0) {
         if (gives.until !== until) return await stop({ result: "changed", until: gives.until });
         await c.query(`UPDATE payments SET months = 1, plan = $2 WHERE id = $1`, [twin.id, r.plan]);

@@ -125,11 +125,12 @@ export function renewText(p: MerchantPlan | null, lang: Lang): PlanText | null {
 }
 
 /** His transfer waits for staff: said in place of everything that asks him to pay, or he could pay twice; with what it
-    means for his store meanwhile, and the button to the transfer */
+    means for his store meanwhile (nothing, of one customers can't open anyway: not opened yet, or closed by him), and the
+    button to the transfer */
 function checkingText(p: MerchantPlan, lang: Lang): PlanText | null {
   if (!p.checking) return null;
   const w = words[lang];
-  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.renewal?.state === "held" ? w.checkingHeld : p.free?.paused ? w.checkingPaused : w.checkingOpen;
+  const store = p.renewal?.state === "closed" ? w.checkingClosed : p.free?.paused ? w.checkingPaused : !p.live ? "" : p.renewal?.state === "held" ? w.checkingHeld : w.checkingOpen;
   return { title: w.checkingTitle, text: [w.checking, store, w.noNeed].filter(Boolean).join(" "), button: w.openPay, href: payPlanHref() };
 }
 

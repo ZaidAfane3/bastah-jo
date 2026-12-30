@@ -338,6 +338,39 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect((await answerTo(next, { ...go, others: [p.id] })).status).toBe(200);
   });
 
+  it("a payment of an earlier month doesn't close the request that alone keeps a store open", async () => {
+    /* the plan ended yesterday; he sent the renewal in time, with last month's number */
+    const a = await ask("growth", { plan: "growth", paidUntil: at(-1) });
+    await pool.query(`UPDATE plan_requests SET created_at = now() - interval '1 day' WHERE id = $1`, [a.id]);
+    await pool.query(`INSERT INTO payments (account_id, amount, method, reference, paid_on, months, plan) VALUES ($1, 19.99, 'cliq', $2, $3, 1, 'growth')`, [a.shop, a.reference, at(-31)]);
+    const [p] = await paid(a.shop);
+    const listed = async () => (await call(await import("@/app/api/diwan/plan-requests/route"), "GET")).body.rows.find((r: { id: string }) => r.id === a.id);
+    const r = await listed();
+    expect(r).toMatchObject({ ended: true, held: true });
+    expect((await answerTo(a.id, { confirm: true, until: r.gives.until })).body).toMatchObject({ result: "same-payment", payments: [{ id: p.id, months: 1 }] });
+    expect(await answerTo(a.id, { confirm: true, same: true, payment: p.id })).toEqual({ status: 409, body: { result: "spent" } });
+    expect((await requestNow(a.id)).status).toBe("waiting");
+    /* he paid twice: confirmed as other money, from the old last day */
+    expect((await answerTo(a.id, { confirm: true, until: r.gives.until, others: [p.id] })).status).toBe(200);
+    expect(await shopNow(a.shop)).toMatchObject({ until: payOutcome(PLANS_DEFAULT, { plan: "growth", paidUntil: at(-1), planDay: null, sentInTime: true }, "growth", today).until });
+    /* sent after the end: the store is closed already */
+    const late = await ask("growth", { plan: "growth", paidUntil: at(-1) });
+    expect((await call(await import("@/app/api/diwan/plan-requests/route"), "GET")).body.rows.find((x: { id: string }) => x.id === late.id)).toMatchObject({ ended: true, held: false });
+  });
+
+  it("a number sent in place of another is news to staff who saw the first, though it keeps its moment", async () => {
+    const { askPlan } = await import("./planPay");
+    await pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plan_cliq', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ cliq: "BASTAH", name: "Bastah" })]);
+    const a = await ask("basic");
+    await pool.query(`UPDATE plan_requests SET created_at = now() - interval '2 hours' WHERE id = $1`, [a.id]);
+    const third = await staff();
+    const news = async () => (await call(await import("@/app/api/diwan/badges/route"), "GET", undefined, third)).body.counts.payments;
+    expect(await news()).toBe(0);
+    expect((await askPlan(a.shop, { plan: "basic", price: PLANS_DEFAULT.plans.basic.price, reference: `RIGHT-${++n}`, cliq: "BASTAH", replaces: a.id })).result).toBe("ok");
+    expect(await news()).toBe(1);
+    await pool.query(`DELETE FROM platform_settings WHERE key = 'plan_cliq'`);
+  });
+
   it("no question about a payment that can't be it, and it can't be closed as one", async () => {
     for (const [amount, method, reference, day] of [[9.99, "cliq", "", -4], [8, "cliq", "", 0], [8, "cash", `OTHER-${++n}`, 0]]) {
       const a = await ask("basic");
