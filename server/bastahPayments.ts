@@ -5,7 +5,8 @@ import { THEME_NAMES } from "@/components/themeNames";
 import { db } from "./db";
 import { jordanDate } from "./jordanSql";
 import { spentSql } from "./planTransfers";
-import type { Reader } from "./settings";
+import { sells } from "./photoCreditPay";
+import { readSetting, type Reader } from "./settings";
 import { storeNumberText } from "./storeNumber";
 import { sentReceiptOf } from "./transferReceipts";
 
@@ -77,8 +78,10 @@ async function rowsOf(accountId: string, q: Reader, payment: string | null = nul
 /** His payments to Bastah, newest first, with his store as the receipt names it */
 export async function paymentsOf(accountId: string): Promise<PaymentsAnswer> {
   const on = await db();
-  const [shop, payments] = await Promise.all([on.query(`SELECT name, store_number FROM shops WHERE account_id = $1`, [accountId]), rowsOf(accountId, on)]);
-  return { store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(shop.rows[0]?.store_number) }, payments };
+  const [shop, payments, ai] = await Promise.all([on.query(`SELECT name, store_number FROM shops WHERE account_id = $1`, [accountId]), rowsOf(accountId, on), readSetting("photo_ai", on)]);
+  /* no credits sold now: a refused transfer for some has nothing to send again */
+  const said = sells(ai) ? payments : payments.map((p) => (p.credits !== null && p.status === "refused" ? { ...p, over: true as const } : p));
+  return { store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(shop.rows[0]?.store_number) }, payments: said };
 }
 
 /** The oldest CliQ transfer of his that staff confirmed and he was not told of, for a month after it; null: none.

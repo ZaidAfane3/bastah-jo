@@ -33,7 +33,7 @@ import type { StockAlert } from "./stockAlerts";
      themePaymentRefused { theme, nameEn, nameAr, reason }  staff did not confirm it; emailed too
      creditsAdded    { credits, amount }        staff confirmed his CliQ transfer for photo credits: they are his
                                                 (app/api/diwan/photo-credit-requests); emailed too
-     creditsRefused  { credits, reason }        staff did not confirm it; emailed too
+     creditsRefused  { credits, reason, off }   staff did not confirm it; emailed too. off: none are sold now
      creditsAdjusted { credits, balance }       staff added photo credits by hand, or removed some (below zero), and what he
                                                 has now (app/api/diwan/shops/[id]/credits); emailed too
      orderPlaced     { number, total, name,     a customer placed an order on the store's page (server/storeOrders.ts);
@@ -183,7 +183,7 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
     case "creditsAdded":
       return (l) => creditsAddedEmail(l, { credits: Number(p.credits) || 0, amount: p.amount });
     case "creditsRefused":
-      return (l) => creditsRefusedEmail(l, { credits: Number(p.credits) || 0, reason: String(p.reason ?? "") });
+      return (l) => creditsRefusedEmail(l, { credits: Number(p.credits) || 0, reason: String(p.reason ?? ""), off: !!p.off });
     case "creditsAdjusted":
       return (l) => creditsAdjustedEmail(l, { credits: Number(p.credits) || 0, balance: Number(p.balance) || 0 });
     case "shipFailed":

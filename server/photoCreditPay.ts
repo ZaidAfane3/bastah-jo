@@ -16,7 +16,7 @@ import { ownReceipt, receiptOf } from "./transferReceipts";
    and only then are the credits his. The same rules as a theme's (server/themePay.ts). */
 
 /* none is sold while «حسّن الصورة» is off, or makes none for anyone (Bastah's total is 0 in Diwan) */
-const sells = (ai: PhotoAiSetting): boolean => photoAiOn(ai) && ai.total > 0;
+export const sells = (ai: PhotoAiSetting): boolean => photoAiOn(ai) && ai.total > 0;
 
 /** His last request. A received one is told for 2 days, a refused one until he sends another. */
 async function requestOf(accountId: string, q: Reader): Promise<CreditRequest | null> {

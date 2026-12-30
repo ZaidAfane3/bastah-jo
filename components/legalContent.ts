@@ -125,8 +125,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
             ),
             bi(
-              "Your payments to Bastah: the plan, theme or photo credits, the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
-              "مدفوعاتك لبسطة: الباقة أو الثيم أو رصيد الصور، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
+              "Your payments to Bastah: the plan, theme or photo credits (where they are available), the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
+              "مدفوعاتك لبسطة: الباقة أو الثيم أو رصيد الصور (حيث يكون متاحًا)، والمبلغ، والتاريخ، ورقم التحويل الذي تكتبه، وإيصال التحويل الذي ترفعه، وأي ملاحظة يضيفها فريقنا. نستخدمها لإيجاد تحويلك وتأكيده. يُحفظ الإيصال مشفّرًا، ولا يفتحه إلا أنت وفريق بسطة. والإيصال الذي ترفعه دون أن ترسل طلبك يُحذف بعد نحو يوم.",
             ),
             bi(
               "Whether you opened an email with news from Bastah: a yes or no for each email, reported by a tiny picture in it, so we can count how many merchants opened it.",
