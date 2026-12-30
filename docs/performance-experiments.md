@@ -1,0 +1,122 @@
+# Performance experiments (10x Win Hunt)
+
+A record of every performance experiment: what was tried, how it was measured, the numbers before and after, and what was
+decided, including the ones that failed or were dropped. Started 30 Dec 2026 on `main` at `47403ce`.
+
+## Running rank of the pull requests
+
+Ranked by size of win, then by lower risk. Nothing here is merged by the hunt: every pull request waits for a person.
+
+| Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low |
+
+Being built, not ranked until measured in a pull request: E1, E2, E3, E5 to E15 below.
+
+## How things are measured
+
+- A production build (`next build`, `next start`) on a 4-core Linux machine with Node 22 and PostgreSQL 16, on made-up data only.
+  The live server runs Node 26 behind Cloudflare: neither is measured here.
+- **Huge store**: 2,000 products, 60,000 orders over 2 years, about 290,000 history rows, 40,000 visits, 5,000 carts. **Medium**: 200 products,
+  5,000 orders. **Small**: 24 products, 100 orders. Beside them 1,000 stores with 12 products and 50 orders each.
+- **Old device**: Chromium with its processor slowed 6 times. **Slow network**: 400 ms round trip, 400 kbps.
+- Many experiments shared the machine. "Alone" marks times taken with nothing else running. For the rest, trust bytes,
+  rows, queries and processor time (CPU) more than waiting time.
+- The made-up products repeat 24 real ones, so compressed sizes of the huge store's pages look smaller than they would be, unless said.
+
+## Experiments
+
+### E1. Home and Reports download every order again each minute
+- **Status:** being built.
+- **Found by three separate hunts.** `components/useStoreOrders.ts` reads `GET /api/orders?all=1` whole every 60 s, on each return to the tab and on each page change.
+- **Before:** one idle Home tab for 5 minutes, scaled to an hour: huge store 375,843 KB, medium 31,697 KB, small 948 KB. Server CPU for one
+  read: 4.2 to 6 s, about 0.45 s, about 0.02 s.
+- **Trial A, "nothing changed" answer** (a mark made from each row's id and `xmin`): medium store's idle hour 31,697 → 316 KB, small 948 → 303 KB; the huge store's check
+  about 9 ms of Node CPU and 733 bytes. Any change still reads everything, so a busy store gains only an estimated 3 to 4 times.
+- **Trial B, only the changed orders** (outside the app): nothing changed 0.5 / 2.5 / 9 ms of Node CPU (small / medium / huge); the merged list equalled a full read, leaving out
+  `archived`. It went by `updated_at`, which some updates don't set, so on its own it could miss a change.
+- **Also:** at 400 kbps the huge store's Home never loads, because each 1 MB page has 30 s in all.
+
+### E2. The Wallet reads every order for any period
+- **Status:** being built. `server/wallet.ts` walletOrders.
+- **Before (alone):** huge 1,847 ms, 2,047 ms CPU, everyone else blocked for 920 ms at a time; medium 162 ms; small 12 ms.
+- **Trial (alone):** only the orders the period needs. A month: 399 ms, 169 ms CPU; a day: 276 ms, 72 ms CPU; medium month 22 ms. 254 random periods over 5 stores, 0 different. A whole year gains only about 2 times.
+- **Failed on the way:** joining every closed month to find moved rows cost 277 ms in Postgres; only the closings inside the period are looked at instead.
+
+### E3. A question from connected Claude reads the whole store
+- **Status:** being built. `server/connect/tools.ts`.
+- **Before (busy machine):** one order, huge store: 5.5 s, 904 queries, 352,000 rows; medium 681 ms; small 20 ms.
+- **Trial:** 4.1 / 2.8 / 3.0 ms (huge / medium / small), 809 answers compared, 0 different. Products: 7.0 s → 159 ms (huge).
+
+### E4. Small pictures in small boxes
+- **Status:** pull request [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126). **Win high, risk low.**
+- **Tried:** the small copies the server already makes, in every box of 22 to 64 px that showed the full photo.
+- **Measured:** Chromium at 390x844, 3x, adding up the answers of `/media/…`; really uploaded 1600 px WebP photos of about 215 KB. Not alone on the machine.
+- **Before → after:** shopper's orders (16 photos) 3,432 → 183 KB; invoice (10) 2,148 → 115 KB; phone menu 633 → 105 KB; discount's product window with 200 products 43,746 → 655 KB.
+  Slow network, last photo in: invoice 60.4 → 18.0 s, phone menu 13.7 → 2.8 s (medians of 3).
+- **Left out:** the store's page background, which would look blurry. **Not tested:** dropped connection, old device, Safari, Firefox.
+
+### E5. Category and search pages draw every product
+- **Status:** being built. `components/storefront/sections.tsx`.
+- **Before:** a category of 1,400 products, old device: 8,820 ms to open, 24,663 page elements. A shared link to it: 8.47 MB of HTML before compression.
+- **Trial, 48 products and "Show more":** 920 ms, 1,103 elements. Category of 140: 1,499 → 544 ms. Below 48 products nothing changes. Mostly single runs.
+
+### E6. Order emails go one by one for the whole platform
+- **Status:** being built. `server/orderMail.ts`. No email left the machine: a stand-in answered.
+- **Before:** 400 waiting emails: 34 sent in 40 s, so about 7.8 minutes. Every store waits behind one store's bulk change.
+- **Trial, up to 50 in one request:** all 400 in 10.1 s, 8 requests. It covered only the case where everything goes well.
+
+### E7. Share card drawn again on every request
+- **Status:** being built. `app/[slug]/og.png/route.tsx`.
+- **Before (alone, small store with real photos):** 772 ms, 1,306 ms CPU, 655 KB.
+- **Expected, not measured yet:** a repeat costs only the store's read, about 10 ms CPU (small) and 78 ms (huge). As JPEG the same card is 58 KB.
+
+### E8. Phone-size photo copies are lost at every deploy
+- **Status:** being built. `server/mediaSizes.ts`, deployment files.
+- **Before → after (alone), 24 photos at 640 px:** copies lost 1,222 to 1,409 ms and about 2,400 ms CPU; copies kept 100 to 142 ms and 60 to 130 ms CPU.
+- **Failed on the way:** drawing all three widths from one decode saved little (343 against 384 ms CPU).
+
+### E9. Start-up repeats finished data repairs
+- **Status:** being built. `server/db.ts` setUp, `server/schema.ts`.
+- **Before → trial:** with 1.5 million history rows, the setup after any change of the schema took 870 to 1,559 ms (median 1,054); 67 to 87 ms without 11 finished repairs. It grows with the rows. A small database gains tens of ms.
+
+### E10. Side-menu and board counts read all the store's orders
+- **Status:** being built. `server/merchantBadges.ts`, `server/storeOrders.ts`. Both run every minute on open pages.
+- **Before → trial:** menu count, huge store: 53 ms (alone), 23,784 pages of data read → 1.1 ms. Board's three counts → one scan of 52 ms (245 ms for the whole answer before, busy machine).
+
+### E11. Products page draws the whole list on each letter
+- **Status:** being built. `components/Products.tsx`.
+- **Before (busy machine):** typing in the editor, script per letter: 20 / 53 / 364 ms with 24 / 200 / 2,000 products; on an old device with 2,000 products 1.2 to 3.8 s until a letter shows.
+
+### E12. Home works out its figures on every redraw
+- **Status:** being built. `components/Dashboard.tsx`.
+- **Before:** about 1 / 21 to 55 / 220 to 300 ms CPU per redraw (small / medium / huge).
+
+### E13. Theme code on every merchant page
+- **Status:** being built. Not a 10x for the page.
+- **Before → trial:** a 284 KB (compressed) file, about 10% used, on 18 pages → 0. Page's code 885 → 602 KB. First figure on Home, small store, old device on a slow network: 29.0 → 23.0 s.
+
+### E14. Every page loads the styles of every theme
+- **Status:** being built. Not a 10x for the page. Only becomes a pull request if every theme is shown to look the same.
+- **Before → trial, slow network:** first paint of the home page 8.1 → 5.6 s, of a store 7.7 → 5.7 s. Styles 127 → 52 to 58 KB compressed. Single runs, busy machine.
+
+### E15. The store page sends its product list twice
+- **Status:** waiting for the server-side measurements of the same page. `app/[slug]/page.tsx`.
+- **Before → trial:** huge store with unique product words 258 → 162 KB compressed when the loading screen gets only the 48 products it can draw. Small stores: no change.
+
+## Dropped or left for later
+
+| Tried or looked at | Numbers | Why not now |
+| --- | --- | --- |
+| Campaign audience counted by Postgres | CPU 805 → 453 ms, huge store with 24,000 customers; 342 counts, 0 different | Only about 2 times, and it runs rarely |
+| Background video from disk instead of Postgres | 50 viewers, 1,012 MB: Node CPU 12,900 → 1,440 ms (trial outside the app) | Only matters with many viewers at once; new disk use |
+| Reading files from Postgres in binary | 3 to 6 times MORE CPU, and wrong lengths | Failed |
+| Fewer rows in the due-carts query | 239 → 96 ms a minute at 180,000 carts; same 6,987 carts | Only 2.5 times, 0.4% of one core. An extra index did not help |
+| Cart sweep's lock on its own connection | Holds 1 of 10 connections, about 240 s for 200 emails (worked out) | Matters only when connections run short; not built |
+| Own-domains sweep writes only what changed | 1,003 rows rewritten each minute, 23 ms CPU | Nothing with today's handful of domains |
+| Home's figures made by the server | 0.3 KB instead of the whole list; about 3 times less time (trial without hand-kept orders) | Waits for E1, which touches the same reads |
+| One request instead of five for the minute checks | 22 → about 9 ms CPU (estimate) | About 2.5 times; touches five modules |
+| Store's code loaded later (cart, product page, picture table) | About 1.2 times fewer bytes (estimate) | Small gain, and the cart must open after a dropped connection |
+| Fewer font files in the starter design | 15 files, 495 KB | A design choice for the owner |
+| Diwan's themes page | 30 pictures, 7,518 KB at once | Staff only; easy to do later |
+| All store data trimmed from the first page load | 258 → 43 KB compressed (trial) | High risk: search, baskets and menus use the full list |
