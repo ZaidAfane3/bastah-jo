@@ -521,7 +521,7 @@ function Claim({ lang, t }: { lang: Lang; t: Words }) {
               autoComplete="off"
               maxLength={60}
               aria-describedby="claim-status"
-              className="h-12 min-w-0 flex-1 bg-transparent px-3 font-semibold outline-none placeholder:font-normal placeholder:text-muted/70 sm:h-14"
+              className="h-12 min-w-0 flex-none bg-transparent px-3 font-semibold outline-none placeholder:font-normal placeholder:text-muted/70 sm:h-14 sm:flex-1"
             />
           </div>
           {(spelled || dropped) && (
