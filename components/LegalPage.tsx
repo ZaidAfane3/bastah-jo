@@ -23,11 +23,6 @@ const StoreIcon = () => <Icon><path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6
 const CheckIcon = () => <Icon><path d="m5 13 4 4L19 7" /></Icon>;
 const STEP_ICONS = [<BagIcon key="0" />, <StoreIcon key="1" />, <ShieldIcon key="2" />];
 
-const Cloud = ({ at }: { at: number }) => (
-  <svg className={`lgl-cloud is-${at}`} viewBox="0 0 120 60" aria-hidden="true">
-    <path d="M22 56a16 16 0 0 1-2-32A24 24 0 0 1 64 14a18 18 0 0 1 29 12 15 15 0 0 1 5 30Z" />
-  </svg>
-);
 /* a word written by hand, and the arrow under it */
 const Note = ({ at, children }: { at: number; children: string }) => (
   <span className={`lgl-note is-${at}`} aria-hidden="true">
@@ -45,7 +40,7 @@ function Opening({ kind }: { kind: LegalKind }) {
   const look = LEGAL_LOOK[kind];
   return (
     <header className={`lgl-open is-${kind}`}>
-      <div className="lgl-sky" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <Cloud key={i} at={i} />)}</div>
+      <div className="lgl-sky" aria-hidden="true"><i className="lgl-cloud is-a" /><i className="lgl-cloud is-b" /><i className="lgl-cloud is-c" /></div>
       <div className="lgl-title">
         <p className="lgl-small">{look.small[lang]}</p>
         <h1>{doc.title[lang]}</h1>

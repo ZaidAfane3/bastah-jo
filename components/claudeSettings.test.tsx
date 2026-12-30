@@ -1,4 +1,4 @@
-/* «بسطة في Claude»: what the settings tab (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) show for each answer of
+/* «بسطة في Claude»: what Claude's page of Connect Apps (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) show for each answer of
    the server, and the only addresses the Allow page goes on to */
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -42,26 +42,30 @@ describe("the server's answers", () => {
   });
 });
 
-describe("the settings tab", () => {
-  const body = (lang: "ar" | "en", state: Parameters<typeof ClaudeBody>[0]["state"]) => draw(<ClaudeBody lang={lang} state={state} onDisconnect={none} onRetry={none} />);
+describe("Claude's own part of its page", () => {
+  const body = (lang: "ar" | "en", state: Parameters<typeof ClaudeBody>[0]["state"]) => draw(<ClaudeBody lang={lang} state={state} onDisconnect={none} />);
   const ready = (allowed: boolean, apps = [app]) => ({ is: "ready" as const, answer: { allowed, from: allowed ? null : ("growth" as const), apps } });
 
-  it("shows the address, the steps and each connection", () => {
-    const html = body("en", ready(true));
-    for (const w of [MCP_ADDRESS, "https://claude.ai/customize/connectors", "Add custom connector", "20 Dec 2026", "Not used yet", "Disconnect Claude, connected 20 Dec 2026"]) expect(html).toContain(w);
-    expect(body("ar", ready(true, []))).toContain("لا توجد تطبيقات متصلة بعد");
+  const two = [app, { ...app, id: "a2" }];
+  it("shows the address and the steps, and each connection when there are several", () => {
+    const steps = [MCP_ADDRESS, "https://claude.ai/customize/connectors", "Add custom connector"];
+    const html = body("en", ready(true, two));
+    for (const w of [...steps, "20 Dec 2026", "Not used yet", "Disconnect Claude, connected 20 Dec 2026"]) expect(html).toContain(w);
+    /* one, or none: the button at the top of the page is enough */
+    for (const apps of [[], [app]]) {
+      for (const w of steps) expect(body("en", ready(true, apps))).toContain(w);
+      expect(body("en", ready(true, apps))).not.toContain("Connected AI apps");
+    }
   });
-  it("a plan without it: the lock, no address or steps, and still the connections made before", () => {
-    const html = body("en", ready(false));
-    expect(html).toContain("Bastah in Claude: in the Growth plan");
-    expect(html).toContain("/settings/plan?plan=growth");
+  it("a plan without it: no address or steps, and still several connections made before", () => {
+    const html = body("en", ready(false, two));
     expect(html).not.toContain(MCP_ADDRESS);
     expect(html).not.toContain("Add custom connector");
     expect(html).toContain("Disconnect Claude");
-    expect(body("en", ready(false, []))).not.toContain("Connected AI apps");
+    expect([body("en", ready(false)), body("en", ready(false, []))]).toEqual(["", ""]);
   });
-  it("not read, it says so", () => {
-    expect(body("en", { is: "failed", said: null })).toContain("Try again");
+  it("not read, the top of the page says so; being read, a loading screen", () => {
+    expect(body("en", { is: "failed", said: null })).toBe("");
     expect(body("en", { is: "loading" })).toContain('role="status"');
   });
   it("the tour has one connection of its own", () => {
@@ -115,6 +119,6 @@ describe("the Allow page", () => {
   });
   it("nothing on either page has a long dash", () => {
     for (const lang of ["ar", "en"] as const)
-      for (const html of [body(lang, { state: ask(true) }), body(lang, { state: ask(true, "localhost:1") }), body(lang, { state: ask(false) }), draw(<ClaudeBody lang={lang} state={{ is: "ready", answer: { allowed: true, from: null, apps: [app] } }} onDisconnect={none} onRetry={none} />)]) expect(html).not.toMatch(/[\u2013\u2014]/);
+      for (const html of [body(lang, { state: ask(true) }), body(lang, { state: ask(true, "localhost:1") }), body(lang, { state: ask(false) }), draw(<ClaudeBody lang={lang} state={{ is: "ready", answer: { allowed: true, from: null, apps: [app, { ...app, id: "a2" }] } }} onDisconnect={none} />)]) expect(html).not.toMatch(/[\u2013\u2014]/);
   });
 });

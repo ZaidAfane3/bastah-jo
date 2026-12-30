@@ -19,7 +19,7 @@ import { bounceIfSuspended } from "./suspended";
 import { useSaid, useSending } from "./useSending";
 import { whyRefused } from "./whyRefused";
 
-/* Store > Connect Apps > «بكسل ميتا» / "Meta Pixel" (/apps/meta-pixel, in the app's own page: Apps.tsx; metaPixel.ts):
+/* Connect Apps > «بكسل ميتا» / "Meta Pixel" (/apps/meta-pixel, in the app's own page: Apps.tsx; metaPixel.ts):
    the merchant's Pixel ID with where to find it, his own on/off switch, what his store then sends, and what it never does. A plan without it sees the lock; an ID
    saved before stays and can still be removed. Diwan can stop it for every store (platform setting meta_pixel): the page
    says so. The tour shows a made-up ID, and nothing is saved there. */

@@ -56,7 +56,7 @@ import { linkIn } from "./emailLayout";
 
    Every email: the store's name as the sender and on top, from the store's own address (server/storeMailbox.ts), fixed when
    the campaign starts so a link changed meanwhile never changes it half way, the merchant's words as plain text
-   (escaped by email.ts, a paragraph per line), his button only to a page of his own store, and the line saying why it came with the link to
+   (escaped by email.ts, a paragraph per line), his button only to a page of his own store, and the link to
    unsubscribe from this store's campaigns, plus List-Unsubscribe and List-Unsubscribe-Post headers. Owner, 19 Dec 2026:
    unsubscribing is ONE click (it reversed the earlier rule that every unsubscribe be confirmed by the address typed):
    - the mail app's own "Unsubscribe" (RFC 8058, as Gmail and Yahoo ask of bulk senders) POSTs
@@ -656,7 +656,7 @@ function emailOf(accountId: string, sender: string, mailbox: string, slug: strin
     ...(mailbox ? { mailbox } : {}),
     ...(c.heading ? { heading: c.heading } : {}),
     text: c.body,
-    /* the help line's "Contact the store", as in the store's other emails */
+    /* "Contact the store", as in the store's other emails */
     ...(slug ? { contact: campaign ? emailLabelled(storeHome(slug), `e${campaign}`) : storeHome(slug) } : {}),
     ...(c.buttonLabel && c.buttonUrl ? { button: { label: c.buttonLabel, url: counted ? clickUrl(counted) : campaign ? emailLabelled(c.buttonUrl, `e${campaign}`) : c.buttonUrl } } : {}),
     ...(counted ? { pixel: openUrl(counted) } : {}),

@@ -11,7 +11,7 @@ import "./resources.css";
 
 export function FaqPage() {
   const lang = useSiteLang();
-  const items = [...FAQ_ITEMS, ANALYTICS_Q, PIXEL_Q, CLAUDE_Q].map((x) => ({ q: x.q[lang], a: x.a[lang], ...(x.pending ? { pending: x.pending[lang] } : {}) }));
+  const items = [...FAQ_ITEMS, ANALYTICS_Q, PIXEL_Q, CLAUDE_Q].map((x) => ({ q: x.q[lang], a: x.a[lang] }));
   return (
     <>
       <PageHero crumbs={[{ label: FAQ_META.title }]} eyebrow={FAQ_WORDS.eyebrow} title={FAQ_WORDS.headline} lead={FAQ_WORDS.lead} actions={false} />

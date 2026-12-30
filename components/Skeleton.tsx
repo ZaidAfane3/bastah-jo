@@ -10,7 +10,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 }
 
 /* The landing page's skeleton (and the website header's): the same frame as the real page (components/home.css: the
-   73 px header, the 1240 px column, the hero's sizes) on the white page, in Silver blocks that shimmer to the Line colour
+   65 px header, the 1140 px column, the hero's sizes) on the white page, in Silver blocks that shimmer to the Line colour
    (globals.css .skeleton gives the motion and stops it for reduced motion). Tailwind only, so the loading screen does not
    pull in home.css (it is drawn on every page's first load by SkeletonOverlay). The words of the landing page and its
    header are fixed (components/siteContent.ts), so each line's block has that line's length at the desktop size, in
@@ -43,8 +43,8 @@ function NavItem({ width, menu = false }: { width: string; menu?: boolean }) {
     button, like the real one. */
 function SiteBar() {
   return (
-    <div className="relative z-10 h-[73px] bg-[rgb(var(--neutral)/.86)]">
-      <div className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-5 px-[18px] min-[521px]:px-6">
+    <div className="relative z-10 h-[65px] bg-[rgb(var(--neutral)/.86)]">
+      <div className="mx-auto flex h-16 max-w-[1140px] items-center gap-5 px-[18px] min-[521px]:px-6">
         <Bone className="h-[46px] w-[83px] !rounded-lg" />
         <div className="ms-[18px] hidden items-center gap-1 min-[1081px]:flex">
           <NavItem width="w-[94px] ltr:w-[118px]" menu />
@@ -72,8 +72,8 @@ function SiteBar() {
 /* the soft Lavender glow the real tops have behind their words (home.css .hero:before, .phero:before) */
 const GLOW = <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(600px_380px_at_50%_0%,rgb(var(--lavender)/.10),transparent_70%)]" />;
 
-/** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines, the
-    short text (two lines in Arabic, three in English), the two text links, the registered-company line, and the dashboard
+/** Mirrors the top of the landing page (components/Hero.tsx): the header, the small label, the title on two lines,
+    the short text, the two text links, the registered-company line, and the dashboard
     screenshot in its browser frame (the Arabic dashboard in both languages, its menu on the right) with the phone at the
     start side. Also the loading screen of /your-store, whose top is the same. */
 function PageSkeleton() {
@@ -85,7 +85,7 @@ function PageSkeleton() {
         <div className="mx-auto flex max-w-[980px] flex-col items-center">
           <Bone className="h-[30px] w-[193px] !rounded-full ltr:w-[251px]" />
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
-          <div className="mt-[22px] flex w-full flex-col items-center text-[clamp(42px,6.6vw,92px)]">
+          <div className="mt-[22px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
               <Bar className="h-[0.78em] w-[8.4em] max-w-full" />
             </div>
@@ -94,23 +94,23 @@ function PageSkeleton() {
             </div>
           </div>
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
-          <div className="mt-[30px] flex w-full max-w-[640px] flex-col items-center text-[clamp(18px,1.6vw,21px)]">
+          <div className="mt-[30px] flex w-full max-w-[640px] flex-col items-center text-[clamp(16px,1.2vw,17px)]">
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
               <Bar className="h-[0.75em] w-[29.6em] max-w-full ltr:w-[27em]" />
             </div>
             <div className="flex h-[1.75em] w-full items-center justify-center ltr:h-[1.65em]">
               <Bar className="h-[0.75em] w-[15.3em] max-w-full ltr:w-[29.8em]" />
             </div>
-            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:flex">
+            <div className="hidden h-[1.65em] w-full items-center justify-center ltr:max-[640px]:flex">
               <Bar className="h-[0.75em] w-[5.1em]" />
             </div>
           </div>
           {/* the two text links (home.css .actions, .btn--lg) */}
           <div className="mt-8 flex flex-wrap justify-center gap-x-[34px] gap-y-3.5">
-            <div className="flex h-[52px] w-[195px] items-center ltr:w-[272px]">
+            <div className="flex h-[46px] w-[195px] items-center ltr:w-[272px]">
               <Bar className="h-4 flex-1" />
             </div>
-            <div className="flex h-[52px] w-[122px] items-center ltr:w-[130px]">
+            <div className="flex h-[46px] w-[122px] items-center ltr:w-[130px]">
               <Bar className="h-4 flex-1" />
             </div>
           </div>
@@ -125,7 +125,7 @@ function PageSkeleton() {
             </div>
           </div>
         </div>
-        <div className="relative mx-auto mt-[clamp(44px,6vw,72px)] max-w-[1192px] pb-[clamp(24px,4vw,56px)]">
+        <div className="relative mx-auto mt-[clamp(44px,6vw,72px)] max-w-[1092px] pb-[clamp(24px,4vw,56px)]">
           <div className="mx-auto max-w-[1080px] overflow-hidden rounded-[18px] border border-silver bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)]">
             <div dir="ltr" className="flex h-[38px] items-center gap-2 border-b border-silver bg-page px-3.5">
               <i className="h-[11px] w-[11px] rounded-full bg-divider" />

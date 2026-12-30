@@ -38,7 +38,7 @@ The tools, all read-only:
 
 ${Object.entries(GUIDE_TOOLS).map(([name, what]) => `- ${name}: ${what}`).join("\n")}
 
-The person can disconnect at any time in Bastah: Settings, then "Bastah in Claude" («بسطة في Claude»).
+The person can disconnect at any time in Bastah: in the dashboard, "Connect Apps" («ربط التطبيقات»), then Claude.
 
 Bastah's page about it, for the person: ${SITE}/solutions/claude`;
 
@@ -75,7 +75,7 @@ The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"
 
 To see their visitors in Google Analytics, on the Growth and Pro plans: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
-For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel, an advertising tool: in the dashboard, Store, then "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel, an advertising tool: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
 You can help them get ready: a store name, a product description in Arabic and English, or a list of what to photograph. They type it into Bastah themselves.
 

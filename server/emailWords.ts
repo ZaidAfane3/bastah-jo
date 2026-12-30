@@ -36,7 +36,7 @@ import { STAFF_TEXT } from "@/components/limits";
    - cartReminderEmail     server/storeCarts.ts, to a store's customer: the cart he left, sent by the store's automatic reminders
    - backInStockEmail      server/storeSignups.ts, to a store's customer: the product he asked about is back, when the merchant says so
    - campaignStop          server/campaigns.ts, the unsubscribe link under a store's campaign email (the rest is the merchant's words)
-   - bastahCampaignFoot    server/merchantCampaigns.ts, the line under Bastah's own campaign to merchants
+   - bastahCampaignStop    server/merchantCampaigns.ts, the link under Bastah's own campaign to merchants
    - orderNoticeFrame      server/orderNotices.ts, the parts of a store's order-step email the merchant doesn't write
    - invoiceEmail          server/invoiceEmails.ts, a store's invoice to its customer (a button to the invoice's page)
    - customerMailFrame     server/customerMail.ts, the parts around a merchant's own message to one customer («راسل العميل»
@@ -1198,26 +1198,23 @@ export const appConnectedEmail = (lang: EmailLang, app: string): EmailWords =>
         heading: `${app} متصل بمتجرك الآن`,
         text: `سمحت لـ ${app} بقراءة طلبات متجرك ومنتجاته وتقاريره.
 لا يمكنه تغيير أي شيء، ولا يرى أسماء عملائك أو أرقامهم أو بريدهم أو عناوينهم.
-إذا لم تكن أنت من سمح بذلك، فافصله من الإعدادات وغيّر كلمة المرور.`,
-        button: { label: "التطبيقات المتصلة", url: link("/settings/claude") },
+إذا لم تكن أنت من سمح بذلك، فافصله من «ربط التطبيقات» وغيّر كلمة المرور.`,
+        button: { label: "التطبيقات المتصلة", url: link("/apps/claude") },
       }
     : {
         subject: `${app} is connected to your store`,
         heading: `${app} is now connected to your store`,
         text: `You let ${app} read your store's orders, products and reports.
 It can't change anything, and it never sees your customers' names, numbers, emails or addresses.
-If it wasn't you, disconnect it in Settings and change your password.`,
-        button: { label: "Connected apps", url: link("/settings/claude") },
+If it wasn't you, disconnect it in Connect Apps and change your password.`,
+        button: { label: "Connected apps", url: link("/apps/claude") },
       };
 
 /* ---------------- Bastah's own campaigns to merchants (server/merchantCampaigns.ts) ---------------- */
 
-/** The line under Bastah's campaign email to a merchant, with the words of its link that stops Bastah's marketing
-    emails. The rest of the email is what Bastah's team wrote in Diwan. */
-export const bastahCampaignFoot = (lang: EmailLang): { text: string; link: string } =>
-  lang === "ar"
-    ? { text: "وصلتك هذه الرسالة لأن لديك متجرًا على بسطة. إذا رددت عليها يصل ردّك إلى فريق بسطة.", link: "إيقاف رسائل بسطة التسويقية" }
-    : { text: "You got this email because you have a store on Bastah. Replies go to Bastah's team.", link: "Stop Bastah's marketing emails" };
+/** The words of the link under Bastah's campaign email to a merchant, which stops Bastah's marketing emails. The rest of the
+    email is what Bastah's team wrote in Diwan. */
+export const bastahCampaignStop = (lang: EmailLang): string => (lang === "ar" ? "إيقاف رسائل بسطة التسويقية" : "Stop Bastah's marketing emails");
 
 /* ---------------- not sent yet: sample only (scripts/email-samples.mjs) ----------------
    The owner asked for a sample of every email (2026-12-14). This one reaches the merchant's bell today but not his
