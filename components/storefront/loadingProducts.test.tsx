@@ -9,7 +9,7 @@ import { themes } from "../themes";
 import type { SectionConfig, StorefrontConfig } from "./config";
 import { loadingProducts } from "./loadingProducts";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async () => ({ ServerInsertedHTMLContext: (await vi.importActual<typeof import("react")>("react")).createContext(null), useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
 
 const CATS = ["عطور", "ملابس", "Bags", "أحذية", "Home", "هدايا", "Toys"];
 /* the first 60 can't be bought, pinned and discounted ones come late, the last category only at the very end */
