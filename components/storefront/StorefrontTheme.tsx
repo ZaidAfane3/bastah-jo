@@ -1437,8 +1437,11 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   ) : null;
   /* on a phone with many buttons in the name's row, smaller ones, and the language button in the side menu, whatever the
      header's look (headerFit.ts phoneRoom); the links look with the name on a line of its own has the room already */
-  const ownLine = config.nav.style === "links" && config.nav.place === "start";
-  const phoneFit = phoneRoom([h.showMenu, h.showLanguage, h.showSearch, h.showCart, (routed && visitor) || design || samplePages || skeleton || addressed]);
+  /* a theme whose links would take rows of their own on a phone: one row there, with the menu button (theme.fx phoneMenu) */
+  const phoneMenu = compact && !!config.theme.fx?.includes("phoneMenu");
+  /* (its buttons as icons go beside the name there, so only the ones in words need that line) */
+  const ownLine = config.nav.style === "links" && config.nav.place === "start" && !phoneMenu && config.nav.cartLook === "text" && !config.theme.fx?.length;
+  const phoneFit = phoneRoom([h.showMenu || phoneMenu, h.showLanguage, h.showSearch, h.showCart, (routed && visitor) || design || samplePages || skeleton || addressed]);
   const tight = compact && !ownLine && phoneFit.tight;
   const langInMenu = tight && phoneFit.langInMenu;
   /* a name on a phone goes on to a second line, and only then ends with "…": never broken in the middle of a word (a long
@@ -1760,8 +1763,6 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     </label>
   );
 
-  /* a theme whose links would take rows of their own on a phone: one row there, with the menu button (theme.fx phoneMenu) */
-  const phoneMenu = compact && !!config.theme.fx?.includes("phoneMenu");
   const menuBtn = (h.showMenu || phoneMenu) && (
     <button type="button" onClick={(e) => { /* only opens the menu: in the designer it must not also pick the header and leave the settings he is in */ e.stopPropagation(); setMenu(true); }} aria-label={c.menu} data-spot="menu" className={iconBtn} style={onWhite}>
       {icons.menu}
@@ -2359,15 +2360,21 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
               </nav>
             </div>
           ) : compact && config.nav.place === "start" && !phoneMenu ? (
-            /* on a phone: the name on top, the links and the basket under it */
-            <div className="px-4 py-4">
-              <div className="flex justify-center">{brand}</div>
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px] font-light">
-                {menuBtn}
+            /* on a phone: the name on top (between the menu button and the others when they are icons), the links under it */
+            <div className="px-4 py-3">
+              {ownLine ? <div className="flex justify-center">{brand}</div> : (
+                <div className={`grid ${nameMid} items-center ${tight ? "gap-2" : "gap-3"}`}>
+                  <div className="flex items-center justify-start">{menuBtn}</div>
+                  <div className="min-w-0">{brand}</div>
+                  <div className="flex items-center justify-end">{plainActions}</div>
+                </div>
+              )}
+              <div className={`flex items-center gap-x-5 text-[13px] font-light ${ownLine ? "mt-2 flex-wrap justify-center gap-y-1" : "-mx-4 mt-1 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>:first-child]:ms-auto [&>:last-child]:me-auto"}`}>
+                {ownLine && menuBtn}
                 {navLinks.map((l, i) => l.menu ? megaFor(l, "inline-flex min-h-[44px] items-center", linkColor(l.color, headGround) ? { color: l.color } : undefined) : (
                   <a key={i} {...navA(l)} className="inline-flex min-h-[44px] items-center" style={linkColor(l.color, headGround) ? { color: l.color } : undefined}>{l.hole ? <SpotHole spot="nav" text={l.name ?? ""} /> : <bdi>{l.name}</bdi>}</a>
                 ))}
-                {plainActions}
+                {ownLine && plainActions}
               </div>
             </div>
           ) : compact ? (
