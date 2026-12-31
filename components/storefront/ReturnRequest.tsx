@@ -568,7 +568,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
               {r.lines.map((l) => (
                 <li key={l.i} className="flex min-w-0 max-w-full items-center gap-3 text-sm">
                   <Picture src={order.lines[l.i]?.image} className="h-14 w-14" />
-                  <span className="min-w-0"><b className="block truncate"><bdi className="cut-end">{nameOf(l.i)}</bdi></b><span dir="ltr" className="opacity-65">×{l.q}</span></span>
+                  <span className="min-w-0"><b className="block truncate max-md:whitespace-normal"><bdi className="cut-end max-md:whitespace-normal">{nameOf(l.i)}</bdi></b><span dir="ltr" className="opacity-65">×{l.q}</span></span>
                 </li>
               ))}
             </ul>
