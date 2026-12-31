@@ -550,7 +550,7 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
       ) : inBasket > 0 ? (
         <div role="status" data-sf-pagein="" className={`flex min-w-[12rem] flex-1 flex-wrap content-center items-center justify-center gap-x-2 text-center leading-tight ${s.added}`}>
           <span className="inline-flex items-center gap-1.5">{icons.check}{w.inCart(inBasket)}</span>
-          <span className="opacity-70">· {w.total} {amount(now * inBasket)}</span>
+          <span className="opacity-70">{ctx.compact ? "" : "· "}{w.total} {amount(now * inBasket)}</span>
         </div>
       ) : (
         <button
@@ -704,10 +704,12 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
 
   /* three promises sit side by side, each with its icon above; two or four make two columns */
   const perkCols = ctx.compact ? 1 : perks.length === 3 || perks.length > 4 ? 3 : perks.length > 1 ? 2 : 1;
+  /* on a phone they share one soft panel with thin lines between them, instead of a box each (not in the looks that draw their own) */
+  const perkPanel = ctx.compact && !pop && !luxe && !editorial;
   const perkList = perks.length > 0 && (
-    <ul className={`grid ${editorial ? "gap-x-6 gap-y-4" : "gap-3"}`} style={{ gridTemplateColumns: `repeat(${perkCols}, minmax(0, 1fr))` }}>
+    <ul className={`grid ${perkPanel ? "divide-y divide-sf-text/10 rounded-[var(--sf-r2)] bg-sf-text/[0.035] px-3.5 ring-1 ring-sf-text/[0.07]" : editorial ? "gap-x-6 gap-y-4" : "gap-3"}`} style={{ gridTemplateColumns: `repeat(${perkCols}, minmax(0, 1fr))` }}>
       {perks.map((x, i) => (
-        <li key={i} className={`flex gap-3 ${perkCols === 3 ? `flex-col ${luxe ? "items-center text-center" : "items-start text-start"}` : "items-start text-start"} ${pop ? "rounded-[var(--sf-r2)] border-2 border-[var(--sf-text)] p-3" : luxe || editorial ? "" : "rounded-[var(--sf-r2)] bg-sf-text/[0.035] p-3.5 ring-1 ring-sf-text/[0.07]"}`}>
+        <li key={i} className={`flex gap-3 ${perkCols === 3 ? `flex-col ${luxe ? "items-center text-center" : "items-start text-start"}` : "items-start text-start"} ${pop ? "rounded-[var(--sf-r2)] border-2 border-[var(--sf-text)] p-3" : perkPanel ? "py-3" : luxe || editorial ? "" : "rounded-[var(--sf-r2)] bg-sf-text/[0.035] p-3.5 ring-1 ring-sf-text/[0.07]"}`}>
           <span
             aria-hidden
             className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${pop ? "border-2 border-[var(--sf-text)]" : ""} ${luxe ? "text-[var(--sf-accenttext,var(--sf-accent))]" : ""}`}
@@ -755,10 +757,11 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
     </dl>
   );
 
-  /* The editorial look folds the longer parts into rows with a thin line between them; the others show them as blocks */
+  /* The editorial look folds the longer parts into rows with a thin line between them; the others show them as blocks (the
+     details alone fold on a phone, in the plain look) */
   const fold = (title: string, body: React.ReactNode, open = false) => (
     <details open={open} className="group border-b border-sf-text/15">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-xs font-bold uppercase tracking-[0.22em] [&::-webkit-details-marker]:hidden rtl:tracking-normal">
+      <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold [&::-webkit-details-marker]:hidden ${editorial ? "text-xs uppercase tracking-[0.22em] rtl:tracking-normal" : "text-base"}`} style={editorial ? undefined : { fontFamily: "var(--sf-heading)" }}>
         {title}
         <span aria-hidden className="text-lg font-light leading-none transition group-open:rotate-45">+</span>
       </summary>
@@ -769,11 +772,11 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
   return (
     <section className={ctx.compact ? "px-4 pb-10 pt-5" : "px-8 pb-16 pt-8"}>
       <div className="mx-auto max-w-6xl">
-        <nav aria-label={w.crumbs} className={`flex min-w-0 items-center gap-2 text-sm ${luxe ? "justify-center" : ""} ${editorial ? "text-[11px] uppercase tracking-[0.2em] rtl:tracking-normal rtl:text-xs" : ""}`}>
+        <nav aria-label={w.crumbs} className={`flex min-w-0 items-center gap-2 text-sm ${ctx.compact ? "-my-3" : ""} ${luxe ? "justify-center" : ""} ${editorial ? "text-[11px] uppercase tracking-[0.2em] rtl:tracking-normal rtl:text-xs" : ""}`}>
           <button
             type="button"
             onClick={onBack}
-            className={`inline-flex shrink-0 items-center gap-1.5 font-bold [text-transform:inherit] transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-text)] ${pop ? "rounded-[var(--sf-pill)] border-2 border-[var(--sf-text)] px-3 py-1" : ""}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 font-bold [text-transform:inherit] ${ctx.compact ? (pop ? "relative after:absolute after:-inset-2 after:content-['']" : "min-h-11") : ""} transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-text)] ${pop ? "rounded-[var(--sf-pill)] border-2 border-[var(--sf-text)] px-3 py-1" : ""}`}
           >
             <span className="rotate-180">{icons.arrow}</span>
             {w.home}
@@ -783,14 +786,15 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
               <span aria-hidden className="text-sf-text/35">/</span>
               {/* the category leads to its own page (the address the product's breadcrumb gives search engines: jsonLd.tsx) */}
               {ctx.openCategory && !ctx.design ? (
-                <a href={ctx.hrefs?.category(p.category) ?? "#"} onClick={(e) => inPlace(e, () => ctx.openCategory?.(p.category), !!ctx.hrefs?.category(p.category))} dir="auto" className="max-w-[40%] shrink-0 truncate text-sf-text/70 transition hover:opacity-70 ltr:text-left rtl:text-right">{p.category}</a>
+                <a href={ctx.hrefs?.category(p.category) ?? "#"} onClick={(e) => inPlace(e, () => ctx.openCategory?.(p.category), !!ctx.hrefs?.category(p.category))} dir="auto" className={`${ctx.compact ? "min-w-0 leading-[2.75rem]" : "max-w-[40%] shrink-0"} truncate text-sf-text/70 transition hover:opacity-70 ltr:text-left rtl:text-right`}>{p.category}</a>
               ) : (
                 <span dir="auto" className="max-w-[40%] shrink-0 truncate text-sf-text/70 ltr:text-left rtl:text-right">{p.category}</span>
               )}
             </>
           )}
-          <span aria-hidden className="text-sf-text/35">/</span>
-          <span aria-current="page" dir="auto" className="min-w-0 truncate text-sf-text/70 ltr:text-left rtl:text-right">{p.name}</span>
+          {/* (a phone has the name right under the picture: it is only read out here) */}
+          {!ctx.compact && <span aria-hidden className="text-sf-text/35">/</span>}
+          <span aria-current="page" dir="auto" className={ctx.compact ? "sr-only" : "min-w-0 truncate text-sf-text/70 ltr:text-left rtl:text-right"}>{p.name}</span>
         </nav>
 
         <div className={`mt-5 grid items-start ${ctx.compact ? "gap-7" : s.grid}`}>
@@ -822,7 +826,7 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
             </div>
 
             <div className="mt-4">{stock}</div>
-            {notesChips && <div className="mt-6">{notesChips}</div>}
+            {notesChips && !ctx.compact && <div className="mt-6">{notesChips}</div>}
             {colourPicker && <div className="mt-6">{colourPicker}</div>}
             {sizePicker && <div className={colourPicker ? "mt-5" : "mt-6"}>{sizePicker}</div>}
             <div className="mt-6">{buy}</div>
@@ -838,6 +842,8 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
                 {!hide.includes("share") && <ShareButton name={p.name} ctx={ctx} className={editorial ? "text-xs uppercase tracking-[0.18em] rtl:tracking-normal" : ""} />}
               </div>
             )}
+            {/* (on a phone the choices and the button come first) */}
+            {notesChips && ctx.compact && <div className="mt-5">{notesChips}</div>}
             {perkList && !hide.includes("perks") && <div className={editorial ? "mt-6 border-t border-sf-text/15 pt-6" : "mt-6"}>{perkList}</div>}
 
             {editorial ? (
@@ -860,7 +866,7 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
                     {aboutText}
                   </div>
                 )}
-                <div className={`mt-6 ${s.panel}`}>{detailRows}</div>
+                {ctx.compact && !pop && details.length > 2 ? <div className="mt-6 border-t border-sf-text/15">{fold(w.details, detailRows)}</div> : <div className={`mt-6 ${s.panel}`}>{detailRows}</div>}
               </>
             )}
           </div>
