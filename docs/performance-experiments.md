@@ -15,13 +15,14 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 3 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails sent together | Customers of every store, when a merchant moves many orders at once | 400 emails: about 7.8 min (worked out) → 9.0 s; 10 emails: 11.0 → 1.4 s; 2 emails: the same | High | Medium | A little now, more with growth |
 | 4 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
 | 5 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
-| 6 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 7 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 8 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 9 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 10 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 6 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Low | Now, every store |
+| 7 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 8 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 9 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 10 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 11 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E7, E10, E11, E14 to E19, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E19, E21 and E22 below.
 
 ## How things are measured
 
@@ -115,9 +116,21 @@ Being built, not ranked until measured in a pull request: E2, E5, E7, E10, E11, 
 - **Not tested:** the real email service.
 
 ### E7. Share card drawn again on every request
-- **Status:** being built. `app/[slug]/og.png/route.tsx`.
-- **Before (alone, small store with real photos):** 772 ms, 1,306 ms CPU, 655 KB.
-- **Expected, not measured yet:** a repeat costs only the store's read, about 10 ms CPU (small) and 78 ms (huge). As JPEG the same card is 58 KB.
+- **Status:** pull request [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137). **Win medium, risk low.** `app/[slug]/og.png/route.tsx`, `server/shareCards.ts`.
+- **Before:** each app that shows a shared link made the server draw the picture from nothing.
+- **Built:** a drawn card is kept in memory (32 MB at most), found by a fingerprint of everything on it. The store and its pictures are still checked every time.
+- **Before → after (alone, by turns, medians), the same card asked for again:**
+
+  | Card | Time | Server CPU |
+  | --- | --- | --- |
+  | Small store, 3 photos | 635 → 15 ms | 1,320 → 16 ms |
+  | Medium store, a product | 376 → 19 ms | 689 → 16 ms |
+  | Huge store, a product | 425 → 66 ms | 757 → 75 ms |
+
+- **Not faster:** the first drawing, and the size (about 650 KB). How many of these requests reach the live server is not known.
+- **Bad conditions:** with 20 new cards at once, another visitor waited at most 111 ms instead of 2,092; the 20 took 5.1 s instead of 3.9. New price, suspended store, deleted picture: right on the next request. 11 cards compared, the same byte for byte.
+- **Failed on the way:** reading smaller photos gained nothing. JPEG would be about 10 times lighter, but how apps treat it at a `.png` address can't be checked here.
+- **Not tested:** real apps' previews, Cloudflare.
 
 ### E8. Phone-size photo copies are lost at every deploy
 - **Status:** pull request [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129). **Win medium, risk low.** `server/mediaSizes.ts`, `Dockerfile`, `docker-compose.yml`.
