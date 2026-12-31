@@ -15,9 +15,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
 | 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
 | 5 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 6 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 6 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 7 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E7, E10 to E19 and E21 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E13 to E19 and E21 to E23 below.
 
 ## How things are measured
 
@@ -137,8 +138,20 @@ Being built, not ranked until measured in a pull request: E2, E5 to E7, E10 to E
 - **Before (busy machine):** typing in the editor, script per letter: 20 / 53 / 364 ms with 24 / 200 / 2,000 products; on an old device with 2,000 products 1.2 to 3.8 s until a letter shows.
 
 ### E12. Home works out its figures on every redraw
-- **Status:** being built. `components/Dashboard.tsx`.
-- **Before:** about 1 / 21 to 55 / 220 to 300 ms CPU per redraw (small / medium / huge).
+- **Status:** pull request [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134). **Win medium, risk low.** `components/Dashboard.tsx`, `components/homeFigures.ts`.
+- **Before:** each letter in the goal's box and each chart bar pointed at read every order again, six times over.
+- **Built:** the figures are kept until the orders, the products, the day or the view change.
+- **Before → after (alone, two rounds in turn, old device one round for the huge store), script time per redraw:**
+
+  | Orders | Key in the goal's box | The same, old device |
+  | --- | --- | --- |
+  | 60,000 | 97 to 115 → 5 ms | 803 → 41 ms |
+  | 5,000 | 12 to 13 → 5 ms | 86 to 93 → 37 to 39 ms |
+  | 100 | 5 → 5 ms | not reported |
+
+- The hunt's 220 to 300 ms came from a busy machine. Changing Daily to Monthly gains less (about 100 → 40 ms). Opening the page and the minute's check are not faster.
+- **Same figures:** 27 moments around days, months and years on three stores, 0 different.
+- **Not tested:** Safari, Firefox, a real phone. The network plays no part.
 
 ### E13. Theme code on every merchant page
 - **Status:** being built. Not a 10x for the page.
