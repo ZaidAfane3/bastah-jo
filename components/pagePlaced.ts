@@ -1,14 +1,17 @@
-/* A page sent in steps: a part that came waits hidden (`<div hidden id="S:1">`) until a small script puts it in its place,
-   and a store's part waits with that script for its theme's styles (components/storefront/themeStyles.tsx). The page's code
-   may be running by then. Told of anything new meanwhile (the visitor's language), React throws the waiting part away and
-   draws it again by itself, seconds of work on an old phone. So such news waits for the parts that have come. */
-const waits = () =>
-  !!document.querySelector('div[hidden][id^="S:"]') || [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][data-precedence="dynamic"]')].some((l) => !l.sheet);
+/* Only for a store whose theme has a file of its own (components/storefront/themeStyles.tsx): on every other page `then`
+   runs at once. The server writes the link to that file ahead of the store, and the browser holds the scripts after it
+   until the file is there, the one that puts the store in its place among them (it waits hidden meanwhile, in
+   `<div hidden id="S:1">`). The page's code may be running by then: told of anything new (the visitor's language), React
+   throws the waiting store away and draws it again by itself, seconds of work on an old phone. So such news waits. */
+const waits = () => {
+  const links = [...document.querySelectorAll<HTMLLinkElement>('body > link[rel="stylesheet"][data-precedence="dynamic"]')];
+  return links.some((l) => !l.sheet) || (links.length > 0 && !!document.querySelector('div[hidden][id^="S:"]'));
+};
 
 /* (a file that never comes is not waited for longer than this) */
 const LONGEST = 10_000;
 
-/** Runs `then` once the parts of the page that have come are in their place: at once when none waits. Gives back how to call it off. */
+/** Runs `then` once the store that came is in its place: at once when none waits. Gives back how to call it off. */
 export function whenPlaced(then: () => void): () => void {
   if (!waits()) {
     then();

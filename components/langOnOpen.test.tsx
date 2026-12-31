@@ -136,11 +136,14 @@ describe("a page opened whole by a merchant who chose English", () => {
     };
     expect([opened({}), opened({ boot: "1" })]).toEqual([[1, undefined], [0, undefined]]);
   });
-  /* told while a part that came is not in its place yet, React throws it away and draws it again (pagePlaced.ts) */
+  /* told while a store waits for its theme's file, or to be put in its place, React throws it away and draws it again
+     (pagePlaced.ts); a page without such a file is told at once, whatever else waits in it */
+  const part = { querySelector: () => ({}) };
   it.each([
-    ["a part of the page that came", { querySelector: () => ({}) }],
-    ["a store's theme styles", { querySelectorAll: () => [{ sheet: null }] }],
-  ])("says nothing while %s is on its way to its place", (_, waiting) => {
+    ["a store's theme file is on its way", { querySelectorAll: () => [{ sheet: null }] }, false],
+    ["a store with its theme file is not in its place yet", { ...part, querySelectorAll: () => [{ sheet: {} }] }, false],
+    ["a part of a page without a theme's file is not in its place yet", part, true],
+  ])("while %s, the language waits only for a theme's file", (_, waiting, atOnce) => {
     vi.useFakeTimers();
     const calm = { querySelector: doc.querySelector, querySelectorAll: doc.querySelectorAll };
     try {
@@ -150,7 +153,7 @@ describe("a page opened whole by a merchant who chose English", () => {
       root = createElement(PrefsProvider, null, null);
       draw();
       vi.advanceTimersByTime(3000);
-      expect(hand.later).toBe(0);
+      expect(hand.later).toBe(atOnce ? 1 : 0);
       Object.assign(doc, calm);
       vi.advanceTimersByTime(20);
       expect(hand.later).toBe(1);
@@ -158,6 +161,24 @@ describe("a page opened whole by a merchant who chose English", () => {
       expect(hand.later).toBe(1);
     } finally {
       Object.assign(doc, calm);
+      vi.useRealTimers();
+    }
+  });
+  it("a theme's file that never comes is waited for ten seconds, no longer", () => {
+    vi.useFakeTimers();
+    const calm = doc.querySelectorAll;
+    try {
+      Object.assign(document.documentElement, { dataset: { boot: "1" } });
+      Object.assign(doc, { querySelectorAll: () => [{ sheet: null }] });
+      kept.clear();
+      root = createElement(PrefsProvider, null, null);
+      draw();
+      vi.advanceTimersByTime(9900);
+      expect(document.documentElement.dataset.boot).toBe("1");
+      vi.advanceTimersByTime(200);
+      expect(document.documentElement.dataset.boot).toBeUndefined();
+    } finally {
+      doc.querySelectorAll = calm;
       vi.useRealTimers();
     }
   });
