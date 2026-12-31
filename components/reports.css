@@ -322,6 +322,8 @@
 
 /* ---------- a phone ---------- */
 @media (max-width: 767.98px) {
+  /* a best seller's long name wraps in its card, it never widens the page */
+  .rp-list { grid-template-columns: minmax(0, 1fr); }
   /* the four figures two by two, the icon over its figure so a long amount fits */
   .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .rp-kpis > .rp-card { padding: 14px; }
