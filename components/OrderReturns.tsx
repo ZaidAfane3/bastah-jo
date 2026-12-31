@@ -36,6 +36,7 @@ import { visibleLength } from "./safe";
 import { colourName } from "./safeOrder";
 import type { Kinds } from "./store/kinds";
 import { useKind } from "./store/memory";
+import { ListTopShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
@@ -168,6 +169,8 @@ export function OrderReturns() {
                 {c.settings}
               </button>
             )}
+            {/* its place on a phone until the settings are read, so the way back doesn't move aside for it */}
+            {!settings && state === "loading" && <Skeleton className="h-[44px] w-[120px] !rounded-full rtl:w-[106px] md:hidden" />}
             <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold max-md:min-h-[44px] transition hover:opacity-70">
               <span aria-hidden>{lang === "ar" ? "→" : "←"}</span> {c.back}
             </Link>
@@ -176,7 +179,10 @@ export function OrderReturns() {
 
         <div className="ob-reveal">
           {state === "loading" ? (
-            <div className="ob-archgrid ret-grid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[196px] w-full !rounded-[18px]" />)}</div>
+            <>
+              <ListTopShape />
+              <div className="ob-archgrid ret-grid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[196px] w-full !rounded-[18px] max-md:h-[192px]" />)}</div>
+            </>
           ) : state === "failed" ? (
             <p role="alert" className="text-sm text-rose-600">
               {c.failed}{" "}

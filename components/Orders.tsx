@@ -29,6 +29,7 @@ import { STEP_OF_STATUS, noticeWay } from "./orderNoticeRules";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { dateText } from "./jordanTime";
+import { OrderCardsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { SpeedBadge } from "./ShipSpeed";
 import { EmptyState } from "./dash/EmptyState";
@@ -1270,7 +1271,7 @@ export function Orders() {
           {/* loading: grey shapes, as a store with no orders has none of these (owner, 29 Dec 2026) */}
           {loading ? (
           <div className="flex flex-wrap items-center gap-2.5" aria-hidden>
-            {["w-[92px]", "w-[66px]", "w-[112px]", "w-[98px]"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full ${width}`} />)}
+            {["w-[92px] max-md:w-[86px]", "w-[66px] max-md:w-[60px]", "w-[112px] max-md:ms-auto", "w-[98px] max-md:!h-[48px] max-md:w-full"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full max-md:h-[44px] ${width}`} />)}
           </div>
           ) : !noOrders && (
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1355,7 +1356,7 @@ export function Orders() {
                       <span className="n">{countOf(k, list)}</span>
                     </h3>
                     {loading ? (
-                      [0, 1].map((i) => <Skeleton key={i} className="mb-2 h-[86px] w-full !rounded-[14px]" />)
+                      <OrderCardsShape />
                     ) : list.length ? (
                       list.map((x, i) => (
                         <Fragment key={keyOf(x)}>

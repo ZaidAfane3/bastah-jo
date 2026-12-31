@@ -1,3 +1,4 @@
+import { ListTopShape, OrderCardsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 
 /* The merchant dashboard's loading screens (app/<page>/loading.tsx), one per page: the frame (sidebar and top bar) is the
@@ -428,33 +429,17 @@ function Orders() {
           ))}
         </div>
       </div>
-      <div className="mt-3.5 flex min-h-[75px] items-center gap-4 rounded-[18px] border-2 border-dashed border-divider px-[22px] py-3">
+      <div className="mt-3.5 flex min-h-[75px] items-center gap-4 rounded-[18px] border-2 border-dashed border-divider px-[22px] py-3 max-md:mt-[14px] max-md:min-h-[72px]">
         <Skeleton className="h-[30px] w-[30px] shrink-0" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-4 w-20 !rounded-md" />
-          <Skeleton className="h-3 w-80 max-w-full !rounded-md" />
+          <Skeleton className="h-3 w-80 max-w-full !rounded-md max-md:hidden" />
         </div>
         <Skeleton className="h-4 w-28 !rounded-md" />
       </div>
     </>
   );
 }
-
-/** The orders of a stage: also what the board itself shows until they are read (Orders.tsx). Two short ones; on a phone
-    four, each as tall as an order with its next step under it, so the stages' bar starts at the screen's foot */
-export const OrderCardsShape = () => [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`mb-2 h-[86px] w-full !rounded-[14px] max-md:mb-[10px] max-md:h-[142px] ${i > 1 ? "md:hidden" : ""}`} />);
-
-/** What stands over the Archive's and the returns' cards on a phone: the search with Filter, then (the archive) the month.
-    Also what those two pages show there until their list is read */
-export const ListTopShape = ({ month = false }: { month?: boolean }) => (
-  <div className="md:hidden">
-    <div className="flex items-center gap-[9.4px]">
-      <Skeleton className="h-[44px] flex-1" />
-      <Skeleton className="h-[44px] w-[46px] !rounded-full" />
-    </div>
-    {month && <Skeleton className="mt-[26px] h-[31px] w-[111px] !rounded-full" />}
-  </div>
-);
 
 /* Orders > Archive (components/OrdersArchive.tsx): the head (its line runs to three lines) with Back to orders, the
    "move delivered orders" row with its choice, then the list box. On a phone, as that page there: the search, the month
@@ -506,7 +491,7 @@ export function InvoiceShape() {
       <div className="col-span-5 grid content-start gap-[18px] max-[1100px]:col-span-12">
         {[534, 623].map((h, i) => (
           /* a phone's first card: what the invoice shows, as three lists of ticks (a long one has a line under it) */
-          <div key={i} className={`${box} !border-fg/10 grid h-[var(--h)] content-start gap-[18px] p-[26px] max-md:p-[18px] ${i ? "max-md:h-[610px]" : "max-md:h-[524px] max-md:max-[389px]:h-[542px]"}`} style={{ "--h": `${h}px` } as React.CSSProperties}>
+          <div key={i} className={`${box} !border-fg/10 grid h-[var(--h)] content-start gap-[18px] p-[26px] max-md:p-[18px] ${i ? "max-md:h-[612px]" : "max-md:h-[524px] max-md:max-[389px]:h-[542px] rtl:max-md:min-[400px]:h-[504px]"}`} style={{ "--h": `${h}px` } as React.CSSProperties}>
             {!i &&
               [["h-[59px]", "h-[22px]", "h-[22px]", "h-[22px]", "h-[43px]"], ["h-[22px]", "h-[22px]"], ["h-[22px]", "h-[22px]"]].map((rows, g) => (
                 <div key={g} className={`grid gap-[11.25px] md:hidden ${g ? "border-t border-fg/10 pt-[16px]" : ""}`}>

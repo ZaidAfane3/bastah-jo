@@ -22,6 +22,7 @@ import { orderMatches, type Order } from "./records";
 import { serverMode } from "./notifications";
 import { serverRows } from "./useStoreOrders";
 import { OrderInvoice } from "./InvoiceSheet";
+import { ListTopShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { ByScreen, ConfirmMove, IC, Money, OrderPanel, StagePill, Toasts, TwoTone, keyOf, piecesOf, placeOf, useToasts, type ConfirmAsk, type Row } from "./OrderBoard";
 import { PayReceived, orderNow, sendPaid } from "./OrderPaid";
@@ -246,7 +247,10 @@ export function OrdersArchive() {
           )}
 
           {state === "loading" ? (
-            <div className="ob-archgrid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[150px] w-full !rounded-[14px]" />)}</div>
+            <>
+              <ListTopShape month />
+              <div className="ob-archgrid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[150px] w-full !rounded-[14px] max-md:h-[195px] max-md:!rounded-[18px]" />)}</div>
+            </>
           ) : (
             <>
               {all.length > 0 && (
