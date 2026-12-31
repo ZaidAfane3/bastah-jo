@@ -281,7 +281,8 @@ components/   UI and shared logic: storefront/ (the store and its design JSON), 
               dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
-scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore
+scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore.
+              Also the build step that gives each store theme its own CSS file (theme-styles.mjs)
 docs/         Specs and notes (database, restoring it, security, launch list, open questions)
 licenses/     Licences of the open-source pieces the site uses
 ```
@@ -332,6 +333,11 @@ as it is added:
 - A theme's CSS never asks how wide the store is with `@container` or `cqw`: the store's root is no size container (on
   iPhones before iOS 18.4 the basket and the pop-ups would leave the screen). It uses `var(--sf-w)`, the store's width, and
   `[data-sf-under~="1024"]`, a store narrower than 1024px (the widths are in `components/storefront/headerFit.ts`).
+- A theme's CSS is written in `app/globals.css`, each rule under the theme's name (`[data-sf-fx~="bareeq"]`), and only the
+  stores that use the theme get it: the build (`postcss.config.mjs`, `scripts/theme-styles.mjs`) cuts it out into a file
+  for each theme, which `components/storefront/themeStyles.tsx` loads with the store, its loading screen and every
+  preview. A new theme with CSS of its own needs its one-line `.css` and `.ts` files in `components/storefront/themeStyles/` and its line in
+  `themeStyles.tsx` (a test checks both). No rule inside a rule (CSS nesting) in that file.
 - When he puts on another theme, the design he leaves is kept in My themes, and comes back when he returns to it.
 
 **Store language** («لغة المتجر»): Arabic, English, or Arabic and English, chosen in the setup's Store identity step and

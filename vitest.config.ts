@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
+  /* no test reads a built style sheet through Vite, whose loader can't read the site's list of build steps (postcss.config.mjs) */
+  css: { postcss: { plugins: [] } },
   resolve: { alias: { "@": path.resolve(__dirname) } },
   test: {
     environment: "node",

@@ -2210,7 +2210,8 @@ button[data-save-state="offline"] {
   [data-sf-fx~="bayti"] main { max-width: 1312px !important; }
   [data-sf-fx~="bayti"] header[data-spot="header"] { padding-inline: max(0px, calc(50% - 656px)) !important; }
   [data-sf-fx~="bayti"]:where([data-sf-headshape~="cart-icon"]) header .grid > div:last-child > :is([data-account-button], :has(> [data-account-button])) { order: -1; }
-  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) auto; & > nav { display: none; } } /* five links or more leave the name no room on a tablet: they are in the menu button beside it, as on a phone */
+  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) auto; } /* five links or more leave the name no room on a tablet: they are in the menu button beside it, as on a phone */
+  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) > nav { display: none; }
   [data-sf-fx~="bayti"] main [data-sf] :is([data-sf-head] > div:has(> button.h-10), .mb-3.justify-end) { position: absolute; z-index: 3; inset-inline-end: 32px; margin: 0; opacity: 0; transition: opacity 0.2s; }
   [data-sf-fx~="bayti"] main [data-sf] section:has(> [data-sf-head]) { position: relative; }
   [data-sf-fx~="bayti"] main [data-sf]:is(:hover, :focus-within) :is([data-sf-head] > div:has(> button.h-10), .mb-3.justify-end) { opacity: 1; }
