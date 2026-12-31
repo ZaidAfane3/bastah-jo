@@ -226,7 +226,7 @@ export function OrdersArchive() {
             </h1>
             <p>{b.archiveSub}</p>
           </div>
-          <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold transition hover:opacity-70">
+          <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold max-md:min-h-[44px] transition hover:opacity-70">
             <span aria-hidden>{lang === "ar" ? "→" : "←"}</span> {b.backToOrders}
           </Link>
         </div>

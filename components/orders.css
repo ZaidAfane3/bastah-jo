@@ -356,6 +356,45 @@ button.ob-mo-x:hover { background: var(--o-line); color: var(--o-ink); }
   .ob-drawer > footer > button { flex: 1 1 auto; justify-content: center; min-height: 48px; font-size: 14.5px; }
   .ob-drawer > header { padding: 12px 16px; }
   .ob-x { width: 44px; height: 44px; }
+
+  /* the head: what the list shows on one row, and the one main button under it, as wide as the screen */
+  .ob-head { gap: 12px; margin: 0 0 14px; }
+  .ob-head p { margin-top: 2px; font-size: 13.5px; }
+  .ob-head > div:last-child { width: 100%; gap: 8px; }
+  .ob-head > div:last-child > .ob-btn--ghost { padding-inline: 13px; }
+  .ob-head > div:last-child > .ob-tabs { margin-inline-start: auto; }
+  .ob-head > div:last-child > .ob-btn--ink { flex: 1 0 100%; justify-content: center; min-height: 48px; font-size: 14.5px; }
+  .ob-help > button { width: 44px; height: 44px; margin: -9px; }
+
+  /* what is pressed, at a thumb's size */
+  .ob-btn, .ob-filter .clear, .ob-archtime, .ob-back { min-height: 44px; }
+  .ob-back { padding-inline: 16px; font-size: 13px; }
+  .ob-btn { min-width: 60px; justify-content: center; }
+  .ob-archq + .ob-btn { min-width: 44px; }
+  .ob-tabs button { min-height: 38px; }
+  .ob-chip, .ob-filter .chip { min-height: 40px; padding-inline: 14px; font-size: 13.5px; }
+  .ob-filter .chips { gap: 8px; }
+  .ob-cardbox { padding: 14px; }
+  /* the table's chips on one row that slides */
+  .ob-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  .ob-chip { flex: none; }
+  .ret-qty button { width: 44px; height: 44px; }
+  /* the search beside its filter, which is its mark alone here (its name is still read out) */
+  .ob-archq::placeholder { font-size: 13.5px; }
+  .ob-archq { text-overflow: ellipsis; }
+  .ob-archq + .ob-btn { padding-inline: 13px; }
+  .ob-archq + .ob-btn > span:not(.ob-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* the manual order: each product's name on a row of its own, its size, quantity and ✕ under it */
+  .ob-mo-line { grid-template-columns: minmax(0, 1fr) auto 44px; margin-top: 14px; }
+  .ob-mo-line > div:first-child { display: contents; }
+  .ob-mo-line > div:first-child > select:first-child { grid-column: 1 / -1; }
+  .ob-mo-line > div:first-child > select + select { justify-self: start; min-width: 96px; max-width: 100%; }
+  .ob-mo-qty { grid-column: 2; }
+  .ob-mo-qty button { width: 44px; height: 42px; }
+  .ob-mo-x { width: 44px; height: 44px; }
+  .ob-mo-add { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 14px; }
+  .ob-mo-chips button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-reveal, .ob-card, .ob-next, .ob-filter, .ob-drawer, .ob-scrim, .ob-dlg, .ob-dlg .box, .ob-strip, .ob-strip .as-ic svg, .ob-col { animation: none !important; transition: none !important; }

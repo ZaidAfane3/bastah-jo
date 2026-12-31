@@ -72,7 +72,7 @@ const undoWords: Record<Lang, { deleted: (n: number) => string }> = {
    Reports). */
 type Row = StoreOrderRow;
 const contactBtn =
-  "inline-flex items-center rounded-lg border border-fg/20 px-3 py-1 text-xs font-semibold text-fg transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+  "inline-flex items-center rounded-lg border border-fg/20 px-3 py-1 text-xs font-semibold text-fg transition max-md:min-h-[44px] max-md:px-4 max-md:text-sm hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
 /* ?open=<number> in the address (a notification, the search or the home page link here): read every time it changes,
    also while the page is already open, and then taken out of the address, so the same link opens it again later and a
@@ -1276,7 +1276,7 @@ export function Orders() {
           <div className="flex flex-wrap items-center gap-2.5">
             {filterBox.button}
             <button type="button" className={`ob-btn ob-btn--ghost${selMode ? " ob-btn--on" : ""}`} aria-pressed={selMode} onClick={() => (selMode ? endSelection() : setSelMode(true))}>
-              {selMode ? b.doneSelecting : b.select}
+              {selMode ? <ByScreen wide={b.doneSelecting} phone={b.done} /> : b.select}
             </button>
             <div className="ob-tabs" role="group">
               <button type="button" aria-pressed={layout === "board"} onClick={() => setLayout("board")}>{b.board}</button>
@@ -1449,7 +1449,7 @@ export function Orders() {
               ))}
             </div>
             {chip === "arch" && <p className="ob-note"><ByScreen wide={ruleOf(b)} phone={ruleOf(b.phone)} /></p>}
-            <table className="ob-table dk-money-tbl">
+            <table className="ob-table dk-money-tbl dk-order-tbl">
               <thead>
                 <tr>
                   {selMode && (
@@ -1702,7 +1702,7 @@ export function Orders() {
           const whyText = why === "sold" ? o.deleteSold : why === "checking" ? o.deleteChecking : why === "failed" ? o.deleteCheckFailed : "";
           return (
             <div>
-              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">{o.delete}</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm max-md:min-h-[44px] font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">{o.delete}</button>
               {whyText && <p id="o-delete-why" className="mt-1.5 text-xs text-muted">{whyText}</p>}
             </div>
           );
