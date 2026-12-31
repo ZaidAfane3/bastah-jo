@@ -16,6 +16,8 @@ import { RATING_TEXT_MAX, ratingAfter, type RatingForm } from "./ratingRules";
 import type { ReturnPolicy, ReturnRequest as ReturnPage } from "./ReturnRequest";
 import type { ShopperOrder as Order } from "@/server/shoppers";
 import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, setOut, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
+import { seeOpened } from "../seeOpened";
+import { stayPut } from "../stayPut";
 import { useWindowFocus } from "./useWindowFocus";
 import { forgetCheckouts } from "./checkoutAttempt";
 import { Jod } from "../Jod";
@@ -285,7 +287,8 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
                         aria-expanded={isOpen}
                         aria-controls={id("more")}
                         aria-labelledby={`${id("number")} ${id("status")} ${unpaid ? `${id("pay")} ` : ""}${id("total")}`}
-                        onClick={() => {
+                        onClick={(e) => {
+                          if (!isOpen && open) stayPut(e.currentTarget);
                           setOpen(isOpen ? null : o.key);
                           if (!seen.has(o.key)) setSeen(new Set(seen).add(o.key));
                         }}
