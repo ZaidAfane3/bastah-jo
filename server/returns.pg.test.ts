@@ -740,7 +740,7 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const asked = vi.spyOn(pool, "query");
     const page = await returnsOf(s.id);
     /* (its own only: emails of the orders of earlier tests may be on their way meanwhile, server/orderMail.ts) */
-    const queries = asked.mock.calls.filter(([q, args]) => (args as unknown[] | undefined)?.[0] === s.id && /^SELECT .* FROM (?:order_returns|store_orders|store_data|order_refunds)\b/s.test(String(q))).length;
+    const queries = asked.mock.calls.filter(([q, args]) => (args as unknown[] | undefined)?.[0] === s.id && /^SELECT [^]* FROM (?:order_returns|store_orders|store_data|order_refunds)\b/.test(String(q))).length;
     asked.mockRestore();
     /* the requests, how many there are, the orders, his saved list, what came back: however many requests */
     expect(queries).toBe(5);
