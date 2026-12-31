@@ -24,9 +24,6 @@ services:
       DUKKAN_DATA_KEY: ${DUKKAN_DATA_KEY:-}
       # Optional. The most all stored files may take together, in bytes (default 40 GB).
       STORAGE_MAX_BYTES: ${STORAGE_MAX_BYTES:-}
-      # Optional. "off": every visit to a store draws its page again, none is kept for the next visitors
-      # (server/keptStorePages.ts)
-      STORE_PAGES_KEPT: ${STORE_PAGES_KEPT:-}
       # Optional. Merchants' own domains (docs/ON-LAUNCH.md "Custom domains"): the name their DNS records point under. CLOUDFLARE_* are
       # needed too, and that token then also needs "SSL and Certificates: Edit". The IP ones stay empty behind the tunnel
       CUSTOM_DOMAIN_TARGET: ${CUSTOM_DOMAIN_TARGET:-}
@@ -44,6 +41,9 @@ services:
       # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
       # news.bastah.co. Without it they are on EMAIL_FROM's domain.
       STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
+      # Optional. "off": every visit to a store draws its page again, none is kept for the next visitors
+      # (server/keptStorePages.ts)
+      STORE_PAGES_KEPT: ${STORE_PAGES_KEPT:-}
     depends_on:
       db:
         condition: service_healthy

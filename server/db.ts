@@ -68,6 +68,11 @@ type Queryable = { query: (...args: any[]) => any; __opened?: boolean };
 const SLOW_QUERY_MS = 500;
 const sqlOf = (a: unknown) => String(typeof a === "string" ? a : (a as { text?: unknown } | null)?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
 
+const fails = globalThis as unknown as { dukkanFailed?: number };
+/** How many questions to the database failed since the server started: a page drawn while it went up may miss something
+    (server/keptStorePages.ts keeps none such) */
+export const queriesFailed = (): number => fails.dukkanFailed ?? 0;
+
 /* query() answers come back with their private values opened (promise style, the only style this app uses) */
 function openAnswers(q: Queryable) {
   if (q.__opened) return;
@@ -82,7 +87,7 @@ function openAnswers(q: Queryable) {
           if (ms > SLOW_QUERY_MS) console.warn(`[db] slow query ${ms}ms: ${sqlOf(args[0])}`);
           return res && Array.isArray(res.rows) && openDeep(res.rows), res;
         }, (e: unknown) => {
-          g.dukkanFailed = queriesFailed() + 1;
+          fails.dukkanFailed = queriesFailed() + 1;
           throw e;
         })
       : r;
@@ -93,10 +98,7 @@ function openAnswers(q: Queryable) {
    forever: a request that finds all 10 connections busy gives up after 10 s (the page says it can't load, rather than
    hanging), a query is stopped after 30 s, and a connection left inside a transaction is closed after 60 s so its
    locks are freed. The start-up setup below is the one thing allowed longer. */
-const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean; dukkanFailed?: number };
-/** How many questions to the database failed since the server started: a page drawn while it went up may miss something
-    (server/keptStorePages.ts keeps none such) */
-export const queriesFailed = (): number => g.dukkanFailed ?? 0;
+const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean };
 const pool = (g.dukkanPool ??= (() => {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,
