@@ -544,7 +544,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
     return l ? lineName(l, lang) : "";
   };
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 max-md:grid-cols-[minmax(0,1fr)]">
       {just && order.state === "open" && (
         <div role="status" className={`${card} flex items-center gap-4 p-5`} style={cardStyle}>
           <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-xl font-bold motion-safe:animate-[sfRetPop_0.5s_cubic-bezier(0.34,1.56,0.64,1)_both]" style={{ background: "var(--sf-primary)", color: "var(--sf-on)" }}>✓</span>
