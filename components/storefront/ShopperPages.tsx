@@ -122,7 +122,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
                     if (who.switched) setMe({ ...meNow(), switched: false });
                     onTab(m.tab);
                   }}
-                  className={compact ? `shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold ring-1 ring-black/10` : `flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--sf-primary)_8%,white)]`}
+                  className={compact ? `inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-4 text-sm font-semibold ring-1 ring-black/10` : `flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--sf-primary)_8%,white)]`}
                   style={{ borderRadius: compact ? "var(--sf-pill)" : "var(--sf-ri)", ...(on ? { background: compact ? "var(--sf-text)" : TINT, color: compact ? "var(--sf-bg)" : undefined, fontWeight: 700 } : { background: compact ? "white" : undefined }) }}
                 >
                   {!compact && <span className="opacity-60">{m.icon}</span>}
@@ -132,7 +132,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             })}
             {/* (on a phone too: the store's header, whose menu signs out, is not on this page) */}
             {compact ? (
-              <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="shrink-0 whitespace-nowrap bg-white px-4 py-2 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-pill)" }}>
+              <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap bg-white px-4 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-pill)" }}>
                 {leaving === "busy" ? w.signingOut : w.signOut}
               </button>
             ) : (
@@ -148,7 +148,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
           </nav>
           <div className="min-w-0">
             {compact && leaving === "failed" && <p role="alert" className="mb-3 text-xs font-semibold" style={{ color: RED }}>{w.signOutFailed}</p>}
-            <Together lang={lang} />
+            {!compact && <Together lang={lang} />}
             {who.switched && notice(w.switched)}
             {/* each page is one account's: another one signed in opens it again, so nothing typed or shown for one stays for the other */}
             {shown === "orders" || shown === "pending" ? (
@@ -158,6 +158,8 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             ) : (
               <SettingsPage key={who.account} lang={lang} onGone={onClose} />
             )}
+            {/* (on a phone what he came for is first) */}
+            {compact && <div className="mt-6"><Together lang={lang} /></div>}
           </div>
         </div>
       )}
