@@ -296,7 +296,7 @@ export function Invoices() {
           </svg>
           {c.eyebrow}
         </span>
-        <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4 max-md:mb-3.5 max-md:mt-0 max-md:gap-3">
           <div>
             <h1 className="text-[32px] font-bold leading-[1.2] tracking-[-.01em]">
               {c.headTitle}
@@ -304,7 +304,7 @@ export function Invoices() {
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.headSub}</p>
           </div>
-          <button type="button" onClick={reset} disabled={!ready} className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft disabled:cursor-not-allowed disabled:opacity-45">
+          <button type="button" onClick={reset} disabled={!ready} className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft max-md:min-h-[44px] disabled:cursor-not-allowed disabled:opacity-45">
             {c.reset}
           </button>
         </div>
@@ -450,13 +450,13 @@ export function Invoices() {
 
         {/* changes not saved yet: a bar at the start side, under the settings (owner, 9 Dec), light Dark like every note at the bottom (.dk-snack, owner 15 Dec) */}
         {dirty && saving.state !== "loading" && (
-          <div role="status" className="sticky bottom-[18px] z-20 me-auto mt-[18px] flex w-max max-w-[calc(100%-24px)] animate-[fadeIn_.45s_ease_both] items-center gap-[14px] rounded-full py-2 pe-2 ps-[18px] dk-snack">
+          <div role="status" className="sticky bottom-[18px] z-20 me-auto mt-[18px] flex w-max max-w-[calc(100%-24px)] max-md:bottom-[max(10px,env(safe-area-inset-bottom))] max-md:w-full max-md:max-w-none max-md:justify-between animate-[fadeIn_.45s_ease_both] items-center gap-[14px] rounded-full py-2 pe-2 ps-[18px] dk-snack">
             <span className="flex items-center gap-2 text-[13px] font-semibold">
               <span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_0_4px_rgb(var(--brand)/0.3)]" />
               {/* why the last Save was not kept: said here too, as Save may be far above or below */}
               {why || c.unsaved}
             </span>
-            <button type="button" onClick={() => void save()} className="h-[38px] rounded-full bg-ink px-5 text-[13px] font-semibold text-onink transition hover:bg-deep">{c.save}</button>
+            <button type="button" onClick={() => void save()} className="h-[38px] max-md:h-[44px] max-md:shrink-0 max-md:px-8 rounded-full bg-ink px-5 text-[13px] font-semibold text-onink transition hover:bg-deep">{c.save}</button>
           </div>
         )}
       </main>
