@@ -16,14 +16,15 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 4 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
 | 5 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
 | 6 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Low | Now, every store |
-| 7 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 8 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 9 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 10 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
-| 11 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 12 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 7 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 80 to 114 → 4 ms; the whole page about 405 → 255 ms; 24 products: 45 → 42 ms | Medium | Medium | A little now, more with growth |
+| 8 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 9 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 10 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 11 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
+| 12 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 13 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E18, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E16, E18, E21 and E22 below.
 
 ## How things are measured
 
@@ -212,7 +213,22 @@ Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 
 - **Status:** being built. Its share is counted in E15's joint trial.
 
 ### E17. The store's data is cleaned again on every view
-- **Status:** being built. `server/publicStore.ts`. Keeps the cleaned public data until the row changes. Its share is counted in E15's joint trial.
+- **Status:** pull request [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139). **Win medium, risk medium** (every store visit goes through it). `server/keptStores.ts`, `server/publicStore.ts`.
+- **Before:** every visit read, decrypted and cleaned all of the store's products and design, twice for a page.
+- **Built:** they are kept in memory (64 MB at most) for as long as the saved row is the same. Every visit still asks the database, so a change shows at once.
+- **Before → after (alone, two runs a side in turn):**
+
+  | | 2,000 products | 200 | 24 |
+  | --- | --- | --- | --- |
+  | Reading the store, once | 80 to 114 → 4 ms | not reported | not reported |
+  | The whole page | 393 to 416 → 251 to 259 ms | 78 → 63 to 66 ms | 43 to 47 → 42 ms |
+  | The page's CPU | 464 to 468 → 285 ms | 90 to 92 → 70 to 73 ms | 47 to 52 → 46 to 47 ms |
+
+- **A 10x in the reading only.** Most of the rest is drawing the page (E15, E16, E18).
+- Other stores while one visitor keeps opening the huge one: 364 to 377 → 205 to 233 ms.
+- **Changed on the way:** the first idea, Postgres' own row version, can repeat after a restore, so the random start of the encrypted value is used instead.
+- **Bad conditions:** 60 saves against three constant readers, no old or mixed answer. 2,548 answers compared with `main`, all the same. Old device, huge store: shown in 3.4 to 3.5 → 2.6 s; slow line 8.7 → 8.3 s. The server's memory levelled off at 522 MB instead of 428 with 1,000 stores in turn.
+- **Not tested:** several server processes, a real restore, a dropped connection.
 
 ### E18. Finished store pages are thrown away after each visitor
 - **Status:** being built, the riskiest of the hunt: a kept page must never be stale or belong to someone else.
