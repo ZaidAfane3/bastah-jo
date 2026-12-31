@@ -1,8 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { usePageAddress } from "./pageAddressHere";
 import { sitePageOf } from "./site/sitePages";
+import { usePageAddress } from "./pageAddressHere";
 
 /** A shimmering placeholder block. Size and shape come from className. */
 export function Skeleton({ className = "" }: { className?: string }) {
@@ -207,7 +208,7 @@ export function RouteSkeleton() {
  * search engines or from visitors without JavaScript (see the noscript rule).
  */
 export function SkeletonOverlay() {
-  const pathname = usePageAddress();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(true);
   const [mounted, setMounted] = useState(true);
 

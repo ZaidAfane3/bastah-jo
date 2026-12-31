@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
+import type { ReactNode } from "react";
 import { isStoreAddress } from "./safe";
 
 /** The page's own address, the same on the server and in the browser, for what is drawn on every page (app/layout.tsx).
@@ -12,4 +13,9 @@ export function usePageAddress(): string {
   const path = usePathname() ?? "";
   const part = useSelectedLayoutSegment();
   return path === "/" && part && isStoreAddress(`/${part}`) ? `/${part}` : path;
+}
+
+/** What is drawn over Bastah's own pages (app/layout.tsx), never over a store, whichever address it is at */
+export function BastahsPage({ children }: { children: ReactNode }) {
+  return isStoreAddress(usePageAddress()) ? null : children;
 }

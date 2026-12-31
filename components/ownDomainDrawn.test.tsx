@@ -15,6 +15,7 @@ vi.mock("react", async (real) => ({
 vi.mock("react-dom", async (real) => ({ ...(await real<object>()), preload: (f: string) => void at.fonts.push(f) }));
 
 const { Boot } = await import("./Boot");
+const { BastahsPage } = await import("./pageAddressHere");
 const { PageFont } = await import("./PageFont");
 const { RouteSkeleton, SkeletonOverlay } = await import("./Skeleton");
 
@@ -23,7 +24,7 @@ beforeEach(() => vi.unstubAllGlobals());
 function drawn(where: "server" | "browser", path: string, part: string | null) {
   Object.assign(at, { path, part, browser: where === "browser", fonts: [] });
   if (at.browser) vi.stubGlobal("window", { location: { pathname: path, search: "" } });
-  const html = [SkeletonOverlay, RouteSkeleton].map((C) => renderToStaticMarkup(h(C)));
+  const html = [h(BastahsPage, null, h(SkeletonOverlay)), h(RouteSkeleton)].map((e) => renderToStaticMarkup(e));
   const boot = renderToStaticMarkup(h(Fragment, null, h(Boot), h(PageFont, { files: ["/bastah.woff2"] })));
   vi.unstubAllGlobals();
   return { overlay: html[0], loading: html[1], bastahs: boot.includes("data-bastah-page"), fonts: at.fonts.length };
