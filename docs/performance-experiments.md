@@ -718,6 +718,27 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Not fixed:** while the mouse is over a main button, which drifts toward it, the same rules still run (16 ms a frame). Changing that would change how the button feels.
 - **Not tested:** Safari, Firefox.
 
+### E32. Confirming orders cleans, reads and saves the whole product list each time
+- **Status:** two pull requests. [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153), `server/stockAlerts.ts`: **win medium, risk low.** [#162](https://github.com/ZaidAfane3/bastah-jo/pull/162), `server/confirmLine.ts`, `server/storeOrders.ts`:
+  **win high, risk medium** (it is where orders take stock). #162 contains #153; merge #153 first.
+- **Before:** to tell whether a product was running low, each confirmed order cleaned all of the store's products twice. Many orders confirmed with one press were done one after the other, each reading and saving the whole list.
+- **Built:** #153 cleans only the order's products. #162 lets new cash orders confirmed at the same moment share one reading and one saving, 25 at most; anything unusual, or a failure, goes the old way.
+- **Before → after** (HTTP, two rounds each; #162 was run after the others, not in turns):
+
+  | | main | #153 | #162 |
+  | --- | --- | --- | --- |
+  | One order, 200 products | 41, 30 ms | 15, 14 ms | the same as #153 |
+  | One order, 2,000 products | 155, 157 ms | 55, 61 ms | the same as #153 |
+  | 50 at once, 24 products | 701, 601 ms | 561, 457 ms | 318, 246 ms |
+  | 50 at once, 200 products | 1,364, 1,133 ms | 630, 587 ms | 311, 281 ms |
+  | 50 at once, 2,000 products | 5,893, 5,897 ms | 1,938, 2,199 ms | 386, 387 ms |
+
+- A customer ordering in the 2,000-product store during such a press waited up to 6.3 s; with #153 up to 2.5 s, with #162 up to 0.6 s.
+- **Same results:** 9,000 random product lists (#153) and 400 made-up stores (#162) against `main`'s code.
+- **Bad conditions (#162):** one order refused or failing in the middle, a customer taking the last piece, two servers at once, and the server killed in the middle: pressing again worked and no piece was taken twice.
+- **What gets worse (#162):** if the server dies in that moment, up to 25 orders go back to New together instead of one; if it dies right after saving, up to 25 orders' unsent emails are lost instead of one.
+- **A browser that sends 6 requests at a time gains less:** 6.9 → 1.2 s with 2,000 products (one earlier round).
+
 ## Dropped or left for later
 
 | Tried or looked at | Numbers | Why not now |
