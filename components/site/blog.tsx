@@ -4,24 +4,25 @@ import { PageBody } from "@/components/bastahPages";
 import { dateText } from "@/components/jordanTime";
 import { Arrow } from "@/components/Nav";
 import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
-import { BLOG_META, BLOG_WORDS, blogCover, type BlogCard, type BlogPost } from "./blogContent";
+import { BLOG_META, BLOG_WORDS } from "./blogContent";
+import { blogCover, type BlogCard, type BlogPost } from "./blogRules";
 import { PageCta, PageHero, type Bi } from "./parts";
 import { inLang } from "./sitePages";
 import "./resources.css";
 import "./blog.css";
 
 /* The blog: /blog (the newest post large, the others as cards) and /blog/<slug> (one post, then others to read). The
-   pages' server files give the posts (components/site/blogContent.ts); nothing here knows where they are kept. */
+   pages' server files give the posts (server/blogPosts.ts); nothing here knows where they are kept. */
 
 const none = { en: "", ar: "" };
 
-function Cover({ slug, alt, sizes, first }: { slug: string; alt: string; sizes: string; first?: boolean }) {
+function Cover({ cover, alt, sizes, first }: { cover: string; alt: string; sizes: string; first?: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className="bl__img"
-      src={blogCover(slug, 1280)}
-      srcSet={`${blogCover(slug, 640)} 640w, ${blogCover(slug, 1280)} 1280w`}
+      src={blogCover(cover, 1280)}
+      srcSet={`${blogCover(cover, 640)} 640w, ${blogCover(cover, 1280)} 1280w`}
       sizes={sizes}
       alt={alt}
       width={1280}
@@ -51,7 +52,7 @@ function PostCard({ post, big, level: H = "h2" }: { post: BlogCard; big?: boolea
   return (
     <article className={big ? "bl bl--big" : "bl"}>
       <div className="bl__pic">
-        <Cover slug={post.slug} alt="" sizes={big ? "(max-width: 900px) 100vw, 660px" : "(max-width: 760px) 100vw, 600px"} first={big} />
+        <Cover cover={post.cover} alt="" sizes={big ? "(max-width: 900px) 100vw, 660px" : "(max-width: 760px) 100vw, 600px"} first={big} />
       </div>
       <div className="bl__txt">
         <span className="bl__topic">{post.topic[lang]}</span>
@@ -116,7 +117,7 @@ export function BlogPostPage({ post, minutes, others }: { post: BlogPost; minute
       <section className="sec bl-post">
         <div className="wrap">
           <div className="bl-post__cover">
-            <Cover slug={post.slug} alt={post.coverAlt[lang]} sizes="(max-width: 860px) 100vw, 812px" first />
+            <Cover cover={post.cover} alt={post.coverAlt[lang]} sizes="(max-width: 860px) 100vw, 812px" first />
           </div>
           <article className="prose bl-post__text">
             <PageBody text={text} />

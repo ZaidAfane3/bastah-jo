@@ -1,5 +1,6 @@
 import { SITE_HOST } from "@/components/siteAddress";
 import { enPath, SITE_PAGES } from "@/components/site/sitePages";
+import { livePostPaths } from "./blogPosts";
 
 /* /sitemap.xml, named in /robots.txt (app/robots.ts), is a short list of two lists, so each one is easy to read (owner,
    29 Dec 2026):
@@ -16,9 +17,10 @@ const BASE = `https://${SITE_HOST}`;
 
 const SITEMAPS = ["/sitemap_ar.xml", "/sitemap_en.xml"];
 
-/** A new public page at the top of the site with no English twin is added here; the website's pages come from SITE_PAGES */
-export const arabicPages = () => ["/", ...SITE_PAGES.map((p) => p.path), "/signup", "/your-store", "/privacy", "/terms"].map((p) => BASE + p);
-export const englishPages = () => ["/", ...SITE_PAGES.map((p) => p.path)].map((p) => BASE + enPath(p));
+/** A new public page at the top of the site with no English twin is added here; the website's pages come from SITE_PAGES,
+    and the blog's live posts from the database (server/blogPosts.ts), so a post published in Diwan is listed at once */
+export const arabicPages = async () => ["/", ...SITE_PAGES.map((p) => p.path), ...(await livePostPaths()), "/signup", "/your-store", "/privacy", "/terms"].map((p) => BASE + p);
+export const englishPages = async () => ["/", ...SITE_PAGES.map((p) => p.path), ...(await livePostPaths())].map((p) => BASE + enPath(p));
 
 const escaped = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';

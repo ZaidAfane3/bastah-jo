@@ -10,7 +10,9 @@ PostgreSQL.
 ## What is in it
 
 - **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy and terms, in Arabic (right to left,
-  the default) and English (`/en/...`).
+  the default) and English (`/en/...`). The blog's articles (`/blog/<address>`) are written in Diwan > Website blog and kept in the
+  database (`blog_posts`, `server/blogPosts.ts`): a published one shows on the website, in the sitemaps and in its structured data at
+  once. An empty database starts with the first articles (`BLOG_SEED` in `components/site/blogContent.ts`, covers in `public/landing/blog`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
   "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The emails about it wait in the same saved line as an order's (`server/orderMail.ts`), so one refused for a moment is sent again. The merchant accepts or refuses, marks the
@@ -212,7 +214,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  pop-ups, articles for merchants, the website blog (`/diwan/blog`: write, publish, hide and delete drafts of the public blog's articles in both languages, with a cover upload and a preview), themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
   Diwan > Emails (`/diwan/emails`, `server/emailTrouble.ts`) lists the stores with emails that wait or never went in the last 30 days
   (`email_failures`: the kind, the order and why, never who it was for). Diwan > Blocked sign-ins (`/diwan/signins`,
   `server/signinBlocks.ts`) lists who must wait after too many wrong passwords, with a button that lets them try again at once

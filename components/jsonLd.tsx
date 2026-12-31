@@ -1,7 +1,8 @@
 import { isUnlimited, money, salePrice, sellableStock } from "./safeOrder";
 import { SITE_DEFAULTS } from "./siteContent";
 import { SITE_HOST } from "./siteAddress";
-import { blogShare, BLOG_META, type BlogPost } from "./site/blogContent";
+import { BLOG_META } from "./site/blogContent";
+import { blogShare, type BlogPost } from "./site/blogRules";
 import { enPath } from "./site/sitePages";
 import { keptMoney } from "./moneyText";
 
@@ -87,7 +88,7 @@ export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {
         "@id": `${url}#post`,
         headline: post.title[lang],
         description: post.summary[lang],
-        image: abs(blogShare(post.slug)),
+        image: abs(blogShare(post.cover)),
         datePublished: post.date,
         inLanguage: lang,
         mainEntityOfPage: url,

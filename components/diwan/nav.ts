@@ -40,6 +40,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/announcements", en: "Announcements", ar: "الإعلانات", perm: "announce", group: "merchants", icon: "mega" },
   { href: "/diwan/popups", en: "Pop-ups", ar: "النوافذ المنبثقة", perm: "announce", group: "merchants", icon: "panelLeft" },
   { href: "/diwan/pages", en: "Articles for merchants", ar: "مقالات للتجار", perm: "announce", group: "merchants", icon: "pages" },
+  /* the website's public blog, /blog (owner, 31 Dec 2026; server/blogPosts.ts): what visitors and search engines read */
+  { href: "/diwan/blog", en: "Website blog", ar: "مدونة الموقع", perm: "announce", group: "merchants", icon: "globe" },
   /* Bastah's own email campaigns to merchants (server/merchantCampaigns.ts): counts only, never their addresses */
   { href: "/diwan/merchant-campaigns", en: "Campaigns to merchants", ar: "حملات للتجار", perm: "announce", group: "merchants", icon: "mail" },
   /* the marketing campaigns stores send to their customers: what went out, and a stop for one still sending */
@@ -134,6 +136,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/pages": {
     en: "Guides and news you write for merchants. They read them under “From Bastah” and on their Help page. Customers never see them.",
     ar: "أدلة وأخبار تكتبها للتجار. يقرؤونها في «من بسطة» وفي صفحة المساعدة. لا يراها عملاؤهم أبدًا.",
+  },
+  "/diwan/blog": {
+    en: "The articles of the website's blog (bastah.co/blog), in Arabic and English. Anyone can read a published one, and search engines and AI apps find it. A new article starts as a draft.",
+    ar: "مقالات مدونة الموقع (bastah.co/blog) بالعربية والإنجليزية. يقرأ المقال المنشور أي أحد، وتجده محركات البحث وتطبيقات الذكاء الاصطناعي. يبدأ المقال الجديد كمسودة.",
   },
   "/diwan/merchant-campaigns": {
     en: "Emails Bastah sends to merchants. Write one, choose who gets it, send a test to yourself, then send it.",

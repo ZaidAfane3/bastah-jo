@@ -19,7 +19,7 @@ export const STAFF_GROUPS = {
   payments: { en: "Payments and plans", ar: "المدفوعات والباقات", is: ["shop.payment", "shop.plan", "shop.credits", "shop.days", "payments.", "subscriptions.", "plan."] },
   stores: { en: "Stores", ar: "المتاجر", is: ["shop.", "shops.", "store_order.", "ship."] },
   support: { en: "Support", ar: "الدعم", is: ["ticket.", "tickets.", "complaint.", "store_report.", "document."] },
-  marketing: { en: "Marketing", ar: "التسويق", is: ["announcement.", "popup.", "campaign.", "merchant_campaign.", "page.", "website."] },
+  marketing: { en: "Marketing", ar: "التسويق", is: ["announcement.", "popup.", "campaign.", "merchant_campaign.", "page.", "blog.", "website."] },
   themes: { en: "Themes", ar: "الثيمات", is: ["theme.", "marketplace."] },
   settings: { en: "Settings", ar: "الإعدادات", is: ["settings.", "flag.", "media."] },
 } satisfies LogGroups;

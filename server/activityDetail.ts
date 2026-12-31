@@ -184,6 +184,7 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
       return { title, ...(typeof m.count === "number" ? { count: m.count } : {}) };
     case "popup.status":
     case "page.status":
+    case "blog.status":
       return { title, changes: [{ field: "status", from: str(m.from), to: str(m.to) }] };
     case "marketplace.item_status":
       return { title, changes: [{ field: "status", from: str(m.before), to: str(m.after) }] };
@@ -195,6 +196,7 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
     case "theme.delete":
       return { title: title ?? targetId ?? undefined };
     case "page.edit":
+    case "blog.edit":
       return { title, changedFields: Array.isArray(m.changed) ? m.changed.filter((x): x is string => typeof x === "string").slice(0, 8) : undefined };
     case "theme.edit":
     case "theme.status":
@@ -316,6 +318,8 @@ export async function describeActivity(pool: Pool, rows: AuditRow[]): Promise<Ac
       detail: (() => {
         const d = detailOf(r.action, meta, staffNames, targetName, r.target_id ? String(r.target_id) : null);
         if (r.target_type === "page") return withPageTitles(d, meta, r.target_id ? pageTitles.get(String(r.target_id)) : undefined);
+        /* a blog post: named in the staff's language by the titles its line kept */
+        if (r.target_type === "blog") return withPageTitles(d, meta, undefined);
         return withDocument(d, r.target_type === "document" && r.target_id ? documents.get(String(r.target_id)) : undefined);
       })(),
     };

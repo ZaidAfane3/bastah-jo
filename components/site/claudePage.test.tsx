@@ -26,9 +26,9 @@ describe("the page about Bastah in Claude", () => {
     expect(EnPage()).toBeTruthy();
   });
 
-  it("the sitemap lists it in both languages", () => {
-    expect(arabicPages()).toContain("https://bastah.co/solutions/claude");
-    expect(englishPages()).toContain("https://bastah.co/en/solutions/claude");
+  it("the sitemap lists it in both languages", async () => {
+    expect(await arabicPages()).toContain("https://bastah.co/solutions/claude");
+    expect(await englishPages()).toContain("https://bastah.co/en/solutions/claude");
   });
 
   it.each([["en", "/en/solutions/claude"], ["ar", "/solutions/claude"]] as const)("%s: the footer leads to it", (lang, href) => {

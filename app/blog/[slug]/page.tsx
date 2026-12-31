@@ -2,27 +2,27 @@ import { notFound } from "next/navigation";
 import { blogPostJsonLd, JsonLd } from "@/components/jsonLd";
 import { SitePage } from "@/components/site/SitePage";
 import { BlogPostPage } from "@/components/site/blog";
-import { blogCards, blogPost, readTime } from "@/components/site/blogContent";
+import { readTime } from "@/components/site/blogContent";
 import { blogPostMeta } from "@/components/site/blogMeta";
-import { BLOG_SLUGS } from "@/components/site/sitePages";
+import { liveCards, livePost } from "@/server/blogPosts";
 
-export const revalidate = 3600;
-/* only the posts there are; any other address is "not found" */
-export const dynamicParams = false;
-export const generateStaticParams = () => BLOG_SLUGS.map((slug) => ({ slug }));
+/* the posts are written in Diwan (server/blogPosts.ts): read on each visit, from the copy the server keeps for a minute.
+   An address with no live post (never written, hidden, or a draft) is "not found". */
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const post = blogPost((await params).slug);
+  const post = await livePost((await params).slug);
   return post ? blogPostMeta(post, "ar") : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const post = blogPost((await params).slug);
+  const post = await livePost((await params).slug);
   if (!post) notFound();
+  const others = (await liveCards()).filter((p) => p.slug !== post.slug).slice(0, 2);
   return (
     <SitePage title={post.title} description={post.summary}>
       <JsonLd data={blogPostJsonLd(post, "ar")} />
-      <BlogPostPage post={post} minutes={readTime(post.body)} others={blogCards().filter((p) => p.slug !== post.slug).slice(0, 2)} />
+      <BlogPostPage post={post} minutes={readTime(post.body)} others={others} />
     </SitePage>
   );
 }

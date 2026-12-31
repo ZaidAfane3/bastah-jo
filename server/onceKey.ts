@@ -126,7 +126,7 @@ export type Still<Me = string> = (kept: Record<string, any>, me: Me, params: Rec
 /** For a change that is right to do again: harmless twice, or its route knows its own repeat */
 export const doneAgain = async () => false;
 /** For something made: it has not been deleted since (`id`: where the answer names it) */
-export const stillThere = (table: "store_campaigns" | "merchant_campaigns" | "announcements" | "popups" | "dukkan_pages" | "catalog_themes", id: (kept: Record<string, any>) => unknown = (k) => k.id): Still<unknown> =>
+export const stillThere = (table: "store_campaigns" | "merchant_campaigns" | "announcements" | "popups" | "dukkan_pages" | "catalog_themes" | "blog_posts", id: (kept: Record<string, any>) => unknown = (k) => k.id): Still<unknown> =>
   async (kept) => !!(await (await db()).query(`SELECT 1 FROM ${table} WHERE id = $1`, [id(kept)])).rows.length;
 
 /* what was done is done: an answer that can't be kept is only said in the log */

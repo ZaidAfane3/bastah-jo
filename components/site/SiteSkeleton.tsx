@@ -7,7 +7,7 @@ import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
 import { BySlug, W } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
-import { BLOG_META, BLOG_WORDS, blogCards } from "./blogContent";
+import { BLOG_META, BLOG_WORDS } from "./blogContent";
 import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
@@ -18,7 +18,7 @@ import { PricingSky } from "./pricing";
 import { SHIPPING } from "./shippingContent";
 import { STORE_DESIGN, STORE_DESIGN_META } from "./storeDesignContent";
 import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE } from "./themesContent";
-import { BLOG_SLUGS, CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
+import { CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
 import type { Bi } from "./words";
 import "@/components/home.css";
 import "./resources.css";
@@ -266,9 +266,20 @@ function ContactPart() {
 
 const none = { en: "", ar: "" };
 
+/* a post's words while it loads: the posts are written in Diwan and read on the server (server/blogPosts.ts), so the loading
+   screen, drawn in the browser before the page, has bars the length of a usual topic, title and line instead */
+const POST_SHAPE = {
+  topic: { en: "Getting started", ar: "البداية" },
+  title: { en: "How to open an online store in Jordan", ar: "كيف تفتح متجرًا إلكترونيًا في الأردن" },
+  summary: {
+    en: "A short line about the post: what it covers, for merchants in Jordan, in one or two lines.",
+    ar: "سطر قصير عن المقال: ما الذي يتناوله، للتجّار في الأردن، في سطر أو سطرين.",
+  },
+};
+
 /** /blog: the newest post, its cover beside its words (blog.tsx PostCard) */
 function BlogPart() {
-  const p = blogCards()[0];
+  const p = POST_SHAPE;
   return (
     <section className="sec" style={{ paddingTop: 0 }}>
       <div className="wrap">
@@ -346,15 +357,11 @@ const PAGES: Record<string, { hero: Hero; part: React.ReactNode }> = {
     hero: { crumbs: [{ label: BLOG_META.title }], eyebrow: BLOG_META.title, title: BLOG_WORDS.headline, lead: BLOG_WORDS.lead, actions: false },
     part: <BlogPart />,
   },
-  ...Object.fromEntries(
-    blogCards().map((p) => [
-      `/blog/${p.slug}`,
-      {
-        hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: p.title }], eyebrow: p.topic, title: { before: p.title, highlight: none, after: none }, lead: p.summary, actions: false },
-        part: <BlogPostPart />,
-      },
-    ]),
-  ),
+  /* every post, by the shape of its words (any /blog/<slug>: SiteSkeleton) */
+  "/blog/post": {
+    hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: POST_SHAPE.title }], eyebrow: POST_SHAPE.topic, title: { before: POST_SHAPE.title, highlight: none, after: none }, lead: POST_SHAPE.summary, actions: false },
+    part: <BlogPostPart />,
+  },
   "/faq": {
     hero: { crumbs: [{ label: FAQ_META.title }], eyebrow: FAQ_WORDS.eyebrow, title: FAQ_WORDS.headline, lead: FAQ_WORDS.lead, actions: false },
     part: <FaqPart />,
@@ -387,7 +394,7 @@ function SkeletonFrame({ lang, children }: { lang?: "en"; children: React.ReactN
 export function SiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   /* /pricing has a top of its own (pricing.tsx): the same sky and cards, as bars */
   if (page === "/pricing") return <SkeletonFrame lang={lang}><PricingSky /></SkeletonFrame>;
-  const p = PAGES[page];
+  const p = PAGES[page.startsWith("/blog/") ? "/blog/post" : page];
   if (!p) return <SkeletonFrame lang={lang}>{null}</SkeletonFrame>;
   return (
     <SkeletonFrame lang={lang}>
@@ -420,9 +427,9 @@ export function IndustrySkeleton({ lang }: { lang?: "en" }) {
   return <BySlug views={Object.fromEntries(INDUSTRY_SLUGS.map((s) => [s, <SiteSkeleton key={s} page={`/industries/${s}`} lang={lang} />]))} />;
 }
 
-/** /blog/<slug> and its /en twin: the same, one loading screen per post */
+/** /blog/<slug> and its /en twin: one loading screen for every post, by the shape of its words */
 export function BlogSkeleton({ lang }: { lang?: "en" }) {
-  return <BySlug views={Object.fromEntries(BLOG_SLUGS.map((s) => [s, <SiteSkeleton key={s} page={`/blog/${s}`} lang={lang} />]))} />;
+  return <SiteSkeleton page="/blog/post" lang={lang} />;
 }
 
 /** The same, picked by address in app/loading.tsx (components/Skeleton.tsx RouteSkeleton): a website page by its Arabic

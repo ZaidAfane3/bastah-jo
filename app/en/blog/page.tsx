@@ -1,14 +1,16 @@
 import { SitePage, sitePageMeta } from "@/components/site/SitePage";
 import { BlogPage } from "@/components/site/blog";
-import { BLOG_META, blogCards } from "@/components/site/blogContent";
+import { BLOG_META } from "@/components/site/blogContent";
+import { liveCards } from "@/server/blogPosts";
 
-export const revalidate = 3600;
+/* the posts are written in Diwan (server/blogPosts.ts): read on each visit, from the copy the server keeps for a minute */
+export const dynamic = "force-dynamic";
 export const metadata = sitePageMeta("/blog", "en", BLOG_META.title, BLOG_META.description);
 
-export default function Page() {
+export default async function Page() {
   return (
     <SitePage lang="en" title={BLOG_META.title} description={BLOG_META.description}>
-      <BlogPage posts={blogCards()} />
+      <BlogPage posts={await liveCards()} />
     </SitePage>
   );
 }

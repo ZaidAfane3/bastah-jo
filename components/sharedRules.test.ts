@@ -90,6 +90,7 @@ describe("written once", () => {
         "components/YourStore.tsx": "a link as it is typed: cleaned and cut to a link's length after",
         "components/storefront/ReturnRequest.tsx": "an order number",
         "app/diwan/(console)/pages/page.tsx": "a page's address, checked whole by its rule",
+        "app/diwan/(console)/blog/page.tsx": "an article's address, checked whole by its rule (blogRules.ts)",
         "app/diwan/(console)/settings/page.tsx": "a list of percentages, checked one by one",
         "app/diwan/login/LoginForm.tsx": "the set-up key",
         "components/diwan/MediaTakedown.tsx": "a file's address, only looked up",

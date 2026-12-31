@@ -2249,6 +2249,35 @@ export const DIWAN_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS email_failures_at ON email_failures (at);
 
+  /* ---------- the website's blog, written in Diwan (owner, 31 Dec 2026): server/blogPosts.ts ----------
+     blog_posts: one post of /blog, in both languages. status: draft → live → hidden (components/site/blogRules.ts);
+     "review" and "declined" are for drafts staff approve or decline. published_on: the day shown on the post, set when
+     it is first published. cover: /media/<id> (uploaded in Diwan) or /landing/blog/<slug> (the first posts' files). An
+     empty table is given the posts that were written in the code before (BLOG_SEED), once. A new table only. */
+  CREATE TABLE IF NOT EXISTS blog_posts (
+    id           BIGSERIAL PRIMARY KEY,
+    slug         TEXT NOT NULL UNIQUE,
+    title_en     TEXT NOT NULL,
+    title_ar     TEXT NOT NULL,
+    topic_en     TEXT NOT NULL DEFAULT '',
+    topic_ar     TEXT NOT NULL DEFAULT '',
+    summary_en   TEXT NOT NULL DEFAULT '',
+    summary_ar   TEXT NOT NULL DEFAULT '',
+    body_en      TEXT NOT NULL DEFAULT '',
+    body_ar      TEXT NOT NULL DEFAULT '',
+    cover        TEXT NOT NULL DEFAULT '',
+    cover_alt_en TEXT NOT NULL DEFAULT '',
+    cover_alt_ar TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'live', 'hidden', 'declined')),
+    published_on DATE,
+    published_at TIMESTAMPTZ,
+    created_by   BIGINT REFERENCES staff (id),
+    updated_by   BIGINT REFERENCES staff (id),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS blog_posts_live ON blog_posts (published_on DESC, published_at DESC, id DESC) WHERE status = 'live';
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

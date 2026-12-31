@@ -25,17 +25,6 @@ const INDUSTRY_TITLES: Record<IndustrySlug, Bi> = {
   "digital-products": bi("Digital products", "المنتجات الرقمية"),
 };
 
-/* the blog's posts, in the order they are listed when published on one day (their words: blogContent.ts) */
-export const BLOG_SLUGS = ["open-online-store-jordan", "busy-season-checklist", "instagram-to-online-store", "cliq-or-cash-on-delivery"] as const;
-export type BlogSlug = (typeof BLOG_SLUGS)[number];
-
-const BLOG_TITLES: Record<BlogSlug, Bi> = {
-  "open-online-store-jordan": bi("How to open an online store in Jordan", "كيف تفتح متجرًا إلكترونيًا في الأردن"),
-  "busy-season-checklist": bi("Get your online store ready for busy seasons in Jordan", "جهّز متجرك الإلكتروني للمواسم في الأردن"),
-  "instagram-to-online-store": bi("From Instagram to your own online store", "من إنستغرام إلى متجرك الإلكتروني"),
-  "cliq-or-cash-on-delivery": bi("CliQ or cash on delivery?", "كليك أم الدفع عند الاستلام؟"),
-};
-
 export const SITE_PAGES: SitePage[] = [
   { path: "/solutions/payments", title: bi("Payments", "المدفوعات") },
   { path: "/solutions/shipping", title: bi("Shipping", "الشحن") },
@@ -47,7 +36,6 @@ export const SITE_PAGES: SitePage[] = [
   ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s] })),
   { path: "/pricing", title: bi("Pricing", "الأسعار") },
   { path: "/blog", title: bi("Blog", "المدونة") },
-  ...BLOG_SLUGS.map((s) => ({ path: `/blog/${s}`, title: BLOG_TITLES[s] })),
   { path: "/faq", title: bi("FAQ", "الأسئلة الشائعة") },
   { path: "/about", title: bi("About", "من نحن") },
   { path: "/contact", title: bi("Contact", "تواصل معنا") },
@@ -55,17 +43,20 @@ export const SITE_PAGES: SitePage[] = [
 
 const PATHS = new Set(SITE_PAGES.map((p) => p.path));
 export const industryTitle = (s: IndustrySlug) => INDUSTRY_TITLES[s];
-export const blogTitle = (s: BlogSlug) => BLOG_TITLES[s];
 
 /** "/solutions/payments" → "/en/solutions/payments"; "/" → "/en" */
 export const enPath = (path: string) => (path === "/" ? "/en" : `/en${path}`);
 
-/** A page of the website (the landing page or one above), by its Arabic address, with or without "/en" in front.
-    Gives its Arabic address, or null for any other page. */
+/* a post of the blog: its posts are kept in the database and written in Diwan (server/blogPosts.ts), so any address of
+   that shape is a page of the website; one with no post is "not found" there (the same rule as BLOG_SLUG) */
+const BLOG_POST = /^\/blog\/[a-z0-9][a-z0-9-]{1,60}$/;
+
+/** A page of the website (the landing page, one above or a blog post), by its Arabic address, with or without "/en" in
+    front. Gives its Arabic address, or null for any other page. */
 export function sitePageOf(pathname: string): string | null {
   const p = pathname.replace(/(.)\/+$/, "$1");
   const ar = p === "/en" ? "/" : p.startsWith("/en/") ? p.slice(3) : p;
-  return ar === "/" || PATHS.has(ar) ? ar : null;
+  return ar === "/" || PATHS.has(ar) || BLOG_POST.test(ar) ? ar : null;
 }
 
 /** The same page in the other language: /x ↔ /en/x, or null when the page has no twin */

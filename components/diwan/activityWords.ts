@@ -99,6 +99,11 @@ const W: Record<string, [en: string, ar: string]> = {
   "page.edit": ["Edited an article for merchants", "عدّل مقالًا للتجار"],
   "page.status": ["Changed an article's status", "غيّر حالة مقال"],
   "page.delete": ["Deleted an article for merchants", "حذف مقالًا للتجار"],
+  /* the website's blog (Diwan > Website blog) */
+  "blog.create": ["Created a blog post", "أنشأ مقالًا في المدونة"],
+  "blog.edit": ["Edited a blog post", "عدّل مقالًا في المدونة"],
+  "blog.status": ["Changed a blog post's status", "غيّر حالة مقال في المدونة"],
+  "blog.delete": ["Deleted a blog post", "حذف مقالًا من المدونة"],
   /* no longer written (the website's copy lives in code); kept so older log lines still read in words */
   "website.change": ["Changed the website", "عدّل الموقع"],
   "website.reset": ["Reset part of the website", "أعاد جزءًا من الموقع لأصله"],

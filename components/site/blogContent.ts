@@ -1,31 +1,15 @@
-import { BLOG_SLUGS, blogTitle, type BlogSlug } from "./sitePages";
+import type { BlogPost } from "./blogRules";
 import { bi, type Bi } from "./words";
 
-/* The words of the blog (/blog and /blog/<slug>, components/site/blog.tsx), in both languages. Plain data, so the pages'
-   server files read the titles and descriptions for their metadata.
+/* The words of the blog's pages (/blog and /blog/<slug>, components/site/blog.tsx), in both languages, and the first
+   posts. The posts are kept in the database (table blog_posts, server/blogPosts.ts) and written in Diwan (Website blog);
+   BLOG_SEED is only what an empty table starts with, once, so the posts published before Diwan could write them stay.
 
    A post's text is plain text in the format of Bastah's pages for merchants (components/bastahPages.tsx): a blank line
    starts a paragraph, "## " a heading, "- " a list, [words](/path) a link. A link to a page of the site is written with
-   its Arabic address: on the English page it leads to the /en twin.
+   its Arabic address: on the English page it leads to the /en twin. */
 
-   To add a post: its slug and title in sitePages.ts (BLOG_SLUGS), its words here, its cover in public/landing/blog
-   (<slug>-640.webp and <slug>-1280.webp at 16:10, <slug>-share.jpg at 1200 x 630, and its line in credits.txt). */
-
-export type BlogPost = {
-  slug: string;
-  title: Bi;
-  /** the small label: what the post is about */
-  topic: Bi;
-  /** one or two lines: the card, the line under the title, and what search engines show */
-  summary: Bi;
-  body: Bi;
-  /** the day it was published (YYYY-MM-DD) */
-  date: string;
-  /** what the cover shows, for readers who can't see it */
-  coverAlt: Bi;
-};
-/** A post as the lists show it, without its text */
-export type BlogCard = Omit<BlogPost, "body"> & { minutes: Bi };
+export type { BlogCard, BlogPost } from "./blogRules";
 
 export const BLOG_META = {
   title: bi("Blog", "المدونة"),
@@ -42,7 +26,7 @@ export const BLOG_WORDS = {
   more: bi("Read next", "اقرأ أيضًا"),
 };
 
-const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
+const POSTS: Record<string, Omit<BlogPost, "slug" | "title" | "cover">> = {
   "open-online-store-jordan": {
     topic: bi("Getting started", "البداية"),
     date: "2026-12-31",
@@ -372,17 +356,14 @@ export function readTime(body: Bi): Bi {
   return bi(`${n} min read`, n === 1 ? "قراءة دقيقة" : n === 2 ? "قراءة دقيقتين" : `قراءة ${n} ${n <= 10 ? "دقائق" : "دقيقة"}`);
 }
 
-const postOf = (slug: BlogSlug): BlogPost => ({ slug, title: blogTitle(slug), ...POSTS[slug] });
-/** The post at an address, or null when there is none */
-export const blogPost = (slug: string): BlogPost | null => ((BLOG_SLUGS as readonly string[]).includes(slug) ? postOf(slug as BlogSlug) : null);
+/* the first posts' titles, and the order they are listed in when published on one day (the first is the newest) */
+const SEED_TITLES: Record<string, Bi> = {
+  "open-online-store-jordan": bi("How to open an online store in Jordan", "كيف تفتح متجرًا إلكترونيًا في الأردن"),
+  "busy-season-checklist": bi("Get your online store ready for busy seasons in Jordan", "جهّز متجرك الإلكتروني للمواسم في الأردن"),
+  "instagram-to-online-store": bi("From Instagram to your own online store", "من إنستغرام إلى متجرك الإلكتروني"),
+  "cliq-or-cash-on-delivery": bi("CliQ or cash on delivery?", "كليك أم الدفع عند الاستلام؟"),
+};
 
-/** Every post as a card, the newest first (posts of one day keep the order of BLOG_SLUGS) */
-export function blogCards(): BlogCard[] {
-  return BLOG_SLUGS.map((s) => {
-    const { body, ...card } = postOf(s);
-    return { ...card, minutes: readTime(body) };
-  }).sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export const blogCover = (slug: string, width: 640 | 1280) => `/landing/blog/${slug}-${width}.webp`;
-export const blogShare = (slug: string) => `/landing/blog/${slug}-share.jpg`;
+/** The posts an empty blog_posts table starts with (server/blogPosts.ts seedBlog), the newest first. Their covers are
+    their files in public/landing/blog (<slug>-640.webp, <slug>-1280.webp, <slug>-share.jpg; credits.txt). */
+export const BLOG_SEED: BlogPost[] = Object.entries(SEED_TITLES).map(([slug, title]) => ({ slug, title, ...POSTS[slug], cover: `/landing/blog/${slug}` }));

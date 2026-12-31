@@ -450,7 +450,8 @@ async function platformIds(c: Query): Promise<string[]> {
   const { rows } = await c.query(
     `SELECT design::text AS v FROM catalog_themes WHERE design::text LIKE '%/media/%'
      UNION ALL SELECT value::text FROM platform_settings WHERE value::text LIKE '%/media/%'
-     UNION ALL SELECT image || ' ' || slots::text FROM popups WHERE image LIKE 'http%/media/%' OR slots::text LIKE '%/media/%'`,
+     UNION ALL SELECT image || ' ' || slots::text FROM popups WHERE image LIKE 'http%/media/%' OR slots::text LIKE '%/media/%'
+     UNION ALL SELECT cover FROM blog_posts WHERE cover LIKE '/media/%'`,
   );
   return rows.flatMap((r) => mediaIdsIn(String(r.v)));
 }
