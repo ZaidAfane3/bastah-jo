@@ -99,7 +99,7 @@ To undo one later, use **Revert** on its pull request: that is a new release too
 | 32 | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) The light behind the mouse | Nothing | After: the light follows the mouse on the home page | Nothing |
 | 33 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | The code owner's approval (`Dockerfile`, `docker-compose.yml`) | First: free disk on the server. It keeps up to 5 GB, and nothing when less than 1 GB is free | The volume may be removed: `docker volume rm dukan-jo_media-sizes`. **Not** `dukan-jo_dukkan-db`: that is the database |
 | 34 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | Leave the setting off. Turn it on only after at least one more deploy | Before turning it on: `docs/database.md`, "Smaller saved values" | Off: nothing. Once it was on: put the small values back first, with the script that page names |
-| 35 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | **Medium risk:** after the low ones, on its own | After, on an iPhone too: product, Back; order, Back; sign in as a shopper, sign out, Back | Nothing |
+| 35 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | **Medium risk:** after the low ones, on its own. The code owner's approval (`docker-compose.yml`) | On an iPhone, best before: product, Back; an order, Back; sign in as a shopper, sign out, Back | Or without a new build: `PAGES_KEPT_FOR_BACK=off` in the server's `.env`, then make the container again |
 | 36 | [#162](https://github.com/ZaidAfane3/bastah-jo/pull/162) Orders confirmed together | **Medium risk:** after #153, on its own | After: confirm several test orders at once, and see the stock and the emails | Nothing |
 | 37 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Visitors of the same moment share a store page | **Medium risk:** last of the code. The code owner's approval (`docker-compose.yml`). It only matters once a store is busy, so it can wait | After: change a price, and see it in the store within a second. At each update of React or Next: `npm test` | Or without a new build: `STORE_PAGES_SHARED=off` in the server's `.env`, then make the container again |
 | 38 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
@@ -292,7 +292,8 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **Left as it is:** for a month, quarter or year still going, Reports asks for its figures each minute; they count visits and products too.
 - **Made safer (31 Dec):** each check now also brings one sum over all the store's orders, their history and refunds. If the browser's own sum differs, it reads everything. So a missed change is put right at the next check,
   not after 6 hours. History left out on purpose: the figures stayed right. Two readers, 232 checks during 1,164 writes: equal to a whole read. A check, `main` → now: small store 10.8 → 0.2 KB, 16 → 7 ms;
-  huge 6,252 → 0.2 KB, 4,591 → 153 ms, server CPU 4,663 → 6 ms. The price: a whole read takes about 12% longer (huge), 16 → 21 to 23 ms (small). Browser steps not repeated.
+  huge 6,252 → 0.2 KB, 4,591 → 153 ms, server CPU 4,663 → 6 ms. The price: a whole read takes about 12% longer (huge), 16 → 21 to 23 ms (small).
+- **Browser steps repeated on this version, next to `main`:** 792 screens of Reports and Home the same, and after changes made with the pages open 228 of 228 comparisons equal to a fresh load of `main`. The slow line and the old device were not repeated.
 
 ### E2. The Wallet reads every order for any period
 - **Status:** pull request [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145). **Win high, risk low** (medium until the last point). `server/wallet.ts`.
@@ -806,7 +807,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **A browser that sends 6 requests at a time gains less:** 6.9 → 1.2 s with 2,000 products (one earlier round).
 
 ### E33. Back loads the whole page again
-- **Status:** pull request [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163). **Win high, risk medium.** `middleware.ts`, `components/openPage.ts`, `components/keptPage.ts`, `components/storefront/checkoutAttempt.ts`.
+- **Status:** pull request [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163). **Win high, risk medium.** `middleware.ts`, `components/openPage.ts`, `components/keptPage.ts`, `components/storefront/visitorBasket.ts`.
 - **Before:** every page is sent with `no-store`, which also stops the browser from keeping the page a visitor leaves.
 - **Built:** the website's public pages and open stores, for someone not signed in, may be kept by his own browser. It is a list of what is open: anything else stays as it was. On return the store reads its prices and stock again.
 - **Before → after, until the page is seen again** (by turns, 2 to 5 runs each; few, but the ranges never meet):
@@ -817,7 +818,11 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
   | Big store | 963 → 57 ms | 1,742 → 52 ms | 2,008 → 129 ms |
   | `/pricing` | 133 → 44 ms | 895 → 42 ms | 509 → 90 ms |
 
-- **Found by testing, and fixed:** leaving while an order was being sent, then pressing Back, could end in a second order. After the fix: one order in 4 of 4 tries.
+- **Found by testing, and fixed:** (1) leaving while an order was being sent, then pressing Back, could end in a second order; (2) Chrome could show a signed-out shopper's name for a moment on Back.
+  Now a page where the cart, checkout, "Buy it now", the account or a form was used is not kept at all, so Back to it is as slow as before. The name: 98 of 98 checks clean, every drawn frame searched.
+- **A fault that is on `main` too, not fixed here:** leaving "Buy it now" in the moment the answer arrives, then Back and pressing again, made two orders in 44 of 100 tries on `main` and 34 of 100 here (10 and 10 when it arrives just before).
+- **A switch:** `PAGES_KEPT_FOR_BACK=off` turns it all off.
+- **Why medium:** Safari was never tried. Ten minutes on an iPhone would settle it.
 - **Did not hold:** "55 requests become 1". It was 3 to 6 before and is 2 to 5 after, as most files were already kept.
 - **Bad conditions:** price, stock, design, closing, cart, language and sign-in changed meanwhile; a shopper signed out; files of an older version gone; the kept page thrown away by the browser.
 - **Not tested:** Safari, real phones, the live site behind Cloudflare, Back at a merchant's own domain (its header was checked).
@@ -871,6 +876,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 
 - **The same:** all work together, the first big picture and the time until a press works.
 - **Checked:** 30 designs in both languages, and 12 other pages, at both addresses.
+- **After an independent review:** the "not found" page of a domain with no store had the same fault, now fixed too. The browser tab of an info page shows only the store's name there, as at its bastah.co address on `main`: an older fault, left for its own fix.
 - **Not tested:** a real domain through Cloudflare, Safari, Firefox, a real phone.
 
 ### E37. Stores are drawn again by the browser on fast visits
