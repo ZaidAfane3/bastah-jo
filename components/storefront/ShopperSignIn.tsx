@@ -113,7 +113,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
                 className={`${field} text-start`}
                 style={fieldRadius}
               />
-              <p id="shopper-email-hint" className="mt-2 text-xs opacity-60">{w.emailHint}</p>
+              <p id="shopper-email-hint" className="mt-2 text-xs opacity-60 max-md:opacity-75">{w.emailHint}</p>
             </>
           ) : (
             <>
@@ -160,7 +160,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
             {support.mailto && <p className="mt-2 w-full text-xs leading-relaxed opacity-75 [overflow-wrap:anywhere]">{w.noCode} <a href={support.mailto} dir="ltr" className="inline-block font-bold underline">{support.email}</a></p>}
           </div>
         ) : (
-          <p className="mt-4 text-xs leading-relaxed opacity-60">{w.madeByOrder}</p>
+          <p className="mt-4 text-xs leading-relaxed opacity-60 max-md:opacity-75">{w.madeByOrder}</p>
         )}
       </div>
     </div>

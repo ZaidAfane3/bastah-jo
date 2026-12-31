@@ -364,7 +364,7 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
           className="absolute top-full z-50 mt-2 w-64 overflow-hidden bg-white py-2 text-[var(--sf-text)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06]"
           style={{ ...ink, [side]: past, borderRadius: "min(var(--sf-r2), 16px)" } as CSSProperties}
         >
-          {who.name && <p className="flex whitespace-pre px-4 pb-2 pt-1 text-xs font-semibold opacity-60">{hello(w.hello, who.name)}</p>}
+          {who.name && <p className="flex whitespace-pre px-4 pb-2 pt-1 text-xs font-semibold opacity-60 max-md:opacity-75">{hello(w.hello, who.name)}</p>}
           {MENU.map((m) => (
             <MenuRow key={m.tab} icon={m.icon} text={tabWord(m.tab, w)} onClick={() => go(m.tab)} />
           ))}

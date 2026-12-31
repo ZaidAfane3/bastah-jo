@@ -692,7 +692,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
         <div>
           <label htmlFor="sh-email" className={label}>{w.email}</label>
           <input id="sh-email" dir="ltr" readOnly disabled value={p.email} aria-describedby="sh-email-note" className={`${field} text-start`} style={fieldRadius} />
-          <p id="sh-email-note" className="mt-1.5 text-xs opacity-60">{w.emailNote}</p>
+          <p id="sh-email-note" className="mt-1.5 text-xs opacity-60 max-md:opacity-75">{w.emailNote}</p>
         </div>
         <div>
           <label htmlFor="sh-phone" className={label}>{w.phone}</label>
