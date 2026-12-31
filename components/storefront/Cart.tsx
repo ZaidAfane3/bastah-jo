@@ -227,6 +227,9 @@ export const MadeUpStore = createContext(false);
     (`href`, opened in a new tab so the checkout stays as it is) or, where the store has no addresses of its own (the
     designer's preview), `onOpen` */
 export type StorePolicyLink = { key: LegalPage; title: string; href?: string; onOpen?: () => void };
+/* the two notes: on a phone one line high, growing with what is written where the browser can */
+const noteField = "h-auto resize-none py-2 max-md:h-11 max-md:min-h-11 max-md:[field-sizing:content] max-md:supports-[field-sizing:content]:h-auto";
+
 function PolicyLink({ link, newTab }: { link: StorePolicyLink; newTab: string }) {
   const cls = "font-semibold underline underline-offset-2 hover:opacity-80";
   if (link.href)
@@ -445,10 +448,11 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     if (open && (page || turn !== undefined) && !quick) setStep((x) => (x === "done" ? x : startAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startAt, turn]);
-  /* the cart page starts at its top at each step: the form's first fields are never above the screen */
+  /* the cart page, and every cart on a phone, starts at its top at each step: the form's first fields and the thank-you
+     are never above the screen */
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (open && page && scroller.current) scroller.current.scrollTop = 0;
+    if (open && scroller.current && (page || window.matchMedia("(max-width: 767.98px)").matches)) scroller.current.scrollTop = 0;
   }, [open, page, step, which]);
   /* "Buy it now" opens straight on the details, a new checkout each time (its own notes, none of an earlier one), and
      is gone once closed; the basket's view stays as it was, with its own notes (its thank-you waits to be seen) */
@@ -1181,7 +1185,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const suggestions = suggestFor(products, lines.map((l) => l.p), page || side ? 8 : 3);
   const rail = useRef<HTMLDivElement>(null);
   const slide = (d: 1 | -1) => rail.current?.scrollBy({ left: d * (lang === "ar" ? -1 : 1) * rail.current.clientWidth, behavior: "smooth" });
-  /* the phone's bar under the cart page: the total alone, the rest on a press */
+  /* the phone's bar under the cart page and under every checkout: the total alone, the rest on a press */
   const [sumsOpen, setSumsOpen] = useState(false);
   const field = (bad?: string) => { const k = skins[look] ?? skins.drawer; return `${k.field} ${bad ? k.fieldBad : k.fieldOk}`; };
   const set = (k: keyof typeof form, v: string) => {
@@ -1464,6 +1468,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
 
   const howMany = lang === "ar" ? (count === 1 ? "منتج واحد" : count === 2 ? "منتجان" : count <= 10 ? `${count} منتجات` : `${count} منتجًا`) : count === 1 ? "1 item" : `${count} items`;
   const totalLine = <p className={s.totalRow}><span>{feeOpen || wayLater ? w.totalBeforeDelivery : w.total}{page && <span data-sf-howmany=""> ({howMany})</span>}</span><span data-sf-amount="" dir="auto">{amount(wayLater ? roundFils(total - delivery) : total)}</span></p>;
+  const shipNote = shipCodeNote && <p role="status" className="text-xs font-semibold text-amber-700">{shipCodeNote}</p>;
   const sums = (
     <div className={s.sums}>
       <p className="flex justify-between gap-3"><span className="opacity-70">{w.subtotal}</span><span dir="auto">{amount(subtotal)}</span></p>
@@ -1479,9 +1484,20 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       ) : (
         <p className="flex justify-between gap-3"><span className="opacity-70">{w.delivery}{fast && <> · <bdi>{speedName(fast, lang)}</bdi></>}</span><span dir="auto">{delivery === 0 ? w.free : <CountUp value={delivery} format={amount} />}</span></p>
       )}
-      {shipCodeNote && <p role="status" className="text-xs font-semibold text-amber-700">{shipCodeNote}</p>}
+      {shipNote}
       {totalLine}
     </div>
+  );
+  const policyLine = step === "details" && policies.length > 0 && (
+    <p className="mt-2.5 text-center text-xs leading-relaxed opacity-75">
+      {w.policies}{" "}
+      {policies.map((x, i) => (
+        <Fragment key={x.key}>
+          {i > 0 && <span aria-hidden> · </span>}
+          <PolicyLink link={x} newTab={w.newTab} />
+        </Fragment>
+      ))}
+    </p>
   );
   const cta = (
     <>
@@ -1511,17 +1527,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         {sending ? <span aria-hidden className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" /> : <span aria-hidden>{icons.arrow}</span>}
       </button>
       {sending && slowSend && <p role="status" className="mt-2 text-center text-xs opacity-70">{w.stillPlacing}</p>}
-      {step === "details" && policies.length > 0 && (
-        <p className="mt-2.5 text-center text-xs leading-relaxed opacity-75">
-          {w.policies}{" "}
-          {policies.map((x, i) => (
-            <Fragment key={x.key}>
-              {i > 0 && <span aria-hidden> · </span>}
-              <PolicyLink link={x} newTab={w.newTab} />
-            </Fragment>
-          ))}
-        </p>
-      )}
+      {/* (on a phone they close the form instead, so the bar in view stays short) */}
+      {wideCart && policyLine}
     </>
   );
 
@@ -1738,7 +1745,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       {fulfil === "delivery" && ships && !noDelivery && (
         <div>
           <label htmlFor="co-delivery-note" className={s.label}>{w.deliveryNote}</label>
-          <textarea id="co-delivery-note" value={form.deliveryNote} onChange={(e) => set("deliveryNote", e.target.value)} rows={2} maxLength={ORDER_LIMITS.deliveryNote} placeholder={w.deliveryNotePh} className={`${field()} h-auto resize-none py-2`} />
+          <textarea id="co-delivery-note" value={form.deliveryNote} onChange={(e) => set("deliveryNote", e.target.value)} rows={2} maxLength={ORDER_LIMITS.deliveryNote} placeholder={w.deliveryNotePh} className={`${field()} ${noteField}`} />
         </div>
       )}
       {/* Bastah Ship's speeds for his city, once it has more than one: radio cards «عادي · 3.000 د.أ · خلال 2 إلى 3 أيام عمل»
@@ -1768,7 +1775,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       {speedGone && <p role="status" className="text-xs font-semibold text-amber-700">{w.speedGone.replace("{name}", seenSpeeds.current[speedPicked] ? speedName(seenSpeeds.current[speedPicked], lang) : "")}</p>}
       <div>
         <label htmlFor="co-note" className={s.label}>{w.note}</label>
-        <textarea id="co-note" value={form.note} onChange={(e) => set("note", e.target.value)} rows={2} maxLength={ORDER_LIMITS.note} className={`${field()} h-auto resize-none py-2`} />
+        <textarea id="co-note" value={form.note} onChange={(e) => set("note", e.target.value)} rows={2} maxLength={ORDER_LIMITS.note} className={`${field()} ${noteField}`} />
       </div>
       {/* the ways to pay (owner, 15 Dec 2026): a soft card per way, a real radio (hidden, reached by Tab and the arrows)
           drawn on the start side with the way's mark and its name once (CliQ and card: the logo, which says it) and a one-line
@@ -1796,7 +1803,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           })}
           {/* card, while it isn't a way to pay here: greyed out after the others, its radio off and never picked */}
           {!pays.includes("card") && pays.length > 0 && (
-            <label aria-disabled="true" className="flex min-h-[60px] cursor-not-allowed items-center gap-3 rounded-[var(--sf-ri,14px)] border border-dashed border-sf-text/15 px-3.5 py-3 opacity-50">
+            <label aria-disabled="true" className="flex min-h-[60px] cursor-not-allowed items-center gap-3 rounded-[var(--sf-ri,14px)] border border-dashed border-sf-text/15 px-3.5 py-3 opacity-50 max-md:min-h-0 max-md:border-transparent max-md:py-1">
               <input type="radio" name="co-pay" value="card" disabled className="sr-only" />
               <span aria-hidden className="h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-sf-text/30" />
               <PaymentMethodIcon method="card" size={24} />
@@ -1809,6 +1816,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         {/* no payment is taken yet: only a card says so (cash and CliQ have nothing to charge online); no "test order" wording reaches the customer */}
         {pay === "card" && <p className="mt-2 text-xs opacity-70">{w.cardNote}</p>}
       </fieldset>
+      {!wideCart && policyLine}
     </div>
   );
 
@@ -1873,7 +1881,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
                 <span className="min-w-0">
                   <bdi>{lineName(it, lang)}</bdi>
                   {it.colour && (
-                    <span className="opacity-70"> - <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-inset ring-black/20" style={{ background: it.colour.hex }} /> <bdi>{colourName(it.colour, lang)}</bdi></span>
+                    <span className="opacity-70 max-md:inline-block"> - <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-inset ring-black/20" style={{ background: it.colour.hex }} /> <bdi>{colourName(it.colour, lang)}</bdi></span>
                   )}
                   {it.size && <span className="opacity-60"> - <bdi>{it.size}</bdi></span>} <span dir="ltr" className="opacity-60">×{it.qty}</span>
                 </span>
@@ -2017,7 +2025,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             /* ("Buy it now" holds one product: it can only have gone, his cart is not what is empty) */
             lostShown.length || quick ? soldOutView : emptyView
           ) : luxe ? (
-            <div data-sf-cartgrid={step} data-title={page ? (step === "details" ? w.stepDetails : lang === "ar" ? "السلة" : "Cart") : undefined} className="mx-auto grid max-w-5xl gap-6 md:grid-cols-[minmax(0,1fr)_330px] md:gap-10">
+            <div data-sf-cartgrid={step} data-title={page ? (step === "details" ? w.stepDetails : lang === "ar" ? "السلة" : "Cart") : undefined} className="mx-auto grid max-w-5xl gap-6 max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_330px] md:gap-10">
               <div data-sf-cartmain="">{step === "details" ? (ordersPaused ? pausedView : detailsView) : cartView}</div>
               {/* the summary stays beside the products (under them on a phone) */}
               {(wideCart || step === "details" || (freeAt === "side" && !!freeLine) || !!couponBox || !!noteBox) && (
@@ -2051,10 +2059,10 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           {(!luxe || !wideCart) && step !== "done" && lines.length > 0 && (
             <div className={`sticky bottom-0 bg-[var(--sf-bg)] ${s.foot}`}>
               {side && step === "cart" && couponBox && <div data-sf-sidecode="">{couponBox}</div>}
-              {page && step === "cart" ? (
+              {(step === "details" ? !wideCart : page) ? (
                 <>
-                  {sumsOpen && sums}
-                  <button type="button" data-sf-sumsopen="" aria-expanded={sumsOpen} aria-label={w.summary} onClick={() => setSumsOpen((x) => !x)}>{sumsOpen ? <span>{w.summary}</span> : totalLine}<span aria-hidden className={sumsOpen ? "" : "rotate-180"}>{chevron}</span></button>
+                  {sumsOpen ? sums : shipNote}
+                  <button type="button" data-sf-sumsopen="" className="max-md:-mt-2 max-md:min-h-11" aria-expanded={sumsOpen} aria-label={w.summary} onClick={() => setSumsOpen((x) => !x)}>{sumsOpen ? <span>{w.summary}</span> : totalLine}<span aria-hidden className={sumsOpen ? "" : "rotate-180"}>{chevron}</span></button>
                 </>
               ) : sums}
               {side && step === "cart" ? (
