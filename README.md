@@ -262,6 +262,7 @@ Put them in `.env.local` for local work. The main ones:
 | Variable | What it is for |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection |
+| `PGOPTIONS` | Optional: more PostgreSQL settings for the app's connections, such as `-c work_mem=8MB`. The app turns query compiling (JIT) off by itself (`server/db.ts`); `-c jit=on` here turns it back on |
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |

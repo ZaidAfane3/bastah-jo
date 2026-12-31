@@ -89,7 +89,12 @@ function openAnswers(q: Queryable) {
 /* one pool for the whole server (kept on globalThis so the dev server's reloads don't open new ones). Nothing waits
    forever: a request that finds all 10 connections busy gives up after 10 s (the page says it can't load, rather than
    hanging), a query is stopped after 30 s, and a connection left inside a transaction is closed after 60 s so its
-   locks are freed. The start-up setup below is the one thing allowed longer. */
+   locks are freed. The start-up setup below is the one thing allowed longer.
+
+   jit=off: Postgres would compile a query it guesses to be big before running it, again on every run. Our big queries
+   are many small steps, so compiling costs more than it saves (Diwan's first page: most of its time).
+   A higher jit_above_cost can't tell them apart: the ones it hurts most are guessed the biggest. PGOPTIONS comes after,
+   so what it says wins (PGOPTIONS="-c jit=on" undoes this without a new build), as do options written in DATABASE_URL. */
 const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean };
 const pool = (g.dukkanPool ??= (() => {
   const p = new Pool({
@@ -99,6 +104,7 @@ const pool = (g.dukkanPool ??= (() => {
     idleTimeoutMillis: 30_000,
     statement_timeout: 30_000,
     idle_in_transaction_session_timeout: 60_000,
+    options: `-c jit=off ${process.env.PGOPTIONS ?? ""}`.trim(),
   });
   /* a connection waiting in the pool that the database drops (Postgres restarting, the network) must not crash the
      server: without a listener Node treats it as an uncaught error. The pool opens a new one when next asked. */
