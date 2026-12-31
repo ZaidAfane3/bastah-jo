@@ -1233,17 +1233,22 @@ export async function setStoreOrderStatus(accountId: string, serverId: string, s
   if (from !== undefined && (typeof from !== "string" || !STATUS_KEYS.includes(from as StatusKey))) return { result: "invalid" };
   const alone = () => changeAlone(accountId, serverId, status as StatusKey, from);
   /* new orders confirmed at the same moment (many selected on the Orders page) share one reading of the products */
-  const { done, alerts, was, freeUsed } = from === "pending" && status === "processing" ? await confirmInLine(accountId, serverId, alone, (ids) => confirmTogether(accountId, ids)) : await alone();
-  if (done.result === "ok") {
-    emailStockNotices(accountId, alerts);
-    freeUsedNotice(freeUsed);
-    /* the customer's email for the step this status starts (server/orderNotices.ts), once it is committed (a next-order
-       code made now goes in an email of its own: server/nextCodeEmails.ts) */
-    if (was.status !== status) orderNoticeSoon(accountId, serverId, status as string);
-    /* and his invoice, once the order reaches (or passes) the stage the store sends it at, once per order (server/invoiceEmails.ts) */
-    if (was.status !== status) invoiceEmailSoon(accountId, serverId, status as string);
-  }
-  return done;
+  const changed = from === "pending" && status === "processing" ? await confirmInLine(accountId, serverId, alone, (ids) => confirmTogether(accountId, ids)) : await alone();
+  tellOf(accountId, serverId, status, changed);
+  return changed.done;
+}
+
+/* the emails of a change, once it is committed */
+function tellOf(accountId: string, serverId: string, status: string, { done, alerts, was, freeUsed }: Changed): void {
+  if (done.result !== "ok") return;
+  emailStockNotices(accountId, alerts);
+  freeUsedNotice(freeUsed);
+  if (was.status === status) return;
+  /* the customer's email for the step this status starts (server/orderNotices.ts) (a next-order code made now goes in an
+     email of its own: server/nextCodeEmails.ts) */
+  orderNoticeSoon(accountId, serverId, status);
+  /* and his invoice, once the order reaches (or passes) the stage the store sends it at, once per order (server/invoiceEmails.ts) */
+  invoiceEmailSoon(accountId, serverId, status);
 }
 
 /* `alerts`: the products this confirmation took down to their low-stock number or to none: emailed once it is committed.
@@ -1307,6 +1312,8 @@ async function confirmTogether(accountId: string, ids: string[]): Promise<Map<st
        says whether it was saved: then these are the orders' answers, and their emails go */
     over = true;
     if (ready && xid && (await within(wasSaved(xid), 5_000).catch(() => false))) return ready;
+    /* saved after all, later still: done alone, its orders were found confirmed ("changed", no email), so theirs go now */
+    work.then((late) => late.forEach((changed, id) => tellOf(accountId, id, "processing", changed)), () => {});
     throw e;
   }
 }

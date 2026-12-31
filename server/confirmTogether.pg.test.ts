@@ -287,7 +287,7 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
   });
 
   /* the group's own COMMIT as a bad connection leaves it */
-  async function badCommit(what: "saved, then cut" | "saved, never answered" | "cut before it") {
+  async function badCommit(what: "saved, then cut" | "saved, never answered" | "cut before it" | "saved very late") {
     const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 50 }], ouds(1, 1, 1, 1));
     let group: unknown = null, hit = 0;
     type Client = { query: (...a: unknown[]) => Promise<unknown> };
@@ -303,7 +303,9 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
           if (a[0] !== "COMMIT" || group !== c) return real.apply(c, a);
           group = null;
           hit++;
+          if (what === "saved very late") await new Promise((r) => setTimeout(r, 38_000));
           await real.call(c, what === "cut before it" ? "ROLLBACK" : "COMMIT");
+          if (what === "saved very late") return;
           if (what === "saved, never answered") return new Promise((_, no) => undo.push(() => no(new Error("cut at last"))));
           throw new Error("Connection terminated unexpectedly");
         };
@@ -313,7 +315,7 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const got = await Promise.all(s.orders.map((id) => confirm(s, id)));
-      expect(got.map((r) => r.result)).toEqual(["ok", "ok", "ok", "ok"]);
+      expect(got.map((r) => r.result)).toEqual(what === "saved very late" ? ["ok", "changed", "changed", "changed"] : ["ok", "ok", "ok", "ok"]);
     } finally {
       spy.mockRestore();
       for (const f of undo.reverse()) f();
@@ -333,4 +335,7 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
   it("a COMMIT that is never answered: the same, after the line's limit", async () => {
     await badCommit("saved, never answered");
   }, 60_000);
+  it("a COMMIT that comes after its orders were given up: done once, and their emails still go, once", async () => {
+    await badCommit("saved very late");
+  }, 90_000);
 });
