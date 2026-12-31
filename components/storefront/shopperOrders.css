@@ -83,6 +83,8 @@
 .sho-stars label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; }
 .sho-stars:disabled label { cursor: default; }
 .sho-stars input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* (a rating that can only be deleted now: no faint circles over its stars. globals.css shows a disabled radio) */
+@media (max-width: 767.98px) { .sho .sho-stars input[type="radio"]:disabled { opacity: 0; } }
 .sho-stars svg { width: 26px; height: 26px; fill: #fff; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
 .sho-stars .is-on svg { fill: rgb(var(--lavender)); stroke: var(--accent); }
 .sho-stars label:has(input:focus-visible) { outline: 3px solid var(--accent); }

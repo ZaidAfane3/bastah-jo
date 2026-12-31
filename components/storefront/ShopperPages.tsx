@@ -460,6 +460,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
   now.current = { stars, text, show };
   const [state, setState] = useState<"idle" | "sending" | "sent" | "deleting">("idle");
   const [problem, setProblem] = useState("");
+  const fold = useRef<HTMLDivElement>(null);
   /* no longer delivered: only deleting it */
   const notNow = o.status !== "delivered";
   /* The server's answer (server/storeRatings.ts RateAnswer): the order's status now and its rating as saved, put on the
@@ -543,6 +544,8 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
                 aria-label={w.rateStars.replace("{n}", String(n))}
                 onChange={() => {
                   setPicked(n);
+                  /* the form it opens, once it is as tall as it gets */
+                  if (!stars) setTimeout(() => seeOpened(fold.current), 400);
                   edit(setStars)(n);
                 }}
               />
@@ -552,7 +555,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
           ))}
         </fieldset>
       </div>
-      <div className={`sho-fold${stars > 0 ? " is-open" : ""}`}>
+      <div ref={fold} className={`sho-fold${stars > 0 ? " is-open" : ""}`}>
         <div>
           <div className="sho-review-form">
             <label htmlFor={`${uid}-t`} className="block font-bold">{w.rateText}</label>
