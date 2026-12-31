@@ -631,7 +631,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
                           <span aria-hidden className="rqf-photo"><DkIcon name="orders" size={26} plain /></span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <b className="line-clamp-2"><bdi>{lineName(l, lang)}</bdi></b>
+                          <b className="line-clamp-2 max-md:line-clamp-none"><bdi>{lineName(l, lang)}</bdi></b>
                           {more && <small>{more}</small>}
                           <small>{money(l.price)}{l.left > 1 && l.ok && <> · <span className="whitespace-nowrap">{w.of.replace("{q}", String(q)).replace("{n}", String(l.left))}</span></>}</small>
                         </span>
