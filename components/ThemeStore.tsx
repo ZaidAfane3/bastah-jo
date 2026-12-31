@@ -9,6 +9,7 @@ import { DashboardBar } from "./DashboardBar";
 import { usePrefs } from "./Prefs";
 import { PreviewWindow } from "./ThemePopup";
 import { ThemePreview } from "./ThemePreview";
+import { ThemeCardShape } from "./ThemeSkeletons";
 import { themeWords } from "./themesContent";
 import { Glyph, KL, TwoTone } from "./themeIcons";
 import { btnGhost, btnInk, buyBtn, EASE, line, ownedBtn, pillFeatured, pillSoft, roundBtn, shadowLg, shine, SPRING, ThemesHead } from "./themeLook";
@@ -253,7 +254,9 @@ export function ThemeStore() {
             {/* the themes in the store now (Diwan: live) that pass the filter, in the chosen order: two a row on a phone,
                 then as many 300px-wide cards as fit (bigger: owner, 18 Dec 2026) (three beside the filter, four when it is folded away) */}
             <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-8 sm:gap-y-10 sm:[grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
-              {!ready && [0, 1, 2].map((i) => <div key={i} aria-hidden className={`skeleton h-[300px] rounded-[22px] border ${line}`} />)}
+              {/* (on a phone in the cards' own shape, the one its loading screen shows) */}
+              {!ready && [0, 1, 2, 3].map((i) => <ThemeCardShape key={i} />)}
+              {!ready && [0, 1, 2].map((i) => <div key={i} aria-hidden className={`skeleton h-[300px] rounded-[22px] border max-md:hidden ${line}`} />)}
               <AnimatePresence mode="popLayout" initial={false}>
                 {shown.map(({ theme: t, free, owned }, i) => (
                   <motion.article

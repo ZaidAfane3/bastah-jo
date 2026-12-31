@@ -13,6 +13,7 @@ import { usePrefs } from "./Prefs";
 import { PreviewEye, PreviewWindow } from "./ThemePopup";
 import { ThemePreview } from "./ThemePreview";
 import { Skeleton } from "./Skeleton";
+import { MyThemeCardShape } from "./ThemeSkeletons";
 import { themeWords } from "./themesContent";
 import { Glyph, TwoTone } from "./themeIcons";
 import { btnBad, btnGhost, btnInk, EASE, fadeUp, line, pillBrand, pillGood, pillSoft, roundBtn, ThemesHead } from "./themeLook";
@@ -378,7 +379,8 @@ export function MyThemes() {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-[18px]">
           {/* until the themes are read: cards shaped like the ones to come, not an empty grid */}
           {!state && reads.includes("failed") && <KindFailed lang={lang} kinds={SHOWS} className="col-span-full" />}
-          {!state && !reads.includes("failed") && [0, 1, 2].map((i) => <Skeleton key={i} className="h-[22rem] w-full rounded-[28px]" />)}
+          {!state && !reads.includes("failed") && [0, 1, 2].map((i) => <Skeleton key={i} className="h-[22rem] w-full rounded-[28px] max-md:hidden" />)}
+          {!state && !reads.includes("failed") && [0, 1].map((i) => <div key={i} className={`rounded-[28px] border ${line} bg-card p-3 md:hidden`}><MyThemeCardShape first={i === 0} /></div>)}
           {state && !shown.length && <p className="col-span-full rounded-[28px] border border-dashed border-dk-line px-5 py-[38px] text-center text-muted">{w.filters[show]} · 0</p>}
           {shown.map(({ at, paid, theme: t, kind }, i) => {
             const active = !!state && isActive(t, state);
