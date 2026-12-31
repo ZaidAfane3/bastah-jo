@@ -213,6 +213,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   [data-sf-skeleton] > * { animation: none; }
 }
+/* on a phone nothing of the words or icons shows through: no shadow of the letters around their blocks, a theme's own icon
+   (drawn before or after a button's words) as faint as the blocks, and no pulse for who asked for less motion */
+@media (max-width: 767.98px) {
+  [data-sf-skeleton] * { text-shadow: none !important; }
+  [data-sf-skeleton] :is(button, a, summary)::before, [data-sf-skeleton] :is(button, a, summary)::after, [data-sf-skeleton] button :has(> svg)::before { opacity: 0.16 !important; }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  [data-sf-skeleton] > :not([data-sf-backdrop]) { animation: none; }
+}
 
 /* Arabic needs looser lines and no negative tracking (it breaks letter joins). */
 [dir="rtl"] h1 { line-height: 1.55; letter-spacing: 0; }
