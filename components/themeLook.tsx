@@ -6,13 +6,13 @@ import { TwoTone, type KLName } from "./themeIcons";
 import { headChip } from "./dash/looks";
 
 /* the main button has the dashboard's `ink` colour (Lavender), in the mock-up's pill shape */
-const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-200 hover:-translate-y-px dk-press disabled:pointer-events-none disabled:opacity-60";
+const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-200 hover:-translate-y-px dk-press disabled:pointer-events-none disabled:opacity-60 max-md:min-h-[44px]";
 export const btnInk = `${btn} bg-ink text-onink hover:bg-deep`;
 export const btnGhost = `${btn} border border-dk-line bg-card text-fg hover:bg-soft`;
 export const btnBad = `${btn} bg-dk-bad text-white hover:brightness-110`;
 
-/* the round 32px icon buttons beside a theme's name (rename, preview) and the windows' × */
-export const roundBtn = "grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dk-line bg-card text-muted transition hover:bg-soft hover:text-fg";
+/* the round 32px icon buttons (44px on a phone) beside a theme's name (rename, preview) and the windows' × */
+export const roundBtn = "grid h-8 w-8 shrink-0 max-md:h-[44px] max-md:w-[44px] place-items-center rounded-full border border-dk-line bg-card text-muted transition hover:bg-soft hover:text-fg";
 
 /* the small labels («قيد الاستخدام», «نسختك», «مميّز», «تصميم بسطة») */
 const pill = "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11.5px] font-semibold leading-normal";

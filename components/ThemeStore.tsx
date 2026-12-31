@@ -298,19 +298,18 @@ export function ThemeStore() {
                           {isFeatured(t.id) && <span className="rounded-full border border-control px-2 py-0.5 text-[11.5px] font-semibold text-muted">{w.store.featured}</span>}
                         </div>
                         {!owned && waits?.theme === t.id && <p className="mt-1 text-[12px] leading-snug text-muted">{c.soonNote}</p>}
-                        {/* on a phone the two buttons are one under the other: two cards share the row, and beside each other
-                            «احصل عليه مجانًا» / "Get it free" did not fit */}
-                        <div className="mt-auto flex gap-2 pt-3 max-sm:flex-col">
+                        {/* on a phone two cards share the row: the preview is its eye alone, so both buttons stand side by side */}
+                        <div className="mt-auto flex gap-2 pt-3 max-sm:gap-1.5">
                           <button
                             type="button"
                             onClick={() => setPreviewing(t)}
                             aria-label={`${w.store.preview}: ${t.name[lang]}`}
-                            className={`${btnGhost} h-11 shrink-0 gap-1.5 px-3 text-[13.5px] sm:px-4`}
+                            className={`${btnGhost} h-11 shrink-0 gap-1.5 px-3 text-[13.5px] max-sm:w-[44px] max-sm:px-0 sm:px-4`}
                           >
                             <TwoTone name="eye" size={18} />
-                            <span>{w.store.preview}</span>
+                            <span className="max-sm:hidden">{w.store.preview}</span>
                           </button>
-                          <div className="min-w-0 sm:flex-1">{action(t, owned, "h-11 w-full px-2 text-[13.5px] sm:px-3")}</div>
+                          <div className="min-w-0 flex-1">{action(t, owned, "h-11 w-full px-2 text-[13.5px] max-sm:whitespace-normal max-sm:px-1 max-sm:text-[13px] max-sm:leading-tight max-sm:[&>svg]:hidden sm:px-3")}</div>
                         </div>
                       </div>
                     </div>
@@ -392,7 +391,8 @@ export function ThemeStore() {
                 <span className="pt-0.5">{w.store.photosNote}</span>
               </p>
               {previewRow && (
-                <div className="mt-5 grid gap-2.5">
+                /* on a phone it stays at the foot of the words, which scroll under it */
+                <div className="mt-5 grid gap-2.5 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:mt-3 max-sm:bg-card max-sm:px-4 max-sm:py-3">
                   {previewRow.owned && (
                     <span className="inline-flex items-center justify-center gap-[7px] rounded-full bg-dk-good-tint px-4 py-2.5 text-[13px] font-semibold text-dk-good">
                       <TwoTone name="check" size={20} />

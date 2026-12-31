@@ -30,6 +30,7 @@ import type { InfoPage } from "../InfoPages";
 import { readsOn } from "../storefront/footerColors";
 import { popT, hiddenWords } from "./panelWords";
 import { PHONE } from "../scrollLock";
+import { seeOpened } from "../seeOpened";
 
 /* the reason a setting is greyed out (see Blocked), in his language */
 export const why = (lang: Lang, ar: string, en: string) => (lang === "ar" ? ar : en);
@@ -896,12 +897,6 @@ export function SubShell({ lang, title, spot, tag = true, onBack, children }: { 
       </SpotScope.Provider>
     </div>
   );
-}
-
-/** On a phone what he just opened comes into sight, no further than needed: its fields open under the screen's edge there */
-export function seeOpened(el: Element | null) {
-  if (!window.matchMedia(PHONE).matches) return;
-  el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 /* the phone layout, for the few things a class cannot fold (see the product card's switches) */
