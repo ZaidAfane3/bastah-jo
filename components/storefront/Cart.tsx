@@ -24,7 +24,7 @@ import { categoriesOf, type StoreProduct } from "./useStoreData";
 import { anyCategoryOf, type CategoryItem } from "./categories";
 import { lineStock } from "./basketKeys";
 import { attemptRefused, DETAILS, keepAttempt, keepNow, keptAttempt, onForgotten, orderAnswered, refusedChoice, type Attempt, type Checkout, type SentKey } from "./checkoutAttempt";
-import { accountEmail, useShopper } from "./ShopperAccount";
+import { accountDetails, useShopper } from "./ShopperAccount";
 import { campaignNow } from "./campaignNote";
 import { cartKey, cartLinkOf, useServerCart } from "./visitorCart";
 import { PIC_SIZES } from "../picture";
@@ -135,6 +135,9 @@ function checkoutKey(): string {
    his account (checkoutAttempt.ts forgetCheckouts). */
 const detailsStore = (slug: string) => `${DETAILS}${slug.trim().toLowerCase()}`;
 const DETAIL_KEYS = ["name", "phone", "email", "city", "address"] as const;
+/* what his account fills in for him (ShopperAccount.tsx accountDetails) */
+const ACCOUNT_KEYS = ["name", "phone", "email"] as const;
+const NOT_FILLED = { name: "", phone: "", email: "" };
 /* the checkout's details before anything is typed or taken back (this very object: nothing to keep yet) */
 const NO_DETAILS = { name: "", phone: "", email: "", city: "", address: "", note: "", deliveryNote: "" };
 function keptDetails(slug: string): Partial<Record<(typeof DETAIL_KEYS)[number], string>> | null {
@@ -470,34 +473,39 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     setQuickWhy(null);
   }, [quick]);
   const [form, setForm] = useState(NO_DETAILS);
-  /* signed in to his account: its email is filled in when he wrote none, or in place of the last account's, and he can
-     change it */
+  /* signed in to his account: its name, mobile and email are each filled in when he wrote none, or in place of the last
+     account's, and he can change them */
   const asksDetails = !!orderTo && open && step === "details";
   const shopper = useShopper(asksDetails);
-  const filled = useRef("");
-  /* he changed the email here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
+  const filled = useRef(NOT_FILLED);
+  /* he changed the email, or the mobile, here himself; he went on past it: the city, the address, a note, a speed, a way to pay, or Place */
   const emailTyped = useRef(false);
+  const phoneTyped = useRef(false);
   const [wentOn, setWentOn] = useState(false);
   /* ("Buy it now" says nothing of the basket, which waits behind it) */
   const goesOn = () => void (quick || setWentOn(true));
-  const emailNow = useRef("");
-  emailNow.current = form.email;
+  const formNow = useRef(form);
+  formNow.current = form;
   useEffect(() => {
     if (!asksDetails || shopper.status !== "in") return;
     let here = true;
-    void accountEmail().then((email) => {
-      if (!here || !email || (emailNow.current.trim() && emailNow.current !== filled.current)) return;
-      if (email !== filled.current) setWentOn(false);
-      filled.current = email;
-      setForm((f) => ({ ...f, email }));
-      setErrors((e) => ({ ...e, email: undefined }));
+    void accountDetails().then((his) => {
+      if (!here || !his) return;
+      const [now, was] = [formNow.current, filled.current];
+      const mine = ACCOUNT_KEYS.filter((k) => !now[k].trim() || now[k] === was[k]);
+      if (mine.some((k) => his[k] !== was[k])) setWentOn(false);
+      filled.current = { ...was, ...Object.fromEntries(mine.map((k) => [k, his[k]])) };
+      const put = Object.fromEntries(mine.filter((k) => his[k] !== now[k]).map((k) => [k, his[k]]));
+      if (!Object.keys(put).length) return;
+      setForm((f) => ({ ...f, ...put }));
+      setErrors((e) => ({ ...e, ...Object.fromEntries(Object.keys(put).map((k) => [k, undefined])) }));
     });
     return () => void (here = false);
   }, [asksDetails, shopper.status, shopper.account]);
-  /* what he types is kept for this store in this browser as he types it (not the note, which is for one order, nor his
-     account's email, which is read again) */
+  /* what he types is kept for this store in this browser as he types it (not the note, which is for one order, nor what
+     his account filled in, which is read again) */
   useEffect(() => {
-    if (orderTo && form !== NO_DETAILS) keepDetails(orderTo, form.email === filled.current ? { ...form, email: "" } : form);
+    if (orderTo && form !== NO_DETAILS) keepDetails(orderTo, { ...form, ...Object.fromEntries(ACCOUNT_KEYS.filter((k) => form[k] === filled.current[k]).map((k) => [k, ""])) });
   }, [orderTo, form]);
   /* What Bastah's staff set in Diwan (platform settings): the ways to pay that are on, and the flat delivery price of Bastah
      Ship. A merchant with his own courier charges his own fee instead (set on the Delivery page). Orders reaching the
@@ -565,9 +573,11 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const sent = cityOk || !form.city ? form : { ...form, city: "" };
   /* the public store: the basket is kept on the server too once he typed a valid email or mobile, so the store can
      remind him of it if he leaves (visitorCart.ts); not while an order is on its way or just placed */
-  /* his account's email, filled in for him, is his for this basket only once he went on past it (owner, 27 Dec 2026) */
-  const emailSaid = sent.email ? sent.email !== filled.current || wentOn : emailTyped.current;
-  const keptFor = emailSaid ? sent : { ...sent, email: "", unsaid: true };
+  /* his account's details, filled in for him, are his for this basket only once he went on past them (owner, 27 Dec 2026) */
+  const said = (k: (typeof ACCOUNT_KEYS)[number]) => sent[k] !== filled.current[k] || wentOn;
+  const emailSaid = sent.email ? said("email") : emailTyped.current;
+  const phoneSaid = sent.phone ? said("phone") : phoneTyped.current;
+  const keptFor = { ...sent, ...(emailSaid ? {} : { email: "", unsaid: true }), ...(phoneSaid ? {} : { phone: "", unsaidPhone: true }), ...(said("name") ? {} : { name: "" }) };
   const serverCart = useServerCart(orderTo, lines.map((l) => ({ id: l.p.id, qty: l.qty, ...(l.size ? { size: l.size } : {}), ...(l.colour ? { colour: l.colour } : {}) })), keptFor, lang, sending || step === "done" || quick);
   const [payPicked, setPay] = useState<Pay>("cliq");
   /* from the first press of Place until an order is in, his choices for it are kept in this tab as he changes them, so a
@@ -589,8 +599,9 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     return onForgotten(() => {
       memory.current = { basket: { attempt: null, previous: [] }, quick: { attempt: null, previous: [] } };
       restart();
-      filled.current = "";
+      filled.current = NOT_FILLED;
       emailTyped.current = false;
+      phoneTyped.current = false;
       setWentOn(false);
       setForm(NO_DETAILS);
       setErrors({});
@@ -1190,7 +1201,8 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const field = (bad?: string) => { const k = skins[look] ?? skins.drawer; return `${k.field} ${bad ? k.fieldBad : k.fieldOk}`; };
   const set = (k: keyof typeof form, v: string) => {
     if (k === "email") emailTyped.current = true;
-    else if (k !== "name" && k !== "phone") goesOn();
+    else if (k === "phone") phoneTyped.current = true;
+    else if (k !== "name") goesOn();
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k as keyof typeof errors]) setErrors((e) => ({ ...e, [k]: undefined }));
   };

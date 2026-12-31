@@ -36,7 +36,7 @@ const hand = vi.hoisted(() => {
 vi.mock("react", async (real) => ({ ...(await real<object>()), ...hand.hooks }));
 vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true }));
 /* who the basket kept on the server is of, as the page last said it */
-const basketOf = vi.hoisted(() => ({ who: {} as { email?: string; phone?: string; unsaid?: boolean } }));
+const basketOf = vi.hoisted(() => ({ who: {} as { email?: string; phone?: string; name?: string; unsaid?: boolean; unsaidPhone?: boolean } }));
 vi.mock("./visitorCart", async (real) => ({ ...(await real<object>()), useServerCart: (_s: unknown, _l: unknown, who: object) => (Object.assign(basketOf, { who }), { restart() {} }) }));
 
 const storage = () => {
@@ -62,11 +62,11 @@ let lost: boolean;
 let contact: { phone: string; email: string } | undefined;
 /* a 409 "changed" it answers with, instead of taking the order */
 let refused: object | undefined;
-/* the shopper signed in to his account, and his email there */
-let shopper: { account: string; email: string } | undefined;
+/* the shopper signed in to his account, and his details there */
+let shopper: { account: string; email: string; name?: string; phone?: string } | undefined;
 vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
   if (url === "/api/shopper/me") return new Response(JSON.stringify(shopper ? { signedIn: true, name: "Sara", account: shopper.account } : { signedIn: false }));
-  if (url === "/api/shopper/profile" && shopper) return new Response(JSON.stringify({ result: "ok", account: shopper.account, profile: { name: "Sara", email: shopper.email } }));
+  if (url === "/api/shopper/profile" && shopper) return new Response(JSON.stringify({ result: "ok", account: shopper.account, profile: { name: shopper.name ?? "Sara", phone: shopper.phone ?? "", email: shopper.email } }));
   if (!url.endsWith("/orders")) return new Response("{}", { status: 404 });
   const b = JSON.parse(o?.body ?? "{}") as Sent;
   sent.push(b);
@@ -189,6 +189,36 @@ describe("what the checkout asks", () => {
     draw(1);
     await settle();
     expect(field("co-email")?.props.value).toBe("second@example.com");
+    shopper = undefined;
+    await refreshShopper();
+  });
+
+  it("signed in: his account's name and mobile are filled in too, never over what he wrote, nor kept in the browser", async () => {
+    const values = () => ["name", "phone", "email"].map((k) => field(`co-${k}`)?.props.value);
+    him({ name: "" });
+    shopper = { account: "n1", name: "Sara Ali", phone: "791234567", email: "sara@example.com" };
+    await refreshShopper();
+    draw(1);
+    await settle();
+    expect(values()).toEqual(["Sara Ali", "0791234567", "sara@example.com"]);
+    expect(local.getItem("bastah-details:s") ?? "").not.toMatch(/Sara|0791234567/);
+    /* not his for the basket's reminder before he goes on past them */
+    draw(null, {}, [1]);
+    expect(basketOf.who).toMatchObject({ name: "", phone: "", email: "", unsaid: true, unsaidPhone: true });
+    draw(1);
+    /* a gift for someone else: the name he writes stays, also once the page is opened again */
+    type("co-name", "Huda");
+    expect(values()[0]).toBe("Huda");
+    reload();
+    draw(1);
+    await settle();
+    expect(values()).toEqual(["Huda", "0791234567", "sara@example.com"]);
+    /* another account, with no mobile: the last one's goes */
+    shopper = { account: "n2", name: "Omar", email: "omar@example.com" };
+    await refreshShopper();
+    draw(1);
+    await settle();
+    expect(values()).toEqual(["Huda", "", "omar@example.com"]);
     shopper = undefined;
     await refreshShopper();
   });

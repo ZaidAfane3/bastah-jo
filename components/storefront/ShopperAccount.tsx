@@ -141,14 +141,17 @@ export async function notThisAccount(account: unknown): Promise<boolean> {
   return true;
 }
 
-/** The email of the account this page shows signed in, for a form that asks it (Cart.tsx); "" when it can't be read */
-export async function accountEmail(): Promise<string> {
+/** The name, mobile (07…) and email of the account this page shows signed in, for a form that asks them (Cart.tsx); null
+    when they can't be read */
+export async function accountDetails(): Promise<{ name: string; phone: string; email: string } | null> {
   try {
     const r = await fetch("/api/shopper/profile", { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } });
-    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { email?: unknown } }) : null;
-    return j?.account === me.account && typeof j.profile?.email === "string" ? j.profile.email : "";
+    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { name?: unknown; phone?: unknown; email?: unknown } }) : null;
+    if (!j?.profile || j.account !== me.account) return null;
+    const { name, phone, email } = j.profile;
+    return { name: typeof name === "string" ? name : "", phone: typeof phone === "string" && phone ? `0${phone}` : "", email: typeof email === "string" ? email : "" };
   } catch {
-    return "";
+    return null;
   }
 }
 

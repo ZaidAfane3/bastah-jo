@@ -23,7 +23,8 @@ PostgreSQL.
   (`?account=orders#o=<number>`, after his sign-in). The merchant switches the steps' emails on or off; the one for a
   cancelled order always goes (`server/orderNotices.ts`). A customer can't delete his account himself
   (`server/shoppers.ts` `deleteShopper` is there for a request to Bastah).
-- **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
+- **Checkout:** signed in, his account's name, mobile and email are filled in where he wrote none (`Cart.tsx`); the kept
+  basket gets them only once he goes on past them. Every order needs the customer's email (his account and the order's updates go by it)
   and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
 - **Merchant dashboard:** orders (board, archive, invoices, return requests, a bell reminder for orders out for delivery too long), products, wallet (what customers paid by way to pay, and the Bastah Card),
