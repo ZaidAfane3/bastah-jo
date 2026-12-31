@@ -78,3 +78,11 @@
 @media (prefers-reduced-motion: reduce) {
   .do, .do * { animation: none !important; transition: none !important; }
 }
+
+/* on a phone: smaller pictures, so both choices are nearly on one screen */
+@media (max-width: 767.98px) {
+  .do-sub { font-size: 14px; line-height: 23px; }
+  .do-pic { height: 88px; padding-bottom: 8px; }
+  .do-van { height: 64px; }
+  .do-scoot { height: 72px; }
+}

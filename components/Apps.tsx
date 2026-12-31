@@ -22,6 +22,7 @@ import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
 import { connectionWords, useConnections } from "./useConnections";
 import { whyRefused } from "./whyRefused";
+import { thumbArea } from "./touchArea";
 
 /* «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
    (/apps/<id>) with what it does and, on the same page, where he connects it (Claude: ClaudeSettings.tsx, Google Analytics:
@@ -96,13 +97,13 @@ function Cards({ apps, lang, all }: { apps: StoreApp[]; lang: Lang; all: AllStan
     <ul className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
       {apps.map((a, i) => (
         <li key={a.id} style={{ animationDelay: `${i * 60}ms` }} className={rise}>
-          <Link href={appPath(a.id)} className="block h-full rounded-[28px] border border-fg/10 bg-card p-5 transition-colors hover:border-primary/40 sm:p-6">
+          <Link href={appPath(a.id)} className="block h-full rounded-[28px] border border-fg/10 bg-card p-5 transition-colors hover:border-primary/40 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:[&>:first-child]:row-span-2 sm:p-6">
             <Logo id={a.id} size="h-14 w-14" />
-            <span className="mt-4 block text-[17px] font-bold">
+            <span className="mt-4 block text-[17px] font-bold max-sm:mt-0 max-sm:self-end">
               <bdi>{a.name[lang]}</bdi>
             </span>
-            <span className="mt-2 flex h-[22px] items-center text-sm">{said(a)}</span>
-            <span className="mt-3.5 block border-t border-fg/10 pt-3.5 text-sm leading-relaxed text-fg/80">{a.line[lang]}</span>
+            <span className="mt-2 flex h-[22px] items-center text-sm max-sm:mt-0.5">{said(a)}</span>
+            <span className="mt-3.5 block border-t border-fg/10 pt-3.5 text-sm max-sm:col-span-2 leading-relaxed text-fg/80">{a.line[lang]}</span>
           </Link>
         </li>
       ))}
@@ -149,7 +150,7 @@ export function AppPage({ app }: { app: StoreApp }) {
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="apps" subtabs={[w.page]} activeSub={0} />
       <main data-lang-fade className={main}>
-        <Link href="/apps" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-fg">
+        <Link href="/apps" className={`inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-fg ${thumbArea}`}>
           <span aria-hidden className="rtl:-scale-x-100">←</span>
           {w.back}
         </Link>
@@ -209,7 +210,7 @@ export function AppPage({ app }: { app: StoreApp }) {
             )}
           </div>
           {/* the app joined to Bastah */}
-          <div aria-hidden="true" className="dark-pattern relative flex h-[200px] items-center justify-center overflow-hidden rounded-[20px] bg-dk-ink min-[900px]:h-[260px]">
+          <div aria-hidden="true" className="dark-pattern relative flex h-[200px] max-sm:h-[140px] items-center justify-center overflow-hidden rounded-[20px] bg-dk-ink min-[900px]:h-[260px]">
             <Logo id={id} size="h-20 w-20" />
             <span className="w-16 border-t-2 border-dashed border-lavender sm:w-24" />
             {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed logo */}

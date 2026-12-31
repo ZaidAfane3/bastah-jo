@@ -342,7 +342,7 @@ export function StoreLink() {
                         state={saving.state}
                         disabled={!canSave}
                         title={tour ? demoOffText(lang) : undefined}
-                        className="me-2 flex-none whitespace-nowrap rounded-full bg-btn-ink px-3 py-1.5 text-xs font-semibold text-white transition enabled:hover:bg-btn-ink-hover disabled:cursor-not-allowed disabled:opacity-40"
+                        className="me-2 flex-none whitespace-nowrap rounded-full bg-btn-ink px-3 py-1.5 text-xs font-semibold text-white max-md:min-h-[36px] max-md:px-4 transition enabled:hover:bg-btn-ink-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {c.save}
                       </StatefulButton>
