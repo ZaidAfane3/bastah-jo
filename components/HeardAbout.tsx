@@ -19,10 +19,12 @@ import { useSending } from "./useSending";
 import { guideOn } from "./welcomeGuideState";
 import { whyRefused } from "./whyRefused";
 import { DkIcon } from "./dash/Icon";
-import { DK_ICONS } from "./dash/iconData";
+import { Arrow } from "./siteIcon";
+import "./heardAbout.css";
 
 /* «كيف سمعت عن بسطة؟» / "How did you hear about Bastah?" (owner, 15 Dec 2026): a small pop-up a new merchant gets once,
-   the first time he is signed in, with a few big choices (one tap answers) and «تخطي» / "Skip". Answered or skipped, it
+   the first time he is signed in, with a few picture cards (one tap answers; «أخرى» / "Other" opens a line for his own
+   words first) and «تخطي» / "Skip" (heardAbout.css; the cards: owner, 31 Dec 2026). Answered or skipped, it
    is never asked again: the server keeps it on the account (app/api/account/heard-about, accounts.heard_about). The
    choices are in the code (platformSettings.ts HEARD_CHOICES; «أخرى» / "Other" is always there); accounts made before it are never asked.
 
@@ -47,6 +49,7 @@ const words = {
     send: "Send",
     skip: "Skip",
     failed: "Your answer wasn't saved. Try again.",
+    chat: ["Where did you make your store?", "On Bastah. Try it!"],
   },
   ar: {
     title: (brand: string) => `كيف سمعت عن ${brand}؟`,
@@ -57,6 +60,7 @@ const words = {
     send: "إرسال",
     skip: "تخطي",
     failed: "لم تُحفظ إجابتك. حاول مجددًا.",
+    chat: ["وين عملت متجرك؟", "على بسطة، جرّبها!"],
   },
 };
 
@@ -123,14 +127,69 @@ function settle(done: boolean) {
   });
 }
 
-/* the menu's megaphone, huge, behind the page: its body in Lavender tint, its line Lavender (decoration only) */
-const [MEGAPHONE_BODY, MEGAPHONE] = [DK_ICONS.mega.t[1].d, DK_ICONS.mega.p[0][1].d];
-function BigMegaphone() {
+/* a chosen card stays green at least this long before the next step opens */
+const CHOSEN_MS = 450;
+
+/* The other companies' own files, unchanged, in public/brands. A file that is not there yet leaves its words (a logo) or
+   a plain white area (Google) in its place, and shows by itself once it is added under this name. */
+const LOGOS = [
+  { name: "Instagram", file: "/brands/instagram.svg" },
+  { name: "TikTok", file: "/brands/tiktok.svg" },
+  { name: "Facebook", file: "/brands/facebook.svg" },
+  { name: "Snapchat", file: "/brands/snapchat.svg" },
+];
+const GOOGLE = { en: "/brands/google-en.webp", ar: "/brands/google-ar.webp" };
+
+/** One of those files, or `children` until it has loaded (never a broken picture) */
+function BrandFile({ file, children }: { file: string; children?: React.ReactNode }) {
+  const [loaded, setLoaded] = useState(false);
   return (
-    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="rgb(var(--lavender))" strokeWidth="0.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d={MEGAPHONE_BODY} fill="rgb(var(--lavender-tint))" stroke="none" />
-      <path d={MEGAPHONE} />
-    </svg>
+    <>
+      {!loaded && children}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={file} alt="" hidden={!loaded} onLoad={() => setLoaded(true)} />
+    </>
+  );
+}
+
+/* the picture on each card, by its answer's id */
+function CardPicture({ id, lang }: { id: string; lang: "en" | "ar" }) {
+  if (id === "social")
+    return (
+      <span className="hear__logos">
+        {LOGOS.map((l) => (
+          <span key={l.name}>
+            <BrandFile file={l.file}>
+              <em dir="ltr">{l.name}</em>
+            </BrandFile>
+          </span>
+        ))}
+      </span>
+    );
+  if (id === "google")
+    return (
+      <span className="hear__google">
+        <BrandFile key={lang} file={GOOGLE[lang]}>
+          <span className="hear__blank" />
+        </BrandFile>
+      </span>
+    );
+  if (id === "friend")
+    return (
+      <span className="hear__chat">
+        {words[lang].chat.map((line) => (
+          <span key={line} dir={lang === "ar" ? "rtl" : "ltr"}>
+            {line}
+          </span>
+        ))}
+      </span>
+    );
+  return (
+    <span className="hear__dots">
+      <i />
+      <i />
+      <i />
+    </span>
   );
 }
 
@@ -143,6 +202,8 @@ export function HeardAbout() {
   const [otherOpen, setOtherOpen] = useState(false);
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState("");
+  /* the cards press themselves in turn once, as it opens, until he points at one (heardAbout.css) */
+  const [hint, setHint] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   /* whether this one holds the tab's pop-up place (read when the page goes away, after the state may have moved on) */
   const holds = useRef({ on: false });
@@ -220,7 +281,11 @@ export function HeardAbout() {
     const r = await form.send(async () => {
       setPicked(choice);
       setFailed("");
-      const said = await merchantCall("/api/account/heard-about", "POST", { choice, ...(choice === "other" && note.trim() ? { note: note.trim() } : {}) });
+      setHint(false);
+      const [said] = await Promise.all([
+        merchantCall("/api/account/heard-about", "POST", { choice, ...(choice === "other" && note.trim() ? { note: note.trim() } : {}) }),
+        choice !== "skip" && new Promise((shown) => setTimeout(shown, CHOSEN_MS)),
+      ]);
       /* he opened another page meanwhile: kept all the same, so it is not asked there. The place is freed only when this
          one holds it there: another pop-up may have it by now */
       if (said?.status === 200 && here.current !== from) {
@@ -245,61 +310,71 @@ export function HeardAbout() {
     void answer("skip");
   });
 
+  /* the focus starts on the page itself, not on its first card, which would look chosen */
+  useEffect(() => {
+    if (ask) box.current?.focus({ preventScroll: true });
+  }, [ask]);
+
   if (!ask) return null;
-  const choice = (id: string, label: string, wide = false) => (
-    <button
-      key={id}
-      type="button"
-      disabled={!!sending}
-      aria-pressed={sending === id || (id === "other" && otherOpen)}
-      onClick={() => (id === "other" ? setOtherOpen(true) : void answer(id))}
-      className={`min-h-14 rounded-2xl px-4 py-3 text-base font-semibold ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default ${
-        sending === id || (id === "other" && otherOpen) ? "bg-brand-mist ring-primary" : "bg-card ring-fg/10 hover:ring-primary/60 disabled:opacity-60"
-      } ${wide ? "col-span-2" : ""}`}
-    >
-      {label}
-    </button>
-  );
-  /* two to a row; with an odd number the last one takes the whole row */
   const all = [...ask.choices.map((c) => ({ id: c.id, label: lang === "ar" ? c.ar : c.en })), { id: "other", label: w.other }];
+  const press = (id: string) => {
+    if (sending) return;
+    setHint(false);
+    setOtherOpen(id === "other");
+    if (id !== "other") void answer(id);
+  };
+  const look = (id: string) => (sending === id ? "is-on" : id === "other" && otherOpen ? "is-open" : "");
   return (
-    /* the whole page, not a pop-up (owner, 16 Dec 2026), with a huge megaphone behind it; same questions and rules */
-    <div data-bastah-popup data-heard-about className="fixed inset-0 z-[100] overflow-y-auto overflow-x-hidden bg-page">
-      <div aria-hidden className="pointer-events-none fixed -bottom-[12vh] -end-[10vw] h-[95vh] w-[95vh] opacity-[0.16] rtl:-scale-x-100">
-        <BigMegaphone />
-      </div>
-      <div className="relative flex min-h-full flex-col px-5 py-6 sm:px-10">
+    /* the whole page, not a pop-up (owner, 16 Dec 2026) */
+    <div data-bastah-popup data-heard-about className="fixed inset-0 z-[100] overflow-y-auto overflow-x-hidden bg-card">
+      <div className="hear__top">
         <BastahLogo height={44} />
-        <div
-          ref={box}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="heard-about-title"
-          aria-describedby="heard-about-sub"
-          className="dash dk-pop m-auto w-full max-w-xl py-10 text-fg"
-        >
-        <DkIcon name="mega" size={40} />
-        <h2 id="heard-about-title" className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {w.title(brandName(lang))}
-        </h2>
-        <p id="heard-about-sub" className="mt-2 text-base leading-relaxed text-muted">
+      </div>
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="heard-about-title"
+        aria-describedby="heard-about-sub"
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          /* back from the page itself: to its last button, not out to the page under it */
+          if (e.key !== "Tab" || !e.shiftKey || e.target !== e.currentTarget) return;
+          e.preventDefault();
+          e.currentTarget.querySelector<HTMLElement>(".hear__skip")?.focus();
+        }}
+        className="hear dk-pop"
+      >
+        <h1 id="heard-about-title">{w.title(brandName(lang))}</h1>
+        <p id="heard-about-sub" className="hear__sub">
           {w.sub}
         </p>
-        <div className="mt-8 grid grid-cols-2 gap-3">
-          {all.map((c, i) => choice(c.id, c.label, all.length % 2 === 1 && i === all.length - 1))}
+        <div className={`hear__list ${hint ? "is-hint" : ""} ${sending && sending !== "skip" ? "is-done" : ""}`} onPointerOver={() => setHint(false)}>
+          {all.map((c) => (
+            <button key={c.id} type="button" data-value={c.id} onClick={() => press(c.id)} className={`hear__card ${look(c.id)}`}>
+              <span className="hear__pic" aria-hidden="true">
+                <CardPicture id={c.id} lang={lang} />
+              </span>
+              <span className="hear__row">
+                <span>{c.label}</span>
+                <span className="hear__go" aria-hidden="true">
+                  <Arrow flip={false} />
+                  <DkIcon name="check" plain />
+                </span>
+              </span>
+            </button>
+          ))}
         </div>
         {otherOpen && (
           <form
-            className="mt-4"
+            className="hear__other"
             onSubmit={(e) => {
               e.preventDefault();
               void answer("other");
             }}
           >
-            <label htmlFor="heard-about-note" className="mb-1.5 block text-sm font-semibold">
-              {w.otherLabel}
-            </label>
-            <div className="flex gap-2">
+            <label htmlFor="heard-about-note">{w.otherLabel}</label>
+            <div>
               <input
                 id="heard-about-note"
                 autoFocus
@@ -308,32 +383,21 @@ export function HeardAbout() {
                 maxLength={LIMITS.heardNote}
                 placeholder={w.otherHint}
                 onChange={(e) => (setNote(e.target.value), setFailed(""))}
-                className="h-11 min-w-0 flex-1 rounded-xl bg-page px-3 text-sm ring-1 ring-control placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary"
               />
-              <StatefulButton
-                type="submit"
-                state={picked === "other" ? form.state : "idle"}
-                className="h-11 shrink-0 rounded-xl bg-ink px-5 text-sm font-semibold text-onink transition hover:bg-deep"
-              >
+              <StatefulButton type="submit" state={picked === "other" ? form.state : "idle"} className="hear__send">
                 {w.send}
               </StatefulButton>
             </div>
           </form>
         )}
         {failed && (
-          <p role="alert" className="mt-3 text-sm text-red-600">
+          <p role="alert" className="mt-6 text-base text-red-600">
             {failed}
           </p>
         )}
-        <button
-          type="button"
-          disabled={!!sending}
-          onClick={() => void answer("skip")}
-          className="mt-4 h-11 w-full rounded-xl text-sm font-semibold text-muted transition hover:bg-soft hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
+        <button type="button" disabled={!!sending} onClick={() => void answer("skip")} className="hear__skip">
           {w.skip}
         </button>
-        </div>
       </div>
       <PopStyle />
     </div>
