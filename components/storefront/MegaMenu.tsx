@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { UnderHead } from "./headEnd";
 import type { Lang } from "../content";
 import { countNum, arProducts } from "../arCount";
 import { ProductImage } from "./parts";
@@ -66,7 +67,7 @@ const chevron = (open: boolean) => (
 
 /** One dropdown of the header: its button and, while open, its panel under the header (positioned against the header,
     which is the nearest positioned box: keep the boxes between them unpositioned) */
-export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onClose, compact, lang, triggerClass, triggerStyle, pad, pictures, counts, pop, small = false }: {
+export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onClose, compact, lang, triggerClass, triggerStyle, pad, pictures, counts, pop, small = false, underHead }: {
   title: string;
   items: MegaItem[];
   cards?: MegaCard[];
@@ -86,6 +87,8 @@ export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onCl
   pop: boolean;
   /* a small list under the button instead of the full-width panel (on a computer; a phone shows its list either way) */
   small?: boolean;
+  /* told of the panel while it is open: gives it where the header ends (headEnd.ts) */
+  underHead?: UnderHead;
 }) {
   const w = words[lang];
   const id = useId();
@@ -131,6 +134,7 @@ export function MegaMenu({ title, items, cards = [], viewAll, open, onOpen, onCl
       document.removeEventListener("scroll", scrolled, true);
     };
   }, [open, onClose]);
+  useLayoutEffect(() => (open ? underHead?.(panel.current) : undefined), [open, underHead]);
   /* the small list on a computer: placed against the header like the wide panel (the row of links scrolls sideways, so
      its edge cut off anything hanging below it), lined up under its own button */
   const [listAt, setListAt] = useState<{ left?: number; right?: number } | null>(null);
