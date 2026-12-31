@@ -462,6 +462,7 @@ html[dir="rtl"] .ret-track i.on { transform-origin: right; }
   .ob-drawer > header > .ret-pill { order: 1; margin-inline-start: 38px; }
   .ob-drawer > header:has(.ret-pill)::after { content: ""; flex-basis: 100%; }
   .ob-soft:has(> .ret-why) { flex-wrap: wrap; row-gap: 8px; }
+  .ob-soft:has(> .ret-why) > div { flex-basis: calc(100% - 44px); }
   .ob-soft > .ret-why { max-width: none; margin-inline-start: 44px; text-align: start; }
   .ret-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ret-photos a { width: auto; height: auto; aspect-ratio: 1; }
