@@ -83,6 +83,15 @@ function loadKeys() {
 /** True when a stored value is already encrypted */
 export const isSealed = (v: unknown): v is string => typeof v === "string" && v.startsWith(MARK);
 
+/** A sealed column's mark, as SQL: which sealing this is, without its text. It is the seal's own start (the 12 random bytes
+    and the 16 that check the text: 38 letters after "e1:"), so two saves never have the same one, even of the same text, and
+    one mark always means one text, in any database this key opens. (Postgres's own row version, xmin and ctid, does not:
+    both start over in a database put back from a copy.) Postgres reads only the first piece of a long value for it. "#"
+    stands before it so that db.ts does not take it for a sealed text. */
+export const sealMarkSql = (column: string) => `'#' || left(${column}, 41)`;
+/** Whether a mark is a sealed text's: a value from before encryption has no seal, so nothing to tell it by */
+export const isSealMark = (v: unknown): v is string => typeof v === "string" && v.length === 42 && v.startsWith(`#${MARK}`);
+
 /** Encrypts a text for the database. Empty text stays empty (nothing to hide, and "no value" keeps meaning that). */
 export function seal(text: string): string;
 export function seal(text: string | null | undefined): string | null;
@@ -94,15 +103,6 @@ export function seal(text: string | null | undefined): string | null {
   const body = Buffer.concat([c.update(text, "utf8"), c.final()]);
   return MARK + Buffer.concat([iv, c.getAuthTag(), body]).toString("base64");
 }
-
-/** A sealed column's mark, as SQL: which sealing this is, without its text. It is the seal's own start (the 12 random bytes
-    and the 16 that check the text: 38 letters after "e1:"), so two saves never have the same one, even of the same text, and
-    one mark always means one text, in any database this key opens. (Postgres's own row version, xmin and ctid, does not:
-    both start over in a database put back from a copy.) Postgres reads only the first piece of a long value for it. "#"
-    stands before it so that db.ts does not take it for a sealed text. */
-export const sealMarkSql = (column: string) => `'#' || left(${column}, 41)`;
-/** Whether a mark is a sealed text's: a value from before encryption has no seal, so nothing to tell it by */
-export const isSealMark = (v: unknown): v is string => typeof v === "string" && v.length === 42 && v.startsWith(`#${MARK}`);
 
 /* the text inside a sealed value, or null when it doesn't open with this key (or was never really sealed) */
 function decrypt(value: string): string | null {
