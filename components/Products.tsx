@@ -70,6 +70,7 @@ import { knownLabel, missingWords, otherLang, unusedWords, wordKey, type WordFie
 import { announceCategoryRenames, onCategoryRenames, withRenamedCategories } from "./categoryChanges";
 import { categoriesAsk, categoriesButtonWords, discountsLosing, listsLosing, ProductCategories } from "./ProductCategories";
 import { ProductRows } from "./ProductRows";
+import { showRow } from "./showRow";
 import { EmptyState } from "./dash/EmptyState";
 import { SALES_TAX, type SalesTax } from "./diwan/platformSettings";
 
@@ -800,15 +801,12 @@ export function Products() {
   /* the product just saved: its row comes into view and flashes */
   useEffect(() => {
     if (flash === null) return;
-    const show = () => document.querySelector(`[data-row="${flash}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    show();
-    /* once more as it stops: a row far away can have moved a little, the rows on the way having taken their own height
-       (products.css .pp-r) */
-    document.addEventListener("scrollend", show, { capture: true, once: true });
+    const row = document.querySelector(`[data-row="${flash}"]`);
+    const stop = showRow(row, row?.closest(".pp-rows") ?? null);
     const t = setTimeout(() => setFlash(null), 2400);
     return () => {
       clearTimeout(t);
-      document.removeEventListener("scrollend", show, { capture: true });
+      stop();
     };
   }, [flash]);
 
