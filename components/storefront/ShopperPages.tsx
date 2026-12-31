@@ -378,7 +378,7 @@ export function OrderDetails({ o, lang, money, onRated }: { o: Order; lang: Lang
           <li key={i}>
             <Photo src={it.image} />
             <span className="min-w-0 flex-1">
-              <b className="line-clamp-2"><bdi>{lineName(it, lang)}</bdi></b>
+              <b className="line-clamp-2 max-md:line-clamp-none"><bdi>{lineName(it, lang)}</bdi></b>
               <small>
                 {w.qty}: {it.qty}
                 {it.size ? ` · ${w.size}: ${it.size}` : ""}
