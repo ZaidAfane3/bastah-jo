@@ -228,7 +228,6 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/shop/opened` | POST | merchant, own data | yes | account ceiling | - | - | own |
 | `/api/shop/slug` | GET | merchant, own data | read only | own | - | query | own |
 | `/api/shopper/code` | POST | anyone | yes | own | JSON max 1_000 B | - | zod + own |
-| `/api/shopper/delete` | POST | shopper, own data | yes | own | JSON max 200 B | - | own |
 | `/api/shopper/logout` | POST | anyone | yes | - | - | - | own |
 | `/api/shopper/me` | GET | shopper, own data | read only | own | - | - | own |
 | `/api/shopper/orders` | GET | shopper, own data | read only | own | - | - | own |

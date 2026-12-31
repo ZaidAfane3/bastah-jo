@@ -90,7 +90,7 @@ export function onForgotten(f: () => void): () => void {
   open.add(f);
   return () => void open.delete(f);
 }
-/** The shopper signed out or deleted his account (ShopperAccount.tsx): what he typed at any store's checkout in this
+/** The shopper signed out (ShopperAccount.tsx): what he typed at any store's checkout in this
     browser goes, so the next person on a shared phone or computer doesn't find it filled in. A customer who never signed
     in keeps his. */
 export function forgetCheckouts(): void {

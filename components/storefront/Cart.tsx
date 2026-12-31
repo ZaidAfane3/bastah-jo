@@ -132,7 +132,7 @@ function checkoutKey(): string {
 
 /* A customer's details kept for one store in this browser (localStorage), so a reload or another visit finds them
    filled in. Only what a person types for any order: name, mobile, email, city and address. They go when he signs out of
-   his account or deletes it (checkoutAttempt.ts forgetCheckouts). */
+   his account (checkoutAttempt.ts forgetCheckouts). */
 const detailsStore = (slug: string) => `${DETAILS}${slug.trim().toLowerCase()}`;
 const DETAIL_KEYS = ["name", "phone", "email", "city", "address"] as const;
 /* the checkout's details before anything is typed or taken back (this very object: nothing to keep yet) */
@@ -581,7 +581,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const pay: Pay | null = pays.includes(payPicked) ? payPicked : pays[0] ?? null;
   const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "email" | "city" | "address", string>>>({});
   const [doneId, setDoneId] = useState(0);
-  /* he signed out or deleted his account: this checkout, still on the page, starts again with none of his details, and its
+  /* he signed out: this checkout, still on the page, starts again with none of his details, and its
      basket under a new key (the cart he left stays on the server as it is) */
   const { restart } = serverCart;
   useEffect(() => {

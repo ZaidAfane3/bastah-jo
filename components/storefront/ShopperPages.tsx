@@ -15,11 +15,9 @@ import type { NoticeWay } from "../orderNoticeRules";
 import { RATING_TEXT_MAX, ratingAfter, type RatingForm } from "./ratingRules";
 import type { ReturnPolicy, ReturnRequest as ReturnPage } from "./ReturnRequest";
 import type { ShopperOrder as Order } from "@/server/shoppers";
-import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, setOut, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
+import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
 import { seeOpened } from "../seeOpened";
 import { stayPut } from "../stayPut";
-import { useWindowFocus } from "./useWindowFocus";
-import { forgetCheckouts } from "./checkoutAttempt";
 import { Jod } from "../Jod";
 import { SHOPPER_NAME_MAX } from "../limits";
 import { W } from "./shopperWords";
@@ -158,7 +156,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             ) : shown === "profile" ? (
               <ProfilePage key={who.account} lang={lang} />
             ) : (
-              <SettingsPage key={who.account} lang={lang} onGone={onClose} />
+              <SettingsPage key={who.account} lang={lang} />
             )}
             {/* (on a phone what he came for is first) */}
             {compact && <div className="mt-6"><Together lang={lang} /></div>}
@@ -714,12 +712,10 @@ function ProfilePage({ lang }: { lang: Lang }) {
 
 /* ---------------- «الإعدادات» ---------------- */
 
-function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
+function SettingsPage({ lang }: { lang: Lang }) {
   const w = W[lang];
   const { p, setP, account, failed, load } = useProfile();
   const [busy, setBusy] = useState(false);
-  const [ask, setAsk] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState("");
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const toggle = async () => {
@@ -738,36 +734,6 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
       }
     } finally {
       setBusy(false);
-    }
-  };
-  const remove = async () => {
-    setRemoving(true);
-    setProblem("");
-    try {
-      const r = await post("/api/shopper/delete", { account, confirm: "delete" });
-      if (r.json?.result === "ok") {
-        setOut();
-        forgetCheckouts();
-        setAsk(false);
-        onGone();
-        return;
-      }
-      /* signed out meanwhile (his session ended, or an earlier press deleted it and its answer got lost): the sign-in
-         shows, as on the other pages */
-      if (r.status === 401) {
-        forgetCheckouts();
-        setAsk(false);
-        void refreshShopper(true);
-        return;
-      }
-      if (r.json?.result === "other-account") {
-        /* another shopper is signed in now: nothing was deleted */
-        setAsk(false);
-        await refreshShopper();
-      }
-      setProblem(r.status === 0 ? w.net : w.errSave);
-    } finally {
-      setRemoving(false);
     }
   };
   const rowCls = "flex items-center gap-4 px-5 py-4";
@@ -796,43 +762,8 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${p.promo ? "start-6" : "start-1"}`} />
           </button>
         </div>
-        {/* (the button goes under the words when the row is too narrow for both: a phone) */}
-        <div className={`${rowCls} flex-wrap`}>
-          <span className="shrink-0 opacity-75">{P.userX}</span>
-          <div className="min-w-0 flex-1 basis-[11rem]">
-            <p className="font-bold">{w.remove}</p>
-            <p className="mt-0.5 text-xs leading-relaxed opacity-65">{w.removeText}</p>
-          </div>
-          <button type="button" onClick={() => setAsk(true)} className="ms-auto h-10 shrink-0 px-5 max-md:h-11 text-sm font-bold transition hover:bg-red-50" style={{ color: RED, border: `1.5px solid ${RED}`, borderRadius: "var(--sf-pill)" }}>
-            {w.remove}
-          </button>
-        </div>
       </div>
       {problem && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{problem}</p>}
-      {ask && <ConfirmRemove lang={lang} busy={removing} onYes={() => void remove()} onNo={() => setAsk(false)} />}
     </section>
-  );
-}
-
-export function ConfirmRemove({ lang, busy, onYes, onNo }: { lang: Lang; busy: boolean; onYes: () => void; onNo: () => void }) {
-  const w = W[lang];
-  const box = useRef<HTMLDivElement>(null);
-  const no = useRef<HTMLButtonElement>(null);
-  /* while the account is being deleted nothing closes it: Cancel would not stop that, and its answer is seen */
-  useWindowFocus(true, box, busy ? () => {} : onNo, { first: no });
-  return (
-    <div ref={box} tabIndex={-1} className="fixed inset-0 z-[80] grid place-items-center p-4 outline-none" role="alertdialog" aria-modal="true" aria-labelledby="sh-rm-h" aria-describedby="sh-rm-t">
-      <button type="button" aria-label={w.cancel} tabIndex={-1} disabled={busy} onClick={onNo} className="absolute inset-0 bg-black/40" />
-      <div className="relative w-full max-w-md bg-white p-6 text-[var(--sf-text)] shadow-2xl" style={cardRadius}>
-        <h2 id="sh-rm-h" className="text-lg font-extrabold" style={{ fontFamily: "var(--sf-heading)" }}>{w.removeAsk}</h2>
-        <p id="sh-rm-t" className="mt-2 text-sm leading-relaxed opacity-75">{w.removeText} {w.removeSure}</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button ref={no} type="button" disabled={busy} onClick={onNo} className="h-11 px-5 text-sm font-bold ring-1 ring-black/15 disabled:opacity-60" style={{ borderRadius: "var(--sf-pill)" }}>{w.cancel}</button>
-          <button type="button" disabled={busy} onClick={onYes} className="h-11 px-5 text-sm font-bold text-white disabled:opacity-60" style={{ background: RED, borderRadius: "var(--sf-pill)" }}>
-            {busy ? w.removing : w.removeYes}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

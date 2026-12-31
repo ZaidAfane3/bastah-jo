@@ -64,7 +64,7 @@ export function wordsOwner(account: string) {
   }
   listeners.forEach((f) => f());
 }
-/** He signed out (or deleted his account) here: nothing he typed stays */
+/** He signed out here: nothing he typed stays */
 export function forgetWords() {
   keys().forEach((k) => write(k, null));
   owner = "";

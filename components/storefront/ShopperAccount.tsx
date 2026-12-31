@@ -70,7 +70,7 @@ export const ACCOUNT_WORDS = {
    session is over without his signing out here (from another tab, or it ran out). */
 export type Me = { status: "unknown" | "out" | "in"; name: string; account: string; switched: boolean; turn: number; last: string; ends: number };
 export const NOBODY: Me = { status: "unknown", name: "", account: "", switched: false, turn: 0, last: "", ends: 0 };
-/** Who is signed in after the server's answer (`here`: he signed out, or deleted his account, on this page) */
+/** Who is signed in after the server's answer (`here`: he signed out on this page) */
 export function meAfter(was: Me, j: { signedIn?: boolean; name?: unknown; account?: unknown } | null, here = false): Me {
   if (!j?.signedIn) return { ...was, status: "out", name: "", account: "", switched: false, ends: was.ends + (was.status === "in" && !here ? 1 : 0) };
   const account = typeof j.account === "string" ? j.account : "";
@@ -85,9 +85,9 @@ export const setMe = (v: Me) => {
   me = v;
   listeners.forEach((f) => f());
 };
-/* he signed out or deleted his account here: an answer asked for before that is an old one */
+/* he signed out here: an answer asked for before that is an old one */
 let outs = 0;
-export const setOut = () => {
+const setOut = () => {
   outs++;
   setMe(meAfter(me, null, true));
   forgetWords();
