@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Lang } from "./content";
 import { type DiscountType } from "./records";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
+import { holdScrollOnPhone } from "./scrollLock";
 
 /* The page's colours, in one place */
 export const tone = {
@@ -23,7 +24,7 @@ export const tone = {
 /* a white field on a soft panel, as the mock-up's .field */
 export const field = `w-full rounded-xl border border-control bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--primary)/.2)] aria-[invalid=true]:border-dk-bad`;
 /* the mock-up's pill buttons: black (ink), outlined (ghost), pale red (bad) */
-const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-semibold transition duration-200 dk-press";
+const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-semibold transition duration-200 dk-press max-md:min-h-[44px]";
 export const btnInk = `${btn} bg-btn-ink text-white hover:bg-btn-ink-hover`;
 export const btnGhost = `${btn} border ${tone.line} bg-white text-dk-ink hover:bg-dk-soft`;
 export const btnBad = `${btn} bg-dk-bad-tint text-dk-bad hover:bg-[#f7d3cf]`;
@@ -109,21 +110,24 @@ export function Modal({ labelledBy, onClose, children, className = "" }: { label
     const id = requestAnimationFrame(() => setOn(true));
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     document.addEventListener("keydown", onKey);
+    const freeScroll = holdScrollOnPhone();
     return () => {
+      freeScroll();
       cancelAnimationFrame(id);
       document.removeEventListener("keydown", onKey);
     };
   }, []);
   return (
-    <div className={`dash fixed inset-0 z-[90] grid place-items-center bg-[rgba(14,14,12,.42)] p-5 transition-opacity duration-[250ms] ${on ? "opacity-100" : "opacity-0"}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={labelledBy} className={`w-[min(560px,100%)] rounded-[28px] bg-white py-2.5 text-dk-ink shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)] transition-transform duration-[450ms] ${spring} ${on ? "" : "translate-y-2.5 scale-[.98]"} ${className}`}>
+    /* on a phone one column of the screen's own width: a long product name must be cut, not widen the window */
+    <div className={`dash fixed inset-0 z-[90] grid place-items-center max-md:grid-cols-[minmax(0,1fr)] bg-[rgba(14,14,12,.42)] p-5 transition-opacity duration-[250ms] ${on ? "opacity-100" : "opacity-0"}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby={labelledBy} className={`w-[min(560px,100%)] rounded-[28px] bg-white py-2.5 max-md:max-h-[calc(100dvh-2.5rem)] max-md:overflow-y-auto text-dk-ink shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)] transition-transform duration-[450ms] ${spring} ${on ? "" : "translate-y-2.5 scale-[.98]"} ${className}`}>
         {children}
       </div>
     </div>
   );
 }
 export const CloseX = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button type="button" onClick={onClick} aria-label={label} className={`grid h-[38px] w-[38px] place-items-center rounded-full border ${tone.line} bg-white text-sm`}>
+  <button type="button" onClick={onClick} aria-label={label} className={`grid h-[38px] w-[38px] place-items-center rounded-full border max-md:shrink-0 max-md:h-[44px] max-md:w-[44px] ${tone.line} bg-white text-sm`}>
     ✕
   </button>
 );
