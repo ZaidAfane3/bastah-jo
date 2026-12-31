@@ -155,6 +155,9 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
   const over = k.add === "hover" && !(ctx.compact && ctx.config.theme.fx?.includes("ghosn"));
   /* the words of the add button: also on it as data-word, for a theme that writes them in its own way (globals.css attr(data-word)) */
   const addWord = out ? (ctx.openProduct && !plus ? backWords[ctx.lang].button : c.soldOut) : !plus && p.colours?.length ? (ctx.lang === "ar" ? "اختر اللون" : "Choose a colour") : !plus && p.sizes?.length ? (ctx.lang === "ar" ? "اختر المقاس" : "Choose a size") : ownWords(ctx, "addToCart") || c.add;
+  /* on a phone the bag gives way where the button is too narrow for it beside the words, so they keep to one line (a theme
+     sets its own) */
+  const roomForBag = ctx.config.theme.fx?.length ? "gap-1.5" : ctx.lang === "ar" ? "[&>svg]:me-[clamp(0px,calc((100%-121px)*99),6px)] [&>svg]:w-[clamp(0px,calc((100%-121px)*99),20px)]" : "[&>svg]:me-[clamp(0px,calc((100%-133px)*99),6px)] [&>svg]:w-[clamp(0px,calc((100%-133px)*99),20px)]";
   const wideAdd = withAdd && !plus && (inBasket > 0 && !out ? (
           <div dir="ltr" data-sf-step="" className="mt-3 flex h-11 w-full items-center justify-between overflow-hidden rounded-[min(var(--sf-r),12px)] border-2 border-[var(--sf-text)] bg-white text-[var(--sf-text)]" style={surfaceInk(ctx, "#ffffff")}>
             <button
@@ -185,7 +188,7 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
             aria-label={out ? (ctx.openProduct ? `${backWords[ctx.lang].button}: ${p.name}` : c.soldOut) : `${(ownWords(ctx, "addToCart") || c.add)}: ${p.name}`}
             data-sf-add=""
             data-word={addWord}
-            className={`mt-3 flex h-11 w-full items-center justify-center rounded-[min(var(--sf-r),12px)] border font-bold transition ${ctx.compact ? "gap-1.5 px-1 text-[13px] leading-tight" : "gap-2 text-sm"} ${
+            className={`mt-3 flex h-11 w-full items-center justify-center rounded-[min(var(--sf-r),12px)] border font-bold transition ${ctx.compact ? `px-1 text-[13px] leading-tight ${roomForBag}` : "gap-2 text-sm"} ${
               out && !ctx.openProduct
                 ? "cursor-not-allowed border-black/10 bg-black/[0.05] text-sf-text/40"
                 : out

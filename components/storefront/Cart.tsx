@@ -1880,6 +1880,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
               <li key={lineId(it)} className="flex justify-between gap-3">
                 <span className="min-w-0">
                   <bdi>{lineName(it, lang)}</bdi>
+                  {it.colour && " "}
                   {it.colour && (
                     <span className="opacity-70 max-md:inline-block"> - <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-inset ring-black/20" style={{ background: it.colour.hex }} /> <bdi>{colourName(it.colour, lang)}</bdi></span>
                   )}
