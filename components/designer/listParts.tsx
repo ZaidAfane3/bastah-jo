@@ -120,7 +120,7 @@ export const reorder = <T,>(list: T[], from: number, to: number) => {
 /** A switch alone (its name is the card's name beside it), for a list card's on/off */
 export function OnOff({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="relative flex cursor-pointer items-center" title={label}>
+    <label className="relative max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-3 max-md:after:content-[''] flex cursor-pointer items-center" title={label}>
       <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} aria-label={label} className="peer sr-only" />
       <span aria-hidden dir="ltr" className="relative h-5 w-9 shrink-0 rounded-full bg-fg/20 transition-colors peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 peer-checked:[&>span]:left-[18px]">
         <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all" />
