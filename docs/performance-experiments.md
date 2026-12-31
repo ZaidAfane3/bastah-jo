@@ -10,10 +10,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 
 | Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk | Matters |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) Scrolling a store | Shoppers on phones, in stores with a bar above the header or a header that slides away | Longest frame at the start of a scroll, old phone: 171 to 503 → about 30 ms | High | Low | Now |
-| 2 | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) Backgrounds that stand still for the processor | Everyone on the website's home page or a store with the usual cover | How busy the page's thread is, untouched, old phone: 63 → 3% (home page), 47 → 0.3% (store) | High | Low | Now |
-| 3 | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) Quick restart | Every visitor of every store, at each update | No page while a merchant has a tab open: 14 to 15 → 3 to 4 s. Memory after the start 420 to 444 → 243 to 285 MB. Order emails no longer lost during it | High | Low (changes `Dockerfile`) | Now |
-| 4 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now |
+| 1 | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) Backgrounds that stand still for the processor | Everyone on the website's home page or a store with the usual cover | How busy the page's thread is, untouched, old phone: 63 → 3% (home page), 47 → 0.3% (store) | High | Low | Now |
+| 2 | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) Quick restart | Every visitor of every store, at each update | No page while a merchant has a tab open: 14 to 15 → 3 to 4 s. Memory after the start 420 to 444 → 243 to 285 MB. Order emails no longer lost during it | High | Low (changes `Dockerfile`) | Now |
+| 3 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now |
+| 4 | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) Scrolling a store | Shoppers on phones, in stores with a bar above the header or a header that slides away | Longest frame at the start of a scroll, old phone: 50 to 117 → 17 ms (24 or 200 products), 183 → 17 ms (a very long category) | High | Low | Now |
 | 5 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, small store: 10.8 → 0.2 KB, 16 → 7 ms; 60,000 orders: 6,252 → 0.2 KB, 4,591 → 153 ms | High | Low | Little now, more each month |
 | 6 | [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) Sign-ins no longer hold up the pages | Everyone, while many sign in at once or someone tries passwords | A store's page during 50 sign-ins: 2,998 → 112 ms; 200: 3,446 → 113 ms. Sign-ins themselves get slower in such a rush | High | Low | In a rush or an attack |
 | 7 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Merchants with many orders, and everyone while such a Wallet opens | A month, 60,000 orders: 2,398 → 210 ms; 5,000 orders: 225 → 26 ms. 10 at once no longer stop a server with 512 MB of heap | High | Low | With growth |
@@ -227,7 +227,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 ### 9. A style changed high up, or a drawing changed on every frame
 | Where | Measured | Fixed by |
 | --- | --- | --- |
-| `components/storefront/StorefrontTheme.tsx`: where the header ends is written on the store's outermost element while scrolling, so everything inside is styled again | Longest frame 374 → 33 ms, long category, old phone | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) |
+| `components/storefront/StorefrontTheme.tsx`: where the header ends is written on the store's outermost element while scrolling, so everything inside is styled again | Longest frame 183 → 17 ms, very long category, old phone | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) |
 | `components/CursorGlow.tsx`: the mouse's light does the same on the website | 10.8 → 0.69 ms a frame | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) |
 | `app/globals.css`, `components/home.css`: gradients that move are painted again 60 times a second | Page's thread 63 → 3% busy, old phone | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) |
 
@@ -834,6 +834,16 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
   | Theme whose header slides (Hattaf), old phone | 2,387 → 0 ms | 503 → 28 ms |
   | Long category, computer | 327 → 0 ms | 54 → 19 ms |
 
+- **Measured again, after an independent review found less** (56 to 58 → 39 to 43 ms in a 200-product category): the times above were taken while other work ran on the machine, which made `main` look worse. Alone on it (`main` and this fix in turns, medians of 3, old phone):
+
+  | Page | Style work | Longest frame |
+  | --- | --- | --- |
+  | Home, 24 products | 107 → 5 ms | 50 → 17 ms |
+  | Home, 200 products | 235 → 5 ms | 117 → 17 ms |
+  | Category in the 200-product store | 161 → 0 ms | 83 → 17 ms |
+  | Category in the 2,000-product store | 364 → 0 ms | 183 → 17 ms |
+
+  These are the figures the rank uses. The two themes were not measured again.
 - **The zeros were checked:** none of the three parts is on those pages at that moment.
 - **Same places:** 3,354 of 3,356 measured in all 29 themes and the default; the other 2 were `main` caught in the middle of a change. 174 of 180 pictures the same, 6 differ by 1 to 7 pixels.
 - **Nothing for** a store with no bar whose header stands still, nor for the rest of the scroll.
