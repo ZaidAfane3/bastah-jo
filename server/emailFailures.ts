@@ -26,11 +26,9 @@ export async function noteEmailFailure(f: EmailFailure, q?: Q): Promise<void> {
 }
 
 /** The same email went after all (tried again): its line goes */
-export const emailWentAfterAll = (accountId: string, kind: EmailKind, ref: string, q?: Q): Promise<void> => emailsWentAfterAll(kind, [{ accountId, ref }], q);
-/** The same for several of one kind */
-export async function emailsWentAfterAll(kind: EmailKind, list: { accountId: string; ref: string }[], q?: Q): Promise<void> {
+export async function emailWentAfterAll(accountId: string, kind: EmailKind, ref: string, q?: Q): Promise<void> {
   try {
-    await (q ?? (await db())).query(`DELETE FROM email_failures WHERE kind = $1 AND (account_id, ref) IN (SELECT * FROM unnest($2::bigint[], $3::text[]))`, [kind, list.map((x) => x.accountId), list.map((x) => x.ref.slice(0, 120))]);
+    await (q ?? (await db())).query(`DELETE FROM email_failures WHERE account_id = $1 AND kind = $2 AND ref = $3`, [accountId, kind, ref.slice(0, 120)]);
   } catch (e) {
     console.error("[email] a sent email's old failure could not be cleared:", (e as Error)?.message ?? e);
   }

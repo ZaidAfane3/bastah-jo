@@ -1,6 +1,6 @@
 /* One clock for Bastah's bulk email to Resend: the stores' campaigns (server/campaigns.ts, one batch request per turn),
    every store's automatic cart reminders (server/storeCarts.ts, one reminder per turn), the emails and invoices of the
-   orders merchants move on (server/orderMail.ts, one request per turn) and the notices a sweep emails to
+   orders merchants move on (server/orderMail.ts, one per turn, or quicker while Resend says there is room: server/orderPace.ts) and the notices a sweep emails to
    many stores (server/notify.ts sendQueuedNotices, one per turn) take turns on it, one request every
    PACE_MS for all of them together. Resend takes only a few requests a second for the whole of Bastah, and new orders' emails
    and sign-in codes are sent at once (unpaced), so the bulk senders together stay well under that, leaving room for

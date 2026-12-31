@@ -2,19 +2,17 @@
    real Postgres: LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_ordermail_test npx vitest run server/orderMail.pg.test.ts */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-/* Resend: how many emails it still takes now (then 429; several in one request all go or none), the answer it gives
-   instead, and what it was sent under which key */
-const resend = { takes: Infinity, status: 0, went: [] as { to: string; subject: string; key: string }[], turns: 0 };
+/* Resend: how many it still takes now (then 429), the answer it gives instead, and what it was sent under which key */
+const resend = { takes: Infinity, status: 0, went: [] as { to: string; key: string }[], turns: 0 };
 vi.mock("./resendPace", () => ({ PACE_MS: 0, resendTurn: async () => void resend.turns++ }));
 vi.stubEnv("RESEND_API_KEY", "x");
 vi.stubEnv("EMAIL_FROM", "Bastah <no-reply@example.test>");
 vi.stubGlobal("fetch", async (url: string, o: { headers: Record<string, string>; body: string }) => {
   if (!url.startsWith("https://api.resend.com/")) throw new Error(`not to be called: ${url}`);
   if (resend.status) return new Response("{}", { status: resend.status });
-  const list = [JSON.parse(o.body)].flat() as { to: string[]; subject: string }[];
-  if (resend.takes < list.length) return new Response("{}", { status: 429 });
-  resend.takes -= list.length;
-  for (const m of list) resend.went.push({ to: m.to[0], subject: m.subject, key: `${o.headers["Idempotency-Key"]} ${list.length > 1 ? m.to[0] : ""}` });
+  if (resend.takes <= 0) return new Response("{}", { status: 429 });
+  resend.takes--;
+  resend.went.push({ to: JSON.parse(o.body).to[0], key: o.headers["Idempotency-Key"] });
   return new Response("{}");
 });
 
@@ -48,7 +46,7 @@ describe.skipIf(!ok)("the emails of many orders", () => {
   const waiting = async () => Number((await pool.query(TABLES.map((t) => `SELECT 1 FROM ${t} WHERE email_at IS NOT NULL`).join(" UNION ALL "))).rowCount);
   /* the minute's sweep, once the wait of what was refused is over */
   const sweep = async () => {
-    for (const t of TABLES) await pool.query(`UPDATE ${t} SET email_at = CASE WHEN email_batch IS NULL THEN now() ELSE email_at END, batch_at = CASE WHEN email_batch IS NULL THEN batch_at ELSE now() END WHERE email_at IS NOT NULL`);
+    for (const t of TABLES) await pool.query(`UPDATE ${t} SET email_at = now() WHERE email_at IS NOT NULL`);
     await Promise.all([(await import("./orderNotices")).sweepOrderNotices(), (await import("./invoiceEmails")).sweepInvoiceEmails()]);
   };
   const settled = () => new Promise((r) => setTimeout(r, 500));
@@ -74,15 +72,11 @@ describe.skipIf(!ok)("the emails of many orders", () => {
     await vi.waitFor(async () => expect((await waiting()) + resend.went.length).toBe(40), { timeout: 10_000 });
     await settled();
     /* the line stopped at the refusal: no refusals one after another */
-    const first = resend.went.length;
-    /* (all 5, or fewer when more than it still takes were waiting to go in one request) */
-    expect(first).toBeGreaterThan(0);
-    expect(first).toBeLessThanOrEqual(5);
-    expect(await waiting()).toBe(40 - first);
+    expect(resend.went).toHaveLength(5);
     expect(resend.turns).toBeLessThanOrEqual(8);
     resend.takes = 12;
     await sweep();
-    expect(resend.went).toHaveLength(first + 12);
+    expect(resend.went).toHaveLength(17);
     resend.takes = Infinity;
     await sweep();
     await sweep();
@@ -90,7 +84,6 @@ describe.skipIf(!ok)("the emails of many orders", () => {
     const each = new Map<string, number>();
     for (const m of resend.went) each.set(m.to, (each.get(m.to) ?? 0) + 1);
     expect([each.size, [...new Set(each.values())], new Set(resend.went.map((m) => m.key)).size]).toEqual([20, [2], 40]);
-    expect(new Set(resend.went.map((m) => `${m.to} ${m.subject}`)).size).toBe(40);
     /* back and forth: none a second time */
     await so.setStoreOrderStatus(id, list[0], "processing", "delivered");
     await vi.waitFor(() => expect(resend.went).toHaveLength(41));
