@@ -958,6 +958,33 @@ html[data-proof-room] .dk-proof-room { display: block; }
 .dk-abot { display: flex; align-items: center; gap: 10px; padding-block: 10px; padding-inline: 20px 14px; border-top: 1px solid rgb(var(--dk-line)); background: rgb(var(--dk-soft)); }
 .dk-out { flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 9px 10px; margin-inline-start: -10px; border: 0; border-radius: 12px; background: none; color: rgb(var(--dk-bad)); font: 600 13.5px/1 var(--font-sans), system-ui, sans-serif; transition: background-color .2s; }
 .dk-out:hover { background: rgb(var(--dk-bad-tint)); }
+/* ---- on a phone: every button of the shared look is 44px for a thumb, or answers a press on 44px where it is drawn smaller.
+   The pages' own buttons are written in rem (h-11 is 41px here, the page's rem being 15px): they are brought up to it too ---- */
+@media (max-width: 767.98px) {
+  .dk-btn, .dk-btn--row { height: auto; min-height: 44px; }
+  .dk-link::before { content: ""; position: absolute; inset: -12px -6px; }
+  .dash :is(button, a, [role="button"]):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
+  .dash :is(button, a, [role="button"]):is(.w-9, .w-10, .w-11):not(.store-preview *) { min-width: 44px; }
+  .dash :is(input, select):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
+  .dk-nav, .dk-subs a, .dk-subs li > span { min-height: 44px; }
+  .dk-side-nav { overscroll-behavior: contain; }
+  .dk-sf-btn { width: 44px; height: 44px; }
+  .dk-ibtn { width: 44px; height: 44px; }
+  .dk-proof-room { width: 44px; height: 44px; }
+  .dk-acct { height: 44px; }
+  .dk-av:not(.big) { width: 36px; height: 36px; }
+  /* the name takes the room the buttons leave and is cut short there, so they always stay on one row, the courier proof's
+     mark among them */
+  .dk-crumbs { flex: 1 1 0; max-width: none; }
+  .dk-isb-pill { height: 44px; }
+  .dk-isb-x::before { content: ""; position: absolute; inset: -11px; }
+  .dk-isb-x { position: relative; }
+  .dk-isb-res { overscroll-behavior: contain; }
+  .dk-url, .dk-ahl button { min-height: 32px; }
+  .dk-out { min-height: 44px; }
+  .dk-drawer > header, .dk-drawer > .dk-drawer-body, .dk-drawer > footer { padding-inline: 16px; }
+  .dk-drawer > .dk-drawer-body { overscroll-behavior: contain; }
+}
 /* ---- end of the merchant dashboard's shared look ---- */
 
 /* ---- the Store link page's QR code card: the download pill, drawn by components/StoreQrCard.tsx.

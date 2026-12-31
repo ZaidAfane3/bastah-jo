@@ -10,7 +10,7 @@ import { pageLocal } from "./pageStorage";
    moved down. This browser keeps how much it took the last time, for the account, and the page starts with that room:
    - `above`, `greet`: what stands over the home page's cards (his plan, the setup's ribbon) and the greeting with the
      store's name, two heights for this width and language (Dashboard.tsx);
-   - `mark`: the bar has the courier proof's mark, which takes a row more on a phone (DashboardBar.tsx ProofMark). */
+   - `mark`: the bar has the courier proof's mark, which leaves less room for the page's name (DashboardBar.tsx ProofMark). */
 const KEPT = "bastah-room:";
 type Room = { w?: number; l?: string; above?: number; greet?: number; mark?: boolean };
 

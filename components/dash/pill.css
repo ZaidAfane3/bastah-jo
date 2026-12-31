@@ -45,3 +45,10 @@
 @media (prefers-reduced-motion: reduce) {
   .dk-pill-it, .dk-pill--chips .dk-pill-it::before { transition: none !important; }
 }
+
+/* on a phone: 40px options that answer a press on 44px or more */
+@media (max-width: 767.98px) {
+  .dk-pill .dk-pill-it { min-height: 40px; }
+  .dk-pill .dk-pill-it::after { content: ""; position: absolute; inset: -3px 0; }
+  .dk-pill--chips .dk-pill-it::after { inset-block: -4px; }
+}

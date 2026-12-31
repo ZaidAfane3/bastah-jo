@@ -215,7 +215,7 @@ export function BellPanel({
     <div role="dialog" aria-label={n.title} className={`${className} dk-bellpop overflow-hidden rounded-[18px] border border-dk-line bg-white text-dk-ink`}>
       <div className="flex items-center justify-between gap-3 px-5 pt-[18px]">
         <h2 className="font-display text-lg font-bold leading-tight">{n.title}</h2>
-        <button type="button" onClick={onMarkAll} disabled={unread === 0} className="py-1.5 font-display text-[12.5px] font-semibold text-[rgb(var(--brand-deep))] underline-offset-[3px] enabled:hover:underline disabled:cursor-default disabled:text-dk-muted">
+        <button type="button" onClick={onMarkAll} disabled={unread === 0} className="py-1.5 font-display text-[12.5px] font-semibold text-[rgb(var(--brand-deep))] underline-offset-[3px] enabled:hover:underline max-md:min-h-[44px] disabled:cursor-default disabled:text-dk-muted">
           {n.markAll}
         </button>
       </div>
@@ -789,7 +789,7 @@ export function DashboardBar({
 
           <GlobalSearch />
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
             {/* the courier-proof mark and the support tickets button are the app's own (owner's choice) */}
             {action}
             <ProofMark />

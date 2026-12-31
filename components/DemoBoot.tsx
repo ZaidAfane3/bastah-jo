@@ -117,8 +117,8 @@ function useTour() {
 /* The bar is near-black. It carries the .dash class (for the dashboard's font weights), and .dash sets the
    text to the page's own colour, which is near-black and wins over the bar's text-white. So the buttons (no label: owner, 20 Dec 2026) and the
    end button say white themselves. */
-const create = "rounded-lg bg-brand-light px-3.5 py-1.5 text-xs font-bold text-brand-dark transition hover:bg-brand-pale";
-const end = "rounded-lg border border-white/50 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10";
+const create = "max-md:min-h-[44px] max-md:px-5 rounded-lg bg-brand-light px-3.5 py-1.5 text-xs font-bold text-brand-dark transition hover:bg-brand-pale";
+const end = "max-md:min-h-[44px] max-md:px-5 rounded-lg border border-white/50 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10";
 
 /* a signed-in account: check its session and bring in its store from the server (accounts.ts; once per page load) */
 const useSessionCheck = () => useEffect(() => void (notMerchantPage() || syncOnOpen()), []);
