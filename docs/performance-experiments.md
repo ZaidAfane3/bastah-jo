@@ -10,36 +10,53 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 
 | Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk | Matters |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
-| 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
-| 3 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Merchants with many orders, and everyone while such a Wallet opens | A month, 60,000 orders: 1,249 → 90 ms; 5,000 orders: 102 → 14 ms; 100 orders: the same. 10 at once no longer stop a server with 512 MB of heap | High | Medium | Only with growth |
-| 4 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails sent together | Customers of every store, when a merchant moves many orders at once | One store's 200 emails (100 orders, its limit for a day): 239 → 4.4 s; 10 emails: 11.0 → 1.4 s; 2 emails: the same | High | Medium | A little now, more with growth |
-| 5 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
-| 6 | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) Long categories open with 48 products | Shoppers in categories, searches and lists with more than 48 products | Open 1,400 products, old device: 6.6 → 0.6 s; 140 products: 1.07 → 0.76 s; 48 or fewer: the same | High | Medium | Once a list passes 48 products |
-| 7 | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) Products page: typing draws only what changed | Merchants with hundreds of products | A letter shows, old device: 1,369 → 119 ms (2,000 products), 191 → 93 ms (200), 92 → 70 ms (24) | High | Low | A little now, more with growth |
-| 8 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Carts read only their own products | Every store while many shoppers fill carts at a big one | 50 carts at once: slowest order at another store 2,871 → 179 ms; one small-store order 30 → 24 ms | High | Medium | A little now, more with growth |
-| 9 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Store pages kept for 30 seconds | Shoppers of a busy store, and every other store meanwhile | Pages a second with 50 visitors: 16 → 148 (24 products), 0 → 50 (2,000); a quiet mixed day: CPU per visit 70 → 60 ms | High | High | Once a store is busy (an ad, a launch) |
-| 10 | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) Each theme's styles only where used | Everyone on a first visit, stores and the website | First paint, slow network: small store 7.6 → 5.6 s, website's home 7.5 → 5.4 s | Medium | Medium | Now, every store |
-| 11 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Store page drawn and sent once | Shoppers, on every store page | Page 39 → 26 KB (24 products), 259 → 147 KB (2,000); server CPU per view about 55 → 40 ms, 498 → 288 ms | Medium | Medium | Now, every store |
-| 12 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
-| 13 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Medium | Now, every store |
-| 14 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 80 to 114 → 4 ms; the whole page about 405 → 255 ms; 24 products: 45 → 42 ms | Medium | Medium | A little now, more with growth |
-| 15 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
-| 16 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 17 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 18 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 19 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
-| 20 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24), with made-up products; with random text the value itself is only 2.2 to 3.5 times smaller. Waiting time: the same | Low to medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 21 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | Merchants with thousands of orders | Orders board, 60,000 orders: 163 → 74 ms; 100 orders: the same | Low | Low | Only with growth |
-| 22 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
-| 23 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 1 | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) Scrolling a store | Shoppers on phones, in stores with a bar above the header or a header that slides away | Longest frame at the start of a scroll, old phone: 171 to 503 → about 30 ms | High | Low | Now |
+| 2 | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) Backgrounds that stand still for the processor | Everyone on the website's home page or a store with the usual cover | How busy the page's thread is, untouched, old phone: 63 → 3% (home page), 47 → 0.3% (store) | High | Low | Now |
+| 3 | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) Quick restart | Every visitor of every store, at each update | No page while a merchant has a tab open: 14 to 15 → 3 to 4 s. Memory after the start 420 to 444 → 243 to 285 MB. Order emails no longer lost during it | High | Low (changes `Dockerfile`) | Now |
+| 4 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now |
+| 5 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, small store: 10.8 → 0.2 KB, 16 → 7 ms; 60,000 orders: 6,252 → 0.2 KB, 4,591 → 153 ms | High | Low | Little now, more each month |
+| 6 | [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) Sign-ins no longer hold up the pages | Everyone, while many sign in at once or someone tries passwords | A store's page during 50 sign-ins: 2,998 → 112 ms; 200: 3,446 → 113 ms. Sign-ins themselves get slower in such a rush | High | Low | In a rush or an attack |
+| 7 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Merchants with many orders, and everyone while such a Wallet opens | A month, 60,000 orders: 2,398 → 210 ms; 5,000 orders: 225 → 26 ms. 10 at once no longer stop a server with 512 MB of heap | High | Low | With growth |
+| 8 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | A little now, more with growth |
+| 9 | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) Long categories fill in below the screen | Shoppers in long categories, searches and lists | First products on screen, old device: 1,400 products 9,984 → 471 ms; 140: 1,028 → 400 ms; 15: the same. All 1,400 take as long as before | High | Low | Once lists grow |
+| 10 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Carts read only their own products | Every store, while many shoppers fill carts at a big one | 50 carts at once: slowest order at another store 3,515 → 209 ms | High | Low | With growth |
+| 11 | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) Products page: typing draws only what changed | Merchants with hundreds of products | A letter shows, old device: 1,369 → 119 ms (2,000 products), 191 → 93 ms (200), 92 → 70 ms (24) | High | Low | A little now, more with growth |
+| 12 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | Visitors of the website and the stores who press Back | Small store, slow line: 1,034 to 1,116 → 50 to 73 ms; fast line 448 → 55 ms; old phone 1,446 → 139 ms | High | Medium | Now |
+| 13 | [#162](https://github.com/ZaidAfane3/bastah-jo/pull/162) Orders confirmed together | Merchants with big stores who confirm many orders at once, and their shoppers meanwhile | 50 orders, 2,000 products: 5.9 → 0.4 s; 24 products: 0.65 → 0.3 s | High | Medium | With growth |
+| 14 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Visitors of the same moment share a store page | Shoppers of a busy store, and every other store meanwhile | Pages a second, 50 visitors: 14 to 22 → 57 to 108 (24 products), 0 to 2.4 → 15 to 26 (2,000). Nothing for a quiet store | High | Medium | Once a store is busy |
+| 15 | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) Each theme's styles only where used | Everyone on a first visit, stores and the website | First paint, slow network: small store 7.6 → 5.6 s, website's home 7.5 → 5.4 s | Medium | Low | Now |
+| 16 | [#154](https://github.com/ZaidAfane3/bastah-jo/pull/154) The website's home page not hidden | Everyone's first visit to the website | Headline readable: slow network 18.8 → 8.0 s, old device 2.8 → 1.9 s, fast the same | Medium | Low | Now |
+| 17 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Store page drawn and sent once | Shoppers, on every store page | Page before compression 208 → 125 KB (24 products), 2,438 → 1,258 KB (2,000); server CPU 60 → 51 to 54 ms, 456 → 260 ms | Medium | Low | Now |
+| 18 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now |
+| 19 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again: 592 → 16 ms; the first time, and names in other alphabets or with emoji: the same | Medium | Low | Now |
+| 20 | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) The light behind the mouse | Visitors of the website with a mouse | Style work a frame 10.8 → 0.69 ms; slow computer 12 → 34 frames a second | Medium | Low | Now |
+| 21 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | Customers of every store, when many orders move at once | One store's 200 emails: 239 → 40 s; 10 emails: 11.0 → 2.1 s; 2 emails: the same | Medium | Low | A little now, more with growth |
+| 22 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Merchants and shoppers on a quiet site | First request after a quiet minute: Orders board 28.8 → 13.9 ms, Home 116 → 61 ms. A busy site: nothing | Medium | Low | Now, while it is quiet |
+| 23 | [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153) Confirming one order | Merchants with big stores | 2,000 products: 155 → 55 to 61 ms; 200: 30 to 41 → 15 ms | Medium | Low | With growth |
+| 24 | [#158](https://github.com/ZaidAfane3/bastah-jo/pull/158) Returns page | Merchants with many return requests | 300 requests: 420 → 38 ms; 6 requests: 16 to 21 → 9 to 10 ms | Medium | Low | With growth |
+| 25 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 131 to 151 → 7 ms; 24 products: 9 to 10 → 5 to 7 ms | Medium | Low | A little now, more with growth |
+| 26 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
+| 27 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small |
+| 28 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | With growth |
+| 29 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms | Medium | Low | With growth |
+| 30 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | With growth |
+| 31 | [#165](https://github.com/ZaidAfane3/bastah-jo/pull/165) Prices written with a kept formatter | Shoppers of long categories; merchants with thousands of products | Server time of a long category page 99 → 87 ms; opening 2,000 products on an old computer about 1 s less of 8.5 to 12. Elsewhere under the noise | Low | Low | With growth |
+| 32 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | Merchants with thousands of orders | Orders board, 60,000 orders: 163 → 74 ms; 100 orders: the same | Low | Low | With growth |
+| 33 | [#159](https://github.com/ZaidAfane3/bastah-jo/pull/159) Diwan's later pages of stores | The team, past the first page | Page 20 of the stores: 665 → 16 ms; the first page: the same | Low | Low | With growth |
+| 34 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | With growth |
+| 35 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | With growth |
+| 36 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's log and backups, on each product change | Nothing as merged. Switched on: log for one price 1,991 → 106 KB (2,000 products), 25 → 5 KB (24), with made-up products; less with real ones | None as merged | Low (medium once switched on; advice: leave it off) | Not switched on |
 
-All the fixes of this round are in pull requests; none is still being built. A short section of rules for `CLAUDE.md`, drawn from the report below, is in [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) (no speed of its own, low risk).
+**In numbers:** 11 with a high win and a low risk, 3 high and medium, 16 medium and low, 5 low and low, and #136, which does nothing until it is switched on. No pull request is high risk.
+On 31 Dec the owners of every pull request that wasn't low went back to lower its risk; each experiment says how, and what of the win it cost.
+
+A short section of rules for `CLAUDE.md`, drawn from the report below, is in [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) (no speed of its own, low risk).
+
+**The friend's find.** Which one it is isn't known. The two that fit "10x in the runtime" best are [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) (how the server starts and stops) and [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) (Node's own line of helper threads).
 
 ## Recommended merge order
 
-All 25 pull requests were merged together in this order on a throwaway local copy, which was never pushed. They merge without a clash, build, and pass the tests ("All of them together", below).
-Other orders were not tried.
+All 38 pull requests merge in this order without a clash, on a throwaway local copy that was never pushed ("All of them together", below). Other orders were not all tried.
 
 **Each merge is a release.** A push to `main` builds and deploys the live site by itself (`.github/workflows/docker-publish.yml`), except for #150 and #127, which only change text files.
 So merge one, wait for its deploy to pass and open the site, then merge the next. If a deploy fails, the script puts the version before it back.
@@ -47,38 +64,52 @@ To undo one later, use **Revert** on its pull request: that is a new release too
 
 | Order | Pull request | Goes with, or needs | Check first, or after | To undo, besides Revert |
 | --- | --- | --- | --- | --- |
-| 1 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures | Nothing | After: photos in a shopper's orders and in an invoice look sharp | Nothing |
-| 2 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No JIT | Nothing | Nothing | Or without a new build: `PGOPTIONS="-c jit=on"` for the app in `docker-compose.yml` |
-| 3 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Theme code | Nothing | After: the theme store and a theme's preview open | Nothing |
-| 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Start-up repairs | Before #141, #144 and #133, which change the tables too: their deploys then start faster | First: a fresh database backup, as it changes the setup of the tables | Nothing: the older version clears the marks itself |
-| 5 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Store log | Nothing | Nothing | Nothing |
-| 6 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders' index | After #132. Orders wait for a moment while the index is made; with no real orders yet, now is the cheapest time | Nothing | `DROP INDEX store_orders_no_customer;` |
-| 7 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Menu counts | As #141 | Nothing | `DROP INDEX store_orders_account_created;` |
-| 8 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails | After #132 (new columns). Resend was only imitated in the tests | After: move two test orders at once, and see that both emails arrive once | First see that no email is "waiting" in Diwan > Emails: up to 50 of a request without an answer would stay there. The columns can stay |
-| 9 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude | Nothing | Nothing | Nothing |
-| 10 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Changed orders only | Nothing | After: an order placed in the store shows on an open Home within a minute | Nothing |
-| 11 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet | Nothing | After: a month's figures are those from before | Nothing |
-| 12 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Cart lines | Nothing | After: place a test order | Nothing |
-| 13 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures | Nothing | Nothing | Nothing |
-| 14 | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) Products page | Nothing | Nothing | Nothing |
-| 15 | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) Long categories | Nothing | **First, a decision:** a list a merchant set to "All" now opens with 48 products and a "Show more" button | Nothing |
-| 16 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards | Nothing | After: share a link of a store with an emoji in its name, and see its card | Nothing |
-| 17 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text | Nothing | Nothing | Nothing |
-| 18 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) Saved data opened once | Nothing | First: the server's free memory and the app's memory limit (up to 64 MB more is kept) | Nothing |
-| 19 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Page sent once | Nothing | After: open a store on a phone | Nothing |
-| 20 | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) Theme styles | Nothing | After: open two stores with different themes, in Safari too (not tested) | Nothing |
-| 21 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Photos kept | The code owner's approval (`Dockerfile`, `docker-compose.yml`) | First: free disk on the server. It keeps up to 5 GB, and nothing when less than 1 GB is free | The volume may be removed: `docker volume rm dukan-jo_media-sizes`. **Not** `dukan-jo_dukkan-db`: that is the database |
-| 22 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Smaller saved data, off | Leave the setting off. Turn it on only after at least one more deploy: the version kept for going back must know it | Before turning it on: `docs/database.md`, "Smaller saved values" | Off: nothing. Once it was on: put the small values back first, with the script that page names |
-| 23 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Store pages kept | Last of the code: after #142 and #149, so its gain shows on top of theirs. The code owner's approval (`docker-compose.yml`) | First: memory, as for #139 (up to 32 MB more). After: change a price, and see it in the store at once. At each update of React or Next: `npm test`, as it reads how React writes a page | Or without a new build: `STORE_PAGES_KEPT=off` in the server's `.env`, then make the container again |
-| 24 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
-| 25 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
+| 1 | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) Quick restart | First, so every later deploy interrupts the stores less. The code owner's approval (`Dockerfile`) | First: a healthy database backup. After: the site opens, and at the **next** deploy the stores are away for seconds, not 15 | Nothing |
+| 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Nothing | After: photos in a shopper's orders and in an invoice look sharp | Nothing |
+| 3 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Nothing | Nothing | Or without a new build: `PGOPTIONS="-c jit=on"` for the app in `docker-compose.yml` |
+| 4 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Nothing | After: the theme store and a theme's preview open | Nothing |
+| 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Before #141, #144 and #133, which change the tables too: their deploys then start faster | First: a fresh database backup, as it changes the setup of the tables | Nothing: the older version clears the marks itself |
+| 6 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Nothing | Nothing | Nothing |
+| 7 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | After #132. Orders wait for a moment while the index is made; with no real orders yet, now is the cheapest time | Nothing | `DROP INDEX store_orders_no_customer;` |
+| 8 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | As #141 | Nothing | `DROP INDEX store_orders_account_created;` |
+| 9 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Nothing | Later: the database's memory (about 75 MB more at quiet times) | Nothing |
+| 10 | [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) Sign-ins no longer hold up the pages | Nothing | After: sign in once. The gain depends on the server's number of cores | Nothing |
+| 11 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | After #132. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
+| 12 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Nothing | Nothing | Nothing |
+| 13 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Nothing | After: an order placed in the store shows on an open Home within a minute | Nothing |
+| 14 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Nothing | After: a month's figures are those from before | Nothing |
+| 15 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Carts read only their own products | Nothing | After: fill a cart, and see it in the abandoned carts | Nothing |
+| 16 | [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153) Confirming one order | Before #162, which contains it | After: confirm an order that brings a product near its end, and see the notice | Nothing |
+| 17 | [#158](https://github.com/ZaidAfane3/bastah-jo/pull/158) Returns page | Nothing | Nothing | Nothing |
+| 18 | [#159](https://github.com/ZaidAfane3/bastah-jo/pull/159) Diwan's later pages of stores | Nothing | Nothing | Nothing |
+| 19 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Nothing | Nothing | Nothing |
+| 20 | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) Products page: typing draws only what changed | Nothing | Nothing | Nothing |
+| 21 | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) Long categories fill in below the screen | Nothing | After: open a long category, scroll fast, open a product and go back | Nothing |
+| 22 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Nothing | After: share a link of a store with an emoji in its name, and see its card | Nothing |
+| 23 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Nothing | Nothing | Nothing |
+| 24 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Nothing | First: the server's free memory and the app's memory limit (up to about 95 MB more) | Nothing |
+| 25 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Store page drawn and sent once | Nothing | After: open a store on a phone | Nothing |
+| 26 | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) Each theme's styles only where used | Nothing | After: open two stores with different themes, in Safari too | Nothing |
+| 27 | [#154](https://github.com/ZaidAfane3/bastah-jo/pull/154) The website's home page not hidden | Nothing | After: the website's home page in a private window | Nothing |
+| 28 | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) Scrolling a store | Nothing | After: a store with an announcement on a phone: scroll, open a dropdown, add to the cart | Nothing |
+| 29 | [#165](https://github.com/ZaidAfane3/bastah-jo/pull/165) Prices written with a kept formatter | Nothing | Nothing | Nothing |
+| 30 | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) Backgrounds that stand still for the processor | Nothing | After: the cover and the banner still drift, in Safari too | Nothing |
+| 31 | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) The light behind the mouse | Nothing | After: the light follows the mouse on the home page | Nothing |
+| 32 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | The code owner's approval (`Dockerfile`, `docker-compose.yml`) | First: free disk on the server. It keeps up to 5 GB, and nothing when less than 1 GB is free | The volume may be removed: `docker volume rm dukan-jo_media-sizes`. **Not** `dukan-jo_dukkan-db`: that is the database |
+| 33 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | Leave the setting off. Turn it on only after at least one more deploy | Before turning it on: `docs/database.md`, "Smaller saved values" | Off: nothing. Once it was on: put the small values back first, with the script that page names |
+| 34 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | **Medium risk:** after the low ones, on its own | After, on an iPhone too: product, Back; order, Back; sign in as a shopper, sign out, Back | Nothing |
+| 35 | [#162](https://github.com/ZaidAfane3/bastah-jo/pull/162) Orders confirmed together | **Medium risk:** after #153, on its own | After: confirm several test orders at once, and see the stock and the emails | Nothing |
+| 36 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Visitors of the same moment share a store page | **Medium risk:** last of the code. The code owner's approval (`docker-compose.yml`). It only matters once a store is busy, so it can wait | After: change a price, and see it in the store within a second. At each update of React or Next: `npm test` | Or without a new build: `STORE_PAGES_SHARED=off` in the server's `.env`, then make the container again |
+| 37 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
+| 38 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
 
-**Where they meet.** #128 and #130 (`server/storeOrders.ts`), #136 and #139 (`server/crypto.ts`), #142 and #148 (`app/[slug]/page.tsx`), #138 and #148 (`server/db.ts`), #129 and #148 (`docker-compose.yml`), and several in the
-README changed the same places. Their changes were moved apart, so nobody has to settle a clash by hand. None of them needs another to work.
+**Where they meet.** Several change the same places. Their changes were moved apart, so nobody has to settle a clash by hand. Only #162 needs another (#153, which it contains).
 
 **Before the first merge,** find out how much memory the server gives the app. It isn't known here, and a big store's Wallet could stop a server with 512 MB until #145.
 
 ### All of them together
+**The numbers here are from the first 25 pull requests. The tests of all 38 are running now (31 Dec), and replace them.**
+
 Checked on the throwaway copy with made-up data. Before → after is `main` → all 25.
 
 | What | Before → after |
@@ -120,22 +151,24 @@ The most common cause, and the one that grows with every order.
 
 | Where | Measured | Fixed by |
 | --- | --- | --- |
-| `components/useStoreOrders.ts`: Home and Reports download every order again each minute | 5,000 orders: 523 KB and 608 ms of CPU a check, now 0.2 KB and 8 ms | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) |
+| `components/useStoreOrders.ts`: Home and Reports download every order again each minute | 5,000 orders: 523 KB and 608 ms of CPU a check, now 0.2 KB and a few ms | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) |
 | `server/wallet.ts`: one day's Wallet reads all orders and their history | 1,234 → 46 ms, huge store. 10 at once ended a server with 512 MB of heap | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) |
 | `server/connect/tools.ts`: one order asked for by Claude reads the whole store | 1,432 → 10 ms, 5,000 orders | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) |
-| `server/storeOrders.ts` catalogOf: a cart of one product cleans all products | 50 carts at once: another store's order waits 2,871 → 179 ms | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) |
+| `server/storeOrders.ts` catalogOf: a cart of one product cleans all products | 50 carts at once: another store's order waits 3,515 → 209 ms | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) |
 | `app/api/orders/route.ts`: the board counts the same orders three times | 163 → 74 ms, 60,000 orders | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) |
+| `server/stockAlerts.ts`: confirming one order cleans every product twice | 155 → 55 to 61 ms, 2,000 products | [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153) |
+| `server/returns.ts`: each return request reads its order alone | 420 → 38 ms, 300 requests | [#158](https://github.com/ZaidAfane3/bastah-jo/pull/158) |
 
 **Do instead:** let the database pick the rows. Before writing a read, ask what it costs a store with 60,000 orders. A check that repeats should ask only "what changed since last time?".
 
 ### 2. Doing finished work again
 | Where | Measured | Fixed by |
 | --- | --- | --- |
-| `app/[slug]/page.tsx`: each store page is drawn twice, as a loading screen and as the store, with all products sent both times | 39 → 26 KB, about 55 → 40 ms of CPU, small store. The loading screen covered questions of about 4 ms | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) |
-| `server/publicStore.ts`: saved products are decrypted and cleaned on every visit | about 95 → 4 ms, huge store | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) |
+| `app/[slug]/page.tsx`: each store page is drawn twice, as a loading screen and as the store, with all products sent both times | 208 → 125 KB before compression, 60 → 51 to 54 ms of CPU, small store. The loading screen covered questions of about 4 ms | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) |
+| `server/publicStore.ts`: saved products are decrypted and cleaned on every visit | 131 to 151 → 7 ms, huge store | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) |
 | `components/safe.ts`: clean text goes through every cleaning step again | about 490 → 275 ms of CPU a view, huge store | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) |
-| The finished page is thrown away after each visitor | 16 → 148 small-store pages a second, 50 visitors | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) |
-| `app/[slug]/og.png/route.tsx`: the share card is drawn on each request | 635 → 15 ms | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) |
+| 50 visitors of one moment: the same page is drawn 50 times | 14 to 22 → 57 to 108 small-store pages a second | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) |
+| `app/[slug]/og.png/route.tsx`: the share card is drawn on each request | 592 → 16 ms | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) |
 | `server/schema.ts`: old repairs run again when a deploy changes the tables | about 1 s → 0.2 s, 1.5 million history rows | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) |
 | `server/mediaSizes.ts`: small photo copies are lost at each deploy | 24 photos: 1,806 → 269 ms | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) |
 
@@ -154,16 +187,16 @@ The most common cause, and the one that grows with every order.
 | Where | Measured | Fixed by |
 | --- | --- | --- |
 | `components/Products.tsx`: a letter in the editor draws every product's row | 191 → 93 ms with 200 products, 1,369 → 119 ms with 2,000, old device | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) |
-| `components/storefront/sections.tsx`: a category draws all its products | 1,400 products: 6.6 → 0.6 s, old device | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) |
+| `components/storefront/sections.tsx`: a category draws all its products before the first shows | 1,400 products: first ones after 10.0 → 0.5 s, old device | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) |
 | `components/Dashboard.tsx`: a letter in the goal's box reads every order six times | about 105 → 5 ms, 60,000 orders | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) |
 
 **Do instead:** a long list is a component of its own that typing doesn't touch, and starts with the rows on screen. Try each page with 2,000 rows and a slowed processor.
 
-### 5. One email per request, for the whole platform
-`server/orderMail.ts` sent one email every 1.2 s for all of Bastah. One store's 200 emails (100 orders, the most it may send in a day) took 239 s, and every other store waited behind them. Now 4.4 s: [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133).
-The file says why: the email service takes only a few requests a second. But one request may carry many emails.
+### 5. One email every 1.2 seconds, for the whole platform
+`server/orderMail.ts` waited 1.2 s after each email, for all of Bastah. One store's 200 emails (100 orders, the most it may send in a day) took 239 s, and every other store waited behind them. Now 40 s: [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133).
+The file says why: the email service takes only a few requests a second. But each of its answers says how many more it will take now.
 
-**Do instead:** when a service limits requests, look first for its way to send many at once. A shared line must not let one store hold up the rest.
+**Do instead:** go by what the service answers, not by a fixed wait. A shared line must not let one store hold up the rest.
 
 ### 6. A store's whole product list is one saved value
 The list is one encrypted text, so changing one price writes all of it again: 1,991 KB of database log for 2,000 products, 200 KB for 200. Squeezed before encryption it is 106 KB and 15 KB: [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), switched off for now.
@@ -179,6 +212,34 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 | `server/activityDetail.ts`: a store's log is looked for in everyone's | 90 → 21 ms, 300,000 lines | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) |
 
 **Do instead:** run `EXPLAIN (ANALYZE, BUFFERS)` on a new query with at least 60,000 orders. Thousands of pages read for a few rows often means an index is missing.
+
+### 8. One job that takes the whole server with it
+The app is one Node process. Whatever fills its one main thread, or its 16 helper threads, stops every store.
+
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `server/auth.ts`: 16 passwords checked at once, in the helper threads that also compress every page | A store's page during 50 sign-ins: 2,998 → 112 ms | [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) |
+| `server/ticketEvents.ts`: one open tab's live stream keeps the old server from stopping | No page at each update: 14 to 15 → 3 to 4 s | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) |
+| Next loads the code of over 300 addresses before the first answer | First answer after a start 3.4 → 1.2 s, memory 274 → 189 MB (the hunt's trial) | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) |
+
+**Do instead:** give heavy work a line of its own with a limit. Test the stop as well as the start, with a tab open.
+
+### 9. A style changed high up, or a drawing changed on every frame
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `components/storefront/StorefrontTheme.tsx`: where the header ends is written on the store's outermost element while scrolling, so everything inside is styled again | Longest frame 374 → 33 ms, long category, old phone | [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164) |
+| `components/CursorGlow.tsx`: the mouse's light does the same on the website | 10.8 → 0.69 ms a frame | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) |
+| `app/globals.css`, `components/home.css`: gradients that move are painted again 60 times a second | Page's thread 63 → 3% busy, old phone | [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155) |
+
+**Do instead:** write a changing CSS variable on the one element that reads it, and move things with `transform` only.
+
+### 10. Hiding or throwing away a page that is ready
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `next.config.mjs`: `no-store` on every page also forbids Back from showing the page just left | Back in a small store, slow line: about 1,070 → 50 to 73 ms | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) |
+| `app/layout.tsx`, `components/Skeleton.tsx`: the finished home page waits under loading shapes for its code | Headline on a slow line 18.8 → 8.0 s | [#154](https://github.com/ZaidAfane3/bastah-jo/pull/154) |
+
+**Do instead:** `no-store` only for pages with something private on them. A page that came finished from the server is shown at once.
 
 ### What was already done well
 - **Small stores are quick.** With 100 orders, the Orders board answers in 9.6 ms and the Wallet in 5 ms.
@@ -739,6 +800,49 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **What gets worse (#162):** if the server dies in that moment, up to 25 orders go back to New together instead of one; if it dies right after saving, up to 25 orders' unsent emails are lost instead of one.
 - **A browser that sends 6 requests at a time gains less:** 6.9 → 1.2 s with 2,000 products (one earlier round).
 
+### E33. Back loads the whole page again
+- **Status:** pull request [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163). **Win high, risk medium.** `middleware.ts`, `components/openPage.ts`, `components/keptPage.ts`, `components/storefront/checkoutAttempt.ts`.
+- **Before:** every page is sent with `no-store`, which also stops the browser from keeping the page a visitor leaves.
+- **Built:** the website's public pages and open stores, for someone not signed in, may be kept by his own browser. It is a list of what is open: anything else stays as it was. On return the store reads its prices and stock again.
+- **Before → after, until the page is seen again** (by turns, 2 to 5 runs each; few, but the ranges never meet):
+
+  | | Fast line | Slow line | Old phone |
+  | --- | --- | --- | --- |
+  | Small store | 448 → 55 ms | 1,034 to 1,116 → 50 to 73 ms | 1,446 → 139 ms |
+  | Big store | 963 → 57 ms | 1,742 → 52 ms | 2,008 → 129 ms |
+  | `/pricing` | 133 → 44 ms | 895 → 42 ms | 509 → 90 ms |
+
+- **Found by testing, and fixed:** leaving while an order was being sent, then pressing Back, could end in a second order. After the fix: one order in 4 of 4 tries.
+- **Did not hold:** "55 requests become 1". It was 3 to 6 before and is 2 to 5 after, as most files were already kept.
+- **Bad conditions:** price, stock, design, closing, cart, language and sign-in changed meanwhile; a shopper signed out; files of an older version gone; the kept page thrown away by the browser.
+- **Not tested:** Safari, real phones, the live site behind Cloudflare, Back at a merchant's own domain (its header was checked).
+
+### E34. The first pixels of a scroll restyle the whole store
+- **Status:** pull request [#164](https://github.com/ZaidAfane3/bastah-jo/pull/164). **Win high, risk low.** `components/storefront/headEnd.ts`.
+- **Before:** while a bar above the header scrolls away, or a header slides, the store wrote where the header ends into a CSS variable on its outermost element, so the browser styled everything inside again for each frame. Three parts use it.
+- **Built:** the place is written on those three parts only, while they are there.
+- **Before → after, a scroll of 70 px** (by turns, medians of 5):
+
+  | Page | Style work | Longest frame |
+  | --- | --- | --- |
+  | Long category, old phone | 1,783 → 0 ms | 374 → 33 ms |
+  | 24 products, old phone | 710 → 96 ms | 171 → 28 ms |
+  | Theme with a cart page (Riwaq), old phone | 1,350 → 88 ms | 228 → 32 ms |
+  | Theme whose header slides (Hattaf), old phone | 2,387 → 0 ms | 503 → 28 ms |
+  | Long category, computer | 327 → 0 ms | 54 → 19 ms |
+
+- **The zeros were checked:** none of the three parts is on those pages at that moment.
+- **Same places:** 3,354 of 3,356 measured in all 29 themes and the default; the other 2 were `main` caught in the middle of a change. 174 of 180 pictures the same, 6 differ by 1 to 7 pixels.
+- **Nothing for** a store with no bar whose header stands still, nor for the rest of the scroll.
+- **Not tested:** Safari, Firefox, real phones.
+
+### E35. A formatter made for each price
+- **Status:** pull request [#165](https://github.com/ZaidAfane3/bastah-jo/pull/165). **Win low** (its owner says medium), **risk low.** `components/arCount.ts`, `components/moneyText.ts`.
+- **Dropped in the first round** as not measurable in any page. Measured again on long pages, there is a little.
+- **Before → after:** one amount 20.9 → 0.55 µs, about 40 times, but a small part of any page. Server, a long category page: 99.1 → 86.5 ms; a 24-product store: 39.0 → 36.9 ms, near the noise.
+  Opening 2,000 products on an old computer: 1,034 → 24 ms of 8.5 to 12 s (counted and timed in a loop, not in the page; less with #146).
+- **Same text:** 2.1 million comparisons, 0 different.
+
 ## Dropped or left for later
 
 | Tried or looked at | Numbers | Why not now |
@@ -756,7 +860,6 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 | Diwan's themes page | 30 pictures, 7,518 KB at once | Staff only; easy to do later |
 | All store data trimmed from the first page load | 258 → 43 KB compressed (trial) | High risk: search, baskets and menus use the full list |
 | Changing a product cleans the whole list twice | 309 → 40 ms, huge store (trial) | Needs E21's kept list first |
-| A faster money formatter | 24.4 → 0.58 µs a call | No measurable change in any page |
 | Opening sealed values by column | 44 → 9.6 ms for 240,000 rows | Small next to what E1 to E3 stop reading |
 | Looking for a memory leak | Heap 124 to 131 MB after each kind of request | None found |
 | Diwan's store list sorted by orders or sales | 4.6 s with 10,003 stores, 1 million orders | 3 to 8 times at most, medium risk, staff only |
