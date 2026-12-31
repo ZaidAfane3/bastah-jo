@@ -422,6 +422,8 @@ export function Designer() {
   const [pagesMenu, setPagesMenu] = useState(false);
   /* The dialog that makes a page of the store */
   const [makingPage, setMakingPage] = useState(false);
+  /* a phone: the list of what the store needs before it opens, opened from the line under the bar */
+  const [needsOpen, setNeedsOpen] = useState(false);
   /* The page of the store open in the preview and in the side panel (null: the home page) */
   const [openedPage, setOpenedPage] = useState<number | null>(null);
   const [pagesVersion, setPagesVersion] = useState(0);
@@ -1978,7 +1980,7 @@ export function Designer() {
         </button>
         <div className="order-last mt-1.5 flex w-full min-w-0 items-center gap-2 border-t border-fg/10 pt-1.5 max-md:contents lg:order-none lg:mt-0 lg:w-auto lg:flex-[1_1_0%] lg:gap-3 lg:border-t-0 lg:pt-0">
         <span className="min-w-[4rem] max-w-[12rem] truncate text-sm font-extrabold max-md:hidden">{activeTheme || t.themeName}</span>
-        <div className={quiet ? "contents max-md:hidden" : "contents max-md:order-last max-md:mt-1.5 max-md:flex max-md:w-full max-md:min-w-0"}>
+        <div className={quiet ? "contents max-md:hidden" : "contents max-md:order-last max-md:mt-1.5 max-md:flex max-md:w-full max-md:min-w-0 max-md:items-center max-md:gap-2"}>
         {templateMode ? (
           <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-lavender-wash px-3 py-1 text-xs font-bold text-primary">
             <span className="truncate">{catalogTheme ? `${t.catalogBadge}: ${catalogTheme.name[lang]}` : t.templateBadge}</span>
@@ -2009,6 +2011,13 @@ export function Designer() {
         <span title={t.notLiveHint} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-fg/10 px-3 py-1 text-xs font-bold text-muted">
           {t.notLive}
         </span>
+        )}
+        {/* on a phone what the store still needs before it opens is behind this line, not a box over the settings */}
+        {notReadyToOpen && (
+          <button type="button" onClick={() => setNeedsOpen((o) => !o)} aria-expanded={needsOpen} aria-controls="dz-needs" className="-my-2 flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-start text-xs font-medium leading-tight text-muted md:hidden">
+            <span className="min-w-0 flex-1">{t.draftLine}</span>
+            <span className={`shrink-0 transition-transform ${needsOpen ? "rotate-180" : ""}`}>{railIcons.chevron}</span>
+          </button>
         )}
         </div>
 
@@ -2108,7 +2117,7 @@ export function Designer() {
         {/* his save was not kept: the design was changed in another window or device (see `elsewhere`) */}
         {elsewhere && (
           <div role="alert" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.elsewhere}</span>
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.elsewhere}</span>
             <button
               type="button"
               onClick={() => {
@@ -2157,7 +2166,7 @@ export function Designer() {
         {/* the starter template or a Diwan theme: another staff member saved it meanwhile (see `staffNewer`) */}
         {staffNewer && (
           <div role="alert" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.elsewhereStaff}</span>
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.elsewhereStaff}</span>
             <button
               type="button"
               onClick={() => {
@@ -2186,7 +2195,7 @@ export function Designer() {
             back to it), which is not those changes */}
         {restored && dirty && !elsewhere && !waits && (
           <div role="status" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.restored}</span>
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.restored}</span>
             <button type="button" onClick={() => setRestored(null)} className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 max-md:min-h-[44px] max-md:px-4 font-bold transition hover:bg-amber-500/30">
               {tb.restoredKeep}
             </button>
@@ -2403,7 +2412,7 @@ export function Designer() {
 
         {/* the store can't open yet: why Save only keeps a draft, said right by the button */}
         {notReadyToOpen && (
-          <span id="dz-draft-line" className="min-w-0 max-w-[10rem] shrink text-[11px] font-medium leading-tight text-muted sm:max-w-[15rem]">
+          <span id="dz-draft-line" className="min-w-0 max-w-[10rem] shrink max-md:hidden text-[11px] font-medium leading-tight text-muted sm:max-w-[15rem]">
             {t.draftLine}
           </span>
         )}
@@ -2431,7 +2440,7 @@ export function Designer() {
 
       {/* the first save opens the store: until it can sell, the save waits and this says what is missing */}
       {notReadyToOpen && (
-        <div className="shrink-0 border-b border-fg/10 bg-card px-3 py-2 sm:px-4">
+        <div id="dz-needs" className={`shrink-0 border-b border-fg/10 bg-card px-3 py-2 sm:px-4 ${needsOpen ? "" : "max-md:hidden"}`}>
           <SellNeeds lang={lang} missing={sell.missing} why={sell.why} className="!py-2" />
         </div>
       )}
@@ -2500,7 +2509,7 @@ export function Designer() {
               <span aria-hidden className="absolute inset-y-0 start-0 w-0.5 bg-primary opacity-0 transition group-hover:opacity-60 group-focus-visible:opacity-100 group-active:opacity-100" />
             </div>
             {/* on a phone the tour's floating bar is over the panel: its end can be scrolled clear of it */}
-            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-lg:[html:has(.demo-pill)_&]:pb-28">
+            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-md:scroll-pt-[72px] max-lg:[html:has(.demo-pill)_&]:pb-28">
               {!pic && openedPage !== null && pagePanel && (
                 <>
                   {editing === null && <PageEditor lang={lang} textLang={textLang} id={openedPage} version={pagesVersion} links={linksTo(openedPage)} onBack={() => setOpenedPage(null)} onChanged={() => setPagesVersion((v) => v + 1)} onDelete={() => removePage(openedPage)} />}

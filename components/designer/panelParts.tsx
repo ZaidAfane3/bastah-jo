@@ -697,7 +697,7 @@ export function Part({ lang, label, hint, more, field, also, force = false, erro
     </button>
   );
   return (
-    <div className="max-md:scroll-mb-4 max-md:scroll-mt-20">
+    <div className="max-md:scroll-my-3">
       {/* things beside the name that are not part of the fold (a drag grip, an on/off switch): in the name's row only, so what
           opens below has the whole width */}
       {before || after ? <div className="flex items-center gap-1.5">{before}{head}{after}</div> : head}
