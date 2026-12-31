@@ -518,13 +518,16 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - All styles, compressed: 159 → 83 KB on the home page, 139 → 64 KB in a small store. On an old device with a fast network the home page's first paint did not clearly change.
 - **Looks the same:** the final styles of every element compared for every theme, phone and desktop, Arabic and English: 1.9 million elements, 0 different.
 - **Bad conditions:** a late theme file never shows a bare store. One that never loads shows "could not load, reload"; before, a failed style file left a bare but readable store.
-- **Fixed after a review:** at middling speeds React threw the server's store away and drew it again (4 to 7 of 7 loads; `main` 0 of 7). Now it never does: 0 of all loads at 1x, 1.6x and 4x,
+- **Fixed after a review:** at middling speeds React threw the server's store away and drew it again (4 to 7 of 7 loads; `main` 0 of 7). On a first visit it no longer does: 0 of all loads at 1x, 1.6x and 4x,
   also at full speed, where `main` does it in every load of a small store. For this every page's language is told once the parts that came are in place (`components/pagePlaced.ts`).
   A theme's file that failed twice inside the app is asked for again, at once when the connection is back. A rule written inside a rule now stops the build instead of going missing.
 - **Failed on the way:** the first build flashed an unstyled store when the file came late (fixed, with a test). Comparing two servers side by side was too noisy; the comparison was made on one page.
 - **Not tested:** Safari, Firefox, real phones, Diwan's previews, a store on its own domain, and how much longer the build takes.
-- **Made safer (31 Dec):** a test reads the rules with Tailwind's own reader and finds `main`'s exact rules for each of the 26 themes and for none. The language wait now touches only stores with a theme's file (0 of 45 loads drawn twice).
-  464 pages in Chromium and 29 homes each in WebKit and Firefox match. **What can be noticed:** `main` has two slightly different looks for some themed stores, one on fast devices and one on slow; now all see the second (one heading 35 px lower).
+- **Made safer (31 Dec):** a test reads the rules with Tailwind's own reader and finds `main`'s exact rules for each of the 26 themes and for none. The language wait now touches only stores with a theme's file (0 of 45 loads drawn twice; first visits only, see below).
+  464 pages in Chromium and 29 homes each in WebKit and Firefox match. **What can be noticed:** `main` has two slightly different looks for some themed stores, one on fast devices and one on slow; now all see the second on a first visit (one heading 35 px lower; not seen again in a later comparison of the 26 themes on a phone).
+- **Corrected (31 Dec), later visits with everything in the cache:** a store with a theme's file is still often drawn twice, when the page's code runs before the theme's link arrives: 29 of 36 on a fast computer, 8 of 8 on a slow network (`main` 20 of 20 and 8 of 8). First visits: 0 of 36.
+  Largest paint, themed store, `main` → now: fast computer 300 → 228 ms (36 visits each), old device 1,936 → 1,160 ms (15 each), slow network 1,430 → 1,375 ms (8 each).
+  A little worse there: on the slow network the first paint comes at about 1,375 ms instead of 1,010, with a small shift (0 → 0.078).
 
 ### E15. The store page is drawn, and its list sent, twice
 - **Status:** pull request [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142). **Win medium, risk low** (medium until the last point). `app/[slug]/page.tsx`.
