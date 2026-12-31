@@ -31,6 +31,7 @@ import { useSaveState } from "./saveState";
 import { receiptWords, TransferReceipt, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
 import { RefusedReason, StatusMark } from "./payLook";
+import { thumbArea } from "./touchArea";
 
 /* Paying for a plan by CliQ, /settings/plan (owner, 28 Dec 2026; the rules: planPay.ts): he picks a plan and sees what
    the payment does, sends the money from his bank's app, uploads the transfer's receipt (TransferReceipt.tsx), and only then
@@ -452,7 +453,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
           </p>
         </div>
       )}
-      <PlansLink lang={lang} className="mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <PlansLink lang={lang} className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
         {c.compare}
       </PlansLink>
     </section>

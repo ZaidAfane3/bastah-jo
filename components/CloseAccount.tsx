@@ -15,6 +15,7 @@ import { useSaveHold } from "./saveHold";
 import { useSaveState } from "./saveState";
 import { StatefulButton } from "./StatefulButton";
 import { CodeInput, useMinuteWait } from "./TwoStepSettings";
+import { thumbArea } from "./touchArea";
 
 /* "Close my account", on the settings page. The privacy policy and the terms (legalContent.ts) say a merchant can ask
    Bastah to close his account and delete his data. Closing it is not done by the app yet: Bastah's support team does it
@@ -31,7 +32,7 @@ const card = "rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7";
 const red = "h-11 rounded-xl border border-rose-500/50 px-5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10";
 const ghost = "h-11 rounded-xl border border-fg/20 px-5 text-sm font-semibold transition hover:bg-soft";
 const sendCls = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700";
-const link = "text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline";
+const link = `text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline ${thumbArea}`;
 const field = "w-full rounded-xl border border-control bg-card px-4 py-3 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
 
 const words = {

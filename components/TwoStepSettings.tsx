@@ -14,6 +14,7 @@ import { useSending } from "./useSending";
 import { whyRefused } from "./whyRefused";
 import { arCount } from "./arCount";
 import { PASSWORD } from "./safe";
+import { thumbArea } from "./touchArea";
 
 /* Optional 2-step sign-in for merchants: after the password, every sign-in asks for a 6-digit code sent to the account's
    email, or by WhatsApp to a phone he verified (owner, 15 Dec 2026; the phone only while the server says it can be
@@ -36,7 +37,7 @@ const field =
   "h-12 w-full rounded-xl border border-control bg-card px-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
 const primary = "h-11 rounded-xl bg-ink px-6 text-sm font-semibold text-onink transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50";
 const ghost = "h-11 rounded-xl border border-fg/20 px-5 text-sm font-semibold transition hover:bg-soft";
-const link = "text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline";
+const link = `text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline ${thumbArea}`;
 
 const words = {
   en: {

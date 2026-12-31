@@ -261,7 +261,7 @@ export function NotificationPrefs() {
                   <span className="hidden sm:inline">{c[ch]}</span>
                 </span>
                 {/* WhatsApp is not built yet: the whole column waits */}
-                {!NOTIFY_EVENTS.some((e) => notifyLive(e, ch)) && <span className="block text-[10px] font-semibold text-primary">{c.soon}</span>}
+                {!NOTIFY_EVENTS.some((e) => notifyLive(e, ch)) && <span className="block text-[10px] font-semibold text-primary max-md:text-[11px]">{c.soon}</span>}
               </span>
             ))}
           </div>
@@ -287,7 +287,7 @@ export function NotificationPrefs() {
                       {labels[event]}
                       {/* nothing can tell Bastah about this event yet (no ratings or questions reach it) */}
                       {!NOTIFY_CHANNELS.some((ch) => notifyLive(event, ch)) && (
-                        <span className="ms-2 inline-block rounded-full bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-semibold text-primary">{c.soon}</span>
+                        <span className="ms-2 inline-block rounded-full bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-semibold text-primary max-md:text-[11px]">{c.soon}</span>
                       )}
                     </span>
                   </span>
