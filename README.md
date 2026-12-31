@@ -398,4 +398,5 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
+| <img src="public/brands/google-en.webp" height="80" alt="Google's home page"> | A real, unedited screenshot of Google's home page, on the "How did you hear about Bastah?" page (`components/HeardAbout.tsx`) | `public/brands/google-en.webp`, `public/brands/google-ar.webp` |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |
