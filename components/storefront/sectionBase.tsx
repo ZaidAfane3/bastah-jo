@@ -58,9 +58,7 @@ export type Ctx = {
   openCategory?: (name: string) => void;
   /* Where the store has addresses of its own (the public store, the merchant's preview): the address of a product and
      of a category, so their links are real links (a new tab, a shared or crawled link opens them) */
-  hrefs?: { product: (id: number) => string | undefined; category: (name: string) => string | undefined; /* the whole list of a category (null: of the home page), every product on one page: "Show more" (ShowMore.tsx) */ all?: (name: string | null) => string | undefined; /* a page of the store's own address (?page=), so its link opens in a new tab or is copied (pages test #9) */ page?: (id: number) => string | undefined };
-  /* the address asked for a whole list (?show=all): the category's name, or "" for the home page's */
-  whole?: string;
+  hrefs?: { product: (id: number) => string | undefined; category: (name: string) => string | undefined; /* a page of the store's own address (?page=), so its link opens in a new tab or is copied (pages test #9) */ page?: (id: number) => string | undefined };
   /* what the store really offers now, for the promises its parts make (sellsOf) */
   sells: Sells;
 };

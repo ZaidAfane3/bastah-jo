@@ -256,9 +256,7 @@ async function StoreBody({ slug, searchParams, early = false }: { slug: string; 
   /* a store in one language (its «لغة المتجر» / "Store language": components/storeEnglish.ts) is in it for everyone,
      whatever the visitor's language or the address (?lang=) asks */
   const lang = store.status === "open" ? (store.onlyLang ?? (await visitorLang(q))) : "ar";
-  /* "Show more" under a long list links to all of it (?show=all: storefront/ShowMore.tsx), so search engines still find
-     every product's address. Its canonical stays the list's own; its loading screen draws the first products only. */
-  const view = store.status === "open" ? { ...firstView(store, q, lang), ...(q.show === "all" ? { all: true } : {}) } : undefined;
+  const view = store.status === "open" ? firstView(store, q, lang) : undefined;
   /* a paused store still opens its return page (?account=returns), alone */
   const read = store.status === "paused" && q.account === "returns" ? await rows(slug) : null;
   const returns = read && (await returnsWhilePaused(read));
