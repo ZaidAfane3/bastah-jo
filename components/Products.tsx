@@ -13,7 +13,7 @@ import { FEATURE_NAMES } from "./plans";
 import { LockIcon, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SEARCH_OPEN } from "./searchSources";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
@@ -48,7 +48,7 @@ import { KIND_ICONS } from "./kindIcons";
 import { PIC_SIZES } from "./picture";
 import { noPhotoHue, ProductPhoto } from "./storefront/NoPhoto";
 import { categoryOfLink, designLinksTo, productOfLink } from "./storefront/categoryLinks";
-import { categoryItemOf, categoryRenames, categorySearchNames, matchCategory, renamedCategory, shownCategory, storeCategories, withCategoryNames, type CategoryItem, type CategoryRenames } from "./storefront/categories";
+import { categoryItemOf, categoryRenames, categorySearchNames, matchCategory, renamedCategory, storeCategories, withCategoryNames, type CategoryItem, type CategoryRenames } from "./storefront/categories";
 import { foldText, searchWords } from "./storefront/search";
 import { loadConfig } from "./storefront/storage";
 import { PRODUCT_KINDS, colourHex, colourWord, kindHasSizes, kindShips, renamedSizes, sizeName, sizeOf, sizeTwice, unitPrice, type ProductKind } from "./safeOrder";
@@ -60,18 +60,18 @@ import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
 import { useBoxErrors, useSending } from "./useSending";
-import { merchantMoney, currencyWord } from "./moneyText";
+import { currencyWord } from "./moneyText";
 import { canSendBy, sendByNow } from "./whatsappSending";
 import { InstagramImport, InstagramLinked } from "./InstagramImport";
 import { Chev, addCategory, categoryOver, CategoryPicker, IC, Ico, Lbl, useCategoryItems, XIcon } from "./productFields";
 import { myOnlyLang, useStoreLanguage } from "./storefront/storeLanguageNow";
-import { MissingChip, MissingNote, missingCopy } from "./MissingWords";
+import { MissingNote, missingCopy } from "./MissingWords";
 import { knownLabel, missingWords, otherLang, unusedWords, wordKey, type WordField } from "./productWords";
 import { announceCategoryRenames, onCategoryRenames, withRenamedCategories } from "./categoryChanges";
 import { categoriesAsk, categoriesButtonWords, discountsLosing, listsLosing, ProductCategories } from "./ProductCategories";
+import { ProductRows } from "./ProductRows";
 import { EmptyState } from "./dash/EmptyState";
 import { SALES_TAX, type SalesTax } from "./diwan/platformSettings";
-import { Jod } from "./Jod";
 
 type Draft = {
   kind: ProductKind;
@@ -371,6 +371,7 @@ export function Products() {
   /* the merchant changed the VAT field since the form opened (until then the form follows Diwan's list as it arrives) */
   const folds = useFolds();
   const [picked, setPicked] = useState<number[]>([]);
+  const togglePick = useCallback((id: number) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])), []);
   /* «تحديد»: the checkboxes and what can be done with the picked ones show only while it is on (owner, 23 Dec 2026) */
   const [selecting, setSelecting] = useState(false);
   /* the product just saved: its row flashes and comes into view */
@@ -629,8 +630,6 @@ export function Products() {
     return [...list].sort(by);
   }, [items, folded, filter, query, sort, lang]);
 
-  const fmt = merchantMoney;
-
   /* Unsaved changes are only thrown away after he says so: what he was about to do waits until he answers «نعم», on every
      way out of the page too (leaveGuard.ts) */
   const leave = useLeaveGuard(!saving.saved && dirty, saving.busy);
@@ -801,9 +800,16 @@ export function Products() {
   /* the product just saved: its row comes into view and flashes */
   useEffect(() => {
     if (flash === null) return;
-    document.querySelector(`[data-row="${flash}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const show = () => document.querySelector(`[data-row="${flash}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    show();
+    /* once more as it stops: a row far away can have moved a little, the rows on the way having taken their own height
+       (products.css .pp-r) */
+    document.addEventListener("scrollend", show, { capture: true, once: true });
     const t = setTimeout(() => setFlash(null), 2400);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("scrollend", show, { capture: true });
+    };
   }, [flash]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -1181,7 +1187,10 @@ export function Products() {
   const allPicked = shown.length > 0 && shown.every((x) => picked.includes(x.id));
   /* while selecting, a press anywhere on a row picks it; otherwise it opens the product */
   const rowPress = (x: Product) => (selecting ? togglePick(x.id) : openRow(x));
-  const togglePick = (id: number) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  /* (the rows are given one function for as long as the page is open, ProductRows.tsx) */
+  const rowPressNow = useRef(rowPress);
+  rowPressNow.current = rowPress;
+  const onPress = useCallback((x: Product) => rowPressNow.current(x), []);
   const anyProducts = items.some((x) => !x.deletedAt);
   /* no product at all, not even a deleted one: the app's one empty state, and no search, filter, sort or «تحديد الكل»
      above it (nothing to look through; owner, 16 Dec 2026). They come back with the first product. */
@@ -1194,17 +1203,6 @@ export function Products() {
     }
     leave(() => openEdit(x));
   };
-
-  const priceLine = (price: number | null, sale: number | null) =>
-    price === null ? (
-      <span className="pp-noprice">{p.noPrice}</span>
-    ) : sale !== null ? (
-      <>
-        <Jod num={fmt(sale)} lang={lang} className="pp-money" /> <s dir="ltr">{fmt(price)}</s>
-      </>
-    ) : (
-      <Jod num={fmt(price)} lang={lang} className="pp-money" />
-    );
 
   const sizedNow = kindHasSizes(draft.kind);
   /* colours on in the editor: the sizes' stock and the product's come from the colours */
@@ -1384,7 +1382,7 @@ export function Products() {
             ) : !ready ? (
               <div className="space-y-3 px-5 py-5" aria-busy="true">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
             ) : (
-              <ul className="pp-rows">
+              <ul className="pp-rows" data-dsb-rows>
                 {shown.length === 0 ? (
                   <li className="pp-none">
                     {/* no product at all (nothing searched, all products): how to start; a search: nothing matches it; only a
@@ -1396,36 +1394,7 @@ export function Products() {
                     )}
                   </li>
                 ) : (
-                  shown.map((x) => (
-                    <li key={x.id} data-row={x.id} className={`pp-r ${editing === x.id ? "on" : ""} ${flash === x.id ? "flash" : ""} ${x.deletedAt ? "del" : ""}`} onClick={() => rowPress(x)}>
-                      {selecting && <input type="checkbox" className="pp-ck" checked={picked.includes(x.id)} onClick={(e) => e.stopPropagation()} onChange={() => togglePick(x.id)} aria-label={x.name} />}
-                      <button type="button" className="pp-ropen" onClick={(e) => { e.stopPropagation(); rowPress(x); }}>
-                        {/* the store's own placeholder when there is no photo, so the product looks the same here as in the store */}
-                        <ProductPhoto src={x.images?.[0]} hue={noPhotoHue(x.id)} className="pp-th" sizes={PIC_SIZES.thumb} imgStyle={x.focus ? { objectPosition: `${x.focus.x}% ${x.focus.y}%` } : undefined} />
-                        <span className="pp-rm">
-                          <span className="pp-rn">
-                            <span dir="auto">{x.name}</span>
-                            {x.featured && !x.deletedAt && <span title={p.featuredTag} className="inline-grid flex-none"><Ico {...IC.star} tint={IC.star.d} /></span>}
-                            {x.hidden && <span className="pp-tag">{p.hiddenTag}</span>}
-                            {bothLangs && !x.deletedAt && missingWords(x).length > 0 && <MissingChip small>{mw.chip[missingWords(x)[0].lang]}</MissingChip>}
-                            {!!x.deletedAt && <span className="pp-tag bad">{p.deletedTag}</span>}
-                          </span>
-                          <span className="pp-rmeta">
-                            <bdi>{x.categories.map((n) => shownCategory(n, catNames, lang)).join(lang === "ar" ? "، " : ", ") || p.otherCategory}</bdi> ·{" "}
-                            {x.unlimited ? p.unlimitedShort : x.quantity <= 0 ? <b className="pp-out">{p.soldOut}</b> : <bdi>{p.pcs(x.quantity)}</bdi>}
-                          </span>
-                          {/* its colours: a small swatch of each (the merchant's own colours), six at most then +N */}
-                          {!!x.colours?.length && (
-                            <span className="mt-0.5 flex items-center gap-1" aria-label={x.colours.map((c) => (lang === "ar" ? c.ar || c.en : c.en || c.ar)).join(lang === "ar" ? "، " : ", ")}>
-                              {x.colours.slice(0, 6).map((c) => <span key={c.id} aria-hidden title={lang === "ar" ? c.ar || c.en : c.en || c.ar} className="h-3 w-3 rounded-full border border-control" style={{ background: c.hex }} />)}
-                              {x.colours.length > 6 && <span dir="ltr" aria-hidden className="text-[11px] text-dk-muted">+{x.colours.length - 6}</span>}
-                            </span>
-                          )}
-                          <span className="pp-rp">{priceLine(x.price, x.sale)}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))
+                  <ProductRows list={shown} open={editing} flash={flash} picked={picked} selecting={selecting} lang={lang} catNames={catNames} bothLangs={bothLangs} onPress={onPress} onPick={togglePick} />
                 )}
               </ul>
             )}
