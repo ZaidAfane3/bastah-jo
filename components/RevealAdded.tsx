@@ -10,6 +10,7 @@
 
 import { useEffect } from "react";
 import { calm } from "./playOnce";
+import { PHONE } from "./scrollLock";
 
 const ADD = /^\s*[+＋]|(^|\s)(add|new)\b|إضاف|أضف|اضف|جديد/i;
 /* not "added items": things that pop up over the page, and the bar around it */
@@ -29,6 +30,9 @@ function isAdd(b: Element | null): b is HTMLElement {
 export function RevealAdded() {
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
+    /* looks still waiting: on a phone the next press ends them, or a form opened meanwhile was taken for the added thing
+       and the page moved away from its title */
+    let looks: ReturnType<typeof setTimeout>[] = [];
     const headerBottom = () => {
       const h = document.querySelector<HTMLElement>("[data-dash-header]");
       return h && getComputedStyle(h).position === "sticky" ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
@@ -51,6 +55,8 @@ export function RevealAdded() {
     };
 
     const onClick = (e: MouseEvent) => {
+      if (looks.length && window.matchMedia?.(PHONE).matches) looks.forEach(clearTimeout);
+      looks = [];
       const b = (e.target as Element | null)?.closest?.("button,[role=button],a:not([href])") ?? null;
       if (!isAdd(b) || !b.closest(".dash") || b.closest("[data-dash-side]")) return;
       /* inside a dialog, the dialog is the page; otherwise the dashboard page (its .dash wrapper) */
@@ -75,7 +81,7 @@ export function RevealAdded() {
           fresh.push(el);
         });
         if (!fresh.length) {
-          if (!last) timers.push(setTimeout(() => look(true), 500)); /* added after an answer from the server */
+          if (!last) looks.push(setTimeout(() => look(true), 500)); /* added after an answer from the server */
           return;
         }
         if (fresh.length > 6) return; /* a whole new page: leave the scroll alone */
@@ -95,13 +101,14 @@ export function RevealAdded() {
         );
       };
       /* React has drawn the new item by the next task; a short wait lets an opening panel settle first */
-      timers.push(setTimeout(() => look(false), 80));
+      looks.push(setTimeout(() => look(false), 80));
     };
 
     document.addEventListener("click", onClick, true);
     return () => {
       document.removeEventListener("click", onClick, true);
       timers.forEach(clearTimeout);
+      looks.forEach(clearTimeout);
     };
   }, []);
   return null;
