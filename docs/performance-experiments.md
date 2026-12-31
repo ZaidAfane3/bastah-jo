@@ -25,10 +25,11 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 13 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
 | 14 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
 | 15 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 16 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
-| 17 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 16 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | Merchants with thousands of orders | Orders board, 60,000 orders: 163 → 74 ms; 100 orders: the same | Low | Low | Only with growth |
+| 17 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
+| 18 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 and E18 below.
+Being built, not ranked until measured in a pull request: E2, E5, E11, E14 and E18 below.
 
 ## How things are measured
 
@@ -163,8 +164,25 @@ Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 
 - **Not tested:** a full backup and restore, a real container deploy, a cold disk.
 
 ### E10. Side-menu and board counts read all the store's orders
-- **Status:** being built. `server/merchantBadges.ts`, `server/storeOrders.ts`. Both run every minute on open pages.
-- **Before → trial:** menu count, huge store: 53 ms (alone), 23,784 pages of data read → 1.1 ms. Board's three counts → one scan of 52 ms (245 ms for the whole answer before, busy machine).
+- **Status:** pull request [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144). **Win low, risk low.** `server/merchantBadges.ts`, `server/storeOrders.ts`, one index in `server/schema.ts`.
+- **Before:** each open dashboard asks for these numbers every minute, and the Orders page counted the same orders three times.
+- **Built:** one count gives all three numbers, and the menu's counts go straight to the new orders by an index.
+- **Before → after (by turns, medians of 15):**
+
+  | Request | Before | After |
+  | --- | --- | --- |
+  | Orders board, 60,000 orders | 162.5 ms | 74.0 ms |
+  | The same, 250,000 more orders on the platform | 437 ms | 238 ms |
+  | Orders board, 5,000 orders | 21.2 ms | 16.6 ms |
+  | Orders board, 100 orders | 9.6 ms | 9.6 ms |
+  | Menu counts, 60,000 orders, seen a day ago | 9.5 ms | 6.8 ms |
+
+- **The hunt's figure did not repeat.** 53 ms for the menu count was one bad plan Postgres picked with old statistics; it was about 2 ms here.
+- 1,000 small stores with a page open, much bigger platform: 292,051 → 25,321 pages of data read a minute for the menu, but no clear change in time.
+- **Worse in one number:** with a last look 30 days ago, 5,045 pages of data instead of 2,021, in about the same time.
+- **Failed on the way:** the first before and after was thrown away. The new version's first start rewrote every order, so the two copies were no longer alike (E9 is about that rewriting).
+- **Left over:** the board's list of its newest 100 orders reads the whole orders table for the huge store, about 100 of the 238 ms. Not fixed.
+- **Not tested:** slow networks, old devices (the answer is the same).
 
 ### E11. Products page draws the whole list on each letter
 - **Status:** being built. `components/Products.tsx`.
