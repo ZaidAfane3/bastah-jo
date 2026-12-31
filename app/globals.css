@@ -228,6 +228,9 @@ html[data-boot] body { visibility: hidden; }
    and its shapes follow the English direction already set. Without this, that visitor saw an empty page until the page's
    code had come. */
 html[data-boot] [role="status"][aria-label="Loading"] { visibility: visible; }
+/* the landing page's, laid over it (components/Skeleton.tsx SkeletonOverlay): only while the page is hidden. Over a page
+   that can be read it would hide finished words until all the code has come (19 s on a slow line). */
+html:not([data-boot]) [data-skeleton-overlay] { display: none; }
 
 /* While any pop-up is open (every dialog, drawer and sheet marks itself aria-modal="true", here and in the stores), the
    page behind it does not scroll: one rule for the whole app, so a new pop-up is covered without its own code (owner,
