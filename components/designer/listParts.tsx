@@ -132,7 +132,7 @@ export function OnOff({ on, onChange, label }: { on: boolean; onChange: (v: bool
 /** Inside an open card of a list that is also dragged by its grip: move it one place up or down without dragging */
 export function MoveRow({ lang, first, last, onMove }: { lang: Lang; first: boolean; last: boolean; onMove: (d: -1 | 1) => void }) {
   const a = dc[lang].actions;
-  const btn = "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-fg/15 text-xs font-semibold text-fg/80 transition hover:bg-soft disabled:opacity-35 disabled:hover:bg-transparent [&_svg]:h-3.5 [&_svg]:w-3.5";
+  const btn = "flex h-8 max-md:h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-fg/15 text-xs font-semibold text-fg/80 transition hover:bg-soft disabled:opacity-35 disabled:hover:bg-transparent [&_svg]:h-3.5 [&_svg]:w-3.5";
   return (
     <div className="flex gap-2">
       <button type="button" className={btn} disabled={first} onClick={() => onMove(-1)}>{ic.up}{a.up}</button>
@@ -154,12 +154,12 @@ export function ChangePicture({ lang, image, onFile, wide }: { lang: Lang; image
   );
 }
 
-/** Two small arrows, one over the other, beside a list card's name: move it up or down the list */
+/** Two small arrows, one over the other (side by side on a phone, for a thumb), beside a list card's name: move it up or down the list */
 export function StackArrows({ lang, first, last, onMove }: { lang: Lang; first: boolean; last: boolean; onMove: (d: -1 | 1) => void }) {
   const a = dc[lang].actions;
-  const btn = "grid h-[18px] w-6 place-items-center rounded text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-25 disabled:hover:bg-transparent [&_svg]:h-3.5 [&_svg]:w-3.5";
+  const btn = "grid h-[18px] w-6 max-md:h-[44px] max-md:w-[32px] place-items-center rounded text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-25 disabled:hover:bg-transparent [&_svg]:h-3.5 [&_svg]:w-3.5";
   return (
-    <div className="-ms-1 flex shrink-0 flex-col pt-0.5">
+    <div className="-ms-1 flex shrink-0 flex-col pt-0.5 max-md:-my-[9px] max-md:-ms-2 max-md:flex-row max-md:pt-0">
       <button type="button" className={btn} disabled={first} onClick={() => onMove(-1)} aria-label={a.up} title={a.up}>{ic.up}</button>
       <button type="button" className={btn} disabled={last} onClick={() => onMove(1)} aria-label={a.down} title={a.down}>{ic.down}</button>
     </div>

@@ -8,6 +8,7 @@ import { formattedIn, PAGE_TITLE_MAX, SAME_NAME_WORDS, sameNamePage, TITLE_SIGNS
 import { legalOf } from "../diwan/platformSettings";
 import { Field, input, Toggle } from "./controls";
 import { pageLinksNote } from "./PageLink";
+import { stuckHead } from "./panelParts";
 
 /* Editing a page of the store (an info page) inside the designer. What he types goes into the designer's draft (the
    designer's Save puts it on the store, like the rest of the design: infoPagesStore.ts setDesignerPages), and the preview
@@ -52,8 +53,8 @@ export function PageEditor({ lang, textLang: tl = lang, id, version, links, onBa
 
   return (
     <div>
-      <div className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
-        <button type="button" onClick={onBack} aria-label={w.back} title={w.back} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg">
+      <div className={`flex items-center gap-3 border-b border-fg/10 px-4 py-3 ${stuckHead}`}>
+        <button type="button" onClick={onBack} aria-label={w.back} title={w.back} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg max-md:h-[44px] max-md:w-[44px]">
           <svg viewBox="0 0 24 24" className="h-5 w-5 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
         <div>

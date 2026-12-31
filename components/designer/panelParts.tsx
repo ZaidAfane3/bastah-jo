@@ -29,6 +29,7 @@ import { usePublicSettings } from "../platformPublic";
 import type { InfoPage } from "../InfoPages";
 import { readsOn } from "../storefront/footerColors";
 import { popT, hiddenWords } from "./panelWords";
+import { PHONE } from "../scrollLock";
 
 /* the reason a setting is greyed out (see Blocked), in his language */
 export const why = (lang: Lang, ar: string, en: string) => (lang === "ar" ? ar : en);
@@ -404,9 +405,9 @@ export function Stepper({ lang, label, value, auto, onChange, onReset, min = 10,
   );
 }
 
-export const roundBtnSm = "grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
-export const menuBtn = "flex items-center gap-1.5 rounded-md border border-fg/15 px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-soft hover:text-fg";
-export const roundBtn = "grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
+export const roundBtnSm = "grid h-7 w-7 max-md:h-[44px] max-md:w-[40px] shrink-0 place-items-center rounded-md text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
+export const menuBtn = "flex items-center gap-1.5 max-md:min-h-[44px] max-md:px-3 rounded-md border border-fg/15 px-2.5 py-1 text-xs font-semibold text-muted transition hover:bg-soft hover:text-fg";
+export const roundBtn = "grid h-8 w-8 max-md:h-[44px] max-md:w-[44px] place-items-center rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
 
 /** The small editor of one text: right, center or left, bold and italic. Pressing the chosen alignment again goes back to the theme's. */
 /* a text as the preview draws it: a block's part (data-pick), or by its words where the part has no mark of its own (the banners) */
@@ -683,7 +684,7 @@ export function Part({ lang, label, hint, more, field, also, force = false, erro
       </div>
     );
   const head = (
-    <button type="button" onClick={() => { if (open) { hide(); onClose?.(); return; } setAimed(true); show(); onOpen?.(); }} aria-expanded={open} className={`flex items-center justify-between gap-2 text-start ${before || after ? "min-w-0 flex-1" : "w-full"}`}>
+    <button type="button" onClick={() => { if (open) { hide(); onClose?.(); return; } setAimed(true); show(); onOpen?.(); }} aria-expanded={open} className={`flex items-center justify-between gap-2 text-start max-md:-my-[9px] max-md:min-h-[44px] ${before || after ? "min-w-0 flex-1" : "w-full"}`}>
       <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg/80">
         {icon}
         <span className="min-w-0 leading-snug [overflow-wrap:anywhere] [unicode-bidi:plaintext]">{must ? label.slice(0, -2) : label}</span>
@@ -695,7 +696,7 @@ export function Part({ lang, label, hint, more, field, also, force = false, erro
     </button>
   );
   return (
-    <div>
+    <div className="max-md:scroll-mb-4 max-md:scroll-mt-20">
       {/* things beside the name that are not part of the fold (a drag grip, an on/off switch): in the name's row only, so what
           opens below has the whole width */}
       {before || after ? <div className="flex items-center gap-1.5">{before}{head}{after}</div> : head}
@@ -716,7 +717,7 @@ export function Part({ lang, label, hint, more, field, also, force = false, erro
         </button>
       )}
       {/* it slides open and fades in, and slides closed again */}
-      <div ref={box} onTransitionEnd={(e) => { if (e.target === e.currentTarget && open) setSettled(true); }} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+      <div ref={box} onTransitionEnd={(e) => { if (e.target !== e.currentTarget || !open) return; setSettled(true); if (aimed) seeOpened(e.currentTarget.parentElement); }} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
         {/* cut only while it slides: once open, nothing inside is cut (an error under a field, a focus ring) */}
         {/* min-w-0: never wider than the panel, whatever is inside (a cropper's controls pushed it out before) */}
         <div className={`min-h-0 min-w-0 ${open && settled ? "" : "overflow-hidden"}`}>
@@ -882,7 +883,7 @@ export function SubShell({ lang, title, spot, tag = true, onBack, children }: { 
   useSpotWhile(spot ? { key: spot, label: tag ? title : "" } : null);
   return (
     <div>
-      <div className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
+      <div className={`flex items-center gap-3 border-b border-fg/10 px-4 py-3 ${stuckHead}`}>
         <button type="button" onClick={onBack} aria-label={t.form.back} className={roundBtn}>{ic.back}</button>
         <div>
           <p className="text-xs text-muted">{t.sub.now}</p>
@@ -896,6 +897,23 @@ export function SubShell({ lang, title, spot, tag = true, onBack, children }: { 
     </div>
   );
 }
+
+/** On a phone what he just opened comes into sight, no further than needed: its fields open under the screen's edge there */
+export function seeOpened(el: Element | null) {
+  if (!window.matchMedia(PHONE).matches) return;
+  el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+/* the phone layout, for the few things a class cannot fold (see the product card's switches) */
+const onPhoneChange = (cb: () => void) => {
+  const q = window.matchMedia(PHONE);
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+export const usePhone = () => useSyncExternalStore(onPhoneChange, () => window.matchMedia(PHONE).matches, () => false);
+
+/** On a phone the head of a settings screen stays in sight: its forms are long, and its arrow is the way back */
+export const stuckHead = "max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-card max-md:py-1.5 max-md:pe-4 max-md:ps-2";
 
 /** A choice of fonts, each shown writing the same sample: every font picker shows the store's one list of fonts
     (fontChoices: in English only the fonts that write English letters). The first choice ("", when `first` names it) is the
