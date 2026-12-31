@@ -5379,6 +5379,7 @@ button[data-save-state="offline"] {
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] { grid-template-columns: 1fr; }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] > div { order: -1; }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-viewcart] { height: 32px; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 767.98px) { [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-viewcart] { height: 44px; } }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-button] > span > svg { display: block; rotate: -45deg; }
 [data-sf-fx~="hattaf"] [data-sf-cartbox]:has([data-sf-sidebtns]) h2, [data-sf-fx~="hattaf"] [data-sf-cartbox]:has([data-sf-sidebtns]) h2 > span { font-size: 38px; line-height: 1.3; }
 /* The cart pages of the themes that open on a side cart, and majlis: a big title at the start side, the sums on a grey ground */
@@ -7121,6 +7122,8 @@ button[data-save-state="offline"] {
 [data-sf-cartnote] > label { display: block; margin-bottom: 8px; font-size: 14px; }
 [data-sf-cartnote="fold"] > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; font-size: 14px; font-weight: 600; text-align: start; }
 [data-sf-cartnote="fold"] > button[aria-expanded="true"] > svg { rotate: 180deg; }
+/* (as low as it was to look at) */
+@media (max-width: 767.98px) { [data-sf-cartnote="fold"] > button { min-height: 44px !important; margin-block: -10px; } }
 [data-sf-cartnote="fold"] > div { padding-top: 12px; }
 
 /* what a bigger basket gets (cartRewards), over the products */
