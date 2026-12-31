@@ -1,8 +1,9 @@
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
-import { findStoreOrders, listStoreOrders, onlineRev, storeArchive, storeOrderByNumber, storeOrderCounts, type OrderView } from "@/server/storeOrders";
+import { allStoreOrders, findStoreOrders, listStoreOrders, onlineRev, storeArchive, storeOrderByNumber, storeOrderCounts, type OrderView } from "@/server/storeOrders";
 import { merchantRoute } from "@/server/tickets";
 import { orderFactsFor } from "@/server/reportData";
+import { ALL_ORDERS_PAGE } from "@/components/orderCut";
 import { changedOrders, wholeOrders } from "@/server/changedOrders";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
    browser, a page at a time:
      GET /api/orders                the newest page: { orders, next, total, rev }
      GET /api/orders?before=<id>    the page of orders older than that one (its id from "next"), until "next" is null
-     GET /api/orders?all=1          the orders for the home page's and Reports' numbers, newest first, ALL_ORDERS_PAGE at a time,
+     GET /api/orders?all=1          the orders for the home page's and Reports' numbers, newest first, ALL_PAGE at a time,
                                     each with its history's dates (`facts`), and those of the orders kept in his browser:
                                     { orders, handFacts, next }; with &before=<id> (its "next") the page older than that
                                     one, until "next" is null (components/useStoreOrders.ts reads every page). Each
@@ -35,6 +36,10 @@ export const dynamic = "force-dynamic";
    carries `archive`: the store's archive setting (the time he chose, or the one every store starts with), and with
    view=board `archived`: how many store orders are in the archive. Every order
    carries `archived` (when it went to the archive) when it is there. */
+/* the orders one ?all=1 page gives (components/orderCut.ts ALL_ORDERS_PAGE, shared with the browser's page count); the
+   browser asks for the next page until there is none */
+const ALL_PAGE = ALL_ORDERS_PAGE;
+
 export const GET = merchantRoute(async (req, me) => {
   const sp = req.nextUrl.searchParams;
   const number = sp.get("number");
@@ -61,7 +66,7 @@ export const GET = merchantRoute(async (req, me) => {
     const since = before ? null : sp.get("since");
     const news = since ? await changedOrders(me.id, since) : null;
     if (news) return answer({ result: "ok", changed: news.orders, ...(news.hand ? { handFacts: news.hand } : {}), sum: news.sum, tag: news.tag });
-    const all = await wholeOrders(me.id, before);
+    const all = await wholeOrders(me.id, before, (c) => allStoreOrders(me.id, ALL_PAGE, c, before));
     return answer({ result: "ok", orders: all.orders, ...(before ? {} : { handFacts: all.hand }), next: all.next, ...(all.tag ? { tag: all.tag } : {}) });
   }
   const before = sp.get("before");

@@ -6,7 +6,7 @@ import { inSnapshot } from "./closedMonths";
 import { openBytes, sealBytes } from "./crypto";
 import { db } from "./db";
 import { savedVersion } from "./store/values";
-import { allStoreOrders, archivedAtSql, storeArchive, storeOrdersOf, type MerchantStoreOrder } from "./storeOrders";
+import { type allStoreOrders, archivedAtSql, storeArchive, storeOrdersOf, type MerchantStoreOrder } from "./storeOrders";
 
 /* The orders the home page and Reports count (GET /api/orders?all=1), and what changed in them since the browser last
    read them (&since=<tag>): the pages ask every minute, on each return to the tab and at each page, and read every order
@@ -94,12 +94,12 @@ async function versioned(c: Q, accountId: string, orders: MerchantStoreOrder[]):
   return orders.map((o) => ({ ...o, v: v.get(o.serverId) }));
 }
 
-/** A page of every store order (allStoreOrders), each with its version, all of one moment; the newest page (`before`
+/** A page of every store order (`read`: allStoreOrders), each with its version, all of one moment; the newest page (`before`
     null) with the tag of this read, taken at that same moment: what changes from then on comes with the next check */
-export async function wholeOrders(accountId: string, before: string | null, max = ALL_ORDERS_PAGE): Promise<{ orders: Versioned[]; hand: Record<number, OrderFacts>; next: string | null; tag?: string }> {
+export async function wholeOrders(accountId: string, before: string | null, read: (c: Q) => ReturnType<typeof allStoreOrders>): Promise<{ orders: Versioned[]; hand: Record<number, OrderFacts>; next: string | null; tag?: string }> {
   return atOnce(async (c) => {
     const tag = before ? null : (await look(c, accountId, null)).tag;
-    const page = await allStoreOrders(accountId, max, c, before);
+    const page = await read(c);
     return { ...page, orders: await versioned(c, accountId, page.orders), ...(tag ? { tag: sealTag(tag) } : {}) };
   });
 }
