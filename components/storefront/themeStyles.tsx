@@ -8,8 +8,8 @@ import { useEffect, useSyncExternalStore, type ComponentType } from "react";
    draw through it) asks for the one it draws. */
 
 /* What a <Sheet> draws besides its file: nothing. Said at once, not in a promise, so no part of the page waits for it. */
-type Now<T> = { then: <R>(done: (value: T) => R) => Now<R> };
-const now = <T,>(value: T): Now<T> => ({ then: (done) => now(done(value)) });
+type Now<T> = { then: <R>(done: (value: T) => R) => Now<R>; catch: () => Now<T> };
+const now = <T,>(value: T): Now<T> => ({ then: (done) => now(done(value)), catch: () => now(value) });
 /* (the import is written inside dynamic() so Next knows the file; only the browser's copy below runs one) */
 const still = (_file: () => Promise<unknown>) => now(() => null) as unknown as Promise<ComponentType>;
 

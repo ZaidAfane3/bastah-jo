@@ -37,3 +37,15 @@ describe("a store drawn in the browser", () => {
     expect(useThemeStyles()).toBe(true);
   });
 });
+
+it("draws with Next's other loader too (tests, and pages outside app/), which asks its promise for more", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ThemeStyles } = await import("./themeStyles");
+  vi.stubGlobal("window", undefined);
+  try {
+    expect(renderToStaticMarkup(createElement(ThemeStyles, { fx: ["bareeq", "buyStack"] }))).toBe("");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
