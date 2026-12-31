@@ -579,10 +579,10 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
               <>
                 <Field label={c.fullName} icon={icons.user} error={er("name")} below={<LengthCounter value={form.name} max={ACCOUNT_LIMITS.name} lang={lang} hideMessage={!!errors.name} />}>
                   {/* room past the limit, so a longer name is shown as too long instead of being stopped or cut */}
-                  <input id="s-name" maxLength={ACCOUNT_LIMITS.name * 2} value={form.name} onChange={set("name")} placeholder={c.fullNamePh} autoComplete="name" enterKeyHint="next" aria-required aria-invalid={!!errors.name} className={`${inputClass} ps-11 ${errors.name ? bad : ""}`} />
+                  <input id="s-name" maxLength={ACCOUNT_LIMITS.name * 2} value={form.name} onChange={set("name")} placeholder={c.fullNamePh} autoComplete="name" aria-required aria-invalid={!!errors.name} className={`${inputClass} ps-11 ${errors.name ? bad : ""}`} />
                 </Field>
                 <Field label={c.email} icon={icons.mail} error={er("email")}>
-                  <input id="s-email" type="email" maxLength={EMAIL_MAX} value={form.email} onChange={set("email")} placeholder={c.emailPh} autoComplete="email" enterKeyHint="next" aria-required aria-invalid={!!errors.email} className={`${inputClass} ps-11 ${errors.email ? bad : ""}`} />
+                  <input id="s-email" type="email" maxLength={EMAIL_MAX} value={form.email} onChange={set("email")} placeholder={c.emailPh} autoComplete="email" aria-required aria-invalid={!!errors.email} className={`${inputClass} ps-11 ${errors.email ? bad : ""}`} />
                 </Field>
                 <Field label={c.phone} error={er("phone")}>
                   <span dir="ltr" className={`flex h-12 items-center overflow-hidden rounded-xl border border-control bg-card text-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 ${errors.phone ? "!border-rose-500 focus-within:!ring-rose-500/25" : ""}`}>
@@ -591,7 +591,6 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                       id="s-phone"
                       type="tel"
                       inputMode="tel"
-                      enterKeyHint="next"
                       value={form.phone}
                       aria-required aria-invalid={!!errors.phone}
                       onChange={(e) => {
@@ -609,7 +608,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             ) : (
               <>
                 <Field label={c.loginId} icon={icons.user} error={er("loginId")}>
-                  <input id="s-loginId" maxLength={EMAIL_MAX} value={form.loginId} onChange={set("loginId")} placeholder={c.loginIdPh} autoComplete="username" inputMode="email" enterKeyHint="next" aria-required aria-invalid={!!errors.loginId} className={`${inputClass} ps-11 ${errors.loginId ? bad : ""}`} />
+                  <input id="s-loginId" maxLength={EMAIL_MAX} value={form.loginId} onChange={set("loginId")} placeholder={c.loginIdPh} autoComplete="username" inputMode="email" aria-required aria-invalid={!!errors.loginId} className={`${inputClass} ps-11 ${errors.loginId ? bad : ""}`} />
                 </Field>
                 {passwordField}
                 <div>

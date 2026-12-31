@@ -464,7 +464,6 @@ export function ForgotPassword({
             <span className="relative block">
               <input
                 id="fp-password"
-                enterKeyHint="next"
                 type={show ? "text" : "password"}
                 value={password}
                 onChange={(e) => {
