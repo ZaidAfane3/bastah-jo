@@ -11,6 +11,7 @@ import { planOf } from "./plans";
 import { readSetting, type Reader } from "./settings";
 import { cliqOf } from "./themePay";
 import { inTransaction } from "./tickets";
+import { untilDone } from "./untilDone";
 
 /* «حسّن الصورة» / "Improve photo" (components/photoAi.ts). A press takes one of the month's photos and answers at once with
    the new photo's id; the photo itself is made after that, and the page asks until it is there. So a phone that sleeps or
@@ -144,6 +145,8 @@ export async function askPhoto(accountId: string, ask: { photo: string; style: P
     console.error("[photo-ai]", got.edit.id, e);
     return fail(got.edit.id, "answer", "Bastah could not finish it").catch(() => {});
   });
+  /* a server asked to stop waits for it as long as it can: the service is paid for it all the same */
+  untilDone(done);
   return { ...said, done };
 }
 
