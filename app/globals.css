@@ -1010,6 +1010,9 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .dk-out { min-height: 44px; }
   .dk-drawer > header, .dk-drawer > .dk-drawer-body, .dk-drawer > footer { padding-inline: 16px; }
   .dk-drawer > .dk-drawer-body { overscroll-behavior: contain; }
+  /* the blur, written once more with the -webkit- one first: the build drops the plain one when it comes first */
+  .dk-top { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .dk-scrim { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 }
 /* ---- end of the merchant dashboard's shared look ---- */
 
