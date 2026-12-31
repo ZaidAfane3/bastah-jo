@@ -183,7 +183,7 @@ const { ReturnLink } = await import("../ReturnLink");
 const { NOBODY, setMe } = await import("./ShopperAccount");
 const { defaultConfig } = await import("./config");
 /* (loaded when one opens them; here at once) */
-await Promise.all([import("./ShopperPages"), import("./ReturnRequest")]);
+await Promise.all([import("./ShopperPages"), import("./ReturnRequest"), import("./themeStyles/mawja")]);
 const { mawjaConfig } = await import("./mawjaTheme");
 
 const TOKEN = "t".repeat(43);
