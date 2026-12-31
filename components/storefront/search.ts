@@ -15,15 +15,31 @@ type Entry = { p: StoreProduct; name: string; cats: string; catList: string[]; r
 /** The products folded once, so each key typed only compares (rebuilt when the products change).
     `list`: his categories list, so a category is found by either of its names */
 export function searchIndex(products: StoreProduct[], list: CategoryItem[] = []): Entry[] {
-  const cats = (p: StoreProduct) => categorySearchNames(categoriesOf(p), list);
+  /* many products share their categories: each set of them is looked up and folded once */
+  const folded = new Map<string, Pick<Entry, "cats" | "catList">>();
+  const catsOf = (p: StoreProduct) => {
+    const own = categoriesOf(p);
+    const key = JSON.stringify(own);
+    let had = folded.get(key);
+    if (!had) {
+      const names = categorySearchNames(own, list);
+      folded.set(key, (had = { cats: foldText(names.join(" ")), catList: names.map(foldText) }));
+    }
+    return had;
+  };
   return products.map((p) => ({
     p,
     /* and its name in the store's other language: found by either, whichever is shown */
     name: foldText(Array.from(new Set([p.name, p.mainName, p.nameAr, p.nameEn].filter(Boolean))).join(" ")),
-    cats: foldText(cats(p).join(" ")),
-    catList: cats(p).map(foldText),
+    ...catsOf(p),
     rest: foldText([p.description, p.notes, p.brand].filter(Boolean).join(" ")),
   }));
+}
+
+/** searchIndex, made only when it is first asked for: most visits never search, and the server never types */
+export function lazySearchIndex(products: StoreProduct[], list: CategoryItem[] = []): () => Entry[] {
+  let made: Entry[] | null = null;
+  return () => (made ??= searchIndex(products, list));
 }
 
 /** The products that match every word: the products of a category named exactly so first (a category of the sidebar
