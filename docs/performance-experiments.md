@@ -711,6 +711,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **Nothing changes on a day with few sign-ins.**
 - **Failed on the way:** a pool of 64 threads did not help, as 16 checks also crowd out the one thread that runs the app; 3 or 4 checks at once gave only part of it.
 - **Not tested:** the live server's number of cores, Node 26, Cloudflare.
+- **Independent review:** a flood of sign-ins from 20 addresses still keeps real people out, as on `main` (33 s against 37 s). By calculation about 15 addresses are enough now, about 27 on `main`. A Cloudflare rate limit on `/api/auth/login` would close it.
 
 ### E25. Database connections close between the once-a-minute checks
 - **Status:** pull request [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156). **Win medium, risk low.** `server/db.ts`.
@@ -755,6 +756,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **What gets worse:** the first visit to each page after an update may be slightly slower (10 pages: 823 to 1,156 → 1,061 to 1,225 ms in all).
 - **Left out:** starting the new container before stopping the old one. It would remove most of the rest, at more risk.
 - **Not tested:** the real Cloudflare tunnel, the deploy script, the real email service. Few runs, on a shared machine.
+- **Independent review:** real images and `deploy.sh`, with a failed health check too, all worked. It rates the risk medium, as every deploy depends on it. The first deploy still stops the old way (16.7 s); the gain starts at the second. With a very slow database (80 ms a query) and orders coming in, the stop was still killed at 10 s and 6 merchants' emails were lost, as today. An AI photo being made is now waited for too.
 
 ### E30. Drifting backgrounds redraw the page 60 times a second
 - **Status:** pull request [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155). **Win high** (battery and smoothness, not loading), **risk low.** `app/globals.css`, `components/home.css`.
