@@ -94,14 +94,18 @@ async function periodOrderIds(accountId: string, from: number, to: number, marks
 
 /** These store orders, each with its WHOLE status history, cancelled and refunded ones too: one may have been a sale
     before. An order and its history are read together, the history as one text (id, field, from, to, ms; no status or
-    payment has a comma or a semicolon in it): a row and an object for every change cost several times more. */
+    payment has a comma or a semicolon in it): a row and an object for every change cost several times more.
+    Whose they are is asked in a way no index can answer (FILTER, + 0), so both are found by the order's id whatever the
+    database thinks: before its tables are counted (a copy just put back) it took the store's index, and read the store's
+    whole history again for every order. */
 async function walletOrders(accountId: string, ids: string[], marks: MarkBook, c: Q): Promise<WalletOrder[]> {
   const { rows } = await c.query(
     `SELECT o.id, o.number, o.status, o.payment_method, o.payment_status, o.total, o.created_at, ${DELIVERED_SQL} AS delivered,
             (SELECT string_agg(concat_ws(',', h.id, h.field, COALESCE(h.from_value, ''), h.to_value, floor(extract(epoch FROM h.changed_at) * 1000)::bigint), ';' ORDER BY h.id)
-               FROM order_status_history h WHERE h.store_order_id = o.id AND h.account_id = $1 AND h.source = 'store') AS changes
+                      FILTER (WHERE h.account_id = $1 AND h.source = 'store')
+               FROM order_status_history h WHERE h.store_order_id = o.id) AS changes
        FROM store_orders o
-      WHERE o.account_id = $1 AND o.id = ANY($2::bigint[])`,
+      WHERE o.id = ANY($2::bigint[]) AND o.account_id + 0 = $1`,
     [accountId, ids],
   );
   return rows.map((r) => ({

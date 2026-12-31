@@ -34,7 +34,9 @@ const MONTHS = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05"];
 const dice = (seed: number) => {
   let s = seed;
   const below = (n: number) => (s = (s * 48271) % 2147483647) % n;
-  return { below, pick: <T>(list: readonly T[]): T => list[below(list.length)], one: (n: number) => below(n) === 0 };
+  /* up to `n` days, to the millisecond (in two throws: one gives at most 2^31, 24 days of milliseconds) */
+  const days = (n: number) => below(n) * DAY + below(DAY);
+  return { below, days, pick: <T>(list: readonly T[]): T => list[below(list.length)], one: (n: number) => below(n) === 0 };
 };
 
 type Move = { field: "status" | "payment"; from: string | null; to: string; at: number; written?: number };
@@ -156,20 +158,20 @@ describe.skipIf(!ok)("the Wallet reads only its period's orders, and says what r
     /* any moment; one in six on the edge of a Jordan day, where a period begins and ends */
     const edge = (at: number) => (r.one(6) ? dayNumberStart(dayNumberOfKey(storeToday(new Date(at))) as number) - r.below(2) : at);
     const pay = r.pick(["cash", "cash", "cliq", "card"] as const);
-    const created = edge(FIRST + r.below(170) * DAY + r.below(DAY));
+    const created = edge(FIRST + r.days(170));
     let status = "pending";
     let payment = pay === "cash" ? "unpaid" : "test";
     let at = created;
     let first: number | null = null;
     const moves: Move[] = [{ field: "status", from: null, to: "pending", at: created }];
     const add = (field: Move["field"], from: string, to: string) => {
-      /* one in five reached the database late, by up to 60 days: some after their month closed */
+      /* one in three reached the database late, by up to 150 days: many after their month closed */
       const last = moves[moves.length - 1];
-      const written = Math.max(last.written ?? last.at, at + (r.one(5) ? r.below(60 * DAY) : 0));
+      const written = Math.max(last.written ?? last.at, at + (r.one(3) ? r.days(150) : 0));
       moves.push({ field, from, to, at, written });
     };
     for (let n = r.below(6); n > 0; n--) {
-      at = edge(at + r.below(r.one(4) ? 50 * DAY : 4 * DAY));
+      at = edge(at + r.days(r.one(4) ? 50 : 4));
       if (at < moves[moves.length - 1].at) at = moves[moves.length - 1].at;
       if (at >= NOW) break;
       if (pay !== "cash" && r.one(2)) {
@@ -186,7 +188,7 @@ describe.skipIf(!ok)("the Wallet reads only its period's orders, and says what r
     }
     const last = moves[moves.length - 1].at;
     const o: Made = { pay, total: `${r.below(90)}.${String(r.below(1000)).padStart(3, "0")}`, created, status, payment, first, delivered: status === "delivered" ? last : null, updated: last, moves };
-    if (r.one(4)) o.refunds = [{ amount: `${r.below(20)}.005`, at: Math.min(NOW, last + r.below(40 * DAY)), ...(r.one(2) ? { undone: Math.min(NOW, last + 45 * DAY) } : {}) }];
+    if (r.one(4)) o.refunds = [{ amount: `${r.below(20)}.005`, at: Math.min(NOW, last + r.days(40)), ...(r.one(2) ? { undone: Math.min(NOW, last + 45 * DAY) } : {}) }];
     /* older than the history, whole or in part; delivered before its time was kept; deleted */
     if (r.one(7)) o.moves = [];
     else if (r.one(9)) o.moves = o.moves.slice(1);
@@ -202,8 +204,10 @@ describe.skipIf(!ok)("the Wallet reads only its period's orders, and says what r
     "months closed late, one of them never": { "2026-01": end("2026-02") + 9 * DAY, "2026-02": end("2026-02") + 9 * DAY, "2026-04": end("2026-05") + 3 * DAY },
     "every month closed on one day, the first time he opened Reports": Object.fromEntries(MONTHS.map((m) => [m, t("2026-06-10")])),
   };
+  /* WALLET_SEED: other made-up stores (any number), to compare many more of them by hand */
+  const SEED = Number(process.env.WALLET_SEED ?? 0);
   it.each(Object.keys(CLOSINGS).map((k, i) => [k, i] as const))("random histories, %s", async (kind, i) => {
-    const r = dice(7919 + i * 104_729);
+    const r = dice(7919 + i * 104_729 + SEED * 15_485_863);
     const [id, other] = [await newStore(), await newStore()];
     await fill(id, Array.from({ length: 260 }, () => randomOrder(r)), CLOSINGS[kind]);
     await fill(other, Array.from({ length: 20 }, () => randomOrder(r)), CLOSINGS[kind]);
@@ -228,7 +232,7 @@ describe.skipIf(!ok)("the Wallet reads only its period's orders, and says what r
     }
     /* the check checked something: these really are in the made-up stores */
     expect(counted).toBeGreaterThan(500);
-    if (Object.keys(CLOSINGS[kind]).length) expect(moved).toBeGreaterThan(0);
+    if (Object.keys(CLOSINGS[kind]).length) expect(moved).toBeGreaterThan(5);
     await same(other, await everyOrder(other), "2026-01-01", "2026-06-20");
   }, 120_000);
 
@@ -319,4 +323,27 @@ describe.skipIf(!ok)("the Wallet reads only its period's orders, and says what r
     const every = await everyOrder(id);
     for (const [from, to] of [["2026-01-01", "2026-06-20"], ["2026-01-01", "2026-01-31"], ["2026-02-10", "2026-03-10"]]) await same(id, every, from, to);
   }, 60_000);
+
+  it("an order's history is found by the order, never by its store, whatever the database thinks", async () => {
+    const id = await newStore();
+    await fill(id, [{ pay: "cash", total: "5.000", created: FIRST, status: "pending", payment: "unpaid", moves: [{ field: "status", from: null, to: "pending", at: FIRST }] }], {});
+    const query = vi.spyOn(pool, "query");
+    await walletOf(id, "2026-01-01", "2026-01-01");
+    const [sql, args] = query.mock.calls.map((x) => x as unknown as [string, unknown[]]).find(([q]) => q.includes("AS changes")) as [string, unknown[]];
+    query.mockRestore();
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN");
+      await c.query("SET LOCAL enable_seqscan = off");
+      const plan = async () => (await c.query(`EXPLAIN ${sql}`, args)).rows.map((r) => r["QUERY PLAN"]).join("\n");
+      expect(await plan()).toContain("order_status_history_store");
+      /* with that index gone, no other is a way to it: a store's index would read its whole history for every order (a
+         copy just put back, its tables not counted yet, chose that: a month took over 30 s) */
+      await c.query("DROP INDEX order_status_history_store");
+      expect(await plan()).not.toMatch(/order_status_history_(at|order)|store_orders_account/);
+    } finally {
+      await c.query("ROLLBACK");
+      c.release();
+    }
+  });
 });

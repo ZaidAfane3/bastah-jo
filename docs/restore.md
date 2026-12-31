@@ -30,8 +30,8 @@ Two things to know first:
    docker compose exec -T db psql -U dukkan -d dukkan_restored -c 'ANALYZE'
    ```
 
-   The last line counts what is in the tables, which a copy doesn't bring along. Without it a page that reads many orders,
-   like the Wallet of a big store, can take so long that it fails, until the database has counted them by itself.
+   The last line counts what is in the tables, which a copy doesn't bring along. Without it a page that reads many orders
+   can be slow until the database has counted them by itself.
 
 4. **Swap them.** The old one is kept as `dukkan_old`, so what is in it can still be looked at.
 
