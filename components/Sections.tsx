@@ -10,6 +10,7 @@ import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
+import { useSiteVisit } from "./site/siteVisit";
 import { CursorGlow } from "./CursorGlow";
 import { HappyWord, StallGoods } from "./Stall";
 import "./glassCertificate.css";
@@ -717,6 +718,8 @@ const socialIcons: Record<SocialKind, React.ReactNode> = {
     is a box of its own (.lp--part) that takes no room. */
 export function Footer() {
   const { s, lang } = useSite();
+  /* every page of the website has this footer: it counts the page for Diwan > Website visitors (site/siteVisit.ts) */
+  useSiteVisit();
   const c = s.footer;
   const support = supportLinks({ support_contact: useSupportContact() });
   const homeLink = useHomeLink();

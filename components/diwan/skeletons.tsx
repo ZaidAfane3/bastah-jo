@@ -553,3 +553,16 @@ export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 6
 export const ChatSkeleton = SkelChat;
 
 export { SkelBar, SkelBtn, SkelPage };
+
+/** Website visitors: the six number boxes, the daily chart, then the pages' table */
+export const WebsiteSkeleton = () => (
+  <div className="space-y-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <Bone key={i} className="h-[96px] !rounded-[18px]" />
+      ))}
+    </div>
+    <Bone className="h-[230px] !rounded-[18px]" />
+    <SkelTable cols={6} rows={6} />
+  </div>
+);

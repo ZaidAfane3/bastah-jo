@@ -350,6 +350,41 @@ export const DIWAN_SCHEMA = `
      Days rolled up before this column came have none: they read as no visits by hour (their day totals still count). */
   ALTER TABLE store_visit_days ADD COLUMN IF NOT EXISTS hours JSONB NOT NULL DEFAULT '{}';
 
+  /* ---------- visitors of Bastah's own website (server/siteVisits.ts, Diwan > Website visitors) ----------
+     site_views: one row per page of the website a visitor opened (the landing page, solutions, pricing, blog...; never a
+     store). No IP address, browser name or full address: visitor is a keyed fingerprint that changes every day, page is
+     the page's Arabic address without its query, source one word. view_key: a random id the page made, so the page can
+     add how far down it was read (depth, 0 to 100) as it closes. site_clicks: where on a page people clicked, for the
+     heat map: x in thousandths of the page's width, y in pixels from the top at that width, target the link's address
+     or the button's name. Both kept 180 days. */
+  CREATE TABLE IF NOT EXISTS site_views (
+    id         BIGSERIAL PRIMARY KEY,
+    view_key   TEXT NOT NULL UNIQUE,
+    at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    visitor    TEXT NOT NULL,
+    page       TEXT NOT NULL,
+    lang       TEXT NOT NULL CHECK (lang IN ('ar', 'en')),
+    source     TEXT NOT NULL,
+    device     TEXT NOT NULL CHECK (device IN ('phone', 'tablet', 'desktop')),
+    new_visit  BOOLEAN NOT NULL,
+    depth      SMALLINT NOT NULL DEFAULT 0 CHECK (depth BETWEEN 0 AND 100)
+  );
+  CREATE INDEX IF NOT EXISTS site_views_at ON site_views (at);
+  CREATE INDEX IF NOT EXISTS site_views_visitor ON site_views (visitor, at);
+  CREATE TABLE IF NOT EXISTS site_clicks (
+    id         BIGSERIAL PRIMARY KEY,
+    at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    page       TEXT NOT NULL,
+    lang       TEXT NOT NULL CHECK (lang IN ('ar', 'en')),
+    device     TEXT NOT NULL CHECK (device IN ('phone', 'tablet', 'desktop')),
+    x          SMALLINT NOT NULL CHECK (x BETWEEN 0 AND 1000),
+    y          INTEGER NOT NULL CHECK (y BETWEEN 0 AND 200000),
+    width      SMALLINT NOT NULL CHECK (width BETWEEN 200 AND 4000),
+    target     TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS site_clicks_page ON site_clicks (page, device, at);
+  CREATE INDEX IF NOT EXISTS site_clicks_at ON site_clicks (at);
+
   /* ---------- themes bought ---------- */
   CREATE TABLE IF NOT EXISTS theme_purchases (
     id         BIGSERIAL PRIMARY KEY,

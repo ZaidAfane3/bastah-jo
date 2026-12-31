@@ -18,6 +18,7 @@ const OWN_DOOR: Record<string, string> = {
   "components/sendChange.ts": "the door itself",
   "components/storefront/Cart.tsx": "placing an order: its keys are kept with the order in the database (attempt, previous)",
   "components/sendVisit.ts": "a visit counted with sendBeacon as the page goes",
+  "components/site/siteVisit.ts": "a visit to the website counted with sendBeacon as the page goes",
 };
 
 /** The text of each call of `name(` in a file, its brackets matched */
@@ -101,6 +102,7 @@ const ONCE_BY_ITSELF = [
   "PATCH shop/domain",
   /* a visit counts by itself */
   "POST public/store/[slug]/visit",
+  "POST public/site/visit",
 ];
 
 describe("changes go through one door", () => {

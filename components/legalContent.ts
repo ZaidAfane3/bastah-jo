@@ -21,6 +21,8 @@ import type { Bi } from "./siteContent";
    - visits: no cookie, no IP kept, a daily keyed code per store, raw rows for 2 days (server/storeVisits.ts);
      a campaign's code on the visit, in the visitor's browser for 7 days (components/storefront/campaignNote.ts) and on an
      order meanwhile, never the visitor's key (server/campaignResults.ts)
+   - visits to Bastah's own website (never a store): no cookie, no IP kept, a daily keyed code, the source site's name,
+     the device kind, how far down the page was read and where it was clicked, 180 days (server/siteVisits.ts)
    - sign-in places: a keyed code of the address, 90 days (server/auth.ts noteSigninPlace)
    - Diwan: own sign-in with an emailed code every time, roles, an activity log (server/staff.ts); customers' details
      only on Bastah Ship orders (server/shipOrders.ts)
@@ -78,7 +80,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-30",
+    updated: "2026-12-31",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -178,6 +180,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Visit counts: when you open a store's pages, Bastah counts the visit for its merchant without a cookie and without keeping your IP address. We keep only a code made from it that can't be traced back, and that changes every day and in every store. Detailed visit records are kept for 2 days, then only daily totals. If you opened the store from a link its merchant made for a campaign, such as an ad, we count the visit for that campaign, and the store keeps the campaign's code in your browser for 7 days. An order you place there from that browser meanwhile keeps the campaign it came from. The code says nothing about you, and clearing your browser's data for the site removes it.",
               "عدد الزيارات: عندما تفتح صفحات متجر، تحسب بسطة الزيارة لتاجره دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك. نحفظ فقط رمزًا مشتقًّا منه لا يمكن تتبّعه إليك، ويتغيّر كل يوم وفي كل متجر. تُحفظ سجلات الزيارة التفصيلية يومين، ثم المجاميع اليومية فقط. وإذا فتحت المتجر من رابط أنشأه تاجره لحملة، مثل إعلان، نحسب الزيارة لتلك الحملة، ويحفظ المتجر رمز الحملة في متصفحك 7 أيام، ويحتفظ الطلب الذي تقدّمه فيه من ذلك المتصفح خلالها بالحملة التي جاء منها. لا يدل الرمز على شيء عنك، ويُزال عند مسح بيانات الموقع من متصفحك.",
+            ),
+            bi(
+              "Visits to Bastah's website: when you open a page of bastah.co (not a store), Bastah counts it without a cookie and without keeping your IP address, using a code that can't be traced back to you and changes every day. With it we note the name of the site you came from (never its page), the kind of device, how far down the page you read and where on the page you clicked, nothing that says who you are. These records are kept for 180 days.",
+              "زيارات موقع بسطة: عندما تفتح صفحة من bastah.co (وليس متجرًا)، تحسبها بسطة دون ملفات تعريف ارتباط ودون حفظ عنوان IP الخاص بك، باستخدام رمز لا يمكن تتبّعه إليك ويتغيّر كل يوم. ونسجّل معها اسم الموقع الذي جئت منه (دون صفحته)، ونوع الجهاز، وإلى أي مدى قرأت الصفحة، وأين نقرت فيها، دون ما يدل على هويتك. تُحفظ هذه السجلات 180 يومًا.",
             ),
           ),
         ],
@@ -330,6 +336,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             ),
             bi("Baskets left without an order: 30 days.", "السلال المتروكة دون طلب: 30 يومًا."),
             bi("Detailed visit records: 2 days; after that only daily totals.", "سجلات الزيارة التفصيلية: يومان، ثم المجاميع اليومية فقط."),
+            bi("Visits to Bastah's website and where its pages were clicked: 180 days.", "زيارات موقع بسطة وأماكن النقر في صفحاته: 180 يومًا."),
             bi(
               "Where you signed in from, kept as a code and never as your address: 90 days, to spot sign-ins from unusual places.",
               "الأماكن التي سجّلت الدخول منها، محفوظة كرمز وليس كعنوان: 90 يومًا، لكشف محاولات الدخول من أماكن غير معتادة.",

@@ -42,6 +42,7 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/pages", en: "Articles for merchants", ar: "مقالات للتجار", perm: "announce", group: "merchants", icon: "pages" },
   /* the website's public blog, /blog (owner, 31 Dec 2026; server/blogPosts.ts): what visitors and search engines read */
   { href: "/diwan/blog", en: "Website blog", ar: "مدونة الموقع", perm: "announce", group: "merchants", icon: "globe" },
+  { href: "/diwan/website", en: "Website visitors", ar: "زوار الموقع", perm: "shops.read", group: "merchants", icon: "reports" },
   /* Bastah's own email campaigns to merchants (server/merchantCampaigns.ts): counts only, never their addresses */
   { href: "/diwan/merchant-campaigns", en: "Campaigns to merchants", ar: "حملات للتجار", perm: "announce", group: "merchants", icon: "mail" },
   /* the marketing campaigns stores send to their customers: what went out, and a stop for one still sending */
@@ -140,6 +141,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/blog": {
     en: "The articles of the website's blog (bastah.co/blog), in Arabic and English. Anyone can read a published one, and search engines and AI apps find it. A new article starts as a draft.",
     ar: "مقالات مدونة الموقع (bastah.co/blog) بالعربية والإنجليزية. يقرأ المقال المنشور أي أحد، وتجده محركات البحث وتطبيقات الذكاء الاصطناعي. يبدأ المقال الجديد كمسودة.",
+  },
+  "/diwan/website": {
+    en: "Who visits the website (bastah.co): visitors, the most visited pages, where people came from, how far they read, what they clicked and a heat map of each page. Bastah counts them itself, without cookies, and keeps nothing that names a visitor.",
+    ar: "من يزور الموقع (bastah.co): الزوار، والصفحات الأكثر زيارة، ومن أين جاؤوا، وإلى أين قرؤوا، وعلى ماذا نقروا، وخريطة نقرات لكل صفحة. تعدّها بسطة بنفسها، دون ملفات تعريف الارتباط، ولا تحفظ ما يدل على الزائر.",
   },
   "/diwan/merchant-campaigns": {
     en: "Emails Bastah sends to merchants. Write one, choose who gets it, send a test to yourself, then send it.",
