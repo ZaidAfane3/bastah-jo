@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useMakeOnce } from "@/components/useSending";
 import { sendChange } from "@/components/sendChange";
 import { askConfirm, tell } from "@/components/diwan/dialogs";
-import { AnnouncementsSkeleton, DailyLineSkeleton } from "@/components/diwan/skeletons";
+import { AnnouncementsSkeleton, DailyLineSkeleton, MerchantCampaignsSkeleton } from "@/components/diwan/skeletons";
 import { arCount } from "@/components/arCount";
 import { Accent, Empty, area, Badge, Btn, DataTable, SaveBtn, card, field, Loaded, LoadMore, PageHead, refusedWords, send, useApi, useFmt, useMore, useT, type ArForms, type Tone, chip } from "@/components/diwan/ui";
 import { useSaveHold } from "@/components/saveHold";
@@ -205,7 +205,7 @@ export default function MerchantCampaignsPage() {
       {view === "unsub" ? (
         <UnsubPage />
       ) : view === "now" ? (
-        <Loaded s={s} skeleton={<AnnouncementsSkeleton />}>
+        <Loaded s={s} skeleton={<MerchantCampaignsSkeleton />}>
           {(d) => (
             <>
               {form && <Editor form={form} setForm={setForm} onDone={() => (setForm(null), reloadBoth())} onSaved={(f) => (kept(f), s.reload())} onGone={reloadBoth} />}
@@ -232,7 +232,7 @@ export default function MerchantCampaignsPage() {
           )}
         </Loaded>
       ) : (
-        <Loaded s={past} skeleton={<AnnouncementsSkeleton />}>
+        <Loaded s={past} skeleton={<MerchantCampaignsSkeleton />}>
           {(d) => (
             <>
               {/* what went out is kept as it was: no editing, only copying it into a new draft */}
