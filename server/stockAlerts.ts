@@ -21,11 +21,13 @@ import { notify } from "./notify";
 
 export type StockAlert = { kind: "lowStock" | "outOfStock"; id: number; name: string; left: number };
 
-/* id, name, stock and lowAt of the products that count (a list as saved in seen-products), by id */
-function stockById(list: readonly unknown[]): Map<number, { name: string; left: number; lowAt: number }> {
+/* id, name, stock and lowAt of the products that count (a list as saved in seen-products), by id. `only`: the ones the
+   change took from. The others are not cleaned: a big store's whole list took longer than all the rest of confirming an
+   order. (A saved id that is not a number is no product's: records.ts recordId.) */
+function stockById(list: readonly unknown[], only: ReadonlySet<unknown>): Map<number, { name: string; left: number; lowAt: number }> {
   const out = new Map<number, { name: string; left: number; lowAt: number }>();
   for (const raw of list) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || !only.has((raw as { id?: unknown }).id)) continue;
     const p = cleanProduct(raw as Record<string, unknown>);
     /* a product with its notifications switched off never sends one */
     if (!p || out.has(p.id) || p.unlimited || inBin(p) || p.alertsOff) continue;
@@ -37,8 +39,9 @@ function stockById(list: readonly unknown[]): Map<number, { name: string; left: 
 /** The products whose stock crossed a line between `before` and `after` (the saved product list on each side of one
     change), among `ids` (the products the change took from). See the top of this file. */
 export function stockCrossings(before: readonly unknown[], after: readonly unknown[], ids: readonly unknown[]): StockAlert[] {
-  const was = stockById(before);
-  const now = stockById(after);
+  const only = new Set(ids.map(productId));
+  const was = stockById(before, only);
+  const now = stockById(after, only);
   const seen = new Set<number>();
   const out: StockAlert[] = [];
   for (const raw of ids) {
