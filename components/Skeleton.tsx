@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { usePageAddress } from "./pageAddressHere";
 import { sitePageOf } from "./site/sitePages";
 
 /** A shimmering placeholder block. Size and shape come from className. */
@@ -180,7 +180,7 @@ const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ d
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
-  const path = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
+  const path = (usePageAddress() || "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
   if (page === "/" || path === "/your-store") return <PageSkeleton />;
   const legal = path === "/privacy" || path === "/terms" ? path : null;
@@ -207,7 +207,7 @@ export function RouteSkeleton() {
  * search engines or from visitors without JavaScript (see the noscript rule).
  */
 export function SkeletonOverlay() {
-  const pathname = usePathname();
+  const pathname = usePageAddress();
   const [visible, setVisible] = useState(true);
   const [mounted, setMounted] = useState(true);
 
