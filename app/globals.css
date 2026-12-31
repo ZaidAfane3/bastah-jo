@@ -245,6 +245,8 @@ html[lang="ar"] .line-clamp-2 {
   padding-block: 0.2em;
   margin-block: -0.2em;
 }
+/* (a store on a phone: less room under two lines, or the top of the hidden third line shows there) */
+html[lang="ar"] :where([data-sf-store="phone"]) :is(.line-clamp-1, .line-clamp-2) { padding-bottom: 0.06em; margin-bottom: -0.06em; }
 
 /* A field the merchant is being guided to: it shakes once, then pulses a red ring for a few seconds. */
 @keyframes attention-ring {
@@ -574,7 +576,7 @@ html.dsb-on body [data-dsr]:not(.store-preview *, .dash-mock *) { scrollbar-colo
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
 }
 @media (max-width: 767.98px) {
-  :is(.dash, [data-sf-btntext]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
+  :is(.dash, [data-sf-store]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
 }
 
 /* ---- Radio buttons: one round Bastah style everywhere (a ring, and a dot in the page's main colour when chosen),
@@ -1328,6 +1330,8 @@ button[data-save-state="offline"] {
 /* on a picture too narrow for both side by side (small cards on a tablet) it goes under the label, in every theme: a margin's
    100% is the picture's width, so this follows the card and not the screen. --sf-outdrop: the height of the theme's label */
 [data-sf-fx] article.group [data-sf-badge] ~ [data-sf-out] { margin-top: clamp(0px, (165px - 100%) * 99, var(--sf-outdrop, 28px)); }
+/* (a store with no theme of its own: on a phone its two labels meet on a wider picture already) */
+[data-sf-store="phone"]:not([data-sf-fx]) article.group [data-sf-badge] ~ [data-sf-out] { margin-top: clamp(0px, (190px - 100%) * 99, 30px); }
 [data-sf-fx~="ghosn"] { --sf-outdrop: 42px; }
 [data-sf-fx~="majlis"] { --sf-outdrop: 34px; }
 [data-sf-fx~="souq"] { --sf-outdrop: 56px; }
@@ -2956,7 +2960,7 @@ button[data-save-state="offline"] {
   [data-sf-fx~="hattaf"] [data-sf="hero"] section > div > .flex { align-items: center; text-align: center; border-top: 1px solid var(--ht-line); margin-top: 12px; }
   [data-sf-fx~="hattaf"] [data-sf="hero"] section > div > .flex > div { justify-content: center; }
   [data-sf-fx~="hattaf"] [data-sf="types"] [data-sf-shade] { padding: 32px 14px 14px; font-size: 20px; }
-  [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x { display: grid; gap: 28px !important; overflow: visible; padding-inline: 0; }
+  [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x { display: grid; gap: 28px !important; overflow: visible; margin-inline: 0; padding-inline: 0; }
   [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x > div:where(:not([data-sf-own~="edge"], [data-sf-own~="edge"] *, [data-sf-own~="phoneColumns"], [data-sf-own~="phoneColumns"] *)) { width: 100% !important; }
   [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) div:has(> button.border-2.rounded-full) { display: none; }
   [data-sf-fx~="hattaf"] article.group h3 { font-size: 17px; }
@@ -6362,6 +6366,7 @@ button[data-save-state="offline"] {
 [data-sf-fx~="wahj"] [data-sf-buyrow] > :is([data-sf-pageadd], [data-sf-pagein], [data-sf-buynow]) { height: 46px; min-width: 0; padding-inline: 16px; font-size: 14px; letter-spacing: 0.04em; white-space: nowrap; }
 [data-sf-fx~="wahj"][dir="rtl"] [data-sf-buyrow] > :is([data-sf-pageadd], [data-sf-pagein], [data-sf-buynow]) { letter-spacing: normal; }
 [data-sf-fx~="wahj"] [data-sf-pageadd]:has(> span) { justify-content: space-between; }
+[data-sf-fx~="wahj"][data-sf-store="phone"] [data-sf-pageadd]:has(> span) { justify-content: center; }
 [data-sf-fx~="wahj"] [data-sf-pageadd] > span { display: inline-flex; font-size: 0; opacity: 1; }
 [data-sf-fx~="wahj"] [data-sf-pageadd] > span > bdi { font-size: 14px; }
 [data-sf-fx~="wahj"] [data-sf-buynow] { border: 0; background: var(--sf-primary); color: var(--sf-on); }

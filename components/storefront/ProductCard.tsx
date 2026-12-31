@@ -185,7 +185,7 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
             aria-label={out ? (ctx.openProduct ? `${backWords[ctx.lang].button}: ${p.name}` : c.soldOut) : `${(ownWords(ctx, "addToCart") || c.add)}: ${p.name}`}
             data-sf-add=""
             data-word={addWord}
-            className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[min(var(--sf-r),12px)] border text-sm font-bold transition ${
+            className={`mt-3 flex h-11 w-full items-center justify-center rounded-[min(var(--sf-r),12px)] border font-bold transition ${ctx.compact ? "gap-1.5 px-1 text-[13px] leading-tight" : "gap-2 text-sm"} ${
               out && !ctx.openProduct
                 ? "cursor-not-allowed border-black/10 bg-black/[0.05] text-sf-text/40"
                 : out
@@ -260,7 +260,7 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
         )}
       </div>
 
-      <div className={`relative px-1.5 pb-1.5 ${centered ? "pt-4 text-center" : "pt-3"}`}>
+      <div className={`relative ${ctx.compact ? "px-1" : "px-1.5"} pb-1.5 ${centered ? "pt-4 text-center" : "pt-3"}`}>
        {/* a big price goes under the name when beside it the name would have no room */}
        <div className={`${row ? "flex flex-wrap items-start justify-between gap-x-3" : ""} ${plus ? (inBasket > 0 && !out ? "pe-[6.75rem]" : "pe-11") : ""}`}>
         <div className={row ? "min-w-[45%] flex-1" : "min-w-0"}>
@@ -505,6 +505,9 @@ export function Grid({ items, ctx, columns, rail, look }: { items: StoreProduct[
   }
   /* Majlis and Khatwa: square arrows on the pictures at the row's two edges (their CSS hides the ones above the row) */
   const sideArrows = !!ctx.config.theme.fx?.some((x) => x === "majlis" || x === "khatwa");
+  /* on a phone the arrows come under the cards, in the middle, so no empty row stands above them (a theme places its own) */
+  const under = ctx.compact && !ctx.config.theme.fx?.length;
+  const arrows = !rail && <div data-sf-railtop={sideArrows ? "" : undefined} className={under ? "mt-1 flex justify-center" : "mb-3 flex justify-end"}>{own.arrows}</div>;
   return (
     <div data-sf-siderail={sideArrows ? "" : undefined} style={sideArrows ? ({ "--sf-railcols": cols, "--sf-railgap": `${gap}px` } as React.CSSProperties) : undefined}>
       {sideArrows && ([-1, 1] as const).map((dir) => (
@@ -512,14 +515,15 @@ export function Grid({ items, ctx, columns, rail, look }: { items: StoreProduct[
           <span className={dir === -1 ? "rotate-180" : ""}>{icons.arrow}</span>
         </button>
       ))}
-      {!rail && <div data-sf-railtop={sideArrows ? "" : undefined} className="mb-3 flex justify-end">{own.arrows}</div>}
-      <div ref={r.rail} onScroll={r.measure} className="flex snap-x snap-mandatory overflow-x-auto pb-3 pe-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ gap, ...(out ? { marginInlineEnd: `calc(-1 * ${out})`, paddingInlineEnd: out } : {}) }}>
+      {!under && arrows}
+      <div ref={r.rail} onScroll={r.measure} className={`flex snap-x snap-mandatory overflow-x-auto pb-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${ctx.compact ? "-mx-1 scroll-px-1 px-1" : "pe-2"}`} style={{ gap, ...(out ? { marginInlineEnd: `calc(-1 * ${out})`, paddingInlineEnd: out } : {}) }}>
         {items.map((p) => (
           <div key={p.id} className="shrink-0 snap-start" style={{ width: `calc((100% - ${out ? `${out} - ` : ""}${(cols - 1) * gap}px) / ${cols})`, minWidth: ctx.compact ? undefined : CARD_MIN }}>
             <ProductCard p={p} ctx={ctx} cols={cols} />
           </div>
         ))}
       </div>
+      {under && arrows}
     </div>
   );
 }
