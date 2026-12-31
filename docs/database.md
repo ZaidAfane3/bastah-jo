@@ -81,7 +81,10 @@ writes the whole product list again. With `SAVED_VALUES_SMALL=on` a value of 2,0
 limits count what the merchant saved, as before.
 
 **A version of the app from before this setting can't read the small values.** It stops with an error on those stores; it
-never takes them for something else or saves over them. So it is turned on in two steps:
+never takes them for something else or saves over them. But `/api/health` still answers 200 there, so a deploy of such a
+version (a revert of this one too) counts as healthy, while every store saved since stays closed: no page, no orders, no
+changes. Running a version that knows the setting again, or the way back below, opens them as they were. So it is
+turned on in two steps:
 
 1. Deploy the version that knows the setting, and leave it off. `deploy/deploy.sh` keeps the version that ran before, and
    puts it back when a deploy fails: wait until at least one more deploy went through, so that one knows the setting too,
