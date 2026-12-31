@@ -6,7 +6,7 @@ import { withoutOrdered } from "./basketKeys";
 const kept = new Map<string, string>();
 vi.stubGlobal("window", globalThis);
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-const { basketAsWritten, basketStorageKey, writeBasket } = await import("./visitorBasket");
+const { basketAsWritten, basketBought, basketStorageKey, writeBasket } = await import("./visitorBasket");
 const KEY = basketStorageKey("Shop");
 
 beforeEach(() => kept.clear());
@@ -24,6 +24,18 @@ describe("the basket another tab wrote", () => {
     expect(basketAsWritten(KEY)).toEqual({ "1": 2 });
     kept.set(KEY, JSON.stringify({ at: Date.now() - 31 * 86_400_000, items: { "1": 2 } }));
     expect(basketAsWritten(KEY)).toEqual({});
+  });
+});
+
+describe("an order that is in", () => {
+  it("takes what was bought out of the kept basket at once, and nothing else", () => {
+    writeBasket(KEY, { "1": 2, "2|M": 1, "3": 4 });
+    basketBought("Shop", [{ id: 1, qty: 2 }, { id: 2, qty: 1, size: "M" }], []);
+    expect(basketAsWritten(KEY)).toEqual({ "3": 4 });
+    basketBought("Shop", [{ id: 3, qty: 4 }], []);
+    expect(kept.size).toBe(0);
+    basketBought("Shop", [{ id: 3, qty: 4 }], []);
+    expect(kept.size).toBe(0);
   });
 });
 

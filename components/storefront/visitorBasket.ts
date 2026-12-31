@@ -1,7 +1,7 @@
 import { pageLocal } from "../pageStorage";
 import { cartQty, ORDER_LIMITS, priceCart, productId, sizeOf, UNLIMITED_STOCK } from "../safeOrder";
 import type { LostLine } from "./Cart";
-import { basketKey, basketParts } from "./basketKeys";
+import { basketKey, basketParts, withoutOrdered } from "./basketKeys";
 import type { StoreProduct } from "./useStoreData";
 
 /* The public store (app/[slug]) keeps a visitor's basket in the visitor's own browser, one per store, so a reload or
@@ -72,6 +72,15 @@ export function writeBasket(key: string, qty: Record<string, number>) {
   } catch {
     /* storage full or turned off: the basket still works until the page is left */
   }
+}
+
+/** An order of this store is in: what was bought leaves the kept basket at once, not after the next draw as the storefront
+    keeps it. The checkout forgets the order's key at this same moment (Cart.tsx shownPlaced), and a page left in between
+    would open again with a full basket and nothing to say that it was bought. */
+export function basketBought(slug: string, ...ordered: [Parameters<typeof withoutOrdered>[1], Parameters<typeof withoutOrdered>[2]]) {
+  const key = basketStorageKey(slug);
+  const kept = basketAsWritten(key);
+  if (Object.keys(kept).length) writeBasket(key, withoutOrdered(kept, ...ordered));
 }
 
 /** The basket with the lines of a cart brought back by a reminder's link (server/storeCarts.ts cartFromLink) added:

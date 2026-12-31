@@ -260,10 +260,8 @@ it("a store's page where the cart, a checkout or his account was opened once, or
 });
 
 it("an order that is in: the basket is kept without it in the same step that forgets its key", () => {
-  const src = readFileSync("components/storefront/StorefrontTheme.tsx", "utf8");
-  expect(src).toContain("if (settled && basketStore) writeBasket(basketStore, withoutOrdered(qtyNow.current, ordered, sent));");
-  expect(src).toContain("onCleared={orderIn}");
-  const placed = readFileSync("components/storefront/Cart.tsx", "utf8").match(/keepAttempt\(orderTo \?\? "", done, memory[^]*?onCleared\(done,/)?.[0] ?? "await";
+  const src = readFileSync("components/storefront/Cart.tsx", "utf8");
+  const placed = src.match(/if \(done === "basket" && orderTo\) basketBought\(orderTo, [^]*?keepAttempt\(orderTo \?\? "", done, memory/)?.[0] ?? "await";
   /* nothing waits in between */
   expect(placed).not.toMatch(/\bawait\b|\.then\(|setTimeout/);
 });

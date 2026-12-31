@@ -23,6 +23,7 @@ import { basketMost, freeWord, icons, mostWords, priceOf, ProductImage } from ".
 import { categoriesOf, type StoreProduct } from "./useStoreData";
 import { anyCategoryOf, type CategoryItem } from "./categories";
 import { lineStock } from "./basketKeys";
+import { basketBought } from "./visitorBasket";
 import { attemptRefused, DETAILS, keepAttempt, keepNow, keptAttempt, onForgotten, orderAnswered, refusedChoice, type Attempt, type Checkout, type SentKey } from "./checkoutAttempt";
 import { accountEmail, useShopper } from "./ShopperAccount";
 import { campaignNow } from "./campaignNote";
@@ -886,6 +887,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     /* (a "Buy it now" of another product stays: it is not known to be in) */
     const m = memory.current[done];
     memory.current[done] = { attempt: m.attempt && sameOf(m.attempt.of, of) ? null : m.attempt, previous: m.previous.filter((k) => !sameOf(k.of, of)) };
+    if (done === "basket" && orderTo) basketBought(orderTo, items.length ? items : ordered, ordered);
     keepAttempt(orderTo ?? "", done, memory.current[done].attempt, memory.current[done].previous);
     /* the order ended this basket's cart on the server: the next basket is a new one ("Buy it now" leaves the basket's) */
     if (done === "basket") {
