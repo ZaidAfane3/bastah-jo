@@ -34,6 +34,37 @@ request: features and pages, commands, environment variables, the project struct
 tour notes, deploying (Node version, Dockerfile, pipeline), and the logos table (a logo added, removed or replaced gets
 its row changed). The README describes what is true on `main` today; no plans or history.
 
+## Speed: what made pages slow here
+
+Each rule comes from a cause measured in the 10x Win Hunt (30 Dec 2026: report and numbers in `docs/performance-experiments.md`,
+in pull request #127 until it is merged). The older code named here breaks its rule until pull requests #126 to #149 are
+merged: don't copy it. "Huge" is a store with 2,000 products and 60,000 orders.
+
+- **Never read all of a store's orders for one answer.** A query on `store_orders` or `order_status_history` names its period, its
+  numbers or a `LIMIT` in SQL; don't fetch the rows and filter them in JavaScript (one day of the Wallet read every order: 1.2 s).
+- **What repeats each minute asks only what changed.** No timer, and no return to a tab, downloads a whole list again
+  (`/api/orders?all=1` did, 523 KB a minute with 5,000 orders).
+- **Clean only the products you need.** An order, a cart or a small answer picks its products by id before cleaning them
+  (`catalogOf` cleaned all 2,000 for a cart of one, and every other store waited; its `only` comes with pull request #143).
+- **A store's page (`app/[slug]`) sends its products once,** and nothing slow is drawn a second time for the same data. What is
+  kept in memory is found by a mark of what it was made from (a hash, a row's version) that is checked on each visit, never
+  by time alone, and has a limit in MB.
+- **Nothing for one theme goes to every page.** No page or component outside the store, the designer and the previews imports the
+  ready themes straight; use `dynamic()` or `import()` when they are shown. In `app/globals.css` a theme's rule always starts
+  with its `[data-sf-fx~="name"]`.
+- **An uploaded photo in a small box gives `sizes`** (`pictureProps(src, PIC_SIZES.thumb)`, `components/picture.ts`), or the phone
+  downloads the full photo, about 200 KB each.
+- **A list that can pass 100 rows doesn't draw them all at once,** and typing beside it doesn't draw it again: its rows are a
+  `memo` component with steady props, and figures made from every order are in `useMemo`.
+- **A one-time repair in `server/schema.ts` runs once,** marked in `start_seeds`, not at every change of the
+  tables (how: `repairOnce`, pull request #132).
+- **Many emails go in one request to Resend** (`sendEmailBatch`, `server/email.ts`), not one each: its limit counts requests,
+  for all of Bastah.
+- **A new query on orders, history or the activity log is tried with `EXPLAIN (ANALYZE, BUFFERS)`** on a local database with at least
+  60,000 orders. If it reads thousands of pages for a few rows, it needs an index.
+- **A speed claim in a pull request has numbers** from a production build, before and after, for a store with 24 products and
+  a huge one. GitHub's check doesn't run the tests: run `npm test` first.
+
 ## Brand colours (Bastah, 16 Dec 2026)
 
 The product is Bastah («بسطة», feminine in Arabic). Its colours are purple; the old orange/espresso Dukkan palette is gone.
