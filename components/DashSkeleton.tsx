@@ -1,5 +1,6 @@
 import { ListTopShape, OrderCardsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
+import { MyThemeCardShape, ThemeCardShape } from "./ThemeSkeletons";
 
 /* The merchant dashboard's loading screens (app/<page>/loading.tsx), one per page: the frame (sidebar and top bar) is the
    same everywhere and drawn with the real shell's own classes (DashboardBar.tsx: .dk-side, .dk-logo, .dk-nav, .dk-subs,
@@ -756,19 +757,59 @@ function Reminders({ lines = 1 }: { lines?: number }) {
 function Delivery() {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,42rem)_minmax(0,26rem)]">
-      <div className="max-w-2xl space-y-6 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7">
-        <div>
+      <div className="max-w-2xl space-y-6 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7 max-md:h-[1385px] max-md:space-y-0 max-md:overflow-hidden max-md:max-[375px]:h-[1455px] max-md:min-[410px]:h-[1363px] max-md:ltr:h-[1398px] max-md:ltr:max-[375px]:h-[1517px] max-md:ltr:min-[410px]:h-[1355px]">
+        <div className="max-md:hidden">
           <Line h={26} ar={40} w="w-44" bar="h-5" />
           <Line h={19} ar={29} w="w-80" bar="h-3.5" className="mt-1" />
           <Skeleton className="mt-3 h-[38px] w-full" />
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 max-md:hidden">
           <Skeleton className="mb-3 h-4 w-52 !rounded-md" />
           <Skeleton className="h-[68px] w-full !rounded-2xl" />
           <Skeleton className="h-[170px] w-full !rounded-2xl" />
         </div>
-        <Skeleton className="h-[68px] w-full !rounded-2xl" />
-        <Skeleton className="h-11 w-32" />
+        <Skeleton className="h-[68px] w-full !rounded-2xl max-md:hidden" />
+        <Skeleton className="h-11 w-32 max-md:hidden" />
+        {/* on a phone: the title and its words, the two ways to deliver with their pictures, then the fields */}
+        <div className="md:hidden">
+          <Line h={36} ar={40} w="w-48" bar="h-6" />
+          <div className="flex h-[52px] flex-col justify-around pt-2 ltr:h-[66px] ltr:max-[375px]:h-[94px] ltr:min-[410px]:h-[43px]">
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className="h-3 w-2/3 !rounded-md" />
+          </div>
+          <div className="flex h-[69px] items-end pb-[18px]">
+            <Skeleton className="h-5 w-44 !rounded-md" />
+          </div>
+          {["h-[194px] rtl:min-[410px]:h-[172px]", "mt-3.5 h-[341px] max-[375px]:h-[363px] ltr:h-[361px] ltr:max-[375px]:h-[405px] ltr:min-[410px]:h-[341px]"].map((h, i) => (
+            <div key={i} className={`overflow-hidden rounded-[22px] border border-dk-line ${h}`}>
+              <div className="skeleton h-[88px]" />
+              <div className="flex gap-3 px-[18px] pt-4">
+                <Skeleton className="h-6 w-6 shrink-0 !rounded-full" />
+                <div className="flex-1 space-y-3 pt-1">
+                  <Skeleton className="h-4 w-40 !rounded-md" />
+                  <Skeleton className="h-3 w-full !rounded-md" />
+                  <Skeleton className="h-3 w-1/2 !rounded-md" />
+                </div>
+              </div>
+              {i === 1 && (
+                <div className="mx-[18px] mt-4 border-t border-dk-line pt-5">
+                  <Skeleton className="h-7 w-28" />
+                  <Skeleton className="mt-4 h-3 w-56 max-w-full !rounded-md" />
+                  <Skeleton className="mt-5 h-3.5 w-36 !rounded-md" />
+                  <Skeleton className="mt-3 h-3.5 w-44 !rounded-md" />
+                </div>
+              )}
+            </div>
+          ))}
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              <div className="flex h-[41px] items-end pb-2.5 first:h-[45px]">
+                <Skeleton className="h-3.5 w-24 !rounded-md" />
+              </div>
+              <Skeleton className={`w-full ${i === 2 ? "h-[85px]" : "h-[44px]"}`} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -781,10 +822,19 @@ function Themes() {
     <>
       <Chip w="w-[120px]" />
       <div className="mb-[22px] mt-2.5">
-        <Line h={38} w="w-[30rem]" bar="h-8" />
-        <Line h={22} ar={27} w="w-[26rem]" bar="h-3.5" className="mt-1.5" />
+        <Line h={38} w="w-[30rem] max-md:w-[320px] max-md:rtl:w-[245px]" bar="h-8" />
+        <Line h={22} ar={27} w="w-[26rem]" bar="h-3.5" className="mt-1.5 max-md:hidden" />
+        {/* the English title's second line, on a narrow phone */}
+        <Line h={38} w="w-[120px]" bar="h-8" className="md:hidden rtl:!hidden min-[422px]:hidden" />
       </div>
-      <div className="grid gap-[22px]">
+      {/* a phone or a small tablet: the Filters button, then the themes, two a row (as many as fit from 640px up) */}
+      <Pill w="mb-[19px] w-[98px] rtl:w-[88px] md:hidden" h="h-[44px]" />
+      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-8 sm:gap-y-10 sm:[grid-template-columns:repeat(auto-fill,minmax(300px,1fr))] md:hidden">
+        {[0, 1, 2, 3].map((i) => (
+          <ThemeCardShape key={i} />
+        ))}
+      </div>
+      <div className="grid gap-[22px] max-md:hidden">
         {[0, 1].map((i) => (
           <div key={i} className="grid h-[558px] gap-[26px] rounded-[28px] border border-dk-line bg-card p-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <Skeleton className="h-full w-full !rounded-[18px]" />
@@ -823,21 +873,30 @@ function MyThemes() {
       <Chip w="w-[111px]" />
       <div className="mb-[22px] mt-2.5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Line h={38} w="w-72" bar="h-8" />
-          <Line h={22} w="w-96" bar="h-3.5" className="mt-1.5" />
+          <Line h={38} w="w-72 max-md:w-[200px]" bar="h-8" />
+          <Line h={22} w="w-96" bar="h-3.5" className="mt-1.5 max-md:hidden" />
+          {/* on a phone the words under the title take two to four lines, by its width */}
+          <div className="mt-1.5 flex h-[65px] w-[calc(100vw-37.5px)] flex-col justify-around rtl:h-[80px] ltr:max-[387px]:h-[87px] rtl:min-[438px]:h-[53px] md:hidden">
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className="h-3 w-full !rounded-md rtl:min-[438px]:hidden" />
+            <Skeleton className="h-3 w-full !rounded-md min-[388px]:hidden rtl:hidden" />
+            <Skeleton className="h-3 w-1/3 !rounded-md" />
+          </div>
         </div>
-        <Pill w="w-[239px]" />
+        <Pill w="w-[239px] max-md:rtl:w-[162px]" h="h-[40px] max-md:h-[44px]" />
       </div>
-      <div className="mb-[18px] flex flex-wrap gap-2">
-        {["w-[62px]", "w-[121px]", "w-[88px]", "w-[112px]"].map((w) => (
-          <Pill key={w} w={w} h="h-[34px]" />
+      {/* (on a phone the chips are one row that slides) */}
+      <div className="mb-[18px] flex flex-wrap gap-2 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-hidden max-sm:px-5">
+        {["w-[62px] max-md:rtl:w-[68px]", "w-[121px] max-md:rtl:w-[134px]", "w-[88px] max-md:w-[174px] max-md:rtl:w-[128px]", "w-[112px] max-md:rtl:w-[91px]"].map((w) => (
+          <Pill key={w} w={w} h="h-[34px] max-md:h-[44px]" />
         ))}
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-[17px]">
         {[0, 1].map((i) => (
-          <div key={i} className="flex h-[475px] flex-col rounded-[28px] border border-dk-line bg-card p-3">
-            <Skeleton className="h-[230px] w-full !rounded-[18px]" />
-            <div className="flex flex-1 flex-col px-2 pt-3.5">
+          <div key={i} className="flex h-[475px] flex-col rounded-[28px] border border-dk-line bg-card p-3 max-md:h-auto">
+            <MyThemeCardShape first={i === 0} />
+            <Skeleton className="h-[230px] w-full !rounded-[18px] max-md:hidden" />
+            <div className="flex flex-1 flex-col px-2 pt-3.5 max-md:hidden">
               <Pill w="w-24" h="h-7" />
               <Skeleton className="mt-4 h-3 w-full !rounded-md" />
               <Skeleton className="mt-2 h-3 w-2/3 !rounded-md" />
@@ -849,15 +908,15 @@ function MyThemes() {
           </div>
         ))}
       </div>
-      <div className="mt-[18px] flex h-[88px] items-center justify-between gap-4 rounded-[28px] border border-dk-line bg-card px-6">
+      <div className="mt-[18px] flex h-[88px] items-center justify-between gap-4 rounded-[28px] border border-dk-line bg-card px-6 max-md:h-[172px] max-md:flex-wrap max-md:content-center">
         <div className="flex items-center gap-3.5">
           <Skeleton className="h-12 w-12" />
           <div className="space-y-2">
             <Skeleton className="h-4 w-40 !rounded-md" />
-            <Skeleton className="h-3 w-72 !rounded-md" />
+            <Skeleton className="h-3 w-72 !rounded-md max-md:w-[52vw]" />
           </div>
         </div>
-        <Pill w="w-[154px]" h="h-[38px]" />
+        <Pill w="w-[154px]" h="h-[38px] max-md:h-[44px]" />
       </div>
     </>
   );
@@ -879,14 +938,45 @@ function Discounts() {
   );
 }
 
+/** On a phone the tickets are cards, under the row that picks their kind: also what the page itself shows there until they
+    are read (Support.tsx) */
+export function TicketsShape() {
+  return (
+    <div className="md:hidden">
+      <div className="mt-[19px] flex gap-2">
+        {["w-[58px]", "w-[72px]", "w-[90px]"].map((w) => (
+          <Pill key={w} w={w} />
+        ))}
+      </div>
+      <div className="mt-4 divide-y divide-dk-line rounded-[18px] border border-dk-line">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[155px] p-3.5">
+            <Skeleton className="mt-1.5 h-4 w-40 !rounded-md" />
+            <Skeleton className="mt-3 h-3 w-56 max-w-full !rounded-md" />
+            <div className="mt-3 flex gap-3">
+              <Skeleton className="h-4 w-12 !rounded-md" />
+              <Skeleton className="h-4 w-14 !rounded-md" />
+              <Skeleton className="h-4 w-20 !rounded-md" />
+            </div>
+            <div className="mt-3.5 flex gap-1.5">
+              <Pill w="w-[54px]" h="h-[44px]" />
+              <Pill w="w-[101px]" h="h-[44px]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 /* Support (components/Support.tsx): the head with + New ticket, then one card: the reply-time chip and the tickets */
 function Support() {
   return (
     <>
-      <Head chip="w-[102px]" title="w-48" tha={51} line="w-[25rem]" lh={22} lha={22} end={<Pill w="w-[115px]" />} />
-      <div className={`${box} h-[358px] p-[18px]`}>
-        <Pill w="w-52" h="h-[23px]" />
-        <div className="mt-5 space-y-3">
+      <Head chip="w-[102px]" title="w-48" tha={51} line="w-[25rem]" lh={22} lha={22} end={<Pill w="w-[115px]" h="h-[40px] max-md:h-[44px]" />} phone={{ h: [34, 42], w: [330, 240], lh: [43, 22], lines: [2, 1] }} />
+      <div className={`${box} h-[358px] p-[18px] max-md:h-auto max-md:p-5`}>
+        <Pill w="w-52 max-md:rtl:w-[149px]" h="h-[23px] max-md:rtl:h-[29px]" />
+        <TicketsShape />
+        <div className="mt-5 space-y-3 max-md:hidden">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-12 w-full" />
           ))}
@@ -1308,13 +1398,17 @@ function PhotoCredits() {
 }
 
 /* the head of the store pages (StoreDesign.tsx, StoreLink.tsx): the chip, the 44px title and its line */
-function StoreHead({ chip }: { chip: string }) {
+/* on a phone: `two`, its English title runs to two lines under 410px, and `long`, the line under it too on the narrowest;
+   `mid`, the title and the line are the shared head's (dash/PageHead), a little shorter */
+function StoreHead({ chip, two = false, long = false, mid = false }: { chip: string; two?: boolean; long?: boolean; mid?: boolean }) {
   return (
     <>
       <Chip w={chip} />
       <div className="mb-[22px] mt-2.5">
-        <Line h={44} ar={59} w="w-[28rem]" bar="h-8" />
-        <Line h={23} w="w-96" bar="h-3.5" className="mt-1.5" />
+        <Line h={44} ar={59} w="w-[28rem] max-md:w-[248px] max-md:rtl:w-[202px]" bar="h-8" phone={mid ? [34, 42] : undefined} />
+        {two && <Line h={36} w="w-32" bar="h-6" className="hidden ltr:max-[409px]:flex" />}
+        <Line h={23} w="w-96 max-md:w-[270px]" bar="h-3.5 max-md:h-3" className="mt-1.5" phone={mid ? [22, 22] : undefined} />
+        {long && <Line h={23} w="w-32" bar="h-3" className="hidden ltr:max-[375px]:flex" />}
       </div>
     </>
   );
@@ -1333,27 +1427,47 @@ function Design() {
     </>
   );
 }
+/** The QR code's card under them on a phone: also what the page itself shows there until his link is read (StoreLink.tsx) */
+export function QrShape() {
+  return (
+    <div className={`${box} h-[551px] p-5 ltr:max-[409px]:h-[568px]`}>
+      <Skeleton className="mb-[15px] mt-1 h-4 w-28 !rounded-md" />
+      <Skeleton className="mx-auto h-[245px] w-[190px] !rounded-[18px]" />
+      <div className="mt-6 flex items-center justify-between">
+        <Skeleton className="h-3.5 w-48 !rounded-md" />
+        <Pill w="w-[38px]" h="h-[22px]" />
+      </div>
+      <Pill w="w-[131px]" h="h-[50px]" className="mt-10" />
+      <Pill w="w-full" h="h-[44px]" className="mt-6" />
+    </div>
+  );
+}
 /* Store link (components/StoreLink.tsx): the head, the link card across the page (as the page draws it first, before it
    knows the link: the QR card joins beside it only then), and the own-domain card under it (CustomDomainCard.tsx) */
 function StoreLinkBody() {
   return (
     <>
-      <StoreHead chip="w-[103px]" />
-      <div className="grid content-start gap-[18px]">
-        <div className={`${box} h-[147px] p-5`}>
-          <Skeleton className="mb-3 h-4 w-32 !rounded-md" />
-          <Skeleton className="h-[74px] w-full !rounded-[14px]" />
+      <StoreHead chip="w-[103px]" two long />
+      <div className="grid content-start gap-[18px] max-md:grid-cols-1">
+        <div className={`${box} h-[147px] p-5 max-md:h-[153px] max-md:ltr:h-[148px]`}>
+          <Skeleton className="mb-3 h-4 w-32 !rounded-md max-md:mb-[15px] max-md:mt-1" />
+          <Skeleton className="h-[74px] w-full !rounded-[14px] max-md:h-[48px]" />
+          <Skeleton className="mt-3.5 h-3 w-24 !rounded-md md:hidden" />
         </div>
-        <div className={`${box} h-[240px] p-5`}>
-          <div className="flex items-start gap-3">
-            <Skeleton className="h-11 w-11 shrink-0" />
-            <div className="flex-1 space-y-2">
+        <div className={`${box} h-[240px] p-5 max-md:h-[233px] max-md:min-[410px]:h-[209px] max-md:ltr:h-[213px]`}>
+          <div className="flex items-start gap-3 max-md:h-[75px] max-md:pt-1 max-md:ltr:h-[65px]">
+            <Skeleton className="h-11 w-11 shrink-0 max-md:h-6 max-md:w-6 max-md:!rounded-full" />
+            <div className="flex-1 space-y-2 max-md:min-w-0">
               <Skeleton className="h-4 w-48 !rounded-md" />
               <Skeleton className="h-3 w-96 max-w-full !rounded-md" />
             </div>
           </div>
-          <Skeleton className="mt-6 h-12 w-full" />
-          <Skeleton className="mt-3 h-12 w-full" />
+          <Skeleton className="mt-6 h-12 w-full max-md:mt-[15px] max-md:h-[48px]" />
+          <Skeleton className="mt-3 h-12 w-full max-md:mt-3.5 max-md:h-3 max-md:!rounded-md" />
+          <Skeleton className="mt-2.5 h-3 w-2/3 !rounded-md md:hidden" />
+        </div>
+        <div className="md:hidden">
+          <QrShape />
         </div>
       </div>
     </>
@@ -1364,14 +1478,17 @@ function StoreLinkBody() {
 function AppsBody() {
   return (
     <>
-      <StoreHead chip="w-[84px]" />
+      <StoreHead chip="w-[84px]" mid />
       <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className={`${box} h-[236px] p-5 sm:p-6`}>
-            <Skeleton className="h-14 w-14 !rounded-2xl" />
-            <Skeleton className="mt-5 h-4 w-32 !rounded-md" />
+          /* on a phone the logo stands beside the name, and what the app does under a thin line */
+          <div key={i} className={`${box} h-[236px] p-5 max-sm:grid max-sm:h-[144px] max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-3.5 max-sm:!rounded-[28px] max-sm:ltr:h-[162px] sm:p-6`}>
+            <Skeleton className="h-14 w-14 !rounded-2xl max-sm:row-span-2" />
+            <Skeleton className="mt-5 h-4 w-32 !rounded-md max-sm:mt-1.5" />
             <Skeleton className="mt-3 h-3 w-24 !rounded-md" />
-            <Skeleton className="mt-8 h-3 w-full !rounded-md" />
+            <i className="col-span-2 mt-3.5 border-t border-fg/10 sm:hidden" />
+            <Skeleton className="mt-8 h-3 w-full !rounded-md max-sm:col-span-2 max-sm:mt-[18px]" />
+            <Skeleton className="mt-2.5 hidden h-3 w-1/2 !rounded-md max-sm:ltr:block" />
           </div>
         ))}
       </div>

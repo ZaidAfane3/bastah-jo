@@ -14,6 +14,7 @@ import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required"
 import { ACCOUNT_LIMITS, cleanTickets, ticketKind, TICKET_MIN, TICKET_PICTURES, type Ticket } from "./safeAccount";
 import { createTicket, fetchTickets, pictureUrl, setTicketOpen, type ServerTicket } from "./ticketsApi";
 import { usePageTitle } from "./pageTitle";
+import { TicketsShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { draftOwner, dropDraft, HeldSendBar, heldWords, keepDraft, takeDraft, useHeldSend } from "./heldSend";
 import { pageText, useMerchant } from "./FromBastah";
@@ -732,8 +733,9 @@ export function Support() {
             />
           )}
 
+          {server && remote === null && !loadError && <TicketsShape />}
           {(count > 0 || (server && (remote === null || loadError))) && (
-            <div className="mt-4 overflow-x-auto rounded-[18px] border border-dk-line">
+            <div className={`mt-4 overflow-x-auto rounded-[18px] border border-dk-line ${server && remote === null && !loadError ? "max-md:hidden" : ""}`}>
               {shownCount > 0 && (
                 <table className="w-full min-w-[760px] border-collapse max-md:block max-md:min-w-0">
                   <thead className="max-md:hidden">
