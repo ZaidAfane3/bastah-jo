@@ -309,8 +309,8 @@ describe.skipIf(!ok)("several order emails in one request", () => {
     await pool.query(PAST.later, [old.order_id, "confirmed", old.at]);
     resend.next = ["lost"];
     await line.sweep();
-    await later();
-    await pool.query(`UPDATE ${T} SET email_at = now() WHERE order_id = $1`, [old.order_id]);
+    /* ten minutes later: longer than any try takes */
+    await pool.query(`UPDATE ${T} SET email_at = email_at - interval '10 minutes'`);
     expect((await pool.query(PAST.take)).rows.map((r) => r.order_id)).toEqual([old.order_id]);
     expect((await pool.query(PAST.take)).rows).toEqual([]);
     await later();
