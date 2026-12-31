@@ -144,9 +144,11 @@ const THEMES = "mx-auto max-w-[1100px] px-5 py-8 md:px-10";
    by default 12px more for a title and 6px more for a line of words, as the pages measure */
 function Line({ h, ar, w, bar = "h-4", className = "" }: { h: number; ar?: number; w: string; bar?: string; className?: string }) {
   const hAr = ar ?? h + (h >= 36 ? 12 : 6);
+  /* a page's title (its bar is the tall one) is 26px on a phone, not 32 */
+  const title = bar === "h-8" ? " max-md:h-[calc(var(--lh)*.81)] max-md:rtl:h-[calc(var(--lh-ar)*.81)]" : "";
   return (
     <div
-      className={`flex h-[var(--lh)] items-center rtl:h-[var(--lh-ar)] ${className}`}
+      className={`flex h-[var(--lh)] items-center rtl:h-[var(--lh-ar)]${title} ${className}`}
       style={{ "--lh": `${h}px`, "--lh-ar": `${hAr}px` } as React.CSSProperties}
     >
       <Skeleton className={`${bar} ${w} max-w-full !rounded-md`} />
@@ -154,8 +156,8 @@ function Line({ h, ar, w, bar = "h-4", className = "" }: { h: number; ar?: numbe
   );
 }
 
-/** the eyebrow chip over a page title (12.5px words in 7/14 padding: 29px) */
-const Chip = ({ w = "w-24", className = "" }: { w?: string; className?: string }) => <Skeleton className={`h-[29px] ${w} !rounded-full ${className}`} />;
+/** the eyebrow chip over a page title (12.5px words in 7/14 padding: 29px); a phone has none */
+const Chip = ({ w = "w-24", className = "" }: { w?: string; className?: string }) => <Skeleton className={`h-[29px] ${w} !rounded-full max-md:hidden ${className}`} />;
 
 /** A page head as most pages draw it (PageHead / .ob-head / .dk-phead / .pp-phead): the chip, then 10px under it the title
     (`th` tall) with its line(s) under it, and the page's buttons at the end of the row, on the title's last line */

@@ -78,7 +78,7 @@ export function Icon({ name, size = 22 }: { name: keyof typeof ICONS; size?: num
 export function Head({ lang, eyebrow, h1, sub, right }: { lang: Lang; eyebrow: string; h1: [string, string]; sub?: string; right?: React.ReactNode }) {
   return (
     <>
-      <span className={`inline-flex items-center gap-2 rounded-full bg-dk-tint px-3.5 py-[7px] text-[12.5px] font-semibold leading-none ${tone.brandInk}`}>
+      <span className={`dk-headchip inline-flex items-center gap-2 rounded-full bg-dk-tint px-3.5 py-[7px] text-[12.5px] font-semibold leading-none ${tone.brandInk}`}>
         <Icon name="ticket" size={15} />
         {eyebrow}
       </span>

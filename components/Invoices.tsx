@@ -289,7 +289,7 @@ export function Invoices() {
 
       <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 md:px-10">
         {/* the page's head: its name, the title with its last words in the brand's script, and Restore defaults */}
-        <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-[14px] py-[7px] text-[12.5px] font-semibold leading-none text-primary">
+        <span className="dk-headchip inline-flex items-center gap-2 rounded-full bg-brand-mist px-[14px] py-[7px] text-[12.5px] font-semibold leading-none text-primary">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" fill="var(--icon-tint)" stroke="none" />
             <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6" stroke="var(--icon-line)" />

@@ -982,6 +982,11 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .dash :is(button, a, [role="button"]):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
   .dash :is(button, a, [role="button"]):is(.w-9, .w-10, .w-11):not(.store-preview *) { min-width: 44px; }
   .dash :is(input, select):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
+  /* a page's head: its name alone, a size smaller, as Reports has it (the pill over it says what the top bar already
+     says; the home page's, today's date, stays), so the page's own content starts higher */
+  .dash :is(.dk-headchip, .dk-eyebrow, .ob-eyebrow, .cz-eyebrow, .wl-eyebrow, .pp-eyebrow:not(.star)) { display: none; }
+  .dash :is(.dk-phead h1, .ob-head h1, .cz-head h1, .pp-phead h1, h1.wl-title, h1.text-\[32px\]) { font-size: 26px; }
+  .dash > main.py-8 { padding-top: 16px; }
   .dk-nav, .dk-subs a, .dk-subs li > span { min-height: 44px; }
   .dk-side-nav { overscroll-behavior: contain; }
   .dk-sf-btn { width: 44px; height: 44px; }
