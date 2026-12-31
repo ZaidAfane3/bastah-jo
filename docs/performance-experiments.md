@@ -12,15 +12,16 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
-| 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
-| 4 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
-| 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 6 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 7 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 8 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 9 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 3 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails sent together | Customers of every store, when a merchant moves many orders at once | 400 emails: about 7.8 min (worked out) → 9.0 s; 10 emails: 11.0 → 1.4 s; 2 emails: the same | High | Medium | A little now, more with growth |
+| 4 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
+| 5 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
+| 6 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 7 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 8 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 9 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 10 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E14 to E19, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E7, E10, E11, E14 to E19, E21 and E22 below.
 
 ## How things are measured
 
@@ -98,9 +99,20 @@ Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11
 - **Trial, 48 products and "Show more":** 920 ms, 1,103 elements. Category of 140: 1,499 → 544 ms. Below 48 products nothing changes. Mostly single runs.
 
 ### E6. Order emails go one by one for the whole platform
-- **Status:** being built. `server/orderMail.ts`. No email left the machine: a stand-in answered.
-- **Before:** 400 waiting emails: 34 sent in 40 s, so about 7.8 minutes. Every store waits behind one store's bulk change.
-- **Trial, up to 50 in one request:** all 400 in 10.1 s, 8 requests. It covered only the case where everything goes well.
+- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133). **Win high, risk medium** (each email must go only once). `server/orderMail.ts`.
+- **Before:** one email a request, one request every 1.2 s for all of Bastah, so every store waited behind one store's bulk change.
+- **Built:** up to 50 waiting emails in one request. A single one goes as before.
+- **Before → after** (alone, real pace, a stand-in for the email service that answers in 150 ms; no email left the machine):
+
+  | Waiting | Before | After |
+  | --- | --- | --- |
+  | 200 step emails and 200 invoices, huge store | 34 sent in 40 s, so about 7.8 min for all | 9.0 s, 8 requests (median of 5) |
+  | 5 and 5, small store | 11.0 s | 1.4 s |
+  | 1 and 1, small store | 1.4 s | 1.4 s |
+
+- **Bad conditions:** every kind of refusal, no answer, an answer lost after the emails went, a server killed before and after sending, two servers at once, the older version beside it. Nine safeguards taken out one at a time: a test failed each time.
+- **If it is undone while a request has no clear answer,** its emails (up to 50) wait for a person or for this version to come back.
+- **Not tested:** the real email service.
 
 ### E7. Share card drawn again on every request
 - **Status:** being built. `app/[slug]/og.png/route.tsx`.
