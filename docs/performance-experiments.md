@@ -12,24 +12,25 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
-| 3 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails sent together | Customers of every store, when a merchant moves many orders at once | 400 emails: about 7.8 min (worked out) → 9.0 s; 10 emails: 11.0 → 1.4 s; 2 emails: the same | High | Medium | A little now, more with growth |
-| 4 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
-| 5 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Carts read only their own products | Every store while many shoppers fill carts at a big one | 50 carts at once: slowest order at another store 2,871 → 179 ms; one small-store order 30 → 24 ms | High | Medium | A little now, more with growth |
-| 6 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Store page drawn and sent once | Shoppers, on every store page | Page 39 → 26 KB (24 products), 259 → 147 KB (2,000); server CPU per view about 55 → 40 ms, 498 → 288 ms | Medium | Medium | Now, every store |
-| 7 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
-| 8 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Low | Now, every store |
-| 9 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 80 to 114 → 4 ms; the whole page about 405 → 255 ms; 24 products: 45 → 42 ms | Medium | Medium | A little now, more with growth |
-| 10 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
-| 11 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 12 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 13 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 14 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
-| 15 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 16 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | Merchants with thousands of orders | Orders board, 60,000 orders: 163 → 74 ms; 100 orders: the same | Low | Low | Only with growth |
-| 17 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
-| 18 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 3 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Merchants with many orders, and everyone while such a Wallet opens | A month, 60,000 orders: 1,249 → 90 ms; 5,000 orders: 102 → 14 ms; 100 orders: the same. 10 at once no longer stop a server with 512 MB of heap | High | Medium | Only with growth |
+| 4 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails sent together | Customers of every store, when a merchant moves many orders at once | 400 emails: about 7.8 min (worked out) → 9.0 s; 10 emails: 11.0 → 1.4 s; 2 emails: the same | High | Medium | A little now, more with growth |
+| 5 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
+| 6 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Carts read only their own products | Every store while many shoppers fill carts at a big one | 50 carts at once: slowest order at another store 2,871 → 179 ms; one small-store order 30 → 24 ms | High | Medium | A little now, more with growth |
+| 7 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Store page drawn and sent once | Shoppers, on every store page | Page 39 → 26 KB (24 products), 259 → 147 KB (2,000); server CPU per view about 55 → 40 ms, 498 → 288 ms | Medium | Medium | Now, every store |
+| 8 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
+| 9 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Low | Now, every store |
+| 10 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 80 to 114 → 4 ms; the whole page about 405 → 255 ms; 24 products: 45 → 42 ms | Medium | Medium | A little now, more with growth |
+| 11 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
+| 12 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 13 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 14 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 15 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
+| 16 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 17 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | Merchants with thousands of orders | Orders board, 60,000 orders: 163 → 74 ms; 100 orders: the same | Low | Low | Only with growth |
+| 18 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
+| 19 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E11, E14 and E18 below.
+Being built, not ranked until measured in a pull request: E5, E11, E14 and E18 below.
 
 ## How things are measured
 
@@ -70,11 +71,25 @@ Being built, not ranked until measured in a pull request: E2, E5, E11, E14 and E
 - **Left as it is:** for a month, quarter or year still going, Reports asks for its figures each minute; they count visits and products too.
 
 ### E2. The Wallet reads every order for any period
-- **Status:** being built. `server/wallet.ts` walletOrders.
-- **Before (alone):** huge 1,847 ms, 2,047 ms CPU, everyone else blocked for 920 ms at a time; medium 162 ms; small 12 ms.
-- **Trial (alone):** only the orders the period needs. A month: 399 ms, 169 ms CPU; a day: 276 ms, 72 ms CPU; medium month 22 ms. 254 random periods over 5 stores, 0 different. A whole year gains only about 2 times.
-- **Failed on the way:** joining every closed month to find moved rows cost 277 ms in Postgres; only the closings inside the period are looked at instead.
-- **Bad condition:** 10 Wallet openings of the huge store at once ended the server when Node was given 512 MB of heap. The live server's limit isn't known here.
+- **Status:** pull request [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145). **Win high, risk medium** (it is a money page). `server/wallet.ts`.
+- **Before:** every opening read all the store's orders and all their history, whatever the period.
+- **Built:** the database first names the orders that can count in the period; only those are read, 2,000 at a time. The money rules are the same functions.
+- **Before → after (alone, by turns, medians of 5):**
+
+  | Store, period | Time | Everyone else blocked |
+  | --- | --- | --- |
+  | Huge, a day | 1,234 → 46 ms | 501 → 5 ms |
+  | Huge, a month | 1,249 → 90 ms | 520 → 16 ms |
+  | Huge, a year | 1,235 → 753 ms | 522 → 27 ms |
+  | Medium, a month | 102 → 14 ms | 39 → 2 ms |
+  | Small, a month | 5 → 5 ms | 3 → 2 ms |
+
+- **Bad condition, 10 openings of the huge store at once with 512 MB of heap:** before, the whole server died. After, all 10 answered: a day 0.9 s, a month 1.5 s, a year 5.9 s. The live server's limit isn't known here.
+- **Not a 10x for a year:** about 1.6 times, and 20 at once still take 16 s.
+- **Same answers:** 1,827 periods over five stores compared, 0 different. Breaking the new condition in six ways made a test fail each time (the sixth after a case was added for it).
+- **Failed on the way:** joining every closed month to find moved orders cost 277 ms in Postgres; only the closings inside the period are looked at.
+- **A small change:** a long period is read in several steps, so an order changed in that second may show just before or just after its change.
+- **Not tested:** a dropped connection, the live database.
 
 ### E3. A question from connected Claude reads the whole store
 - **Status:** pull request [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130). **Win high, risk low** (it only reads). `server/connect/tools.ts`.
