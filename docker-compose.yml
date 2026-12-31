@@ -33,6 +33,9 @@ services:
       # needs Zone > Cache Purge on this site's zone.
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      # Optional. "off": every visit to a store draws its page again, none is kept for the next visitors
+      # (server/keptStorePages.ts)
+      STORE_PAGES_KEPT: ${STORE_PAGES_KEPT:-}
       # Email through Resend (server/email.ts): password reset codes, signup email codes, notices to Diwan owners.
       # RESEND_API_KEY is a key with Sending access; EMAIL_FROM is on a domain verified in Resend, e.g.
       # "Bastah <no-reply@mail.afaneh.dev>". Without both, no email is sent (password reset points to support).
@@ -41,9 +44,6 @@ services:
       # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
       # news.bastah.co. Without it they are on EMAIL_FROM's domain.
       STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
-      # Optional. "off": every visit to a store draws its page again, none is kept for the next visitors
-      # (server/keptStorePages.ts)
-      STORE_PAGES_KEPT: ${STORE_PAGES_KEPT:-}
     depends_on:
       db:
         condition: service_healthy
