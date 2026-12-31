@@ -57,8 +57,10 @@ export function RevealAdded() {
     };
 
     const onClick = (e: MouseEvent) => {
-      if (looks.length && window.matchMedia?.(PHONE).matches) looks.forEach(clearTimeout);
-      looks = [];
+      if (looks.length && window.matchMedia?.(PHONE).matches) {
+        looks.forEach(clearTimeout);
+        looks = [];
+      }
       const b = (e.target as Element | null)?.closest?.("button,[role=button],a:not([href])") ?? null;
       if (!isAdd(b) || !b.closest(".dash") || b.closest("[data-dash-side]")) return;
       /* inside a dialog, the dialog is the page; otherwise the dashboard page (its .dash wrapper) */

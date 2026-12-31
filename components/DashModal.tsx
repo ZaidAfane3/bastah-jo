@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { holdScroll } from "./scrollLock";
+import { holdScroll, PHONE } from "./scrollLock";
 
 /* The dashboard's pop-up with a title, a body that scrolls and a row of buttons at the bottom (Marketing > Campaigns' form
    and details, Customer notifications' editor). Escape, the close button or a press outside closes it; it takes the
@@ -18,7 +18,14 @@ export function DashModal({ title, onClose, children, footer, labelId, closeLabe
   live.current = locked ? () => {} : onClose;
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    box.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const first = box.current?.querySelector<HTMLElement>("[data-autofocus]");
+    if (first) first.focus();
+    else if (box.current && window.matchMedia?.(PHONE).matches) {
+      /* a pop-up that opens no keyboard on a phone: the box itself has the focus, so a screen reader is in it */
+      box.current.tabIndex = -1;
+      box.current.style.outline = "none";
+      box.current.focus({ preventScroll: true });
+    }
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && live.current();
     document.addEventListener("keydown", onKey);
     const freeScroll = holdScroll();
