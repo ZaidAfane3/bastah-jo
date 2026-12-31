@@ -139,7 +139,7 @@ const has = (page: Page, type: string) => page.all.some((x) => x.type === type);
 /* ---------------- the browser ---------------- */
 const w = vi.hoisted(() => ({ lang: "ar", fits: 0, offline: false, answers: {} as Record<string, [number, unknown]>, seen: [] as string[] }));
 vi.mock("../Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: w.lang, setLang: (l: string) => void (w.lang = l) }), usePrefsReady: () => true }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => "/rose", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async () => ({ ServerInsertedHTMLContext: (await vi.importActual<typeof import("react")>("react")).createContext(null), useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => "/rose", useSearchParams: () => new URLSearchParams() }));
 vi.mock("framer-motion", async (real) => ({ ...(await real<object>()), useReducedMotion: () => true }));
 vi.mock("./headerFit", async (real) => ({ ...(await real<object>()), fitHeader: () => void w.fits++ }));
 vi.mock("./Cart", async (real) => ({ ...(await real<object>()), CartPanel: () => null }));

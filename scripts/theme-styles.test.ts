@@ -105,4 +105,14 @@ describe("the themes' own styles", () => {
     /* (the second theme is cut from what the first one had built) */
     for (const t of ["bareeq", "wahj"]) expect(said(await run(`${DIR}/${t}.css`)).map((x) => x.rule), t).toEqual(own.get(t)?.map((x) => x.rule));
   }, 60_000);
+
+  it.each([
+    ["a rule", '[data-sf-fx~="bareeq"] .a { color: red; .b { color: blue; } }'],
+    ["a rule with &", '[data-sf-fx~="bareeq"] .a { & > .b { color: blue; } }'],
+    ["a rule in a shared one", '.a { [data-sf-fx~="bareeq"] .b { color: blue; } }'],
+    ["an @media", '[data-sf-fx~="bareeq"] .a { @media (min-width: 640px) { color: blue; } }'],
+  ])("%s inside a rule stops the build, and says so, rather than going missing", (_, css) => {
+    expect(() => keepShared(postcss.parse(css), themes)).toThrow(/is inside .* write it out in full/);
+    expect(() => keepTheme(postcss.parse(css), "bareeq", themes)).toThrow(/is inside .* write it out in full/);
+  });
 });

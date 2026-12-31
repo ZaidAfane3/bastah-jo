@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useSyncExternalStore, type ComponentType } from "react";
+import { ServerInsertedHTMLContext } from "next/navigation";
+import { useContext, useEffect, useSyncExternalStore, type ComponentType } from "react";
 
 /* A theme's own styles come with the store that uses it, not with every page: scripts/theme-styles.mjs cuts them out of
    app/globals.css into a file for each theme, and StorefrontTheme (every store, loading screen, preview and the designer
@@ -45,17 +46,35 @@ const SHEETS: Record<string, [ComponentType, () => Promise<unknown>]> = {
 
 const sheetsOf = (fx: readonly string[] | undefined) => (fx ?? []).filter((x) => Object.hasOwn(SHEETS, x));
 
-/** The theme's file as the server sends it: a link in the page's head, which the browser waits for before it draws the
-    store (its loading screen too), like the page's other styles. */
+/* what each page being sent has a link to already: its loading screen and its store ask for the same file */
+const linked = new WeakMap<object, Set<string>>();
+
+/** The theme's file as the server sends it: a link written ahead of the store (its loading screen too), outside React's
+    tree. The browser holds the scripts after it until the file is there, the one that puts the store in its place among
+    them, as it did for the page's one big file. Drawn in the tree instead, React itself waited for the file: a page whose
+    code ran first then threw the server's store away and drew it again. */
 export function ThemeStyles({ fx }: { fx?: readonly string[] }) {
-  if (typeof window !== "undefined") return null;
-  return sheetsOf(fx).map((x) => {
+  const insert = useContext(ServerInsertedHTMLContext);
+  if (typeof window !== "undefined" || !insert) return null;
+  const sent = linked.get(insert) ?? new Set();
+  linked.set(insert, sent);
+  for (const x of sheetsOf(fx)) {
+    if (sent.has(x)) continue;
+    sent.add(x);
     const [Sheet] = SHEETS[x];
-    return <Sheet key={x} />;
-  });
+    let written = false;
+    insert(() => {
+      if (written) return null;
+      written = true;
+      return <Sheet key={x} />;
+    });
+  }
+  return null;
 }
 
 const here = new Set<string>();
+/* the ones that did not come: the store is shown without them meanwhile */
+const without = new Set<string>();
 const asked = new Set<string>();
 const waiting = new Set<() => void>();
 const subscribe = (tell: () => void) => {
@@ -77,19 +96,39 @@ const linksIn = () =>
       })),
   );
 
+/* the next try after a file did not come: when the connection is back, or after a while */
+const later = (wait: number) =>
+  new Promise<void>((go) => {
+    const now = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", now);
+      go();
+    };
+    const timer = setTimeout(now, wait);
+    window.addEventListener("online", now);
+  });
+
+/** Asks for a theme's file until it is there. After two tries the store is shown without its theme's touches rather than
+    not at all; they come by themselves with the file. */
 async function ask(x: string) {
   if (asked.has(x)) return;
   asked.add(x);
-  const [, file] = SHEETS[x];
-  try {
-    await file().catch(() => new Promise((again) => setTimeout(again, 1500)).then(file));
-    await linksIn();
-  } catch {
-    /* no connection: the store is shown without its theme's touches rather than not at all; the next store drawn asks again */
-    asked.delete(x);
+  const tell = () => [...waiting].forEach((f) => f());
+  for (let tries = 1; ; tries++) {
+    try {
+      await SHEETS[x][1]();
+      break;
+    } catch {
+      if (tries === 2) {
+        without.add(x);
+        tell();
+      }
+      await (tries === 1 ? new Promise((again) => setTimeout(again, 1500)) : later(Math.min(5000 * 2 ** (tries - 2), 300_000)));
+    }
   }
+  await linksIn();
   here.add(x);
-  for (const tell of [...waiting]) tell();
+  tell();
 }
 
 /** Whether the theme's styles are on the page: asked for when they are not (a preview, or another theme picked in place). */
@@ -98,7 +137,7 @@ export function useThemeStyles(fx?: readonly string[]) {
   const names = need ? need.split(" ") : [];
   const ready = useSyncExternalStore(
     subscribe,
-    () => names.every((x) => here.has(x)),
+    () => names.every((x) => here.has(x) || without.has(x)),
     () => {
       /* the server drew this store, so its page came with the file (ThemeStyles) */
       if (typeof window !== "undefined") for (const x of names) here.add(x);

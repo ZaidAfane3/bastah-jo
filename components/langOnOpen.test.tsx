@@ -136,4 +136,29 @@ describe("a page opened whole by a merchant who chose English", () => {
     };
     expect([opened({}), opened({ boot: "1" })]).toEqual([[1, undefined], [0, undefined]]);
   });
+  /* told while a part that came is not in its place yet, React throws it away and draws it again (pagePlaced.ts) */
+  it.each([
+    ["a part of the page that came", { querySelector: () => ({}) }],
+    ["a store's theme styles", { querySelectorAll: () => [{ sheet: null }] }],
+  ])("says nothing while %s is on its way to its place", (_, waiting) => {
+    vi.useFakeTimers();
+    const calm = { querySelector: doc.querySelector, querySelectorAll: doc.querySelectorAll };
+    try {
+      Object.assign(document.documentElement, { dataset: {} });
+      Object.assign(doc, waiting);
+      hand.later = 0;
+      root = createElement(PrefsProvider, null, null);
+      draw();
+      vi.advanceTimersByTime(3000);
+      expect(hand.later).toBe(0);
+      Object.assign(doc, calm);
+      vi.advanceTimersByTime(20);
+      expect(hand.later).toBe(1);
+      vi.advanceTimersByTime(3000);
+      expect(hand.later).toBe(1);
+    } finally {
+      Object.assign(doc, calm);
+      vi.useRealTimers();
+    }
+  });
 });

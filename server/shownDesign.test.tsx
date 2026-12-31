@@ -11,7 +11,7 @@ import { shownDesign } from "@/components/storefront/shownDesign";
 import { sanitizeDesign } from "@/components/safeDesign";
 import type { PublicStoreOpen } from "@/components/publicStore";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async () => ({ ServerInsertedHTMLContext: (await vi.importActual<typeof import("react")>("react")).createContext(null), useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
 vi.mock("./settings", async () => {
   const { SETTING_DEFAULTS } = await import("@/components/diwan/platformSettings");
   return { readSetting: async (k: keyof typeof SETTING_DEFAULTS) => SETTING_DEFAULTS[k], readSettings: async () => SETTING_DEFAULTS };

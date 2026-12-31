@@ -173,6 +173,9 @@ function groups(prop) {
 function eachRule(root, visit) {
   root.walkRules((rule) => {
     for (let p = rule.parent; p; p = p.parent) if (p.type === "atrule" && /keyframes$/i.test(p.name)) return;
+    /* cut with the rule around it, it would be gone without a word */
+    const inside = rule.nodes.find((n) => n.type === "rule" || n.nodes);
+    if (inside) throw inside.error(`theme styles: "${inside.selector ?? `@${inside.name}`}" is inside "${rule.selector}": write it out in full, as a rule of its own`);
     visit(rule);
   });
 }
