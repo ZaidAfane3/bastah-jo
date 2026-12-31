@@ -387,9 +387,18 @@ label:has(> .sr-only) { position: relative; }
 
 /* The usual cover with no color and no picture (storefront/Hero.tsx): its gradient drifts slowly from the store
    color through Lavender to the pale Lavender tint and back, and its two soft circles float gently. Still for a
-   visitor who asked for less motion. */
-.sf-hero-drift {
-  background-size: 220% 220% !important;
+   visitor who asked for less motion. The gradient is drawn once, on a layer 2.2 times the cover, and the layer moves: moving
+   the background itself made the page draw again for every frame, for as long as it was open. */
+.sf-hero-drift { background-size: 0 0 !important; }
+.sf-hero-drift::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 220%;
+  height: 220%;
+  background: inherit;
+  background-size: 100% 100% !important;
   animation: sf-hero-drift 22s ease-in-out infinite;
 }
 /* the check of a sent return request (ReturnRequest.tsx): once */
@@ -397,8 +406,10 @@ label:has(> .sr-only) { position: relative; }
   from { transform: scale(0.4); opacity: 0; }
 }
 @keyframes sf-hero-drift {
-  0%, 100% { background-position: 0% 30%; }
-  50% { background-position: 100% 70%; }
+  /* (% of the layer: 30% and 70% of the way down and all the way across what is outside the cover, 1.2 of its 2.2; a hair less
+     across, or its edge could show) */
+  0%, 100% { transform: translate(0, -16.3636%); }
+  50% { transform: translate(-54.5%, -38.1818%); }
 }
 .sf-orb-a { animation: sf-orb-a 17s ease-in-out infinite; }
 .sf-orb-b { animation: sf-orb-b 21s ease-in-out infinite; }
@@ -411,7 +422,7 @@ label:has(> .sr-only) { position: relative; }
   50% { transform: translate(40px, -18px) scale(1.06); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sf-hero-drift, .sf-orb-a, .sf-orb-b { animation: none; }
+  .sf-hero-drift::before, .sf-orb-a, .sf-orb-b { animation: none; }
 }
 
 /* The designer: words and pictures that can be slid sideways (Movers in storefront/MoveTools.tsx). A text shows its box
