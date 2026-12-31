@@ -22,7 +22,7 @@ it("a country that isn't known is asked about cookies, as the page does", () => 
 it("anyone signed in, a program that reads pages and an address with anything else are drawn for themselves", () => {
   for (const c of ["bastah-shopper", "bastah-session", "bastah-diwan"]) expect(visit({ cookies: { [c]: "x" } })).toBeNull();
   for (const ua of ["", "Mozilla/5.0 (compatible; Googlebot/2.1)", "facebookexternalhit/1.1", "WhatsApp/2.23", "Twitterbot/1.0", "SomeCrawler"]) expect(visit({ h: { "user-agent": ua } })).toBeNull();
-  for (const s of ["?page=3", "?account=returns", "?account=", "?return=1", "?cart=x", "?x=1", "?p=3&p=4", "?p=abc", "?p=03", "?lang=fr", "?category=", "?utm_source=a&secret=1", "?__proto__=1", "?constructor=1"]) expect(visit({ search: s })).toBeNull();
+  for (const s of ["?page=3", "?account=returns", "?account=", "?return=1", "?show=all", "?category=x&show=all", "?cart=x", "?x=1", "?p=3&p=4", "?p=abc", "?p=03", "?lang=fr", "?category=", "?utm_source=a&secret=1", "?__proto__=1", "?constructor=1"]) expect(visit({ search: s })).toBeNull();
 });
 
 it("what ads add to an address is left out, the rest stays as it was written", () => {
@@ -51,7 +51,9 @@ it("the store's page reads nothing else of a visit", () => {
   expect(page).toContain("storeHostOf(await headers())");
   expect(page).toContain("isPhone(await headers())");
   expect([...page.matchAll(/cookies\(\)\)\.(\w+\([^)]*\))/g)].map((m) => m[1])).toEqual(["get(LANG_COOKIE)"]);
-  expect(new Set([...page.matchAll(/\bq\.(\w+)/g)].map((m) => m[1]))).toEqual(new Set(["p", "page", "category", "account", "lang"]));
+  /* "p", "category" and "lang" are in the variant; an address with one of the others is drawn for itself (above) */
+  const known = ["p", "category", "lang", "page", "account", "show"];
+  expect([...page.matchAll(/\bq\.(\w+)/g)].map((m) => m[1]).filter((name) => !known.includes(name))).toEqual([]);
 });
 
 it("the cookies' names are the ones the server gives", () => {

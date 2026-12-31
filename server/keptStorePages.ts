@@ -4,6 +4,7 @@ import { storeClock } from "@/components/publicStore";
 import { freeStart } from "@/components/plans";
 import { RATINGS_SHOWN } from "@/components/storefront/ratingRules";
 import { db, queriesFailed } from "./db";
+import { savedVersionsSql } from "./store/read";
 import { shutSql } from "./planEnd";
 import { planOf } from "./plans";
 import { READ_KEYS } from "./publicStore";
@@ -48,7 +49,7 @@ const versions = (row: string, from: string, order: string) => `(SELECT string_a
 export async function stateOf(slug: string): Promise<{ account: string; state: string } | null> {
   const { rows } = await (await db()).query(
     `SELECT s.account_id AS account, concat_ws('|', ${version("s")},
-            (SELECT string_agg(d.key || ' ' || ${version("d")}, ' ' ORDER BY d.key) FROM store_data d WHERE d.account_id = s.account_id AND d.key = ANY($2::text[])), 'settings',
+            ${savedVersionsSql("s.account_id", "$2", version("d"))}, 'settings',
             ${versions("p", "platform_settings p", "p.key")}, 'themes',
             ${versions("t", "catalog_themes t", "t.id")}, 'bought',
             ${versions("b", "theme_purchases b WHERE b.account_id = s.account_id", "b.id")}, 'recorded',

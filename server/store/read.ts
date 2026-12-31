@@ -26,6 +26,12 @@ export const joinSavedKeys = (as: string, account: string, param: string) =>
 export const lastSavedSql = (account: string, keys: Iterable<string>) =>
   `(SELECT max(d.updated_at) FROM store_data d WHERE d.account_id = ${safe(NAME, account)} AND d.key = ANY('{${Array.from(keys, (k) => safe(KEY, k)).join(",")}}'::text[]))`;
 
+/** Which writing of each of these values of the row's store is there now, as one text (NULL when it has none of them): any
+    change of one makes another (server/keptStorePages.ts). `version`: the version of the row named `d`, as an expression;
+    `param`: the query's own parameter with the keys ("$2", a list) */
+export const savedVersionsSql = (account: string, param: string, version: string) =>
+  `(SELECT string_agg(d.key || ' ' || ${version}, ' ' ORDER BY d.key) FROM store_data d WHERE d.account_id = ${safe(NAME, account)} AND d.key = ANY(${safe(/^\$\d+$/, param)}::text[]))`;
+
 /** The design and its draft (server/storeEnglish.ts reads the store's language from them, inside a checkout too) */
 export async function savedDesigns(q: Reader, accountId: string): Promise<Map<string, unknown>> {
   const { rows } = await q.query(`SELECT key, value FROM store_data WHERE account_id = $1 AND key IN ('seen-storefront', 'seen-design-draft')`, [accountId]);
