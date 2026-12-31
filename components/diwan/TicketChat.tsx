@@ -24,6 +24,7 @@ import { leftAfter, readDraft, saveDraft, sendingNow, sendOnce, type TicketDraft
 import { useTicketStream } from "@/components/ticketStream";
 import { CATEGORY, KIND, PRIORITY, PRIORITY_ORDER, STATUS, STATUS_ORDER, systemLine, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { STAFF_TEXT } from "../limits";
+import { PHONE } from "../scrollLock";
 
 /* what a ticket's picture may be on the server (server/tickets.ts checkPictures): safe.ts imageRules.ticket */
 const TICKET_PICTURE_RULE = imageRules.ticket;
@@ -668,6 +669,8 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
     const h = Math.min(el.scrollHeight, 160);
     el.style.height = `${h}px`;
     setTall(h > 44);
+    /* on a phone the buttons are under the field: the keyboard keeps only the field in sight, so a longer text pushed Send out */
+    if (document.activeElement === el && window.matchMedia?.(PHONE).matches) el.form?.scrollIntoView({ block: "nearest" });
   }, [text, mode]);
 
   const ibtn = (on = false) =>
