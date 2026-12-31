@@ -736,7 +736,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
                 <div id={`${id}-send`} className="rqf-part">
                 {said("send")}
                 {/* why the button is grey: a phone has no mouse to show its title */}
-                {!chosen.length && <p className="rqf-note mb-3 md:hidden"><DkIcon name="info" size={20} plain /><span>{w.pick}</span></p>}
+                {!chosen.length && <p className="rqf-note mb-3 md:!hidden"><DkIcon name="info" size={20} plain /><span>{w.pick}</span></p>}
                 <div className="rqf-send">
                   <p className="rqf-total" aria-live="polite"><span>{total.off ? w.totalAfter : w.total}</span><Jod n={total.n} lang={prices} /></p>
                   {/* nothing chosen: grey, and it can't be pressed (owner, 27 Dec 2026) */}
