@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { supportLinks, useSupportContact } from "@/components/platformPublic";
 import { useSiteLang } from "@/components/useSiteContent";
 import type { Bi } from "./words";
 
@@ -15,4 +16,45 @@ export function W({ t }: { t: Bi }) {
 export function BySlug({ views }: { views: Record<string, React.ReactNode> }) {
   const slug = useParams<{ slug?: string }>()?.slug ?? "";
   return <>{views[slug] ?? Object.values(views)[0]}</>;
+}
+
+/** /contact: one way to reach Bastah (contact.tsx Way) */
+export function WayRow({ label, className = "", children }: { label: Bi; className?: string; children: React.ReactNode }) {
+  return (
+    <li className={`ct-way ${className}`}>
+      <svg className="ct-ic" />
+      <span className="ct-way__txt">
+        <span className="ct-way__label">
+          <W t={label} />
+        </span>
+        <span className="ct-way__val">{children}</span>
+      </span>
+    </li>
+  );
+}
+
+/** /contact: its WhatsApp and phone, as staff set them (the page's own rule): a row, or on a phone a row each, so the form
+    under them does not move when the page comes */
+export function PhoneRows({ phone, whatsapp, pending }: { phone: Bi; whatsapp: Bi; pending: Bi }) {
+  const c = useSupportContact();
+  const { whatsapp: chat, tel } = supportLinks({ support_contact: c });
+  if (!chat && !tel) {
+    return (
+      <WayRow label={phone}>
+        <span className="sk-tag">
+          <W t={pending} />
+        </span>
+      </WayRow>
+    );
+  }
+  return (
+    <>
+      {chat && <WayRow label={whatsapp}>{c.whatsapp}</WayRow>}
+      {tel && (
+        <WayRow label={phone} className={chat ? "sk-phone" : ""}>
+          {c.phone}
+        </WayRow>
+      )}
+    </>
+  );
 }

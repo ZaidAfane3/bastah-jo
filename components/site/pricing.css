@@ -143,3 +143,9 @@
 [data-site-skeleton] :is(.pr-clouds, .pr-offer__sheet) { display: none; }
 [data-site-skeleton] :is(.pr-pill, .pr-tag, .pr-go) { background: var(--sk-fill) !important; box-shadow: none; }
 [data-site-skeleton] .pr-card { animation: none; background: none; border-color: var(--sk-bar); box-shadow: none; }
+/* a phone shows the first card's green sheet at once: its place is a quiet block */
+@media (max-width: 639.98px) {
+  [data-site-skeleton] .pr-offer__sheet { display: block; animation: none; background: rgb(var(--silver)); box-shadow: none; }
+  [data-site-skeleton] .pr-offer__sheet::after { content: none; }
+  [data-site-skeleton] .zc-number { border-radius: 18px; background: var(--sk-fill); }
+}
