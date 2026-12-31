@@ -122,7 +122,9 @@ describe.skipIf(!ok)("the dashboard's counts on a local Postgres", () => {
       const conds = plan.map((p) => `${p["Index Name"]}: ${p["Index Cond"]}`);
       expect(conds.some((c) => /^store_orders_account_created: .*account_id.*created_at >/.test(c))).toBe(true);
       expect(conds.some((c) => /^store_carts_account: .*account_id.*updated_at >/.test(c))).toBe(true);
-      expect(Math.max(...plan.map((p) => p["Rows Removed by Filter"] ?? 0))).toBeLessThan(50);
+      /* and no order or cart is read only to be left out */
+      const read = plan.filter((p) => p["Relation Name"] === "store_orders" || p["Relation Name"] === "store_carts");
+      expect(read.map((p) => p["Rows Removed by Filter"] ?? 0)).toEqual([0, 0]);
     }
   }, 60_000);
 
