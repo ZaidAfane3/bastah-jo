@@ -11,6 +11,7 @@ import { PageBody, type MerchantPage } from "./bastahPages";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePrefs } from "./Prefs";
 import { usePageTitle } from "./pageTitle";
+import { thumbArea } from "./touchArea";
 import { EmptyState } from "./dash/EmptyState";
 
 /* "From Bastah": the guides, news and rules Bastah's team publishes for merchants (made in Diwan's marketing pages,
@@ -160,7 +161,7 @@ export function FromBastahPage({ slug }: { slug: string }) {
   const s = useMerchant(`/api/dukkan-pages/${encodeURIComponent(slug)}`, (d) => d.page as MerchantPage, again);
   return (
     <Frame>
-      <Link href="/from-bastah" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg">
+      <Link href="/from-bastah" className={`inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg ${thumbArea}`}>
         <span aria-hidden className="rtl:-scale-x-100">←</span>
         {w.back}
       </Link>

@@ -562,7 +562,7 @@ export function Dashboard() {
             </div>
             <div role="group" aria-label={h.summaryTitle.replace("{month}", monthYear)} className="inline-flex gap-0.5 rounded-full bg-soft p-[3px]">
               {(["monthly", "daily"] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition max-md:min-h-[38px] ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition max-md:relative max-md:min-h-[38px] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[3px] max-md:after:content-[''] ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                   {m === "daily" ? h.daily : h.monthly}
                 </button>
               ))}

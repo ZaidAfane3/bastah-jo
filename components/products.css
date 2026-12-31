@@ -389,7 +389,7 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-fold { min-height: 44px; margin: -8px 0; }
   .pp-cat > button:first-child { min-height: 40px; padding-inline: 14px; font-size: 13.5px; }
   .pp-catx { width: 40px; height: 40px; margin: 0; }
-  .pp-seg button { min-height: 40px; }
+  .pp-seg button { min-height: 44px; }
   .pp-back { min-height: 44px; padding-inline-end: 20px; font-size: 14px; }
   .pp-foot { bottom: max(10px, env(safe-area-inset-bottom)); }
   .pp-foot .pp-btn { min-width: 84px; }

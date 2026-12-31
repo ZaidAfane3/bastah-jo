@@ -242,6 +242,8 @@ button.wl-sw { cursor: pointer; }
   .wl-hb, .wl-x { width: 44px; height: 44px; }
   /* the choices stay on one row and slide when they don't fit */
   .wl-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .wl-tabs button { flex: none; min-height: 38px; }
+  /* (with the pill's own edge around them they answer on 44px) */
+  .wl-tabs button { position: relative; flex: none; min-height: 38px; }
+  .wl-tabs button::after { content: ""; position: absolute; inset: -3px 0; }
   .wl-sw::before { content: ""; position: absolute; inset: -11px -4px; }
 }

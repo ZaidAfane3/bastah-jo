@@ -371,7 +371,9 @@ button.ob-mo-x:hover { background: var(--o-line); color: var(--o-ink); }
   .ob-back { padding-inline: 16px; font-size: 13px; }
   .ob-btn { min-width: 60px; justify-content: center; }
   .ob-archq + .ob-btn { min-width: 44px; }
-  .ob-tabs button { min-height: 38px; }
+  /* (with the pill's own edge around them they answer on 44px) */
+  .ob-tabs button { position: relative; min-height: 38px; }
+  .ob-tabs button::after { content: ""; position: absolute; inset: -3px 0; }
   .ob-chip, .ob-filter .chip { min-height: 40px; padding-inline: 14px; font-size: 13.5px; }
   .ob-filter .chips { gap: 8px; }
   .ob-cardbox { padding: 14px; }

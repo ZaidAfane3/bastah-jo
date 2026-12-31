@@ -90,7 +90,7 @@ export function InfoTip({ info: h, align = "start" }: { info: HelpInfo; align?: 
         aria-describedby={tipId}
         aria-label={h.title}
         onKeyDown={(e) => e.key === "Escape" && (e.currentTarget as HTMLButtonElement).blur()}
-        className="grid h-5 w-5 place-items-center rounded-full bg-primary/20 text-[11px] font-bold text-primary outline-none transition hover:bg-ink hover:text-onink focus-visible:ring-2 focus-visible:ring-primary"
+        className="grid h-5 w-5 place-items-center max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-[''] rounded-full bg-primary/20 text-[11px] font-bold text-primary outline-none transition hover:bg-ink hover:text-onink focus-visible:ring-2 focus-visible:ring-primary"
       >
         ?
       </button>

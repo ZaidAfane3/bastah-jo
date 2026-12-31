@@ -322,7 +322,7 @@ export function PlanNotice({ lang }: { lang: Lang }) {
   const said = planText(p, lang);
   if (free && !free.done)
     return (
-      <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
+      <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 max-md:min-h-[44px] text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
         {PLAN_ICON}
         {w.freeUsed(free.used, free.total)}
       </Link>

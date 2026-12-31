@@ -340,6 +340,8 @@
   /* room for a thumb */
   .rp-utabs button { min-height: 44px; }
   .rp-seg button { min-height: 38px; }
+  .rp-seg button::after { content: ""; position: absolute; inset: -3px 0; }
+  .rp-btn--ghost { min-height: 44px; }
   .rp-split > .rp-btn { min-height: 44px; }
   .rp-split > .rp-split-more { padding-inline: 14px; }
   .rp-x { width: 44px; height: 44px; }
