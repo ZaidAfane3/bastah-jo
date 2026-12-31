@@ -26,10 +26,11 @@ const INDUSTRY_TITLES: Record<IndustrySlug, Bi> = {
 };
 
 /* the blog's posts, in the order they are listed when published on one day (their words: blogContent.ts) */
-export const BLOG_SLUGS = ["busy-season-checklist", "instagram-to-online-store", "cliq-or-cash-on-delivery"] as const;
+export const BLOG_SLUGS = ["open-online-store-jordan", "busy-season-checklist", "instagram-to-online-store", "cliq-or-cash-on-delivery"] as const;
 export type BlogSlug = (typeof BLOG_SLUGS)[number];
 
 const BLOG_TITLES: Record<BlogSlug, Bi> = {
+  "open-online-store-jordan": bi("How to open an online store in Jordan", "كيف تفتح متجرًا إلكترونيًا في الأردن"),
   "busy-season-checklist": bi("Get your online store ready for busy seasons in Jordan", "جهّز متجرك الإلكتروني للمواسم في الأردن"),
   "instagram-to-online-store": bi("From Instagram to your own online store", "من إنستغرام إلى متجرك الإلكتروني"),
   "cliq-or-cash-on-delivery": bi("CliQ or cash on delivery?", "كليك أم الدفع عند الاستلام؟"),

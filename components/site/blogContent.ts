@@ -43,6 +43,83 @@ export const BLOG_WORDS = {
 };
 
 const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
+  "open-online-store-jordan": {
+    topic: bi("Getting started", "البداية"),
+    date: "2026-12-31",
+    coverAlt: bi("A pair of shoes beside a white box and a plant", "حذاء بجانب علبة بيضاء ونبتة"),
+    summary: bi(
+      "How to open an online store in Jordan, step by step: what you sell, how customers pay, delivery, building the store, and your first customers.",
+      "كيف تفتح متجرًا إلكترونيًا في الأردن خطوة بخطوة: ما تبيعه، وطرق الدفع، والتوصيل، وإنشاء المتجر، وأول عملائك.",
+    ),
+    body: bi(
+      `Opening an online store in Jordan is simpler than many people think: you need no code, no developer and no big budget. This guide goes through it step by step, from choosing what you sell to your first orders.
+
+## 1. Choose what you sell and who buys it
+
+- Start with one clear kind of product: clothes, perfumes, accessories, sweets, or things you make by hand.
+- Check that you can get enough stock at a price that leaves you a profit after delivery.
+- Look at who already asks you for it, on Instagram, WhatsApp or among people you know. They are your first customers.
+
+## 2. Choose how customers pay
+
+Most stores in Jordan start with cash on delivery, CliQ, or both. Cash on delivery helps new customers trust you; CliQ gets you paid before the order leaves. Our article on [CliQ and cash on delivery](/blog/cliq-or-cash-on-delivery) helps you choose.
+
+## 3. Choose how orders reach customers
+
+- Deliver with a courier company that covers the cities you sell to.
+- Or let customers pick up their orders from you, if you have a place for it.
+- Write your delivery prices and days in your store, before customers ask.
+
+## 4. Build your store
+
+You do not need to write code or hire a developer: you can use a platform like Bastah to open your store. On Bastah the setup takes you through six steps: your store's name and logo, your customer service number, your link, your first product, delivery and payment, and the design. You choose cash on delivery, CliQ or both, and deliver with Bastah Ship, your own courier company, or pickup. Read more on the [payments](/solutions/payments) and [shipping](/solutions/shipping) pages.
+
+## 5. Open, then bring your first customers
+
+- Place an order in your own store from your phone, as a customer would, and fix whatever slows you down.
+- Share your store's link on Instagram, WhatsApp and your other pages. If you sell there today, our article [From Instagram to your own online store](/blog/instagram-to-online-store) shows how to bring your customers with you.
+- Answer messages quickly, and keep your stock up to date.
+
+## How much does it cost?
+
+On Bastah you start free, and your first 5 orders are free. Then you choose a monthly plan: Basic at 9.99, Growth at 19.99 or Pro at 39.99 JOD, with no commission on your sales. See the [pricing page](/pricing).
+
+[Try the demo](/demo) to see how a store looks, then [create your store](/signup).`,
+      `فتح متجر إلكتروني في الأردن أبسط مما يظن كثيرون: لا تحتاج إلى كود ولا إلى مبرمج ولا إلى ميزانية كبيرة. يأخذك هذا الدليل خطوة بخطوة، من اختيار ما تبيعه إلى أول طلباتك.
+
+## 1. اختر ما تبيعه ومن يشتريه
+
+- ابدأ بنوع واضح من المنتجات: ملابس أو عطور أو إكسسوارات أو حلويات أو أشياء تصنعها بيدك.
+- تأكّد أنك تستطيع توفير مخزون كافٍ بسعر يترك لك ربحًا بعد التوصيل.
+- انظر إلى من يسألك عنها اليوم، على إنستغرام أو واتساب أو بين معارفك. هؤلاء أول عملائك.
+
+## 2. اختر كيف يدفع عملاؤك
+
+تبدأ معظم المتاجر في الأردن بالدفع عند الاستلام أو كليك أو بهما معًا. الدفع عند الاستلام يساعد العملاء الجدد على الثقة بك، وكليك يوصل إليك المبلغ قبل أن يخرج الطلب. يساعدك مقالنا عن [كليك والدفع عند الاستلام](/blog/cliq-or-cash-on-delivery) على الاختيار.
+
+## 3. اختر كيف تصل الطلبات إلى عملائك
+
+- وصّل عبر شركة توصيل تغطي المدن التي تبيع فيها.
+- أو دع العملاء يستلمون طلباتهم منك، إن كان لديك مكان لذلك.
+- اكتب أسعار التوصيل ومواعيده في متجرك، قبل أن يسأل العملاء.
+
+## 4. أنشئ متجرك
+
+لا تحتاج إلى كتابة كود أو توظيف مبرمج: يمكنك استخدام منصة مثل بسطة لفتح متجرك. على بسطة يأخذك الإعداد في ست خطوات: اسم المتجر وشعاره، ورقم خدمة العملاء، ورابط المتجر، وأول منتج، والتوصيل والدفع، والتصميم. تختار الدفع عند الاستلام أو كليك أو كليهما، وتوصّل عبر شحن بسطة أو شركة التوصيل التي تتعامل معها أو الاستلام من المتجر. اقرأ المزيد في صفحتي [المدفوعات](/solutions/payments) و[الشحن](/solutions/shipping).
+
+## 5. افتح متجرك، ثم أحضر أول عملائك
+
+- اطلب من متجرك بهاتفك كما يفعل العميل، وأصلح كل ما يبطئك.
+- شارك رابط متجرك على إنستغرام وواتساب وصفحاتك الأخرى. وإن كنت تبيع هناك اليوم، فمقالنا [من إنستغرام إلى متجرك الإلكتروني](/blog/instagram-to-online-store) يشرح كيف تأخذ عملاءك معك.
+- ردّ على الرسائل بسرعة، وحدّث مخزونك دائمًا.
+
+## كم يكلّف ذلك؟
+
+على بسطة تبدأ مجانًا، وأول 5 طلبات مجانية. بعدها تختار باقة شهرية: الأساسية 9.99 أو النمو 19.99 أو الاحترافية 39.99 د.أ، دون عمولة على مبيعاتك. اطّلع على [صفحة الأسعار](/pricing).
+
+[جرّب المنصة](/demo) لترى شكل المتجر، ثم [أنشئ متجرك](/signup).`,
+    ),
+  },
   "busy-season-checklist": {
     topic: bi("Seasons", "المواسم"),
     date: "2026-12-24",
