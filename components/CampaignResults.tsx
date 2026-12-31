@@ -7,6 +7,7 @@ import { countNum } from "./arCount";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { DashboardBar } from "./DashboardBar";
+import { ResultsShape } from "./DashSkeleton";
 import { DashModal } from "./DashModal";
 import { demoActive, demoOff, demoOffText } from "./demoSandbox";
 import { dkBtn } from "./dash/Button";
@@ -131,7 +132,10 @@ export function CampaignResults() {
           </div>
         ) : !report ? (
           <div role="status" aria-label={c.loading} className="space-y-3">
-            {[0, 1, 2].map((i) => <div key={i} className="skeleton h-28 rounded-2xl" />)}
+            {[0, 1, 2].map((i) => <div key={i} className="skeleton h-28 rounded-2xl max-md:hidden" />)}
+            <div className="!mt-0 md:hidden">
+              <ResultsShape />
+            </div>
           </div>
         ) : isEmpty ? (
           <EmptyState icon="campaigns" hint={c.empty} action={createButton} />

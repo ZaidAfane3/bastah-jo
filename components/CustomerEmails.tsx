@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { arCount, countNum, lettersText } from "./arCount";
 import { brandName, type Lang } from "./content";
 import { DashboardBar } from "./DashboardBar";
+import { VisitorsShape } from "./DashSkeleton";
 import { DashModal } from "./DashModal";
 import { demoActive, demoOff, demoOffText } from "./demoSandbox";
 import { hereValue } from "./pageStorage";
@@ -486,8 +487,13 @@ export function CustomerEmails() {
                 {kind === "newsletter" ? newsletter(NO_STATS) : backInStock(NO_BACK)}
               </>
             ) : live === null || loading ? (
-              <div role="status" aria-label={c.loading} className="mt-5 grid animate-pulse gap-3 motion-reduce:animate-none">
+              <div role="status" aria-label={c.loading}>
+              <div className="md:hidden">
+                <VisitorsShape />
+              </div>
+              <div className="mt-5 grid animate-pulse gap-3 motion-reduce:animate-none max-md:hidden">
                 {["w-1/3", "w-full", "w-full", "w-2/3"].map((width, i) => <div key={i} className={`h-9 rounded-xl bg-fg/[0.06] ${width}`} />)}
+              </div>
               </div>
             ) : failed ? (
               <div className="mt-5 py-6 text-center">
@@ -656,7 +662,7 @@ function OrderNotices({ lang, live }: { lang: Lang; live: boolean | null }) {
   if (!list)
     return (
       <div className="grid gap-[18px] max-md:gap-2.5 min-[1100px]:grid-cols-5" role="status" aria-label={c.loading}>
-        {NOTICE_STEPS.map((k) => <div key={k} className="h-[148px] max-md:h-[70px] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />)}
+        {NOTICE_STEPS.map((k) => <div key={k} className="h-[148px] max-md:h-[54.6px] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />)}
       </div>
     );
   if (!list.length) return null;

@@ -29,6 +29,7 @@ import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
 import { leaveFirst } from "./leaveGuard";
 import { tellNote } from "./session";
+import { DiscountsShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import type { Outcome } from "./store/backend";
 import { addItem, kindNow, reload, removeItem, restoreItem, send, setItem, undone, useKind } from "./store/memory";
@@ -228,7 +229,14 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
     return (
       <>
         {head}
-        {state === "loading" ? <Skeleton className="h-[260px] !rounded-[28px]" /> : <KindFailed lang={lang} kinds={["discounts"]} />}
+        {state === "loading" ? (
+          <>
+            <Skeleton className="h-[260px] !rounded-[28px] max-md:hidden" />
+            <div className="md:hidden">
+              <DiscountsShape />
+            </div>
+          </>
+        ) : <KindFailed lang={lang} kinds={["discounts"]} />}
       </>
     );
   if (!rows.length)

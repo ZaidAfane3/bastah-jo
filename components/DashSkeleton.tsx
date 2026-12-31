@@ -1,4 +1,5 @@
-import { ListTopShape, OrderCardsShape } from "./listShapes";
+import { KeptRoomScript } from "./keptRoom";
+import { ListTopShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { MyThemeCardShape, ThemeCardShape } from "./ThemeSkeletons";
 
@@ -27,6 +28,7 @@ export type DashVariant =
   | "discounts"
   | "support"
   | "campaigns"
+  | "results"
   | "notices"
   | "abandoned"
   | "settings"
@@ -75,6 +77,8 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
   const open = group ? GROUPS[group] : null;
   return (
     <div role="status" aria-label="Loading" className="dash min-h-screen bg-page">
+      {/* the room the page itself will start with, known before this is painted */}
+      <KeptRoomScript />
       {/* Sidebar: the logo (40px tall in its 4/8/14 padding), the 9 rows 3px apart with the open menu's sub-pages under its
           row, then Help and Settings, a line and the fold button at the foot */}
       <aside aria-hidden className="dk-side fixed inset-y-0 start-0 z-40 hidden w-[var(--side-w)] flex-col lg:flex">
@@ -255,38 +259,45 @@ const box = "rounded-[18px] border border-dk-line bg-card";
 
 /* Home (components/Dashboard.tsx): the launch ribbon (LaunchRibbon: 26/36/18 padding, its 42px head and the 1328:176
    picture), the date chip with the greeting and the Monthly/Daily switch, then the month summary (8 of 12) with the
-   visitors and abandoned carts beside it (4 of 12) and the latest orders under it */
+   visitors and abandoned carts beside it (4 of 12) and the latest orders under it. A phone has no picture of the setup's
+   steps drawn here (most stores are past them): the room this browser remembers over the greeting is kept, as the page
+   itself does (keptRoom.tsx). There the date and the switch share a row over the greeting, the figures stand two by two,
+   and the latest orders come before the visitors */
 function Home() {
   return (
     <>
-      <div className="skeleton rounded-[28px] px-9 pb-[18px] pt-[26px]" aria-hidden>
-        <div className="h-[42px]" />
-        <div className="mt-[18px] aspect-[1328/176] min-w-[680px]" />
+      <div aria-hidden className="max-md:-mb-6 max-md:h-[var(--home-above,0px)]">
+        <Skeleton className="h-[max(0px,calc(100%-24px))] !rounded-[18px] md:hidden" />
+        <div className="skeleton rounded-[28px] px-9 pb-[18px] pt-[26px] max-md:hidden">
+          <div className="h-[42px]" />
+          <div className="mt-[18px] aspect-[1328/176] min-w-[680px]" />
+        </div>
       </div>
-      <div>
-        <Pill w="w-48" h="h-[33px]" />
-        <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Line h={38} w="w-64" bar="h-8" />
-            <Line h={23} w="w-60" className="mt-1.5" />
+      <div className="max-md:flex max-md:min-h-[var(--home-greet,0px)] max-md:flex-wrap max-md:content-start max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2">
+        <Pill w="w-48 max-md:w-[145px] max-md:ltr:w-[180px]" h="h-[33px]" />
+        <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4 max-md:contents">
+          <div className="max-md:order-last max-md:w-full">
+            <Line h={38} w="w-64" bar="h-8" phone={[35.9, 48.3]} />
+            <Line h={23} w="w-60" className="mt-1.5 max-md:hidden" />
           </div>
-          <Pill w="w-[133px]" h="h-[35px]" />
+          <Pill w="w-[133px] max-md:rtl:w-[111px]" h="h-[35px] max-md:h-[44px]" />
         </div>
       </div>
       <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
         <div className={`${box} !border-fg/10 p-5 lg:col-span-8`}>
-          <div className="mb-3.5 flex h-[30px] items-center justify-between">
-            <Skeleton className="h-4 w-44 !rounded-md" />
+          <div className="mb-3.5 flex h-[30px] items-center justify-between max-md:h-[32.8px] ltr:max-[383px]:h-[45px]">
+            <Skeleton className="h-4 w-44 !rounded-md max-md:w-36" />
             <Skeleton className="h-[30px] w-24 !rounded-full" />
           </div>
           <div className="flex h-[118px] items-end gap-[9px]">
             {[30, 42, 38, 55, 47, 60, 52, 66, 58, 49, 71, 63, 77, 69, 58, 82, 74, 90, 68, 79, 85, 72, 95, 88].map((h, i) => (
-              <div key={i} className="flex-1" style={{ height: `${h}%` }}>
+              /* a phone starts with the year's twelve months, too, wide enough for a thumb */
+              <div key={i} className={`flex-1 ${i > 11 ? "max-md:hidden" : ""}`} style={{ height: `${h}%` }}>
                 <Skeleton className="h-full w-full !rounded-b-sm !rounded-t" />
               </div>
             ))}
           </div>
-          <div className="mt-[18px] grid h-16 grid-cols-4 gap-3.5 border-t border-fg/10 pt-4">
+          <div className="mt-[18px] grid h-16 grid-cols-4 gap-3.5 border-t border-fg/10 pt-4 max-md:h-[172px] max-md:grid-cols-2 max-md:ltr:h-[159px]">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="flex items-center gap-2">
                 <Skeleton className="h-7 w-7 shrink-0" />
@@ -297,28 +308,34 @@ function Home() {
               </div>
             ))}
           </div>
-          <div className="mt-4 h-[104px] border-t border-fg/10 pt-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="mt-3 h-7 w-[115px] !rounded-full" />
+          <div className="mt-4 h-[104px] border-t border-fg/10 pt-4 max-md:h-[87px]">
+            <Skeleton className="h-12 w-full max-md:h-[70px]" />
+            <Skeleton className="mt-3 h-7 w-[115px] !rounded-full max-md:hidden" />
           </div>
-          <Line h={23} w="w-28" bar="h-3.5" className="mt-3.5" />
+          <Line h={23} w="w-28" bar="h-3.5" className="mt-3.5" phone={[28.5, 28.5]} />
         </div>
-        <div className="grid content-start gap-[18px] lg:col-span-4 lg:row-span-2">
-          <div className={`${box} !border-fg/10 h-[206px] p-5`}>
+        <div className="grid content-start gap-[18px] max-md:order-last lg:col-span-4 lg:row-span-2">
+          <div className={`${box} !border-fg/10 h-[206px] p-5 max-md:h-[238px] max-md:ltr:h-[231px]`}>
             <Skeleton className="h-3 w-32 !rounded-md" />
             <Skeleton className="h-[151px] w-full !rounded-[18px]" />
           </div>
-          <div className="h-[224px] rounded-[18px] bg-soft p-5">
+          <div className="h-[224px] rounded-[18px] bg-soft p-5 max-md:h-[265px] max-md:ltr:h-[259px]">
             <Line h={23} w="w-32" className="mb-3.5" />
             <Skeleton className="h-[151px] w-full !rounded-[18px]" />
           </div>
         </div>
-        <div className={`${box} !border-fg/10 h-[213px] p-5 lg:col-span-8`}>
-          <div className="mb-3.5 flex h-[30px] items-center justify-between">
+        <div className={`${box} !border-fg/10 h-[213px] p-5 max-md:h-[444px] lg:col-span-8`}>
+          <div className="mb-3.5 flex h-[30px] items-center justify-between max-md:h-[32.8px]">
             <Skeleton className="h-4 w-28 !rounded-md" />
             <Skeleton className="h-4 w-24 !rounded-md" />
           </div>
-          <Skeleton className="h-[125px] w-full !rounded-[18px]" />
+          {/* five orders, on a phone two lines each */}
+          <div className="space-y-2 md:hidden">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-[65.8px] w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-[125px] w-full !rounded-[18px] max-md:hidden" />
         </div>
       </div>
     </>
@@ -557,43 +574,46 @@ function Invoice() {
 }
 
 /* Products (components/Products.tsx): the head with Import from Instagram and + New product, then the 370px list card
-   (search, its second row, Select all, the rows) beside the dashed "pick a product" panel */
+   (search, its second row, Select all, the rows) beside the dashed "pick a product" panel. A phone has the list alone,
+   under + New product across the page and the other two buttons, with Select in the search's second row */
 function Products() {
   return (
     <>
       <Head
         chip="w-[107px]"
-        title="w-[27rem]"
+        title="w-[27rem] max-md:w-[330px] max-md:rtl:w-[219px]"
         th={46}
         tha={46}
-        line="w-[27rem]"
+        line="w-[27rem] max-md:w-[290px] max-md:rtl:w-[219px]"
+        phone={{ mt: 0, mb: 14, gap: 12, h: [37.2, 37.2], wrap: [395.3, 0], h2: [37.2, 0], lh: [20.3, 25.6], sub: 2 }}
         end={
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill w="w-[215px]" />
-            <Pill w="w-[127px]" h="h-[34px]" />
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+            <Skeleton className="h-[44px] w-[calc(50%-46px)] !rounded-full ltr:w-[calc(50%-58.7px)] md:hidden" />
+            <Pill w="w-[215px] max-md:w-0 max-md:flex-1" h="h-[40px] max-md:h-[44px]" />
+            <Pill w="w-[127px] max-md:order-first max-md:w-full" h="h-[34px] max-md:h-[48px]" />
           </div>
         }
       />
-      <div className="grid grid-cols-[minmax(0,370px)_minmax(0,1fr)] items-start gap-5">
-        <div className={`${box} !border-fg/10 flex h-[436px] flex-col overflow-hidden`}>
-          <div className="grid gap-2.5 border-b border-dk-line px-3.5 pb-3 pt-3.5">
+      <div className="grid grid-cols-[minmax(0,370px)_minmax(0,1fr)] items-start gap-5 max-md:grid-cols-1">
+        <div className={`${box} !border-fg/10 flex h-[436px] flex-col overflow-hidden max-md:h-auto`}>
+          <div className="grid gap-2.5 border-b border-dk-line px-3.5 pb-3 pt-3.5 max-md:gap-[10px] max-md:px-[14px] max-md:pb-[12px] max-md:pt-[14px]">
             <Skeleton className="h-[42px] w-full !rounded-full" />
-            <div className="flex h-[38px] gap-2">
-              <Skeleton className="h-full flex-1" />
-              <Skeleton className="h-full w-24" />
+            <div className="flex h-[38px] gap-2 max-md:h-[44px]">
+              <Skeleton className="h-full w-[44px] !rounded-full md:hidden" />
+              <Skeleton className="h-full flex-1 max-md:!rounded-full" />
+              <Skeleton className="h-full w-[44px] !rounded-full md:hidden" />
+              <Skeleton className="h-full w-24 max-md:w-[70px] max-md:!rounded-full" />
             </div>
           </div>
-          <div className="flex min-h-[49px] items-center gap-2 border-b border-dk-line px-3.5">
+          <div className="flex min-h-[49px] items-center gap-2 border-b border-dk-line px-3.5 max-md:hidden">
             <Skeleton className="h-4 w-20 !rounded-md" />
             <Skeleton className="h-8 w-8 !rounded-full" />
           </div>
-          <div className="space-y-3 px-5 py-5">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-14 w-full" />
-            ))}
+          <div className="space-y-3 px-5 py-5 max-md:space-y-0 max-md:p-0">
+            <ProductRowsShape />
           </div>
         </div>
-        <div className="grid h-[262px] place-content-center justify-items-center gap-3 rounded-[18px] border border-dashed border-divider px-6 py-16">
+        <div className="grid h-[262px] place-content-center justify-items-center gap-3 rounded-[18px] border border-dashed border-divider px-6 py-16 max-md:hidden">
           <Skeleton className="h-12 w-12" />
           <Skeleton className="h-4 w-[19rem] max-w-full !rounded-md" />
           <Pill w="w-[127px]" h="h-[34px]" />
@@ -609,7 +629,26 @@ function Reports() {
   return (
     <>
       <Chip w="w-[100px]" />
-      <div className="mb-[22px] mt-2.5">
+      {/* on a phone: the title with the period's state beside it (under it where they don't fit), the period and the create
+          button, then the tabs */}
+      <div className="pt-[6px] md:hidden">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-[6px]">
+          <Skeleton className="my-[2px] h-[27px] w-[87px] !rounded-md ltr:w-[103px]" />
+          <div className="flex h-[24px] items-center max-[375px]:w-full ltr:h-[19px] ltr:max-[409px]:w-full">
+            <Skeleton className="h-3 w-[200px] !rounded-md" />
+          </div>
+        </div>
+        <div className="mt-[6px] flex justify-end gap-2.5">
+          <Pill w="w-[105px] ltr:w-[123px]" h="h-[44px]" />
+          <Pill w="w-[150px] ltr:w-[172px]" h="h-[44px]" />
+        </div>
+        <div className="mb-[22px] mt-[14px] flex h-[45px] items-center gap-7 overflow-hidden border-b border-dk-line">
+          {["w-[65px]", "w-[53px]", "w-[54px]", "w-[48px]"].map((w) => (
+            <Skeleton key={w} className={`h-3.5 shrink-0 !rounded-md ${w}`} />
+          ))}
+        </div>
+      </div>
+      <div className="mb-[22px] mt-2.5 max-md:hidden">
         <Line h={42} ar={46} w="w-72" bar="h-8" />
         <Line h={23} w="w-80" bar="h-3.5" className="mt-1.5" />
         <div className="mt-[15px] flex min-h-10 flex-wrap items-center gap-2">
@@ -619,10 +658,10 @@ function Reports() {
           <Pill w="w-[120px]" h="h-[34px]" />
         </div>
       </div>
-      <div className="mb-[18px] grid grid-cols-4 gap-3.5">
+      <div className="mb-[18px] grid grid-cols-4 gap-3.5 max-md:grid-cols-2 max-md:gap-2.5">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className={`${box} flex h-[93px] items-center gap-3 p-5`}>
-            <Skeleton className="h-9 w-9 shrink-0" />
+          <div key={i} className={`${box} flex h-[93px] items-center gap-3 p-5 max-md:block max-md:h-[119px] max-md:p-3.5 max-md:ltr:h-[114px]`}>
+            <Skeleton className="h-9 w-9 shrink-0 max-md:mb-3 max-md:h-7 max-md:w-7" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-3 w-20 !rounded-md" />
               <Skeleton className="h-6 w-24" />
@@ -639,10 +678,10 @@ function Reports() {
             ["col-span-5", 235],
           ] as const
         ).map(([span, h], i) => (
-          <div key={i} className={`${box} ${span} p-5`} style={{ height: h }}>
+          <div key={i} className={`${box} ${span} h-[var(--h)] p-5 max-md:col-span-12 ${["max-md:h-[368px]", "max-md:h-[220px]", "max-md:h-[404px]", "max-md:hidden"][i]}`} style={{ "--h": `${h}px` } as React.CSSProperties}>
             <div className="flex items-center justify-between">
               <Skeleton className="h-4 w-32 !rounded-md" />
-              {i !== 1 && <Skeleton className="h-6 w-40 !rounded-full" />}
+              {i !== 1 && <Skeleton className="h-6 w-40 !rounded-full max-md:hidden" />}
             </div>
             <Skeleton className="mt-5 h-[calc(100%-44px)] w-full !rounded-xl" />
           </div>
@@ -658,16 +697,24 @@ function Reports() {
 function Wallet() {
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-4 max-md:flex-nowrap max-md:items-start max-md:gap-[12px]">
+        <div className="max-md:min-w-0 max-md:flex-1">
           <Chip w="w-[89px]" className="mb-3 rtl:h-[38px]" />
-          <Line h={42} ar={59} w="w-[26rem]" bar="h-8" />
-          <Line h={21} ar={27} w="w-72" bar="h-3.5" className="mt-1.5" />
+          <Line h={42} ar={59} w="w-[26rem] max-md:rtl:w-[208px]" bar="h-8" phone={[34.2, 48.3]} />
+          {/* a phone narrower than 430px: the English title takes a second line, and so does the line under it */}
+          <Line h={31.2} w="w-28" bar="h-6" className="hidden ltr:max-[429px]:flex" />
+          <Line h={21} ar={27} w="w-72" bar="h-3.5" className="mt-1.5 max-md:mt-[2px]" phone={[21.6, 25.6]} />
+          <Line h={21.6} w="w-32" bar="h-3.5" className="hidden ltr:max-[429px]:flex" />
+          <div className="mt-[2px] flex h-[51.3px] flex-col justify-around ltr:h-[43.2px] ltr:max-[375px]:h-[64.8px] md:hidden">
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className="h-3 w-3/5 !rounded-md" />
+          </div>
         </div>
-        <Skeleton className="mb-1 h-8 w-8 !rounded-full" />
+        <Skeleton className="mb-1 h-8 w-8 !rounded-full max-md:mb-0 max-md:h-[44px] max-md:w-[44px] max-md:shrink-0" />
       </div>
-      <div className={`${box} p-10`}>
-        <div className="grid grid-cols-[260px_minmax(0,1fr)] items-center gap-12">
+      <div className={`${box} p-10 max-md:p-[20px]`}>
+        <WalletCardShape />
+        <div className="grid grid-cols-[260px_minmax(0,1fr)] items-center gap-12 max-md:hidden">
           <div className="grid justify-items-center gap-4">
             <Skeleton className="h-[164px] w-full !rounded-2xl" />
             <Skeleton className="h-4 w-48 !rounded-md" />
@@ -692,14 +739,14 @@ function Wallet() {
           </div>
         </div>
       </div>
-      <div className={`${box} px-[30px] py-7`}>
+      <div className={`${box} px-[30px] py-7 max-md:px-[22px]`}>
         <div className="mb-5 h-[46px] space-y-2.5">
           <Skeleton className="h-4 w-36 !rounded-md" />
           <Skeleton className="h-3 w-80 max-w-full !rounded-md" />
         </div>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-4 gap-4 max-md:grid-cols-1">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className={`${box} h-[210px] px-[22px] pb-5 pt-[22px]`}>
+            <div key={i} className={`${box} h-[210px] px-[22px] pb-5 pt-[22px] max-md:h-[130px] max-md:overflow-hidden`}>
               <div className="flex justify-between">
                 <Skeleton className="h-[34px] w-[38px]" />
                 <Skeleton className="h-[22px] w-[38px] !rounded-full" />
@@ -711,7 +758,7 @@ function Wallet() {
           ))}
         </div>
       </div>
-      <div className={`${box} h-[231px] px-[30px] py-7`}>
+      <div className={`${box} h-[231px] px-[30px] py-7 max-md:px-[22px]`}>
         <div className="mb-5 h-[46px] space-y-2.5">
           <Skeleton className="h-4 w-24 !rounded-md" />
           <Skeleton className="h-3 w-96 max-w-full !rounded-md" />
@@ -924,11 +971,61 @@ function MyThemes() {
 
 /* Marketing > Discounts (components/DiscountsPage.tsx): the head (title only), then the discounts box (with none yet:
    its icon, words and Create discount) */
+/** The discounts on a phone: their kinds over a card of rows, each its name, its two lines, its state and its switch:
+    also what the page itself shows there until they are read (DiscountsPage.tsx) */
+export function DiscountsShape() {
+  return (
+    <div className="rounded-[28px] bg-silver px-3 py-3 max-[380px]:px-2.5">
+      <div className="flex h-[50px] items-center gap-1 overflow-hidden ltr:max-[375px]:h-[96px] ltr:max-[375px]:items-start">
+        <Skeleton className="ms-[3px] h-[44px] w-[47px] shrink-0 !rounded-full !bg-card" />
+        {["w-8", "w-11", "w-9", "w-10"].map((w, i) => (
+          <Skeleton key={i} className={`mx-2.5 h-3 shrink-0 !rounded-md ltr:max-[375px]:mt-4 ${w}`} />
+        ))}
+      </div>
+      <div className="mt-[11px] rounded-[18px] bg-card px-4 py-1">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className={`h-[111px] py-[13px] ${i ? "border-t border-dk-line" : ""}`}>
+            <div className="flex items-start justify-between">
+              <div className="space-y-2 pt-1">
+                <Skeleton className="h-3.5 w-24 !rounded-md" />
+                <Skeleton className="h-2.5 w-28 !rounded-md" />
+                <Skeleton className="h-2.5 w-36 !rounded-md" />
+              </div>
+              <Pill w="w-[38px]" h="h-[22px]" className="mt-4" />
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <Skeleton className="h-5 w-10 !rounded-full" />
+              <Skeleton className="h-3 w-16 !rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 function Discounts() {
   return (
     <>
-      <Head chip="w-[105px]" title="w-[22rem]" tha={59} />
-      <div className="flex h-[261px] flex-col items-center justify-center gap-2.5 rounded-[28px] bg-soft">
+      <Head
+        chip="w-[105px]"
+        title="w-[22rem] max-md:rtl:w-[230px]"
+        tha={59}
+        phone={{ mt: 9, gap: 6, h: [34, 48] }}
+        end={
+          /* on a phone the page's words and its button come with its head */
+          <div className="flex w-full flex-wrap items-end justify-between gap-x-4 gap-y-[15px] md:hidden">
+            <div className="grid h-[28px] w-[260px] content-around ltr:h-[45px] ltr:w-full">
+              <Skeleton className="h-3 w-full !rounded-md" />
+              <Skeleton className="h-3 w-1/2 !rounded-md rtl:hidden" />
+            </div>
+            <Pill w="w-[99px] ltr:w-[135px]" h="h-[44px]" />
+          </div>
+        }
+      />
+      <div className="md:hidden">
+        <DiscountsShape />
+      </div>
+      <div className="max-md:hidden flex h-[261px] flex-col items-center justify-center gap-2.5 rounded-[28px] bg-soft">
         <Skeleton className="mb-1.5 h-12 w-12" />
         <Skeleton className="h-3.5 w-[22rem] max-w-full !rounded-md" />
         <Skeleton className="mb-2.5 h-3.5 w-60 !rounded-md" />
@@ -986,21 +1083,98 @@ function Support() {
   );
 }
 
+/** On a phone the campaigns stand in one grey panel: the three totals in a row, then a card for each campaign */
+function CampaignsShape() {
+  return (
+    <div className="flex flex-col gap-3.5 rounded-[24px] bg-soft p-[24px]">
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[153px] rounded-[19px] bg-card px-2.5 py-[14px] min-[410px]:h-[134px]">
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className={`mt-2 h-3 w-2/3 !rounded-md ${i === 2 ? "invisible" : ""}`} />
+            <Skeleton className="mt-3 h-[22px] w-10" />
+            <Skeleton className="mt-3 h-2.5 w-full !rounded-md" />
+          </div>
+        ))}
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="flex h-[206px] overflow-hidden rounded-[19px] bg-card">
+          <div className="skeleton w-[38px] shrink-0" />
+          <div className="flex-1 p-3.5">
+            <Skeleton className="mt-1.5 h-5 w-full !rounded-md" />
+            <Skeleton className="mt-2 h-3.5 w-2/3 !rounded-md" />
+            <div className="mt-6 flex justify-between pe-8">
+              {[0, 1, 2].map((j) => (
+                <Skeleton key={j} className="h-8 w-11" />
+              ))}
+            </div>
+            <Pill w="w-[66px]" h="h-[44px]" className="mt-6" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+/** The campaign results on a phone: the period, the numbers of all of them, then a card for each: also what the page
+    itself shows there until they are read (CampaignResults.tsx) */
+export function ResultsShape() {
+  return (
+    <div className="space-y-4">
+      <Pill w="w-[334px] max-w-full" h="h-[46px]" />
+      {["h-[200px]", "h-[419px] min-[410px]:h-[364px]"].map((h, i) => (
+        <div key={i} className={`rounded-2xl border border-dk-line bg-card p-5 ${h}`}>
+          <Skeleton className="mt-1 h-4 w-36 !rounded-md" />
+          {i === 1 && (
+            <>
+              <Skeleton className="mt-3 h-3 w-28 !rounded-md" />
+              <Pill w="w-[103px]" h="h-[44px]" className="mt-[15px] min-[410px]:hidden" />
+            </>
+          )}
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-[18px]">
+            {["w-20", "w-14", "w-40"].map((w) => (
+              <div key={w} className="last:col-span-2">
+                <Skeleton className="h-2.5 w-12 !rounded-md" />
+                <Skeleton className={`mt-2.5 h-6 ${w}`} />
+              </div>
+            ))}
+          </div>
+          {i === 1 && (
+            <div className="mt-7 space-y-[23px] border-t border-dk-line pt-3">
+              {[0, 1, 2, 3].map((r) => (
+                <Skeleton key={r} className="h-3 w-full !rounded-md" />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* Marketing > Campaigns (components/Campaigns.tsx): the head with + New campaign, the note, the campaign cards (the
    email's picture, name and status, three numbers, the buttons), the three totals and who stopped the emails */
-function Campaigns() {
+/* on a phone: `results`, the campaign results' own numbers and cards instead of the campaigns' panel */
+function Campaigns({ results = false }: { results?: boolean }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 max-md:w-full">
           <Chip w="w-[112px]" />
-          <Line h={42} ar={59} w="w-[28rem]" bar="h-8" className="mt-2.5" />
-          <Line h={23} w="w-[26rem]" bar="h-3.5" className="mt-1.5" />
+          <Line h={42} ar={59} w={`w-[28rem] ${results ? "max-md:rtl:w-[216px]" : "max-md:rtl:w-[256px]"}`} bar="h-8" className="mt-2.5" phone={[34, 48]} />
+          {!results && <Line h={34} w="w-1/2" bar="h-7" className="hidden ltr:max-[409px]:flex" />}
+          <Line h={23} w="w-[26rem] max-md:rtl:w-[212px]" bar="h-3.5 max-md:h-3" className={`mt-1.5 ${results ? "max-md:hidden" : ""}`} phone={[23, 28]} />
+          {results && (
+            <div className="mt-1.5 grid h-[57px] content-around py-1 min-[410px]:h-[28px] ltr:h-[45px] md:hidden">
+              <Skeleton className="h-3 w-full !rounded-md" />
+              <Skeleton className="h-3 w-2/5 !rounded-md min-[410px]:rtl:hidden" />
+            </div>
+          )}
         </div>
-        <Pill w="w-[129px]" h="h-[38px]" />
+        <Pill w="w-[129px] max-md:w-full" h="h-[38px] max-md:h-[44px]" />
       </div>
-      <Skeleton className="h-[41px] w-full rtl:h-[47px]" />
-      <div className={`${box} overflow-hidden`}>
+      <div className="md:hidden">{results ? <ResultsShape /> : <CampaignsShape />}</div>
+      <Skeleton className="h-[41px] w-full rtl:h-[47px] max-md:hidden" />
+      <div className={`${box} overflow-hidden max-md:hidden`}>
         {Array.from({ length: 3 }, (_, i) => (
           <div key={i} className={`flex h-[68.5px] items-center gap-6 px-[18px] ${i ? "border-t border-dk-line" : ""}`}>
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -1019,7 +1193,7 @@ function Campaigns() {
           </div>
         ))}
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 max-md:hidden sm:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
           <div key={i} className="h-[116px] rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
             <Skeleton className="h-3.5 w-28 !rounded-md" />
@@ -1028,7 +1202,7 @@ function Campaigns() {
           </div>
         ))}
       </div>
-      <div className="h-[206px] rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
+      <div className="h-[206px] max-md:hidden rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
         <Skeleton className="h-4 w-60 !rounded-md" />
         <div className="mt-4 flex gap-8">
           {[0, 1].map((i) => (
@@ -1051,41 +1225,61 @@ function Campaigns() {
 
 /* Marketing > Customer notifications (components/CustomerEmails.tsx): the head, the five step cards in one row (icon,
    name, Edit and the switch), then what visitors left in the store (its two tabs and its list) */
+/** What visitors left, on a phone: the note, the three counts and the languages: also what the page itself shows there
+    until they are read (CustomerEmails.tsx) */
+export function VisitorsShape() {
+  return (
+    <div className="mt-5 grid gap-[15px]">
+      <Skeleton className="h-[72px] w-full ltr:h-[86px]" />
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[73px] w-full ltr:h-[88px]" />
+        ))}
+      </div>
+      <Skeleton className="h-[107px] w-full" />
+    </div>
+  );
+}
 function Notices() {
   return (
     <>
       <div>
         <Chip w="w-[179px]" />
-        <Line h={42} ar={59} w="w-[26rem]" bar="h-8" className="mt-2.5" />
-        <Line h={23} w="w-[30rem]" bar="h-3.5" className="mt-1.5" />
+        <Line h={42} ar={59} w="w-[26rem] max-md:rtl:w-[204px]" bar="h-8" className="mt-2.5" phone={[34, 48]} />
+        <Line h={34} w="w-1/2" bar="h-7" className="hidden ltr:max-[409px]:flex ltr:min-[376px]:h-[31px]" />
+        <Line h={23} w="w-[30rem] max-md:w-[232px]" bar="h-3.5 max-md:h-3" className="mt-1.5" phone={[23, 28]} />
       </div>
-      <div className="grid gap-[18px] min-[1100px]:grid-cols-5">
+      <div className="grid gap-[18px] max-md:gap-2.5 min-[1100px]:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className={`${box} h-[151px] p-5`}>
-            <Skeleton className="h-12 w-12" />
-            <Skeleton className="mt-4 h-4 w-28 !rounded-md" />
-            <div className="mt-3 flex items-center justify-between">
+          /* on a phone each step is one row: its icon, its name, the edit link and the switch */
+          <div key={i} className={`${box} h-[151px] p-5 max-md:flex max-md:h-[54.6px] max-md:items-center max-md:px-4 max-md:py-0`}>
+            <Skeleton className="h-12 w-12 max-md:h-6 max-md:w-6 max-md:!rounded-md" />
+            <Skeleton className="mt-4 h-4 w-28 !rounded-md max-md:ms-3.5 max-md:mt-0" />
+            <div className="mt-3 flex items-center justify-between max-md:ms-auto max-md:mt-0 max-md:gap-2.5">
               <Skeleton className="h-3.5 w-12 !rounded-md" />
-              <Skeleton className="h-[22px] w-[38px] !rounded-full" />
+              <Skeleton className="h-[22px] w-[38px] !rounded-full max-md:w-[46px]" />
             </div>
           </div>
         ))}
       </div>
-      <div className="h-[560px] rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
-        <Skeleton className="mb-4 h-4 w-60 !rounded-md" />
+      <div className="h-[560px] max-md:h-auto rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
+        <Skeleton className="mb-4 h-4 w-60 !rounded-md max-md:mb-[15px] max-md:mt-1" />
         <div className="flex gap-2">
-          <Skeleton className="h-[38px] w-24" />
-          <Skeleton className="h-[38px] w-44" />
+          <Skeleton className="h-[38px] w-24 max-md:h-[44px]" />
+          <Skeleton className="h-[38px] w-44 max-md:h-[44px] max-md:rtl:w-[150px]" />
         </div>
-        <Skeleton className="mt-5 h-3.5 w-96 max-w-full !rounded-md" />
-        <Skeleton className="mt-5 h-[66px] w-full" />
-        <Skeleton className="mt-5 h-11 w-full" />
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <Skeleton className="mt-5 h-3.5 w-96 max-w-full !rounded-md max-md:mb-[29px] max-md:h-3 max-md:w-64 max-md:ltr:mb-[42px]" />
+        <div className="md:hidden">
+          <VisitorsShape />
+        </div>
+        <Skeleton className="mt-5 h-[66px] w-full max-md:hidden" />
+        <Skeleton className="mt-5 h-11 w-full max-md:hidden" />
+        <div className="mt-4 grid grid-cols-3 gap-3 max-md:hidden">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-[73px] w-full" />
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 max-md:hidden">
           <Skeleton className="h-[111px] w-full" />
           <Skeleton className="h-[111px] w-full" />
         </div>
@@ -1096,21 +1290,64 @@ function Notices() {
 
 /* Marketing > Abandoned carts (components/AbandonedCarts.tsx, carts.css): the head with the period switch, the dark card
    (231px: its figure, words and buttons beside the ring), the cart's road, then the box with its tools and the cards */
+/** The carts on a phone: the money waiting over the cart's road, a picture to a row, then the stages and a card for each
+    cart: also what the page itself shows there until they are read (AbandonedCarts.tsx) */
+export function CartsShape() {
+  return (
+    <>
+      <div className="mb-[16px] overflow-hidden rounded-[28px] border border-dk-line bg-card">
+        <Skeleton className="h-[272px] w-full !rounded-none" />
+        <div className="grid gap-[10px] p-[16px]">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-[14px]">
+              <Skeleton className="aspect-[96/70] w-[30%] shrink-0 !rounded-[22px]" />
+              <Skeleton className="h-7 w-6 shrink-0 !rounded-md" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-20 !rounded-md" />
+                <Skeleton className="h-3 w-full !rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mb-[14px] flex h-[54px] items-center gap-0.5 overflow-hidden rounded-full bg-soft px-[5px]">
+        <Pill w="w-[95px]" h="h-[44px]" className="shrink-0" />
+        <Skeleton className="mx-4 h-3.5 w-14 shrink-0 !rounded-md" />
+        <Skeleton className="mx-4 h-3.5 min-w-0 max-w-[96px] flex-1 !rounded-md" />
+      </div>
+      <div className="divide-y divide-dk-line overflow-hidden rounded-[22px] border border-dk-line bg-card">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[167px] p-[15px]">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 shrink-0 !rounded-full" />
+              <Skeleton className="h-4 w-24 !rounded-md" />
+              <Skeleton className="ms-auto h-4 w-16 !rounded-md" />
+            </div>
+            <Skeleton className="mt-3.5 h-[30px] w-24" />
+            <Skeleton className="mt-3 h-[28px] w-40 !rounded-full" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 function Abandoned() {
   return (
     <>
-      <div className="mb-[22px] mt-1 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-[620px] flex-1">
+      <div className="mb-[22px] mt-1 flex flex-wrap items-end justify-between gap-4 max-md:gap-[17px]">
+        <div className="max-w-[620px] flex-1 max-md:min-w-0 max-md:basis-full">
           <Chip w="w-[109px]" className="mb-3.5" />
-          <Line h={42} ar={46} w="w-[27rem]" bar="h-8" />
-          <Line h={21} ar={27} w="w-full" bar="h-3.5" className="mt-1.5" />
-          <Line h={21} w="w-2/3" bar="h-3.5" className="rtl:hidden" />
+          <Line h={42} ar={46} w="w-[27rem] max-md:rtl:w-[256px]" bar="h-8" phone={[34, 37]} />
+          <Line h={31} w="w-1/2" bar="h-7" className="hidden ltr:max-[409px]:flex ltr:max-[375px]:h-[34px]" />
+          <Line h={21} ar={27} w="w-full" bar="h-3.5 max-md:h-3" className="mt-1.5" />
+          <Line h={21} w="w-full" bar="h-3" className="hidden ltr:max-[375px]:flex" />
+          <Line h={21} ar={26} w="w-2/3 max-md:rtl:w-1/4" bar="h-3.5 max-md:h-3" className="md:rtl:hidden" />
         </div>
-        <Pill w="w-[304px]" h="h-[42px]" />
+        <Pill w="w-[304px] max-md:rtl:w-[251px]" h="h-[42px] max-md:h-[50px]" />
       </div>
       {/* the summary card: the dark side (the figure, its words and Automatic reminders) and the cart's road in three
           pictures, each with its number and words under it */}
-      <div className="mb-4 flex h-[316px] overflow-hidden rounded-[28px] border border-dk-line bg-card">
+      <div className="mb-4 max-md:hidden flex h-[316px] overflow-hidden rounded-[28px] border border-dk-line bg-card">
         <Skeleton className="h-full w-[400px] shrink-0 !rounded-none" />
         <div className="grid flex-1 grid-cols-3 content-start gap-[30px] px-7 pt-[51px]">
           {[0, 1, 2].map((i) => (
@@ -1127,7 +1364,10 @@ function Abandoned() {
           ))}
         </div>
       </div>
-      <div className={`${box} h-[240px] overflow-hidden px-[22px] py-5`}>
+      <div className="md:hidden">
+        <CartsShape />
+      </div>
+      <div className={`${box} h-[240px] overflow-hidden px-[22px] py-5 max-md:hidden`}>
         <div className="mb-4 flex flex-wrap gap-2.5">
           <Skeleton className="h-10 min-w-[220px] flex-1 !rounded-full" />
           {Array.from({ length: 4 }, (_, i) => (
@@ -1664,7 +1904,8 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   myThemes: { body: MyThemes, main: THEMES, group: "store", crumb: "w-20" },
   discounts: { body: Discounts, main: WIDE, group: "marketing", crumb: "w-16" },
   support: { body: Support, main: WIDE, crumb: "w-16" },
-  campaigns: { body: Campaigns, main: `${WIDE} space-y-5`, group: "marketing", crumb: "w-20" },
+  campaigns: { body: () => <Campaigns />, main: `${WIDE} space-y-5`, group: "marketing", crumb: "w-20" },
+  results: { body: () => <Campaigns results />, main: `${WIDE} space-y-5`, group: "marketing", crumb: "w-20" },
   notices: { body: Notices, main: `${WIDE} space-y-5`, group: "marketing", crumb: "w-36" },
   abandoned: { body: Abandoned, main: WIDE, group: "marketing", crumb: "w-28" },
   settings: { body: Settings, main: NARROW, crumb: "w-28" },

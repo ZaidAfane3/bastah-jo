@@ -17,7 +17,7 @@ import { useStoreVisits } from "./storeVisits";
 import { type VisitStats } from "./visitStats";
 import { ordersCopy } from "./ordersContent";
 import { periodSpans, salesSeries, sharesOf, type CountedOrder, type PayKey, type Period } from "./storeNumbers";
-import { jordanDayKey, jordanDayStart, jordanParts, dateText } from "./jordanTime";
+import { jordanDayKey, jordanDayStart, jordanMonthEnd, jordanParts, dateText } from "./jordanTime";
 import { useStoreOrders, type StoreOrders } from "./useStoreOrders";
 import { usePageTitle } from "./pageTitle";
 import { Change, changeOf } from "./reportBits";
@@ -557,6 +557,12 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
         {status && (
           <p className="rp-closed" role="status">
             {status}
+          </p>
+        )}
+        {/* on a phone the line's place is kept while the month is read, so nothing under it moves when it comes */}
+        {!status && isLive && data.state === "loading" && (
+          <p className="rp-closed rp-closed-wait md:hidden" aria-hidden>
+            <span>{w.openMonth(closedDay(jordanMonthEnd(now.getTime()), lang))}</span>
           </p>
         )}
         <div className="rp-bar">

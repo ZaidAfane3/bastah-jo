@@ -309,6 +309,16 @@
 /* one card under the other: the payments are only as tall as their own circle */
 @media (max-width: 1100px) { .rp-wait.rp-s4 .rp-ph, .rp-wait.is-month.rp-s4 .rp-ph { height: 140px; } }
 .rp-wait .rp-ph { display: block; height: 140px; border-radius: 12px; background: var(--r-soft); animation: rpPulse 1.4s ease-in-out infinite; }
+/* on a phone a grey card is as tall as the card that replaces it, the period's line keeps its place while it is read, and
+   nothing pulses for people who asked for less motion */
+@media (max-width: 767.98px) {
+  .rp-kpi .rp-ph { height: 24px; }
+  .rp-wait.is-month.rp-s8 .rp-ph { height: 288px; }
+  .rp-closed-wait span { border-radius: 6px; background: var(--r-soft); color: transparent; animation: rpPulse 1.4s ease-in-out infinite; }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  .rp .rp-ph, .rp-closed-wait span { animation: none; }
+}
 
 /* ---------- a phone ---------- */
 @media (max-width: 767.98px) {

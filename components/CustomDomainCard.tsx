@@ -519,7 +519,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
       {!loaded ? (
         <>
           <Skeleton className="mt-4 h-12 w-full rounded-[14px] max-md:h-[48px]" />
-          <div className="mt-2 grid h-[50px] content-evenly min-[410px]:h-[26px] ltr:h-[40px] md:hidden">
+          <div className="mt-2 grid h-[47px] content-evenly min-[410px]:h-[23px] ltr:h-[37px] md:hidden">
             <Skeleton className="h-3 w-full !rounded-md" />
             <Skeleton className="h-3 w-2/3 !rounded-md min-[410px]:rtl:hidden" />
           </div>
