@@ -17,8 +17,9 @@ import { safePicture, sanitizeDesign, sanitizePages } from "@/components/safeDes
 import { defaultConfig, type PageRef, type StorefrontConfig } from "@/components/storefront/config";
 import { shownBlocks, shownDesign } from "@/components/storefront/shownDesign";
 import { stripPaidLooks, withLookOf } from "@/components/themeLooks";
-import { blind } from "./crypto";
+import { blind, isSealMark, sealMarkSql } from "./crypto";
 import { db } from "./db";
+import { KeptStores, madeOnce, type KeptRow, type KeptRows } from "./keptStores";
 import { courierApproved } from "./courierProof";
 import { keepLegalPages } from "./legalPages";
 import { LEGAL_TEMPLATES, legalOf, pagesForShow } from "@/components/diwan/platformSettings";
@@ -93,10 +94,32 @@ function publicProduct(p: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+/* the products on show, each as a visitor may see it, and the categories each is saved in (publicCategoryList asks for them) */
+function publicProducts(saved: unknown, onlyLang: "ar" | "en" | null) {
+  const shown = Array.isArray(saved) ? saved.filter(isObj).filter((p) => !inBin(p) && !p.hidden).slice(0, PLAN_NUMBER_MAX.products) : [];
+  /* «الأكثر مبيعًا»: each product sold online gets only its place in the store's sales (`rank`, 1 = the most),
+     never how many sold (components/publicStore.ts salesRanks); the sales are read from the products, no order is read */
+  const ranks = salesRanks(shown);
+  const products = shown.map((p) => {
+    /* a store in one language sends its products' words in that language only */
+    const said = onlyLang ? wordsInOnly(p, onlyLang) : p;
+    const out = publicProduct(said);
+    const rank = ranks.get(p.id as number);
+    return rank ? { ...out, rank } : out;
+  });
+  return { products, inCategories: shown.map((p) => ({ category: p.category, categories: p.categories })) };
+}
+
 type ShopRow = { account_id: string; name: string; slug: string; color: string; status: string; paused: boolean; published: boolean; meta_pixel?: string; meta_pixel_on?: boolean; ga?: string };
 
-/** A shop's row and its saved data as one trip to the database read them (storeRows), before anything else is asked */
-export type StoreRows = { shop: ShopRow; data: Map<string, string> };
+/** A shop's row and its saved data as one trip to the database read them (storeRows), before anything else is asked.
+    `kept`: the same saved values as this process keeps them, with what was made of them (server/keptStores.ts) */
+export type StoreRows = { shop: ShopRow; data: Map<string, string>; kept?: KeptRows };
+
+/* The stores shown last, up to 64 MB of them (one list for the whole server, on globalThis; the dev server starts a new one
+   with each change of the code, which may make other things of the same row). Only READ_KEYS are ever in it. */
+const g = (process.env.NODE_ENV === "development" ? {} : globalThis) as { bastahStores?: KeptStores };
+const stores = (g.bastahStores ??= new KeptStores(64 * 1024 * 1024));
 
 /** The first and only read of a store's own data: the shop at this link name and, beside it, its saved keys (READ_KEYS).
     null when no shop has the link. publicStore goes on from it; the store's page also draws its loading screen from it
@@ -106,19 +129,31 @@ export async function storeRows(slug: string): Promise<StoreRows | null> {
   if (!SLUG_RULE.test(name)) return null;
   const pool = await db();
   /* one trip to the database: the shop, and beside it one row per saved key it has (none: one row with key null). A
-     suspended shop's saved data is not read at all. */
+     suspended shop's saved data is not read at all. A value this process has already (kept: the row's mark says it is the
+     very same one) is not sent again: only its mark. */
+  const had = new Map(Array.from(stores.get(name)?.values() ?? [], (k) => [k.mark, k]));
+  const mark = sealMarkSql("d.value");
   const { rows } = await pool.query(
-    `SELECT s.account_id, s.name, s.slug, s.color, s.status, s.paused, s.published, s.meta_pixel, s.meta_pixel_on, s.ga, d.key, d.value
+    `SELECT s.account_id, s.name, s.slug, s.color, s.status, s.paused, s.published, s.meta_pixel, s.meta_pixel_on, s.ga, d.key, ${mark} AS mark, CASE WHEN ${mark} = ANY($3::text[]) THEN NULL ELSE d.value END AS value
        FROM (SELECT account_id, name, slug, color, status, ${shutSql("shops")} AS paused, published, meta_pixel, meta_pixel_on, CASE WHEN ga_on THEN ga_id ELSE '' END AS ga FROM shops WHERE lower(slug) = $1 LIMIT 1) s
        ${joinSavedKeys("d", "s.account_id", "$2")} AND s.status <> 'suspended'`,
-    [name, READ_KEYS],
+    [name, READ_KEYS, [...had.keys()]],
   );
   const first = rows[0] as (ShopRow & { key: string | null; value: string | null }) | undefined;
   if (!first) return null;
   const shop: ShopRow = { account_id: first.account_id, name: first.name, slug: first.slug, color: first.color, status: first.status, paused: first.paused, published: first.published, meta_pixel: first.meta_pixel, meta_pixel_on: first.meta_pixel_on, ga: first.ga };
   const data = new Map<string, string>();
-  for (const r of rows as { key: string | null; value: string | null }[]) if (r.key !== null && r.value !== null) data.set(r.key, r.value);
-  return { shop, data };
+  const kept = new Map<string, KeptRow>();
+  for (const r of rows as { key: string | null; mark: string; value: string | null }[]) {
+    if (r.key === null) continue;
+    /* not sent: it is one of those this visit said it has, and holds, whatever other visits kept or let go meanwhile */
+    const row = r.value !== null ? { mark: r.mark, text: r.value } : had.get(r.mark);
+    if (!row) throw new Error("a saved value came back as one already here, and is not");
+    data.set(r.key, row.text);
+    if (isSealMark(r.mark)) kept.set(r.key, row);
+  }
+  stores.put(name, kept);
+  return { shop, data, kept };
 }
 
 /** What the store will look like, for its loading screen only (app/[slug]/page.tsx): shaped by the same code as publicStore
@@ -136,6 +171,8 @@ export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
     async () => (await pool.query(`SELECT value FROM platform_settings WHERE key = 'starter_template'`)).rows[0]?.value ?? null,
     /* the same theme check as the real store: a paid theme the store did not buy is never drawn, not even while loading */
     () => themeOwner(pool, rows.shop.account_id),
+    undefined,
+    rows.kept,
   );
   if (shaped.status === "open" && shaped.pages) shaped.pages = pagesForShow(shaped.pages as Parameters<typeof pagesForShow>[0], LEGAL_TEMPLATES);
   return shaped;
@@ -146,7 +183,7 @@ export async function storeLoadingLook(rows: StoreRows): Promise<PublicStore> {
 export async function publicStore(slug: string, read?: StoreRows | null): Promise<PublicStore | null> {
   const got = read === undefined ? await storeRows(slug) : read;
   if (!got) return null;
-  const { shop, data } = got;
+  const { shop, data, kept: rows } = got;
   if (shop.status === "suspended") return { status: "unavailable" };
   const pool = await db();
   /* a live store that never saved its pages gets the legal pages' text as it is today, kept as its own
@@ -167,6 +204,7 @@ export async function publicStore(slug: string, read?: StoreRows | null): Promis
     () => themeOwner(pool, shop.account_id),
     /* asked only for an open store that delivers with its own courier: approved for that courier (its phone) */
     (phone) => courierApproved(pool, shop.account_id, phone),
+    rows,
   );
   /* closed: its page is in the store's one language too (a store not live yet has it in its draft); a failure says none */
   if (shaped.status === "paused" || shaped.status === "soon") {
@@ -209,7 +247,7 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
   if (!shop.paused || !shop.published || shop.status === "suspended") return null;
   const maint = parsed(data.get("seen-maintenance"));
   if (isObj(maint) && maint.ready === true) return null;
-  const s = await storeLoadingLook({ shop: { ...shop, paused: false }, data });
+  const s = await storeLoadingLook({ ...read, shop: { ...shop, paused: false } });
   if (s.status !== "open") return null;
   /* its policy says the days it takes returns for, as while it is open */
   const days = await storeReturns(shop.account_id).then(returnDaysOf).catch((e) => (console.error("[returns]", shop.account_id, e), null));
@@ -229,13 +267,16 @@ export async function returnsWhilePaused(read: StoreRows): Promise<PublicStoreOp
 }
 
 /** What a visitor may see of a shop, from its shops row and its saved data (only READ_KEYS are looked at). `starter`
-    gives Bastah's starter design, asked only when the store has no design of its own. */
+    gives Bastah's starter design, asked only when the store has no design of its own. `kept`: the rows the data came from,
+    when this process keeps them: what takes long is made once for each saved row (only from its text, so nothing that
+    depends on today or a setting), and is the same object for every visit, never changed. */
 export async function shapePublicStore(
   shop: ShopRow,
   data: Map<string, string>,
   starter: () => Promise<unknown>,
   owner?: () => Promise<(themeId: string) => boolean>,
   courierOk?: (phone: string) => Promise<boolean>,
+  kept?: KeptRows,
 ): Promise<PublicStore> {
   if (shop.status === "suspended") return { status: "unavailable" };
   const setup = cleanSetup(parsed(data.get("seen-setup")));
@@ -283,16 +324,18 @@ export async function shapePublicStore(
       : null,
     ...(setup?.pays ? { pays: setup.pays } : {}),
   };
-  const rawPages = data.has("seen-pages") ? sanitizePages(parsed(data.get("seen-pages"))) : undefined;
-  const rawDesign = parsed(data.get("seen-storefront"));
-  let design = isObj(rawDesign) ? sanitizeDesign(rawDesign) : null;
+  const rawPages = data.has("seen-pages") ? madeOnce(kept?.get("seen-pages"), "pages", () => sanitizePages(parsed(data.get("seen-pages")))) : undefined;
+  let design = madeOnce(kept?.get("seen-storefront"), "design", () => {
+    const saved = parsed(data.get("seen-storefront"));
+    return isObj(saved) ? sanitizeDesign(saved) : null;
+  });
   if (design && owner) {
     const owns = await owner();
     /* a paid theme is shown only for a store that bought it (server/themeOwnership.ts): a store whose theme in use (or
        the theme under his copy in use) is one it did not buy is shown with the free default theme instead (Bastah's
        starter design), with everything that is his kept (components/themeLooks.ts withLookOf). Nothing saved changes:
        the merchant's dashboard switches him to the free theme on his next visit (components/themes.ts). */
-    const inUse = themeInUse(data.get("seen-themes"));
+    const inUse = madeOnce(kept?.get("seen-themes"), "in use", () => themeInUse(data.get("seen-themes")));
     if (inUse && !owns(inUse)) {
       const t = await starter();
       design = sanitizeDesign(withLookOf(design, t ? sanitizeDesign(t) : defaultConfig, (rawPages ?? null) as PageRef[] | null));
@@ -312,18 +355,7 @@ export async function shapePublicStore(
      before it with English off or no design of his own: components/storeEnglish.ts); none for a store in both */
   const onlyLang = storeOnlyLang(design);
 
-  const rawProducts = parsed(data.get("seen-products"));
-  const shown = Array.isArray(rawProducts) ? rawProducts.filter(isObj).filter((p) => !inBin(p) && !p.hidden).slice(0, PLAN_NUMBER_MAX.products) : [];
-  /* «الأكثر مبيعًا»: each product sold online gets only its place in the store's sales (`rank`, 1 = the most),
-     never how many sold (components/publicStore.ts salesRanks); the sales are read from the products, no order is read */
-  const ranks = salesRanks(shown);
-  const products = shown.map((p) => {
-    /* a store in one language sends its products' words in that language only */
-    const said = onlyLang ? wordsInOnly(p, onlyLang) : p;
-    const out = publicProduct(said);
-    const rank = ranks.get(p.id as number);
-    return rank ? { ...out, rank } : out;
-  });
+  const { products, inCategories } = madeOnce(kept?.get("seen-products"), `products ${onlyLang}`, () => publicProducts(parsed(data.get("seen-products")), onlyLang));
 
   /* only the pages customers can open: published ones, never the sample pages a ready theme brings (9100 to 9299) */
   const pages = rawPages
@@ -342,7 +374,8 @@ export async function shapePublicStore(
 
   /* his categories list (the Products page), checked: names and ids only, and only the categories customers can see
      (made on purpose, a product on show is in it, or the main category of one kept: categories.ts publicCategoryList) */
-  const categories = publicCategoryList(savedCategories(data.get("seen-categories")), shown);
+  const withProducts = kept?.get("seen-products");
+  const categories = madeOnce(withProducts && kept?.get("seen-categories"), `with ${withProducts?.mark}`, () => publicCategoryList(savedCategories(data.get("seen-categories")), inCategories));
 
   return { status: "open", setup: publicSetup, design, template, products, ...(categories.length ? { categories } : {}), pages: openPages, freeDelivery, discounts, ...(onlyLang ? { onlyLang } : {}) };
 }

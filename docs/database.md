@@ -59,6 +59,11 @@ The server's copy is the store. A page asks for the values it shows (`components
 guest's store and the tour are kept in the browser (`components/pageStorage.ts`), changed by the same rules
 (`components/store/backend.ts`).
 
+A visit to a store reads its saved values too (`server/publicStore.ts`). The server keeps the ones it read last, opened,
+in its memory (`server/keptStores.ts`, up to 64 MB for all stores), so that it is not sent them again while they stay as
+they are. Each visit still asks the database, which names the seal of each row as it is now, so a change made in any way
+(SQL by hand and a restored copy too) shows on the next visit; there is nothing to clear.
+
 ## API
 
 | Route | Does |
