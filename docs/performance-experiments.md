@@ -34,7 +34,75 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 22 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
 | 23 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-All the fixes of this round are in pull requests; none is still being built.
+All the fixes of this round are in pull requests; none is still being built. A short section of rules for `CLAUDE.md`, drawn from the report below, is in [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) (no speed of its own, low risk).
+
+## Recommended merge order
+
+All 25 pull requests were merged together in this order on a throwaway local copy, which was never pushed. They merge without a clash, build, and pass the tests ("All of them together", below).
+Other orders were not tried.
+
+**Each merge is a release.** A push to `main` builds and deploys the live site by itself (`.github/workflows/docker-publish.yml`), except for #150 and #127, which only change text files.
+So merge one, wait for its deploy to pass and open the site, then merge the next. If a deploy fails, the script puts the version before it back.
+To undo one later, use **Revert** on its pull request: that is a new release too. The last column says what more it takes.
+
+| Order | Pull request | Goes with, or needs | Check first, or after | To undo, besides Revert |
+| --- | --- | --- | --- | --- |
+| 1 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures | Nothing | After: photos in a shopper's orders and in an invoice look sharp | Nothing |
+| 2 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No JIT | Nothing | Nothing | Or without a new build: `PGOPTIONS="-c jit=on"` for the app in `docker-compose.yml` |
+| 3 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Theme code | Nothing | After: the theme store and a theme's preview open | Nothing |
+| 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Start-up repairs | Before #141, #144 and #133, which change the tables too: their deploys then start faster | First: a fresh database backup, as it changes the setup of the tables | Nothing: the older version clears the marks itself |
+| 5 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Store log | Nothing | Nothing | Nothing |
+| 6 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders' index | After #132. Orders wait for a moment while the index is made; with no real orders yet, now is the cheapest time | Nothing | `DROP INDEX store_orders_no_customer;` |
+| 7 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Menu counts | As #141 | Nothing | `DROP INDEX store_orders_account_created;` |
+| 8 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails | After #132 (new columns). Resend was only imitated in the tests | After: move two test orders at once, and see that both emails arrive once | First see that no email is "waiting" in Diwan > Emails: up to 50 of a request without an answer would stay there. The columns can stay |
+| 9 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude | Nothing | Nothing | Nothing |
+| 10 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Changed orders only | Nothing | After: an order placed in the store shows on an open Home within a minute | Nothing |
+| 11 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet | Nothing | After: a month's figures are those from before | Nothing |
+| 12 | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) Cart lines | Nothing | After: place a test order | Nothing |
+| 13 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures | Nothing | Nothing | Nothing |
+| 14 | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) Products page | Nothing | Nothing | Nothing |
+| 15 | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) Long categories | Nothing | **First, a decision:** a list a merchant set to "All" now opens with 48 products and a "Show more" button | Nothing |
+| 16 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards | Nothing | Nothing | Nothing |
+| 17 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text | Nothing | Nothing | Nothing |
+| 18 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) Saved data opened once | Nothing | First: the server's free memory and the app's memory limit (up to 64 MB more is kept) | Nothing |
+| 19 | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) Page sent once | Nothing | After: open a store on a phone | Nothing |
+| 20 | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) Theme styles | Nothing | After: open two stores with different themes, in Safari too (not tested) | Nothing |
+| 21 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Photos kept | The code owner's approval (`Dockerfile`, `docker-compose.yml`) | First: free disk on the server. It keeps up to 5 GB, and nothing when less than 1 GB is free | The volume may be removed: `docker volume rm dukan-jo_media-sizes`. **Not** `dukan-jo_dukkan-db`: that is the database |
+| 22 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Smaller saved data, off | Leave the setting off. Turn it on only after at least one more deploy: the version kept for going back must know it | Before turning it on: `docs/database.md`, "Smaller saved values" | Off: nothing. Once it was on: put the small values back first, with the script that page names |
+| 23 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Store pages kept | Last of the code: after #142 and #149, so its gain shows on top of theirs. The code owner's approval (`docker-compose.yml`) | First: memory, as for #139 (up to 32 MB more). After: change a price, and see it in the store at once. At each update of React or Next: `npm test`, as it reads how React writes a page | Or without a new build: `STORE_PAGES_KEPT=off` in the server's `.env`, then make the container again |
+| 24 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
+| 25 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
+
+**Where they meet.** #128 and #130 (`server/storeOrders.ts`), #136 and #139 (`server/crypto.ts`), #142 and #148 (`app/[slug]/page.tsx`), #138 and #148 (`server/db.ts`), #129 and #148 (`docker-compose.yml`), and several in the
+README changed the same places. Their changes were moved apart, so nobody has to settle a clash by hand. None of them needs another to work.
+
+**Before the first merge,** find out how much memory the server gives the app. It isn't known here, and a big store's Wallet could stop a server with 512 MB until #145.
+
+### All of them together
+Checked on the throwaway copy with made-up data. Before → after is `main` → all 25.
+
+| What | Before → after |
+| --- | --- |
+| Server work for one visit to a store, 24 products | 54 to 66 → 10 ms (34 to 40 ms for a page that isn't kept) |
+| The same, 200 products | 80 → 10 to 14 ms (36 to 40) |
+| The same, 2,000 products | 420 → 21 to 25 ms (100) |
+| The page itself, sent small | 43 → 28 KB (24 products), 93 → 68 KB (2,000) |
+| Wallet, 100 / 5,000 / 60,000 orders: server work | 9 → 6 ms / 118 → 15 ms / 1,384 → 38 ms |
+
+(Processor time of the server, one visitor at a time, on a machine that was running tests meanwhile; kept pages come from #148.)
+
+- **Build and types:** pass.
+- **The whole suite:** 7,371 passed, none failed. Each fix's own branch passes it too. GitHub's check doesn't run these tests.
+- **Database tests:** all 100 files, each on its own new database: all pass. (On one shared database some fail, on `main` too: a few files leave rows behind that the next ones
+  trip over.)
+- **Pages opened,** on a phone's and a computer's screen: the website, stores in all 29 theme designs, every merchant page (a small and the huge store) and every Diwan page of the menu. No errors, and nothing missing.
+
+**What only showed when they were together,** fixed in the pull request that caused it:
+
+- #148 never kept the page of a store with a ready theme once #149 was there: React then writes the page another way. Now it does; all 29 were tried.
+- #149's style loader broke #142's loading-screen test.
+- #148 named the saved values' table outside `server/store`, which a test on `main` forbids, and its own test didn't know #147's "Show all" address.
+- #133 broke an older email test about half the time on a busy machine. Only the test's stand-in for Resend was wrong, not the emails.
 
 ## Report for the person who built the app: why it got slow
 
