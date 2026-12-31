@@ -10,6 +10,7 @@ import type { TicketRow } from "./TicketBits";
 import { TicketChat, type TicketNow } from "./TicketChat";
 import { TicketsBarSkeleton, ChatPaneSkeleton, TicketListSkeleton } from "./skeletons";
 import { FilterBar } from "./Filters";
+import { PHONE } from "../scrollLock";
 import { oneOf, shaped, typedText, useListScroll, useListState } from "./useListState";
 
 /* Support tickets as the redesign mock-up's V.tickets: one white box split in two,
@@ -98,6 +99,12 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
     return `/diwan/tickets?${p}`;
   };
 
+  /* on a phone the conversation is under the whole list: opening a ticket goes down to it */
+  const chat = useRef<HTMLDivElement>(null);
+  const toChat = () => {
+    if (matchMedia(PHONE).matches) chat.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
   return (
     <div>
       <PageHead
@@ -180,7 +187,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
               d.rows.length ? (
                 <>
                   {d.rows.map((r) => (
-                    <Row key={r.number} r={rowOf(r)} on={String(r.number) === picked} href={hrefOf(r.number)} />
+                    <Row key={r.number} r={rowOf(r)} on={String(r.number) === picked} href={hrefOf(r.number)} onOpen={toChat} />
                   ))}
                   <div className="px-3 pb-4">
                     <LoadMore s={s} total={d.total} />
@@ -194,7 +201,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
             }
           </Loaded>
         </div>
-        <div className="diwan-scroll flex min-h-0 min-w-0 flex-col overflow-y-auto">
+        <div ref={chat} className="diwan-scroll flex min-h-0 min-w-0 flex-col overflow-y-auto max-md:scroll-mt-[72px]">
           {picked ? (
             <TicketChat area="tickets" number={picked} embedded onChanged={onChanged} />
           ) : s.data ? (
@@ -214,7 +221,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
 /* one ticket in the list: the store in bold with the time since its last activity, the subject, the status
    pill and the number; the chosen one on the Lavender wash. Urgent and high priority add their pill (an app extra). The
    link replaces the address (the same page, a new ?t=) and keeps the window where it is. */
-function Row({ r, on, href }: { r: TicketRow; on: boolean; href: string }) {
+function Row({ r, on, href, onOpen }: { r: TicketRow; on: boolean; href: string; onOpen: () => void }) {
   const t = useT();
   const f = useFmt();
   const st = STATUS[r.status];
@@ -224,6 +231,7 @@ function Row({ r, on, href }: { r: TicketRow; on: boolean; href: string }) {
       href={href}
       replace
       scroll={false}
+      onClick={onOpen}
       aria-current={on ? "true" : undefined}
       className={`block border-b border-dk-line px-4 py-3.5 text-start transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${on ? "bg-dk-tint" : "hover:bg-dk-soft"}`}
     >
