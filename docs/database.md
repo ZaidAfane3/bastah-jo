@@ -59,6 +59,20 @@ The server's copy is the store. A page asks for the values it shows (`components
 guest's store and the tour are kept in the browser (`components/pageStorage.ts`), changed by the same rules
 (`components/store/backend.ts`).
 
+## API
+
+| Route | Does |
+| --- | --- |
+| `POST /api/auth/signup` | `{ name, email, phone, password }` → `ok`, `taken`, `taken-phone`, `invalid` |
+| `POST /api/auth/login` | `{ id, password }` (email or mobile) → `ok`, `none`, `wrong` |
+| `POST /api/auth/logout` | Ends the session |
+| `GET /api/auth/me` | The signed-in account, or 401 |
+| `GET /api/store/kinds?of=<kind>,<kind>` | These values of the account's store, with their versions |
+| `POST /api/store/change/<kind>/<id>` | `{ do: [change, ...] }` → `ok` with the values now, or why not (`changed`, `invalid`, `plan`...) |
+
+Requests that change something must come from the site itself (checked against the `Origin` header). Sign-up and
+log-in are rate-limited per visitor. Store data is capped at 3 MB per key and 20 MB per account.
+
 ## Smaller saved values (`SAVED_VALUES_SMALL`)
 
 A store's values are encrypted (`server/crypto.ts`), and Postgres can't make encrypted text smaller: changing one price
@@ -90,17 +104,3 @@ export IMAGE_TAG="$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*:
 docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs           # only counts and tries them
 docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs --write   # puts them back
 ```
-
-## API
-
-| Route | Does |
-| --- | --- |
-| `POST /api/auth/signup` | `{ name, email, phone, password }` → `ok`, `taken`, `taken-phone`, `invalid` |
-| `POST /api/auth/login` | `{ id, password }` (email or mobile) → `ok`, `none`, `wrong` |
-| `POST /api/auth/logout` | Ends the session |
-| `GET /api/auth/me` | The signed-in account, or 401 |
-| `GET /api/store/kinds?of=<kind>,<kind>` | These values of the account's store, with their versions |
-| `POST /api/store/change/<kind>/<id>` | `{ do: [change, ...] }` → `ok` with the values now, or why not (`changed`, `invalid`, `plan`...) |
-
-Requests that change something must come from the site itself (checked against the `Origin` header). Sign-up and
-log-in are rate-limited per visitor. Store data is capped at 3 MB per key and 20 MB per account.
