@@ -291,9 +291,9 @@ export function CustomerEmails() {
   const num = (n: number) => countNum(n);
 
   const tiles = (list: [string, number][]) => (
-    <dl className="grid gap-3 sm:grid-cols-3">
+    <dl className="grid gap-3 max-sm:grid-cols-3 max-sm:gap-2 sm:grid-cols-3">
       {list.map(([k, v]) => (
-        <div key={k} className="rounded-xl border border-fg/10 px-4 py-3">
+        <div key={k} className="rounded-xl border border-fg/10 px-4 py-3 max-sm:flex max-sm:flex-col max-sm:justify-between max-sm:px-2.5">
           <dt className="text-xs font-semibold text-muted">{k}</dt>
           <dd className="mt-1 text-2xl font-extrabold tabular-nums">{num(v)}</dd>
         </div>
@@ -655,33 +655,34 @@ function OrderNotices({ lang, live }: { lang: Lang; live: boolean | null }) {
     );
   if (!list)
     return (
-      <div className="grid gap-[18px] min-[1100px]:grid-cols-5" role="status" aria-label={c.loading}>
-        {NOTICE_STEPS.map((k) => <div key={k} className="h-[148px] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />)}
+      <div className="grid gap-[18px] max-md:gap-2.5 min-[1100px]:grid-cols-5" role="status" aria-label={c.loading}>
+        {NOTICE_STEPS.map((k) => <div key={k} className="h-[148px] max-md:h-[70px] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />)}
       </div>
     );
   if (!list.length) return null;
   return (
     <section aria-label={c.list}>
-      <div className="grid gap-[18px] min-[1100px]:grid-cols-5">
+      {/* on a phone each step is one row: its icon, its name, «تعديل» and the switch */}
+      <div className="grid gap-[18px] max-md:gap-2.5 min-[1100px]:grid-cols-5">
         {list.map((n, i) => (
           <article
             key={n.step}
             style={{ animationDelay: `${i * 0.05}s` }}
-            className="rounded-[18px] border border-dk-line bg-white p-5 transition-[box-shadow,transform] duration-[350ms] ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-[3px] hover:shadow-[0_1px_2px_rgb(var(--dark)/.06),0_12px_40px_-12px_rgb(var(--dark)/.18)] motion-safe:animate-[rise_.7s_cubic-bezier(.22,1,.36,1)_both]"
+            className="rounded-[18px] border border-dk-line bg-white p-5 max-md:grid max-md:grid-cols-[28px_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:px-4 max-md:py-3.5 max-md:[&>svg]:h-7 max-md:[&>svg]:w-7 transition-[box-shadow,transform] duration-[350ms] ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-[3px] hover:shadow-[0_1px_2px_rgb(var(--dark)/.06),0_12px_40px_-12px_rgb(var(--dark)/.18)] motion-safe:animate-[rise_.7s_cubic-bezier(.22,1,.36,1)_both]"
           >
             {docIcon}
-            <h3 className="mb-2 mt-3 font-bold text-dk-ink">{c.names[n.step]}</h3>
+            <h3 className="mb-2 mt-3 font-bold text-dk-ink max-md:my-0">{c.names[n.step]}</h3>
             <div className="flex items-center justify-between gap-3">
               {/* the mock-up's link: its underline grows from the reading start and its arrow nudges forward on hover */}
               <button
                 type="button"
                 onClick={() => setEditing(n)}
-                className="group relative inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-deep after:absolute after:inset-x-0 after:-bottom-[3px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-brand after:transition-transform after:duration-[450ms] after:ease-[cubic-bezier(.22,1,.36,1)] hover:after:scale-x-100 rtl:after:origin-right"
+                className="group relative inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-deep max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-[13px] max-md:before:content-[''] after:absolute after:inset-x-0 after:-bottom-[3px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-brand after:transition-transform after:duration-[450ms] after:ease-[cubic-bezier(.22,1,.36,1)] hover:after:scale-x-100 rtl:after:origin-right"
               >
                 <span>{c.edit}</span>
                 <span aria-hidden className="inline-block transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
               </button>
-              <label className={`relative inline-flex ${live ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`} title={live ? undefined : demoOffText(lang)}>
+              <label className={`relative inline-flex max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-[11px] max-md:before:content-[''] ${live ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`} title={live ? undefined : demoOffText(lang)}>
                 <input
                   type="checkbox"
                   role="switch"
@@ -805,7 +806,7 @@ function NoticeEditor({ c, lang, notice, tour, onClose, onSaved, onOff }: {
           form.reset();
         }}
         disabled={tour || held}
-        className={`ms-auto px-2 text-sm font-semibold text-primary hover:underline max-sm:ms-0 ${demoOff}`}
+        className={`ms-auto px-2 text-sm font-semibold text-primary hover:underline max-md:min-h-[44px] max-sm:ms-0 ${demoOff}`}
       >
         {e.reset}
       </button>
@@ -819,7 +820,7 @@ function NoticeEditor({ c, lang, notice, tour, onClose, onSaved, onOff }: {
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{e.tokens}</span>
           {(Object.keys(NOTICE_TOKENS) as NoticeToken[]).map((k) => (
-            <button key={k} type="button" disabled={tour || held} onClick={() => addWord(k)} className={`rounded-full border border-dk-line bg-white px-3 py-1 text-[12.5px] transition hover:border-primary ${demoOff}`}>
+            <button key={k} type="button" disabled={tour || held} onClick={() => addWord(k)} className={`rounded-full border border-dk-line bg-white px-3 py-1 text-[12.5px] max-md:min-h-[44px] max-md:px-4 transition hover:border-primary ${demoOff}`}>
               {e.token[k]}
             </button>
           ))}
