@@ -536,7 +536,7 @@ export function Dashboard() {
 
         {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. On a phone
             the date and the switch share the first row, and the line under the name goes: the summary's own title says it. */}
-        <div {...room.greet} className={`${rise} max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2`}>
+        <div {...room.greet} className={`${rise} ${room.greetClass} max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2`}>
           <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-3.5 py-[7px] text-[12.5px] font-semibold text-brand-deep">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="dh-ic">
               <path className="tn" stroke="none" d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />

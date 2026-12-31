@@ -96,6 +96,8 @@ export function useHomeRoom(settled: boolean, lang: Lang) {
         <div className="h-[max(0px,calc(100%-24px))] animate-pulse rounded-[18px] bg-fg/[0.06] motion-reduce:animate-none" />
       </div>
     ),
+    /* (a phone: exactly it, as the name can take a second line until its own font is in) */
     greet: { ref, style: free ? undefined : { minHeight: "var(--home-greet)" } },
+    greetClass: free ? "" : "max-md:h-[var(--home-greet,auto)]",
   };
 }
