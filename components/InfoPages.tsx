@@ -7,6 +7,7 @@ import { SEARCH_OPEN } from "./searchSources";
 import { searchMatches } from "./foldText";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
+import { PagesShape, PoliciesShape } from "./DashSkeleton";
 import { usePrefs } from "./Prefs";
 import { LEGAL_TEMPLATES, LEGAL_PAGES, legalOf, legalStarter, type LegalPage } from "./diwan/platformSettings";
 import { useOwnLeave } from "./leaveGuard";
@@ -449,7 +450,12 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
         {kept.state === "failed" ? (
           <KindFailed lang={lang} kinds={["pages"]} />
         ) : !ready ? (
-          <div className="rounded-2xl border border-dk-line bg-white p-1.5">{[0, 1, 2].map((i) => <div key={i} className="skeleton my-1 h-12 rounded-xl" />)}</div>
+          <>
+            <div className="rounded-2xl border border-dk-line bg-white p-1.5 max-md:hidden">{[0, 1, 2].map((i) => <div key={i} className="skeleton my-1 h-12 rounded-xl" />)}</div>
+            <div className="md:hidden">
+              <PoliciesShape />
+            </div>
+          </>
         ) : (
           <>
             <Reveal className="mt-3.5 rounded-2xl border border-dk-line bg-white px-0 py-1 shadow-[0_1px_2px_rgb(var(--dark)/.05),0_6px_18px_rgb(var(--dark)/.04)]">
@@ -538,7 +544,12 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
       {kept.state === "failed" ? (
         <KindFailed lang={lang} kinds={["pages"]} />
       ) : !ready ? (
-        <div className="rounded-[18px] border border-dk-line bg-white p-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton my-1 h-12 rounded-xl" />)}</div>
+        <>
+          <div className="rounded-[18px] border border-dk-line bg-white p-3 max-md:hidden">{[0, 1, 2].map((i) => <div key={i} className="skeleton my-1 h-12 rounded-xl" />)}</div>
+          <div className="md:hidden">
+            <PagesShape />
+          </div>
+        </>
       ) : mine.length === 0 ? (
         /* no page at all: the app's one empty state, without the search and sort (nothing to look through) */
         <Reveal>

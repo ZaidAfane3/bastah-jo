@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { brandName, content, type Lang } from "./content";
 import { arCount, spanText } from "./arCount";
 import { DashboardBar } from "./DashboardBar";
+import { AutoRemindersShape } from "./DashSkeleton";
 import { demoActive, demoOff, demoOffText } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
@@ -346,8 +347,11 @@ export function CartAutoReminders() {
           </div>
         ) : !ready ? (
           <div aria-busy="true" className="grid gap-5 lg:grid-cols-2">
-            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none" />
-            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none" />
+            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none max-md:hidden" />
+            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none max-md:hidden" />
+            <div className="md:hidden">
+              <AutoRemindersShape />
+            </div>
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">

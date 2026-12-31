@@ -1,5 +1,5 @@
 import { KeptRoomScript } from "./keptRoom";
-import { ListTopShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
+import { HOME_ROOM, ListTopShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { MyThemeCardShape, ThemeCardShape } from "./ThemeSkeletons";
 
@@ -40,6 +40,8 @@ export type DashVariant =
   | "link"
   | "apps"
   | "app"
+  | "appClaude"
+  | "appPixel"
   | "policies"
   | "pages"
   | "fromBastah"
@@ -297,7 +299,7 @@ function Home() {
               </div>
             ))}
           </div>
-          <div className="mt-[18px] grid h-16 grid-cols-4 gap-3.5 border-t border-fg/10 pt-4 max-md:h-[172px] max-md:grid-cols-2 max-md:ltr:h-[159px]">
+          <div className={`mt-[18px] grid h-16 grid-cols-4 gap-3.5 border-t border-fg/10 pt-4 max-md:grid-cols-2 ${HOME_ROOM.nums}`}>
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="flex items-center gap-2">
                 <Skeleton className="h-7 w-7 shrink-0" />
@@ -308,23 +310,23 @@ function Home() {
               </div>
             ))}
           </div>
-          <div className="mt-4 h-[104px] border-t border-fg/10 pt-4 max-md:h-[87px]">
-            <Skeleton className="h-12 w-full max-md:h-[70px]" />
+          <div className={`mt-4 h-[104px] border-t border-fg/10 pt-4 ${HOME_ROOM.goal}`}>
+            <Skeleton className="h-12 w-full max-md:h-full" />
             <Skeleton className="mt-3 h-7 w-[115px] !rounded-full max-md:hidden" />
           </div>
           <Line h={23} w="w-28" bar="h-3.5" className="mt-3.5" phone={[28.5, 28.5]} />
         </div>
         <div className="grid content-start gap-[18px] max-md:order-last lg:col-span-4 lg:row-span-2">
-          <div className={`${box} !border-fg/10 h-[206px] p-5 max-md:h-[238px] max-md:ltr:h-[231px]`}>
+          <div className={`${box} !border-fg/10 h-[206px] p-5 ${HOME_ROOM.hour}`}>
             <Skeleton className="h-3 w-32 !rounded-md" />
             <Skeleton className="h-[151px] w-full !rounded-[18px]" />
           </div>
-          <div className="h-[224px] rounded-[18px] bg-soft p-5 max-md:h-[265px] max-md:ltr:h-[259px]">
+          <div className={`h-[224px] rounded-[18px] bg-soft p-5 ${HOME_ROOM.carts}`}>
             <Line h={23} w="w-32" className="mb-3.5" />
             <Skeleton className="h-[151px] w-full !rounded-[18px]" />
           </div>
         </div>
-        <div className={`${box} !border-fg/10 h-[213px] p-5 max-md:h-[444px] lg:col-span-8`}>
+        <div className={`${box} !border-fg/10 h-[213px] p-5 lg:col-span-8 ${HOME_ROOM.latest}`}>
           <div className="mb-3.5 flex h-[30px] items-center justify-between max-md:h-[32.8px]">
             <Skeleton className="h-4 w-28 !rounded-md" />
             <Skeleton className="h-4 w-24 !rounded-md" />
@@ -772,27 +774,94 @@ function Wallet() {
 
 /* Marketing > Automatic reminders and Repurchase reminders (components/Reminders.tsx): the head with + New reminder,
    then one card: the note, the search and the list (empty: its icon, words and button) */
-function Reminders({ lines = 1 }: { lines?: number }) {
+/** The automatic reminders on a phone: on or off, when they go, what is in them: also what the page itself shows there
+    until they are read (CartAutoReminders.tsx) */
+export function AutoRemindersShape() {
+  const card = `${box} overflow-hidden p-[18px]`;
+  return (
+    <div className="grid gap-5">
+      <div className={`${card} h-[144px] ltr:h-[156px] ltr:max-[375px]:h-[174px] ltr:min-[410px]:h-[135px]`}>
+        <div className="flex h-[23px] items-center justify-between">
+          <Skeleton className="h-4 w-32 !rounded-md" />
+          <Pill w="w-[46px]" h="h-[22px]" />
+        </div>
+        <Skeleton className="mt-3 h-3 w-52 !rounded-md" />
+        <Skeleton className="mt-6 h-2.5 w-full !rounded-md" />
+        <Skeleton className="mt-2.5 h-2.5 w-1/2 !rounded-md" />
+      </div>
+      <div className={`${card} h-[442px] max-[375px]:h-[540px] min-[410px]:h-[393px] ltr:h-[519px] ltr:max-[375px]:h-[538px] ltr:min-[410px]:h-[470px]`}>
+        <Skeleton className="mt-1 h-4 w-20 !rounded-md" />
+        {[
+          [47, 67, 67, 66, 66],
+          [46, 38, 50, 49, 49, 49],
+          [46, 38, 50, 49, 49, 49],
+        ].map((row, i) => (
+          <div key={i}>
+            <Skeleton className={`h-3 w-44 !rounded-md ${i ? "mt-[21px]" : "mt-7"}`} />
+            <div className="mt-[13px] flex flex-wrap gap-[5px]">
+              {row.map((w, j) => (
+                <div key={j} style={{ width: w }}>
+                  <Pill w="w-full" h="h-[44px]" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className={`${card} h-[344px] min-[410px]:rtl:h-[319px]`}>
+        <Skeleton className="mb-6 mt-1 h-4 w-36 !rounded-md" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center justify-between border-b border-dk-line py-5">
+            <Skeleton className="h-3.5 w-44 !rounded-md" />
+            <Pill w="w-[46px]" h="h-[22px]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+/* `auto`: on a phone, the automatic reminders' own cards (no button by the title) */
+function Reminders({ lines = 1, auto = false }: { lines?: number; auto?: boolean }) {
   return (
     <>
       <Head
         chip="w-[106px]"
-        title="w-80"
+        title={`w-80 ${auto ? "max-md:rtl:w-[190px]" : "max-md:rtl:w-[206px]"}`}
         tha={59}
         line="w-[30rem]"
         lines={lines}
         lh={lines === 1 ? 23 : 45}
         lha={29}
-        end={<Pill w="w-[213px]" h="h-[38px]" />}
+        phone={auto ? { mt: 9, h: [34, 48], lh: [68, 57], lines: [3, 2] } : { mt: 9, gap: 6, h: [34, 48], lh: [0, 0], lines: [0, 0], sub: 0 }}
+        end={
+          auto ? (
+            <Pill w="w-[213px]" h="h-[38px]" className="max-md:hidden" />
+          ) : (
+            <div className="flex flex-wrap gap-y-[15px] max-md:w-full">
+              {/* on a phone the words' lines change with its width */}
+              <div className="grid h-[57px] w-full content-around min-[410px]:h-[28px] ltr:h-[45px] ltr:max-[375px]:h-[67px] md:hidden">
+                <Skeleton className="h-3 w-full !rounded-md" />
+                <Skeleton className="hidden h-3 w-full !rounded-md ltr:max-[375px]:block" />
+                <Skeleton className="h-3 w-1/4 !rounded-md min-[410px]:rtl:hidden" />
+              </div>
+              <Pill w="w-[213px] max-md:rtl:w-[136px]" h="h-[38px]" />
+            </div>
+          )
+        }
       />
-      <div className={`${box} p-[18px]`}>
-        <Skeleton className="mb-4 h-11 w-full !rounded-xl" />
-        <div className="grid h-[300px] content-center justify-items-center gap-3 rounded-[28px] bg-soft px-5">
+      {auto && (
+        <div className="md:hidden">
+          <AutoRemindersShape />
+        </div>
+      )}
+      <div className={`${box} p-[18px] ${auto ? "max-md:hidden" : ""}`}>
+        <Skeleton className="mb-4 h-11 w-full !rounded-xl max-md:mb-[14px] max-md:h-[72px] max-md:ltr:h-[86px] max-md:ltr:max-[375px]:h-[107px]" />
+        <div className="grid h-[300px] max-md:h-[298px] max-md:ltr:h-[322px] content-center justify-items-center gap-3 rounded-[28px] bg-soft px-5">
           <Skeleton className="h-12 w-12" />
           <Skeleton className="h-4 w-36 !rounded-md" />
-          <Skeleton className="h-3 w-80 max-w-full !rounded-md" />
+          <Skeleton className="h-3 w-80 max-w-full !rounded-md max-md:w-[250px]" />
           <Skeleton className="h-3 w-56 !rounded-md" />
-          <Pill w="w-[213px]" h="h-[38px]" className="mt-2" />
+          <Pill w="w-[213px] max-md:rtl:w-[136px]" h="h-[38px]" className="mt-2" />
         </div>
       </div>
     </>
@@ -1659,10 +1728,10 @@ function Design() {
   return (
     <>
       <StoreHead chip="w-[120px]" />
-      <Skeleton className="h-[310px] w-full !rounded-[28px]" />
+      <Skeleton className="h-[310px] w-full !rounded-[28px] max-md:h-[498px] max-md:max-[375px]:h-[534px] max-md:min-[410px]:h-[470px] max-md:ltr:h-[550px] max-md:ltr:min-[410px]:h-[518px]" />
       <div className="mt-[18px] flex gap-2.5">
-        <Pill w="w-[103px]" />
-        <Pill w="w-[113px]" />
+        <Pill w="w-[103px] max-md:rtl:w-[66px]" />
+        <Pill w="w-[113px] max-md:rtl:w-[102px]" />
       </div>
     </>
   );
@@ -1737,20 +1806,65 @@ function AppsBody() {
 }
 
 /* One app (components/Apps.tsx AppPage): the way back, the app beside its picture, then what it does and the help box */
-function AppBody() {
+/** What an app is set up with, on a phone, inside its card: a title, the field or the address, then the steps: also what
+    the page itself shows there until it is read (ClaudeSettings.tsx, GoogleAnalyticsForm.tsx, MetaPixelForm.tsx) */
+export function SetupShape({ claude = false }: { claude?: boolean }) {
+  return (
+    <div className={`overflow-hidden ${claude ? "h-[549px] ltr:h-[567px]" : "h-[383px] max-[375px]:h-[438px] min-[410px]:h-[346px] ltr:h-[356px] ltr:max-[375px]:h-[442px]"}`}>
+      <Skeleton className="mt-1 h-[18px] w-48 max-w-full !rounded-md" />
+      {claude ? (
+        <>
+          <Skeleton className="mt-4 h-3 w-full !rounded-md" />
+          <Skeleton className="mt-2.5 hidden h-3 w-1/2 !rounded-md ltr:block" />
+          <Skeleton className="mt-[21px] h-[128px] w-full" />
+        </>
+      ) : (
+        <div className="mt-[18px] flex gap-2.5 max-[375px]:flex-wrap">
+          <Skeleton className="h-[46px] flex-1 max-[375px]:basis-full" />
+          <Pill w="w-[63px]" h="h-[44px]" />
+        </div>
+      )}
+      <Skeleton className="mt-[18px] h-3 w-52 !rounded-md" />
+      {!claude && <Skeleton className="mt-7 h-4 w-20 !rounded-md" />}
+      <div className="mt-5 space-y-6">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-start gap-3">
+            <Skeleton className="h-6 w-6 shrink-0 !rounded-full" />
+            <div className="flex-1 space-y-2.5 pt-1">
+              <Skeleton className="h-3 w-full !rounded-md" />
+              <Skeleton className="h-3 w-2/3 !rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+/* on a phone each app's card and what it is set up with are as tall as its own (`app`; google-analytics unless said) */
+function AppBody({ app }: { app?: "claude" | "meta-pixel" }) {
+  const claude = app === "claude";
+  const lines = claude ? "h-[28px] ltr:h-[48px]" : app ? "h-[57px] min-[410px]:h-[28px] ltr:h-[48px]" : "h-[28px] ltr:h-[48px] ltr:max-[375px]:h-[49px]";
   return (
     <>
-      <Skeleton className="h-4 w-24 !rounded-md" />
-      <div className={`${box} mt-4 grid items-center gap-7 p-5 sm:p-6 min-[900px]:grid-cols-2`}>
+      <Skeleton className="h-4 w-24 !rounded-md max-md:mb-[22px]" />
+      <div className={`${box} mt-4 grid items-center gap-7 p-5 sm:p-6 min-[900px]:grid-cols-2 max-md:!rounded-[28px]`}>
         <div>
-          <div className="flex items-center gap-4">
+          <div className={`flex items-center gap-4 ${app ? "" : "max-[375px]:h-[87px] ltr:max-[375px]:h-[70px]"}`}>
             <Skeleton className="h-16 w-16 !rounded-2xl" />
             <Skeleton className="h-7 w-40 !rounded-md" />
           </div>
-          <Skeleton className="mt-6 h-4 w-72 max-w-full !rounded-md" />
-          <Skeleton className="mt-6 h-10 w-40 !rounded-full" />
+          <Pill w="w-[69px] ltr:w-[111px]" h="h-[23px]" className="mt-[15px] md:hidden" />
+          <div className={`mt-[11px] grid content-around md:hidden ${lines}`}>
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className={`h-3 w-1/2 !rounded-md ${app === "meta-pixel" ? "min-[410px]:rtl:hidden" : "rtl:hidden"}`} />
+          </div>
+          <Skeleton className="mt-6 h-4 w-72 max-w-full !rounded-md max-md:hidden" />
+          <Skeleton className={`mt-6 h-10 w-40 !rounded-full ${claude ? "max-md:mt-[19px] max-md:h-[44px] max-md:w-[160px]" : "max-md:hidden"}`} />
         </div>
-        <Skeleton className="h-[200px] w-full !rounded-[20px] min-[900px]:h-[260px]" />
+        <Skeleton className="h-[200px] w-full !rounded-[20px] max-md:h-[140px] min-[900px]:h-[260px]" />
+      </div>
+      <div className={`${box} mt-[18px] !rounded-[28px] p-5 md:hidden`}>
+        <SetupShape claude={claude} />
       </div>
       <div className="mt-[18px] grid items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className={`${box} h-[260px]`} />
@@ -1760,18 +1874,64 @@ function AppBody() {
   );
 }
 
+/** The policies on a phone: a row for each, its words under its name: also what the page itself shows there until they are
+    read (InfoPages.tsx) */
+export function PoliciesShape() {
+  return (
+    <div className="divide-y divide-dk-line rounded-2xl border border-dk-line bg-card py-1">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className={`flex h-[81.5px] items-center gap-3 px-5 min-[410px]:rtl:h-[62.5px] ltr:max-[375px]:h-[99.5px] ${i === 2 ? "min-[376px]:rtl:h-[62.5px]" : ""}`}>
+          <Skeleton className="h-6 w-6 shrink-0 !rounded-md" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-28 !rounded-md" />
+            <Skeleton className="h-2.5 w-full !rounded-md" />
+          </div>
+          <Skeleton className="h-[23px] w-[50px] !rounded-[7px]" />
+          <Skeleton className="h-3 w-2 !rounded-md" />
+        </div>
+      ))}
+    </div>
+  );
+}
+/** His pages on a phone: the search and the order, then a row for each: also what the page itself shows there until they
+    are read (InfoPages.tsx) */
+export function PagesShape() {
+  return (
+    <div className="overflow-hidden rounded-[18px] border border-dk-line bg-card">
+      <div className="flex gap-2 border-b border-dk-line p-[12px]">
+        <Skeleton className="h-[44px] flex-1" />
+        <Skeleton className="h-[44px] w-[132px] ltr:w-[143px]" />
+      </div>
+      <div className="px-[20px] py-[3.75px]">
+        {["w-24", "w-32", "w-16"].map((w) => (
+          <div key={w} className="flex h-[50.5px] items-center justify-between">
+            <Skeleton className={`h-3.5 !rounded-md ${w}`} />
+            <Skeleton className="h-[23px] w-[50px] !rounded-[7px]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* Info pages, Policies and Pages (components/InfoPages.tsx): the head with its + button, then the policies' rows with the
    note under them, or the pages' box with its search and filter */
-function InfoHead({ th, button }: { th: number; button: string }) {
+/* on a phone the words under the title take `two` lines or three (the policies), or one, two on the narrowest */
+function InfoHead({ th, button, two = false }: { th: number; button: string; two?: boolean }) {
   return (
     <>
       <Chip w="w-[109px]" />
       <div className="mb-[22px] mt-2.5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Line h={42} ar={52} w="w-80" bar="h-8" />
-          <Line h={th - 48} ar={29} w="w-[30rem]" bar="h-3.5" className="mt-1.5" />
+        <div className="max-md:w-full">
+          <Line h={42} ar={52} w={`w-80 max-md:w-[130px] ${two ? "max-md:w-[208px]" : ""}`} bar="h-8" phone={[31, 42]} />
+          <Line h={th - 48} ar={29} w="w-[30rem]" bar="h-3.5" className="mt-1.5 max-md:hidden" />
+          <div className={`mt-1.5 grid content-around md:hidden ${two ? "h-[57px] ltr:h-[67px]" : "h-[28px] max-[375px]:h-[57px] ltr:h-[23px] ltr:max-[375px]:h-[45px]"}`}>
+            <Skeleton className="h-3 w-full !rounded-md" />
+            {two && <Skeleton className="h-3 w-full !rounded-md rtl:hidden" />}
+            <Skeleton className={`h-3 w-3/4 !rounded-md ${two ? "" : "min-[376px]:hidden"}`} />
+          </div>
         </div>
-        <Pill w={button} h="h-[38px]" />
+        <Pill w={button} h="h-[38px] max-md:h-[44px]" />
       </div>
     </>
   );
@@ -1779,8 +1939,11 @@ function InfoHead({ th, button }: { th: number; button: string }) {
 function Policies() {
   return (
     <>
-      <InfoHead th={89} button="w-[106px]" />
-      <div className="mt-3.5 rounded-2xl border border-dk-line bg-card py-1">
+      <InfoHead th={89} button="w-[106px]" two />
+      <div className="md:hidden">
+        <PoliciesShape />
+      </div>
+      <div className="mt-3.5 rounded-2xl border border-dk-line bg-card py-1 max-md:hidden">
         {Array.from({ length: 3 }, (_, i) => (
           <div key={i} className="flex h-14 items-center gap-3 px-5">
             <Skeleton className="h-8 w-8 shrink-0" />
@@ -1789,7 +1952,7 @@ function Policies() {
           </div>
         ))}
       </div>
-      <Skeleton className="mx-1 mt-2.5 h-3 w-[36rem] max-w-full !rounded-md" />
+      <Skeleton className="mx-1 mt-2.5 max-md:hidden h-3 w-[36rem] max-w-full !rounded-md" />
     </>
   );
 }
@@ -1797,7 +1960,10 @@ function Pages() {
   return (
     <>
       <InfoHead th={67} button="w-[100px]" />
-      <div className="overflow-hidden rounded-[18px] border border-dk-line bg-card">
+      <div className="md:hidden">
+        <PagesShape />
+      </div>
+      <div className="max-md:hidden overflow-hidden rounded-[18px] border border-dk-line bg-card">
         <div className="flex gap-2 border-b border-dk-line p-3">
           <Skeleton className="h-[38px] flex-1" />
           <Skeleton className="h-[38px] w-[119px]" />
@@ -1897,7 +2063,7 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   products: { body: Products, main: WIDE, group: "products", crumb: "w-16" },
   reports: { body: Reports, main: WIDE, crumb: "w-14" },
   wallet: { body: Wallet, main: `${WIDE} space-y-7`, crumb: "w-12" },
-  reminders: { body: () => <Reminders />, main: WIDE, group: "marketing", crumb: "w-28" },
+  reminders: { body: () => <Reminders auto />, main: WIDE, group: "marketing", crumb: "w-28" },
   repurchase: { body: () => <Reminders lines={2} />, main: WIDE, group: "marketing", crumb: "w-36" },
   delivery: { body: Delivery, main: `${WIDE} space-y-5`, group: "store", crumb: "w-28" },
   themes: { body: Themes, main: THEMES, group: "store", crumb: "w-24" },
@@ -1916,7 +2082,9 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   design: { body: Design, main: MID, group: "store", crumb: "w-24" },
   link: { body: StoreLinkBody, main: MID, group: "store", crumb: "w-20" },
   apps: { body: AppsBody, main: MID, crumb: "w-20" },
-  app: { body: AppBody, main: MID, crumb: "w-20" },
+  app: { body: () => <AppBody />, main: MID, crumb: "w-20" },
+  appClaude: { body: () => <AppBody app="claude" />, main: MID, crumb: "w-20" },
+  appPixel: { body: () => <AppBody app="meta-pixel" />, main: MID, crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },
   fromBastah: { body: FromBastah, main: `${NARROW} space-y-6`, crumb: "w-24" },

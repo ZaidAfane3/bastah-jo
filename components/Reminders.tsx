@@ -370,7 +370,7 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
           )}
 
           {state === "loading" ? (
-            <Skeleton className="h-[260px] !rounded-[18px]" />
+            <Skeleton className="h-[260px] !rounded-[18px] max-md:h-[298px] max-md:ltr:h-[322px]" />
           ) : state === "failed" ? (
             <KindFailed lang={lang} kinds={[which]} />
           ) : list.length === 0 ? (

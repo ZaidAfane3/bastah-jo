@@ -170,7 +170,7 @@ export function AppPage({ app }: { app: StoreApp }) {
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
             {made.length > 0 && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
-            {claude && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full" />}
+            {claude && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full max-md:h-[44px] max-md:w-[160px]" />}
             {claude && state.is === "failed" && (
               <div role="alert" className="mt-4 max-w-[460px]">
                 <p className="text-sm font-semibold leading-relaxed">{whyRefused(lang, state.said) || connectionWords[lang].failed}</p>

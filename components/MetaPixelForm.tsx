@@ -13,6 +13,7 @@ import { merchantCall, onServer, type Said } from "./merchantApi";
 import { pixelIdOf, typedPixelId } from "./metaPixel";
 import { PlanLock } from "./PlanLock";
 import { isPlanId, type PlanId } from "./plans";
+import { SetupShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { StatefulButton } from "./StatefulButton";
 import { bounceIfSuspended } from "./suspended";
@@ -164,10 +165,15 @@ export function MetaPixelForm({ lang, state, onRetry, onSaved }: { lang: Lang; s
     return (
       <div role="status" className="grid gap-[18px]">
         <span className="sr-only">{c.loading}</span>
-        {["h-[104px]", "h-40"].map((h) => (
+        {["h-[104px]", "h-40"].map((h, i) => (
           <div key={h} className={card}>
-            <Skeleton className="h-5 w-48 max-w-full" />
-            <Skeleton className={`mt-5 w-full ${h}`} />
+            <Skeleton className={`h-5 w-48 max-w-full ${i ? "" : "max-md:hidden"}`} />
+            <Skeleton className={`mt-5 w-full ${h} ${i ? "" : "max-md:hidden"}`} />
+            {i === 0 && (
+              <div className="md:hidden">
+                <SetupShape />
+              </div>
+            )}
           </div>
         ))}
       </div>
