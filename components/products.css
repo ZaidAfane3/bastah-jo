@@ -381,7 +381,7 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   /* the filter, the order, refresh and «تحديد» on one row, whatever is left going to the order */
   .pp-sort { flex: 1 1 90px; min-width: 0; max-width: none; padding-inline-start: 12px; text-overflow: ellipsis; }
   .pp-selbtn { margin-inline-start: 0; }
-  /* English: "Newest first" whole beside them, on the narrowest phone too (Arabic's words are shorter) */
+  /* English: "Newest first" whole beside them, on the narrowest phone too (below; Arabic's words are shorter) */
   html[dir="ltr"] .pp-row2 { gap: 6px; }
   html[dir="ltr"] .pp-sort { padding-inline: 10px 26px; background-position: calc(100% - 15px) 50%, calc(100% - 9.6px) 50%; }
   html[dir="ltr"] .pp-selbtn { padding-inline: 13px; }
@@ -411,7 +411,8 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-ed :is(input, select, textarea) { scroll-margin-block: 110px 90px; }
 }
 @media (max-width: 379.98px) {
-  html[dir="ltr"] .pp-row2 { gap: 4px; }
+  .pp-row2, html[dir="ltr"] .pp-row2 { gap: 4px; }
+  .pp-selbtn, html[dir="ltr"] .pp-selbtn { padding-inline: 10px; }
+  .pp-sort { padding-inline-end: 34px; }
   html[dir="ltr"] .pp-sort { padding-inline: 8px 20px; background-position: calc(100% - 11px) 50%, calc(100% - 5.6px) 50%; letter-spacing: -.02em; }
-  html[dir="ltr"] .pp-selbtn { padding-inline: 10px; }
 }
