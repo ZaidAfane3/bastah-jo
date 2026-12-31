@@ -68,13 +68,13 @@ To undo one later, use **Revert** on its pull request: that is a new release too
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Nothing | After: photos in a shopper's orders and in an invoice look sharp | Nothing |
 | 3 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Nothing | Nothing | Or without a new build: `PGOPTIONS="-c jit=on"` for the app in `docker-compose.yml` |
 | 4 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Nothing | After: the theme store and a theme's preview open | Nothing |
-| 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Before #141, #144 and #133, which change the tables too: their deploys then start faster | First: a fresh database backup, as it changes the setup of the tables | Nothing: the older version clears the marks itself |
+| 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Before #141 and #144, which change the tables too: their deploys then start faster | First: a fresh database backup, as it changes the setup of the tables | Nothing: the older version clears the marks itself |
 | 6 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Nothing | Nothing | Nothing |
 | 7 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | After #132. Orders wait for a moment while the index is made; with no real orders yet, now is the cheapest time | Nothing | `DROP INDEX store_orders_no_customer;` |
 | 8 | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) Board and menu counts | As #141 | Nothing | `DROP INDEX store_orders_account_created;` |
 | 9 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Nothing | Later: the database's memory (about 75 MB more at quiet times) | Nothing |
 | 10 | [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157) Sign-ins no longer hold up the pages | Nothing | After: sign in once. The gain depends on the server's number of cores | Nothing |
-| 11 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | After #132. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
+| 11 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | Nothing. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
 | 12 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Nothing | Nothing | Nothing |
 | 13 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Nothing | After: an order placed in the store shows on an open Home within a minute | Nothing |
 | 14 | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) Wallet reads only its period | Nothing | After: a month's figures are those from before | Nothing |
@@ -798,6 +798,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **Same results:** 9,000 random product lists (#153) and 400 made-up stores (#162) against `main`'s code.
 - **Bad conditions (#162):** one order refused or failing in the middle, a customer taking the last piece, two servers at once, and the server killed in the middle: pressing again worked and no piece was taken twice.
 - **What gets worse (#162):** if the server dies in that moment, up to 25 orders go back to New together instead of one; if it dies right after saving, up to 25 orders' unsent emails are lost instead of one.
+- **A fault found by an independent review (#162), and fixed:** when a database connection went silent, the store's later confirmations waited until the server restarted. With a proxy that stops passing data and 10 orders over 140 s: 0 of 10 answered in the first version, 9 of 10 now (the silent one gets no answer on `main` either). The line now goes on after 30 s. A COMMIT whose answer is lost is looked up in the database, so its orders get their true answers and emails.
 - **A browser that sends 6 requests at a time gains less:** 6.9 → 1.2 s with 2,000 products (one earlier round).
 
 ### E33. Back loads the whole page again
