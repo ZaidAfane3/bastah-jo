@@ -46,6 +46,7 @@ import { whyRefused } from "./whyRefused";
 import { PIC_SIZES } from "./picture";
 import { noPhotoHue, ProductPhoto } from "./storefront/NoPhoto";
 import { returnSettingsNow } from "./storeReturnsNow";
+import { thumbArea } from "./touchArea";
 import { changedOutside, reload as reloadKinds } from "./store/memory";
 import { tourReturnStep } from "./tourReturns";
 import type { MerchantReturn } from "@/server/returns";
@@ -427,7 +428,7 @@ function ReturnPanel({ r, lang, onClose, onChange, reload, toast }: { r: Merchan
             ))}
           </ul>
         )}
-        <Link href={`/orders?open=${r.number}`} className="mt-4 inline-block text-sm font-semibold text-primary underline">{c.openOrder}</Link>
+        <Link href={`/orders?open=${r.number}`} className={`mt-4 inline-block text-sm font-semibold text-primary underline ${thumbArea}`}>{c.openOrder}</Link>
         {!steps && said}
       </div>
       {refusing ? (

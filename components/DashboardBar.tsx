@@ -233,7 +233,7 @@ export function BellPanel({
       </div>
 
       {items.length > 0 ? (
-        <ul className="max-h-[min(400px,55vh)] overflow-y-auto py-1">
+        <ul className="max-h-[min(400px,55vh)] overflow-y-auto py-1 max-md:max-h-[min(400px,calc(100dvh-290px))]">
           {items.map((item, k) => (
             <li key={item.id} className="dk-reveal" style={{ animationDelay: `${k * 0.03}s`, animationDuration: ".45s" }}>
               <button type="button" onClick={() => onPick(item.id)} className={`flex w-full items-start gap-3 px-5 py-3 text-start transition-colors duration-200 ${item.read ? "hover:bg-dk-hover" : "bg-[rgb(var(--brand)/0.06)] hover:bg-[rgb(var(--brand)/0.11)]"}`}>

@@ -49,7 +49,7 @@ const tick = (
 
 function Check({ checked, onChange, text, sub }: { checked: boolean; onChange: (v: boolean) => void; text: string; sub?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-[11px]">
+    <label className="flex cursor-pointer items-start gap-[11px] max-md:min-h-[44px] max-md:py-[11px]">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] border-[1.6px] border-control text-transparent transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-onink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
         {tick}
@@ -72,7 +72,7 @@ function Seg<T extends string>({ value, options, onChange, label: name, dark }: 
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`h-[38px] rounded-[10px] px-[14px] text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${value === v ? (dark ? "bg-fg text-white" : "bg-card text-fg shadow-[0_1px_3px_rgb(var(--dark)/.14)]") : "text-muted"}`}
+          className={`h-[38px] rounded-[10px] px-[14px] max-md:h-[44px] text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${value === v ? (dark ? "bg-fg text-white" : "bg-card text-fg shadow-[0_1px_3px_rgb(var(--dark)/.14)]") : "text-muted"}`}
         >
           {t}
         </button>
@@ -131,7 +131,7 @@ function FontBox({ title, bold, color, onBold, onColor, c }: { title: string; bo
 
 function Switch({ on, onChange, name }: { on: boolean; onChange: (v: boolean) => void; name: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => onChange(!on)} className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "bg-ink" : "bg-fg/15"}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => onChange(!on)} className={`relative h-[22px] w-[38px] shrink-0 rounded-full max-md:after:absolute max-md:after:-inset-x-[3px] max-md:after:-inset-y-[11px] max-md:after:content-[''] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "bg-ink" : "bg-fg/15"}`}>
       <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-all ${on ? "start-[19px]" : "start-[3px]"}`} />
     </button>
   );
