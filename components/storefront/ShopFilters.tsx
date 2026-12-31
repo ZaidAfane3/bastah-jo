@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lang } from "../content";
 import { plainAmount } from "../digits";
 import { typedMoney } from "../records";
+import { inPlace } from "./sectionBase";
 import { categoryPageOf, choicesOf, filterProducts, NOTHING_PICKED, pickedCount, sortProducts, SORT_KEYS, type CategoryPageConfig, type Choice, type FilterKey, type Picked, type SortKey } from "./filters";
 import { icons } from "./parts";
+import { FIRST_CARDS, focusCard, keepPlace, moreAtStart, moreOf, ShowMore, wholeRows, type More } from "./ShowMore";
 import { productCount } from "./search";
 import type { StoreProduct } from "./useStoreData";
 import { currencyWord } from "../moneyText";
@@ -64,7 +66,7 @@ const offPill = "ring-1 ring-black/[0.14] hover:ring-black/30";
 
 /* What the shopper picked on each page, kept while he is in the store: opening a product from a filtered category and
    coming Back finds the page as he left it (the page itself is drawn again). Only in this tab's memory, never saved. */
-type Kept = { picked: Picked; minText: string; maxText: string; sort: SortKey };
+type Kept = { picked: Picked; minText: string; maxText: string; sort: SortKey; more: More };
 const kept = new Map<string, Kept>();
 
 type Props = {
@@ -86,11 +88,15 @@ type Props = {
   /* the store's categories in its order (each sub-category right after its main: storeCategories), for the order of
      the category filters; none: the order the products have them */
   catOrder?: string[];
+  /* the address asked for every product of this list (?show=all) */
+  whole?: boolean;
+  /* that address, for "Show more"'s link (none: a button) */
+  allHref?: string;
   /* the grid of the products shown (sorted and filtered), with the number of columns it has room for */
   children: (shown: StoreProduct[], cols: number) => React.ReactNode;
 };
 
-export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, keepAs, perRow, priceLanguage, catOrder, children }: Props) {
+export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, keepAs, perRow, priceLanguage, catOrder, whole = false, allHref, children }: Props) {
   const t = words[lang];
   const set = categoryPageOf(cfg);
   const was = keepAs ? kept.get(keepAs) : undefined;
@@ -98,11 +104,6 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
   const [minText, setMinText] = useState(was?.minText ?? "");
   const [maxText, setMaxText] = useState(was?.maxText ?? "");
   const [sort, setSort] = useState<SortKey>(was?.sort ?? "store");
-  useEffect(() => {
-    if (!keepAs) return;
-    if (kept.size > 50 && !kept.has(keepAs)) kept.delete(kept.keys().next().value as string);
-    kept.set(keepAs, { picked, minText, maxText, sort });
-  }, [keepAs, picked, minText, maxText, sort]);
   /* on a phone the filters fold under one button */
   const [open, setOpen] = useState(false);
   const sortId = useId();
@@ -131,6 +132,18 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
   const sorts = SORT_KEYS.filter((k) => k !== "best" || items.some((p) => p.rank));
   const sortNow: SortKey = sorts.includes(sort) ? sort : "store";
   const shown = useMemo(() => sortProducts(filterProducts(items, live, lang), set.sort ? sortNow : "store"), [items, live, lang, sortNow, set.sort]);
+  /* The filters, the sorting and the counts go over every product; only the first ones are drawn, and "Show more" brings
+     the rest. The words of a search can change while this stays open: another search is another page. */
+  const now = JSON.stringify([live, sortNow]);
+  const [saved, setMore] = useState<More>(() => moreAtStart(whole, keepAs, now, was?.more));
+  const more = moreOf(saved, keepAs, now, keepAs ? kept.get(keepAs)?.more : undefined);
+  if (more !== saved) setMore(more);
+  useEffect(() => {
+    if (!keepAs) return;
+    if (kept.size > 50 && !kept.has(keepAs)) kept.delete(kept.keys().next().value as string);
+    kept.set(keepAs, { picked, minText, maxText, sort, more });
+  }, [keepAs, picked, minText, maxText, sort, more]);
+  const list = useRef<HTMLDivElement>(null);
   const n = pickedCount(live);
   const clearAll = () => {
     setPicked(NOTHING_PICKED);
@@ -144,6 +157,13 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
   /* the product grid's own number; beside the filters column, one fewer (never under 2) so the cards keep their size */
   const wide = perRow?.columns ?? 4;
   const cols = compact ? perRow?.phone ?? 2 : side ? Math.max(2, wide - 1) : wide;
+
+  const drawn = shown.slice(0, wholeRows(FIRST_CARDS + more.n, cols));
+  const showMore = () => {
+    keepPlace();
+    setMore({ ...more, n: more.n + FIRST_CARDS });
+    focusCard(list, drawn.length);
+  };
 
   const group = (k: FilterKey) => {
     const title = <p className="mb-2.5 text-xs font-extrabold uppercase tracking-wide opacity-70">{t.titles[k]}</p>;
@@ -246,9 +266,12 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
       {compact && open && <div className="mb-5">{panel}</div>}
       <div className={side ? "grid items-start gap-8" : ""} style={side ? { gridTemplateColumns: "15rem minmax(0, 1fr)" } : undefined}>
         {side && <aside className="sticky top-[calc(var(--sf-head,0px)+1.5rem)]">{panel}</aside>}
-        <div className="min-w-0">
+        <div ref={list} className="min-w-0">
           {shown.length ? (
-            children(shown, cols)
+            <>
+              {children(drawn, cols)}
+              {drawn.length < shown.length && <ShowMore lang={lang} shown={drawn.length} of={shown.length} href={allHref} onMore={(e) => inPlace(e, showMore)} />}
+            </>
           ) : (
             <div className="grid place-items-center py-14 text-center">
               <span className="grid h-20 w-20 place-items-center rounded-full bg-black/[0.05]">

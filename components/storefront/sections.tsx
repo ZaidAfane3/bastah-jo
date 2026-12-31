@@ -11,6 +11,7 @@ import { chosenProducts } from "./categories";
 import { videoEmbed, videoOf } from "./video";
 import { searchCopy } from "./search";
 import { ShopTools } from "./ShopFilters";
+import { FIRST_CARDS, focusCard, keepPlace, ShowMore, wholeRows } from "./ShowMore";
 import { categoryPageOf } from "./filters";
 import { dimOn, hex, legibleOn, mix, readsOn, stopsOf } from "./footerColors";
 import { initialOf } from "../safe";
@@ -559,13 +560,6 @@ function MiniList({ label, items, ctx }: { label: string; items: StoreProduct[];
    opened): kept while the page is open, so Back from a product finds the list as long as it was */
 const MORE_STEP = 24;
 const moreKept = new Map<string, number>();
-/* a row that opens into rows draws its cards anew, and the browser would then hold on to the button under them and carry the
-   page to the end of the list: it stays where it is while the list grows, so the first new products are in view */
-const keepPlace = () => {
-  const page = document.documentElement.style;
-  page.setProperty("overflow-anchor", "none");
-  setTimeout(() => page.removeProperty("overflow-anchor"), 400);
-};
 
 function Products({ s, ctx, id }: { s: Extract<SectionConfig, { type: "products" }>["settings"]; ctx: Ctx; id: string }) {
   const c = copy[ctx.lang];
@@ -597,25 +591,29 @@ function Products({ s, ctx, id }: { s: Extract<SectionConfig, { type: "products"
   };
   const canOpen = !!s.limit && all.length > s.limit && !!ctx.config.theme.fx?.some((x) => x === "masar" || x === "hattaf" || x === "mawja" || x === "bayti" || x === "souq" || x === "zayy");
   /* the store's main list, where every "View all" and "Shop now" leads: "Show more" under it brings the rest, so a store
-     with more products than the theme shows never hides any of them */
-  const main = !!s.limit && id === ctx.shop;
+     with more products than the theme shows never hides any of them. A list set to «الكل» / "All" starts with FIRST_CARDS of
+     them and has the same button, wherever it is on the page. */
+  const grows = !s.limit || id === ctx.shop;
+  /* the address asked for the whole list (?show=all) */
+  const whole = grows && ctx.whole === "";
   const listKey = `${id}:${tabbed ? Math.min(tabAt, named.length - 1) : 0}`;
   const [added, setAdded] = useState<Record<string, number>>(() => Object.fromEntries(ctx.design ? [] : moreKept));
-  const items = s.limit && !(canOpen && open) ? all.slice(0, s.limit + (main ? added[listKey] ?? 0 : 0)) : all;
+  const cols = rowCols(ctx, s, s.columns);
+  const more = grows ? added[listKey] ?? 0 : 0;
+  const first = (n: number) => (s.limit ? s.limit + n : wholeRows(FIRST_CARDS + n, cols));
+  const items = whole || (canOpen && open) ? all : all.slice(0, first(more));
   /* once he asked for more, a sliding row opens into rows: what came is in view, not off the row's end */
-  const longer = (canOpen && open) || (main && !!added[listKey]);
+  const longer = (canOpen && open) || !!more || (whole && all.length > first(0));
   const look = longer ? { ...s, arrange: "rows" as const } : s;
   const grid = useRef<HTMLDivElement>(null);
   const showMore = () => {
     const from = items.length;
     keepPlace();
-    const n = (added[listKey] ?? 0) + MORE_STEP;
+    const n = more + (s.limit ? MORE_STEP : FIRST_CARDS);
     moreKept.set(listKey, n);
     setAdded((x) => ({ ...x, [listKey]: n }));
-    /* the keyboard goes on from the first product that came */
-    requestAnimationFrame(() => grid.current?.querySelectorAll("article")[from]?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true }));
+    focusCard(grid, from);
   };
-  const cols = rowCols(ctx, s, s.columns);
   const railCtl = useRail(items.length, cols, ctx, !!s.edge);
   /* in the designer only: why the grid shows something else than his choice */
   const note = !ctx.design || !narrowed || !ctx.data.products.length ? "" : ctx.data.isDemo
@@ -675,14 +673,7 @@ function Products({ s, ctx, id }: { s: Extract<SectionConfig, { type: "products"
       {items.length ? (
         <div ref={grid} data-sf-list="">
           <Grid items={items} ctx={ctx} columns={s.columns} rail={railCtl} look={look} />
-          {main && items.length < all.length && (
-            <div data-sf-more="" className="mt-8 text-center">
-              <p className="mb-3 text-sm text-sf-text/70">{ctx.lang === "ar" ? `${items.length} من ${all.length} منتجًا` : `${items.length} of ${all.length} products`}</p>
-              <button type="button" onClick={(e) => { if (ctx.design) return; e.stopPropagation(); showMore(); }} className="inline-flex min-h-[48px] items-center justify-center rounded-[var(--sf-btn)] border-2 border-[var(--sf-text)] px-8 text-base font-bold text-[var(--sf-text)] transition hover:bg-[var(--sf-text)] hover:text-[var(--sf-bg,#fff)]">
-                {ctx.lang === "ar" ? "عرض المزيد" : "Show more"}
-              </button>
-            </div>
-          )}
+          {grows && items.length < all.length && <ShowMore lang={ctx.lang} shown={items.length} of={all.length} href={ctx.design ? undefined : ctx.hrefs?.all?.(null)} onMore={(e) => { if (ctx.design) return; e.stopPropagation(); inPlace(e, showMore); }} />}
         </div>
       ) : (
         <div className="grid place-items-center py-16 text-center">
@@ -717,7 +708,7 @@ function Products({ s, ctx, id }: { s: Extract<SectionConfig, { type: "products"
 /* ---------------- Search results: in place of the home page while the customer searches ---------------- */
 
 /** What a search found, at the top of the store in place of its home page: a title with the search, how many products,
-    every product found in a grid, and a way to clear it (the home page comes back as it was). */
+    the products found in a grid (the first ones, then "Show more"), and a way to clear it (the home page comes back as it was). */
 export function SearchResults({ query, items, ctx, onClear, tools, perRow }: { query: string; items: StoreProduct[]; ctx: Ctx; onClear: () => void; tools?: CategoryPageConfig; perRow?: PerRow }) {
   const t = searchCopy[ctx.lang];
   const q = query.trim();
@@ -785,8 +776,8 @@ const shopRows = (rows: "center" | "start", count: number, cols: number, compact
 };
 
 /** A category of the store on its own page (its address: ?category=<name>): the way back to the store, the category's
-    name as the heading, how many products it has, and its products (every product in it, in the store's order), with
-    the shopper's filters and sorting the merchant turned on (ShopFilters.tsx; `tools`: the design's categoryPage). */
+    name as the heading, how many products it has, and its products (every product in it, in the store's order, the first
+    ones drawn and the rest behind "Show more"), with the shopper's filters and sorting the merchant turned on (ShopFilters.tsx; `tools`: the design's categoryPage). */
 export function CategoryPage({ name, items, ctx, onBack, tools, perRow }: { name: string; items: StoreProduct[]; ctx: Ctx; onBack: () => void; tools?: CategoryPageConfig; perRow?: PerRow }) {
   const cp = categoryPageOf(tools);
   return (
@@ -804,7 +795,7 @@ export function CategoryPage({ name, items, ctx, onBack, tools, perRow }: { name
       </h1>
       {items.length ? (
         /* a new category (or language) starts with nothing picked */
-        <ShopTools key={`${name}|${ctx.lang}`} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={name} cfg={tools} keepAs={ctx.design ? undefined : `cat:${ctx.lang}:${name}`} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)}>
+        <ShopTools key={`${name}|${ctx.lang}`} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={name} cfg={tools} keepAs={ctx.design ? undefined : `cat:${ctx.lang}:${name}`} whole={ctx.whole === name} allHref={ctx.design ? undefined : ctx.hrefs?.all?.(name)} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)}>
           {(shown, cols) => (
             <div {...shopRows(cp.rows, shown.length, cols, ctx.compact)}>
               {shown.map((p) => (

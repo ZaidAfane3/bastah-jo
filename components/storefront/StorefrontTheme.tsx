@@ -95,9 +95,11 @@ const SIDE_W = 320;
    category keeps the category (its Back goes back to it), but the address names the product only. */
 type View = { product: number | null; page: number | null; cat?: string | null; q?: string };
 /** What the server read in the address of the public store (app/[slug]/page.tsx), for the first drawing */
-export type FirstView = { product: number | null; page: number | null; cat: string | null; /* the address names a product or a page customers can't open: the store's "not found" */ lost?: boolean };
+export type FirstView = { product: number | null; page: number | null; cat: string | null; /* the address names a product or a page customers can't open: the store's "not found" */ lost?: boolean; /* it asks for the whole list of its category or home page (?show=all) */ all?: boolean };
 /* the category's part of the address (the server reads the same: app/[slug]/page.tsx, components/jsonLd.tsx) */
 const CATEGORY_PARAM = "category";
+/* the whole list on one page (?show=all; the server reads the same): where "Show more" links to (ShowMore.tsx) */
+const SHOW_PARAM = "show";
 /** The address of a view of the public store, worked out the same on the server and in the browser (no window): its
     links' href */
 /* a page in the address: its readable address when it has one (`pages`: the store's pages), else its number */
@@ -131,6 +133,7 @@ function addressOf(v: View, pages: Paged = []): string {
   u.searchParams.delete("p");
   u.searchParams.delete("page");
   u.searchParams.delete(CATEGORY_PARAM);
+  u.searchParams.delete(SHOW_PARAM);
   u.searchParams.delete("q");
   /* the shopper's account pages (?account=<tab>, ShopperAccount.tsx) give way to whatever opens */
   u.searchParams.delete("account");
@@ -768,6 +771,11 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     }
   };
   const categoryHref = (name: string) => addressFor({ product: null, page: null, cat: name });
+  /* (the public store only: the merchant's preview does not read it) */
+  const allHref = (name: string | null) => {
+    const u = visitor && addressFor({ product: null, page: null, cat: name });
+    return u ? `${u}${u.includes("?") ? "&" : "?"}${SHOW_PARAM}=all` : undefined;
+  };
   /* the store's published policies in the visitor's language, for the checkout's links by the order button and the
      thank-you's return policy (pages test 18 Dec 2026): each at its own address, opened in a new tab so the checkout
      stays as it is; where the store has no addresses of its own (the designer) the cart closes and the page opens */
@@ -1308,7 +1316,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const addressSlug = routed ? (visitor ? visitor.setup.slug : "/") : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pagesKey = data.pages.map((p) => `${p.id}:${p.address ?? ""}`).join(",");
-  const hrefs = useMemo(() => (addressSlug ? { product: (id: number) => addressFor({ product: id, page: null }), category: categoryHref, page: pageHref } : null), [addressSlug, pagesKey, linkLang]);
+  const hrefs = useMemo(() => (addressSlug ? { product: (id: number) => addressFor({ product: id, page: null }), category: categoryHref, all: allHref, page: pageHref } : null), [addressSlug, pagesKey, linkLang]);
   const showSectionS = useCallback((id: string) => {
     if (!latest.current.design) latest.current.showSection(id);
   }, []);
@@ -1332,9 +1340,10 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      offer's own amount. */
   const [cartFree, setCartFree] = useState<FreeShown | null>(null);
   const free = useMemo(() => cartFree ?? freeAsSaved(fd, roundFils(cart.total)), [cartFree, fd, cart.total]);
+  const whole = firstView?.all ? firstView.cat ?? "" : undefined;
   const ctx: Ctx = useMemo(
-    () => ({ lang, compact, data: goods, config: look, shop, design, owner, visitor: !!visitor, signupTo, interactive, qty, free, setQty: addQty, buyNow: design ? undefined : buyNow, openPage: openPageS, openProduct: openProductS, openCategory: design ? undefined : openCategoryS, hrefs: hrefs ?? undefined, showSection: showSectionS, sells }),
-    [lang, compact, goods, look, shop, design, owner, visitor, signupTo, interactive, qty, free, addQty, buyNow, openPageS, openProductS, openCategoryS, hrefs, showSectionS, sells],
+    () => ({ lang, compact, data: goods, config: look, shop, design, owner, visitor: !!visitor, signupTo, interactive, qty, free, setQty: addQty, buyNow: design ? undefined : buyNow, openPage: openPageS, openProduct: openProductS, openCategory: design ? undefined : openCategoryS, hrefs: hrefs ?? undefined, showSection: showSectionS, whole, sells }),
+    [lang, compact, goods, look, shop, design, owner, visitor, signupTo, interactive, qty, free, addQty, buyNow, openPageS, openProductS, openCategoryS, hrefs, showSectionS, whole, sells],
   );
 
   /* his text and title colors, unless they vanish on his background (the same color, or too close): then automatic ones that read */
