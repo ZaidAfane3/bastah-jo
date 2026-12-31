@@ -415,7 +415,8 @@ export function Settings() {
 
   /* the Password card on a phone: open once he pressed its title, and always while something is in it (typed, or filled in
      by a password manager) or is wrong */
-  const pwShown = pwOpen || !!(current || next || confirm || errors.current || errors.next || errors.confirm);
+  const pwInUse = !!(current || next || confirm || errors.current || errors.next || errors.confirm);
+  const pwShown = pwOpen || pwInUse;
 
   const save = async () => {
     if (saving.state === "loading") return;
@@ -745,7 +746,7 @@ export function Settings() {
                 <TwoTone name="shield" />
                 {s.password.title}
                 {/* on a phone the card is folded to its title, so the details above and Save stand close together */}
-                <button type="button" aria-expanded={pwShown} aria-controls="set-password" aria-label={s.password.title} onClick={() => setPwOpen(!pwShown)} className="absolute inset-x-0 -inset-y-3 flex items-center justify-end rounded-xl md:hidden">
+                <button type="button" aria-expanded={pwShown} aria-controls="set-password" aria-label={s.password.title} /* with something typed or wrong it stays open, also once that is erased */ onClick={() => setPwOpen(pwInUse || !pwShown)} className="absolute inset-x-0 -inset-y-3 flex items-center justify-end rounded-xl md:hidden">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`text-muted transition-transform duration-300 ${pwShown ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
                 </button>
               </h2>
