@@ -220,6 +220,8 @@ body {
 @media (max-width: 767.98px) {
   [data-sf-skeleton] * { text-shadow: none !important; }
   [data-sf-skeleton] :is(button, a, summary)::before, [data-sf-skeleton] :is(button, a, summary)::after, [data-sf-skeleton] button :has(> svg)::before { opacity: 0.16 !important; }
+  /* (the store itself draws the account button first there, in a box of its own that the theme's order does not reach) */
+  [data-sf-skeleton][data-sf-fx~="ghosn"] > header div:has(> [data-search-zone]) > [data-account-button] { order: 0; }
 }
 @media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
   [data-sf-skeleton] > :not([data-sf-backdrop]) { animation: none; }
