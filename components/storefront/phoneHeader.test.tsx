@@ -34,7 +34,9 @@ it("a computer's header keeps the language button", () => {
   for (const l of looks) expect(header(l, {}, false)).toContain("التبديل إلى العربية");
 });
 it("the name on a line of its own leaves the buttons as they were", () => {
-  expect(header({ style: "links", align: "start", nameFont: undefined }, { place: "start" })).toContain("التبديل إلى العربية");
+  expect(header({ style: "links", align: "start", nameFont: undefined }, { place: "start", cartLook: "text" })).toContain("العربية</button>");
+  /* (as icons they stand beside the name, in the one row every other look has) */
+  expect(header({ style: "links", align: "start", nameFont: undefined }, { place: "start" })).not.toContain("التبديل إلى العربية");
 });
 it("a wide logo with the name hidden gives way too, so it never lies over the buttons", () => {
   for (const style of ["links", "pill", "button"] as const) {

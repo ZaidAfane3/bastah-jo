@@ -125,11 +125,15 @@ function Perks({ s, ctx }: { s: Extract<SectionConfig, { type: "perks" }>["setti
   const rtl = ctx.lang === "ar";
   const end = (s.align === "right" && !rtl) || (s.align === "left" && rtl);
   const themed = !!ctx.config.theme.fx?.length;
+  /* on a phone, in a store with no theme of its own: one card with a thin line between the perks, not a card for each */
+  const one = ctx.compact && !themed && items.length > 1;
+  const cell = one ? "px-4 !py-2.5" : `${card} px-5`;
+  const cellStyle = (i: number): React.CSSProperties => (!one ? box : i ? { borderTop: "1px solid color-mix(in srgb, currentColor 10%, transparent)" } : {});
   const lay = s.align === "center" ? "flex-col justify-center text-center gap-2.5 py-5" : end ? "flex-row-reverse text-end gap-3.5 py-4" : "gap-3.5 py-4";
   return (
     <section className={ctx.compact ? "px-4 pt-4" : "px-8 pt-6"}>
       {/* a theme with styles of its own (fx) draws its row on a grid (globals.css: `.grid`), whatever the count */}
-      <div className={`gap-3 ${ctx.compact || themed ? "grid" : items.length > 4 ? "grid grid-cols-4" : EVEN_COLUMNS}`} style={themed && !ctx.compact ? { gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` } : undefined}>
+      <div className={one ? `grid overflow-hidden ${card}` : `gap-3 ${ctx.compact || themed ? "grid" : items.length > 4 ? "grid grid-cols-4" : EVEN_COLUMNS}`} style={one ? box : themed && !ctx.compact ? { gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` } : undefined}>
         {items.map((p, i) => {
           const inner = (
             <>
@@ -151,11 +155,11 @@ function Perks({ s, ctx }: { s: Extract<SectionConfig, { type: "perks" }>["setti
           /* a returns promise opens the store's return policy (pages test 18 Dec 2026) */
           const policy = promisesReturns(p) && typeof ctx.sells.returns === "number" && ctx.openPage ? ctx.sells.returns : null;
           return policy !== null ? (
-            <button key={i} data-item={p.item} type="button" onClick={() => ctx.openPage?.(policy)} className={`flex w-full items-center ${lay} ${s.align === "center" || end ? "" : "text-start"} ${card} px-5 transition-opacity hover:opacity-90`} style={box}>
+            <button key={i} data-item={p.item} type="button" onClick={() => ctx.openPage?.(policy)} className={`flex w-full items-center ${lay} ${s.align === "center" || end ? "" : "text-start"} ${cell} transition-opacity hover:opacity-90`} style={cellStyle(i)}>
               {inner}
             </button>
           ) : (
-            <div key={i} data-item={p.item} className={`flex items-center ${lay} ${card} px-5`} style={box}>
+            <div key={i} data-item={p.item} className={`flex items-center ${lay} ${cell}`} style={cellStyle(i)}>
               {inner}
             </div>
           );
@@ -791,7 +795,7 @@ export function CategoryPage({ name, items, ctx, onBack, tools, perRow }: { name
   const cp = categoryPageOf(tools);
   return (
     <section data-category-page aria-label={name} className={section(ctx.compact)}>
-      <button type="button" onClick={onBack} className="mb-6 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline">
+      <button type="button" onClick={onBack} className={`${ctx.compact ? "-mt-3 mb-1" : "mb-6"} inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--sf-accenttext,var(--sf-accent))] hover:underline`}>
         <span className="rotate-180">{icons.arrow}</span>
         {ownWords(ctx, "back") || (ctx.lang === "ar" ? "العودة إلى المتجر" : "Back to the store")}
       </button>

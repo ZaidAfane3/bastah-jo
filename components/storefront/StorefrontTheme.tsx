@@ -1286,7 +1286,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
           field?.focus({ preventScroll: true });
         }}
         aria-label={searchCopy[lang].clear}
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sf-text/60 transition hover:bg-black/[0.06] hover:text-sf-text [&>svg]:h-4 [&>svg]:w-4 ${className}`}
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sf-text/60 transition hover:bg-black/[0.06] hover:text-sf-text [&>svg]:h-4 [&>svg]:w-4 ${compact ? "after:absolute after:-inset-2 after:content-['']" : ""} ${className}`}
       >
         {icons.close}
       </button>
@@ -1614,7 +1614,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const [searchOpen, setSearchOpen] = useState(false);
   /* a little smaller on a phone, so the row keeps room for the store name beside five buttons (the language button
      too: pages test, 18 Dec 2026, «متجر الحافة» was cut to «متجر...» at 390px) */
-  const iconBtn = `grid ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 place-items-center rounded-full bg-white ring-1 ring-black/[0.08] transition hover:ring-black/25`;
+  /* (on a phone they take a press a little around them too; a theme draws its own marks on them) */
+  const near = compact && !config.theme.fx?.length ? "relative after:absolute after:-inset-1 after:content-['']" : "";
+  const iconBtn = `${near} grid ${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0 place-items-center rounded-full bg-white ring-1 ring-black/[0.08] transition hover:ring-black/25`;
   /* the white buttons and boxes of the header and the menu: their icons and words in the page's colors worked out again
      for white (the page text's rule), so the light text of a dark page never sits on white */
   const onWhite = surfaceInk(ctx, "#ffffff");
@@ -1723,7 +1725,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     <span data-search-zone onClickCapture={(e) => measureAt(e.currentTarget)} onFocusCapture={(e) => measureAt(e.currentTarget)} className="relative inline-flex shrink-0">
       {trigger}
       {searchOpen && h.showSearch && (
-        <span className={`absolute z-30 ${compact || sideMenu ? `top-full mt-2 ${searchAt.right ? "right-0" : "left-0"}` : `top-1/2 -translate-y-1/2 ${searchAt.right ? "right-full mr-2" : "left-full ml-2"}`}`} style={{ width: Math.max(160, Math.min(compact || sideMenu ? 256 : popWidth, searchAt.room)), /* its box is white: a theme that gives the header's buttons the header's own colour leaves its × dark */ color: "#1c1a17" }}>
+        <span className={`absolute z-30 ${compact || sideMenu ? `top-full mt-2 ${searchAt.right ? "right-0" : "left-0"}` : `top-1/2 -translate-y-1/2 ${searchAt.right ? "right-full mr-2" : "left-full ml-2"}`}`} style={{ width: Math.max(160, Math.min(/* (a phone: the row's whole width) */ compact ? 480 : sideMenu ? 256 : popWidth, searchAt.room)), /* its box is white: a theme that gives the header's buttons the header's own colour leaves its × dark */ color: "#1c1a17" }}>
           <input
             {...suggestProps("pop")}
             ref={searchField}
@@ -1785,7 +1787,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
               )}
               {accountButton(iconBtn, onWhite)}
               {h.showCart && (
-                <button type="button" onClick={openCart} data-open-cart aria-label={`${c.cart}: ${cart.count}`} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white text-sm font-bold ring-1 ring-black/[0.08] transition hover:ring-black/25 ${compact ? "h-9 px-2.5" : "h-10 px-3"}`} style={onWhite}>
+                <button type="button" onClick={openCart} data-open-cart aria-label={`${c.cart}: ${cart.count}`} className={`${near} flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white text-sm font-bold ring-1 ring-black/[0.08] transition hover:ring-black/25 ${compact ? "h-9 px-2.5" : "h-10 px-3"}`} style={onWhite}>
                   <span className="relative">
                     {icons.bag}
                     {cart.count > 0 && (
@@ -2162,7 +2164,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     <label data-bar className={`relative flex h-11 shrink-0 items-center gap-2 border-2 border-[var(--sf-text)] bg-white px-4 ${searchWidthMid}`} style={{ ...onWhite, borderRadius: "var(--sf-pill)" }}>
       <span className="shrink-0 text-sf-text/60">{icons.search}</span>
       <input {...suggestProps("pillbar")} value={query} onChange={(e) => typeQuery(e.target.value)} onKeyDown={searchKeys} maxLength={SEARCH_MAX} enterKeyHint="search" placeholder={config.texts.search[lang] || c.search} aria-label={config.texts.search[lang] || c.search} className={`h-full min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none ${pillHint}`} />
-      {clearX("-me-2")}
+      {clearX("relative -me-2")}
       {suggestList("pillbar")}
     </label>
   );
@@ -2369,13 +2371,13 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
                   <div className="flex items-center justify-end">{plainActions}</div>
                 </div>
               )}
-              <div className={`flex items-center gap-x-5 text-[13px] font-light ${ownLine ? "mt-2 flex-wrap justify-center gap-y-1" : "-mx-4 mt-1 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>:first-child]:ms-auto [&>:last-child]:me-auto"}`}>
+              {(ownLine || navLinks.length > 0) && <div className={`flex items-center gap-x-5 text-[13px] font-light ${ownLine ? "mt-2 flex-wrap justify-center gap-y-1" : "-mx-4 mt-1 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>:first-child]:ms-auto [&>:last-child]:me-auto"}`}>
                 {ownLine && menuBtn}
                 {navLinks.map((l, i) => l.menu ? megaFor(l, "inline-flex min-h-[44px] items-center", linkColor(l.color, headGround) ? { color: l.color } : undefined) : (
                   <a key={i} {...navA(l)} className="inline-flex min-h-[44px] items-center" style={linkColor(l.color, headGround) ? { color: l.color } : undefined}>{l.hole ? <SpotHole spot="nav" text={l.name ?? ""} /> : <bdi>{l.name}</bdi>}</a>
                 ))}
                 {ownLine && plainActions}
-              </div>
+              </div>}
             </div>
           ) : compact ? (
             /* on a phone the name stays in the middle; the menu button and the other buttons swap sides when the name is set
@@ -2516,7 +2518,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
               <p className="truncate text-sm font-semibold">{addedBox.p.name}</p>
               <LineChoice p={addedBox.p} size={addedBox.size} colour={addedBox.colour} lang={lang} />
             </div>
-            <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg opacity-60 transition hover:bg-black/[0.06] hover:opacity-100">×</button>
+            <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg opacity-60 transition hover:bg-black/[0.06] hover:opacity-100 max-md:relative max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']">×</button>
           </div>
           <button type="button" data-sf-viewcart="" onClick={() => { setAddedBox(null); showBasket("view"); }} className="mt-3 h-10 w-full rounded-[min(var(--sf-r),12px)] bg-[var(--sf-primary)] text-sm font-bold text-[var(--sf-on)] transition hover:opacity-90">
             {lang === "ar" ? "عرض السلة" : "View cart"}
@@ -2528,7 +2530,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
         <div role="status" key={addedBox.at} data-sf-addtoast="" className="fixed end-4 top-3 z-[70] flex w-[min(19rem,calc(100vw-2rem))] items-center gap-3 overflow-hidden rounded-[4px] bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-xl">
           <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-current [&>svg]:h-3 [&>svg]:w-3">{icons.check}</span>
           <p className="min-w-0 flex-1">{lang === "ar" ? "تمت إضافة المنتج بنجاح" : "Added to your cart"}</p>
-          <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-7 w-7 shrink-0 place-items-center text-lg">×</button>
+          <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-7 w-7 shrink-0 place-items-center text-lg max-md:relative max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']">×</button>
           <span aria-hidden data-sf-addedtime="" className="absolute inset-x-0 bottom-0 h-0.5 bg-white" />
         </div>
       )}
@@ -2540,7 +2542,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
           <div className="flex items-center gap-2 border-b border-black/10 py-4">
             <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-500 text-white [&>svg]:h-2.5 [&>svg]:w-2.5">{icons.check}</span>
             <p className="min-w-0 flex-1 text-sm font-semibold">{lang === "ar" ? "تمت الإضافة إلى سلة التسوق" : "Added to your cart"}</p>
-            <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-7 w-7 shrink-0 place-items-center text-xl opacity-60 transition hover:opacity-100">×</button>
+            <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-7 w-7 shrink-0 place-items-center text-xl opacity-60 transition hover:opacity-100 max-md:relative max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']">×</button>
           </div>
           <div className="flex items-start gap-3 py-4">
             <ProductImage p={picturedIn(addedBox.p, addedBox.colour)} className="h-[86px] w-[86px] shrink-0 overflow-hidden rounded-lg border border-black/[0.06]" sizes="86px" />
