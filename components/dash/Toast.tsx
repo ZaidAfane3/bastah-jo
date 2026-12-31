@@ -11,6 +11,7 @@ import { tabState } from "../oneTab";
 import { usePrefs } from "../Prefs";
 import { getNotifications, markRead, notificationLink, notificationsComplete, onNotificationsChange, refreshServerNotifications } from "../notifications";
 import { jodText, MERCHANT_MONEY } from "../moneyText";
+import { PHONE } from "../scrollLock";
 import { inLang, KNOWN_CITIES } from "../safeOrder";
 import { choosePlace, mouseMoved, tookPlace, type Box, type Place } from "./toastPlace";
 import "./toastStack.css";
@@ -482,8 +483,10 @@ function somethingOpen() {
    (data-undo-avoid: the tour bar), and the orders' selection bar whole, with its count */
 const KEEP_CLEAR =
   'main button[type="submit"], main [data-save-state], [data-bastah-popup] button, [role="dialog"] button, [role="alertdialog"] button, [aria-modal="true"] button, [data-undo-avoid] button, .ob-selbar.on';
-function buttonsToKeep(): Box[] {
-  const list = Array.from(document.querySelectorAll<HTMLElement>(KEEP_CLEAR));
+/* on a phone the orders' question sits low, where the stack is: the whole box is kept clear, so its "from → to" is read */
+const KEEP_CLEAR_PHONE = `${KEEP_CLEAR}, .ob-dlg .box`;
+function buttonsToKeep(phone: boolean): Box[] {
+  const list = Array.from(document.querySelectorAll<HTMLElement>(phone ? KEEP_CLEAR_PHONE : KEEP_CLEAR));
   const a = document.activeElement;
   if (a instanceof HTMLElement && a.tagName === "BUTTON" && a.closest("main")) list.push(a);
   return list.flatMap((b) => {
@@ -513,16 +516,20 @@ function usePlace(on: boolean, held: boolean, area: React.RefObject<HTMLDivEleme
     const side = stack.dataset.side;
     const lift = stack.style.getPropertyValue("--tst-lift");
     stack.style.setProperty("--tst-lift", "0px");
-    const boxAt = (s: Place["side"]) => {
+    const phone = window.matchMedia?.(PHONE).matches ?? false;
+    const boxAt = (s: Place["side"]): Box => {
       stack.dataset.side = s;
-      return el.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      /* plain numbers: a browser's rect copies as empty, so choosePlace saw only the first buttons it covered, never the
+         next ones above them (on a phone both corners are one place, so it is always lifted) */
+      return phone ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : r;
     };
     const boxes = { start: boxAt("start"), end: boxAt("end") };
     stack.dataset.side = side;
     if (lift) stack.style.setProperty("--tst-lift", lift);
     else stack.style.removeProperty("--tst-lift");
     /* the corner it sits in by itself: the end one, or the start one while a dashboard drawer is open */
-    const next = choosePlace(document.querySelector(".dk-drawer.on") ? "start" : "end", boxes, buttonsToKeep());
+    const next = choosePlace(document.querySelector(".dk-drawer.on") ? "start" : "end", boxes, buttonsToKeep(phone));
     if (next.side === now.current.side && next.lift === now.current.lift) return;
     now.current = next;
     setPlace(next);
