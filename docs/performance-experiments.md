@@ -17,14 +17,15 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 5 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
 | 6 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again, small store: 635 → 15 ms, server CPU 1,320 → 16 ms; first time: the same | Medium | Low | Now, every store |
 | 7 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 80 to 114 → 4 ms; the whole page about 405 → 255 ms; 24 products: 45 → 42 ms | Medium | Medium | A little now, more with growth |
-| 8 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 9 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 10 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 11 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
-| 12 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 13 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 8 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
+| 9 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 10 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 11 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 12 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
+| 13 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 14 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E16, E18, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14, E15, E18, E21 and E22 below.
 
 ## How things are measured
 
@@ -210,7 +211,21 @@ Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 
 - **Trial of E15, E16 and E17 together:** 48 / 49 / 124 ms of CPU a view.
 
 ### E16. The store's texts are cleaned the slow way, and its search list built on every view
-- **Status:** being built. Its share is counted in E15's joint trial.
+- **Status:** pull request [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140). **Win medium, risk low**, but it touches the code that keeps unsafe text out, so read it with care. `components/safe.ts`, `components/productWords.ts`, `components/storefront/search.ts`.
+- **Before:** every word of every product went through all the cleaning steps on each view, though it was already clean. The search list was built even for shoppers who never search.
+- **Built:** one look tells whether a text needs cleaning; if so, the old code runs unchanged. The search list is made when a search box is opened.
+- **Before → after (alone, by turns, two passes):**
+
+  | | 2,000 products | 200 | 24 |
+  | --- | --- | --- | --- |
+  | Server CPU per view | 481, 504 → 273, 280 ms | 90, 89 → 83, 71 ms | 56, 58 → 53, 55 ms (near noise) |
+  | Longest freeze, old device (6x slower) | 668 → 421 ms | not reported | not measured |
+
+- **Not a 10x:** about 1.8 times for a huge store. The first search letter takes the same 176 ms.
+- **Same answers:** compared for every single character, random texts and whole pages. Removing any of seven parts of the new check made the test fail.
+- **Failed on the way:** building the search list at the first letter made that letter slower (264 against 192 ms), so it is built when the box opens.
+- **Measured without #139 (E17):** both save part of the same work, so their gains don't add up in full.
+- **Not tested:** the merchant's pages in a browser, real phones.
 
 ### E17. The store's data is cleaned again on every view
 - **Status:** pull request [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139). **Win medium, risk medium** (every store visit goes through it). `server/keptStores.ts`, `server/publicStore.ts`.
