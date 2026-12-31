@@ -120,7 +120,7 @@ async function inOwn<T>(q: Q, begin: string, run: (c: Q) => Promise<T>): Promise
   }
 }
 /** `run` over one snapshot of the database (REPEATABLE READ): every read inside sees the same moment */
-const inSnapshot = <T>(q: Q, run: (c: Q) => Promise<T>): Promise<T> => inOwn(q, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", run);
+export const inSnapshot = <T>(q: Q, run: (c: Q) => Promise<T>): Promise<T> => inOwn(q, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", run);
 
 /* how long before a month's end a change may be stamped by the app (a time taken just before its transaction began)
    while its transaction began after the end: an open write transaction that began before end + this could hold a change

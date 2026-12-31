@@ -44,7 +44,8 @@ PostgreSQL.
   (`GET /api/orders?all=1&before=…`, 10,000 a page, each page with only its own orders' status history), up to 300,000
   orders (`components/orderCut.ts`), then keep them in the tab's memory (`components/storeOrdersMemory.ts`) and ask every
   minute only for what changed since (`&since=<tag>`: every row written since, by Postgres' own transaction numbers,
-  `server/changedOrders.ts`; everything is read again when that can't be sure, and every 6 hours); past the 300,000, the home page, Reports and every file built from the orders say, for
+  `server/changedOrders.ts`). Each answer also says what the versions of all the store's orders add up to, which the
+  browser compares with the orders it holds; everything is read again when they differ, and every hour. Past the 300,000, the home page, Reports and every file built from the orders say, for
   every period, that orders placed before the oldest one read, and their later sales and refunds, are not
   counted. **Closed months:** a month that has
   ended (Jordan time) is worked out once and saved, sealed (`closed_months`: every Summary figure;

@@ -28,10 +28,11 @@ export async function savedValues(q: Reader, accountId: Id, keys: readonly strin
   return new Map(rows.map((r) => [r.key as string, r.value as string]));
 }
 
-/** Whether one of a store's values was written since the transaction `xid` (server/changedOrders.ts) */
-export async function savedSince(q: Reader, accountId: Id, key: string, xid: string): Promise<boolean> {
-  const { rows } = await q.query(`SELECT 1 FROM store_data WHERE account_id = $1 AND key = $2 AND age(xmin) <= age($3::xid)`, [accountId, key, xid]);
-  return rows.length > 0;
+/** Which write of one of a store's values is there now (the number of its transaction), "" when it has none
+    (server/changedOrders.ts) */
+export async function savedVersion(q: Reader, accountId: Id, key: string): Promise<string> {
+  const { rows } = await q.query(`SELECT xmin::text AS v FROM store_data WHERE account_id = $1 AND key = $2`, [accountId, key]);
+  return (rows[0]?.v as string | undefined) ?? "";
 }
 
 /** Every value a store has saved, without the keys (server/media.ts: which files are in use) */

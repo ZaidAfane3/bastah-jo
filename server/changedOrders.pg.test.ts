@@ -66,7 +66,7 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
     expect(now.rows, o.say).toEqual(all.rows);
     expect(JSON.stringify(now.rows), o.say).toBe(JSON.stringify(all.rows));
     expect([...now.hand].sort(), o.say).toEqual([...all.hand].sort());
-    expect([now.cutBefore, now.total], o.say).toEqual([all.cutBefore, all.total]);
+    expect(now.cutBefore, o.say).toBe(all.cutBefore);
     expect(urls[0], o.say).toContain("&since=");
     /* everything was read again only where it had to be */
     expect(now.wholeAt !== had.wholeAt, o.say).toBe(!!o.whole);
@@ -85,7 +85,7 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
     await vi.waitFor(async () => expect((await pool.query(`SELECT 1 FROM store_orders WHERE account_id = $1 AND shopper_hash IS NULL`, [s.id])).rows).toEqual([]), { timeout: 5000 }).catch(() => {});
     const a = await check(s, await read(s, null));
     const { changedOrders } = await import("./changedOrders");
-    expect(await changedOrders(s.id, a.tag as string)).toMatchObject({ orders: [], hand: null, total: 2 });
+    expect(await changedOrders(s.id, a.tag as string)).toMatchObject({ orders: [], hand: null, sum: a.rows.reduce((n, r) => n + (r.v as number), 0) });
     const b = await check(s, a);
     expect(b.rows).toBe(a.rows);
     expect(b.hand).toBe(a.hand);
@@ -200,7 +200,7 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
     ])
       had = await check(s, (await pool.query(sql, [a.id]), had), { say: sql, whole: sql.startsWith("DELETE") });
     expect(had.rows.map((r) => r.serverId)).toEqual([b.id]);
-    /* one deleted while another came: the count says so */
+    /* one deleted while another came: as many as before, and still noticed */
     await pool.query(`DELETE FROM store_orders WHERE id = $1`, [b.id]);
     await place(s);
     await check(s, had, { whole: true });
@@ -247,17 +247,15 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
   it("changes made while a whole read is on its way come with the next check", async () => {
     const s = await store();
     const a = await place(s);
-    const { ordersTag } = await import("./changedOrders");
     const { GET } = await import("@/app/api/orders/route");
     const { fetchStoreOrders } = await import("@/components/storeOrdersMemory");
-    const t = await ordersTag(s.id);
     const had = await read(s, null);
     await pool.query(`UPDATE store_orders SET customer_name = 'Meanwhile' WHERE id = $1`, [a.id]);
     await place(s);
     /* the tag was taken before these, the orders read after them */
     const mixed = await fetchStoreOrders(new AbortController().signal, (async (u: string) => {
       const j = await (await GET(req(s, u))).json();
-      return NextResponse.json({ ...j, ...t });
+      return NextResponse.json({ ...j, tag: had.tag });
     }) as unknown as typeof fetch);
     expect(mixed.rows.length).toBe(2);
     await check(s, mixed);
@@ -288,16 +286,87 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
     const had = await read(s, null);
     const tag = had.tag as string;
     const { openBytes, sealBytes } = await import("./crypto");
-    const parts = String(openBytes(Buffer.from(tag, "base64url"))).split("-");
-    expect(parts).toHaveLength(6);
-    const as = (i: number, v: string) => sealBytes(Buffer.from(parts.map((x, k) => (k === i ? v : x)).join("-"))).toString("base64url");
+    const t = JSON.parse(String(openBytes(Buffer.from(tag, "base64url")))) as { same: string; at: number };
+    const sealed = (x: object) => sealBytes(Buffer.from(JSON.stringify({ ...t, ...x }))).toString("base64url");
+    /* start, account, archive time, the database's start, closed months */
+    const parts = t.same.split("|");
+    expect(parts).toHaveLength(5);
+    const as = (i: number, v: string) => sealed({ same: parts.map((x, k) => (k === i ? v : x)).join("|") });
     expect(await changedOrders(s.id, as(0, parts[0]))).not.toBeNull();
     expect(await changedOrders(s.id, tag)).not.toBeNull();
-    for (const t of [as(0, "000000000000"), as(1, "1"), as(2, "9"), as(3, "1"), as(5, String(Date.now() - 25 * 3_600_000)), "x", "", parts.join("-"), `A${tag}`]) expect(await changedOrders(s.id, t), t).toBeNull();
+    for (const bad of [as(0, "000000000000"), as(1, "1"), as(2, "9"), as(3, "1"), as(4, "2020-01:1"), sealed({ at: Date.now() - 25 * 3_600_000 }), "x", "", JSON.stringify(t), `A${tag}`]) expect(await changedOrders(s.id, bad), bad).toBeNull();
     const b = await store();
     expect(await changedOrders(b.id, tag)).toBeNull();
     await pool.query(`INSERT INTO closed_months (account_id, month, data, marks) VALUES ($1, '2020-01', 'x', '{"h":0,"r":0,"u":[]}')`, [s.id]);
     await check(s, had, { whole: true });
+  });
+
+  it("a row of an order's history, or a refund, deleted by hand: nothing is written, and it is noticed at once", async () => {
+    const { setStoreOrderStatus } = await import("./storeOrders");
+    const s = await store();
+    await place(s);
+    const o = await place(s);
+    for (const st of ["processing", "delivered", "refunded"]) await setStoreOrderStatus(s.id, o.id, st);
+    let had = await read(s, null);
+    for (const table of ["order_refunds", "order_status_history"]) {
+      expect((await pool.query(`DELETE FROM ${table} WHERE id = (SELECT max(id) FROM ${table} WHERE store_order_id = $1)`, [o.id])).rowCount).toBe(1);
+      had = await check(s, had, { whole: true, say: table });
+    }
+    /* of an order he keeps himself: his orders' facts come again */
+    await pool.query(`INSERT INTO order_status_history (account_id, order_no, source, to_value, actor) VALUES ($1, 77, 'hand', 'delivered', 'merchant')`, [s.id]);
+    const { changedOrders } = await import("./changedOrders");
+    had = await check(s, had);
+    await pool.query(`DELETE FROM order_status_history WHERE account_id = $1 AND source = 'hand'`, [s.id]);
+    expect((await changedOrders(s.id, had.tag as string))?.hand).not.toBeNull();
+  });
+
+  it("the store's rows put back as they were before (a backup restored under a running server)", async () => {
+    const s = await store();
+    const a = await place(s);
+    await place(s);
+    const c = await pool.connect();
+    try {
+      await c.query(`CREATE TEMP TABLE kept AS SELECT * FROM store_orders WHERE account_id = ${s.id}`);
+      await pool.query(`UPDATE store_orders SET status = 'cancelled', total = 99 WHERE id = $1`, [a.id]);
+      await place(s);
+      const had = await read(s, null);
+      await c.query("BEGIN");
+      await c.query(`DELETE FROM store_orders WHERE account_id = $1`, [s.id]);
+      await c.query(`INSERT INTO store_orders SELECT * FROM kept`);
+      await c.query("COMMIT");
+      const now = await check(s, had, { whole: true });
+      expect(now.rows.find((r) => r.serverId === a.id)?.status).toBe("pending");
+      expect(now.rows).toHaveLength(2);
+    } finally {
+      await c.query("DROP TABLE IF EXISTS kept");
+      c.release();
+    }
+  });
+
+  it("whatever the browser holds that is not the store's now, or a check that leaves a change out, ends in a whole read", async () => {
+    const s = await store();
+    const a = await place(s);
+    const b = await place(s);
+    const had = await read(s, null);
+    const older = had.rows[1];
+    await pool.query(`UPDATE store_orders SET customer_name = 'New' WHERE id = $1`, [a.id]);
+    const now = await read(s, had);
+    /* (after the change, as if it had been missed: the tag says it was seen, the order is the one before) */
+    const missed = { ...now, rows: now.rows.map((r) => (r.serverId === a.id ? older : r)) };
+    const twice = { ...now, rows: [...now.rows, now.rows[1]] };
+    const lost = { ...now, rows: now.rows.slice(1) };
+    const bare = { ...now, rows: now.rows.map(({ v: _, ...r }) => r) };
+    for (const [say, bad] of Object.entries({ missed, twice, lost, bare })) await check(s, bad, { whole: true, say });
+    /* a check that forgets one of two changes */
+    await pool.query(`UPDATE store_orders SET customer_name = 'Newer' WHERE id = ANY($1::bigint[])`, [[a.id, b.id]]);
+    const { GET } = await import("@/app/api/orders/route");
+    const { fetchStoreOrders } = await import("@/components/storeOrdersMemory");
+    const got = await fetchStoreOrders(new AbortController().signal, (async (u: string) => {
+      const j = await (await GET(req(s, u))).json();
+      return NextResponse.json(j.changed ? { ...j, changed: j.changed.slice(1) } : j);
+    }) as unknown as typeof fetch, now);
+    expect(got.wholeAt).not.toBe(now.wholeAt);
+    expect(got.rows).toEqual((await read(s, null)).rows);
   });
 
   it("many orders and many changes at random", async () => {
@@ -308,10 +377,16 @@ describe.skipIf(!ok)("orders changed since, on a local Postgres", { timeout: 60_
     let seed = 7;
     const rnd = (k: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % k;
     const all = ["pending", "processing", "shipping", "delivered", "cancelled", "refunded"];
-    for (let round = 0; round < 15; round++) {
+    for (let round = 0; round < 40; round++) {
       for (let i = rnd(6); i >= 0; i--) await setStoreOrderStatus(s.id, had.rows[rnd(had.rows.length)].serverId as string, all[rnd(6)]);
       if (rnd(3) === 0) await raw(pool, s, 6000 + round);
-      had = await check(s, had, { say: `round ${round}` });
+      if (rnd(3) === 0) await pool.query(`INSERT INTO order_refunds (account_id, order_no, store_order_id, source, amount, actor) SELECT account_id, number, id, 'store', 1, 'merchant' FROM store_orders WHERE id = $1`, [had.rows[rnd(had.rows.length)].serverId]);
+      /* now and then a row goes, of any of the tables */
+      const gone = rnd(4) ? "" : ["store_orders", "order_refunds", "order_status_history"][rnd(3)];
+      const left = gone ? (await pool.query(`DELETE FROM ${gone} WHERE id = (SELECT max(id) FROM ${gone} WHERE account_id = $1)`, [s.id])).rowCount : 0;
+      const now = await read(s, had);
+      expect(now.rows, `round ${round} ${gone} ${left}`).toEqual((await read(s, null)).rows);
+      had = now;
     }
   });
 });

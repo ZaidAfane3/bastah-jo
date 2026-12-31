@@ -9,22 +9,22 @@ import { patientFetch } from "./timeoutSignal";
 
 /* The store orders the home page and Reports count (useStoreOrders.ts), kept in this tab's memory for the account signed
    in, so another page starts from them and a check reads only what changed since (GET /api/orders?all=1&since=<tag>,
-   server/changedOrders.ts), not every order again. What is here is always what one whole read would give: where that is
-   not sure, everything is read again. Nothing is kept in the browser. */
+   server/changedOrders.ts), not every order again. What is here is always what one whole read would give, and each check
+   proves it: the versions of the orders here must add up to what the server says its orders do. Where they don't, or that
+   can't be known, everything is read again, as if nothing was kept. Nothing is kept in the browser. */
 
-/** Every store order as last read. `total`: how many the store had then (more than `rows` past the most pages read);
-    `tag`: the server's mark of that read, null: the next one reads everything; `wholeAt`: when everything was last read */
-export type ReadOrders = { rows: StoreOrderRow[]; hand: Map<number, OrderFacts>; cutBefore: number | null; total: number; tag: string | null; wholeAt: number };
-type Answer = { orders?: unknown; changed?: unknown; handFacts?: unknown; next?: unknown; total?: unknown; tag?: unknown };
+/** Every store order as last read. `tag`: the server's mark of that read, null: the next one reads everything; `wholeAt`:
+    when everything was last read */
+export type ReadOrders = { rows: StoreOrderRow[]; hand: Map<number, OrderFacts>; cutBefore: number | null; tag: string | null; wholeAt: number };
+type Answer = { orders?: unknown; changed?: unknown; handFacts?: unknown; next?: unknown; sum?: unknown; tag?: unknown };
 
-/* everything is read again after this long all the same */
-const WHOLE_MS = 6 * 60 * 60_000;
+/* everything is read again after this long all the same (a computer back from sleep reads everything too) */
+const WHOLE_MS = 60 * 60_000;
 
 /* a page is about 1 MB, half a minute on a slow line: it may take its time as long as it is coming */
 const STALL_MS = 30_000;
 
 const tagIn = (j: Answer) => (typeof j.tag === "string" && j.tag ? j.tag : null);
-const idOf = (o: StoreOrderRow) => Number(o.serverId);
 
 /* more than the pages read: the orders placed before the oldest one read are missing, with whatever happened to them later */
 function oldestOf(rows: readonly StoreOrderRow[]): number | null {
@@ -57,7 +57,6 @@ export async function fetchStoreOrders(signal: AbortSignal, get: typeof fetch = 
   const rows: StoreOrderRow[] = [];
   let hand = new Map<number, OrderFacts>();
   let tag: string | null = null;
-  let total = 0;
   let before: string | null = null;
   for (let page = 0; page < STORE_ORDERS_PAGES; page++) {
     const j: Answer = first ?? (await ask(`/api/orders?all=1${before ? `&before=${before}` : ""}`));
@@ -67,55 +66,39 @@ export async function fetchStoreOrders(signal: AbortSignal, get: typeof fetch = 
     if (page === 0) {
       hand = handFactsOf(j.handFacts);
       tag = tagIn(j);
-      total = Number(j.total);
     }
     before = typeof j.next === "string" && /^\d+$/.test(j.next) ? j.next : null;
-    if (!before) return { rows, hand, cutBefore: null, total: rows.length, tag, wholeAt };
+    if (!before) return { rows, hand, cutBefore: null, tag, wholeAt };
   }
-  return { rows, hand, cutBefore: oldestOf(rows), total, tag, wholeAt };
+  /* (not every order is here, so they can't be checked against the server's: the next one reads everything) */
+  return { rows, hand, cutBefore: oldestOf(rows), tag: null, wholeAt };
 }
 
-/** What was read with the orders changed since put in, as a whole read now would give it; null when it can't be sure
-    of that: the store does not have as many orders as this makes (one was deleted) */
+/** What was read with the orders changed since put in, as a whole read now would give it; null when it is not: the
+    versions of the orders it makes don't add up to what those of the store do (or a store has more than are read) */
 function withChanged(had: ReadOrders, j: Answer): ReadOrders | null {
   const changed = serverRows(j.changed);
   let rows = had.rows;
-  const added: StoreOrderRow[] = [];
-  for (const o of changed) {
-    const i = placeOf(had.rows, idOf(o));
-    const was = had.rows[i];
-    if (was?.serverId !== o.serverId) {
-      /* older than the oldest of the most orders read: not one of them, and in the store's count already */
-      if (had.cutBefore === null || i < had.rows.length) added.push(o);
-      continue;
-    }
-    /* written, but nothing the pages read of it: the same one stays */
-    if (JSON.stringify(was) === JSON.stringify(o)) continue;
-    if (rows === had.rows) rows = had.rows.slice();
-    rows[i] = o;
+  if (changed.length) {
+    const now = new Map(changed.map((o) => [o.serverId, o]));
+    /* one sent again as it is here stays the same one, and the list too when all do: nothing is worked out again */
+    let same = true;
+    const next = had.rows.map((o) => {
+      const to = now.get(o.serverId);
+      if (!to) return o;
+      now.delete(o.serverId);
+      if (JSON.stringify(to) === JSON.stringify(o)) return o;
+      same = false;
+      return to;
+    });
+    if (!same) rows = next;
+    /* newest first, as the server gives them: an order whose number was given first may be saved after a later one */
+    if (now.size) rows = [...now.values(), ...rows].sort((a, b) => Number(b.serverId) - Number(a.serverId));
   }
-  const total = had.total + added.length;
-  if (total !== j.total) return null;
-  /* newest first, as the server gives them: an order whose number was given first may be saved after a later one */
-  if (added.length) rows = [...added, ...rows].sort((a, b) => idOf(b) - idOf(a));
-  let cutBefore = had.cutBefore;
-  if (rows !== had.rows && (cutBefore !== null || rows.length > STORE_ORDERS_CAP)) {
-    rows = rows.slice(0, STORE_ORDERS_CAP);
-    cutBefore = oldestOf(rows);
-  }
-  return { rows, hand: j.handFacts === undefined ? had.hand : handFactsOf(j.handFacts), cutBefore, total, tag: tagIn(j), wholeAt: had.wholeAt };
-}
-
-/* where the order `id` is in the list, newest first, or would be */
-function placeOf(rows: readonly StoreOrderRow[], id: number): number {
-  let lo = 0;
-  let hi = rows.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (idOf(rows[mid]) > id) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
+  let sum = 0;
+  for (const o of rows) sum += o.v ?? NaN;
+  if (sum !== j.sum || rows.length > STORE_ORDERS_CAP) return null;
+  return { rows, hand: j.handFacts === undefined ? had.hand : handFactsOf(j.handFacts), cutBefore: null, tag: tagIn(j), wholeAt: had.wholeAt };
 }
 
 /* ---------------- this tab's copy ---------------- */
