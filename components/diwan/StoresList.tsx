@@ -211,10 +211,11 @@ const Grey = ({ h, w }: { h: number; w: number | string }) => (
 
 export const StoreTotalsSkeleton = () => (
   <>
-    {/* (on a phone, as stores.css: smaller, and one name in each row takes two lines in English) */}
+    {/* (on a phone, as stores.css: smaller, and one name in each row takes two lines in English, and in Arabic
+        on a narrow phone) */}
     <div className="totals" aria-hidden="true">
       {[30, 44, 140, 86, 130, 50].map((w, i) => (
-        <span key={i} className={`min-w-0 pb-3 max-sm:pb-[10px] ${i === 2 || i === 3 ? "max-sm:ltr:pb-8" : ""}`}>
+        <span key={i} className={`min-w-0 pb-3 max-sm:pb-[10px] ${i === 2 || i === 3 ? "max-sm:ltr:pb-8" : ""} ${i === 2 || i === 4 ? "max-[379px]:pb-8" : ""}`}>
           <span className="flex h-[46px] items-center max-sm:h-[38px]"><Bone className="h-7 w-10 !rounded-lg" /></span>
           <span className="block max-sm:-my-0.5"><Grey h={26} w={w} /></span>
         </span>
