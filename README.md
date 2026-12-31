@@ -281,8 +281,7 @@ components/   UI and shared logic: storefront/ (the store and its design JSON), 
               dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
-scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore.
-              Also the build step that gives each store theme its own CSS file (theme-styles.mjs)
+scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore
 docs/         Specs and notes (database, restoring it, security, launch list, open questions)
 licenses/     Licences of the open-source pieces the site uses
 ```
