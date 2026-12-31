@@ -760,10 +760,10 @@ export function ProductPage({ p, ctx, onBack, look = "classic", fd, pickup = fal
   /* The editorial look folds the longer parts into rows with a thin line between them; the others show them as blocks (the
      details alone fold on a phone, in the plain look) */
   const fold = (title: string, body: React.ReactNode, open = false) => (
-    <details open={open} className="group border-b border-sf-text/15">
+    <details open={open} className={`${/* (a theme draws its own .group rows for the questions) */ editorial ? "group" : "group/fold"} border-b border-sf-text/15`}>
       <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold [&::-webkit-details-marker]:hidden ${editorial ? "text-xs uppercase tracking-[0.22em] rtl:tracking-normal" : "text-base"}`} style={editorial ? undefined : { fontFamily: "var(--sf-heading)" }}>
         {title}
-        <span aria-hidden className="text-lg font-light leading-none transition group-open:rotate-45">+</span>
+        <span aria-hidden className={`text-lg font-light leading-none transition ${editorial ? "group-open:rotate-45" : "group-open/fold:rotate-45"}`}>+</span>
       </summary>
       <div className="pb-5">{body}</div>
     </details>

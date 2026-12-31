@@ -260,7 +260,7 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
         )}
       </div>
 
-      <div className={`relative ${ctx.compact ? "px-1" : "px-1.5"} pb-1.5 ${centered ? "pt-4 text-center" : "pt-3"}`}>
+      <div className={`relative px-1.5 pb-1.5 ${centered ? "pt-4 text-center" : "pt-3"}`}>
        {/* a big price goes under the name when beside it the name would have no room */}
        <div className={`${row ? "flex flex-wrap items-start justify-between gap-x-3" : ""} ${plus ? (inBasket > 0 && !out ? "pe-[6.75rem]" : "pe-11") : ""}`}>
         <div className={row ? "min-w-[45%] flex-1" : "min-w-0"}>
