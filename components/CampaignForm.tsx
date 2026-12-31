@@ -18,6 +18,8 @@ import { useMakeOnce } from "./useSending";
 import type { Copy } from "./campaignsWords";
 import { btn, call, dateOf, type Full, type Info, whyOf } from "./campaignParts";
 import { usePlan } from "./planClient";
+import { PHONE } from "./scrollLock";
+import { thumbArea } from "./touchArea";
 
 /* The form of a campaign (Campaigns.tsx): a new one, or a draft opened again */
 
@@ -58,7 +60,7 @@ async function countOf(channel: CampaignChannel, a: CampaignAudience, signal?: A
 function Fold({ open, onToggle, children, label: text, id }: { open: boolean; onToggle: () => void; children: React.ReactNode; label: string; id: string }) {
   return (
     <div>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className={`inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline ${thumbArea}`}>
         <span className={open ? "rotate-180" : ""}>{icons.chevron}</span>
         {text}
       </button>
@@ -239,7 +241,12 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   const onSave = async () => {
     if (tour || busy || closing) return;
     /* an empty draft is not kept */
-    if (!content.subject && !content.body) return setErrors({ empty: c.problems.empty });
+    if (!content.subject && !content.body) {
+      setErrors({ empty: c.problems.empty });
+      /* on a phone the line is under a long form, out of sight: each press brings it into view */
+      if (window.matchMedia?.(PHONE).matches) requestAnimationFrame(() => requestAnimationFrame(() => intoView(document.getElementById("cp-empty"))));
+      return;
+    }
     if (show(campaignProblems(content, info.slug, false))) return;
     setBusy("save");
     draftSave.start();
@@ -410,10 +417,10 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
               <p className="mt-1.5 text-xs text-muted">{s.channel === "mobile" ? f.linkHint : f.urlHint(home)}</p>
               <div className="mt-2 flex flex-wrap gap-3">
                 {s.buttonUrl !== home && (
-                  <button type="button" onClick={() => set("buttonUrl", home)} className="text-xs font-semibold text-primary hover:underline">{f.useHome}</button>
+                  <button type="button" onClick={() => set("buttonUrl", home)} className={`text-xs font-semibold text-primary hover:underline ${thumbArea}`}>{f.useHome}</button>
                 )}
                 {(s.buttonUrl || s.buttonLabel) && (
-                  <button type="button" onClick={() => { setS((x) => ({ ...x, buttonLabel: "", buttonUrl: "" })); setErrors((e) => ({ ...e, buttonLabel: undefined, buttonUrl: undefined })); }} className="text-xs font-semibold text-rose-600 hover:underline">{f.removeButton}</button>
+                  <button type="button" onClick={() => { setS((x) => ({ ...x, buttonLabel: "", buttonUrl: "" })); setErrors((e) => ({ ...e, buttonLabel: undefined, buttonUrl: undefined })); }} className={`text-xs font-semibold text-rose-600 hover:underline ${thumbArea}`}>{f.removeButton}</button>
                 )}
               </div>
             </div>
@@ -425,7 +432,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
                 <legend className={label}>{f.who}</legend>
                 <div className="space-y-2">
                   {([["all", f.whoAll], ["subscribers", f.whoSubs], ["buyers", f.whoBuyers]] as [CampaignWho, string][]).map(([w, text]) => (
-                    <label key={w} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <label key={w} className="flex cursor-pointer items-center gap-2.5 text-sm max-md:py-2">
                       <input type="radio" name="cp-who" checked={s.audience.who === w} onChange={() => setAudience({ who: w })} className="h-4 w-4 accent-[rgb(var(--primary))]" />
                       {text}
                     </label>
@@ -462,7 +469,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
             </div>
           </div>
 
-          {errors.empty && <p role="alert" className="text-sm text-rose-600">{errors.empty}</p>}
+          {errors.empty && <p id="cp-empty" role="alert" className="text-sm text-rose-600">{errors.empty}</p>}
           {s.channel === "email" && <p className="text-xs text-muted">{f.limit(info.gapDays, info.nextAt ? dateOf(info.nextAt, lang) : "")}{info.month && ` ${monthText(lang, info.month)}`}</p>}
           {message && (
             /* the end of a form longer than its box: brought into view as it appears */
