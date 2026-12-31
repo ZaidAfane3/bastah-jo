@@ -327,7 +327,7 @@ export function ReturnRequest({ slug, lang, prices, policy, langSwitch, onClose 
       ) : state === "net" || state === "slow" ? (
         <div className="py-12 text-center text-sm">
           <p role="alert">{w[state]}</p>
-          <button type="button" onClick={() => void open()} className={`${linkCls} mt-3`}>{w.retry}</button>
+          <button type="button" onClick={() => void open()} className={`${linkCls} mt-3 max-md:mt-1 max-md:min-h-11 max-md:px-4`}>{w.retry}</button>
         </div>
       ) : state === "find" ? (
         <Find slug={slug} lang={lang} ended={ended} number={number} setNumber={setNumber} onFound={found} />
@@ -434,7 +434,7 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
             }} aria-invalid={!!error || undefined} className={`${field} text-center text-xl font-bold tracking-[0.5em]`} style={ri}
           />
           )}
-          <button type="button" onClick={() => { setLong(!long); setCode(""); }} className={`${linkCls} mt-3 text-sm`}>{long ? w.toDigits : w.toLong}</button>
+          <button type="button" onClick={() => { setLong(!long); setCode(""); }} className={`${linkCls} mt-3 text-sm max-md:-mb-3 max-md:mt-1 max-md:min-h-11`}>{long ? w.toDigits : w.toLong}</button>
         </>
       )}
       {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}
@@ -443,8 +443,8 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
       </button>
       {step === "code" ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className={linkCls}>{wait > 0 ? w.againIn.replace("{s}", String(wait)) : w.again}</button>
-          <button type="button" onClick={() => setStep("number")} className="font-semibold opacity-70 hover:underline">{w.other}</button>
+          <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className={`${linkCls} max-md:min-h-11`}>{wait > 0 ? w.againIn.replace("{s}", String(wait)) : w.again}</button>
+          <button type="button" onClick={() => setStep("number")} className="font-semibold max-md:min-h-11 opacity-70 hover:underline">{w.other}</button>
         </div>
       ) : null}
       <p className="mt-5 text-xs leading-relaxed opacity-70">{w.noEmail}</p>
@@ -735,6 +735,8 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
                 {/* (why it was not sent is above the button: under it, it can be below a phone's screen) */}
                 <div id={`${id}-send`} className="rqf-part">
                 {said("send")}
+                {/* why the button is grey: a phone has no mouse to show its title */}
+                {!chosen.length && <p className="rqf-note mb-3 md:hidden"><DkIcon name="info" size={20} plain /><span>{w.pick}</span></p>}
                 <div className="rqf-send">
                   <p className="rqf-total" aria-live="polite"><span>{total.off ? w.totalAfter : w.total}</span><Jod n={total.n} lang={prices} /></p>
                   {/* nothing chosen: grey, and it can't be pressed (owner, 27 Dec 2026) */}
