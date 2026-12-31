@@ -456,4 +456,14 @@ html[dir="rtl"] .ret-track i.on { transform-origin: right; }
 .ret-except button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ret-except button[aria-pressed="true"] { border-color: var(--o-bad); background: rgb(var(--neutral)); text-decoration: line-through; }
 .ret-except button[aria-pressed="true"] > :first-child { filter: grayscale(1); opacity: 0.6; }
+/* a request on a phone: where it is now on a row of its own, his reason under his name, three pictures side by side */
+@media (max-width: 767.98px) {
+  .ob-drawer > header:has(.ret-pill) { flex-wrap: wrap; row-gap: 6px; }
+  .ob-drawer > header > .ret-pill { order: 1; margin-inline-start: 38px; }
+  .ob-drawer > header:has(.ret-pill)::after { content: ""; flex-basis: 100%; }
+  .ob-soft:has(> .ret-why) { flex-wrap: wrap; row-gap: 8px; }
+  .ob-soft > .ret-why { max-width: none; margin-inline-start: 44px; text-align: start; }
+  .ret-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ret-photos a { width: auto; height: auto; aspect-ratio: 1; }
+}
 @media (prefers-reduced-motion: reduce) { .ret-card, .ret-track i.on { animation: none !important; } .ret-photos a { transition: none; } }
