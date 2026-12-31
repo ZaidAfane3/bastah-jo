@@ -163,7 +163,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
           <Label title={sv.waLabel} hint={sv.waHint} htmlFor={usingAccount ? undefined : "ob-service-wa"} />
 
           {hasAccount && (
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:-my-3 max-sm:py-3">
               <input type="checkbox" checked={useAccount} onChange={(e) => setUseAccount(e.target.checked)} className={box} />
               <span>
                 {sv.useSame} <span dir="ltr" className="font-bold max-sm:whitespace-nowrap">(+962 {account})</span>
@@ -177,7 +177,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
             <div className={hasAccount ? "mt-5" : ""}>
               {hasAccount && <p className="mb-2 text-sm font-semibold">{sv.waOther}</p>}
               <PhoneField id="ob-service-wa" value={waField} onChange={(v) => { setWaField(v); setTried(false); setWaLeft(false); }} onBlur={() => setWaLeft(true)} placeholder={sv.phonePh} label={sv.waOther} invalid={waErrorShown || noneError} />
-              {waErrorShown ? <FieldError id="ob-service-wa-err">{numberError[lang]}</FieldError> : waField.trim() === "" ? <p className="mt-2 text-xs text-muted">{sv.waEmpty}</p> : null}
+              {waErrorShown ? <FieldError id="ob-service-wa-err">{numberError[lang]}</FieldError> : waField.trim() === "" ? <p className={`mt-2 text-xs text-muted ${noneError ? "max-sm:font-semibold max-sm:text-rose-600" : ""}`}>{sv.waEmpty}</p> : null}
             </div>
           )}
         </div>
@@ -186,7 +186,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
         <div>
           <Label title={sv.callLabel} hint={sv.callHint} htmlFor={callOwn ? "ob-service-phone" : "ob-service-call-same"} />
           {waOk && (
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:-my-3 max-sm:py-3">
               <input id="ob-service-call-same" type="checkbox" checked={callSame} onChange={(e) => setCallSame(e.target.checked)} className={box} />
               <span>{sv.callSame}</span>
             </label>

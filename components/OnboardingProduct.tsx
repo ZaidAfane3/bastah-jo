@@ -351,7 +351,7 @@ function ProductForm({ store, onSave }: StepProps) {
             {physical ? (
               <div className="flex flex-wrap gap-5 text-sm">
                 {[true, false].map((v) => (
-                  <label key={String(v)} className="flex cursor-pointer items-center gap-2.5">
+                  <label key={String(v)} className="flex cursor-pointer items-center gap-2.5 max-sm:-my-3 max-sm:py-3">
                     <input type="radio" name="shipping" checked={needsShipping === v} onChange={() => setNeedsShipping(v)} className="h-5 w-5 accent-[rgb(var(--primary))]" />
                     {v ? p.needsShipping : p.noShipping}
                   </label>
