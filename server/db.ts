@@ -81,6 +81,9 @@ function openAnswers(q: Queryable) {
           const ms = Date.now() - started;
           if (ms > SLOW_QUERY_MS) console.warn(`[db] slow query ${ms}ms: ${sqlOf(args[0])}`);
           return res && Array.isArray(res.rows) && openDeep(res.rows), res;
+        }, (e: unknown) => {
+          g.dukkanFailed = queriesFailed() + 1;
+          throw e;
         })
       : r;
   }) as Queryable["query"];
@@ -90,7 +93,10 @@ function openAnswers(q: Queryable) {
    forever: a request that finds all 10 connections busy gives up after 10 s (the page says it can't load, rather than
    hanging), a query is stopped after 30 s, and a connection left inside a transaction is closed after 60 s so its
    locks are freed. The start-up setup below is the one thing allowed longer. */
-const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean };
+const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean; dukkanFailed?: number };
+/** How many questions to the database failed since the server started: a page drawn while it went up may miss something
+    (server/keptStorePages.ts keeps none such) */
+export const queriesFailed = (): number => g.dukkanFailed ?? 0;
 const pool = (g.dukkanPool ??= (() => {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,

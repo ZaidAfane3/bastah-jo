@@ -23,6 +23,7 @@ import { safeStoredImage } from "@/components/safe";
 import { pageIdOfParam, pageParam } from "@/components/pageAddress";
 import { langOr } from "@/components/langs";
 import { asksFirst } from "@/components/storefront/cookieCountries";
+import { isPhone, WHOLE } from "@/components/storeVariant";
 
 /* Every store lives at Bastah's address followed by its link name (components/siteAddress.ts): this page is that
    address. The platform's own pages are folders next to this one and always win over it, and no store may take one of
@@ -148,11 +149,7 @@ const showOneLanguage = `try{delete document.documentElement.dataset.boot}catch(
 const showScript = (lang: "en" | "ar", one: boolean) => (one ? showOneLanguage : lang === "en" ? showEnglish : null);
 
 /* A phone, from the browser's name (or its hint), so the store's first drawing is the phone layout */
-async function onPhone(): Promise<boolean> {
-  const h = await headers();
-  if (h.get("sec-ch-ua-mobile") === "?1") return true;
-  return /Mobi|iPhone|iPod|Android.+Mobile|Windows Phone/i.test(h.get("user-agent") ?? "");
-}
+const onPhone = async (): Promise<boolean> => isPhone(await headers());
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const params = await props.params;
@@ -206,6 +203,15 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
 export default async function StorePage(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await props.params;
+  /* a page to be kept and given to many (server/keptStorePages.ts) is the store alone: a loading screen in it would only
+     be more to send */
+  if ((await headers()).has(WHOLE))
+    return (
+      <>
+        <StoreFont store={await load(params.slug)} />
+        <StoreBody slug={params.slug} searchParams={props.searchParams} />
+      </>
+    );
   /* An open store's page is sent in two steps. As soon as its rows are read, its loading screen: the store itself, drawn
      from its own design by the storefront's code (its colours, header, sections in their order, the product or page the
      address opens, in the store's direction), with every word and picture held back (StorefrontTheme `skeleton`). Then,

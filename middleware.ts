@@ -4,6 +4,7 @@ import { APP_PAGES, isStoreAddress, pageAccess, signInAddress } from "@/componen
 import { SITE_HOST } from "@/components/siteAddress";
 import { GUEST_COOKIE } from "@/components/guest";
 import { LANG_COOKIE } from "@/server/lang";
+import { KEPT_HEADERS, storeVariant, variantQuery } from "@/components/storeVariant";
 
 /* A store's address is the site's address followed by its link name (app/[slug]). A link name no store has must answer
    "404 Not Found", but the page can't say so itself: the root app/loading.tsx starts sending the page (with 200) before
@@ -334,12 +335,18 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
   const visitorLang = askedLang === "en" || askedLang === "ar" ? askedLang : req.cookies.get(LANG_COOKIE)?.value === "en" ? "en" : "ar";
   try {
     const base = selfBase(req);
-    const r = await fetch(new URL(`/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
+    /* A visit others may be making too gets the page kept for them, when what it is drawn from is still the same
+       (server/keptStorePages.ts); it may wait for that page to be drawn, as a visit waits for its own. Off with
+       STORE_PAGES_KEPT=off on the server. */
+    const variant = req.method === "GET" && pageLoad(req) && process.env.STORE_PAGES_KEPT !== "off" ? storeVariant(req.headers, req.nextUrl.search, (name) => req.cookies.get(name)?.value, visitorLang, host) : null;
+    const r = await fetch(new URL(variant ? `/api/store-page/${slug}?${variantQuery(variant)}` : `/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
       method: "GET",
       headers: { accept: "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(variant ? 10_000 : 1500),
     });
+    const keptHeaders = r.headers.get(KEPT_HEADERS);
+    if (keptHeaders) return new NextResponse(r.body, { headers: JSON.parse(keptHeaders) as [string, string][] });
     if (r.status === 404) {
       return (pageLoad(req) ? await notFoundPage(req, base, at) : null) ?? page(404);
     }

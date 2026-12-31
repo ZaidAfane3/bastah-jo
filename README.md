@@ -270,6 +270,7 @@ Put them in `.env.local` for local work. The main ones:
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
+| `STORE_PAGES_KEPT` | Optional: `off` draws a store's page again for every visitor. Else a page asked for twice within half a minute is kept in memory for the next visitors (up to 30 seconds, at most 32 MB in all), and given only while nothing it was drawn from has changed (`server/keptStorePages.ts`) |
 | `CUSTOM_DOMAIN_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | Merchants' own domains: a store opens at its merchant's domain, with a certificate from Cloudflare for SaaS (off until all three are set, see `docs/ON-LAUNCH.md` "Custom domains") |
 
 ## Project structure

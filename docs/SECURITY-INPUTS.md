@@ -22,7 +22,7 @@ inputs that are not API routes, and the checks every route shares.
 
 | Input | Checked by |
 |---|---|
-| `middleware.ts` (every page) | Reads only the path, the guest cookie and the store-exists answer; a broken `%` in an address gets its own small page; the Diwan "come back here" address is set here, never taken from the visitor. |
+| `middleware.ts` (every page) | Reads only the path, the guest cookie, what a store's page is drawn from (`components/storeVariant.ts`) and the store-exists answer; a broken `%` in an address gets its own small page; the Diwan "come back here" address is set here, never taken from the visitor. |
 | `app/diwan/login` `?next=` | `components/diwan/safeNext.ts`: only a `/diwan/...` page on Bastah's own address; `//evil`, `/\evil`, `https://...`, control characters all go to `/diwan`. |
 | `app/(merchant)/signup` `?next=` / `?tab=` | `components/safe.ts` `dashboardNext` (only Bastah's own dashboard pages). |
 | `app/[slug]` `?p=`, `?category=` | Looked up in the store's own data; shown through React (escaped). |
@@ -53,7 +53,7 @@ inputs that are not API routes, and the checks every route shares.
 - No Content-Security-Policy on pages yet (`next.config.mjs`, owner's earlier decision: it can break pages).
 - Limits on tries are kept in the server's memory: right for one server; a second server would need them shared.
 - A few cheap public reads have no limit of their own (`/api/health`, `/api/platform/settings`,
-  `/api/platform/template`, `/api/store-exists/<link>`, campaign open/click): Cloudflare's limits cover them.
+  `/api/platform/template`, `/api/store-exists/<link>`, `/api/store-page/<link>`, campaign open/click): Cloudflare's limits cover them.
 - Unknown extra fields in a form are ignored, not refused (the checklist said "reject"); refusing them would break a
   page left open from before an update.
 - The other 162 routes keep their own hand-written checks (types, lengths, allowed values, ownership), listed in the
@@ -238,6 +238,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/shopper/verify` | POST | anyone | yes | own | JSON max 1_000 B | - | zod + own |
 | `/api/stock-history` | GET | merchant, own data | read only | account ceiling | - | query | own |
 | `/api/store-exists/[slug]` | GET | anyone | read only | - | - | URL part | own |
+| `/api/store-page/[slug]` | GET | anyone | read only | - | - | URL part, the page's variant (`components/storeVariant.ts` variantOfQuery) | own |
 | `/api/store-ratings` | GET | merchant, own data | read only | account ceiling | - | - | own |
 | `/api/store-reports` | POST | anyone | yes | own | JSON max 6_000 B | - | zod + own |
 | `/api/store-signups/back-in-stock` | POST, DELETE | merchant, own data | yes | own + account ceiling | JSON max 300 B | - | own |
