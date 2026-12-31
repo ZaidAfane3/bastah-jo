@@ -1577,7 +1577,7 @@ export function Orders() {
       {printQueue.length > 0 && <OrderInvoice key={keyOf(printQueue[0])} order={printQueue[0]} lang={lang} onClose={() => setPrintQueue((q) => q.slice(1))} />}
 
       {confirmDelete && current && (
-        <div className="ob-over fixed inset-0 z-[96] grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && closeDelete()}>
+        <div className="ob-over fixed inset-0 z-[96] grid place-items-center max-md:grid-cols-[minmax(0,1fr)] overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && closeDelete()}>
           <form
             onSubmit={(e) => {
               e.preventDefault();

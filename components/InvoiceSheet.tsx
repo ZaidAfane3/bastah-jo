@@ -476,7 +476,7 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
   const label = `${c.orderInvoice}${order.id}`;
   return createPortal(
     <div
-      className="invoice-print dash fixed inset-0 z-[120] grid place-items-center bg-[rgb(var(--dark)/.55)] p-5 backdrop-blur-[6px] animate-[fadeIn_.3s_ease_both]"
+      className="invoice-print dash fixed inset-0 z-[120] grid place-items-center max-md:grid-cols-[minmax(0,1fr)] bg-[rgb(var(--dark)/.55)] p-5 backdrop-blur-[6px] animate-[fadeIn_.3s_ease_both]"
       role="dialog"
       aria-modal="true"
       aria-label={label}
