@@ -8,8 +8,9 @@
 
    The values are kept opened, in memory only: never written anywhere, gone when the process ends. */
 
-/** One saved row: its mark, its opened text, and the last thing made of that text (`how` says what) */
-export type KeptRow = { readonly mark: string; readonly text: string; made?: { how: string; it: unknown } };
+/** One saved row: its mark (with its account and key before it, so a row of another store is never taken for it), its
+    opened text, and the last thing made of that text: by what, and with which `also` */
+export type KeptRow = { readonly mark: string; readonly text: string; made?: { by: unknown; also: unknown; it: unknown } };
 export type KeptRows = ReadonlyMap<string, KeptRow>;
 
 /* The memory a row takes here with what is made of it: 3 to 7.5 bytes a letter as measured (stores of 12 to 2,000
@@ -52,11 +53,13 @@ export class KeptStores {
   }
 }
 
-/** What `make` makes of a kept row, made once for as long as that row is the saved one. Every visit gets the same object:
-    nobody may change it (in tests it is frozen, so whoever tries fails there). No row kept: made each time. */
-export function madeOnce<T>(row: KeptRow | undefined, how: string, make: () => T): T {
-  if (!row) return make();
-  if (row.made?.how !== how) row.made = { how, it: process.env.NODE_ENV === "test" ? frozen(make()) : make() };
+/** make(text, also), made once for as long as this row is the saved one. What it gives may depend on these two only: so
+    `make` is a function of a file, never one written on the spot. Every visit gets the same object, frozen all the way
+    down: code that tries to change it stops there instead of changing what other visitors see. No row kept, or not the
+    row of this text: made each time, as if nothing was kept. */
+export function madeOnce<T, A extends string | null>(row: KeptRow | undefined, make: (text: string | undefined, also: A) => T, text: string | undefined, also: A): T {
+  if (!row || row.text !== text) return frozen(make(text, also));
+  if (row.made?.by !== make || row.made.also !== also) row.made = { by: make, also, it: frozen(make(text, also)) };
   return row.made.it as T;
 }
 

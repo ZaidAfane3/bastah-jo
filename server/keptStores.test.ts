@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSealMark, seal, sealMarkSql } from "./crypto";
+import { hasSealMark, seal, sealMarkSql } from "./crypto";
 import { KeptStores, madeOnce, type KeptRow } from "./keptStores";
 
 const row = (mark: string, letters: number): KeptRow => ({ mark, text: "x".repeat(letters) });
@@ -44,21 +44,34 @@ describe("the stores this process keeps", () => {
   it("what is made of a row is made once, again when it is asked another way, and nobody can change it", () => {
     const r = row("m", 1);
     let made = 0;
-    const get = (how: string) => madeOnce(r, how, () => ({ n: ++made, list: [{ a: 1 }] }));
+    const make = (text: string | undefined, also: string) => ({ n: ++made, text, also, list: [{ a: 1 }] });
+    const get = (also: string) => madeOnce(r, make, r.text, also);
     expect(get("ar")).toBe(get("ar"));
-    expect([made, get("en").n, made]).toEqual([1, 2, 2]);
+    expect([made, get("en"), made]).toEqual([1, { n: 2, text: "x", also: "en", list: [{ a: 1 }] }, 2]);
     expect(() => void (get("en").list[0].a = 2)).toThrow();
     expect(() => get("en").list.push({ a: 3 })).toThrow();
-    /* nothing kept: each time its own */
-    const own = () => madeOnce(undefined, "ar", () => ({ a: 1 }));
-    expect(own()).not.toBe(own());
-    own().a = 2;
+    /* another maker of the same row is not given what the first made */
+    expect(madeOnce(r, (t, also: string) => `${t}${also}`, r.text, "en")).toBe("xen");
+  });
+
+  it("no row kept, or not the row of this text: made each time of the text asked for, and frozen too, so a caller that changes it fails in every test", () => {
+    const make = (text: string | undefined) => ({ text });
+    const r = row("m", 1);
+    madeOnce(r, make, r.text, null);
+    for (const x of [undefined, r]) {
+      const one = madeOnce(x, make, "other", null);
+      expect(one).toEqual({ text: "other" });
+      expect(one).not.toBe(madeOnce(x, make, "other", null));
+      expect(() => void (one.text = "")).toThrow();
+    }
+    expect(madeOnce(r, make, r.text, null)).toEqual({ text: "x" });
   });
 
   it("null is a thing made too", () => {
     const r = row("m", 1);
     let made = 0;
-    for (let i = 0; i < 2; i++) expect(madeOnce(r, "design", () => (made++, null))).toBeNull();
+    const make = () => (made++, null);
+    for (let i = 0; i < 2; i++) expect(madeOnce(r, make, r.text, null)).toBeNull();
     expect(made).toBe(1);
   });
 });
@@ -69,11 +82,11 @@ describe("a sealed value's mark", () => {
     expect(sealMarkSql("d.value")).toBe("'#' || left(d.value, 41)");
     const marks = new Set(Array.from({ length: 2000 }, () => markOf(seal("[]"))));
     expect(marks.size).toBe(2000);
-    for (const m of marks) expect(isSealMark(m)).toBe(true);
+    for (const m of marks) expect(hasSealMark(m)).toBe(true);
     const bytes = Buffer.from(seal("the text").slice(3), "base64");
     expect(markOf(`e1:${bytes.toString("base64")}`)).not.toBe(markOf(`e1:${Buffer.concat([bytes.subarray(0, 27), Buffer.from([bytes[27] ^ 1]), bytes.subarray(28)]).toString("base64")}`));
   });
   it("a value with no seal has none", () => {
-    for (const v of [null, "#", "#[]", `#${"[".repeat(41)}`, "#e1:abc"]) expect(isSealMark(v), String(v)).toBe(false);
+    for (const v of ["", "#", "#[]", `#${"[".repeat(41)}`, "#e1:abc"]) expect(hasSealMark(v), v).toBe(false);
   });
 });

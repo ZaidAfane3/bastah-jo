@@ -89,8 +89,9 @@ export const isSealed = (v: unknown): v is string => typeof v === "string" && v.
     both start over in a database put back from a copy.) Postgres reads only the first piece of a long value for it. "#"
     stands before it so that db.ts does not take it for a sealed text. */
 export const sealMarkSql = (column: string) => `'#' || left(${column}, 41)`;
-/** Whether a mark is a sealed text's: a value from before encryption has no seal, so nothing to tell it by */
-export const isSealMark = (v: unknown): v is string => typeof v === "string" && v.length === 42 && v.startsWith(`#${MARK}`);
+/** Whether a mark (or a text ending in one) is a sealed text's: a value from before encryption has no seal, so nothing to
+    tell it by */
+export const hasSealMark = (v: string): boolean => /#e1:[A-Za-z0-9+/]{38}$/.test(v);
 
 /** Encrypts a text for the database. Empty text stays empty (nothing to hide, and "no value" keeps meaning that). */
 export function seal(text: string): string;
