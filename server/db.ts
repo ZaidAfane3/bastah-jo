@@ -89,14 +89,22 @@ function openAnswers(q: Queryable) {
 /* one pool for the whole server (kept on globalThis so the dev server's reloads don't open new ones). Nothing waits
    forever: a request that finds all 10 connections busy gives up after 10 s (the page says it can't load, rather than
    hanging), a query is stopped after 30 s, and a connection left inside a transaction is closed after 60 s so its
-   locks are freed. The start-up setup below is the one thing allowed longer. */
+   locks are freed. The start-up setup below is the one thing allowed longer.
+   A connection stays open for 5 minutes after its last query: open merchant pages ask once a minute, and with less
+   than that each quiet minute opened new ones, whose first queries are slower too (they read the tables' descriptions
+   again). keepAlive asks the other side after 10 s without traffic, so one the network cut without a word is noticed
+   and closed within about 20 s, not handed to a request that would wait on it. allowExitOnIdle: a script that forgot
+   to close the pool ends with its work, not 5 minutes later. */
 const g = globalThis as unknown as { dukkanPool?: Pool; dukkanReady?: Promise<void>; dukkanEmptySaid?: boolean };
 const pool = (g.dukkanPool ??= (() => {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
     connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 30_000,
+    idleTimeoutMillis: 5 * 60_000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+    allowExitOnIdle: true,
     statement_timeout: 30_000,
     idle_in_transaction_session_timeout: 60_000,
   });
