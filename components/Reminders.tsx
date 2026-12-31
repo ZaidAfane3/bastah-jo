@@ -445,7 +445,7 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
       </main>
 
       {creating && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && setCreating(false)}>
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4 max-md:grid-cols-[minmax(0,1fr)]" onMouseDown={(e) => e.target === e.currentTarget && setCreating(false)}>
           <form onSubmit={submit} noValidate role="dialog" aria-modal="true" aria-label={c.formTitle} className="dash my-8 w-full max-w-lg rounded-3xl bg-card p-6 text-fg shadow-2xl ring-1 ring-fg/10">
             <h2 className="text-lg font-bold">{c.formTitle}</h2>
             {hasErrors(errors) && <div className="mt-2"><RequiredNote text={requiredNote[lang]} show /></div>}
