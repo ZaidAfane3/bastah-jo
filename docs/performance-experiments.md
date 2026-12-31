@@ -17,9 +17,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
 | 6 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
 | 7 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 8 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 8 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 9 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E14 to E19 and E21 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E14 to E19, E21 and E22 below.
 
 ## How things are measured
 
@@ -222,9 +223,20 @@ Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11
 - **Before → trial:** 39 to 41 ms → 0.04 ms, 15,428 → 5 database pages, with a small partial index. It grows with the whole platform's orders.
 
 ### E23. Saved data can't be compressed once sealed
-- **Status:** being built, to ship switched off. `server/store/values.ts`, `server/crypto.ts`.
-- **Before → trial:** changing one price writes 1,996 → 109 KB of database log (huge), 201 → 15 KB (medium), 25 → 5 KB (small). About the same CPU.
-- An older version of the app can't read the new form, so turning it on must be a second step.
+- **Status:** pull request [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), which ships switched off. **Once on: win medium, risk medium.** `server/crypto.ts`, `server/store/values.ts`.
+- **Before:** a store's products are one encrypted value, and encrypted text can't be compressed, so one new price writes the whole list again.
+- **Built:** long values can be compressed (zstd) before they are encrypted. Both forms are always read; the small one is written only with `SAVED_VALUES_SMALL=on`.
+- **Before → after, switched on** (medians of 3 rounds in turn, made-up words), database log written:
+
+  | Action | 2,000 products | 200 | 24 |
+  | --- | --- | --- | --- |
+  | Change a price | 1,991 → 106 KB | 200 → 15 KB | 25 → 5 KB |
+  | Confirm and cancel an order | 3,992 → 222 KB | 408 → 37 KB | 61 → 19 KB |
+
+- **Expect 6 to 12 times on real stores,** whose texts repeat less. Waiting time and CPU stay about the same.
+- **Bad conditions:** all 9,029 saved values read the same before, after, and after going back. `main` of today stops with an error on a small value and never saves over it.
+- **To switch it on:** only after at least one more deploy, as the version kept for going back must know the new form (`docs/database.md` in the pull request).
+- **Not tested:** real merchants' data, Node 26, the Docker commands in its guide.
 
 ## Dropped or left for later
 
