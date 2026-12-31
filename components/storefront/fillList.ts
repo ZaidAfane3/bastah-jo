@@ -28,7 +28,7 @@ const cardsFor = (cols: number, here: boolean) => {
 /* the address the browser loaded. A category or a search loaded from its own address (a shared link, a reload) is drawn
    whole whenever it is drawn there: React sometimes draws again what the server sent, and a shorter page for a moment would
    lose the place the browser goes back to after a reload. */
-const loadedAt = typeof window === "undefined" ? "" : window.location.href;
+const loadedAt = (typeof window === "undefined" ? undefined : (window.location as Location | undefined | null)?.href) ?? "";
 const loadedList = () => /[?&](?:category|q)=/.test(loadedAt) && window.location.href === loadedAt;
 
 const never = () => () => {};
