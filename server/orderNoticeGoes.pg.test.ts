@@ -51,7 +51,8 @@ describe.skipIf(!ok)("whether a move emails the customer", () => {
       expect(await no.orderNoticeGoes(id, o, "shipping")).toBe(false);
       expect(await no.orderNoticeGoes(id, o, "processing")).toBe(true);
     }
-    for (const s of ["cancelled", "pending", "", "constructor"]) expect(await no.orderNoticeGoes(id, home, s)).toBe(false);
+    for (const s of ["pending", "", "constructor"]) expect(await no.orderNoticeGoes(id, home, s)).toBe(false);
+    expect(await no.orderNoticeGoes(id, home, "cancelled")).toBe(true);
     /* starts off until he turns it on */
     expect(await no.orderNoticeGoes(id, home, "refunded")).toBe(false);
     expect(await no.orderNoticeGoes("0", home, "processing")).toBe(false);

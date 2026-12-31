@@ -1,7 +1,7 @@
 import { orderHome, storeHome } from "@/components/campaignRules";
 import {
-  cleanNoticeText, fillNotice, NOTICE_ON_DEFAULT, NOTICE_STEPS, noticeStep, noticeTooLong, noticeWay, noticeWordsFor, STEP_OF_STATUS,
-  type NoticeLong, type NoticeStep, type NoticeText,
+  cleanNoticeText, fillNotice, NOTICE_ON_DEFAULT, NOTICE_STEPS, noticeStep, noticeTooLong, noticeWay, noticeWordsFor, sentStep, STEP_OF_STATUS,
+  type NoticeLong, type NoticeStep, type NoticeText, type SentStep,
 } from "@/components/orderNoticeRules";
 import { reserveTry } from "./auth";
 import { shopOf } from "./campaigns";
@@ -30,7 +30,7 @@ import { inboxKey } from "@/components/safeOrder";
    its own and is tried again when it is refused for now (server/orderMail.ts); «وصلنا طلبك» goes at once, then the same
    way. It goes when:
    - the status starts a step (STEP_OF_STATUS);
-   - the merchant has it on (or never chose and it starts on);
+   - the merchant has it on (or never chose and it starts on); "cancelled" always goes (owner, 31 Dec 2026);
    - the order has the customer's email, and the store isn't suspended;
    - it is not "out for delivery" for an order that isn't delivered (pickup, or nothing to deliver);
    - the order never got this step's email (store_order_notices_sent, claimed before sending, given back when it can never go);
@@ -142,7 +142,7 @@ export function orderReceivedSoon(accountId: string | number, orderId: string | 
 /* the day's allowance a step's email takes from. «وصلنا طلبك» has one of its own (the same number): it goes for every
    order a stranger can place from the store's page, so a flood of those can't use up the one the later steps and the
    invoice share. */
-const dayKey = (accountId: string, step: NoticeStep) => (step === "received" ? `order-received-shop:${accountId}` : `order-notice-shop:${accountId}`);
+const dayKey = (accountId: string, step: SentStep) => (step === "received" ? `order-received-shop:${accountId}` : `order-notice-shop:${accountId}`);
 
 /* The most «وصلنا طلبك» emails one inbox gets in a day from all stores together: it goes at once to an address nobody
    checked, so orders placed in many stores can't flood a stranger's mailbox (one store's own limit is in
@@ -152,11 +152,11 @@ const inboxDay = (to: string) => reserveTry(`order-received-inbox:${emailKey(inb
 
 /* what a step's email of this order needs, or null when it is not sent: the rules at the top of this file, but the two
    that take something (the day's allowance and the once-per-order claim). The sending and orderNoticeGoes both ask it. */
-async function noticeReady(accountId: string, orderId: string, step: NoticeStep) {
+async function noticeReady(accountId: string, orderId: string, step: SentStep) {
   if (!emailOn() && !isDev()) return null;
-  const saved = (await savedOf(accountId)).get(step);
+  const saved = step === "cancelled" ? undefined : (await savedOf(accountId)).get(step);
   /* the merchant has the step's own email on */
-  if (!(saved ? saved.on : NOTICE_ON_DEFAULT[step])) return null;
+  if (step !== "cancelled" && !(saved ? saved.on : NOTICE_ON_DEFAULT[step])) return null;
   const pool = await db();
   const shop = await shopOf(pool, accountId);
   if (!shop || shop.status === "suspended") return null;
@@ -183,7 +183,7 @@ export async function orderNoticeGoes(accountId: string, orderId: string, status
 }
 
 /* this step's email of this order claimed, or null when it is not sent. `now`: it doesn't wait in line. */
-async function claimOrderNotice(accountId: string, orderId: string, step: NoticeStep, now = false) {
+async function claimOrderNotice(accountId: string, orderId: string, step: SentStep, now = false) {
   const ready = await noticeReady(accountId, orderId, step);
   if (!ready) return null;
   const { to } = ready;
@@ -204,7 +204,7 @@ async function claimOrderNotice(accountId: string, orderId: string, step: Notice
 }
 
 /* the step's email as the order and the merchant's words are now, or null when it is not to go any more */
-async function noticeEmail(accountId: string, orderId: string, step: NoticeStep): Promise<Email | null> {
+async function noticeEmail(accountId: string, orderId: string, step: SentStep): Promise<Email | null> {
   const ready = await noticeReady(accountId, orderId, step);
   if (!ready) return null;
   const { saved, pool, shop, o, to, way } = ready;
@@ -236,7 +236,7 @@ async function noticeEmail(accountId: string, orderId: string, step: NoticeStep)
 
 /* the status that starts a step («وصلنا طلبك»: the order as it was placed) */
 const STATUS_OF_STEP: Record<string, string> = { received: "pending", ...Object.fromEntries(Object.entries(STEP_OF_STATUS).map(([status, step]) => [step, status])) };
-const line = orderMailLine({ table: "store_order_notices_sent", what: "step", log: "order notices", stage: (s) => STATUS_OF_STEP[s] ?? "", email: async (a, o, s) => ((step) => (step ? noticeEmail(a, o, step) : null))(noticeStep(s)) });
+const line = orderMailLine({ table: "store_order_notices_sent", what: "step", log: "order notices", stage: (s) => STATUS_OF_STEP[s] ?? "", email: async (a, o, s) => ((step) => (step ? noticeEmail(a, o, step) : null))(sentStep(s)) });
 /** Sends the steps' emails that wait in line (every minute: instrumentation.ts) */
 export const sweepOrderNotices = line.sweep;
 
