@@ -57,6 +57,7 @@ import type { Lang } from "./content";
 import { arCount, countNum } from "./arCount";
 import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
+import { ProductRowsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
@@ -1303,7 +1304,7 @@ export function Products() {
             <div className="pp-lh" aria-hidden>
               <Skeleton className="h-[42px] w-full !rounded-full" />
               <div className="pp-row2">
-                {["w-9", "flex-1", "w-9", "w-16"].map((width, i) => <Skeleton key={i} className={`h-9 !rounded-full ${width}`} />)}
+                {["w-9 max-md:w-[44px]", "flex-1", "w-9 max-md:w-[44px]", "w-16 max-md:w-[70px]"].map((width, i) => <Skeleton key={i} className={`h-9 !rounded-full max-md:h-[44px] ${width}`} />)}
               </div>
             </div>
             ) : !noProducts && (
@@ -1397,7 +1398,7 @@ export function Products() {
             {failed ? (
               <KindFailed lang={lang} className="px-5 py-5" />
             ) : !ready ? (
-              <div className="space-y-3 px-5 py-5" aria-busy="true">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
+              <div className="space-y-3 px-5 py-5 max-md:space-y-0 max-md:p-0" aria-busy="true"><ProductRowsShape /></div>
             ) : (
               <ul className="pp-rows">
                 {shown.length === 0 ? (

@@ -1,6 +1,6 @@
 import { Skeleton } from "./Skeleton";
 
-/* The grey shapes of the orders' lists, drawn by the pages' loading screens (DashSkeleton.tsx) and by the pages themselves
+/* The grey shapes of the orders', the products' and the wallet's lists, drawn by the pages' loading screens (DashSkeleton.tsx) and by the pages themselves
    until their list is read, so nothing moves between the two. */
 
 /** The orders of a stage on the board (Orders.tsx). Two short ones; on a phone four, each as tall as an order with its
@@ -16,5 +16,50 @@ export const ListTopShape = ({ month = false }: { month?: boolean }) => (
       <Skeleton className="h-[44px] w-[46px] !rounded-full" />
     </div>
     {month && <Skeleton className="mt-[26px] h-[31px] w-[111px] !rounded-full" />}
+  </div>
+);
+
+/** The products' list (Products.tsx): four blocks; on a phone the rows themselves, picture, name, stock and price */
+export const ProductRowsShape = () => (
+  <>
+    {[0, 1, 2, 3].map((i) => (
+      <Skeleton key={i} className="h-14 w-full max-md:hidden" />
+    ))}
+    <div className="pt-[8px] md:hidden">
+      {["w-52", "w-28", "w-36", "w-32", "w-28", "w-40"].map((w, i) => (
+        <div key={i} className="flex h-[90px] items-center gap-3 px-[16px] ltr:h-[82px]">
+          <Skeleton className="h-[48px] w-[48px] shrink-0" />
+          <div className="flex-1 space-y-[9px]">
+            <Skeleton className={`h-3.5 !rounded-md ${w}`} />
+            <Skeleton className="h-2.5 w-24 !rounded-md" />
+            <Skeleton className="h-3 w-16 !rounded-md" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </>
+);
+
+/** What the wallet's first card holds on a phone (Wallet.tsx): the Bastah card with its caption, the month with its two
+    buttons, then the month's two sums, one under the other */
+export const WalletCardShape = () => (
+  <div className="h-[610px] ltr:h-[596px] md:hidden">
+    <Skeleton className="mx-auto h-[164px] w-[260px] !rounded-2xl" />
+    <Skeleton className="mx-auto mt-[22px] h-3.5 w-52 !rounded-md" />
+    <Skeleton className="mt-[40px] h-5 w-56 !rounded-md ltr:mt-[35px]" />
+    <div className="mt-[17px] flex gap-[9.4px]">
+      <Skeleton className="h-[44px] w-[126px] !rounded-full ltr:w-[141px]" />
+      <Skeleton className="h-[44px] w-[44px] !rounded-full" />
+    </div>
+    {["mt-[36px]", "mt-[42px]"].map((mt, i) => (
+      <div key={mt} className={`space-y-[14px] ${mt}`}>
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="h-5 w-5 !rounded-full" />
+          <Skeleton className="h-3.5 w-32 !rounded-md" />
+        </div>
+        <Skeleton className={i ? "h-7 w-32" : "h-11 w-44"} />
+        <Skeleton className="h-3 w-36 !rounded-md" />
+      </div>
+    ))}
   </div>
 );

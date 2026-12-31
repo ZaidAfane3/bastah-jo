@@ -534,7 +534,8 @@ export function Dashboard() {
           </span>
           <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4 max-md:contents">
             <div className="max-md:order-last max-md:w-full">
-              <h1 className="text-[32px] font-bold leading-[1.2]">
+              {/* on a phone as tall before the name is known: its script font makes the line taller */}
+              <h1 className="text-[32px] font-bold leading-[1.2] max-md:min-h-[35.9px] max-md:rtl:min-h-[48.3px]">
                 {name ? (
                   <>
                     {h.welcome.split("{name}")[0]}
@@ -678,7 +679,8 @@ export function Dashboard() {
                     <div className="min-w-0">
                       <p className="text-xs text-muted">{m.title}</p>
                       {m.loading ? (
-                        <Skeleton className="mt-1 h-7 w-24" />
+                        /* (a phone: with the room of the change badge under the number, which most stores have) */
+                        <Skeleton className="mt-1 h-7 w-24 max-md:mb-[20.5px]" />
                       ) : m.failed ? (
                         /* not a 0: the number is not known */
                         <p className="dk-kpi text-[22px] text-muted">-</p>
@@ -881,7 +883,7 @@ export function Dashboard() {
             <div className={`flex flex-1 flex-col transition-opacity duration-300 ${busy.orders ? "opacity-40" : ""}`}>
               {numbersLoading ? (
                 <div aria-busy="true" className="space-y-2">
-                  {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 w-full" />)}
+                  {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 w-full max-md:h-[65.8px]" />)}
                 </div>
               ) : numbersFailed && !latest.length ? (
                 <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
