@@ -197,12 +197,14 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Old device**: Chromium with its processor slowed 6 times. **Slow network**: 400 ms round trip, 400 kbps.
 - Many experiments shared the machine. "Alone" marks times taken with nothing else running. For the rest, trust bytes,
   rows, queries and processor time (CPU) more than waiting time.
+- **A weakness of the made-up data:** the huge store's orders got the oldest numbers, which real life would mix with other stores'. Its first page of orders costs Postgres 16 to 18 ms for that reason alone (0.09 ms with numbers in order of time).
+  How much it moves each of the huge store's order numbers was not worked out; the small and medium stores are the safer guide there.
 - The made-up products repeat 24 real ones, so compressed sizes of the huge store's pages look smaller than they would be, unless said.
 
 ## Experiments
 
 ### E1. Home and Reports download every order again each minute
-- **Status:** pull request [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128). **Win high, risk medium** (it feeds money figures).
+- **Status:** pull request [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128). **Win high, risk low** (medium until every check proved itself, last point).
 - **Found by three separate hunts.** `components/useStoreOrders.ts` reads `GET /api/orders?all=1` whole every 60 s, on each return to the tab and on each page change.
 - **Before:** one idle Home tab for 5 minutes, scaled to an hour: huge store 375,843 KB, medium 31,697 KB, small 948 KB. Server CPU for one
   read: 4.2 to 6 s, about 0.45 s, about 0.02 s.
@@ -225,9 +227,12 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
   Three minutes offline: the figures stay, a new order appears at the next check. 1,518 changes in a minute while two readers checked: both ended equal to a whole read.
 - **Not tested:** a real phone, more than 300,000 real orders, a database restore under a running server, two browser windows.
 - **Left as it is:** for a month, quarter or year still going, Reports asks for its figures each minute; they count visits and products too.
+- **Made safer (31 Dec):** each check now also brings one sum over all the store's orders, their history and refunds. If the browser's own sum differs, it reads everything. So a missed change is put right at the next check,
+  not after 6 hours. History left out on purpose: the figures stayed right. Two readers, 232 checks during 1,164 writes: equal to a whole read. A check, `main` → now: small store 10.8 → 0.2 KB, 16 → 7 ms;
+  huge 6,252 → 0.2 KB, 4,591 → 153 ms, server CPU 4,663 → 6 ms. The price: a whole read takes about 12% longer (huge), 16 → 21 to 23 ms (small). Browser steps not repeated.
 
 ### E2. The Wallet reads every order for any period
-- **Status:** pull request [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145). **Win high, risk medium** (it is a money page). `server/wallet.ts`.
+- **Status:** pull request [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145). **Win high, risk low** (medium until the last point). `server/wallet.ts`.
 - **Before:** every opening read all the store's orders and all their history, whatever the period.
 - **Built:** the database first names the orders that can count in the period; only those are read, 2,000 at a time. The money rules are the same functions.
 - **Before → after (alone, by turns, medians of 5):**
@@ -249,6 +254,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Failed on the way:** joining every closed month to find moved orders cost 277 ms in Postgres; only the closings inside the period are looked at.
 - **A small change:** a long period is read in several steps, so an order changed in that second may show just before or just after its change.
 - **Not tested:** a dropped connection, the live database.
+- **Made safer (31 Dec):** the slow way after a restore is gone from the query itself. On a copy without statistics, `main` → now: a day 2.5 → 0.06 s, a month 2.4 → 0.4 s (the version before: over 30 s), a year 3.6 → 1.2 s.
+  25,000 random periods and 60,000 random histories: no order missed. Speed on a busy machine: month 2,398 → 210 ms, day 2,242 → 122, year 2,247 → 1,571; medium store's month 225 → 26 ms. The many-at-once test was not repeated.
 
 ### E3. A question from connected Claude reads the whole store
 - **Status:** pull request [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130). **Win high, risk low** (it only reads). `server/connect/tools.ts`.
@@ -276,48 +283,42 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Left out:** the store's page background, which would look blurry. **Not tested:** dropped connection, old device, Safari, Firefox.
 
 ### E5. Category and search pages draw every product
-- **Status:** pull request [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147). **Win high, risk medium** (it changes what shoppers see). `components/storefront/ShowMore.tsx`, `ShopFilters.tsx`, `sections.tsx`.
-- **Built:** the first 48 products, then "Show more" for 48 at a time. Filters, sorting and counts still cover every product. Search engines get a link to the whole list (`?show=all`).
-- **Before → after (by turns, medians of 3, old device 6x slower unless noted):**
+- **Status:** pull request [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147). **Win high, risk low.** `components/storefront/fillList.ts`, `ShopFilters.tsx`, `sections.tsx`.
+- **Built:** a category or search opened inside the store draws 48 products at once, then all the rest by itself, with nothing to press. A page loaded from its own address and the designer draw whole, as before.
+- **Before → after, press to first cards (medians of 3):**
 
-  | | Before | After |
-  | --- | --- | --- |
-  | Open a category of 1,400 products | 6,628 ms | 582 ms |
-  | The same, fast device | 813 ms | 98 ms |
-  | Search with 200 results | 1,233 ms | 438 ms |
-  | Category of 140 | 1,068 ms | 757 ms |
-  | Category of 15 | 500 ms | 440 ms (noise) |
-  | Shared link to the 1,400, slow network, first paint | 16.4 s | 10.7 s |
+  | Products | Device | Before | After |
+  | --- | --- | --- | --- |
+  | 1,400 | old (6x slower) | 9,984 ms | 471 ms |
+  | 1,400 | fast | 805 ms | 59 ms |
+  | 140 | old | 1,028 ms | 400 ms |
+  | 15 | old | 230 ms | 216 ms |
 
-- **For the owner to agree:** a home list set to "All", or never given a number, now shows 48 products and a button.
-- **What gets worse:** on the slow shared link the layout moves a little more while loading (0.06 → 0.10); the cause was not found.
-- **Failed on the way:** a list saved with no number of columns came out empty, and the loading screen could cut the whole list back to 48. Both fixed.
-- **Found, not fixed (it is on `main` too):** on a second visit to the 1,400-product category the cards vanish for 1 to 3 s before the store appears.
-- **Not tested:** real phones, Safari, Firefox, a screen reader, the designer in a browser.
+- **What stays slow:** with 1,400 products an old device still freezes once, 4.7 to 5.9 s (one Back: 10 s), while the rest is added. All cards are there at about 10.3 s; before, 10.0 s.
+- **First version, given up for the lower risk:** 48 products and a "Show more" button, also in home lists set to "All", with `?show=all` for search engines. It also made a shared link to the 1,400 faster
+  (first paint on a slow network 16.4 → 10.7 s) and halved the server's work for it, but it changed what shoppers and merchants see.
+- **Failed on the way:** adding the rest in small steps took about 30 s in all, as each step styles every card again.
+- **Found, not fixed (on `main` too):** after a reload the place on a long category is often lost: kept 14 of 48 times on `main`, 10 of 48 now.
+- **Not tested:** Safari, real phones. The last commit, a guard for a missing address, came after the timings.
 
 ### E6. Order emails go one by one for the whole platform
-- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133). **Win high, risk medium** (each email must go only once). `server/orderMail.ts`.
+- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133). **Win medium, risk low.** `server/orderMail.ts`.
 - **Before:** one email a request, one request every 1.2 s for all of Bastah, so every store waited behind one store's bulk change.
-- **Built:** up to 50 waiting emails in one request. A single one goes as before.
-- **Before → after** (alone, real pace, a stand-in for the email service that answers in 150 ms; no email left the machine):
+- **Built:** the wait between two emails is 0.2 s while the email service's own answer says there is room, and 1.2 s otherwise. Nothing else changes: one email at a time, the same keys and retries.
+- **Before → after** (real pace, a stand-in for the email service that answers in 150 ms; no email left the machine), and the version that was given up:
 
-  | Waiting | Before | After |
-  | --- | --- | --- |
-  | 100 step emails and 100 invoices, one huge store | 239 s, 200 requests | 4.4 s, 4 requests (medians of 5) |
-  | 400 emails, which takes several stores at once | 34 sent in 40 s, so about 7.8 min for all | 9.0 s, 8 requests (median of 5) |
-  | 5 and 5, small store | 11.0 s | 1.4 s |
-  | 1 and 1, small store | 1.4 s | 1.4 s |
+  | Waiting | Before | Now | Given up: 50 in one request |
+  | --- | --- | --- | --- |
+  | One store at its limit, 200 emails (medians of 5) | 239 s | 39.7 s | 4.4 s |
+  | 5 and 5, small store | 11.0 s | 2.1 s | 1.4 s |
+  | 1 and 1, small store | 1.4 s | 1.4 s | 1.4 s |
 
-- **Bad conditions:** every kind of refusal, no answer, an answer lost after the emails went, a server killed before and after sending, two servers at once, the older version beside it. Nine safeguards taken out one at a time: a test failed each time.
-- **Corrected after a review:** this file said one store could send 400 at once. Its step emails and invoices share a limit of 200 a day.
-- **Fixed after a review:** when no answer came, one email's address then changed, and another address was refused, the changed email was listed as failed though it may never have gone.
-  Now the changed ones are held back while the others are asked (11 new tests). It makes the code longer for a rare case. What stays unsure: Resend's documents don't say whether it looks
-  at the request's key or at the addresses first (both are tested), nor plainly that it forgets the key of a request it refused.
-- **If it is undone while a request has no clear answer,** its emails (up to 50) wait for a person or for this version to come back.
-- **Not tested:** the real email service.
+- **Why the faster version was given up:** it relied on how the service treats its request keys where its documents are silent, needed new columns, and undoing it could leave up to 50 emails stuck. It is in the branch's history (`1c4ce404`).
+- **Bad conditions:** refusals, no answer, a server stopped at several places, two servers at once: each email arrived once. With answers of 500 ms: 55 s. Without the service's headers: today's pace.
+- **Not tested:** the real email service. If its limit or headers differ, nothing is gained and nothing is lost. After merging: move about 20 orders, and see that Diwan > Emails empties in seconds and the service's log shows no 429.
 
 ### E7. Share card drawn again on every request
-- **Status:** pull request [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137). **Win medium, risk medium** (low until it had to stand in front of the server's `fetch`, below). `app/[slug]/og.png/route.tsx`, `server/shareCards.ts`, `server/outsideLetters.ts`.
+- **Status:** pull request [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137). **Win medium, risk low.** `app/[slug]/og.png/route.tsx`, `server/shareCards.ts`.
 - **Before:** each app that shows a shared link made the server draw the picture from nothing.
 - **Built:** a drawn card is kept in memory (32 MB at most), found by a fingerprint of everything on it. The store and its pictures are still checked every time.
 - **Before → after (alone, by turns, medians), the same card asked for again:**
@@ -335,6 +336,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
   treats only the calls made while a card is drawn differently. While such a host is down, each card that needs it still takes 3 s.
 - **Failed on the way:** reading smaller photos gained nothing. JPEG would be about 10 times lighter, but how apps treat it at a `.png` address can't be checked here.
 - **Not tested:** real apps' previews, Cloudflare.
+- **Made safer (31 Dec):** the server's `fetch` is left alone again. Only cards written in letters our own font has (Arabic, English, Western European, digits) are kept; cards with emoji or other alphabets are drawn each time, as on
+  `main`, and don't delay others. If the outside host fails, those cards behave as on `main`. 53 cards the same byte for byte. Asked again: 592 → 16 ms (small store, busy machine).
 
 ### E8. Phone-size photo copies are lost at every deploy
 - **Status:** pull request [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129). **Win medium, risk low.** `server/mediaSizes.ts`, `Dockerfile`, `docker-compose.yml`.
@@ -436,7 +439,7 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Not tested:** the huge store's times, two tabs, Safari, Firefox, a real phone.
 
 ### E14. Every page loads the styles of every theme
-- **Status:** pull request [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149). **Win medium, risk medium** (the styles of every store). `scripts/theme-styles.mjs`, `components/storefront/themeStyles.tsx`.
+- **Status:** pull request [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149). **Win medium, risk low** (medium until the last point). `scripts/theme-styles.mjs`, `components/storefront/themeStyles.tsx`.
 - **Before:** `app/globals.css` holds the styles of all 26 themes that have their own, and every page waited for all of it.
 - **Built:** the rules stay written in that file; the build cuts it into one shared file and one for each theme, which comes with the stores that use it.
 - **Before → after (by turns, empty cache, phone size, medians):**
@@ -456,9 +459,11 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
   A theme's file that failed twice inside the app is asked for again, at once when the connection is back. A rule written inside a rule now stops the build instead of going missing.
 - **Failed on the way:** the first build flashed an unstyled store when the file came late (fixed, with a test). Comparing two servers side by side was too noisy; the comparison was made on one page.
 - **Not tested:** Safari, Firefox, real phones, Diwan's previews, a store on its own domain, and how much longer the build takes.
+- **Made safer (31 Dec):** a test reads the rules with Tailwind's own reader and finds `main`'s exact rules for each of the 26 themes and for none. The language wait now touches only stores with a theme's file (0 of 45 loads drawn twice).
+  464 pages in Chromium and 29 homes each in WebKit and Firefox match. **What can be noticed:** `main` has two slightly different looks for some themed stores, one on fast devices and one on slow; now all see the second (one heading 35 px lower).
 
 ### E15. The store page is drawn, and its list sent, twice
-- **Status:** pull request [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142). **Win medium, risk medium** (every store page is sent in a new order). `app/[slug]/page.tsx`, `components/storefront/loadingProducts.ts`.
+- **Status:** pull request [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142). **Win medium, risk low** (medium until the last point). `app/[slug]/page.tsx`.
 - **Before:** each visit drew a loading screen and then the store, and sent all products with both. The loading screen covered questions that take about 4 ms.
   The whole server drew about 17 small-store pages a second.
 - **Built:** the page waits up to 1.5 s for the store and sends it once. A slow database still gets the loading screen, now with only the products it can draw.
@@ -476,6 +481,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Failed on the way:** removing the blank first screen (`loading.tsx`) would show Bastah's own loading screen instead.
 - **Same page:** the store's HTML, title, tags and addresses match for all three stores and for closed, moved and missing ones.
 - **Not tested:** a real phone, Safari, a cold server start.
+- **Made safer (31 Dec):** the shorter loading screen is gone, and the wait is 0.6 s instead of 1.5. When the store isn't ready, everything goes `main`'s way. 570 answers and 142 finished pages match `main`. Small / medium / huge: page 208 / 405 / 2,438 →
+  125 / 225 / 1,258 KB (not compressed), CPU 60 / 99 / 456 → 51 to 54 / 77 to 83 / 260 ms. 30 visitors on the huge store: 13.6 → 5.3 s. **At overload the gain mostly goes** (60 visitors: 24.8 → 23.7 s), as most views then go `main`'s way. A database 250 ms late: blank 0.4 to 0.7 s longer.
 
 ### E16. The store's texts are cleaned the slow way, and its search list built on every view
 - **Status:** pull request [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140). **Win medium, risk low**, but it touches the code that keeps unsafe text out, so read it with care. `components/safe.ts`, `components/productWords.ts`, `components/storefront/search.ts`.
@@ -495,7 +502,7 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Not tested:** the merchant's pages in a browser, real phones.
 
 ### E17. The store's data is cleaned again on every view
-- **Status:** pull request [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139). **Win medium, risk medium** (every store visit goes through it). `server/keptStores.ts`, `server/publicStore.ts`.
+- **Status:** pull request [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139). **Win medium, risk low** (medium until the last point). `server/keptStores.ts`, `server/publicStore.ts`.
 - **Before:** every visit read, decrypted and cleaned all of the store's products and design, twice for a page.
 - **Built:** they are kept in memory (64 MB at most) for as long as the saved row is the same. Every visit still asks the database, so a change shows at once.
 - **Before → after (alone, two runs a side in turn):**
@@ -513,6 +520,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Size, measured again after a review said this change alone makes pages bigger:** it makes them smaller, 91.3 → 80.8 KB (2,000 products), 45.0 → 40.9 (200), 39.2 → 35.4 (24), 5 loads
   each, as both drawings of a page now share the same products. #142 sends only one of them, so together with it this saving should mostly go.
 - **Not tested:** several server processes, a real restore, a dropped connection.
+- **Made safer (31 Dec):** only the products and the design are kept (no pages, categories or themes), they can't be changed by mistake in production either, and any doubt means a full read. A real restore under a running server, and 400 random changes
+  with two processes, gave no old answer. Both readings a page needs: huge store 131 to 151 → 7 ms, small 9 to 10 → 5 to 7 ms. After a save of a huge store: 6 to 9 ms more CPU. Whole pages were not timed again.
 
 ### E18. Finished store pages are thrown away after each visitor
 - **Status:** pull request [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148). **Win high for busy stores, risk high** (a new layer in front of every store page). `server/keptStorePages.ts`, `server/settledHtml.ts`, `components/storeVariant.ts`, `middleware.ts`.
@@ -566,8 +575,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Same lines:** 221 stores, 195,644 lines compared, 0 different.
 - **Not tested:** a cold database. Slow network and old phones get the same bytes.
 
-### E21. Saving a cart or an order cleans the store's whole product list
-- **Status:** pull request [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143). **Win high, risk medium** (it is the code that prices orders). `server/storeOrders.ts`, `server/storeCarts.ts`.
+### E21. Saving a cart cleans the store's whole product list
+- **Status:** pull request [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143). **Win high, risk low.** `server/storeCarts.ts`. (Numbers below: the first version, which changed orders too.)
 - **Before:** each cart save and each order read and cleaned all of the store's products, even for one product in the cart.
 - **Built:** only the products in the cart are cleaned. Carts saved at the same moment at one store share one reading of its list, which always starts after they arrived.
 - **Before → after (by turns, three runs, medians):**
@@ -585,6 +594,8 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Failed on the way:** cleaning only the cart's products still made others wait 436 ms (from 2,539); sharing the reading brought it to 16 ms. Keeping the opened list in memory was not needed.
 - **Same answers:** 1,268 carts and 960 orders at 40 made-up stores, old and new code: the same answers and the same saved rows.
 - **Not tested:** slow networks and old devices (nothing in the browser changes).
+- **Made safer (31 Dec):** placing an order is left exactly as on `main`, which gives up its gain (109 → 72 ms, huge store). Only saved carts changed; their prices are shown to the merchant and used in reminders, never charged.
+  50 carts at the huge store: another store's order 3,515 → 209 ms, all saved in 3,268 → 191 ms, one cart's CPU 69 → 15 ms (one clean pair; a second on a busy machine 5,387 → 502 ms).
 
 ### E22. An order looks through all the store's orders
 - **Status:** pull request [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141). **Win low, risk low.** One small index in `server/schema.ts`; the query and its answers are the same.
@@ -603,7 +614,7 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Not tested:** the live database, many orders at one store at once.
 
 ### E23. Saved data can't be compressed once sealed
-- **Status:** pull request [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), which ships switched off. **Once on: win low to medium, risk medium.** `server/crypto.ts`, `server/store/values.ts`.
+- **Status:** pull request [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), which ships switched off. **As merged: no win, risk low. Once on: win low to medium, risk medium.** `server/crypto.ts`, `server/store/values.ts`.
 - **Before:** a store's products are one encrypted value, and encrypted text can't be compressed, so one new price writes the whole list again.
 - **Built:** long values can be compressed (zstd) before they are encrypted. Both forms are always read; the small one is written only with `SAVED_VALUES_SMALL=on`.
 - **Before → after, switched on** (medians of 3 rounds in turn, made-up words), database log written:
@@ -619,6 +630,50 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Bad conditions:** all 9,029 saved values read the same before, after, and after going back. `main` of today stops with an error on a small value and never saves over it.
 - **To switch it on:** only after at least one more deploy, as the version kept for going back must know the new form (`docs/database.md` in the pull request).
 - **Not tested:** real merchants' data, Node 26, the Docker commands in its guide.
+- **Tried to make it low once on, and failed (31 Dec):** going back to an older version is no longer one revert. `main` on small values stops prices and orders with an error while the deploy's health check says all is well. Nothing is lost.
+  Advice: merge it off, and leave it off unless the log or the backups get too big.
+
+### E24. A rush of sign-ins holds up every page
+- **Status:** pull request [#157](https://github.com/ZaidAfane3/bastah-jo/pull/157). **Win high, risk low.** `server/passwordLine.ts`, `server/auth.ts`.
+- **Before:** up to 16 passwords were checked at once, in the same thread pool of Node that compresses every page and answer. Each page stood in line behind them. Made-up accounts and wrong passwords do it too.
+- **Built:** one line around the only place that checks passwords: at most half the cores at once.
+- **Before → after** (small store's page, by turns, medians of 2 to 3 rounds):
+
+  | Sign-ins at once (made-up accounts) | Store page | Sign-ins a second | One sign-in, middle |
+  | --- | --- | --- | --- |
+  | 0 | 79 → 77 ms | | |
+  | 16 | 1,061 → 110 ms | 37 → 19 | 430 → 811 ms |
+  | 50 | 2,998 → 112 ms | 36 → 20 | 1,393 → 2,370 ms |
+  | 200 | 3,446 → 113 ms | 36 → 21 | 5,920 → 7,054 ms |
+
+- **The price:** sign-ins are slower in a rush. A real person among 200 made-up ones: 3.4 → 9.2 s. The page gives up after 15 s, now reached at about 300 waiting instead of 540.
+- **Nothing changes on a day with few sign-ins.**
+- **Failed on the way:** a pool of 64 threads did not help, as 16 checks also crowd out the one thread that runs the app; 3 or 4 checks at once gave only part of it.
+- **Not tested:** the live server's number of cores, Node 26, Cloudflare.
+
+### E25. Database connections close between the once-a-minute checks
+- **Status:** pull request [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156). **Win medium, risk low.** `server/db.ts`.
+- **Before:** a connection closed after 30 s without a question, and open pages ask once a minute, so a quiet site opened them anew each time.
+- **Built:** 5 minutes, with a check that the connection is still alive. **Before → after**, first request after 60 quiet seconds: badges 24.4 → 7.4 ms, Orders board 28.8 → 13.9, Wallet 50.4 → 17.3, Home 116 → 61, store page 82 → 67.
+- **Nothing on a busy site,** and little right after the app's own once-a-minute jobs.
+- **Bad conditions:** a connection cut without a word is noticed in 20 s (before: still waiting at 90 s). Database restarted: fine at once.
+- **What it costs:** about 75 MB of the database's memory at quiet times too. In one run with the huge store it was still rising slowly at the end.
+- **Left out:** a minimum number of connections, as it never gives memory back.
+
+### E26. The returns page reads its orders one at a time
+- **Status:** pull request [#158](https://github.com/ZaidAfane3/bastah-jo/pull/158). **Win medium, risk low.**
+- **Before → after:** 300 requests 417 to 424 → 37 to 39 ms, 6 requests 16 to 21 → 9 to 10 ms (HTTP, by turns, two rounds). 5,974 random answers the same.
+
+### E27. Diwan's store lists add up every store's orders
+- **Status:** pull request [#159](https://github.com/ZaidAfane3/bastah-jo/pull/159). **Win low (the team only, past the first page), risk low.**
+- **Before → after, 1,003 stores:** page 20: 658 to 673 → 16 ms; page 41: 739 to 759 → 73; sorted by name 782 to 830 → 80; Plans page 20: 688 to 716 → 13 to 14; the first page: the same. Sorting by orders or sales still adds up all. 3,459 pages the same.
+
+### E28. The website's finished home page waits under a loading screen
+- **Status:** pull request [#154](https://github.com/ZaidAfane3/bastah-jo/pull/154). **Win medium, risk low.**
+- **Before → after, until the headline can be read:** slow network, Arabic 18.8 → 8.0 s, English 13.9 → 7.5 s; old device 2.8 → 1.9 s; fast 0.74 → 0.72 s.
+- **Did not hold:** the hunt's trial showed 757 → 128 ms for people coming back on a fast line. Not so: the headline's own fade takes 0.4 s.
+- **Can be noticed:** on a slow first visit the text may move by about 3 px when its font comes.
+- **Found, not changed:** without JavaScript every public page checked stays on its loading shapes, on `main` too. Someone who chose English and opens an Arabic address waits 19.5 s on a slow line, against 7.9 s at the English one; sending them there is a choice for the owner.
 
 ## Dropped or left for later
 
@@ -643,3 +698,15 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 | Diwan's store list sorted by orders or sales | 4.6 s with 10,003 stores, 1 million orders | 3 to 8 times at most, medium risk, staff only |
 | Diwan's payment methods, and its overview of all time | 1.9 s and 8.5 s, same data | Staff only; slow only at that size |
 | Minute checks in hidden tabs (campaigns, customer emails, Diwan) | Seen in the request log, no time measured | Small requests |
+| **Second round, 31 Dec** | | |
+| The way each request comes in, hunted for a 10x | Icon and manifest pass the middleware twice: 6.9 → 2.4 ms and 7.2 → 2.9 ms of CPU. Ready-made pages compressed at each visit: 7.0 → 2.3 ms at best | Small, nothing near 10x |
+| Middleware moved to Next's newer `proxy.ts` | 50 visitors: first byte 429 to 456 → 301 to 310 ms, whole page 1,678 to 1,870 → 1,514 to 1,529 ms | Small, and it loses the 1.5 s limit on looking up a link |
+| Prepared (named) database questions | Orders board 10.3 to 11.2 → 5.7 to 6.1 ms, store page 43 to 50 → 41 to 44 | Postgres may reuse a bad plan for a store of another size |
+| Cart reminders sent several at a time | 15 take 17.4 s and hold a connection | Same doubts about the email service as E6 |
+| Order search | 179 to 196 → 64 to 88 ms, huge store (trial) | About 2.5 times |
+| Diwan's last page of 4,000 tickets | 103 → 5 ms in Postgres | Staff only, and equal times have no fixed order yet |
+| The 700 `:has()` rules in the styles | Opening a store's menu on an old device: 176 → 120 ms with E14, 88 ms with one rule rewritten | Small; after #149 |
+| `/pricing` made ready at build time | 750 → 142 ms (one run) | The language comes from the visitor's cookie |
+| Dashboard's data sent with the page | 1.1 to 1.25 times | Small |
+| Another Node version, Alpine's C library, a compile cache | The same speed; memory cleaning 5 to 8% of the time | Nothing to win |
+| **A flaw seen, not a speed-up:** under 200 made-up links at once, 143 of 240 answered 200 instead of 404 | The middleware's 1.5 s limit | Not changed |
