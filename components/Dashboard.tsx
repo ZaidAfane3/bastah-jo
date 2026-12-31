@@ -888,7 +888,7 @@ export function Dashboard() {
                 </div>
               ) : latest.length ? (
                 <div className="overflow-x-auto">
-                  <table className="dk-money-tbl w-full border-collapse text-[13px]">
+                  <table className="dk-money-tbl dk-order-tbl w-full border-collapse text-[13px]">
                     <thead>
                       <tr>
                         {h.cols.map((c, i) => (
