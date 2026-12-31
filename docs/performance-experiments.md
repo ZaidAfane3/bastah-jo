@@ -524,23 +524,23 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
   with two processes, gave no old answer. Both readings a page needs: huge store 131 to 151 → 7 ms, small 9 to 10 → 5 to 7 ms. After a save of a huge store: 6 to 9 ms more CPU. Whole pages were not timed again.
 
 ### E18. Finished store pages are thrown away after each visitor
-- **Status:** pull request [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148). **Win high for busy stores, risk high** (a new layer in front of every store page). `server/keptStorePages.ts`, `server/settledHtml.ts`, `components/storeVariant.ts`, `middleware.ts`.
-- **Built:** a page asked for twice within 30 s is kept for at most 30 s, 32 MB in all. Every visit still asks the database whether anything on it changed. Signed-in visitors and search engines get their own page as before. `STORE_PAGES_KEPT=off` and a restart turn it off.
-- **Before → after (by turns, medians of 3, against `main` without E15 to E17):**
+- **Status:** pull request [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148). **Win high for a busy store, risk medium** (one drawing is given to several visitors). `server/sharedStorePages.ts`, `components/storeVariant.ts`, `middleware.ts`.
+- **Built:** visitors who open the same page within one second share one drawing, made without anything of any visitor's. Signed-in visitors, search engines and anyone with an unknown cookie get their own. `STORE_PAGES_SHARED=off` turns it off.
+- **Before → after (switched off → on, medians of 3):**
 
   | | Small store | Huge store |
   | --- | --- | --- |
-  | Server CPU per visit | 48.5 → 12.8 ms | 418 → 22.8 ms |
-  | Pages a second, 50 visitors at once | 16 → 148 | 0 → 50 |
-  | Store seen, slow network | 7.1 → 6.5 s | 8.7 → 7.5 s |
+  | Server CPU per visit in a burst | 58 → 21 ms | 463 → 92 ms |
+  | Pages a second, 1 / 10 / 50 visitors | 20 / 22 / 14 → 57 / 108 / 101 | 2.4 / 1.8 / 0 → 15 / 26 / 21 |
 
-- Other stores while 4 visitors keep opening the huge one: 1,970 → 101 ms.
-- **A quiet, mixed day gains little:** at 5 visits a second over 1,003 stores, 25% got a kept page and the CPU per visit went from 70 to 60 ms. The first visit to a page costs about 7 ms more than today.
-- **Never old:** 1,600 visits during 60 price changes, none older than the price saved before the visit. 12 kinds of change each showed on the next visit. 200 pages compared with fresh ones: the same but for the clock and some random names.
-- **Fixed after a review:** a page that can't be kept was drawn twice at each visit. Now that is remembered for 30 s or until the store changes: 140.5 → 91.8 ms of CPU a visit.
-- **What could go wrong:** a new table read for the store page must be added to its list of checks, or the page can be 30 s old (a test fails if it is forgotten).
+- Other stores while the huge one is busy: 1,720 → 240 ms. 40 visits right after a restart: 9.1 → 3.7 s.
+- **Nothing gained when visits come alone,** nor on a mixed day of 12 visits a second over 1,003 stores.
+- **What gets worse:** a new price or a pause can show up to 1 s late (longest seen 0.8 s). Orders are still priced when placed.
+- **First version, given up for the lower risk:** a page was kept for 30 s and every visit asked the database whether it had changed. Huge store with 50 visitors: 50 pages a second, small 148. On a mixed day 25 to 34% of visits got a kept page
+  (CPU 70 → 60 and 62 → 49 ms a visit). It rewrote React's stream and had to know every table a page is made from: high risk.
 - **Failed on the way:** keeping pages already compressed (Next compresses them again), and asking Next for the whole page at once by a search engine's name (it still sends it in steps).
-- **Not tested:** the live server, Cloudflare, several servers at once, Safari, Firefox.
+- **Same page:** 200 pairs of shared and own pages match, 4 of them but for the order of their parts.
+- **Not tested:** how often real visits come in bursts, the live server, Cloudflare, a merchant's own domain on a running server.
 
 ### E19. Postgres compiles Diwan's big queries before running them (JIT)
 - **Status:** pull request [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138). **Win medium, risk low.** One setting in `server/db.ts`.
@@ -674,6 +674,26 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Did not hold:** the hunt's trial showed 757 → 128 ms for people coming back on a fast line. Not so: the headline's own fade takes 0.4 s.
 - **Can be noticed:** on a slow first visit the text may move by about 3 px when its font comes.
 - **Found, not changed:** without JavaScript every public page checked stays on its loading shapes, on `main` too. Someone who chose English and opens an Arabic address waits 19.5 s on a slow line, against 7.9 s at the English one; sending them there is a choice for the owner.
+
+### E29. Every update leaves all stores without a page for 15 seconds
+- **Status:** pull request [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160). **Win high, risk low.** `server/quickStop.ts`, `server/untilDone.ts`, `server/ticketEvents.ts`, `next.config.mjs`, `Dockerfile`.
+- **Before:** one open dashboard tab holds a live stream, which kept the old server from stopping until Docker killed it after 10 s. The new one then loaded the code of over 300 addresses before it answered anyone.
+- **Built:** asked to stop, the server ends the streams and closes idle connections; what a request still has to send (an order's email) is finished first. Code is loaded when first asked for. Next runs without npm beside it.
+- **Before → after** (`node:26-alpine`, one deploy for each number):
+
+  | | Before | After |
+  | --- | --- | --- |
+  | No page, 1 open tab | 15.1, 14.3 s | 4.1, 3.1 s |
+  | No page, 20 open tabs | 14.3 s | 3.0 s |
+  | No page, no open tab | 4.4, 4.5 s | 2.6, 2.6 s |
+  | The stop itself, 1 open tab | 10.1 s, killed | 0.16 s, clean |
+  | Memory after the start | 420 to 444 MB | 243 to 285 MB |
+
+- **Each part alone, 1 tab:** the stop 4.5 to 5.0 s, no loading at the start 13.1 to 14.2 s, no npm 13.7 s.
+- **Lost emails, found on the way:** with orders coming in during the stop, 26 of 618 and 27 of 630 merchants were never emailed about theirs on `main`. Now all are. No order was lost either way.
+- **What gets worse:** the first visit to each page after an update may be slightly slower (10 pages: 823 to 1,156 → 1,061 to 1,225 ms in all).
+- **Left out:** starting the new container before stopping the old one. It would remove most of the rest, at more risk.
+- **Not tested:** the real Cloudflare tunnel, the deploy script, the real email service. Few runs, on a shared machine.
 
 ## Dropped or left for later
 
