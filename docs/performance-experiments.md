@@ -13,12 +13,13 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 1 | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) Only the orders that changed | Every merchant with Home or Reports open, each minute | One check, 5,000 orders: 523 → 0.2 KB, server CPU 608 → 8 ms; 60,000 orders: 6,253 → 0.2 KB, 6,230 → 9 ms | High | Medium | Little now, more each month |
 | 2 | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) Small pictures in small boxes | Shoppers' orders, invoices, menus, return form; the discount's product window | 3,432 → 183 KB of photos (orders page); 43.7 MB → 0.66 MB (product window, 200 products) | High | Low | Now, every store |
 | 3 | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) Connected Claude reads only what it needs | Merchants who connected Claude, each question | One order: 7,992 → 28 ms (60,000 orders), 1,432 → 10 ms (5,000), 81 → 7 ms (100). Summary only about 2 times | High | Low | Now a little (81 → 7 ms); mostly later |
-| 4 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
-| 5 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
-| 6 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 7 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 4 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now, every store |
+| 5 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
+| 6 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
+| 7 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
+| 8 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E13 to E19 and E21 to E23 below.
+Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11, E14 to E19 and E21 to E23 below.
 
 ## How things are measured
 
@@ -154,8 +155,20 @@ Being built, not ranked until measured in a pull request: E2, E5 to E7, E10, E11
 - **Not tested:** Safari, Firefox, a real phone. The network plays no part.
 
 ### E13. Theme code on every merchant page
-- **Status:** being built. Not a 10x for the page.
-- **Before → trial:** a 284 KB (compressed) file, about 10% used, on 18 pages → 0. Page's code 885 → 602 KB. First figure on Home, small store, old device on a slow network: 29.0 → 23.0 s.
+- **Status:** pull request [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135). **Win medium, risk low.** `components/MerchantPopup.tsx`, `components/ThemeAccessNotice.tsx`.
+- **Before:** a 284 KB (compressed) file with every theme, about 10% used, on nearly every merchant page, for a pop-up that is seldom there.
+- **Built:** the themes are loaded only when there is a pop-up, or a paid theme that was not bought.
+- **Before → after**, small store, nothing kept in the browser: Home's code 861 → 563 KB, Orders 879 → 580, Products 984 → 680, Reports 1,000 → 697. The theme store: no change.
+
+  | First figure | Before | After |
+  | --- | --- | --- |
+  | Home, old device, slow network (median of 3) | 29.2 s | 22.3 s |
+  | Orders, the same (one run) | 29.3 s | 23.2 s |
+  | Home, fast computer and network (median of 3) | 609 ms | 560 ms |
+
+- **Not a 10x:** about 1.3 times faster, on a first visit. The first page or pop-up that needs the themes downloads them then, about 6 s at 400 kbps.
+- **Bad conditions:** with the late file dropped or missing, the page stays whole and the pop-up comes on the next page.
+- **Not tested:** the huge store's times, two tabs, Safari, Firefox, a real phone.
 
 ### E14. Every page loads the styles of every theme
 - **Status:** being built. Not a 10x for the page. Only becomes a pull request if every theme is shown to look the same.
