@@ -445,7 +445,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
           eyebrow={c.group}
           title={c.polH1 as [string, string]}
           lead={c.polLead}
-          right={<button type="button" onClick={() => openNew(true)} className={`${btnInk} h-10 px-4`}>+ {c.newPol}</button>}
+          right={<button type="button" data-own-reveal onClick={() => openNew(true)} className={`${btnInk} h-10 px-4`}>+ {c.newPol}</button>}
         />
         {kept.state === "failed" ? (
           <KindFailed lang={lang} kinds={["pages"]} />
@@ -540,7 +540,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
     <Shell screen={screen}>
       {/* the mock-up's «تخصيص» (gear) button opens «تخصيص الصفحات», a screen the app does not have yet:
           left out until that screen is built, so it never leads nowhere */}
-      <Head eyebrow={c.group} title={[c.yours, ""]} lead={c.yoursLead} right={ready && mine.length === 0 ? undefined : <button type="button" onClick={() => openNew(false)} className={`${btnInk} h-10 px-4`}>+ {c.newPage}</button>} />
+      <Head eyebrow={c.group} title={[c.yours, ""]} lead={c.yoursLead} right={ready && mine.length === 0 ? undefined : <button type="button" data-own-reveal onClick={() => openNew(false)} className={`${btnInk} h-10 px-4`}>+ {c.newPage}</button>} />
       {kept.state === "failed" ? (
         <KindFailed lang={lang} kinds={["pages"]} />
       ) : !ready ? (
@@ -575,7 +575,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
               <EmptyState compact live icon="mypages" hint={c.noMatch} />
             </div>
           ) : ordering && !q ? (
-            <Reorder.Group axis="y" values={mine} onReorder={reorderMine} className="grid gap-0.5 p-1.5">
+            <Reorder.Group axis="y" values={mine} onReorder={reorderMine} className="grid gap-0.5 p-1.5 max-md:grid-cols-[minmax(0,1fr)]">
               {mine.map((p, i) => (
                 <OrderRow key={p.id} value={p} first={i === 0} last={i === mine.length - 1} onUp={() => moveMine(i, -1)} onDown={() => moveMine(i, 1)} onDrop={orderKept} words={c}>
                   <button type="button" onClick={() => openPage(p)} className="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-xl px-2 py-[13px] text-start transition-colors duration-200 hover:bg-dk-soft">
@@ -586,7 +586,7 @@ export function InfoPages({ screen }: { screen: "policies" | "pages" }) {
               ))}
             </Reorder.Group>
           ) : (
-            <ul className="grid gap-0.5 p-1.5">
+            <ul className="grid gap-0.5 p-1.5 max-md:grid-cols-[minmax(0,1fr)]">
               {shown.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => openPage(p)} className="flex w-full items-center justify-between gap-2.5 rounded-xl px-4 py-[13px] text-start transition-colors duration-200 hover:bg-dk-soft">
