@@ -379,7 +379,7 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-ib, .pp-fw.is-all .pp-fbtn { width: 44px; height: 44px; }
   .pp-fbtn, .pp-sort, .pp-fpop button { min-height: 44px; }
   /* the filter, the order, refresh and «تحديد» on one row, whatever is left going to the order */
-  .pp-sort { flex: 1 1 90px; min-width: 0; max-width: none; }
+  .pp-sort { flex: 1 1 90px; min-width: 0; max-width: none; padding-inline-start: 12px; text-overflow: ellipsis; }
   .pp-selbtn { margin-inline-start: 0; }
   .pp-ck { width: 20px; height: 20px; }
   .pp-fold { min-height: 44px; margin: -8px 0; }
