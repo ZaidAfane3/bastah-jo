@@ -6,6 +6,7 @@ import { card, head } from "./ClaudeSettings";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { DashboardBar } from "./DashboardBar";
+import { PayPlanShape } from "./DashSkeleton";
 import { dkBtn } from "./dash/Button";
 import { toast } from "./dash/Toast";
 import { demoActive } from "./demoSandbox";
@@ -340,15 +341,20 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
     );
   if (state.is === "loading")
     return (
-      <div role="status" className="grid gap-[18px]">
+      <div role="status">
         <span className="sr-only">{c.loading}</span>
-        <div className={card}>
-          <Skeleton className="h-5 w-48 max-w-full" />
-          <Skeleton className="mt-5 h-40 w-full" />
+        <div className="grid gap-[18px] max-md:hidden">
+          <div className={card}>
+            <Skeleton className="h-5 w-48 max-w-full" />
+            <Skeleton className="mt-5 h-40 w-full" />
+          </div>
+          <div className={card}>
+            <Skeleton className="h-5 w-40 max-w-full" />
+            <Skeleton className="mt-5 h-48 w-full" />
+          </div>
         </div>
-        <div className={card}>
-          <Skeleton className="h-5 w-40 max-w-full" />
-          <Skeleton className="mt-5 h-48 w-full" />
+        <div className="md:hidden">
+          <PayPlanShape />
         </div>
       </div>
     );

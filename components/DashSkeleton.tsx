@@ -12,6 +12,7 @@ export type DashVariant =
   | "onboarding"
   | "orders"
   | "archive"
+  | "returns"
   | "invoice"
   | "products"
   | "reports"
@@ -147,15 +148,17 @@ const THEMES = "mx-auto max-w-[1100px] px-5 py-8 md:px-10";
 /** a line of text of height `h` (its line box) with a bar of `bar` in it */
 /* Arabic words sit on taller lines than English ones (the Arabic fonts are taller): `ar` is the line's height in Arabic,
    by default 12px more for a title and 6px more for a line of words, as the pages measure */
-function Line({ h, ar, w, bar = "h-4", className = "" }: { h: number; ar?: number; w: string; bar?: string; className?: string }) {
+/* `phone`: the line's own height on a phone, in English and Arabic; `icon`: the title has its page's 38px icon there */
+function Line({ h, ar, w, bar = "h-4", phone, icon, className = "" }: { h: number; ar?: number; w: string; bar?: string; phone?: [number, number]; icon?: boolean; className?: string }) {
   const hAr = ar ?? h + (h >= 36 ? 12 : 6);
   /* a page's title (its bar is the tall one) is 26px on a phone, not 32 */
-  const title = bar === "h-8" ? " max-md:h-[calc(var(--lh)*.81)] max-md:rtl:h-[calc(var(--lh-ar)*.81)]" : "";
+  const small = phone ? " max-md:h-[var(--ph)] max-md:rtl:h-[var(--ph-ar)]" : bar === "h-8" ? " max-md:h-[calc(var(--lh)*.81)] max-md:rtl:h-[calc(var(--lh-ar)*.81)]" : "";
   return (
     <div
-      className={`flex h-[var(--lh)] items-center rtl:h-[var(--lh-ar)]${title} ${className}`}
-      style={{ "--lh": `${h}px`, "--lh-ar": `${hAr}px` } as React.CSSProperties}
+      className={`flex h-[var(--lh)] items-center rtl:h-[var(--lh-ar)]${small} ${className}`}
+      style={{ "--lh": `${h}px`, "--lh-ar": `${hAr}px`, ...(phone && { "--ph": `${phone[0]}px`, "--ph-ar": `${phone[1]}px` }) } as React.CSSProperties}
     >
+      {icon && <Skeleton className="me-[11px] h-[38px] w-[38px] shrink-0 md:hidden" />}
       <Skeleton className={`${bar} ${w} max-w-full !rounded-md`} />
     </div>
   );
@@ -165,7 +168,14 @@ function Line({ h, ar, w, bar = "h-4", className = "" }: { h: number; ar?: numbe
 const Chip = ({ w = "w-24", className = "" }: { w?: string; className?: string }) => <Skeleton className={`h-[29px] ${w} !rounded-full max-md:hidden ${className}`} />;
 
 /** A page head as most pages draw it (PageHead / .ob-head / .dk-phead / .pp-phead): the chip, then 10px under it the title
-    (`th` tall) with its line(s) under it, and the page's buttons at the end of the row, on the title's last line */
+    (`th` tall) with its line(s) under it, and the page's buttons at the end of the row, on the title's last line.
+    On a phone the buttons stand under the words; `phone` says what the page has of its own there, in px, each pair in
+    English and in Arabic: the room over the head, under it and over its buttons, the title's and the words' heights
+    (`h`, `lh`), the room between the two (`sub`), how many lines the words take, and, when the page's words leave its
+    button a place beside them on a wide phone, how wide they are (`w`). `wrap`: under these screen widths the title takes
+    a second line, as tall as `h2` */
+type Pair = [number, number];
+type PhoneHead = { mt?: number; mb?: number; gap?: number; h?: Pair; wrap?: Pair; h2?: Pair; lh?: Pair; sub?: number; lines?: Pair; w?: Pair; icon?: boolean };
 function Head({
   chip,
   title,
@@ -178,6 +188,7 @@ function Head({
   end,
   mt = 10,
   mb = 22,
+  phone = {},
 }: {
   chip: string;
   title: string;
@@ -190,21 +201,39 @@ function Head({
   end?: React.ReactNode;
   mt?: number;
   mb?: number;
+  phone?: PhoneHead;
 }) {
+  const [said, saidAr] = phone.lines ?? [lines, lines];
+  const [ph, phAr] = phone.lh ?? [lh, lha ?? lh + 6];
+  const px = (name: string, pair: Pair | undefined, none = "0px") => ({ [`--${name}`]: pair ? `${pair[0]}px` : none, [`--${name}-ar`]: pair ? `${pair[1]}px` : none });
   return (
     <>
       <Chip w={chip} />
-      <div className="flex flex-wrap items-end justify-between gap-4" style={{ marginTop: mt, marginBottom: mb }}>
-        <div className="min-w-0 max-w-[620px] flex-1">
-          <Line h={th} ar={tha} w={title} bar="h-8" />
+      <div
+        className="mb-[var(--mb)] mt-[var(--mt)] flex flex-wrap items-end justify-between gap-4 max-md:mb-[var(--pmb)] max-md:mt-[var(--pmt)] max-md:gap-[var(--pg)]"
+        style={{ "--mt": `${mt}px`, "--mb": `${mb}px`, "--pmt": `${phone.mt ?? mt}px`, "--pmb": `${phone.mb ?? mb}px`, "--pg": `${phone.gap ?? 15}px` } as React.CSSProperties}
+      >
+        <div className="min-w-0 max-w-[620px] flex-1 max-md:grow-0 max-md:basis-[var(--pw)] max-md:rtl:basis-[var(--pw-ar)]" style={px("pw", phone.w, "100%") as React.CSSProperties}>
+          <Line h={th} ar={tha} w={title} bar="h-8" phone={phone.h} icon={phone.icon} />
+          {phone.wrap && (
+            <div
+              className="flex h-[clamp(0px,calc((var(--at)-100vw)*999),var(--h2))] items-center overflow-hidden rtl:h-[clamp(0px,calc((var(--at-ar)-100vw)*999),var(--h2-ar))] md:hidden"
+              style={{ ...px("at", phone.wrap), ...px("h2", phone.h2) } as React.CSSProperties}
+            >
+              <Skeleton className="h-6 w-2/5 !rounded-md" />
+            </div>
+          )}
           {line && (
             /* the words under the title: `lh` tall in English, `lha` in Arabic (often fewer, taller lines) */
             <div
-              className="mt-1.5 flex h-[var(--lh)] flex-col justify-around rtl:h-[var(--lh-ar)]"
-              style={{ "--lh": `${lh}px`, "--lh-ar": `${lha ?? lh + 6}px` } as React.CSSProperties}
+              className="mt-1.5 flex h-[var(--lh)] flex-col justify-around rtl:h-[var(--lh-ar)] max-md:mt-[var(--ps)] max-md:h-[var(--plh)] max-md:rtl:h-[var(--plh-ar)]"
+              style={{ "--lh": `${lh}px`, "--lh-ar": `${lha ?? lh + 6}px`, "--plh": `${ph}px`, "--plh-ar": `${phAr}px`, "--ps": `${phone.sub ?? 5.6}px` } as React.CSSProperties}
             >
-              {Array.from({ length: lines }, (_, i) => (
-                <Skeleton key={i} className={`h-3.5 ${i === lines - 1 && lines > 1 ? "w-2/3" : line} max-w-full !rounded-md`} />
+              {Array.from({ length: Math.max(lines, said, saidAr) }, (_, i) => (
+                <Skeleton
+                  key={i}
+                  className={`h-3.5 max-md:h-3 ${i === lines - 1 && lines > 1 ? "w-2/3" : line} max-w-full !rounded-md ${i >= lines ? "md:hidden" : ""} ${i >= said ? "max-md:ltr:hidden" : ""} ${i >= saidAr ? "max-md:rtl:hidden" : ""} ${i && i === said - 1 ? "max-md:ltr:w-3/5" : ""} ${i && i === saidAr - 1 ? "max-md:rtl:w-4/5" : ""}`}
+                />
               ))}
             </div>
           )}
@@ -300,21 +329,40 @@ function Onboarding() {
   return (
     <>
       <div className="flex items-end justify-between gap-4">
-        <Line h={30} ar={35} w="w-[30rem]" bar="h-6" />
-        <Skeleton className="mb-1 h-5 w-10 !rounded-md" />
+        <Line h={30} ar={35} w="w-[30rem]" bar="h-6 max-md:h-5" className="max-md:!h-[29px] max-md:min-w-0 max-md:ltr:!h-[53px] max-md:max-[375px]:!h-[58px] max-md:max-[375px]:ltr:!h-[53px]" />
+        <Skeleton className="mb-1 h-5 w-10 !rounded-md max-md:shrink-0" />
       </div>
       <div className="mt-8 space-y-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i}>
-            <div className={`flex h-[62px] items-center gap-3.5 border border-dk-line bg-card px-5 ${i ? "rounded-2xl" : "rounded-t-2xl"}`}>
+            <div className={`flex h-[62px] items-center gap-3.5 border border-dk-line bg-card px-5 max-md:px-4 ${i ? "rounded-2xl" : "rounded-t-2xl"}`}>
               <Skeleton className="h-6 w-6 shrink-0 !rounded-md" />
               <Skeleton className="h-4 w-40 !rounded-md" />
               <Skeleton className="ms-auto h-6 w-6 shrink-0 !rounded-full" />
               <Skeleton className="h-8 w-8 shrink-0 !rounded-full" />
             </div>
             {i === 0 && (
-              <div className="h-[876px] overflow-hidden rounded-b-2xl border border-t-0 border-dk-line bg-card px-7 pt-[19px]">
-                <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr]">
+              <div className="h-[876px] overflow-hidden rounded-b-2xl border border-t-0 border-dk-line bg-card px-7 pt-[19px] max-md:h-[1622px] max-md:px-4 max-md:ltr:h-[1543px] max-[375px]:h-[1702px] max-[375px]:ltr:h-[1617px]">
+                {/* on a phone the fields come first: the store's language, its name, the words about it, then its logo and
+                    colour; each name's height is the page's (it holds its line of help) */}
+                <div className="md:hidden">
+                  {[
+                    ["h-[83px] ltr:h-[89px] max-[375px]:rtl:h-[108px]", "h-[45px]", "w-20", "w-64"],
+                    ["mt-4 h-[40px] ltr:h-[34px]", "h-[45px]", "w-20", ""],
+                    ["mt-8 h-[68px] ltr:h-[56px] max-[375px]:ltr:h-[75px]", "h-[153px] ltr:h-[100px]", "w-32", "w-56"],
+                    ["mt-[62px] h-[100px] ltr:mt-[52px]", "h-[157px]", "w-32", "w-full"],
+                    ["mt-8 h-[68px] ltr:h-[56px]", "h-[44px]", "w-28", "w-52"],
+                  ].map(([name, field, w, help], j) => (
+                    <div key={j}>
+                      <div className={`flex flex-col gap-3.5 pt-1 ${name}`}>
+                        <Skeleton className={`h-4 !rounded-md ${w}`} />
+                        {help && <Skeleton className={`h-3 max-w-full !rounded-md ${help}`} />}
+                      </div>
+                      <Skeleton className={`w-full ${field}`} />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid gap-8 max-md:hidden lg:grid-cols-[1fr_1.15fr]">
                   {/* the drawn store (its header and footer) comes first, the step's fields beside it */}
                   <Skeleton className="h-[560px] w-full !rounded-[22px]" />
                   <div className="space-y-6">
@@ -338,35 +386,47 @@ function Onboarding() {
 
 /* Orders (components/Orders.tsx): the head with Filter, Select, Board/Table and + Manual order; the board of five status
    columns fitted to the window as the page fits it (100vh minus the head, the archive strip and the page's padding,
-   240 to 640 px), each with its status pill and the page's own two loading cards; then the dashed archive strip */
+   240 to 640 px), each with its status pill and the page's own two loading cards; then the dashed archive strip.
+   A phone has one stage across the screen, a bar with the four stages at its foot, and + Manual order across the page */
 function Orders() {
   return (
     <>
       <Head
         chip="w-[90px]"
-        title="w-[26rem]"
+        title="w-[26rem] max-md:w-[290px]"
         th={38}
         tha={43}
-        line="w-[27rem]"
+        line="w-[27rem] max-md:w-[188px]"
+        phone={{ mt: 0, mb: 14, gap: 12, h: [31.2, 34.9], wrap: [403.1, 364.3], h2: [31.2, 31.2], lh: [20.3, 25.6], sub: 2 }}
         end={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Pill w="w-[92px]" />
-            <Pill w="w-[72px]" />
-            <Pill w="w-[124px]" h="h-[35px]" />
-            <Pill w="w-[123px]" h="h-[38px]" />
+          <div className="flex flex-wrap items-center gap-2.5 max-md:w-full max-md:gap-2">
+            <Pill w="w-[92px] max-md:w-[86px]" h="h-[40px] max-md:h-[44px]" />
+            <Pill w="w-[72px] max-md:w-[66px] max-md:rtl:w-[60px]" h="h-[40px] max-md:h-[44px]" />
+            <Pill w="w-[124px] max-md:ms-auto max-md:rtl:w-[111px]" h="h-[35px] max-md:h-[44px]" />
+            <Pill w="w-[123px] max-md:w-full" h="h-[38px] max-md:h-[48px]" />
           </div>
         }
       />
-      <div className="grid grid-cols-5 gap-3.5 pb-1.5">
+      <div className="grid grid-cols-5 gap-3.5 pb-1.5 max-md:grid-cols-1 max-md:pb-0">
         {["w-11", "w-28", "w-20", "w-28", "w-[4.5rem]"].map((w, i) => (
-          <div key={i} className="h-[clamp(240px,calc(100vh-346px),640px)] overflow-hidden rounded-[18px] bg-soft p-3">
-            <div className="-mx-3 -mt-3 mb-2.5 px-4 pb-2.5 pt-3.5">
+          <div key={i} className={`h-[clamp(240px,calc(100vh-346px),640px)] overflow-hidden rounded-[18px] bg-soft p-3 max-md:h-auto ${i ? "max-md:hidden" : ""}`}>
+            <div className="-mx-3 -mt-3 mb-2.5 px-4 pb-2.5 pt-3.5 max-md:-mx-[12px] max-md:-mt-[12px] max-md:mb-[10px] max-md:pb-[10px] max-md:pt-[14px]">
               <Skeleton className={`h-[22px] ${w} !rounded-[7px]`} />
             </div>
-            <Skeleton className="mb-2 h-[86px] w-full !rounded-[14px]" />
-            <Skeleton className="mb-2 h-[86px] w-full !rounded-[14px]" />
+            <OrderCardsShape />
           </div>
         ))}
+      </div>
+      {/* (a store with a list longer than the screen: the bar stays at the screen's foot, as here) */}
+      <div className="sticky bottom-[max(10px,env(safe-area-inset-bottom))] mt-3 h-[62px] rounded-[20px] ltr:max-[405px]:h-[69.5px] border border-dk-line bg-card p-[5px] md:hidden">
+        <div className="grid h-full grid-cols-4 gap-1">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`grid content-center justify-items-center gap-1.5 rounded-[15px] ${i ? "" : "bg-soft"}`}>
+              <Skeleton className="h-3.5 w-3 !rounded" />
+              <Skeleton className="h-2.5 w-12 !rounded" />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mt-3.5 flex min-h-[75px] items-center gap-4 rounded-[18px] border-2 border-dashed border-divider px-[22px] py-3">
         <Skeleton className="h-[30px] w-[30px] shrink-0" />
@@ -380,22 +440,57 @@ function Orders() {
   );
 }
 
+/** The orders of a stage: also what the board itself shows until they are read (Orders.tsx). Two short ones; on a phone
+    four, each as tall as an order with its next step under it, so the stages' bar starts at the screen's foot */
+export const OrderCardsShape = () => [0, 1, 2, 3].map((i) => <Skeleton key={i} className={`mb-2 h-[86px] w-full !rounded-[14px] max-md:mb-[10px] max-md:h-[142px] ${i > 1 ? "md:hidden" : ""}`} />);
+
+/** What stands over the Archive's and the returns' cards on a phone: the search with Filter, then (the archive) the month.
+    Also what those two pages show there until their list is read */
+export const ListTopShape = ({ month = false }: { month?: boolean }) => (
+  <div className="md:hidden">
+    <div className="flex items-center gap-[9.4px]">
+      <Skeleton className="h-[44px] flex-1" />
+      <Skeleton className="h-[44px] w-[46px] !rounded-full" />
+    </div>
+    {month && <Skeleton className="mt-[26px] h-[31px] w-[111px] !rounded-full" />}
+  </div>
+);
+
 /* Orders > Archive (components/OrdersArchive.tsx): the head (its line runs to three lines) with Back to orders, the
-   "move delivered orders" row with its choice, then the list box */
-function Archive() {
+   "move delivered orders" row with its choice, then the list box. On a phone, as that page there: the search, the month
+   and the orders' cards. `returns`: the return requests (OrderReturns.tsx), the same shape but for the phone's: one line
+   under the title, its settings button beside the way back, no month */
+function Archive({ returns = false }: { returns?: boolean }) {
   return (
     <>
-      <Head chip="w-[90px]" title="w-40" th={38} tha={38} line="w-[36rem]" lines={3} lh={68} lha={57} end={<Pill w="w-[139px]" h="h-[34px]" />} />
-      <div className="flex h-[74px] items-center gap-3.5 rounded-[14px] border border-dk-line bg-card p-3.5">
+      <Head
+        chip="w-[90px]"
+        title={returns ? "w-40 max-md:w-[156px]" : "w-40 max-md:w-[104px]"}
+        th={38}
+        tha={38}
+        line="w-[36rem]"
+        lines={3}
+        lh={68}
+        lha={57}
+        phone={{ mt: 0, mb: 14, gap: 12, h: [38, 38], lh: returns ? [40.5, 25.6] : [60.8, 51.3], sub: 2, lines: returns ? [2, 1] : [3, 2], icon: true }}
+        end={
+          <div className="flex gap-2 max-md:w-full">
+            {returns && <Pill w="w-[120px] rtl:w-[106px]" h="h-[44px]" className="md:hidden" />}
+            <Pill w="w-[139px] max-md:w-[138px] max-md:rtl:w-[141px]" h="h-[34px] max-md:h-[44px]" />
+          </div>
+        }
+      />
+      <ListTopShape month={!returns} />
+      <div className="flex h-[74px] items-center gap-3.5 rounded-[14px] border border-dk-line bg-card p-3.5 max-md:hidden">
         <div className="flex-1 space-y-2">
           <Skeleton className="h-4 w-64 !rounded-md" />
           <Skeleton className="h-3 w-80 max-w-full !rounded-md" />
         </div>
         <Skeleton className="h-11 w-[194px] shrink-0" />
       </div>
-      <div className={`${box} mt-3.5 h-[209px] space-y-3 p-5`}>
+      <div className={`${box} mt-3.5 h-[209px] space-y-3 p-5 max-md:mt-[14px] max-md:h-auto max-md:border-0 max-md:bg-transparent max-md:p-0`}>
         {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={i} className={`h-12 w-full max-md:!mt-[12px] max-md:!rounded-[18px] max-md:first:!mt-0 ${returns ? "max-md:h-[191.5px]" : "max-md:h-[195px]"}`} />
         ))}
       </div>
     </>
@@ -410,10 +505,28 @@ export function InvoiceShape() {
     <div className="grid grid-cols-12 items-start gap-[18px]">
       <div className="col-span-5 grid content-start gap-[18px] max-[1100px]:col-span-12">
         {[534, 623].map((h, i) => (
-          <div key={i} className={`${box} !border-fg/10 grid content-start gap-[18px] p-[26px]`} style={{ height: h }}>
-            <Skeleton className="h-5 w-44 !rounded-md" />
+          /* a phone's first card: what the invoice shows, as three lists of ticks (a long one has a line under it) */
+          <div key={i} className={`${box} !border-fg/10 grid h-[var(--h)] content-start gap-[18px] p-[26px] max-md:p-[18px] ${i ? "max-md:h-[610px]" : "max-md:h-[524px] max-md:max-[389px]:h-[542px]"}`} style={{ "--h": `${h}px` } as React.CSSProperties}>
+            {!i &&
+              [["h-[59px]", "h-[22px]", "h-[22px]", "h-[22px]", "h-[43px]"], ["h-[22px]", "h-[22px]"], ["h-[22px]", "h-[22px]"]].map((rows, g) => (
+                <div key={g} className={`grid gap-[11.25px] md:hidden ${g ? "border-t border-fg/10 pt-[16px]" : ""}`}>
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-28 !rounded-md" />
+                  </div>
+                  {rows.map((r, j) => (
+                    <div key={j} className={`flex gap-[11px] ${r}`}>
+                      <Skeleton className="h-[22px] w-[22px] shrink-0 !rounded-md" />
+                      <div className="flex-1 space-y-2.5 pt-1">
+                        <Skeleton className={`h-3.5 max-w-full !rounded-md ${["w-52", "w-36", "w-28", "w-44", "w-60"][j]}`} />
+                        {r !== "h-[22px]" && <Skeleton className="h-3 w-full !rounded-md" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            <Skeleton className={`h-5 w-44 !rounded-md ${i ? "" : "max-md:hidden"}`} />
             {Array.from({ length: i ? 5 : 4 }, (_, j) => (
-              <div key={j} className="space-y-2.5">
+              <div key={j} className={`space-y-2.5 ${i ? "" : "max-md:hidden"}`}>
                 <Skeleton className="h-4 w-36 !rounded-md" />
                 <Skeleton className="h-11 w-full" />
                 {j % 2 === 0 && <Skeleton className="h-11 w-full" />}
@@ -444,7 +557,14 @@ export function InvoiceShape() {
 function Invoice() {
   return (
     <>
-      <Head chip="w-[99px]" title="w-80" tha={59} line="w-[21rem]" end={<Pill w="w-[130px]" />} />
+      <Head
+        chip="w-[99px]"
+        title="w-80 max-md:w-full"
+        tha={59}
+        line="w-[21rem]"
+        phone={{ mt: 0, mb: 13.1, gap: 11.25, h: [34.2, 48.3], lh: [22.5, 28.5], w: [289.6, 169.8] }}
+        end={<Pill w="w-[130px] max-md:rtl:w-[173px]" h="h-[40px] max-md:h-[44px]" />}
+      />
       <InvoiceShape />
     </>
   );
@@ -952,13 +1072,15 @@ function Abandoned() {
 /* The two settings pages (components/Settings.tsx, NotificationPrefs.tsx) in their 860px column: the chip, the title and
    the two tabs, then their own shape: Account details, Password under it and Save; or the events table (its line, its
    head row and the 6 events with 2 switches each) */
-function SettingsHead() {
+/* `two`: on the narrowest phones its English title runs to two lines */
+function SettingsHead({ two = false }: { two?: boolean }) {
   return (
     <>
       <Chip w="w-[102px]" />
-      <Line h={42} ar={51} w="w-80 max-md:w-[290px] max-md:rtl:w-[172px]" bar="h-8" className="mb-[22px] mt-2.5" />
-      <div className="mb-[18px] flex flex-wrap gap-2 max-md:gap-1.5">
-        {/* on a phone the tabs are narrower and as tall as a thumb, and all three stand in one row in Arabic */}
+      <Line h={42} ar={51} w="w-80 max-md:w-[290px] max-md:rtl:w-[172px]" bar="h-8" className="mb-[22px] mt-2.5 max-md:mb-[23px]" />
+      {two && <Line h={42} w="w-20" bar="h-8" className="-mt-[23px] mb-[23px] hidden ltr:max-[375px]:flex" />}
+      {/* on a phone the tabs are narrower, as tall as a thumb, and on one row that runs past the edge in English */}
+      <div className="mb-[18px] flex flex-wrap gap-2 max-md:-mx-5 max-md:flex-nowrap max-md:gap-1.5 max-md:overflow-hidden max-md:px-5">
         <Pill w="w-[131px] max-md:w-[116px] max-md:rtl:w-[102px]" h="h-[34px] max-md:h-[44px]" />
         <Pill w="w-[172px] max-md:w-[155px] max-md:rtl:w-[112px]" h="h-[34px] max-md:h-[44px]" />
         <Pill w="w-[150px] max-md:w-[135px] max-md:rtl:w-[93px]" h="h-[34px] max-md:h-[44px]" />
@@ -987,7 +1109,7 @@ const SetPair = () => (
 export function PlanCardShape() {
   return (
     <div className="grid gap-5">
-      <div className="flex h-[68px] flex-wrap content-between items-start justify-between ltr:h-[102px] ltr:min-[430px]:h-[55px]">
+      <div className="flex h-[68px] flex-wrap content-between items-start justify-between ltr:h-[102px] max-[375px]:h-[122px] max-[375px]:ltr:h-[133px] min-[410px]:ltr:h-[50px]">
         <div className="space-y-3">
           <Skeleton className="h-6 w-24" />
           <Skeleton className="h-3.5 w-28 !rounded-md" />
@@ -1000,7 +1122,7 @@ export function PlanCardShape() {
       <div className="grid gap-4">
         {["w-14", "w-12", "w-32"].map((w) => (
           <div key={w}>
-            <div className="mb-1.5 flex h-5 items-center justify-between">
+            <div className="mb-1.5 flex h-[20px] items-center justify-between">
               <Skeleton className={`h-3 !rounded-md ${w}`} />
               <Skeleton className="h-3 w-20 !rounded-md" />
             </div>
@@ -1056,6 +1178,15 @@ function Settings() {
     </>
   );
 }
+/* each row's height on a phone (Arabic, English) where its name takes one line, or two on a narrower one */
+const PHONE_ROWS = [
+  "max-md:h-[48px] max-md:ltr:h-[46px]",
+  "max-md:h-[48px] max-md:ltr:h-[46px] max-[375px]:ltr:h-[64px]",
+  "max-md:h-[48px] max-md:ltr:h-[46px] max-[409px]:ltr:h-[64px]",
+  "max-md:h-[48px] max-md:ltr:h-[64px] max-[375px]:h-[73px] max-[375px]:ltr:h-[83px]",
+  "max-md:h-[48px] max-md:ltr:h-[46px] max-[409px]:ltr:h-[63px]",
+  "max-md:h-[48px] max-md:ltr:h-[46px] max-[375px]:h-[73px] max-[375px]:ltr:h-[63px]",
+];
 function Notifications() {
   const cols = (
     <span className="flex max-md:gap-1.5">
@@ -1069,9 +1200,9 @@ function Notifications() {
   );
   return (
     <>
-      <SettingsHead />
+      <SettingsHead two />
       <div className="overflow-hidden rounded-[28px] border border-fg/10 bg-card">
-        <div className="flex h-[57px] items-center px-[22px] max-md:h-[55px] max-md:px-3.5 max-md:max-[375px]:h-[75px] max-md:ltr:h-[69px]">
+        <div className="flex h-[57px] items-center px-[22px] max-md:h-[55px] max-md:px-3.5 max-md:ltr:h-[69px]">
           <Skeleton className="h-3.5 w-96 max-w-full !rounded-md" />
         </div>
         <div className="flex h-[58px] items-center gap-1.5 border-t border-fg/10 bg-soft/60 px-[22px] max-md:h-[60px] max-md:px-3.5 max-md:ltr:h-[76px]">
@@ -1079,8 +1210,8 @@ function Notifications() {
           <span className="ms-auto">{cols}</span>
         </div>
         {Array.from({ length: 6 }, (_, i) => (
-          /* on a phone the English names of the third to the fifth run to two lines */
-          <div key={i} className={`flex h-[49.5px] items-center gap-3 border-t border-fg/10 px-[22px] max-md:h-[48px] max-md:gap-[9px] max-md:px-3.5 ${i > 1 && i < 5 ? "max-md:ltr:h-[64px]" : "max-md:ltr:h-[46px]"}`}>
+          /* on a phone the longer names run to two lines */
+          <div key={i} className={`flex h-[49.5px] items-center gap-3 border-t border-fg/10 px-[22px] max-md:gap-[9px] max-md:px-3.5 ${PHONE_ROWS[i]}`}>
             <Skeleton className="h-[22px] w-[22px] shrink-0 !rounded-md" />
             <Skeleton className="h-3.5 w-48 !rounded-md max-md:w-28" />
             <span className="ms-auto">{cols}</span>
@@ -1098,13 +1229,13 @@ export function PaymentsShape() {
     <div className="divide-y divide-fg/10 overflow-hidden rounded-[28px] border border-fg/10 bg-card">
       {[0, 1, 2, 3].map((i) => (
         /* on a phone: its icon first, then the date, the payment's number and the transfer's one under the other */
-        <div key={i} className="flex items-start justify-between gap-4 px-6 py-4 max-md:h-[160px] max-md:px-5 max-md:ltr:h-[134px]">
+        <div key={i} className="flex items-start justify-between gap-4 px-6 py-4 max-md:h-[160px] max-md:px-5 max-md:ltr:h-[134px] max-[375px]:ltr:h-[175px] max-md:min-[430px]:rtl:h-[111px]">
           <Skeleton className="h-[22px] w-[22px] shrink-0 !rounded-md md:hidden" />
           <div className="max-md:min-w-0 max-md:flex-1">
             <Line h={22} w="w-44 max-md:w-32" bar="h-4" />
             <Line h={24} w="w-72 max-md:w-20" bar="h-3" className="max-w-[45vw] max-md:!h-[24px]" />
             <Line h={24} w="w-28" bar="h-3" className="!h-[24px] md:hidden" />
-            <Line h={24} w="w-32" bar="h-3" className="!h-[24px] md:hidden" />
+            <Line h={24} w="w-32" bar="h-3" className="!h-[24px] md:hidden min-[430px]:rtl:hidden" />
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <Skeleton className="h-[22px] w-20 !rounded-md" />
@@ -1134,14 +1265,14 @@ export function PayPlanShape() {
         {/* the three plans: beside each other from a tablet up, under each other on a phone (his own has two lines more) */}
         <Skeleton className="h-[62px] w-full !rounded-[14px] max-md:hidden" />
         <div className="grid gap-2.5 md:hidden">
-          {["h-[51px]", "h-[51px]", "h-[84px]"].map((h, i) => (
+          {["h-[51px]", "h-[51px]", "h-[84px] max-[375px]:ltr:h-[100px]"].map((h, i) => (
             <div key={i} className={`flex items-center justify-between rounded-[14px] border border-dk-line px-4 ${h}`}>
               <Skeleton className="h-4 w-20 !rounded-md" />
               <Skeleton className="h-3.5 w-24 !rounded-md" />
             </div>
           ))}
         </div>
-        <div className="mt-4 h-[79px] rounded-[14px] bg-soft px-4 pt-5 md:hidden">
+        <div className="mt-4 h-[79px] rounded-[14px] bg-soft px-4 pt-5 ltr:h-[72px] max-[375px]:ltr:h-[93px] md:hidden">
           <Skeleton className="h-3 w-40 !rounded-md" />
           <Skeleton className="mt-4 h-3 w-56 max-w-full !rounded-md" />
         </div>
@@ -1361,10 +1492,10 @@ export function FromBastahShape() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-24 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 max-md:h-[115px] max-md:ltr:h-[131px]">
+        <div key={i} className="h-24 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 max-md:h-[115px] max-md:ltr:h-[109px] max-[409px]:ltr:h-[131px]">
           <Skeleton className="h-3 w-24 !rounded-md max-md:h-4 max-md:w-32" />
           <Skeleton className="mt-3 h-4 w-2/3 !rounded-md" />
-          <Skeleton className="mt-3 hidden h-4 w-1/3 !rounded-md max-md:ltr:block" />
+          <Skeleton className="mt-3 hidden h-4 w-1/3 !rounded-md max-[409px]:ltr:block" />
           <Skeleton className="mt-2.5 h-3 w-5/6 !rounded-md" />
         </div>
       ))}
@@ -1418,7 +1549,8 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   home: { body: Home, main: `${WIDE} space-y-6`, crumb: "w-10" },
   onboarding: { body: Onboarding, main: "mx-auto max-w-[1720px] px-5 py-10 md:px-10" },
   orders: { body: Orders, main: WIDE, group: "orders", crumb: "w-24" },
-  archive: { body: Archive, main: WIDE, group: "orders", crumb: "w-14" },
+  archive: { body: () => <Archive />, main: WIDE, group: "orders", crumb: "w-14" },
+  returns: { body: () => <Archive returns />, main: WIDE, group: "orders", crumb: "w-14 max-md:w-20" },
   invoice: { body: Invoice, main: WIDE, group: "orders", crumb: "w-32" },
   products: { body: Products, main: WIDE, group: "products", crumb: "w-16" },
   reports: { body: Reports, main: WIDE, crumb: "w-14" },

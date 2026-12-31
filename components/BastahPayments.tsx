@@ -8,6 +8,7 @@ import { brandName, type Lang } from "./content";
 import { dkBtn } from "./dash/Button";
 import { EmptyState } from "./dash/EmptyState";
 import { DashboardBar } from "./DashboardBar";
+import { PaymentsShape } from "./DashSkeleton";
 import { demoActive } from "./demoSandbox";
 import { Jod } from "./Jod";
 import { dateText } from "./jordanTime";
@@ -108,9 +109,14 @@ export function PaymentsBody({ lang, state, open, onRetry }: { lang: Lang; state
   const c = copy[lang];
   if (state.is === "loading")
     return (
-      <div role="status" className={`${card} grid gap-4 p-6`}>
+      <div role="status">
         <span className="sr-only">{c.loading}</span>
-        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
+        <div className={`${card} grid gap-4 p-6 max-md:hidden`}>
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
+        </div>
+        <div className="md:hidden">
+          <PaymentsShape />
+        </div>
       </div>
     );
   if (state.is === "failed")
