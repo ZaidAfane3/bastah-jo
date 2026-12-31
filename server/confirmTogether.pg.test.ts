@@ -219,4 +219,70 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
     const sum = await pool.query(`SELECT sum(change)::int AS n FROM stock_history WHERE account_id = $1`, [s.id]);
     expect(sum.rows[0].n).toBe(-10);
   });
+
+  const ouds = (...qty: number[]) => qty.map((q) => ({ items: [{ id: 1, name: "Oud", qty: q, price: 5 }] }));
+  const oud = async (s: Shop) => JSON.parse((await products(s)).value)[0] as { quantity: number; soldOnline?: Record<string, number> };
+
+  it("one refused in the middle: the others still move, once each", async () => {
+    const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 10 }], ouds(1, 2, 50, 3, 1));
+    expect((await Promise.all(s.orders.map((id) => confirm(s, id)))).map((r) => r.result)).toEqual(["ok", "ok", "no-stock", "ok", "ok"]);
+    const now = await left(s);
+    expect(now.orders.map((o) => o.status)).toEqual(["processing", "processing", "pending", "processing", "processing"]);
+    expect(now.orders[2]).toMatchObject({ stock_taken: false, items: [{ qty: 50 }] });
+    expect(now.stock.map((h) => [h.order_no, h.change])).toEqual([[1001, -1], [1002, -2], [1004, -3], [1005, -1]]);
+    expect(await oud(s)).toMatchObject({ quantity: 3, soldOnline: { "": 7 } });
+  });
+
+  it("an order cancelled or corrected while it waits in the line is taken as it is by then", async () => {
+    const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 50 }], ouds(1, 1, 1, 1));
+    const c = await pool.connect();
+    let all: Promise<{ result: string }[]>;
+    try {
+      /* the store's lock is held, so the first confirmation waits for it and the others wait in the line */
+      await c.query("BEGIN");
+      await so.shopLock(c, s.id);
+      all = Promise.all(s.orders.map((id) => confirm(s, id)));
+      await new Promise((r) => setTimeout(r, 200));
+      await c.query(`UPDATE store_orders SET status = 'cancelled' WHERE id = $1`, [s.orders[1]]);
+      await c.query(`UPDATE store_orders SET items = $2 WHERE id = $1`, [s.orders[2], JSON.stringify(ouds(7)[0].items)]);
+      await c.query("COMMIT");
+    } finally {
+      c.release();
+    }
+    expect((await all).map((r) => r.result)).toEqual(["ok", "changed", "ok", "ok"]);
+    const now = await left(s);
+    expect(now.orders.map((o) => o.status)).toEqual(["processing", "cancelled", "processing", "processing"]);
+    expect(now.orders[2].items).toMatchObject([{ qty: 7, took: 7 }]);
+    expect((await oud(s)).quantity).toBe(50 - 1 - 7 - 1);
+  });
+
+  it("the last piece, wanted by orders in the line and by customers ordering meanwhile, goes to one of them", async () => {
+    for (let round = 0; round < 6; round++) {
+      const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 1, kind: "standard" }], ouds(1, 1, 1));
+      await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-setup', $2)`, [s.id, JSON.stringify({ name: "T", slug: "t", pickup: true, pickupAddress: { city: "Amman", address: "Street 1" }, shipping: { mode: "seen" }, pays: ["cash"] })]);
+      const { slug } = (await pool.query(`SELECT slug FROM shops WHERE account_id = $1`, [s.id])).rows[0];
+      const buy = (i: number) => so.placeStoreOrder(slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Omar", phone: `07912345${round}${i}`, email: `o${i}@example.test`, pay: "cash", fulfil: "pickup" }, lang: "en" });
+      const [got, bought] = await Promise.all([Promise.all(s.orders.map((id) => confirm(s, id))), Promise.all([0, 1, 2].map(buy))]);
+      expect(got.map((r) => r.result).sort()).toEqual(["no-stock", "no-stock", "ok"]);
+      /* placed while it was still there (an order takes nothing until it is confirmed), or told it is gone */
+      for (const r of bought) expect([200, 409]).toContain(r.status);
+      const later = (await pool.query(`SELECT id FROM store_orders WHERE account_id = $1 AND status = 'pending'`, [s.id])).rows;
+      for (const r of await Promise.all(later.map((o) => confirm(s, String(o.id))))) expect(r.result).toBe("no-stock");
+      expect(await oud(s)).toMatchObject({ quantity: 0, soldOnline: { "": 1 } });
+      expect((await left(s)).stock.map((h) => h.change)).toEqual([-1]);
+    }
+  });
+
+  it("two servers, each with a line of its own, take the stock once and never below zero", async () => {
+    vi.resetModules();
+    const other = await import("./storeOrders");
+    expect(other.setStoreOrderStatus).not.toBe(so.setStoreOrderStatus);
+    const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 12 }], ouds(...Array(20).fill(1)));
+    const got = await Promise.all(s.orders.flatMap((id) => [confirm(s, id), other.setStoreOrderStatus(s.id, id, "processing", "pending")]));
+    expect(got.filter((r) => r.result === "ok")).toHaveLength(12);
+    const now = await left(s);
+    expect(now.orders.filter((o) => o.stock_taken && o.status === "processing")).toHaveLength(12);
+    expect(now.stock.map((h) => h.stock_after)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    expect(await oud(s)).toMatchObject({ quantity: 0, soldOnline: { "": 12 } });
+  });
 });
