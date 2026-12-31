@@ -3,7 +3,6 @@ import { hostOfStore } from "@/server/customDomains";
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import { cookies, headers } from "next/headers";
-import { onPhone } from "@/server/onPhone";
 import { publicStore, returnsWhilePaused, storeLoadingLook, storeRows } from "@/server/publicStore";
 import { storeClock, type PublicStore as Store } from "@/components/publicStore";
 import { MissingPage, MovedPage } from "@/components/StoreNotice";
@@ -147,6 +146,13 @@ const showEnglish = `try{var d=document.documentElement;if(localStorage.getItem(
 const showOneLanguage = `try{delete document.documentElement.dataset.boot}catch(e){}`;
 /** The script that shows the page as soon as it arrives, for a store drawn in this language (`one`: the store is in one language only) */
 const showScript = (lang: "en" | "ar", one: boolean) => (one ? showOneLanguage : lang === "en" ? showEnglish : null);
+
+/* A phone, from the browser's name (or its hint), so the store's first drawing is the phone layout */
+async function onPhone(): Promise<boolean> {
+  const h = await headers();
+  if (h.get("sec-ch-ua-mobile") === "?1") return true;
+  return /Mobi|iPhone|iPod|Android.+Mobile|Windows Phone/i.test(h.get("user-agent") ?? "");
+}
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const params = await props.params;
