@@ -92,7 +92,7 @@ const location = new URL("https://x.test/support");
 const storage = (kept: Record<string, string>) => ({ getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => void (kept[k] = v), removeItem: (k: string) => void delete kept[k], key: () => null, length: 0 });
 const [localStorage, sessionStorage] = [storage({ "seen-lang": "en" }), storage({})];
 const win = Object.assign(new EventTarget(), { location, localStorage, sessionStorage, history: { state: null, replaceState: () => {} }, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) });
-const doc = Object.assign(new EventTarget(), { documentElement: { lang: "", dir: "", dataset: {} }, body: {}, cookie: "", visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] });
+const doc = Object.assign(new EventTarget(), { documentElement: { lang: "", dir: "", dataset: {} }, body: { style: {} }, cookie: "", visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] });
 Object.assign(globalThis, { window: win, document: doc, localStorage, sessionStorage, location });
 Object.assign(globalThis, { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} });
 vi.stubGlobal("fetch", async () => new Response("{}"));
