@@ -526,6 +526,9 @@ html.dsb-on::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
 .dsb:hover > i, .dsb.drag > i { width: 6px; left: 3px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { .dsb > i { transition: none; } }
+/* a finger on a phone only looks at the bar: a swipe that starts on its strip scrolls the page as anywhere else, instead
+   of dragging the bar the other way */
+@media (pointer: coarse) and (max-width: 767.98px) { .dsb { pointer-events: none; } }
 /* boxes that scroll sideways keep their native bar, see-through until the pointer comes near it or the box scrolls
    (data-dsr, set by DashScrollbars.tsx useNearBars). The storefront preview and Diwan's copy of
    the dashboard keep their own bars. */
