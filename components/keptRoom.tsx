@@ -12,13 +12,14 @@ import { pageLocal } from "./pageStorage";
      store's name, two heights for this width and language (Dashboard.tsx);
    - `rooms`: on a phone, the home page's blocks whose height comes with the data (a note under a figure, a goal or none, a
      long name), each marked data-room once it is read (listShapes.tsx HOME_ROOM); for the same width and language too;
+   - `none`: the lists that were empty (globals.css .none-orders), whose page has a card in place of its rows;
    - `mark`: the bar has the courier proof's mark, which leaves less room for the page's name (DashboardBar.tsx ProofMark). */
 const KEPT = "bastah-room:";
-type Room = { w?: number; l?: string; above?: number; greet?: number; mark?: boolean; rooms?: Record<string, number> };
+type Room = { w?: number; l?: string; above?: number; greet?: number; mark?: boolean; rooms?: Record<string, number>; none?: string };
 
 /* for the first paint, long before the page's own code runs: globals.css .dk-proof-room and useHomeRoom draw from it */
 /* (no account is the tour, whose store has a goal) */
-export const keptRoomCode = `try{var d=document.documentElement,m=localStorage.getItem("bastah-account");if(!m)d.style.setProperty("--home-goal","87px");var r=m&&JSON.parse(localStorage.getItem("${KEPT}"+m)||"null");if(r){if(r.mark)d.dataset.proofRoom="1";if(r.w===innerWidth&&r.l===d.lang){d.style.setProperty("--home-above",(+r.above||0)+"px");d.style.setProperty("--home-greet",(+r.greet||0)+"px");for(var k in r.rooms)if(r.rooms[k]>0&&r.rooms[k]<3000)d.style.setProperty("--home-"+k,r.rooms[k]+"px")}}}catch(e){}`;
+export const keptRoomCode = `try{var d=document.documentElement,m=localStorage.getItem("bastah-account");if(!m)d.style.setProperty("--home-goal","87px");var r=m&&JSON.parse(localStorage.getItem("${KEPT}"+m)||"null");if(r){if(r.mark)d.dataset.proofRoom="1";if(r.none)d.dataset.none=r.none;if(r.w===innerWidth&&r.l===d.lang){d.style.setProperty("--home-above",(+r.above||0)+"px");d.style.setProperty("--home-greet",(+r.greet||0)+"px");for(var k in r.rooms)if(r.rooms[k]>0&&r.rooms[k]<3000)d.style.setProperty("--home-"+k,r.rooms[k]+"px")}}}catch(e){}`;
 export function KeptRoomScript() {
   const sent = useRef(false);
   useServerInsertedHTML(() => {
@@ -45,6 +46,17 @@ export function keepRoom(room: Room) {
   } catch {
     /* storage blocked: the page moves, as before */
   }
+}
+
+/** A list was read: whether it is empty (undefined: not read yet) */
+export function useKeepNone(list: "orders" | "products", empty: boolean | undefined) {
+  useEffect(() => {
+    if (empty === undefined || !signedInAs()) return;
+    const was = (document.documentElement.dataset.none ?? "").split(" ").filter((l) => l && l !== list);
+    const none = [...was, ...(empty ? [list] : [])].join(" ");
+    document.documentElement.dataset.none = none;
+    keepRoom({ none });
+  }, [list, empty]);
 }
 
 /** The home page's. `settled`: what stands there is known now. Gives the empty room the page starts with, and what its

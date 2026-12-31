@@ -5,8 +5,9 @@ import { joinRoom, keptRoomCode } from "./keptRoom";
 
 const start = (kept: unknown, { width = 390, lang = "ar", account = "a@x.com" as string | null, blocked = false } = {}) => {
   const set: Record<string, string> = {};
+  const dataset: Record<string, string> = {};
   vi.stubGlobal("innerWidth", width);
-  vi.stubGlobal("document", { documentElement: { lang, dataset: {}, style: { setProperty: (k: string, v: string) => void (set[k] = v) } } });
+  vi.stubGlobal("document", { documentElement: { lang, dataset, style: { setProperty: (k: string, v: string) => void (set[k] = v) } } });
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => {
       if (blocked) throw new Error("blocked");
@@ -15,7 +16,7 @@ const start = (kept: unknown, { width = 390, lang = "ar", account = "a@x.com" as
     },
   });
   new Function(keptRoomCode)();
-  return set;
+  return Object.keys(dataset).length ? { ...set, dataset } : set;
 };
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,6 +41,10 @@ describe("the room before the first paint", () => {
   });
   it("works with what was kept before the blocks were", () => {
     expect(start({ w: 390, l: "ar", above: 0, greet: 100 })).toEqual({ "--home-above": "0px", "--home-greet": "100px" });
+  });
+  it("says which lists were empty, in any width", () => {
+    expect(start({ none: "orders products" })).toEqual({ dataset: { none: "orders products" } });
+    expect(start({ none: "" })).toEqual({});
   });
   it("in the tour (no account) has the room of its store's goal", () => {
     expect(start(null, { account: null })).toEqual({ "--home-goal": "87px" });

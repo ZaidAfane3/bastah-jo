@@ -57,7 +57,8 @@ import type { Lang } from "./content";
 import { arCount, countNum } from "./arCount";
 import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
-import { ProductRowsShape } from "./listShapes";
+import { useKeepNone } from "./keptRoom";
+import { NoneShape, ProductRowsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
@@ -1202,6 +1203,7 @@ export function Products() {
   /* no product at all, not even a deleted one: the app's one empty state, and no search, filter, sort or «تحديد الكل»
      above it (nothing to look through; owner, 16 Dec 2026). They come back with the first product. */
   const noProducts = ready && items.length === 0;
+  useKeepNone("products", ready ? noProducts : undefined);
   const openRow = (x: Product) => {
     if (x.id === editing) {
       /* the open product on a narrow screen: its editor shows again */
@@ -1294,6 +1296,7 @@ export function Products() {
           </div>
         )}
         {/* the list at the start (on the right in Arabic), the editor beside it; under 1100 px one of them, with a way back */}
+        {!ready && <NoneShape of="products" />}
         {noProducts && editing === null ? (
           <EmptyState icon={<Ico {...IC.box} size={48} />} title={p.empty} hint={p.emptyHint} action={{ label: <>+ {p.newProduct}</>, onClick: () => leave(openNew) }} />
         ) : (

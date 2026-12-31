@@ -1,5 +1,5 @@
 import { KeptRoomScript } from "./keptRoom";
-import { HOME_ROOM, ListTopShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
+import { HOME_ROOM, ListTopShape, NoneShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { MyThemeCardShape, ThemeCardShape } from "./ThemeSkeletons";
 
@@ -420,7 +420,7 @@ function Orders() {
         line="w-[27rem] max-md:w-[188px]"
         phone={{ mt: 0, mb: 14, gap: 12, h: [31.2, 34.9], wrap: [403.1, 364.3], h2: [31.2, 31.2], lh: [20.3, 25.6], sub: 2 }}
         end={
-          <div className="flex flex-wrap items-center gap-2.5 max-md:w-full max-md:gap-2">
+          <div className="with-orders flex flex-wrap items-center gap-2.5 max-md:w-full max-md:gap-2">
             <Pill w="w-[92px] max-md:w-[86px]" h="h-[40px] max-md:h-[44px]" />
             <Pill w="w-[72px] max-md:w-[66px] max-md:rtl:w-[60px]" h="h-[40px] max-md:h-[44px]" />
             <Pill w="w-[124px] max-md:ms-auto max-md:rtl:w-[111px]" h="h-[35px] max-md:h-[44px]" />
@@ -428,6 +428,7 @@ function Orders() {
           </div>
         }
       />
+      <NoneShape of="orders" />
       <div className="grid grid-cols-5 gap-3.5 pb-1.5 max-md:grid-cols-1 max-md:pb-0">
         {["w-11", "w-28", "w-20", "w-28", "w-[4.5rem]"].map((w, i) => (
           <div key={i} className={`h-[clamp(240px,calc(100vh-346px),640px)] overflow-hidden rounded-[18px] bg-soft p-3 max-md:h-auto ${i ? "max-md:hidden" : ""}`}>
@@ -596,6 +597,7 @@ function Products() {
           </div>
         }
       />
+      <NoneShape of="products" />
       <div className="grid grid-cols-[minmax(0,370px)_minmax(0,1fr)] items-start gap-5 max-md:grid-cols-1">
         <div className={`${box} !border-fg/10 flex h-[436px] flex-col overflow-hidden max-md:h-auto`}>
           <div className="grid gap-2.5 border-b border-dk-line px-3.5 pb-3 pt-3.5 max-md:gap-[10px] max-md:px-[14px] max-md:pb-[12px] max-md:pt-[14px]">

@@ -29,7 +29,8 @@ import { STEP_OF_STATUS, noticeWay } from "./orderNoticeRules";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { dateText } from "./jordanTime";
-import { OrderCardsShape } from "./listShapes";
+import { useKeepNone } from "./keptRoom";
+import { NoneShape, OrderCardsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { SpeedBadge } from "./ShipSpeed";
 import { EmptyState } from "./dash/EmptyState";
@@ -1216,6 +1217,7 @@ export function Orders() {
      state instead of the board or the table, with «+ طلب جديد» in it; the filter, «تحديد» and board/table switch are
      gone too, nothing to sort through (owner, 16 Dec 2026) */
   const noOrders = !loading && !failed && all.length === 0 && archivedList.length === 0 && serverArchived === 0;
+  useKeepNone("orders", loading || failed ? undefined : noOrders);
   /* under the archive's chips: their own "Load more" (the board's pages are not theirs) */
   const archLine = archRows && (!!arch?.next || archMore === "failed") && (
     <div className="mt-3 flex flex-col items-center gap-2 text-sm">
@@ -1270,7 +1272,7 @@ export function Orders() {
           </div>
           {/* loading: grey shapes, as a store with no orders has none of these (owner, 29 Dec 2026) */}
           {loading ? (
-          <div className="flex flex-wrap items-center gap-2.5" aria-hidden>
+          <div className="with-orders flex flex-wrap items-center gap-2.5" aria-hidden>
             {["w-[92px] max-md:w-[86px]", "w-[66px] max-md:w-[60px]", "w-[112px] max-md:ms-auto", "w-[98px] max-md:!h-[48px] max-md:w-full"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full max-md:h-[44px] ${width}`} />)}
           </div>
           ) : !noOrders && (
@@ -1303,6 +1305,7 @@ export function Orders() {
         {/* what a new order needs did not come: only its button waits */}
         {listsFailed && !failed && <KindFailed lang={lang} kinds={["products", "setup"]} className="mb-3" />}
 
+        {loading && <NoneShape of="orders" />}
         {noOrders ? (
           <EmptyState
             icon={<TwoTone {...IC.orders} size={48} />}

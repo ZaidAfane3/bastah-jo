@@ -29,6 +29,9 @@ export const HOME_ROOM = {
   carts: "max-md:h-[var(--home-carts,265px)] max-md:overflow-hidden max-md:ltr:h-[var(--home-carts,259px)]",
 };
 
+/** In place of what follows it, on a phone whose browser saw this list empty the last time (globals.css): the empty card */
+export const NoneShape = ({ of }: { of: "orders" | "products" }) => <Skeleton className={`none-${of} hidden h-[304px] w-full !rounded-[18px] ${of === "products" ? "rtl:h-[280px]" : ""}`} />;
+
 /** The products' list (Products.tsx): four blocks; on a phone the rows themselves, picture, name, stock and price */
 export const ProductRowsShape = () => (
   <>
