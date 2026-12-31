@@ -36,6 +36,86 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 
 All the fixes of this round are in pull requests; none is still being built.
 
+## Report for the person who built the app: why it got slow
+
+Grouped by habit, not by pull request. Only causes that were measured. The numbers are from made-up stores on a test machine; "huge" is 2,000 products
+and 60,000 orders. The code and the last 50 commits show what was done, seldom why. Where the code gives a reason, it is said; elsewhere the reason isn't known.
+
+**In short:** the app is quick for a small store. It slows down because it reads, sends or works out everything where a little would do, and does it again when nothing changed.
+
+### 1. Reading everything to answer a small question
+The most common cause, and the one that grows with every order.
+
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `components/useStoreOrders.ts`: Home and Reports download every order again each minute | 5,000 orders: 523 KB and 608 ms of CPU a check, now 0.2 KB and 8 ms | [#128](https://github.com/ZaidAfane3/bastah-jo/pull/128) |
+| `server/wallet.ts`: one day's Wallet reads all orders and their history | 1,234 → 46 ms, huge store. 10 at once ended a server with 512 MB of heap | [#145](https://github.com/ZaidAfane3/bastah-jo/pull/145) |
+| `server/connect/tools.ts`: one order asked for by Claude reads the whole store | 1,432 → 10 ms, 5,000 orders | [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) |
+| `server/storeOrders.ts` catalogOf: a cart of one product cleans all products | 50 carts at once: another store's order waits 2,871 → 179 ms | [#143](https://github.com/ZaidAfane3/bastah-jo/pull/143) |
+| `app/api/orders/route.ts`: the board counts the same orders three times | 163 → 74 ms, 60,000 orders | [#144](https://github.com/ZaidAfane3/bastah-jo/pull/144) |
+
+**Do instead:** let the database pick the rows. Before writing a read, ask what it costs a store with 60,000 orders. A check that repeats should ask only "what changed since last time?".
+
+### 2. Doing finished work again
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `app/[slug]/page.tsx`: each store page is drawn twice, as a loading screen and as the store, with all products sent both times | 39 → 26 KB, about 55 → 40 ms of CPU, small store. The loading screen covered questions of about 4 ms | [#142](https://github.com/ZaidAfane3/bastah-jo/pull/142) |
+| `server/publicStore.ts`: saved products are decrypted and cleaned on every visit | about 95 → 4 ms, huge store | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) |
+| `components/safe.ts`: clean text goes through every cleaning step again | about 490 → 275 ms of CPU a view, huge store | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) |
+| The finished page is thrown away after each visitor | 16 → 148 small-store pages a second, 50 visitors | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) |
+| `app/[slug]/og.png/route.tsx`: the share card is drawn on each request | 635 → 15 ms | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) |
+| `server/schema.ts`: old repairs run again when a deploy changes the tables | about 1 s → 0.2 s, 1.5 million history rows | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) |
+| `server/mediaSizes.ts`: small photo copies are lost at each deploy | 24 photos: 1,806 → 269 ms | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) |
+
+**Do instead:** keep a costly result under a mark of what it was made from (a row's version, a picture's hash), and check the mark each time. Then nothing old is shown and nothing needs clearing.
+
+### 3. Sending every visitor what only some need
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `app/globals.css`: every page waits for the styles of 26 themes | First paint on a slow line 7.6 → 5.6 s, small store | [#149](https://github.com/ZaidAfane3/bastah-jo/pull/149) |
+| `components/MerchantPopup.tsx`: every theme's code on nearly every merchant page, for a pop-up seldom there | Home's code 861 → 563 KB | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) |
+| Small boxes that show the full photo | Orders page 3,432 → 183 KB of photos | [#126](https://github.com/ZaidAfane3/bastah-jo/pull/126) |
+
+**Do instead:** what belongs to one theme or one pop-up is loaded when it is used. A photo in a small box always says its size; the small copies were already there.
+
+### 4. Drawing or counting a whole list on every key
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `components/Products.tsx`: a letter in the editor draws every product's row | 191 → 93 ms with 200 products, 1,369 → 119 ms with 2,000, old device | [#146](https://github.com/ZaidAfane3/bastah-jo/pull/146) |
+| `components/storefront/sections.tsx`: a category draws all its products | 1,400 products: 6.6 → 0.6 s, old device | [#147](https://github.com/ZaidAfane3/bastah-jo/pull/147) |
+| `components/Dashboard.tsx`: a letter in the goal's box reads every order six times | about 105 → 5 ms, 60,000 orders | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) |
+
+**Do instead:** a long list is a component of its own that typing doesn't touch, and starts with the rows on screen. Try each page with 2,000 rows and a slowed processor.
+
+### 5. One email per request, for the whole platform
+`server/orderMail.ts` sent one email every 1.2 s for all of Bastah. 400 emails took about 7.8 minutes (worked out from 34 sent in 40 s), and every store waited behind them. Now 9.0 s: [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133).
+The file says why: the email service takes only a few requests a second. But one request may carry many emails.
+
+**Do instead:** when a service limits requests, look first for its way to send many at once. A shared line must not let one store hold up the rest.
+
+### 6. A store's whole product list is one saved value
+The list is one encrypted text, so changing one price writes all of it again: 1,991 KB of database log for 2,000 products, 200 KB for 200. Squeezed before encryption it is 106 KB and 15 KB: [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), switched off for now.
+This is also why causes 1 and 2 cost so much: no single product can be read on its own. The hunt did not change that; it would be a large job, to think about before stores with thousands of products come.
+
+**Do instead:** new data that grows gets a table with a row for each thing, as orders have.
+
+### 7. Database questions never tried on a big database
+| Where | Measured | Fixed by |
+| --- | --- | --- |
+| `server/db.ts`: Postgres compiles Diwan's big queries before running them | 1,520 → 113 ms, 1,000 stores | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) |
+| `server/storeOrders.ts` customerHistory: no index for old orders | One order 113 → 83 ms, 60,000 orders | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) |
+| `server/activityDetail.ts`: a store's log is looked for in everyone's | 90 → 21 ms, 300,000 lines | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) |
+
+**Do instead:** run `EXPLAIN (ANALYZE, BUFFERS)` on a new query with at least 60,000 orders. Thousands of pages read for a few rows often means an index is missing.
+
+### What was already done well
+- **Small stores are quick.** With 100 orders, the Orders board answers in 9.6 ms and the Wallet in 5 ms.
+- **No memory leak was found.** Memory came back to 124 to 131 MB after each kind of request.
+- **Each rule lives in one place.** The money rules could be kept as they were while the reading around them changed: 1,827 Wallet periods compared, 0 different.
+- **Over 7,200 automatic tests,** which caught a mistake in one of the fixes ([#147](https://github.com/ZaidAfane3/bastah-jo/pull/147)). GitHub doesn't run them, though: its check only builds the app and checks its types.
+- **Emails are claimed before they are sent,** so a server stopped halfway loses none. The faster way was built on that, and in the tests none went twice.
+- **The comments say what must stay true,** which made it possible to change these files safely.
+
 ## How things are measured
 
 - A production build (`next build`, `next start`) on a 4-core Linux machine with Node 22 and PostgreSQL 16, on made-up data only.
