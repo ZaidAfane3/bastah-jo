@@ -1021,7 +1021,9 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .dk-av:not(.big) { width: 36px; height: 36px; }
   /* the name takes the room the buttons leave and is cut short there, so they always stay on one row, the courier proof's
      mark among them */
-  .dk-crumbs { flex: 1 1 0; max-width: none; }
+  .dk-crumbs { flex: 1 1 0; max-width: none; container-type: inline-size; }
+  /* on the narrowest phones a letter or two of it say nothing: the page's own title does, right under the bar */
+  @container (max-width: 44px) { .dk-crumbs b { opacity: 0; } }
   .dk-isb-pill { height: 44px; }
   .dk-isb-x::before { content: ""; position: absolute; inset: -11px; }
   .dk-isb-x { position: relative; }

@@ -701,7 +701,7 @@ export function Dashboard() {
                       ) : (
                         <div className="flex flex-wrap items-center gap-x-1.5 whitespace-nowrap">
                           {m.money ? (
-                            <Jod num={<AnimatedNumber value={m.value} decimals={moneyDecimals(m.value, MERCHANT_MONEY)} />} lang={lang} className="flex items-center gap-x-1.5" numAs="b" numClass="dk-kpi text-[22px] tabular-nums" curClass="text-xs font-medium text-muted" />
+                            <Jod num={<AnimatedNumber value={m.value} decimals={moneyDecimals(m.value, MERCHANT_MONEY)} />} lang={lang} className="flex items-center gap-x-1.5 max-md:flex-wrap" numAs="b" numClass="dk-kpi text-[22px] tabular-nums" curClass="text-xs font-medium text-muted" />
                           ) : (
                             <b dir="ltr" className="dk-kpi text-[22px] tabular-nums"><AnimatedNumber value={m.value} /></b>
                           )}
