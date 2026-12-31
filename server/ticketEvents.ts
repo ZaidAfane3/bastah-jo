@@ -33,7 +33,7 @@ export async function ticketChanged(number: number, accountId: string | number, 
 
 /* ---------------- the one listening connection (per server process) ---------------- */
 
-type Sub = { match: (e: TicketEvent) => boolean; send: (e: TicketEvent | null) => void };
+type Sub = { match: (e: TicketEvent) => boolean; send: (e: TicketEvent | null) => void; end: () => void };
 type Hub = {
   subs: Set<Sub>;
   client: Client | null;
@@ -45,6 +45,8 @@ type Hub = {
   /* open streams, per account or staff member, and in all */
   open: Map<string, number>;
   total: number;
+  /* the server was asked to stop (endStreams) */
+  stopping?: boolean;
 };
 
 /* kept on globalThis, so the dev server's reloads keep the same connection and streams instead of opening new ones */
@@ -130,6 +132,13 @@ async function listen(): Promise<void> {
   }, 60_000);
 }
 
+/** Ends every open stream, and opens none any more: the server was asked to stop (server/quickStop.ts). The pages open
+    their stream again by themselves (components/ticketStream.ts). */
+export function endStreams(): void {
+  hub.stopping = true;
+  for (const s of [...hub.subs]) s.end();
+}
+
 /* ---------------- one page's stream ---------------- */
 
 /* open streams at most, per account or staff member (his tabs and devices; only tabs in view keep one open) and on
@@ -156,6 +165,8 @@ const STREAM_HEADERS = {
     the person (for the per-person ceiling); `still` checks every minute that they may still listen. The caller has
     already checked who is asking and that the ticket is theirs. */
 export function eventStream(req: NextRequest, who: string, match: (e: TicketEvent) => boolean, still: () => Promise<boolean>): NextResponse {
+  /* asked for while the server stops: the page tries again in a second or two, at the new one */
+  if (hub.stopping) return answer({ result: "stopping" }, 503);
   if ((hub.open.get(who) ?? 0) >= PER_PERSON || hub.total >= IN_ALL) return answer({ result: "too-many" }, 429);
   hub.open.set(who, (hub.open.get(who) ?? 0) + 1);
   hub.total++;
@@ -176,6 +187,7 @@ export function eventStream(req: NextRequest, who: string, match: (e: TicketEven
   const sub: Sub = {
     match,
     send: (e) => write(e ? `event: ticket\ndata: ${JSON.stringify({ n: e.n, k: e.k })}\n\n` : `event: resync\ndata: {}\n\n`),
+    end: () => stop(),
   };
   function stop() {
     if (done) return;

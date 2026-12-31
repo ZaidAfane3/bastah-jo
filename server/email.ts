@@ -4,6 +4,7 @@ import { cutText, mailboxOf } from "@/components/safe";
 import { countTry, forgetTries, limitReached } from "./auth";
 import { emailKey } from "./crypto";
 import { type Email, htmlOf, textOf } from "./emailLayout";
+import { untilDone } from "./untilDone";
 
 /* Bastah's emails, sent through Resend (https://resend.com). Two settings in the server's environment turn it on:
    - RESEND_API_KEY: an API key from Resend (Sending access is enough);
@@ -207,8 +208,8 @@ async function sendAgain(e: Email): Promise<void> {
     moment, it is tried again a few times over about a minute, and never delivered twice. `failed`: told when it did not go. */
 export function sendEmailSoon(e: Email, what: string, failed?: (err: unknown) => void): void {
   if (!emailOn()) return;
-  void sendAgain(e).catch((err) => {
+  untilDone(sendAgain(e).catch((err) => {
     console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err);
     failed?.(err);
-  });
+  }));
 }

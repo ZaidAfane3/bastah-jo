@@ -1,5 +1,6 @@
 import { seal } from "./crypto";
 import { db } from "./db";
+import { untilDone } from "./untilDone";
 
 /* The merchant log (table merchant_log): what each merchant did with his account and his store, for Diwan's "Merchant
    log" page and each store's page (app/api/diwan/merchant-log). Only what happened and, for a few lines, from what to
@@ -73,7 +74,7 @@ export type MerchantMeta = Record<string, string | number | boolean | null>;
 /** Adds a line to the merchant log, without waiting for it */
 export function logMerchant(accountId: string | number | null | undefined, action: MerchantAction, meta?: MerchantMeta): void {
   if (accountId === null || accountId === undefined || accountId === "") return;
-  void logMerchantNow(accountId, action, meta).catch((e) => console.error("[merchant-log]", action, e));
+  untilDone(logMerchantNow(accountId, action, meta).catch((e) => console.error("[merchant-log]", action, e)));
 }
 
 /** Adds a line to the merchant log (with a client: inside its transaction) */

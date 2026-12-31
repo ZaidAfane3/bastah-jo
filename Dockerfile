@@ -31,4 +31,6 @@ COPY --from=build /app/next.config.mjs ./
 COPY --from=build /app/BUILD_TIME ./BUILD_TIME
 USER node
 EXPOSE 3000
-CMD ["npm", "start", "--", "-H", "0.0.0.0"]
+# What `npm start` runs, without npm staying beside the server all its life (about 88 MB); Docker's stop signal reaches
+# the server itself
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]

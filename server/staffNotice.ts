@@ -2,6 +2,7 @@ import { db } from "./db";
 import { emailOn, sendEmailSoon } from "./email";
 import { type StaffChange, staffChangeEmail, wordsIn } from "./emailWords";
 import { DEV_EMAIL } from "./staff";
+import { untilDone } from "./untilDone";
 
 /* Tells Diwan's other owners by email that the staff changed (a member added, their access turned off or back on, their
    password or 2-step reset, their email corrected before they confirmed it): what changed, who did it and when, with a link to Diwan's Activity page. Every staff
@@ -13,7 +14,7 @@ export function tellOtherStaff(actor: { id: string; name: string }, change: Staf
   if (!emailOn()) return;
   const at = new Date();
   const words = (l: "ar" | "en") => staffChangeEmail(l, { change, target: `${target.name} (${target.email})`, by: actor.name, at });
-  void (async () => {
+  untilDone((async () => {
     /* only members who have signed in (an address typed when adding a member, never used, may be a stranger's); the member
        the change was made to is told too, even when it turned their access off, so it can't happen quietly */
     const told = change === "added" ? null : target.id ?? null;
@@ -28,5 +29,5 @@ export function tellOtherStaff(actor: { id: string; name: string }, change: Staf
       const w = wordsIn(r.lang, words);
       sendEmailSoon({ to, lang: w.lang, help: "staff", ...w.words }, `the staff ${change} notice`);
     }
-  })().catch((e) => console.error(`[email] the staff ${change} notice: the staff list could not be read:`, (e as Error)?.message ?? e));
+  })().catch((e) => console.error(`[email] the staff ${change} notice: the staff list could not be read:`, (e as Error)?.message ?? e)));
 }

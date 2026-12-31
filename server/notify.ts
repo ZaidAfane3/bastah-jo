@@ -15,6 +15,7 @@ import { shopOf } from "./campaigns";
 import { orderForEmail } from "./orderEmailData";
 import { resendTurn } from "./resendPace";
 import type { StockAlert } from "./stockAlerts";
+import { untilDone } from "./untilDone";
 
 /* Puts a message in a merchant's bell (the notifications table). The bell shows it in their language from the kind and
    its params (components/notifications.ts holds the wording). Kinds Bastah's side sends:
@@ -240,14 +241,14 @@ const allowed = (kind: NotifyKind, words: Words) => (prefs: NotifyPrefs): Words 
 
 /* `pick`: the words to send, from what he chose on Customize notifications, or null to send nothing */
 function sendToOwner(accountId: string, pick: (prefs: NotifyPrefs) => Words | null, what: string) {
-  void owner(accountId)
+  untilDone(owner(accountId)
     .then((o) => {
       const words = o ? pick(o.prefs) : null;
       if (!o || !words) return;
       const w = wordsIn(o.lang, words);
       sendEmailSoon({ to: o.to, lang: w.lang, help: "dashboard", ...w.words }, what, (e) => void noteEmailFailure({ accountId, kind: "owner", ref: what, status: statusOf(e) }));
     })
-    .catch((e) => console.error(`[email] ${what}: the owner's address could not be read:`, (e as Error)?.message ?? e));
+    .catch((e) => console.error(`[email] ${what}: the owner's address could not be read:`, (e as Error)?.message ?? e)));
 }
 
 function emailOwner(accountId: string, kind: NotifyKind, p: Params, noticeId?: string | number) {
@@ -358,7 +359,7 @@ const batches = (g.dukkanOrderEmails ??= new Map());
 function sendOrders(accountId: string, b: NewOrder & { count: number }) {
   const send = (order?: ReceiptOrder) => sendToOwner(accountId, allowed("orderPlaced", (l) => orderPlacedEmail(l, { ...b, ...(order ? { order } : {}) })), "the orderPlaced email");
   if (b.count > 1) return send();
-  void (async () => {
+  untilDone((async () => {
     const pool = await db();
     const shop = await shopOf(pool, accountId);
     return orderForEmail(pool, accountId, { number: b.number }, shop?.store ?? "");
@@ -366,7 +367,7 @@ function sendOrders(accountId: string, b: NewOrder & { count: number }) {
     .then((o) => send(o ?? undefined), (e) => {
       console.error("[email] the new order could not be read for its email:", (e as Error)?.message ?? e);
       send();
-    });
+    }));
 }
 
 function orderPlaced(accountId: string, o: NewOrder) {

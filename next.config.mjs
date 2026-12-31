@@ -11,6 +11,9 @@ const nextConfig = {
      is switched off: it answers 404. Left on, anyone could ask it to resize a store's largest picture over and over and
      use up the server's memory and disk. */
   images: { unoptimized: true },
+  /* Next otherwise loads the code of every page and API address (over 300) as it starts, and answers nobody meanwhile: a
+     deploy left visitors without a page 2 s longer. Off, each is loaded when it is first asked for. */
+  experimental: { preloadEntriesOnStart: false },
   /* no "X-Powered-By: Next.js": it only tells a visitor what the server runs */
   poweredByHeader: false,
   /* Security headers on every page, file and API answer. Frames: SAMEORIGIN, not DENY, because the theme store shows a

@@ -10,6 +10,7 @@ import { LONG_LEFT, LONG_MINUTES } from "@/server/longCodes";
 import { orderAt, returnRef, storeReturns } from "@/server/returns";
 import { shopperKey } from "@/server/shoppers";
 import { mailLangOf } from "@/server/storeEnglish";
+import { untilDone } from "@/server/untilDone";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (o?.email)
       /* an order's presses one after the other: a try is handed back (nothing sent, or the code of the last minute is
          still good) before the next press counts its own, so quick presses never use them up and bring a long code too */
-      void oneAtATime(`return-code:${o.id}`, async () => {
+      untilDone(oneAtATime(`return-code:${o.id}`, async () => {
         const s = await storeReturns(o.accountId);
         /* the store stopped taking requests: only an order that has one already, to follow it */
         if (!s.ask && !(await (await db()).query(`SELECT 1 FROM order_returns WHERE store_order_id = $1 LIMIT 1`, [o.id])).rows.length) return;
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
         const { sent, long } = await sendCodeOrLong(r, "order-return", short, longReturnRef(o.id), o.email, to, words(LONG_MINUTES));
         if (sent !== "sent") (hold as (() => void) | null)?.();
         if (sent !== "sent" || long || note.reused) back();
-      }).catch((e) => console.error("[returns] the code could not be sent:", (e as Error)?.message ?? e));
+      }).catch((e) => console.error("[returns] the code could not be sent:", (e as Error)?.message ?? e)));
     return answer({ result: "sent", again: RESEND_SECONDS });
   })(req);
 }

@@ -7,6 +7,7 @@ import { formOk } from "@/server/forms";
 import { LONG_LEFT, LONG_MINUTES } from "@/server/longCodes";
 import { canSendCode } from "@/server/sendCode";
 import { longShopperRef, shopperByEmail, shopperKey, shopperRef } from "@/server/shoppers";
+import { untilDone } from "@/server/untilDone";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export const POST = guarded(async (req: NextRequest) => {
     const inbox = shopperKey(inboxKey(email));
     /* one mailbox's presses one after the other: a try is handed back (nothing sent, or the code of the last minute is still
        good) before the next press counts its own */
-    void oneAtATime(`shopper-code:${inbox}`, async () => {
+    untilDone(oneAtATime(`shopper-code:${inbox}`, async () => {
       const each = reserveTry(`shopper-code-each:${inbox}|${visitorIp(req)}`, A_DAY_EACH, 24 * 60);
       const all = each && reserveTry(`shopper-code-day:${inbox}`, A_DAY, 24 * 60);
       const note: { reused?: boolean } = {};
@@ -68,7 +69,7 @@ export const POST = guarded(async (req: NextRequest) => {
         all?.();
         each?.();
       }
-    }).catch((e) => console.error("[shopper] a sign-in code could not be sent:", (e as Error)?.message ?? "error"));
+    }).catch((e) => console.error("[shopper] a sign-in code could not be sent:", (e as Error)?.message ?? "error")));
   }
   return answer({ result: "sent", resend: RESEND_SECONDS });
 });

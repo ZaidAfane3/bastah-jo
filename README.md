@@ -371,6 +371,13 @@ Every push to `main` runs `.github/workflows/docker-publish.yml`: a type check a
 image (`Dockerfile`, `node:26-alpine`) is built, pushed to GitHub's registry and deployed to the server. Changes go in
 through pull requests; `main` is protected.
 
+The server replaces the old container with the new one (`deploy/deploy.sh`), so a store has no page from the moment the
+old one is asked to stop until the new one answers: about 3 seconds. Three things keep that short. The container runs
+Next itself, not `npm start`. The live streams of open dashboards and the connections
+nobody uses end at once (`server/quickStop.ts`); requests in progress and the emails they started are finished first
+(`server/untilDone.ts`), within the 10 seconds Docker gives. And each page's code is loaded when it is first asked for, not all at the start
+(`preloadEntriesOnStart` in `next.config.mjs`).
+
 ## Status
 
 Under development, not launched yet. Testimonials and dashboard figures are placeholder sample content. What has to

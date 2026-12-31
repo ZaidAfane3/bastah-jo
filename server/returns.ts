@@ -37,6 +37,7 @@ import { jordanDayNumber } from "@/components/jordanTime";
 import { roundFils } from "@/components/moneyText";
 import { langOr } from "@/components/langs";
 import { isObj } from "@/components/isObj";
+import { untilDone } from "./untilDone";
 
 /* Return requests («طلبات الإرجاع»; the rules both sides share: components/returnRules.ts; the tables: server/schema.ts
    order_returns, order_return_photos, order_return_links, store_returns).
@@ -717,7 +718,7 @@ const RETURN_MAILS_A_DAY = 200;
     once the step is committed. It goes at once; refused for now or unanswered, it stays in line and is tried again, never
     sent twice (server/orderMail.ts). Nothing goes for an order with no email (or one the merchant added himself). */
 function returnMailSoon(accountId: string, id: string, kind: ReturnMail["kind"]): void {
-  void returnMail(accountId, id, kind).catch((e) => console.error(`[returns] the "${kind}" email could not be sent:`, (e as Error)?.message ?? e));
+  untilDone(returnMail(accountId, id, kind).catch((e) => console.error(`[returns] the "${kind}" email could not be sent:`, (e as Error)?.message ?? e)));
 }
 async function returnMail(accountId: string, id: string, kind: ReturnMail["kind"]): Promise<void> {
   if (!emailOn()) return;

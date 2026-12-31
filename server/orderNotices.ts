@@ -18,6 +18,7 @@ import { text } from "./rowValues";
 import { ORDER_EMAILS_PER_DAY } from "@/components/diwan/platformSettings";
 import { langOr } from "@/components/langs";
 import { inboxKey } from "@/components/safeOrder";
+import { untilDone } from "./untilDone";
 
 /* The emails a store's customer gets after each step of his order (the steps, their starting words and the rules of
    the merchant's texts: components/orderNoticeRules.ts). The merchant chooses them on Marketing > Customer notifications
@@ -125,18 +126,21 @@ export async function saveOrderNotice(accountId: string, body: Record<string, un
 export function orderNoticeSoon(accountId: string | number, orderId: string | number, status: string): void {
   const step = STEP_OF_STATUS[status];
   if (!step) return;
-  void claimOrderNotice(String(accountId), String(orderId), step).then((c) => (c ? line.go() : undefined)).catch((e) => console.error(`[order notices] ${step} could not be sent:`, (e as Error)?.message ?? e));
+  /* a stopping server waits for the claim only: once claimed it is in line, and the line goes on after a restart */
+  const claimed = claimOrderNotice(String(accountId), String(orderId), step);
+  untilDone(claimed);
+  void claimed.then((c) => (c ? line.go() : undefined)).catch((e) => console.error(`[order notices] ${step} could not be sent:`, (e as Error)?.message ?? e));
 }
 
 /** Sends the customer the «وصلنا طلبك» email of an order he just placed on the store's page (the "received" step), to
     the email he gave, if any, with the same rules as the other steps. Never throws and never waits: call it once the
     order is committed (or corrected, its claim taken back: server/storeOrders.ts placeStoreOrder). */
 export function orderReceivedSoon(accountId: string | number, orderId: string | number): void {
-  void (async () => {
+  untilDone((async () => {
     const c = await claimOrderNotice(String(accountId), String(orderId), "received", true);
     /* one that can never go takes nothing of the day */
     if (c && !(await line.sendNow(c.claimed))) c.back();
-  })().catch((e) => console.error("[order notices] received could not be sent:", (e as Error)?.message ?? e));
+  })().catch((e) => console.error("[order notices] received could not be sent:", (e as Error)?.message ?? e)));
 }
 
 /* the day's allowance a step's email takes from. «وصلنا طلبك» has one of its own (the same number): it goes for every

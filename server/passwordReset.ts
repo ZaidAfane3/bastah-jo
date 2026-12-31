@@ -14,6 +14,7 @@ import { cookieLang } from "./lang";
 import { sameHex, tokenHash } from "./tokenHash";
 import { langOf, langOr } from "@/components/langs";
 import { EMAIL_MAX } from "@/components/limits";
+import { untilDone } from "./untilDone";
 
 /* A forgotten password, by a one-time code (app/api/auth/reset/...). The merchant types the email or mobile of his
    account, gets a 6-digit code there (server/sendCode.ts), types it, and picks a new password.
@@ -139,13 +140,13 @@ export async function requestCode(req: NextRequest, c: Contact, asked: CodeLang 
      the language the account last used Bastah in, else the browser's own language, else Arabic */
   const first = (req.headers.get("accept-language") ?? "").trim().slice(0, 2).toLowerCase();
   const lang: CodeLang = asked ?? cookieLang(req) ?? langOf(a.lang) ?? (langOr(first));
-  void sendCode(byEmail ? "email" : c.channel, to, long ? shownLong(code) : code, lang, long ? LONG_MINUTES : CODE_MINUTES).catch((e) => {
+  untilDone(sendCode(byEmail ? "email" : c.channel, to, long ? shownLong(code) : code, lang, long ? LONG_MINUTES : CODE_MINUTES).catch((e) => {
     if (long) {
       if (notSent.size > 1_000) notSent.clear();
       notSent.add(id);
     }
     console.error("[reset] the code could not be sent:", (e as Error)?.message ?? e);
-  });
+  }));
   return { long };
 }
 

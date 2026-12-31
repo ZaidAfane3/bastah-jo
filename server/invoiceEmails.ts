@@ -38,6 +38,7 @@ import { returnDaysOf } from "@/components/returnsPromise";
 import { savedValue, savedValues } from "./store/values";
 import { langOr } from "@/components/langs";
 import { isObj } from "@/components/isObj";
+import { untilDone } from "./untilDone";
 
 /* The store's invoice, emailed to its customer (owner, 14 Dec 2026: «متى تُرسل الفاتورة» now sends it).
 
@@ -100,7 +101,10 @@ async function invoiceSettingsOf(accountId: string): Promise<InvoiceSettings> {
 /** Emails the customer his invoice if this new status is the one the store sends it at (see the top of this file).
     Never throws and never waits: call it once the status change is committed. */
 export function invoiceEmailSoon(accountId: string | number, orderId: string | number, status: string): void {
-  void claimInvoiceEmail(String(accountId), String(orderId), status).then((c) => (c ? line.go() : undefined)).catch((e) => console.error(`[invoice emails] ${status} could not be sent:`, (e as Error)?.message ?? e));
+  /* a stopping server waits for the claim only: once claimed it is in line, and the line goes on after a restart */
+  const claimed = claimInvoiceEmail(String(accountId), String(orderId), status);
+  untilDone(claimed);
+  void claimed.then((c) => (c ? line.go() : undefined)).catch((e) => console.error(`[invoice emails] ${status} could not be sent:`, (e as Error)?.message ?? e));
 }
 
 /* what the invoice's email of an order at this status needs, or null when it is not sent */
