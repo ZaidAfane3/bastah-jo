@@ -997,7 +997,8 @@ html[data-proof-room] .dk-proof-room { display: block; }
   .dk-sf-btn { width: 44px; height: 44px; }
   .dk-ibtn { width: 44px; height: 44px; }
   .dk-proof-room { width: 44px; height: 44px; }
-  .dk-acct { height: 44px; }
+  /* (on the top of its line: his store's picture in it made the bar 2px taller, and the page moved down when it came) */
+  .dk-acct { height: 44px; vertical-align: top; }
   .dk-av:not(.big) { width: 36px; height: 36px; }
   /* the name takes the room the buttons leave and is cut short there, so they always stay on one row, the courier proof's
      mark among them */

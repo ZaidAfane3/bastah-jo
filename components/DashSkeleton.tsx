@@ -108,18 +108,23 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
         </div>
       </aside>
 
-      {/* Top bar: the trail (Bastah / page) at the start; the search pill, support, bell and the account chip at the end */}
+      {/* Top bar: the trail (Bastah / page) at the start; the search pill, support, bell and the account chip at the end.
+          On a phone, as there: the page's name alone, the search a round button, the courier proof's room (globals.css
+          .dk-proof-room, for a merchant who has one), the bell and the account */}
       <div className="dk-top sticky top-0 z-[35]">
         <div className="flex min-h-[62px] items-center gap-x-3 px-5 py-3 md:px-7">
           <Skeleton className="h-[38px] w-[38px] shrink-0 !rounded-full max-md:h-[44px] max-md:w-[44px] lg:hidden" />
           <div className="flex min-w-0 items-center gap-1.5">
-            <Skeleton className="h-3 w-11 !rounded-md" />
-            <Skeleton className="h-3 w-1 !rounded-sm" />
+            <Skeleton className="h-3 w-11 !rounded-md max-md:hidden" />
+            <Skeleton className="h-3 w-1 !rounded-sm max-md:hidden" />
             <Skeleton className={`h-3 !rounded-md ${crumb}`} />
           </div>
-          <Skeleton className="ms-auto hidden h-[40px] w-[260px] flex-none !rounded-full md:block" />
-          <div className="ms-auto flex shrink-0 items-center gap-1.5 md:ms-0 md:gap-2.5">
-            <Skeleton className="h-[38px] w-[38px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
+          <Skeleton className="ms-auto h-[44px] w-[44px] flex-none !rounded-full md:h-[40px] md:w-[260px]" />
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
+            <span className="dk-proof-room md:!hidden">
+              <Skeleton className="h-full w-full !rounded-lg" />
+            </span>
+            <Skeleton className="h-[38px] w-[38px] !rounded-full max-md:hidden" />
             <Skeleton className="h-[38px] w-[38px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
             <Skeleton className="h-[38px] w-[130px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
           </div>
@@ -951,11 +956,12 @@ function SettingsHead() {
   return (
     <>
       <Chip w="w-[102px]" />
-      <Line h={42} ar={51} w="w-80" bar="h-8" className="mb-[22px] mt-2.5" />
-      <div className="mb-[18px] flex flex-wrap gap-2">
-        <Pill w="w-[131px]" h="h-[34px]" />
-        <Pill w="w-[172px]" h="h-[34px]" />
-        <Pill w="w-[150px]" h="h-[34px]" />
+      <Line h={42} ar={51} w="w-80 max-md:w-[290px] max-md:rtl:w-[172px]" bar="h-8" className="mb-[22px] mt-2.5" />
+      <div className="mb-[18px] flex flex-wrap gap-2 max-md:gap-1.5">
+        {/* on a phone the tabs are narrower and as tall as a thumb, and all three stand in one row in Arabic */}
+        <Pill w="w-[131px] max-md:w-[116px] max-md:rtl:w-[102px]" h="h-[34px] max-md:h-[44px]" />
+        <Pill w="w-[172px] max-md:w-[155px] max-md:rtl:w-[112px]" h="h-[34px] max-md:h-[44px]" />
+        <Pill w="w-[150px] max-md:w-[135px] max-md:rtl:w-[93px]" h="h-[34px] max-md:h-[44px]" />
       </div>
     </>
   );
@@ -965,7 +971,7 @@ const setCard = "rounded-[28px] border border-fg/10 bg-card p-6";
 function SetField() {
   return (
     <div className="grid gap-[7px]">
-      <Line h={20} w="w-24" bar="h-3.5" />
+      <Line h={20} w="w-24" bar="h-3.5" className="max-md:!h-[20px]" />
       <Skeleton className="h-[46px] w-full" />
     </div>
   );
@@ -976,14 +982,51 @@ const SetPair = () => (
     <SetField />
   </div>
 );
+/** What is in the plan's card (PlanCard.tsx) on a phone: the plan and its price beside its dates (under them in English),
+    what he used of it, then the buttons. Also what the card itself shows there until the plan is read. */
+export function PlanCardShape() {
+  return (
+    <div className="grid gap-5">
+      <div className="flex h-[68px] flex-wrap content-between items-start justify-between ltr:h-[102px] ltr:min-[430px]:h-[55px]">
+        <div className="space-y-3">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-3.5 w-28 !rounded-md" />
+        </div>
+        <div className="w-[165px] space-y-3 pt-1 ltr:w-[190px]">
+          <Skeleton className="h-3 w-full !rounded-md" />
+          <Skeleton className="h-3 w-full !rounded-md" />
+        </div>
+      </div>
+      <div className="grid gap-4">
+        {["w-14", "w-12", "w-32"].map((w) => (
+          <div key={w}>
+            <div className="mb-1.5 flex h-5 items-center justify-between">
+              <Skeleton className={`h-3 !rounded-md ${w}`} />
+              <Skeleton className="h-3 w-20 !rounded-md" />
+            </div>
+            <Skeleton className="h-2 w-full !rounded-full" />
+          </div>
+        ))}
+      </div>
+      <div className="flex h-[44px] items-center gap-3">
+        <Pill w="w-[112px]" h="h-[44px]" />
+        <Skeleton className="h-3.5 w-24 !rounded-md" />
+      </div>
+    </div>
+  );
+}
 function Settings() {
   return (
     <>
       <SettingsHead />
+      <div className={`${setCard} mb-[18px] md:hidden`}>
+        <Line h={26} w="w-20" bar="h-5" className="mb-5 !h-[26px]" />
+        <PlanCardShape />
+      </div>
       <div className="grid gap-[18px]">
         <div className={setCard}>
-          <Line h={26} w="w-40" bar="h-5" className="mb-5" />
-          <div className="grid gap-[15px]">
+          <Line h={26} w="w-40" bar="h-5" className="mb-5 max-md:!h-[26px]" />
+          <div className="grid gap-[15px] max-md:gap-[13px]">
             <SetField />
             {/* the phone and email, and the 15px line that opens under them */}
             <div>
@@ -991,12 +1034,15 @@ function Settings() {
               <div className="h-[15px]" />
             </div>
             <SetPair />
-            <SetPair />
+            <div className="max-md:hidden">
+              <SetPair />
+            </div>
           </div>
         </div>
+        {/* the password's card, folded to its title on a phone */}
         <div className={setCard}>
-          <Line h={26} w="w-32" bar="h-5" className="mb-5" />
-          <div className="grid gap-[14.5px]">
+          <Line h={26} w="w-32" bar="h-5" className="mb-5 max-md:mb-0 max-md:!h-[26px]" />
+          <div className="grid gap-[14.5px] max-md:hidden">
             <SetField />
             <SetField />
             <SetField />
@@ -1012,7 +1058,7 @@ function Settings() {
 }
 function Notifications() {
   const cols = (
-    <span className="flex">
+    <span className="flex max-md:gap-1.5">
       <span className="grid w-[62px] place-items-center sm:w-[120px]">
         <Skeleton className="h-6 w-[42px] !rounded-full" />
       </span>
@@ -1025,17 +1071,18 @@ function Notifications() {
     <>
       <SettingsHead />
       <div className="overflow-hidden rounded-[28px] border border-fg/10 bg-card">
-        <div className="flex h-[57px] items-center px-[22px]">
+        <div className="flex h-[57px] items-center px-[22px] max-md:h-[55px] max-md:px-3.5 max-md:max-[375px]:h-[75px] max-md:ltr:h-[69px]">
           <Skeleton className="h-3.5 w-96 max-w-full !rounded-md" />
         </div>
-        <div className="flex h-[58px] items-center gap-1.5 border-t border-fg/10 bg-soft/60 px-[22px]">
+        <div className="flex h-[58px] items-center gap-1.5 border-t border-fg/10 bg-soft/60 px-[22px] max-md:h-[60px] max-md:px-3.5 max-md:ltr:h-[76px]">
           <Skeleton className="h-4 w-32 !rounded-md" />
           <span className="ms-auto">{cols}</span>
         </div>
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="flex h-[49.5px] items-center gap-3 border-t border-fg/10 px-[22px]">
-            <Skeleton className="h-[22px] w-[22px] !rounded-md" />
-            <Skeleton className="h-3.5 w-48 !rounded-md" />
+          /* on a phone the English names of the third to the fifth run to two lines */
+          <div key={i} className={`flex h-[49.5px] items-center gap-3 border-t border-fg/10 px-[22px] max-md:h-[48px] max-md:gap-[9px] max-md:px-3.5 ${i > 1 && i < 5 ? "max-md:ltr:h-[64px]" : "max-md:ltr:h-[46px]"}`}>
+            <Skeleton className="h-[22px] w-[22px] shrink-0 !rounded-md" />
+            <Skeleton className="h-3.5 w-48 !rounded-md max-md:w-28" />
             <span className="ms-auto">{cols}</span>
           </div>
         ))}
@@ -1045,48 +1092,78 @@ function Notifications() {
 }
 
 /* «دفعاتك لبسطة» (BastahPayments.tsx): a row for each payment, its name over its date and numbers, the amount over its state */
+/** The rows: also what the page itself shows on a phone until they are read (BastahPayments.tsx) */
+export function PaymentsShape() {
+  return (
+    <div className="divide-y divide-fg/10 overflow-hidden rounded-[28px] border border-fg/10 bg-card">
+      {[0, 1, 2, 3].map((i) => (
+        /* on a phone: its icon first, then the date, the payment's number and the transfer's one under the other */
+        <div key={i} className="flex items-start justify-between gap-4 px-6 py-4 max-md:h-[160px] max-md:px-5 max-md:ltr:h-[134px]">
+          <Skeleton className="h-[22px] w-[22px] shrink-0 !rounded-md md:hidden" />
+          <div className="max-md:min-w-0 max-md:flex-1">
+            <Line h={22} w="w-44 max-md:w-32" bar="h-4" />
+            <Line h={24} w="w-72 max-md:w-20" bar="h-3" className="max-w-[45vw] max-md:!h-[24px]" />
+            <Line h={24} w="w-28" bar="h-3" className="!h-[24px] md:hidden" />
+            <Line h={24} w="w-32" bar="h-3" className="!h-[24px] md:hidden" />
+          </div>
+          <div className="flex flex-col items-end gap-1.5">
+            <Skeleton className="h-[22px] w-20 !rounded-md" />
+            <Skeleton className="h-[22px] w-16 !rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function Payments() {
   return (
     <>
       <SettingsHead />
-      <div className="divide-y divide-fg/10 overflow-hidden rounded-[28px] border border-fg/10 bg-card">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex items-start justify-between gap-4 px-6 py-4">
-            <div>
-              <Line h={22} w="w-44" bar="h-4" />
-              <Line h={24} w="w-72" bar="h-3" className="max-w-[45vw]" />
-            </div>
-            <div className="flex flex-col items-end gap-1.5">
-              <Skeleton className="h-[22px] w-20 !rounded-md" />
-              <Skeleton className="h-[22px] w-16 !rounded-full" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <PaymentsShape />
     </>
   );
 }
 
 /* Paying for a plan (PayPlan.tsx) */
+/** The cards: also what the page itself shows on a phone until the plans are read */
+export function PayPlanShape() {
+  return (
+    <div className="grid gap-[18px]">
+      <div className={`${setCard} max-md:p-5`}>
+        <Line h={26} w="w-48 max-md:w-32" bar="h-5" className="mb-5 max-md:mb-4 max-md:!h-[26px]" />
+        {/* the three plans: beside each other from a tablet up, under each other on a phone (his own has two lines more) */}
+        <Skeleton className="h-[62px] w-full !rounded-[14px] max-md:hidden" />
+        <div className="grid gap-2.5 md:hidden">
+          {["h-[51px]", "h-[51px]", "h-[84px]"].map((h, i) => (
+            <div key={i} className={`flex items-center justify-between rounded-[14px] border border-dk-line px-4 ${h}`}>
+              <Skeleton className="h-4 w-20 !rounded-md" />
+              <Skeleton className="h-3.5 w-24 !rounded-md" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 h-[79px] rounded-[14px] bg-soft px-4 pt-5 md:hidden">
+          <Skeleton className="h-3 w-40 !rounded-md" />
+          <Skeleton className="mt-4 h-3 w-56 max-w-full !rounded-md" />
+        </div>
+        <Skeleton className="mb-1 mt-5 h-3.5 w-20 !rounded-md md:hidden" />
+        <div className="mt-5 space-y-3 max-md:hidden">
+          {["w-72", "w-80", "w-56", "w-72"].map((w, i) => (
+            <Skeleton key={i} className={`h-3.5 max-w-full !rounded-md ${w}`} />
+          ))}
+        </div>
+      </div>
+      <div className={`${setCard} max-md:p-5`}>
+        <Line h={26} w="w-40" bar="h-5" className="mb-5 max-md:mb-4 max-md:!h-[26px]" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    </div>
+  );
+}
 function PayPlan() {
   return (
     <>
       <SettingsHead />
-      <div className="grid gap-[18px]">
-        <div className={setCard}>
-          <Line h={26} w="w-48" bar="h-5" className="mb-5" />
-          <Skeleton className="h-[62px] w-full !rounded-[14px]" />
-          <div className="mt-5 space-y-3">
-            {["w-72", "w-80", "w-56", "w-72"].map((w, i) => (
-              <Skeleton key={i} className={`h-3.5 max-w-full !rounded-md ${w}`} />
-            ))}
-          </div>
-        </div>
-        <div className={setCard}>
-          <Line h={26} w="w-40" bar="h-5" className="mb-5" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      </div>
+      <PayPlanShape />
     </>
   );
 }
@@ -1097,16 +1174,16 @@ function PhotoCredits() {
     <>
       <SettingsHead />
       <div className="grid gap-[18px]">
-        <div className={setCard}>
-          <Line h={26} w="w-40" bar="h-5" className="mb-4" />
+        <div className={`${setCard} max-md:p-5`}>
+          <Line h={26} w="w-40" bar="h-5" className="mb-4 max-md:mb-5 max-md:!h-[19px]" />
           <Skeleton className="h-[78px] w-full !rounded-[14px]" />
         </div>
-        <div className={setCard}>
-          <Line h={26} w="w-32" bar="h-5" className="mb-4" />
+        <div className={`${setCard} max-md:p-5`}>
+          <Line h={26} w="w-32" bar="h-5" className="mb-4 max-md:mb-5 max-md:!h-[19px]" />
           <Skeleton className="h-[78px] w-full !rounded-[14px]" />
         </div>
-        <div className={setCard}>
-          <Line h={26} w="w-40" bar="h-5" className="mb-5" />
+        <div className={`${setCard} max-md:p-5`}>
+          <Line h={26} w="w-40" bar="h-5" className="mb-5 max-md:!h-[19px]" />
           <Skeleton className="h-64 w-full" />
         </div>
       </div>
@@ -1269,38 +1346,53 @@ function FromBastah() {
       <div>
         <Chip w="w-[129px]" />
         <div className="mb-[22px] mt-2.5">
-          <Line h={42} ar={51} w="w-72" bar="h-8" />
-          <Line h={22} ar={22} w="w-96" bar="h-3.5" className="mt-1.5" />
+          <Line h={42} ar={51} w="w-72 max-md:rtl:w-[213px]" bar="h-8" />
+          {/* on a narrow phone the English title runs to two lines */}
+          <Line h={42} w="w-36" bar="h-8" className="hidden ltr:max-[409px]:flex" />
+          <Line h={22} ar={22} w="w-96 max-md:rtl:w-[181px]" bar="h-3.5" className="mt-1.5" />
         </div>
       </div>
-      <div className="space-y-3">
-        {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="h-24 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10">
-            <Skeleton className="h-3 w-24 !rounded-md" />
-            <Skeleton className="mt-3 h-4 w-2/3 !rounded-md" />
-            <Skeleton className="mt-2.5 h-3 w-5/6 !rounded-md" />
-          </div>
-        ))}
-      </div>
+      <FromBastahShape />
     </>
+  );
+}
+/** The list's cards: also what the page itself shows on a phone until they are read (FromBastah.tsx) */
+export function FromBastahShape() {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: 3 }, (_, i) => (
+        <div key={i} className="h-24 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 max-md:h-[115px] max-md:ltr:h-[131px]">
+          <Skeleton className="h-3 w-24 !rounded-md max-md:h-4 max-md:w-32" />
+          <Skeleton className="mt-3 h-4 w-2/3 !rounded-md" />
+          <Skeleton className="mt-3 hidden h-4 w-1/3 !rounded-md max-md:ltr:block" />
+          <Skeleton className="mt-2.5 h-3 w-5/6 !rounded-md" />
+        </div>
+      ))}
+    </div>
   );
 }
 /* one of Bastah's pages opened (FromBastah.tsx): the way back, then the article */
 function FromBastahPage() {
   return (
     <>
-      <Skeleton className="h-4 w-16 !rounded-md" />
-      <div className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-fg/10 md:p-8">
-        <Skeleton className="h-3 w-24 !rounded-md" />
-        <Skeleton className="mt-3 h-7 w-2/3" />
-        <Skeleton className="mt-3 h-4 w-5/6 !rounded-md" />
-        <div className="mt-6 space-y-3">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className={`h-3.5 !rounded-md ${i === 4 ? "w-1/2" : "w-full"}`} />
-          ))}
-        </div>
-      </div>
+      <Skeleton className="h-4 w-16 !rounded-md max-md:mb-1" />
+      <ArticleShape />
     </>
+  );
+}
+/** The article: also what the page itself shows on a phone until it is read */
+export function ArticleShape() {
+  return (
+    <div className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-fg/10 md:p-8">
+      <Skeleton className="h-3 w-24 !rounded-md" />
+      <Skeleton className="mt-3 h-7 w-2/3" />
+      <Skeleton className="mt-3 h-4 w-5/6 !rounded-md" />
+      <div className="mt-6 space-y-3">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className={`h-3.5 !rounded-md ${i === 4 ? "w-1/2" : "w-full"}`} />
+        ))}
+      </div>
+    </div>
   );
 }
 
