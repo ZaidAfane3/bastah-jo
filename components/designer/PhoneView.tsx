@@ -29,21 +29,23 @@ export function PhoneView({ lang, version, sample, staff = false, onComputer }: 
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-soft">
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-auto p-5 [background-image:radial-gradient(rgb(var(--fg)/0.14)_1px,transparent_1px)] [background-size:16px_16px]">
-        <p className="mb-3 max-w-md text-center text-xs leading-relaxed text-muted">{t.phoneNote}</p>
-        {/* a phone's outline around the store, as tall as the room allows (a phone's height at most) */}
-        <div className="flex min-h-[480px] flex-1 rounded-[2.75rem] bg-fg p-3 shadow-2xl ring-1 ring-black/10" style={{ maxHeight: PHONE_H + 24 }}>
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-auto p-5 max-sm:p-0 [background-image:radial-gradient(rgb(var(--fg)/0.14)_1px,transparent_1px)] [background-size:16px_16px]">
+        <p className="mb-3 max-w-md text-center text-xs leading-relaxed text-muted max-sm:hidden">{t.phoneNote}</p>
+        {/* a phone's outline around the store, as tall as the room allows (a phone's height at most); on a phone there is no
+            outline: the store fills the screen's width */}
+        <div className="flex min-h-[480px] flex-1 rounded-[2.75rem] bg-fg p-3 shadow-2xl ring-1 ring-black/10 max-sm:min-h-0 max-sm:w-full max-sm:!max-h-none max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none max-sm:ring-0" style={{ maxHeight: PHONE_H + 24 }}>
           <iframe
             ref={frame}
             src={staff ? STAFF_NOW : `/preview?${DESIGN_NOW_PARAM}=1`}
             title={t.phone}
-            className="block h-full rounded-[2rem] bg-white"
+            className="block h-full rounded-[2rem] bg-white max-sm:!w-full max-sm:rounded-none"
             style={{ width: PHONE_W }}
           />
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1 border-t border-fg/10 bg-card px-2 py-0.5 lg:hidden">
         <DeviceSwitch lang={lang} phone set={(on) => !on && onComputer()} />
+        <p className="min-w-0 flex-1 truncate px-1 text-xs text-muted sm:hidden">{t.phoneNoteShort}</p>
       </div>
     </div>
   );
