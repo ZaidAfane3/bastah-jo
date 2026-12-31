@@ -67,7 +67,7 @@ export function ReasonLine<R extends string>({ why, reasons, w, box }: {
         value={why.reason}
         onChange={(e) => void why.pick(e.target.value as R | "")}
         disabled={why.thanked || why.telling}
-        className={`h-9 min-w-0 flex-1 rounded-lg border border-control ${box} px-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-70`}
+        className={`h-9 min-w-0 flex-1 rounded-lg border max-sm:h-[44px] border-control ${box} px-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-70`}
       >
         <option value="">{w.reasonNone}</option>
         {reasons.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}

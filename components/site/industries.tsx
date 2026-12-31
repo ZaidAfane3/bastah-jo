@@ -42,7 +42,7 @@ export function IndustriesPage() {
       <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} />
       <section className="sec" style={{ paddingTop: 0 }}>
         <div className="wrap">
-          <div className="inds" style={{ marginTop: 0 }}>
+          <div className="inds inds--rows" style={{ marginTop: 0 }}>
             {INDUSTRY_ORDER.map((slug, i) => (
               <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
                 <span className="ind__ic">
@@ -124,7 +124,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
       <section className="sec sec--tight">
         <div className="wrap">
           <h2 className="h3">{INDUSTRY_PAGE.others[lang]}</h2>
-          <div className="inds" style={{ marginTop: 22 }}>
+          <div className="inds inds--rows" style={{ marginTop: 22 }}>
             {INDUSTRY_ORDER.filter((s) => s !== slug).map((s) => (
               <a key={s} className="ind" href={homeLink(`/industries/${s}`)}>
                 <span className="ind__ic">

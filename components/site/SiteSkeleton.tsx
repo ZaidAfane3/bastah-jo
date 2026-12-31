@@ -107,7 +107,7 @@ function CardsPart() {
   return (
     <section className="sec" style={{ paddingTop: 0 }}>
       <div className="wrap">
-        <div className="inds" style={{ marginTop: 0 }}>
+        <div className="inds inds--rows" style={{ marginTop: 0 }}>
           {INDUSTRY_ORDER.map((slug) => (
             <div key={slug} className="ind">
               <span className="ind__ic" />
@@ -350,7 +350,7 @@ const PAGES: Record<string, { hero: Hero; part: React.ReactNode }> = {
     blogCards().map((p) => [
       `/blog/${p.slug}`,
       {
-        hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: p.title }], eyebrow: p.topic, title: { before: p.title, highlight: none, after: none }, lead: p.summary, actions: false },
+        hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: p.title }], eyebrow: p.topic, topic: true, title: { before: p.title, highlight: none, after: none }, lead: p.summary, actions: false },
         part: <BlogPostPart />,
       },
     ]),
