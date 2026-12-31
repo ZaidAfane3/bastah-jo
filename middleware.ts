@@ -122,6 +122,11 @@ function openPage(req: NextRequest, res: NextResponse): NextResponse {
   return res;
 }
 
+/* visits whose store the server found, to be given its page (storePage): only then is it an open page, so a new page of
+   Bastah's that nobody named in safe.ts never is, nor a 404 or an address sent on */
+const storeFound = new WeakSet<NextRequest>();
+const openStore = (req: NextRequest, res: NextResponse) => (storeFound.has(req) ? openPage(req, res) : res);
+
 /* the Diwan page asked for (path and query), handed to the console's layout so a signed-out visit can come back to it
    after signing in (/diwan/login?next=..., checked there by safeNext). Set here only, never taken from the visitor. */
 export const DIWAN_PAGE = "x-diwan-page";
@@ -256,7 +261,7 @@ async function ownDomainVisit(req: NextRequest): Promise<NextResponse> {
   if (asked === mine) return to(`https://${host}/${search}`, 301);
   if (path !== "/") return noPage(req);
   if (searchParams.has("account")) return to(`https://${SITE_HOST}${mine}${search}`, 302);
-  return storePage(req, slug.toLowerCase(), host);
+  return openStore(req, await storePage(req, slug.toLowerCase(), host));
 }
 
 /* A page of the merchant's dashboard (components/safe.ts pageAccess) opened with no session: it is sent to sign in at once
@@ -321,7 +326,7 @@ export async function middleware(req: NextRequest) {
        notFoundPage only answers for an HTML page. */
     return (await notFoundPage(req, selfBase(req))) ?? NextResponse.next();
   }
-  return storePage(req, path.slice(1).toLowerCase());
+  return openStore(req, await storePage(req, path.slice(1).toLowerCase()));
 }
 
 /* A visit to a store's page, at Bastah's address (/<link name>) or at the merchant's own domain (`host`) */
@@ -343,9 +348,6 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
      else this browser's cookie, else Arabic. A page with no title in it is not in it (storefront/pageLanguage.ts): a 404. */
   const askedLang = req.nextUrl.searchParams.get("lang");
   const visitorLang = askedLang === "en" || askedLang === "ar" ? askedLang : req.cookies.get(LANG_COOKIE)?.value === "en" ? "en" : "ar";
-  /* the server found the store: only then is its page an open one (openPage), so a new page of Bastah's that nobody named in
-     safe.ts never is */
-  let found = false;
   try {
     const base = selfBase(req);
     const r = await fetch(new URL(`/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
@@ -374,11 +376,11 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
         }
       }
     }
-    found = r.ok;
+    if (r.ok) storeFound.add(req);
   } catch {
     /* the server is restarting, unreachable or slow: let the page decide */
   }
-  return found ? openPage(req, page()) : page();
+  return page();
 }
 
 /* the home page (openPage) and addresses with a single part, never inside /api/, /_next/ or /media/ ("/api" and "/media" themselves do come here,
