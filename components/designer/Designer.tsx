@@ -2509,7 +2509,7 @@ export function Designer() {
               <span aria-hidden className="absolute inset-y-0 start-0 w-0.5 bg-primary opacity-0 transition group-hover:opacity-60 group-focus-visible:opacity-100 group-active:opacity-100" />
             </div>
             {/* on a phone the tour's floating bar is over the panel: its end can be scrolled clear of it */}
-            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-md:scroll-pt-[72px] max-lg:[html:has(.demo-pill)_&]:pb-28">
+            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-md:pb-14 max-md:scroll-pt-[72px] max-lg:[html:has(.demo-pill)_&]:pb-28">
               {!pic && openedPage !== null && pagePanel && (
                 <>
                   {editing === null && <PageEditor lang={lang} textLang={textLang} id={openedPage} version={pagesVersion} links={linksTo(openedPage)} onBack={() => setOpenedPage(null)} onChanged={() => setPagesVersion((v) => v + 1)} onDelete={() => removePage(openedPage)} />}

@@ -171,7 +171,7 @@ export function Seg<T extends string>({ value, options: all, onChange, cols = 2,
     <div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(cols, Math.max(1, options.length))}, minmax(0, 1fr))` }}>
         {options.map((o) => (
-          <button key={o.key} type="button" onClick={() => onChange(o.key)} aria-pressed={value === o.key} className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${value === o.key ? "border-ink bg-ink text-onink [&_.text-muted]:!text-onink/80" : "border-fg/15 hover:bg-soft"}`}>
+          <button key={o.key} type="button" onClick={() => onChange(o.key)} aria-pressed={value === o.key} className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition max-md:min-h-[44px] ${value === o.key ? "border-ink bg-ink text-onink [&_.text-muted]:!text-onink/80" : "border-fg/15 hover:bg-soft"}`}>
             {o.label}
             <ThemeMark lang={lang} theme={o.theme} on={value === o.key} />
           </button>
@@ -377,7 +377,7 @@ export function Stepper({ lang, label, value, auto, onChange, onReset, min = 10,
   };
   /* the keyboard (Enter or Space) still steps once */
   const key = (d: number) => (e: React.MouseEvent) => { if (e.detail === 0) go(d); };
-  const btn = "grid h-9 touch-manipulation select-none place-items-center rounded-lg border border-fg/15 text-base font-bold transition hover:bg-soft disabled:opacity-30 disabled:hover:bg-transparent";
+  const btn = "grid h-9 max-md:h-[44px] touch-manipulation select-none place-items-center rounded-lg border border-fg/15 text-base font-bold transition hover:bg-soft disabled:opacity-30 disabled:hover:bg-transparent";
   /* two rows, so every size control lines up the same: its name (and the reset link) above, then − size + across the whole width */
   return (
     <div className="space-y-1.5">
@@ -385,9 +385,9 @@ export function Stepper({ lang, label, value, auto, onChange, onReset, min = 10,
         <span className="text-xs font-semibold text-fg/80">{label} <span dir="ltr" className="whitespace-nowrap font-normal text-muted">({min} - {max} px)</span></span>
         {!auto && <button type="button" onClick={onReset} className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary hover:underline">{lx.sizeReset}</button>}
       </div>
-      <div className="grid grid-cols-[2.25rem_1fr_2.25rem] items-center gap-1.5" dir="ltr">
+      <div className="grid grid-cols-[2.25rem_1fr_2.25rem] items-center gap-1.5 max-md:grid-cols-[44px_1fr_44px]" dir="ltr">
         <button type="button" className={btn} disabled={value <= min} onPointerDown={hold(-1)} onPointerLeave={stop} onClick={key(-1)} onContextMenu={(e) => e.preventDefault()} aria-label={lx.sizeSmaller} title={lx.sizeSmaller}>−</button>
-        <label className="flex h-9 items-center rounded-lg border border-control px-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+        <label className="flex h-9 max-md:h-[44px] items-center rounded-lg border border-control px-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
           {/* typed sizes (Arabic digits too) show at once when in range; an empty box goes back to the usual size */}
           <NumberBox
             value={value}
@@ -868,7 +868,7 @@ export const subSpot: Record<SubKey, string> = { nameLogo: "identity", sidebarSe
 export function RowLink({ icon: ico, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-start text-sm font-medium transition hover:bg-fg/[0.04]">
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-start text-sm font-medium transition hover:bg-fg/[0.04] max-md:min-h-[44px]">
         <span className="text-muted">{ico}</span>
         <span className="flex-1">{label}</span>
         <span className="text-muted rtl:rotate-180">

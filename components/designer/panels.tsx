@@ -13,6 +13,8 @@ import { SECTIONS_MAX, sectionTitleSizeOf } from "../storefront/config";
 import { useSpotWhile } from "../storefront/spotSignal";
 import { Blocked, ColorPicker, input, Toggle } from "./controls";
 import { DeleteAsk } from "./DeleteAsk";
+import { PHONE } from "../scrollLock";
+import { seeOpened } from "../seeOpened";
 import { dc } from "./copy";
 import { LinkTargets } from "./PageLink";
 import { emptyForCustomers, partUnseen, showOnWords } from "../storefront/sections";
@@ -29,9 +31,14 @@ import { emptyRow, focusField, ElementForm } from "./elementForm";
 import { cameWith } from "../storefront/ownChoices";
 
 function Accordion({ title, info, open, onToggle, children }: { title: string; info: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const press = (e: React.MouseEvent) => {
+    const part = e.currentTarget.parentElement;
+    onToggle();
+    if (!open) requestAnimationFrame(() => requestAnimationFrame(() => seeOpened(part)));
+  };
   return (
     <section className="border-b border-fg/10">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
+      <button type="button" onClick={press} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
         <span className="text-sm font-bold text-black">{title}</span>
         <span className={`grid h-6 w-6 place-items-center rounded-full border border-fg/15 text-muted transition-transform ${open ? "rotate-180" : ""}`}>{ic.chevron}</span>
       </button>
@@ -484,7 +491,7 @@ function Picker({ lang, onClose, onPick }: { lang: Lang; onClose: () => void; on
         </div>
         <label className="relative mt-4 block shrink-0">
           <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted">{ic.search}</span>
-          <input autoFocus={typeof window !== "undefined" && !window.matchMedia("(pointer: coarse)").matches} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.picker.search} aria-label={t.picker.search} className={`${input} h-11 ps-11`} />
+          <input autoFocus={typeof window !== "undefined" && !window.matchMedia?.(PHONE).matches} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.picker.search} aria-label={t.picker.search} className={`${input} h-11 ps-11`} />
         </label>
         {types.length === 0 ? (
           <div className="py-10 text-center">

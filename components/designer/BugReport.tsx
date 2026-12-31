@@ -324,7 +324,7 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
         disabled={held.holding}
         aria-label={w.open}
         title={w.open}
-        className={`fixed end-4 z-40 flex items-center gap-2 rounded-full bg-card text-xs font-bold text-fg shadow-lg ring-1 ring-fg/10 transition hover:-translate-y-0.5 hover:text-primary ${lift ? "bottom-3 p-2.5 lg:bottom-1 lg:p-2" : over ? "bottom-20 p-2.5" : "bottom-14 px-3.5 py-2 lg:bottom-1 lg:bg-transparent lg:shadow-none lg:ring-0 lg:hover:translate-y-0"} ${open || hidden ? "invisible" : under ? "max-md:invisible" : ""}`}
+        className={`fixed end-4 z-40 flex items-center gap-2 rounded-full bg-card max-md:after:absolute max-md:after:-inset-[5px] max-md:after:content-[''] text-xs font-bold text-fg shadow-lg ring-1 ring-fg/10 transition hover:-translate-y-0.5 hover:text-primary ${lift ? "bottom-3 p-2.5 lg:bottom-1 lg:p-2" : over ? "bottom-20 p-2.5" : "bottom-14 px-3.5 py-2 lg:bottom-1 lg:bg-transparent lg:shadow-none lg:ring-0 lg:hover:translate-y-0"} ${open || hidden ? "invisible" : under ? "max-md:invisible" : ""}`}
       >
         <span className="text-primary">{feedbackIcon}</span>
         {!lift && !over && w.open}
