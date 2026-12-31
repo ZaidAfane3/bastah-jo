@@ -564,6 +564,16 @@ html.dsb-on body [data-dsr]:not(.store-preview *, .dash-mock *) { scrollbar-colo
 @media (prefers-reduced-motion: reduce) { .dk-field-check { animation: none; } }
 [aria-invalid="true"]:is(input, textarea, select) { border-color: rgb(244 63 94) !important; }
 
+/* ---- On a phone a field's words are 16px: an iPhone zooms the page in on a smaller one and leaves it zoomed. Merchant
+   pages and stores turn into their phone layout under 768px, every other page under 640px. A field already larger (a code,
+   an amount) keeps its size. ---- */
+@media (max-width: 639.98px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
+}
+@media (max-width: 767.98px) {
+  :is(.dash, [data-sf-btntext]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
+}
+
 /* ---- Radio buttons: one round Bastah style everywhere (a ring, and a dot in the page's main colour when chosen),
    instead of each browser's own. Radios drawn as cards or chips hide the real one (sr-only) and are left alone. ---- */
 input[type="radio"]:not(.sr-only) {
