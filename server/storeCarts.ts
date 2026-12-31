@@ -7,7 +7,7 @@ import { cleanCoupon, couponDates, nextOrderEnded, parseList, type Coupon } from
 import { cleanText } from "@/components/safe";
 import { cleanSetup } from "@/components/safeAccount";
 import { maskEmail } from "@/components/safeEmail";
-import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, sameLines, sizeName, visitorEmail, type Sellable } from "@/components/safeOrder";
+import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, productId, sameLines, sizeName, visitorEmail, type Sellable } from "@/components/safeOrder";
 import { SITE_HOST } from "@/components/siteAddress";
 import { ratePercent } from "@/components/storeNumbers";
 import { blind, emailKey, plainDeep, seal } from "./crypto";
@@ -23,7 +23,7 @@ import { optedOut, unsubOf } from "./campaigns";
 import { resendTurn } from "./resendPace";
 import { promoOffAmong } from "./shoppers";
 import { readSetting } from "./settings";
-import { catalogOf, findShop, idsIn, isOpen } from "./storeOrders";
+import { catalogOf, findShop, isOpen } from "./storeOrders";
 import { langIn, storeLangOf } from "./storeEnglish";
 import type { StoreLanguage } from "@/components/storeEnglish";
 import { ordersPaused, planHas, planOf, planRefusal, planRemindersSql } from "./plans";
@@ -145,12 +145,29 @@ function onShelf(lines: unknown, { catalog, images }: Shelf): { items: Record<st
   return { items, subtotal: priced.subtotal };
 }
 
+/** The saved products a cart's lines name, as they are saved: catalogOf works each product out by itself, so the rest of
+    the list changes nothing about these, and a big store's whole list takes longer than all the rest of a save. A line
+    whose product can't be told: the whole list, as an order reads it (server/storeOrders.ts). Only for the cart being
+    saved: what a customer pays is always worked out from the whole list, by his order. */
+export function namedIn(lines: readonly unknown[], products: unknown): unknown {
+  const ids = new Set<number | null>(lines.map((l) => (isObj(l) ? productId(l.id) : null)));
+  return ids.has(null) || !Array.isArray(products) ? products : products.filter((p) => isObj(p) && ids.has(productId(p.id)));
+}
+
 /* A store's saved products, for the carts being saved. Opening and reading a big store's list keeps the whole server busy,
    so many shoppers of one store saving at once made every other store wait: a store's list is read once at a time, and
    the saves that came meanwhile share the next read. That one starts after they came, so each is priced from the
    products as they were at its save or later, never earlier, as when each read its own. Nothing is kept once no save
    waits, and nobody changes the list they share. Orders don't use this: they read theirs under the store's lock. */
 const productReads = new Map<string, { now: Promise<unknown>; next: Promise<unknown> | null }>();
+/* a read that takes longer than this (its connection lost, say) is not waited for: the next one starts beside it */
+const READ_WAIT_MS = 3_000;
+const over = (p: Promise<unknown>) =>
+  new Promise<void>((go) => {
+    const timer = setTimeout(go, READ_WAIT_MS);
+    const end = () => (clearTimeout(timer), go());
+    p.then(end, end);
+  });
 function productsNow(pool: Pool, accountId: string): Promise<unknown> {
   const read = () => {
     const now = savedValue(pool, accountId, "seen-products").then(parsed);
@@ -162,7 +179,7 @@ function productsNow(pool: Pool, accountId: string): Promise<unknown> {
     return now;
   };
   const running = productReads.get(accountId);
-  return running ? (running.next ??= running.now.then(read, read)) : read();
+  return running ? (running.next ??= over(running.now).then(read)) : read();
 }
 
 /** A visitor's basket, from the public store: { key, lines: [{ id, qty, size? }], email?, phone?, name?, lang }. Kept
@@ -223,7 +240,7 @@ export async function saveStoreCart(
   if (!lines.length || (!email && !phone && !keepEmail && !keepPhone)) return drop();
 
   /* priced from the store's saved products, as an order is (server/storeOrders.ts): what it sells now, at its prices */
-  const shelf = catalogOf(await productsNow(pool, id), { only: idsIn(lines) });
+  const shelf = catalogOf(namedIn(lines, await productsNow(pool, id)));
   const { catalog } = shelf;
   const priced = onShelf(lines, shelf);
   if (!priced.items.length) return drop();

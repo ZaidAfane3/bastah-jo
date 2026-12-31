@@ -1,11 +1,11 @@
-/* A cart or an order prices only the products its lines name (server/storeOrders.ts catalogOf `only`), and shoppers of one
-   store saving their carts at the same moment share a read of its products (server/storeCarts.ts productsNow). Neither may
+/* A cart being saved reads only the products its lines name (server/storeCarts.ts namedIn), and shoppers of one store
+   saving their carts at the same moment share a read of its products (productsNow). Neither may
    change an answer. The second half writes rows, so it runs only with LOCAL_PG=1 and a DATABASE_URL given in the
    environment (never read from .env.local) of a database on this computer whose name ends in _test, made for it. */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { priceCart, productId, sameLines, sizesNow } from "@/components/safeOrder";
-import { cartInOrder } from "./storeCarts";
-import { catalogOf, idsIn } from "./storeOrders";
+import { priceCart, productId, sameLines } from "@/components/safeOrder";
+import { namedIn } from "./storeCarts";
+import { catalogOf } from "./storeOrders";
 
 describe("only the products some lines name", () => {
   /* the same picks each run (a small fixed random) */
@@ -14,6 +14,8 @@ describe("only the products some lines name", () => {
   const some = <T,>(most: number, make: () => T): T[] => Array.from({ length: pick(Array.from({ length: most + 1 }, (_, i) => i)) }, make);
   const ids = [1, 2, 3, 4, 5, "3", "4", -6];
   const names = ["S", "M", "Medium", "m", "XL"];
+  /* what a hand-made or damaged save could hold beside whole products */
+  const broken = () => pick<unknown>([null, "x", 7, [], {}, { id: 1 }, { id: "2", sizes: "M", colours: {}, images: 3 }, { id: 3, price: "5", quantity: "4", sizes: [null, 1, {}], colours: [null, { id: "c1" }] }, { id: {}, price: 1 }]);
   const product = () => ({
     id: pick([...ids, null, 1.5]), name: pick(["Bag", "حقيبة", ""]), nameEn: pick(["Bag", ""]), price: pick([5, 2.5, 0, null]), sale: pick([null, 2, 9]),
     quantity: pick([0, 1, 5]), kind: pick(["standard", "clothing", "clothing", "digital", "service"]), shipping: pick([true, true, false]),
@@ -26,26 +28,22 @@ describe("only the products some lines name", () => {
   it("answers about those lines are the ones the whole list gives", () => {
     let priced = 0;
     let same = 0;
-    for (let i = 0; i < 4000; i++) {
-      const products = some(24, product);
+    for (let i = 0; i < 10_000; i++) {
+      const products = Object.freeze(some(24, () => (pick([1, 2, 3, 4, 5, 6, 7, 8]) === 1 ? broken() : product())).map((p) => (p && typeof p === "object" ? Object.freeze(p) : p)));
       const lines = some(4, line);
       const all = catalogOf(products);
-      const few = catalogOf(products, { only: idsIn(lines) });
+      const few = catalogOf(namedIn(lines, products));
       expect(priceCart(lines, few.catalog)).toEqual(priceCart(lines, all.catalog));
-      expect(sizesNow(lines, few.catalog)).toEqual(sizesNow(lines, all.catalog));
       for (const l of lines) {
         const id = productId(l.id);
         if (id === null) continue;
-        expect(few.noShip.has(id)).toBe(all.noShip.has(id));
-        expect(few.cats.get(id)).toEqual(all.cats.get(id));
         for (const at of [id, `${id}|c1`]) expect(few.images.get(at)).toBe(all.images.get(at));
       }
-      /* a cart or an order kept before, of these products or of others: compared the same */
+      /* a cart kept before, of these products or of others: compared the same */
       const kept = pick([lines.map((l) => ({ ...l, id: Number(l.id), qty: 1, size: pick(names) })), some(3, line).map((l) => ({ ...l, qty: 1 }))]);
       const bought = priceCart(lines, all.catalog).items;
       expect(sameLines(kept, lines, few.catalog)).toBe(sameLines(kept, lines, all.catalog));
       expect(sameLines(kept, bought, few.catalog)).toBe(sameLines(kept, bought, all.catalog));
-      expect(cartInOrder(kept, bought, few.catalog)).toBe(cartInOrder(kept, bought, all.catalog));
       if (bought.length) priced++;
       if (kept.length && sameLines(kept, lines, all.catalog)) same++;
     }
@@ -56,10 +54,17 @@ describe("only the products some lines name", () => {
 
   it("a hidden or binned product first in the list leaves its number to the next one; else the first one wins", () => {
     const p = (more: object) => ({ id: 1, name: "P", price: 10, quantity: 5, ...more });
-    const price = (list: object[]) => priceCart([{ id: 1, qty: 1 }], catalogOf(list, { only: new Set([1]) }).catalog).subtotal;
+    const price = (list: object[]) => priceCart([{ id: 1, qty: 1 }], catalogOf(namedIn([{ id: 1 }], [{ id: 2, name: "Q", price: 1, quantity: 1 }, ...list])).catalog).subtotal;
     expect(price([p({ hidden: true }), p({ price: 20 }), p({ price: 30 })])).toBe(20);
     expect(price([p({ deletedAt: 1 }), p({ price: 20 })])).toBe(20);
     expect(price([p({}), p({ price: 20 })])).toBe(10);
+  });
+
+  it("only those are read; a line whose product can't be told, or a list that is none, is read whole", () => {
+    const list = [{ id: 1 }, { id: 2 }, { id: "1" }, null, { id: "x" }];
+    expect(namedIn([{ id: 1 }, { id: " 1 " }, { id: 9 }], list)).toEqual([{ id: 1 }, { id: "1" }]);
+    for (const l of [null, 5, {}, { id: null }, { id: "0x1" }, { id: [1] }, { id: 1.5 }]) expect(namedIn([{ id: 1 }, l], list)).toBe(list);
+    for (const none of [null, {}, "x"]) expect(namedIn([{ id: 1 }], none)).toBe(none);
   });
 });
 
@@ -160,4 +165,26 @@ describe.skipIf(!ok)("many carts of one store saved at once", () => {
     expect((await save(s.slug, key())).status).toBe(200);
     expect(await kept(s.id)).toEqual([10, 10]);
   });
+
+  it("a read that never answers does not stop the store's next saves", async () => {
+    const s = await store(10);
+    const reads = hold();
+    try {
+      void save(s.slug, key());
+      await until(() => reads.length === 1);
+      const later = save(s.slug, key());
+      await until(() => reads.length === 2);
+      reads[1].go();
+      expect((await later).status).toBe(200);
+      const after = save(s.slug, key());
+      await until(() => reads.length === 3);
+      reads[2].go();
+      expect((await after).status).toBe(200);
+      reads[0].go();
+    } finally {
+      vi.restoreAllMocks();
+    }
+    await vi.waitFor(async () => expect(await kept(s.id)).toEqual([10, 10, 10]));
+    expect((await save(s.slug, key())).status).toBe(200);
+  }, 20_000);
 });
