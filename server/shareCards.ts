@@ -11,7 +11,8 @@ import { createHash } from "node:crypto";
    the facts is its own hash, so a card with a picture that was deleted or taken down can't be found.
 
    Only a cache: lost on a restart, at most MAX_BYTES (the card asked for longest ago goes first). A card that came out
-   without one of its pictures (it could not be read just now) is sent but not kept, so it is drawn whole next time. */
+   without one of its pictures or letters (they could not be read just now) is sent but not kept, so it is drawn whole
+   next time. */
 
 /* how the cards are drawn: raise it when the drawing changes in a way its facts don't say. (The memory is empty after an
    update anyway; this is for a store of cards that outlives one.) */
@@ -19,7 +20,7 @@ const DRAWN_AS = 1;
 /* about 50 cards of 650 KB */
 const MAX_BYTES = 32_000_000;
 
-/** A card as it was drawn; whole: with every picture it should have */
+/** A card as it was drawn; whole: with every picture and letter it should have */
 export type DrawnCard = { png: Buffer; whole: boolean };
 
 const kept = new Map<string, Buffer>();
@@ -40,13 +41,19 @@ function keep(key: string, png: Buffer) {
    seconds; in turns the twenty take about a third longer, and the others hardly wait. */
 let drawing = 0;
 const waiting: (() => void)[] = [];
+/* A drawing not done by then fails and gives its place to the next one, so a stuck one can't hold up every other store's
+   cards. More than the reads inside it may take one after the other (pictures 3 seconds, letters 3: outsideLetters.ts). */
+const DRAW_LIMIT = 8000;
 async function turn<T>(job: () => Promise<T>): Promise<T> {
   /* a finished job hands its place to the first one waiting, so a newcomer can't take it in between */
   if (drawing >= 2) await new Promise<void>((go) => waiting.push(go));
   else drawing++;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await job();
+    /* the place is given back once, here, whichever comes first: what a late drawing ends with is thrown away */
+    return await Promise.race([job(), new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error("the drawing took too long")), DRAW_LIMIT)))]);
   } finally {
+    clearTimeout(timer);
     const next = waiting.shift();
     if (next) next();
     else drawing--;

@@ -75,4 +75,40 @@ describe("the kept share cards", () => {
     expect(got.filter((x) => x.status === "rejected")).toHaveLength(1);
     got.forEach((x, n) => x.status === "fulfilled" && expect(x.value.png[0]).toBe(n));
   });
+
+  it("a drawing that never ends gives its place back: its askers get an error, others are drawn, and it is tried again", async () => {
+    vi.useFakeTimers();
+    try {
+      const late: ((card: { png: Buffer; whole: boolean }) => void)[] = [];
+      const stuck = () => new Promise<{ png: Buffer; whole: boolean }>((done) => late.push(done));
+      const lost = [1, 2].map((n) => shareCard({ n }, stuck).then(() => "drawn", () => "failed"));
+      const other = shareCard({ n: "other" }, drawer());
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await Promise.all(lost)).toEqual(["failed", "failed"]);
+      expect((await other).whole).toBe(true);
+      /* asked again: a new drawing, not the stuck one */
+      const again = drawer(10);
+      await shareCard({ n: 1 }, again);
+      expect(again).toHaveBeenCalledTimes(1);
+
+      /* the stuck ones end at last while two others are drawn: no third place appears */
+      let now = 0;
+      const ends: (() => void)[] = [];
+      const slow = () => new Promise<{ png: Buffer; whole: boolean }>((done) => (now++, ends.push(() => (now--, done({ png: png(), whole: true })))));
+      const all = [10, 11, 12, 13].map((n) => shareCard({ n }, slow));
+      late.forEach((done) => done({ png: png(10, 9), whole: true }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(now).toBe(2);
+      while (ends.length) {
+        ends.shift()?.();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(now).toBeLessThanOrEqual(2);
+      }
+      await Promise.all(all);
+      /* and what they ended with was thrown away */
+      expect((await shareCard({ n: 1 }, again)).png[0]).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

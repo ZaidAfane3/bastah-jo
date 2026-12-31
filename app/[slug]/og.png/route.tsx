@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server";
 import { tooMany } from "@/server/auth";
 import { db } from "@/server/db";
 import { shownMedia } from "@/server/media";
+import { withOutsideLetters } from "@/server/outsideLetters";
 import { publicStore } from "@/server/publicStore";
 import { shareCard, type DrawnCard } from "@/server/shareCards";
 import { MEDIA_ID } from "@/components/mediaRules";
@@ -19,10 +20,11 @@ import { BASTAH_B, BASTAH_B_IN_ICON } from "@/components/bastahLogoArt";
    (server/publicStore.ts): its colour, logo, name and product pictures; a product's card shows that product and its price.
    A store that can't be visited (unknown, suspended, paused, not open yet) gets Bastah's own card.
 
-   Two limits of the drawing engine (next/og) shape this file:
+   Three limits of the drawing engine (next/og) shape this file:
    - It does not lay out mixed right-to-left text: a run of Arabic words is drawn right, but "متجر Gifts 2026" comes out
      in the wrong order. So a line is cut into runs of one script each (bidiRuns), and the runs are placed by hand,
      right to left when the line starts in Arabic.
+   - It asks outside hosts for letters our font lacks (server/outsideLetters.ts): a card that didn't get them is not kept.
    - It can't read WebP pictures (the store's uploads are WebP): each picture is made a small JPEG first with sharp, the
      image library Next itself installs. If that fails, the card is drawn without that picture rather than not at all.
    The file name ends in .png so the site's "no caching for pages" rule (next.config.mjs) doesn't apply: crawlers and a
@@ -96,9 +98,9 @@ function shade(c: string, f: number): string {
   return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
 }
 
-async function bastahCard(origin: string) {
+async function bastahCard(origin: string, seconds = 3600) {
   const res = await fetch(`${origin}/opengraph-image.png`).catch(() => null);
-  return new Response(res?.ok ? await res.arrayBuffer() : null, { status: res?.ok ? 200 : 404, headers: { "content-type": "image/png", "cache-control": "public, max-age=3600" } });
+  return new Response(res?.ok ? await res.arrayBuffer() : null, { status: res?.ok ? 200 : 404, headers: { "content-type": "image/png", "cache-control": `public, max-age=${seconds}` } });
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
@@ -142,12 +144,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
       product: product ? { name: String(product.name ?? name), size: String(product.name ?? "").length > 22 ? 52 : 66, price: salePrice(money(product.price), product.sale) ?? money(product.price) } : null,
     };
     const { png, whole } = await shareCard(facts, () => drawCard(facts, origin));
-    /* one that lacks a picture which could not be read just now is not kept for long anywhere else either */
+    /* one that lacks a picture or letters which could not be read just now is not kept for long anywhere else either */
     const cache = whole ? "public, max-age=3600, stale-while-revalidate=86400" : "public, max-age=60";
     return new Response(new Uint8Array(png), { headers: { "content-type": "image/png", "cache-control": cache } });
   } catch (e) {
     console.error("[share card]", slug, (e as Error)?.message ?? e);
-    return bastahCard(origin);
+    /* not for long: the next drawing may well succeed */
+    return bastahCard(origin, 60);
   }
 }
 
@@ -239,7 +242,9 @@ async function drawCard({ color, name, address, en, logo: logoPic, pics, product
   );
 
   /* read whole here, so a drawing that fails is known before anything is answered or kept */
-  const png = Buffer.from(await new ImageResponse(card, { width: W, height: H, fonts: [{ name: "Readex", data: await font(), weight: 700 }] }).arrayBuffer());
+  const data = await font();
+  const { made, missed } = await withOutsideLetters(() => new ImageResponse(card, { width: W, height: H, fonts: [{ name: "Readex", data, weight: 700 }] }).arrayBuffer());
+  const png = Buffer.from(made);
   if (!png.length) throw new Error("nothing was drawn");
-  return { png, whole };
+  return { png, whole: whole && !missed };
 }
