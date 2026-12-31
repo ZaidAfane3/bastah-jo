@@ -23,9 +23,10 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 11 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
 | 12 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
 | 13 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 14 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 14 | [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141) Old orders found by an index | Shoppers of stores with thousands of orders and a discount for new customers | One order, 60,000 orders in the store: 113 → 83 ms; 100 orders: the same | Low | Low | Only with growth |
+| 15 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14, E15, E18, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14, E15, E18 and E21 below.
 
 ## How things are measured
 
@@ -288,9 +289,21 @@ Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14,
 - **Trial A, only the cart's products:** 30 ms, 20 ms CPU; longest wait of others 713 ms. **Trial B, also keeping the opened list:** 10 ms, 3.4 ms CPU; 52 ms.
 - A medium store's cart: 14.5 → 4.5 ms CPU (A and B).
 
-### E22. An order looks through every store's orders
-- **Status:** being built. `server/storeOrders.ts` customerHistory, when a discount is for new or returning customers, or once per customer.
-- **Before → trial:** 39 to 41 ms → 0.04 ms, 15,428 → 5 database pages, with a small partial index. It grows with the whole platform's orders.
+### E22. An order looks through all the store's orders
+- **Status:** pull request [#141](https://github.com/ZaidAfane3/bastah-jo/pull/141). **Win low, risk low.** One small index in `server/schema.ts`; the query and its answers are the same.
+- **Before:** with a discount for new or returning customers, or once per customer, each order looked for old orders with no customer fingerprint by reading all the store's orders, and sometimes every store's, while the store's data was locked.
+- **Before → after (made-up data, no such old orders):**
+
+  | | The look-up | The whole order |
+  | --- | --- | --- |
+  | Store with 60,000 orders | 37 to 42 → under 0.02 ms | 113 → 83 ms |
+  | Store with 5,000 orders | 3 → under 0.02 ms | 31.5 → 26.9 ms |
+  | Store with 100 orders | 0.05 → under 0.02 ms | 18.6 → 18.4 ms |
+
+- **A 10x in one small part only.** The hunt's claim that it keeps growing with the platform was wrong: at 1 million orders Postgres reads only the store's own.
+- **Bad conditions:** old or missing database statistics, and half of the other stores' orders without fingerprints: still 2 pages read. No extra cost for writing an order.
+- **First start after deploying:** the orders table can't be written while the index is made (0.16 s at 115,000 orders, 1.3 s at 1 million).
+- **Not tested:** the live database, many orders at one store at once.
 
 ### E23. Saved data can't be compressed once sealed
 - **Status:** pull request [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136), which ships switched off. **Once on: win medium, risk medium.** `server/crypto.ts`, `server/store/values.ts`.
