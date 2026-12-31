@@ -1961,8 +1961,8 @@ export const DIWAN_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS order_return_emails_sent_due ON order_return_emails_sent (email_at) WHERE email_at IS NOT NULL;
   /* 30 Dec 2026, new columns in the three tables of order emails, for several sent in one request (server/orderMail.ts).
-     email_batch: the request an email is in, from before it leaves until a clear answer: its key, a dot, and a
-     fingerprint of what Resend checks of the email. batch_at: when that request is to be sent (again); with no
+     email_batch: the request an email is in, from before it leaves until a clear answer: its key, a
+     fingerprint of what Resend checks of the email and, for one held back for a while, a word on it, with dots between. batch_at: when that request is to be sent (again); with no
      email_batch, the email_at an email was put back at when surely nothing went. */
   ALTER TABLE store_order_notices_sent ADD COLUMN IF NOT EXISTS email_batch TEXT;
   ALTER TABLE store_order_notices_sent ADD COLUMN IF NOT EXISTS batch_at TIMESTAMPTZ;

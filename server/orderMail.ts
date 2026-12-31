@@ -33,7 +33,17 @@ import { resendTurn } from "./resendPace";
      answer they are sent again only under that key, never with an email that wasn't in it (one that is no longer true
      may be missing: Resend then either answers 409, so all went the first time, or sends the rest). batch_at is their place in
      line, and email_at is 'infinity', so an older version running beside this one, or put back, leaves them alone.
-   A refused request (one address Resend won't take refuses all) puts its emails back to go one by one. */
+   A refused request (one address Resend won't take refuses all) puts its emails back to go one by one. That needs to
+   be sure nothing went before. A request sent again whose emails all say the same as the first time in what Resend checks
+   is refused only if the first one was. One where an email changed meanwhile (a new address) says nothing of the first:
+   Resend's documents don't tell whether it looks at the key or at the addresses first. So the changed ones are held
+   back (the third part of email_batch) while the others are asked under the same key:
+   - taken: the first never was (Resend answers 409 to a key it took with other content), so those held never went, and
+     go one by one; refused: the same for all;
+   - 409: the first one went, so all did. Only when the others were asked before without an answer can it be that request
+     which went: then it can't be known whether those held went, so they are left and Diwan is told.
+   (Taken as given: Resend keeps no key of a request it refused: "a failed request isn't stored", say its documents, of another of
+   its requests.) */
 
 /* under the 24 hours Resend keeps a key */
 const KEEP_HOURS = 12;
@@ -43,9 +53,10 @@ const TAKEN = "interval '5 minutes'";
 const BATCH = 50;
 
 /* `taken`: its time in line as it was set for this try (changed: another sweep has it now), only for one never tried
-   before; `key` and `checked`: the two parts of email_batch, when it was in a request already */
+   before; `key`, `checked` and `held`: the parts of email_batch, when it was in a request already. held "aside": kept out
+   of the request while the others are asked; "asked": they were asked, maybe without an answer */
 type Claimed = { order_id: string; what: string; at: string; account_id: string; status?: string; old?: boolean; taken?: string };
-type Taken = Claimed & { taken: string; key?: string; checked?: string };
+type Taken = Claimed & { taken: string; key?: string; checked?: string; held?: string };
 type Q = Awaited<ReturnType<typeof db>>;
 type Outcome = "sent" | "later" | "busy" | "dropped";
 
@@ -71,6 +82,8 @@ const reached = (status: string, stage: string) => {
 /* what Resend checks of an email before it takes it (its words are never refused), as a fingerprint: a request sent again
    that says the same here is refused only if the first one was too */
 const checked = (r: Claimed, e: Email) => blind(`order-mail:${JSON.stringify([r.order_id, r.what, r.at, e.to, e.sender, e.mailbox, e.subject, e.headers])}`).slice(0, 16);
+
+const batchOf = (key: string, checked = "", held = "") => [key, checked, ...(held ? [held] : [])].join(".");
 
 const KIND = { store_order_notices_sent: "notice", store_invoice_emails_sent: "invoice", order_return_emails_sent: "return" } as const;
 
@@ -131,7 +144,7 @@ export function orderMailLine(line: Line) {
            ORDER BY order_id, ${what} FOR UPDATE)
        UPDATE ${table} t SET batch_at = now() + ${TAKEN} FROM pick, store_orders o
         WHERE t.order_id = pick.order_id AND t.${what} = pick.what AND o.id = pick.order_id
-       RETURNING ${ROW}, ${BATCH_BY} AS taken, split_part(t.email_batch, '.', 1) AS key, split_part(t.email_batch, '.', 2) AS checked`,
+       RETURNING ${ROW}, ${BATCH_BY} AS taken, split_part(t.email_batch, '.', 1) AS key, split_part(t.email_batch, '.', 2) AS checked, split_part(t.email_batch, '.', 3) AS held`,
     );
     return rows as Taken[];
   }
@@ -196,7 +209,12 @@ export function orderMailLine(line: Line) {
     const again = list[0].key;
     const key = again ?? randomUUID();
     let ready: { r: Taken; email: Email; checked: string }[] = [];
+    let held = list.filter((r) => r.held);
+    const wasAsked = held.some((r) => r.held === "asked");
+    /* all that is left was held back: one of them asks for the others */
+    const asks = held.length === list.length ? held.shift() : undefined;
     for (const r of list) {
+      if (held.includes(r)) continue;
       if (r.old) await leave(pool, r);
       else if (passed(r)) await dropIt(pool, r);
       else {
@@ -212,16 +230,22 @@ export function orderMailLine(line: Line) {
         }
       }
     }
-    if (!ready.length) return "dropped";
+    if (!ready.length) {
+      if (held.length) await pool.query(`UPDATE ${table} t SET batch_at = now() WHERE ${THOSE} AND ${BATCH_BY} = $4`, [...those(held), held[0].taken]);
+      return "dropped";
+    }
     await resendTurn();
     /* the key saved on its emails before they leave, only on those no other sweep took meanwhile; each order's status is
        read again with it, so one cancelled while the emails were made or waited for their turn is not sent */
     const { rows } = await pool.query(
-      `UPDATE ${table} t SET email_batch = $6 || '.' || n.checked, email_at = 'infinity', batch_at = now() + ${TAKEN}
-         FROM store_orders o, unnest($1::bigint[], $2::text[], $3::text[], $4::text[], $5::text[]) AS n (order_id, what, at, taken, checked)
+      `UPDATE ${table} t SET email_batch = n.batch, email_at = 'infinity', batch_at = now() + ${TAKEN}
+         FROM store_orders o, unnest($1::bigint[], $2::text[], $3::text[], $4::text[], $5::text[]) AS n (order_id, what, at, taken, batch)
         WHERE o.id = t.order_id AND t.order_id = n.order_id AND t.${what} = n.what AND ${AT} = n.at AND ${again ? BATCH_BY : BY} = n.taken
        RETURNING t.order_id, t.${what} AS what, o.status, ${BATCH_BY} AS until`,
-      [...those(ready.map((x) => x.r)), ready.map((x) => x.r.taken), ready.map((x) => x.r.checked ?? x.checked), key],
+      [
+        ...those([...ready.map((x) => x.r), ...held]), [...ready.map((x) => x.r), ...held].map((r) => r.taken),
+        [...ready.map((x) => batchOf(key, x.r.checked ?? x.checked, x.r === asks && wasAsked ? "asked" : "")), ...held.map((r) => batchOf(key, r.checked, "asked"))],
+      ],
     );
     const now = new Map(rows.map((r) => [refOf(r as Claimed), String(r.status)]));
     const kept = [];
@@ -233,32 +257,48 @@ export function orderMailLine(line: Line) {
     }
     /* always in the same order: one sent again is the very same request when nothing changed */
     ready = kept.sort((a, b) => Number(a.r.order_id) - Number(b.r.order_id) || (a.r.what < b.r.what ? -1 : 1));
-    if (!ready.length) return "dropped";
+    if (!ready.length) {
+      if (held.length && rows.length) await pool.query(`UPDATE ${table} t SET email_batch = regexp_replace(email_batch, 'asked$', $5), batch_at = now() WHERE ${THOSE} AND ${BATCH_BY} = $4`, [...those(held), rows[0].until, wasAsked ? "asked" : "aside"]);
+      return "dropped";
+    }
     const status = await sendEmailBatch(ready.map((x) => x.email), `order-mail-batch:${key}`);
     const sent = ready.map((x) => x.r);
     /* (this server stood still past TAKEN, and another one has them: what becomes of them is its to say) */
     const OURS = `${THOSE} AND ${BATCH_BY} = $4`;
-    const ours = [...those(sent), rows[0].until];
+    const until = rows[0].until;
+    const ours = [...those([...sent, ...held]), until];
+    const alone = (list: Taken[]) => pool.query(`UPDATE ${table} t SET email_batch = NULL, batch_at = NULL, email_at = now() WHERE ${OURS}`, [...those(list), until]);
+    const refused = async (r: Claimed) => {
+      await failedWith(pool, r, status);
+      await dropIt(pool, r);
+    };
     /* 409: an earlier try under this key, whose answer was lost, went */
     if ((status >= 200 && status < 300) || status === 409) {
-      await pool.query(`UPDATE ${table} t SET email_at = NULL, email_batch = NULL WHERE ${THOSE}`, those(sent));
-      await emailsWentAfterAll(KIND[table], sent.map((r) => ({ accountId: String(r.account_id), ref: refOf(r) })), pool);
+      /* the held ones: never went, went with the first try, or it can't be known (the top of this file) */
+      const unknown = status === 409 && wasAsked ? [...held, ...(asks ? [asks] : [])] : [];
+      if (status !== 409) await alone(held);
+      for (const r of unknown) {
+        await failedWith(pool, r, 0);
+        await dropIt(pool, r);
+      }
+      const went = [...sent, ...(status === 409 ? held : [])].filter((r) => !unknown.includes(r));
+      await pool.query(`UPDATE ${table} t SET email_at = NULL, email_batch = NULL WHERE ${THOSE}`, those(went));
+      await emailsWentAfterAll(KIND[table], went.map((r) => ({ accountId: String(r.account_id), ref: refOf(r) })), pool);
       return "sent";
     }
     console.error(`[${log}] ${ready.length} emails in one request could not be sent (${status})`);
     /* (-1: email was turned off meanwhile) */
     const busy = status === 429 || status === 401 || status === 403 || status === -1;
     if (!busy && status >= 400 && status < 500 && status !== 408) {
-      /* refused, so nothing went, if Resend was asked the same before. An email that changed since the first try (a new
-         address) may be what it refuses now, though the first went: it is left, as one alone would be, and the rest ask
-         again. */
-      const changed = again ? ready.filter((x) => x.r.checked !== x.checked) : [];
-      for (const { r } of ready.length === 1 ? ready : changed) {
-        await failedWith(pool, r, status);
-        await dropIt(pool, r);
-      }
-      /* one by one from here: email_at moves, so they never join a request of several again */
-      if (ready.length > 1) await pool.query(`UPDATE ${table} t SET ${changed.length ? "batch_at = now()" : "email_batch = NULL, batch_at = NULL, email_at = now()"} WHERE ${OURS}`, ours);
+      const changed = again ? ready.filter((x) => x.r.checked !== x.checked).map((x) => x.r) : [];
+      /* one alone was itself refused */
+      if (ready.length === 1) await refused(ready[0].r);
+      if (changed.length) {
+        /* the first try may have gone all the same: those that changed are held back, and the others asked */
+        held = ready.length === 1 ? held : [...held, ...changed];
+        await pool.query(`UPDATE ${table} t SET batch_at = now(), email_batch = split_part(email_batch, '.', 1) || '.' || split_part(email_batch, '.', 2)
+          || CASE WHEN (t.order_id, t.${what}) IN (SELECT * FROM unnest($5::bigint[], $6::text[])) THEN $7::text ELSE '' END WHERE ${OURS}`, [...ours, held.map((r) => r.order_id), held.map((r) => r.what), wasAsked ? ".asked" : ".aside"]);
+      } else await alone([...sent, ...held]);
       return "dropped";
     }
     if (busy && !again) {
@@ -266,6 +306,8 @@ export function orderMailLine(line: Line) {
       await pool.query(`UPDATE ${table} t SET email_batch = NULL, email_at = ${AGAIN}, batch_at = ${AGAIN} WHERE ${OURS}`, ours);
       return "busy";
     }
+    /* refused before anything was looked at: the held ones are as they were */
+    if (busy && held.length && !wasAsked) await pool.query(`UPDATE ${table} t SET email_batch = regexp_replace(email_batch, 'asked$', 'aside') WHERE ${OURS}`, ours);
     /* it may have gone: the same emails under the same key later, all at once (the newest one's wait) */
     await pool.query(`UPDATE ${table} t SET batch_at = (SELECT now() + GREATEST(interval '1 minute', now() - max(t.sent_at)) FROM ${table} t WHERE ${THOSE}) WHERE ${OURS}`, ours);
     return busy ? "busy" : "later";

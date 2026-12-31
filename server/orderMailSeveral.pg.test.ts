@@ -8,7 +8,7 @@ type Mail = { to: string[]; subject: string; text: string };
 type Answer = number | "lost" | "none" | "dies-before" | "dies-after";
 const resend = {
   /* what it does with the next requests, one each; then it takes everything it can */
-  next: [] as Answer[],
+  next: [] as (Answer | undefined)[],
   /* an address it won't take, and whether it looks at the addresses before the key */
   bad: "", badFirst: false,
   keys: new Map<string, string>(),
@@ -207,6 +207,70 @@ describe.skipIf(!ok)("several order emails in one request", () => {
     await line.sweep();
     eachOnce(list);
     expect(await left()).toBe(0);
+  });
+
+  it.each([true, false])("no answer, one changed its address and another is refused: only the refused one fails (addresses first: %s)", async (badFirst) => {
+    const list = await claimed(6);
+    resend.next = ["none"];
+    await line.sweep();
+    address.set(list[1], "new@example.test");
+    Object.assign(resend, { bad: address.get(list[2]), badFirst });
+    await later();
+    await line.sweep();
+    eachOnce(list.filter((o) => o !== list[2]));
+    expect(resend.went.find((w) => w.subject.endsWith(` ${list[1]}`))?.to).toBe("new@example.test");
+    expect([await left(), await failures()]).toEqual([0, [{ ref: `${list[2]}:confirmed`, status: 422 }]]);
+  });
+
+  it.each([true, false])("no answer, and the changed one is what is refused, or all changed: only the refused one fails (addresses first: %s)", async (badFirst) => {
+    for (const changed of [1, 6]) {
+      await pool.query(`DELETE FROM ${T}`);
+      Object.assign(resend, { went: [], next: ["none"], bad: "", badFirst });
+      const list = await claimed(6);
+      await line.sweep();
+      for (const o of list.slice(0, changed)) address.set(o, `new-${o}@example.test`);
+      resend.bad = `new-${list[0]}@example.test`;
+      await later();
+      await line.sweep();
+      eachOnce(list.slice(1));
+      expect([await left(), (await failures()).filter((f) => list.includes(f.ref.split(":")[0]))]).toEqual([0, [{ ref: `${list[0]}:confirmed`, status: 422 }]]);
+    }
+  });
+
+  it("they went, the answer was lost, all changed and one is refused before the key is looked at: none twice, only that one listed", async () => {
+    const list = await claimed(4);
+    resend.next = ["lost"];
+    await line.sweep();
+    for (const o of list) address.set(o, `new-${o}@example.test`);
+    Object.assign(resend, { bad: `new-${list[0]}@example.test`, badFirst: true });
+    await later();
+    await line.sweep();
+    eachOnce(list);
+    expect([await left(), await failures()]).toEqual([0, [{ ref: `${list[0]}:confirmed`, status: 422 }]]);
+  });
+
+  it.each<[string, Answer, Answer, boolean]>([
+    ["it had gone; no answer", "lost", "none", true], ["it had gone; the server died", "lost", "dies-before", true], ["it had gone; refused for now", "lost", 429, false],
+    ["it never went; refused for now", "none", 429, false], ["it never went; no answer, nor did the others", "none", "none", false], ["it never went; the others did, no answer", "none", "lost", true],
+  ])("the others are asked while a changed one is held back. %s: never twice, and listed only if it can't be known", async (_name, first, then, unsure) => {
+    const list = await claimed(6);
+    resend.next = [first];
+    await line.sweep();
+    address.set(list[1], "new@example.test");
+    Object.assign(resend, { bad: "new@example.test", badFirst: true, next: [undefined, then] });
+    await later();
+    void line.sweep();
+    await vi.waitFor(() => expect(resend.asked).toHaveLength(3));
+    expect(resend.asked[2]).toEqual({ key: resend.asked[0].key, to: resend.asked[0].to.filter((_, i) => i !== 1) });
+    await new Promise((r) => setTimeout(r, 200));
+    resend.bad = "";
+    line = await server();
+    await later();
+    await line.sweep();
+    expect([...times().values()].every((k) => k === 1)).toBe(true);
+    const went = times().has(`confirmed ${list[1]}`);
+    expect([times().size, went, await left()]).toEqual([first === "lost" || !unsure ? 6 : 5, first === "lost" || !unsure, 0]);
+    expect(await failures()).toEqual(unsure ? [{ ref: `${list[1]}:confirmed`, status: 0 }] : []);
   });
 
   it("one refused, then put back one by one: a stop in the middle loses none and sends none twice", async () => {
