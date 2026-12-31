@@ -1,7 +1,16 @@
 /* Arabic counted nouns, for the pages and the server (no React, no browser APIs). */
 
+/* one formatter for each number of decimals: toLocaleString makes a new one for every number it writes, which takes about 40
+   times as long as writing it */
+const numbers = new Map<number | undefined, Intl.NumberFormat>();
 /** A count as every page writes it: "1,250" (Latin digits in both languages, with the thousands comma); `decimals`: always that many ("12.5") */
-export const countNum = (n: number, decimals?: number): string => n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals ?? 3 });
+export function countNum(n: number, decimals?: number): string {
+  /* (what is no number after all, as a text from an old record, is written as it is) */
+  if (typeof n !== "number") return (n as number).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals ?? 3 });
+  let f = numbers.get(decimals);
+  if (!f) numbers.set(decimals, (f = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals ?? 3 })));
+  return f.format(n);
+}
 
 /** Arabic counted noun: 1 «منتج واحد», 2 «منتجان», 3–10 «3 منتجات», 11 and more «11 منتجًا», but 100, 101, 102, 200…
     «100 منتج» (after a hundred the noun is singular, without the ending ًا), and so is none: «0 منتج». `shown`: the
