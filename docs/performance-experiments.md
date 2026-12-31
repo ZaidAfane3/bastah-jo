@@ -695,6 +695,29 @@ This is also why causes 1 and 2 cost so much: no single product can be read on i
 - **Left out:** starting the new container before stopping the old one. It would remove most of the rest, at more risk.
 - **Not tested:** the real Cloudflare tunnel, the deploy script, the real email service. Few runs, on a shared machine.
 
+### E30. Drifting backgrounds redraw the page 60 times a second
+- **Status:** pull request [#155](https://github.com/ZaidAfane3/bastah-jo/pull/155). **Win high** (battery and smoothness, not loading), **risk low.** `app/globals.css`, `components/home.css`.
+- **Before:** the lights of the website's last banner and the gradient of a store's cover without a picture moved by changing the gradient, so the browser drew the page again for every frame, also when they were off screen.
+- **Built:** each is drawn once and only its layer moves. No JavaScript.
+- **Before → after, page open and untouched, how busy its main thread is** (by turns, medians of 5):
+
+  | Page | Old phone (6x slower) | Computer |
+  | --- | --- | --- |
+  | Website's home page, at the top | 63.1 → 3.1% | 10.8 → 2.3% |
+  | The same, banner on screen | 72.5 → 2.3% | 12.3 → 0.8% |
+  | Store with the usual cover | 47.1 → 0.3% | 9.4 → 0.15% |
+
+- **Looks the same:** screenshots at the same moments differ by at most 2 of 255 (cover) and 8 of 255 (banner), by rounding.
+- **Failed on the way:** a 1 px line showed at the cover's edge at one end of the movement; fixed.
+- **Not measured:** the graphics card's work and memory. **Not tested:** Safari, Firefox, real phones.
+
+### E31. The light behind the mouse restyles the whole page
+- **Status:** pull request [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161). **Win medium** (visitors with a mouse, on the website), **risk low.** `components/CursorGlow.tsx`.
+- **Before:** each move wrote the light's place in the page's `style`, which 91 lines of rules in `app/globals.css` look into, so hundreds of elements were styled again for every frame.
+- **Before → after, style work for one frame:** home page 10.8 → 0.69 ms; 6x slower computer 57.8 → 3.9 ms, 12 → 34 frames a second; `/pricing` 6x slower 38.1 → 3.6 ms, 17 → 39 frames a second.
+- **Not fixed:** while the mouse is over a main button, which drifts toward it, the same rules still run (16 ms a frame). Changing that would change how the button feels.
+- **Not tested:** Safari, Firefox.
+
 ## Dropped or left for later
 
 | Tried or looked at | Numbers | Why not now |
