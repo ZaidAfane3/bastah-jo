@@ -40,6 +40,7 @@ import { useSpots } from "./spotSignal";
 import { richPlain } from "../richDoc";
 import { AccountButton, AccountButtonLook, accountTabOf, loadedPage, type AccountTab } from "./ShopperAccount";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
+import { PHONE } from "../scrollLock";
 import { useShownRatings } from "./ratings";
 import { sendVisit } from "../sendVisit";
 import { addToCart, track } from "./analytics";
@@ -333,7 +334,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const wantsOffers = madeUp && !visitor && !!config.theme.fx?.some((x) => x === "cartRewards" || x === "cartFree");
   const madeOffers = useMemo(() => (wantsOffers ? sampleOffers(data.products).filter((c) => config.theme.fx?.includes("cartRewards") || c.dtype === "ship") : []), [wantsOffers, data.products, config.theme.fx]);
   /* What is in the basket: how many of each product (by product id) */
-  const [fd, setFd] = useState<FreeDelivery>({ on: false, min: 25 });
+  /* (on a phone the store's own offer from the first drawing, the loading screen's too: its line in the bar on top came a
+     moment later and pushed the whole store down) */
+  const [fd, setFd] = useState<FreeDelivery>((firstWidth && visitor?.freeDelivery) || { on: false, min: 25 });
   /* his own preview: again when his discounts come or change (a new object each time, so the cart draws again too) */
   useEffect(() => {
     if (visitor) return setFd(visitor.freeDelivery);
@@ -1485,6 +1488,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     headSeen.current = null;
     headNode.current = el;
     if (!el || typeof ResizeObserver === "undefined") return;
+    /* on a phone known before the first paint too: the cover showed under the header for a moment, then jumped up behind it */
+    if (window.matchMedia?.(PHONE).matches) setHeadH(el.offsetHeight);
     const ro = new ResizeObserver(([entry]) => setHeadH(Math.round(entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight)));
     ro.observe(el);
     headSeen.current = ro;
