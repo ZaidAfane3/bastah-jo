@@ -18,8 +18,9 @@ export function BySlug({ views }: { views: Record<string, React.ReactNode> }) {
   return <>{views[slug] ?? Object.values(views)[0]}</>;
 }
 
-/** /contact: one way to reach Bastah (contact.tsx Way) */
-export function WayRow({ label, className = "", children }: { label: Bi; className?: string; children: React.ReactNode }) {
+/** /contact: one way to reach Bastah (contact.tsx Way); `copy`: it ends with the copy button, whose place narrows the words
+    on a phone */
+export function WayRow({ label, copy, className = "", children }: { label: Bi; copy?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <li className={`ct-way ${className}`}>
       <svg className="ct-ic" />
@@ -29,6 +30,7 @@ export function WayRow({ label, className = "", children }: { label: Bi; classNa
         </span>
         <span className="ct-way__val">{children}</span>
       </span>
+      {copy && <i className="sk-phone sk-copy" />}
     </li>
   );
 }
@@ -49,9 +51,9 @@ export function PhoneRows({ phone, whatsapp, pending }: { phone: Bi; whatsapp: B
   }
   return (
     <>
-      {chat && <WayRow label={whatsapp}>{c.whatsapp}</WayRow>}
+      {chat && <WayRow label={whatsapp} copy>{c.whatsapp}</WayRow>}
       {tel && (
-        <WayRow label={phone} className={chat ? "sk-phone" : ""}>
+        <WayRow label={phone} copy className={chat ? "sk-phone" : ""}>
           {c.phone}
         </WayRow>
       )}

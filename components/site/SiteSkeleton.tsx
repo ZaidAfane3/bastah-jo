@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { LegalArticle } from "@/components/LegalPage";
 import type { LegalKind } from "@/components/legalContent";
+import { jodText } from "@/components/moneyText";
 import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
 import { SITE_DEFAULTS } from "@/components/siteContent";
@@ -104,6 +105,17 @@ const Picture = () => (
   </div>
 );
 
+/** "Price:", and on a phone the length of a sum after it (the sum itself comes with the page) */
+const PriceWords = () => (
+  <>
+    <W t={THEME_CARD_WORDS.price} />
+    <span className="sk-phone">
+      {"\u00a0"}
+      <W t={{ en: jodText(39, "en"), ar: jodText(39, "ar") }} />
+    </span>
+  </>
+);
+
 /** /solutions/themes: the first theme's row, straight under the top (themes.tsx) */
 function ThemesPart() {
   const c = THEMES_PAGE.lamma;
@@ -114,7 +126,7 @@ function ThemesPart() {
           <div>
             <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
             <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
-              <W t={THEME_CARD_WORDS.price} />
+              <PriceWords />
             </p>
           </div>
           <Picture />
@@ -165,7 +177,7 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
                     <W t={THEME_CARDS[id].name} />
                   </b>
                   <span className="thp__price">
-                    <W t={THEME_CARD_WORDS.price} />
+                    <PriceWords />
                   </span>
                 </span>
                 <span className="thp__line">
@@ -259,10 +271,10 @@ function ContactPart() {
             <W t={ABOUT_WORDS.facts[2].title} />
           </h2>
           <ul className="ct__ways">
-            <WayRow label={w.form.email}>{w.email}</WayRow>
+            <WayRow label={w.form.email} copy>{w.email}</WayRow>
             <PhoneRows phone={w.phone} whatsapp={SITE_DEFAULTS.contact.whatsapp} pending={w.phonePending} />
             {ways.map(([label, value], i) => (
-              <WayRow key={i} label={label}>
+              <WayRow key={i} label={label} copy={label === SITE_DEFAULTS.legal.label}>
                 {typeof value === "string" ? value : <W t={value} />}
               </WayRow>
             ))}

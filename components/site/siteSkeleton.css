@@ -70,7 +70,9 @@
   }
   [data-site-skeleton] .cl-wait::before { content: ""; position: absolute; top: 97px; left: calc(50% - 29px); width: 58px; height: 58px; border-radius: 14px; background: var(--sk-bar); }
   [data-site-skeleton] .cl-wait::after { content: ""; position: absolute; top: 260px; inset-inline: 14px; height: 62px; border-radius: 22px; background: var(--sk-fill); }
-  /* the contact page's "waiting to be confirmed" tag */
+  /* the contact page's copy buttons */
+  [data-site-skeleton] .sk-copy { width: 34px; height: 34px; padding: 10px; border-radius: 14px; background: var(--sk-bar) content-box; }
+  /* its "waiting to be confirmed" tag */
   [data-site-skeleton] .sk-tag { display: inline-flex; align-items: center; min-height: 27px; margin-top: 3px; padding-inline: 11px; border-radius: 999px; background: var(--sk-fill); font-size: 12.5px; line-height: 1; }
 }
 [data-site-skeleton] > * { animation: site-skeleton-pulse 1.4s ease-in-out infinite alternate; }
