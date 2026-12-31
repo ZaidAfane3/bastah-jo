@@ -38,10 +38,18 @@ it("a store at its own domain: the browser draws what the server sent, nothing o
   expect(here).toMatchObject({ overlay: "", bastahs: false, fonts: 0 });
 });
 
+it("a domain with no store: the \"not found\" page is not taken for the home page either", () => {
+  const sent = drawn("server", "/_dukkan-none/_none", "/_not-found");
+  const here = drawn("browser", "/", "/_not-found");
+  expect(here).toMatchObject({ overlay: "", loading: sent.loading, fonts: 1 });
+  expect(sent.overlay).toBe("");
+});
+
+/* (Skeleton.tsx says at which of the two addresses the home page has a loading screen: always at "/") */
 it("Bastah's home page keeps its loading screen, its mark and its font", () => {
+  expect(drawn("browser", "/", null).overlay).toContain("data-skeleton-overlay");
   for (const [path, part] of [["/", null], ["/en", "en"]] as const) {
     const [sent, here] = [drawn("server", path, part), drawn("browser", path, part)];
-    expect(here.overlay, path).toContain("data-skeleton-overlay");
     expect([here.overlay, here.loading]).toEqual([sent.overlay, sent.loading]);
     expect([here.bastahs, here.fonts]).toEqual([true, 1]);
   }
