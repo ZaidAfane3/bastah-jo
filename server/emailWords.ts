@@ -1124,12 +1124,12 @@ export function orderNoticeFrame(lang: EmailLang, step: string, o: ReceiptOrder)
     ? {
         ...(thanks ? { heading: thanks } : {}),
         receipt,
-        button: "زيارة المتجر",
+        button: "عرض الطلب",
       }
     : {
         ...(thanks ? { heading: thanks } : {}),
         receipt,
-        button: "Visit the store",
+        button: "View your order",
       };
 }
 

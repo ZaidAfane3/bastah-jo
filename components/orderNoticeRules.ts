@@ -71,8 +71,8 @@ export const NOTICE_DEFAULTS: Record<NoticeStep, NoticeText> = {
     en: { subject: "Your order {order} is on its way", body: "Hi {name},\nYour order {order} is out for delivery and will reach you soon.\nKeep your phone close so the courier can reach you." },
   },
   delivered: {
-    ar: { subject: "وصل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nوصلك طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: زر متجرنا وأخبرنا كيف كانت تجربتك." },
-    en: { subject: "Your order {order} was delivered", body: "Hi {name},\nYour order {order} has arrived. We hope you love it.\nWe'd like to know what you think: visit our store and tell us how it went." },
+    ar: { subject: "وصل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nوصلك طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: افتح طلبك وأخبرنا كيف كانت تجربتك." },
+    en: { subject: "Your order {order} was delivered", body: "Hi {name},\nYour order {order} has arrived. We hope you love it.\nWe'd like to know what you think: open your order and tell us how it went." },
   },
   refund: {
     ar: { subject: "أعدنا مبلغ طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nأعدنا إليك مبلغ طلبك {رقم_الطلب}. قد يستغرق ظهوره بضعة أيام حسب طريقة الدفع.\nإن كان لديك أي سؤال، تواصل مع {المتجر}." },
@@ -89,8 +89,8 @@ export const noticeWay = (o: { fulfil?: string | null; shipBy?: string | null })
 
 /* the finished order's words when nothing was delivered: picked up, or nothing to deliver */
 const DONE: NoticeText = {
-  ar: { subject: "اكتمل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nاكتمل طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: زر متجرنا وأخبرنا كيف كانت تجربتك." },
-  en: { subject: "Your order {order} is complete", body: "Hi {name},\nYour order {order} is complete. We hope you love it.\nWe'd like to know what you think: visit our store and tell us how it went." },
+  ar: { subject: "اكتمل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nاكتمل طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: افتح طلبك وأخبرنا كيف كانت تجربتك." },
+  en: { subject: "Your order {order} is complete", body: "Hi {name},\nYour order {order} is complete. We hope you love it.\nWe'd like to know what you think: open your order and tell us how it went." },
 };
 /** The starting words of an order nobody delivers, for the steps whose usual ones (NOTICE_DEFAULTS) speak of a delivery */
 export const NOTICE_WAY_DEFAULTS: Record<Exclude<NoticeWay, "delivery">, Partial<Record<NoticeStep, NoticeText>>> = {

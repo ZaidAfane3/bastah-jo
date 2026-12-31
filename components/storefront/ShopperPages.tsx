@@ -152,7 +152,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             {who.switched && notice(w.switched)}
             {/* each page is one account's: another one signed in opens it again, so nothing typed or shown for one stays for the other */}
             {shown === "orders" || shown === "pending" ? (
-              <OrdersPage key={who.account} lang={lang} prices={prices} pending={shown === "pending"} />
+              <OrdersPage key={who.account} slug={slug} lang={lang} prices={prices} pending={shown === "pending"} />
             ) : shown === "profile" ? (
               <ProfilePage key={who.account} lang={lang} />
             ) : (
@@ -213,7 +213,7 @@ const dateIn = (ms: number, lang: Lang) => dateText(ms, lang, "weekdayDay");
 
 /* Each order is a white card on a sheet that says where it is now (owner's OS1 design, 27 Dec 2026: shopperOrders.css);
    pressing it opens it in place, one at a time. */
-function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pending: boolean }) {
+function OrdersPage({ slug, lang, prices, pending }: { slug: string; lang: Lang; prices: Lang; pending: boolean }) {
   const w = W[lang];
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -236,6 +236,28 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
   useEffect(() => {
     void load();
   }, [load]);
+  /* an order's email opens the page on that order (campaignRules.ts orderHome): "#o=<its number>", of this store. Once. */
+  const named = useRef<HTMLLIElement>(null);
+  const asked = useRef(false);
+  const [opened, setOpened] = useState("");
+  useEffect(() => {
+    if (!orders || pending || asked.current) return;
+    asked.current = true;
+    const number = Number(new URLSearchParams(window.location.hash.slice(1)).get("o"));
+    const o = orders.find((x) => x.number === number && x.store.slug === slug);
+    if (!o) return;
+    setOpen(o.key);
+    setSeen((x) => new Set(x).add(o.key));
+    setOpened(o.key);
+  }, [orders, pending, slug]);
+  useEffect(() => {
+    if (!opened) return;
+    const see = () => named.current?.scrollIntoView({ block: "start" });
+    see();
+    /* once its details are open (0.4 s): the last order of the page has no room to come up before */
+    const t = setTimeout(see, 450);
+    return () => clearTimeout(t);
+  }, [opened]);
   const list = (orders ?? []).filter((o) => !pending || o.awaitingPayment);
   const money = (n: number) => (
     <Jod n={n} lang={prices} className="sho-money" />
@@ -272,7 +294,7 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
               const unpaid = o.awaitingPayment && !pending;
               const id = (what: string) => `order-${o.key}-${what}`;
               return (
-                <li key={o.key} className={`sho${look.tone}`} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+                <li key={o.key} ref={o.key === opened ? named : undefined} className={`sho${look.tone}`} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
                   <div className="sho-sheet">
                     <span aria-hidden className="sho-icon">{look.icon}</span>
                     <span id={id("status")}>{statusWord(isOrderStatus(o.status) ? o.status : "pending", way, lang)}</span>
