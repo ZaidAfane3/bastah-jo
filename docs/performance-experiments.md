@@ -19,10 +19,11 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 7 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low | Only with growth |
 | 8 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) | Now, small; more with visitors |
 | 9 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms (old device about 90 → 38) | Medium | Low | Only with growth |
-| 10 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
-| 11 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
+| 10 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | Only with growth |
+| 11 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's disk, log and backups, on each product change | Log written for one price: 1,991 → 106 KB (2,000 products), 25 → 5 KB (24). Waiting time: the same | Medium once switched on, none before | Medium once switched on, low before | Once switched on, more with growth |
+| 12 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low | Only with growth |
 
-Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E19, E21 and E22 below.
+Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 to E18, E21 and E22 below.
 
 ## How things are measured
 
@@ -218,8 +219,21 @@ Being built, not ranked until measured in a pull request: E2, E5, E10, E11, E14 
 - **Trial, on top of E15 to E17:** 18 ms of CPU a view (small) and 27 ms (huge); 24 views a second with 50 visitors.
 
 ### E19. Postgres compiles Diwan's big queries before running them (JIT)
-- **Status:** being built, if the live Postgres image has JIT at all.
-- **Before → trial:** Diwan's home with 10,000 stores: 3,283 → 397 ms, of which SQL 2,046 → 198 ms.
+- **Status:** pull request [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138). **Win medium, risk low.** One setting in `server/db.ts`.
+- **Before:** Postgres compiled each query it guessed to be big, on every run, and the compiling took longer than the query. The published `postgres:16-alpine` image does this (checked in the image, not on the live server).
+- **Before → after (by turns, medians), whole requests:**
+
+  | Request | 1,003 stores | 10,003 stores |
+  | --- | --- | --- |
+  | Diwan home, 7 days | 20 → 19 ms | 2,167 → 580 ms |
+  | Diwan home, 30 days | **1,520 → 113 ms** | 2,837 → 1,277 ms |
+  | Diwan home, all time | 2,251 → 767 ms | 7,934 → 6,542 ms |
+  | Stores sorted by orders | 504 → 129 ms | 3,744 → 3,295 ms |
+
+- **A 10x in one case only.** The hunt's 3,283 → 397 ms came out as 2,167 → 580 ms here. Merchants and shoppers gain nothing.
+- Memory of one database connection after those queries: 26 → 2.6 MB.
+- **Looked for harm:** about 190 requests with it on and off, none slower beyond noise, every answer the same.
+- **Not tested:** the live server, many staff at once, a platform of about 100 stores (nothing should be compiled there).
 
 ### E20. Diwan's store log looks through all history
 - **Status:** pull request [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131). **Win low, risk low.** `server/activityDetail.ts` aboutShopSql.
