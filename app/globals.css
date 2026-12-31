@@ -2214,6 +2214,7 @@ button[data-save-state="offline"] {
   [data-sf-fx~="raqmi"] [data-sf="numbers"] section[data-band] { margin-inline: 16px !important; }
   [data-sf-fx~="raqmi"] [data-sf="footer"] { text-align: center; }
   [data-sf-fx~="raqmi"] [data-sf="footer"] :is(ul, .flex) { justify-content: center; align-items: center; }
+  [data-sf-fx~="raqmi"] [data-sf="footer"] [role="dialog"] .flex { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes sf-raqmi-float { 50% { translate: 0 -8px; } }
@@ -5069,6 +5070,8 @@ button[data-save-state="offline"] {
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="jawhar"], [data-sf-fx~="farha"], [data-sf-fx~="lamsa"], [data-sf-fx~="atyab"]) header [data-spot="menu"] { background: none; box-shadow: none; color: inherit !important; }
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="farha"], [data-sf-fx~="atyab"]) header > .grid { position: relative; }
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="farha"], [data-sf-fx~="atyab"]):where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header > .grid > div:first-child { padding-inline-end: 42px; }
+  /* (on a phone the language is in the side menu, so its place goes to the name) */
+  [data-sf-fx~="haqiba"][data-sf-headshape~="nav-links"] header > .grid:not(:has(button[lang])) > div:first-child { padding-inline-end: 0; }
   [data-sf-fx~="haqiba"]:where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header button[lang], :is([data-sf-fx~="farha"], [data-sf-fx~="atyab"]):where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header [data-search-zone] { position: absolute; inset-inline-start: 54px; top: 50%; translate: 0 -50%; }
 }
 /* The cart as a page under the store's own header (cart.page, with cart.full): a "Home / Cart" line, the products in a wide card,
@@ -5258,6 +5261,8 @@ button[data-save-state="offline"] {
 }
 [data-sf-sumsopen] { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; text-align: start; }
 [data-sf-sumsopen] > p { flex: 1; padding: 0; border: 0; }
+/* on a phone a field brought into view leaves room for its error above the bar with the total, with the keyboard open too */
+@media (max-width: 767.98px) { [data-sf-cartwrap] :is(#co-name, #co-phone, #co-email, #co-city, #co-address) { scroll-margin-bottom: 110px; } }
 /* the ways the pictured carts differ: ghosn's count is a tinted pill, safra's and bareeq's three small boxes with a red cross at the row's end */
 [data-sf-fx~="ghosn"] [data-sf-cartwrap="page"] [data-sf-cartmain] > div > ul [dir="ltr"] { border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sf-primary) 12%, var(--sf-bg)); }
 [data-sf-fx~="ghosn"] [data-sf-cartwrap="page"] [data-sf-cartmain] > div > ul [dir="ltr"] > span { border: 0; }

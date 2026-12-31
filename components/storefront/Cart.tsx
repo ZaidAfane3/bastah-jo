@@ -431,7 +431,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   /* a computer-wide screen: the large-window look (Misk) keeps its summary beside the products; narrower, the total and
      the next step stay at the bottom like the other looks instead of after every product (designer notes: hidden on a phone) */
   const [wideCart, setWideCart] = useState(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const m = window.matchMedia("(min-width: 768px)");
     const on = () => setWideCart(m.matches);
     on();
@@ -2060,7 +2060,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           {(!luxe || !wideCart) && step !== "done" && lines.length > 0 && (
             <div className={`sticky bottom-0 bg-[var(--sf-bg)] ${s.foot}`}>
               {side && step === "cart" && couponBox && <div data-sf-sidecode="">{couponBox}</div>}
-              {(step === "details" ? !wideCart : page) ? (
+              {(step === "details" ? !wideCart : page || !wideCart) ? (
                 <>
                   {sumsOpen ? sums : shipNote}
                   <button type="button" data-sf-sumsopen="" className="max-md:-mt-2 max-md:min-h-11" aria-expanded={sumsOpen} aria-label={w.summary} onClick={() => setSumsOpen((x) => !x)}>{sumsOpen ? <span>{w.summary}</span> : totalLine}<span aria-hidden className={sumsOpen ? "" : "rotate-180"}>{chevron}</span></button>
