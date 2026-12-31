@@ -134,6 +134,8 @@ html[data-side="collapsed"] { --side-w: 76px; }
 html:has(.dash, .lp, [data-bastah-page]):not(:has([data-store-page])) {
   font-size: 15px;
 }
+/* sign-up on a phone: that size from the first paint on, before the code that marks the page has run, so nothing shrinks */
+@media (max-width: 639.98px) { html:has([data-signup]) { font-size: 15px; } }
 /* The store preview inside the designer keeps the store's own weights, so it looks like the live store */
 .dash .font-extrabold:not(.store-preview *), .dash-mock .font-extrabold { font-weight: 600; }
 .dash .font-bold:not(.store-preview *), .dash-mock .font-bold { font-weight: 550; }

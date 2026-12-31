@@ -451,7 +451,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
   );
 
   return (
-    <main className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1fr)_clamp(420px,40vw,560px)]">
+    <main data-signup className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1fr)_clamp(420px,40vw,560px)]">
       {/* Form column */}
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
