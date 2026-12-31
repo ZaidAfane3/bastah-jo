@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "./content";
 import { DashModal } from "./DashModal";
+import { PHONE } from "./scrollLock";
 import { renamedCats } from "./discounts";
 import { withDraftCategories } from "./store/igDraft";
 import { kindNow } from "./store/now";
@@ -421,7 +422,7 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
                           <Chev />
                         </button>
                       </h3>
-                      <button type="button" onClick={() => edit(r.id, { gone: true })} aria-label={`${w.remove}: ${nameOf(r)}`} title={w.remove} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
+                      <button type="button" onClick={() => edit(r.id, { gone: true })} aria-label={`${w.remove}: ${nameOf(r)}`} title={w.remove} className="grid h-8 w-8 max-md:h-[44px] max-md:w-[44px] shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
                         <XIcon />
                       </button>
                     </div>
@@ -492,7 +493,8 @@ export function ProductCategories({ lang, languages, products, onClose, onSave, 
             aria-label={w.newPh}
             maxLength={NEW_CATEGORY_MAX}
             dir="auto"
-            data-autofocus
+            /* not on a phone: the keyboard would cover the list, which opens at its first category there */
+            data-autofocus={typeof window !== "undefined" && window.matchMedia?.(PHONE).matches ? undefined : true}
             aria-invalid={!!typedBad}
             aria-describedby={typedBad ? "pp-cats-new-e" : undefined}
             className={`pp-field ${typedBad ? "bad" : ""}`}

@@ -13,10 +13,11 @@ import { FEATURE_NAMES } from "./plans";
 import { LockIcon, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SEARCH_OPEN } from "./searchSources";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
+import { PHONE } from "./scrollLock";
 import { FILTER_KEYS, kindWords, productsCopy, type FilterKey } from "./productsContent";
 import { SizesEditor, sortSizes, type SizeRow } from "./SizesEditor";
 import { ColoursEditor, colourTotal, colourWords, moveCells, type ColourDraft } from "./ColoursEditor";
@@ -496,6 +497,17 @@ export function Products() {
       window.removeEventListener("resize", later);
     };
   }, [editing]);
+  /* On a phone the form takes the list's place on the page: it starts from its own top, and closing it brings the list back
+     where he left it (`listAt`, kept as he opens one) */
+  const listAt = useRef(0);
+  const openBefore = useRef<typeof editing>(null);
+  useLayoutEffect(() => {
+    const was = openBefore.current;
+    openBefore.current = editing;
+    if (was === editing || !window.matchMedia(PHONE).matches) return;
+    if (editing === null) window.scrollTo({ top: listAt.current, behavior: "instant" });
+    else editorBox.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [editing]);
   /* The product's photos: shrunk and saved with the product, so the store shows them */
   const [photos, setPhotos] = useState<string[]>([]);
   /* what went wrong with the last photos picked: a file refused ("bad"), more than fit ("max"), or no room for pictures
@@ -686,6 +698,7 @@ export function Products() {
   };
   const openEdit = (x: Product) => {
     const d = draftOf(x);
+    if (editing === null) listAt.current = window.scrollY;
     setEditing(x.id);
     setVatGone(vatOnOpen(x.vatBp !== undefined ? String(x.vatBp) : "", salesTax).removed);
     opened.current = x;
@@ -730,6 +743,7 @@ export function Products() {
 
   const openNew = () => {
     if (!roomFor(1)) return;
+    if (editing === null) listAt.current = window.scrollY;
     setEditing("new");
     newId.current = tempId();
     setVatGone(null);
@@ -749,8 +763,9 @@ export function Products() {
     setMade([]);
     setTypedCat("");
     setCleanCat("");
-    /* the name gets the keyboard, without the page jumping */
-    requestAnimationFrame(() => document.getElementById("p-name")?.focus({ preventScroll: true }));
+    /* the name gets the keyboard, without the page jumping (not on a phone: the form starts from its top there, and the
+       keyboard would cover half of it) */
+    if (!window.matchMedia(PHONE).matches) requestAnimationFrame(() => document.getElementById("p-name")?.focus({ preventScroll: true }));
   };
 
   /* back to the list (on a narrow screen it shows again) */
