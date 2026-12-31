@@ -391,7 +391,7 @@ function MenuRow({ icon, text, onClick, red = false, busy = false }: { icon: Rea
       onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
-      className="flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm font-medium outline-none transition-colors"
+      className="flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm font-medium outline-none max-md:min-h-11 transition-colors"
       style={{ background: hot ? TINT : undefined, color: red ? RED : undefined }}
     >
       <span className={red ? "" : "opacity-60"}>{icon}</span>

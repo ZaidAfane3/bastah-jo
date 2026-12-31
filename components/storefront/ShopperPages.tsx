@@ -82,7 +82,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
     if (!row || !on) return;
     const [r, o] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
     row.scrollLeft += o.left + o.width / 2 - (r.left + r.width / 2);
-  }, [shown, compact]);
+  }, [shown, compact, lang]);
   const notice = (text: string) => <p ref={note} tabIndex={-1} role="alert" className="mx-auto mb-6 px-4 py-3 text-sm font-semibold leading-relaxed outline-none ring-1 ring-black/15" style={{ borderRadius: "var(--sf-ri)" }}>{text}</p>;
 
   if (tab === "returns")
@@ -252,7 +252,7 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
       {failed ? (
         <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
           <p className="text-sm font-semibold">{w.loadFailed}</p>
-          <button type="button" onClick={() => void load()} className="mt-3 text-sm font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
+          <button type="button" onClick={() => void load()} className="mt-3 text-sm max-md:mt-1 max-md:min-h-11 max-md:px-4 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
         </div>
       ) : orders === null ? (
         <p role="status" className="py-10 text-center text-sm opacity-60">{w.loading}</p>
@@ -619,7 +619,7 @@ function NoProfile({ lang, failed, onRetry }: { lang: Lang; failed: boolean; onR
   return (
     <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
       <p className="text-sm font-semibold">{w.net}</p>
-      <button type="button" onClick={onRetry} className="mt-3 text-sm font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
+      <button type="button" onClick={onRetry} className="mt-3 text-sm max-md:mt-1 max-md:min-h-11 max-md:px-4 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
     </div>
   );
 }
@@ -790,7 +790,7 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
             aria-describedby="sh-promo-text"
             aria-disabled={busy || undefined}
             onClick={() => void toggle()}
-            className="relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
+            className="relative h-7 w-12 shrink-0 rounded-full max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-2 max-md:before:content-[''] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
             style={{ background: p.promo ? "var(--sf-primary)" : "rgba(0,0,0,0.22)" }}
           >
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${p.promo ? "start-6" : "start-1"}`} />
@@ -803,7 +803,7 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
             <p className="font-bold">{w.remove}</p>
             <p className="mt-0.5 text-xs leading-relaxed opacity-65">{w.removeText}</p>
           </div>
-          <button type="button" onClick={() => setAsk(true)} className="ms-auto h-10 shrink-0 px-5 text-sm font-bold transition hover:bg-red-50" style={{ color: RED, border: `1.5px solid ${RED}`, borderRadius: "var(--sf-pill)" }}>
+          <button type="button" onClick={() => setAsk(true)} className="ms-auto h-10 shrink-0 px-5 max-md:h-11 text-sm font-bold transition hover:bg-red-50" style={{ color: RED, border: `1.5px solid ${RED}`, borderRadius: "var(--sf-pill)" }}>
             {w.remove}
           </button>
         </div>
