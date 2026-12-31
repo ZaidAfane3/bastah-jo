@@ -703,6 +703,61 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     expect((await list(s)).list.map((r: { number: number; mail: boolean }) => [r.number, r.mail])).toEqual([[5002, false], [none.number, false], [o.number, true]]);
   });
 
+  it("the page reads its orders together: each request shows its own order of its own store, with what came back of that one only", async () => {
+    const [s, other] = [await store(), await store()];
+    /* the same numbers at both stores, and a hand order with the number of a store one */
+    const mine = [await order(s), await order(s), await order(s, [{ id: 2, qty: 4 }])];
+    const theirs = [await order(other, [{ id: 2, qty: 2 }]), await order(other, [{ id: 2, qty: 2 }]), await order(other, [{ id: 2, qty: 2 }])];
+    expect(theirs.map((o) => o.number)).toEqual(mine.map((o) => o.number));
+    const [a, b, c] = mine.map((o) => o.number);
+    const hand = (id: number, customer: string) => ({ id, customer, phone: "0790000000", status: "delivered", channel: 0, pay: "cash", created: Date.now(), total: 16, items: [{ id: 1, name: "By hand", qty: 2, price: 8 }] });
+    await pool.query(`INSERT INTO store_data (account_id, key, value) VALUES ($1, 'seen-orders', $2)`, [s.id, JSON.stringify([hand(a, "Hand A"), hand(9001, "Hand B")])]);
+    const part = (x: Shop, source: string, no: number, amount: number, q: number, undone = false) =>
+      pool.query(`INSERT INTO order_refunds (account_id, order_no, source, amount, lines, actor, undone_at) VALUES ($1, $2, $3, $4, $5, 'merchant', $6)`, [x.id, no, source, amount, JSON.stringify([{ i: 0, q, stock: true }]), undone ? new Date() : null]);
+    await part(s, "store", a, 10, 1);
+    await part(s, "hand", a, 8, 1);
+    await part(s, "store", b, 10, 1, true);
+    await part(other, "store", b, 5, 1);
+    /* (inserted oldest first; the page is newest first) */
+    const add = async (x: Shop, source: string, no: number, status: string) =>
+      String((await pool.query(`INSERT INTO order_returns (account_id, order_no, source, opened_by, status, lines, reason) VALUES ($1, $2, $3, 'customer', $4, '[{"i":0,"q":3}]', 'damaged') RETURNING id`, [x.id, no, source, status])).rows[0].id);
+    const ids = [
+      await add(s, "store", a, "refused"),
+      await add(s, "store", a, "closed"),
+      await add(s, "hand", a, "closed"),
+      await add(s, "store", b, "closed"),
+      await add(s, "hand", 9001, "closed"),
+      /* orders that are not there: never made, taken out since, and numbers no order can have */
+      await add(s, "hand", 9002, "closed"),
+      await add(s, "store", c, "closed"),
+      await add(s, "store", 0, "closed"),
+      await add(s, "store", -5, "closed"),
+      await add(s, "hand", 2_000_000_000, "closed"),
+      await add(other, "store", c, "closed"),
+    ];
+    await pool.query(`DELETE FROM store_orders WHERE id = $1`, [mine[2].id]);
+    const { returnsOf } = await import("./returns");
+    const asked = vi.spyOn(pool, "query");
+    const page = await returnsOf(s.id);
+    const queries = asked.mock.calls.length;
+    asked.mockRestore();
+    /* the requests, how many there are, the orders, his saved list, what came back: however many requests */
+    expect(queries).toBe(5);
+    expect(page.total).toBe(10);
+    expect(page.list.map((r) => [r.id, r.source, r.number, r.customer, r.lines[0].name, r.most])).toEqual([
+      [ids[4], "hand", 9001, "Hand B", "By hand", 16],
+      [ids[3], "store", b, "Sara Test", "Oud", 35],
+      [ids[2], "hand", a, "Hand A", "By hand", 8],
+      [ids[1], "store", a, "Sara Test", "Oud", 25],
+      [ids[0], "store", a, "Sara Test", "Oud", 25],
+    ]);
+    expect(page.list.map((r) => r.serverId)).toEqual([undefined, mine[1].id, undefined, mine[0].id, mine[0].id]);
+    /* and each is what it is when read alone */
+    for (const r of page.list) expect((await returnsOf(s.id, 1, r.id)).list).toEqual([r]);
+    /* the other store: its own order of that number, still there */
+    expect((await returnsOf(other.id)).list.map((r) => [r.number, r.serverId, r.lines[0].name])).toEqual([[c, theirs[2].id, "Musk"]]);
+  });
+
   it("a hand order's last refund makes it refunded with it, one of a part does not, and no second refund is written", async () => {
     const s = await store();
     const hand = (id: number, status: string) => ({ id, customer: "H", phone: "0790000000", status, channel: 0, pay: "cash", created: Date.now(), total: 20, items: [{ id: 1, name: "Oud", qty: 2, price: 10 }] });
