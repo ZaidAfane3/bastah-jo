@@ -46,7 +46,10 @@ const storage = () => {
 const [local, tab] = [storage(), storage()];
 /* (the wait before the second try is not waited for) */
 const wait = setTimeout;
-const soon = (f: () => void, ms: number) => wait(f, ms > 5000 ? ms : 0);
+/* a thank-you left on his screen long enough to count as seen (Cart.tsx SEEN_MS) */
+let looks: (() => void)[] = [];
+const seen = () => looks.splice(0).forEach((f) => f());
+const soon = (f: () => void, ms: number) => (ms === 1200 ? looks.push(f) : wait(f, ms > 5000 ? ms : 0));
 vi.stubGlobal("setTimeout", soon);
 vi.stubGlobal("window", Object.assign(new EventTarget(), { location: new URL("https://x.test/s"), setTimeout: soon, clearTimeout, setInterval: () => 0, clearInterval() {}, matchMedia: () => Object.assign(new EventTarget(), { matches: true }) }));
 vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", activeElement: null, getElementById: () => null, querySelector: () => null, body: { style: {} } }));
@@ -81,6 +84,7 @@ vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
 
 const { CartPanel } = await import("./Cart");
 const { refreshShopper } = await import("./ShopperAccount");
+const { forgetCheckouts, onThanks } = await import("./checkoutAttempt");
 /* (loaded here, so no test's own time goes on it) */
 await import("./ThanksMotion");
 
@@ -112,7 +116,10 @@ const buy = async (id: number, line?: object) => {
   await settle();
   return words(draw(id, line));
 };
-const reload = () => void (hand.cells = []);
+const reload = () => {
+  hand.cells = [];
+  looks = [];
+};
 
 beforeEach(() => {
   reload();
@@ -331,7 +338,8 @@ describe("Buy it now, its answer lost", () => {
       lost = false;
       expect(await buy(1, then)).toMatch(/Thank you.*P1/);
       expect(placed.size).toBe(1);
-      /* and nothing of it is left to look for */
+      /* and nothing of it is left to look for, once he saw it */
+      seen();
       expect(tab.getItem("bastah-checkout-quick:s")).toBeNull();
     }
   });
@@ -350,6 +358,132 @@ describe("Buy it now, its answer lost", () => {
     expect(await buy(2)).toMatch(/Thank you.*P2/);
     expect(sent.filter((b) => b.lookup).map((b) => b.lookup)).toEqual([...keys, ...keys]);
     expect(words(draw(null))).toMatch(/Thank you.*P1/);
+  });
+});
+
+describe("the page left as the answer came", () => {
+  /* the page he comes back to: its cart is closed until the store is asked to open it */
+  let opened: number, emptied: string[];
+  onThanks(() => void opened++);
+  const back = async () => {
+    reload();
+    [opened, emptied] = [0, []];
+    store = { open: false, onCleared: (from: string) => void emptied.push(from) };
+    draw(null);
+    await settle();
+    draw(null);
+    if (opened) store = { ...store, open: true };
+    return words(draw(null));
+  };
+  const key = "bastah-checkout-quick:s";
+  /* the basket's order, sent and answered */
+  const order = async () => {
+    const press = (what: RegExp) => (all(draw(null, {}, [1])).find((e) => typeof e.props.onClick === "function" && what.test(words(e)))?.props.onClick as () => void)();
+    press(/^Checkout/);
+    press(/^Place the order/);
+    await settle();
+  };
+  beforeEach(() => void (lost = false));
+
+  it("Buy it now, answered or not: the store opens on its thank-you, once, and the next one is a second order", async () => {
+    for (const answered of [true, false]) {
+      reload();
+      lost = !answered;
+      [sent, placed] = [[], new Map()];
+      expect(/Thank you/.test(await buy(1))).toBe(answered);
+      lost = false;
+      expect(await back()).toMatch(/Thank you.*P1/);
+      expect(opened).toBe(1);
+      seen();
+      expect(tab.getItem(key)).toBeNull();
+      expect(await back()).not.toContain("Thank you");
+      expect([opened, placed.size]).toEqual([0, 1]);
+      store = {};
+      expect(await buy(1)).toMatch(/Thank you/);
+      expect(placed.size).toBe(2);
+      seen();
+    }
+  });
+
+  it("nothing of him is kept with it: its key and what it was of", async () => {
+    await buy(1);
+    const { prev, at, ...more } = JSON.parse(tab.getItem(key) ?? "") as { prev: object[]; at: number };
+    expect([prev, typeof at, more]).toEqual([[{ key: sent[0].attempt, of: "1||", told: 1 }], "number", {}]);
+  });
+
+  it("pressed again before the store could say: the same order; another quantity is another order", async () => {
+    await buy(1);
+    const was = placed;
+    placed = new Map();
+    await back();
+    expect(opened).toBe(0);
+    placed = was;
+    store = {};
+    expect(await buy(1)).toMatch(/Thank you.*P1/);
+    expect(placed.size).toBe(1);
+    placed = new Map();
+    await back();
+    placed = was;
+    store = {};
+    await buy(1, { qty: 2 });
+    expect(placed.size).toBe(2);
+  });
+
+  it("closed before he could read it: the same thing bought again shows it again, never a second order", async () => {
+    await buy(1);
+    draw(null);
+    expect(await buy(1)).toMatch(/Thank you.*P1/);
+    expect(placed.size).toBe(1);
+    seen();
+    draw(null);
+    await buy(1);
+    expect(placed.size).toBe(2);
+  });
+
+  it("the basket: its thank-you, and nothing he put in it since is taken out", async () => {
+    await order();
+    draw(null);
+    expect(await back()).toMatch(/Thank you.*P1/);
+    expect([opened, emptied]).toEqual([1, []]);
+    /* left before the basket was emptied: it is now */
+    tab.setItem("bastah-checkout:s", JSON.stringify({ prev: [{ key: sent[0].attempt, of: "" }] }));
+    expect(await back()).toMatch(/Thank you.*P1/);
+    expect([opened, emptied]).toEqual([1, ["basket"]]);
+  });
+
+  it("the same product open in Buy it now as the answer comes: shown there, never again in the basket", async () => {
+    await buy(1);
+    reload();
+    draw(1);
+    await settle();
+    expect(words(draw(1))).toMatch(/Thank you.*P1/);
+    expect(words(draw(null))).not.toContain("Thank you");
+  });
+
+  it("another product open there: it waits, and shows as that closes", async () => {
+    await buy(1);
+    reload();
+    [opened, store] = [0, {}];
+    draw(2);
+    await settle();
+    expect(words(draw(2))).not.toContain("Thank you");
+    expect(opened).toBe(0);
+    store = { ...store, open: false };
+    draw(null);
+    expect(opened).toBe(1);
+  });
+
+  it.each(["signed out", "another store"])("%s before the answer: nothing opens", async (what) => {
+    await buy(1);
+    reload();
+    [opened, store] = [0, { open: false }];
+    draw(null);
+    if (what === "signed out") forgetCheckouts();
+    else store = { ...store, orderTo: "other" };
+    draw(null);
+    await settle();
+    expect(words(draw(null))).not.toContain("Thank you");
+    expect(opened).toBe(0);
   });
 });
 

@@ -13,8 +13,9 @@ export type CheckoutNow = { note: string; deliveryNote: string; fulfil: string; 
 const NOW_KEYS = ["note", "deliveryNote", "fulfil", "pay", "speed"] as const;
 
 /** The key of an order as it was sent. `of`: what a "Buy it now" is of (its product, size and colour), as one of another
-    product is another purchase; "" for the basket, which is one checkout however it changes. */
-export type SentKey = { key: string; of: string };
+    product is another purchase; "" for the basket, which is one checkout however it changes. `told`: this page was told
+    the order is in, but he has not seen its thank-you yet; how many pieces it holds. */
+export type SentKey = { key: string; of: string; told?: number };
 /** An order on its way: `fp` is the order as sent (JSON) */
 export type Attempt = SentKey & { fp: string };
 /** `key` and `fp`: the order on its way; both "" once the server refused it. `prev`: the sends before it that got no
@@ -24,18 +25,20 @@ export type KeptAttempt = Attempt & { prev: SentKey[]; now: Partial<CheckoutNow>
 const ATTEMPTS = "bastah-checkout";
 /** Where a customer's details are kept for a store, in this browser (Cart.tsx keepDetails), before the store's link */
 export const DETAILS = "bastah-details:";
+/* one left this long is not brought back (a tab the browser opened again days later) */
+const KEEP_MS = 86_400_000;
 const attemptStore = (slug: string, which: Checkout) => `${ATTEMPTS}${which === "quick" ? "-quick" : ""}:${slug.trim().toLowerCase()}`;
 const ATTEMPT_KEY = /^[A-Za-z0-9-]{16,64}$/;
 /* (one kept before 24 Dec 2026 is a key alone, with no word on what it was of) */
 const sentKey = (k: unknown): SentKey | null => {
   const v = typeof k === "string" ? { key: k } : (k as Partial<SentKey> | null);
-  return v && ATTEMPT_KEY.test(String(v.key)) && (v.of === undefined || typeof v.of === "string") ? { key: String(v.key), of: v.of ?? "" } : null;
+  return v && ATTEMPT_KEY.test(String(v.key)) && (v.of === undefined || typeof v.of === "string") ? { key: String(v.key), of: v.of ?? "", ...(typeof v.told === "number" ? { told: v.told } : {}) } : null;
 };
 
 export function keptAttempt(slug: string, which: Checkout): KeptAttempt | null {
   try {
-    const v = JSON.parse(pageTab.getItem(attemptStore(slug, which)) ?? "null") as { key?: unknown; of?: unknown; fp?: unknown; prev?: unknown; now?: unknown } | null;
-    if (!v || typeof v !== "object") return null;
+    const v = JSON.parse(pageTab.getItem(attemptStore(slug, which)) ?? "null") as { key?: unknown; of?: unknown; fp?: unknown; prev?: unknown; now?: unknown; at?: unknown } | null;
+    if (!v || typeof v !== "object" || (typeof v.at === "number" && Date.now() - v.at > KEEP_MS)) return null;
     const prev = Array.isArray(v.prev) ? v.prev.flatMap((k) => sentKey(k) ?? []).slice(-5) : [];
     const n = v.now && typeof v.now === "object" ? (v.now as Record<string, unknown>) : {};
     const now: Partial<CheckoutNow> = {};
@@ -48,12 +51,13 @@ export function keptAttempt(slug: string, which: Checkout): KeptAttempt | null {
   }
 }
 
-/** Kept as an order is sent; null: an order is in, nothing is left to remember but the sends of another "Buy it now" */
+/** Kept as an order is sent; null: an order is in, nothing is left to remember but its key until he saw its thank-you,
+    and the sends of another "Buy it now" */
 export function keepAttempt(slug: string, which: Checkout, v: Attempt | null, prev: SentKey[] = []) {
   if (!slug) return;
   try {
-    if (v) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, prev: prev.filter((k) => k.key !== v.key), now: keptAttempt(slug, which)?.now }));
-    else if (prev.length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev }));
+    if (v) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, prev: prev.filter((k) => k.key !== v.key), now: keptAttempt(slug, which)?.now, at: Date.now() }));
+    else if (prev.length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, at: Date.now() }));
     else pageTab.removeItem(attemptStore(slug, which));
   } catch {
     /* storage turned off: the key still holds until the page is left */
@@ -66,18 +70,19 @@ export function attemptRefused(slug: string, which: Checkout, prev: SentKey[]) {
   if (!slug) return;
   try {
     const now = keptAttempt(slug, which)?.now ?? {};
-    if (prev.length || Object.keys(now).length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, now }));
+    if (prev.length || Object.keys(now).length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, now, at: Date.now() }));
     else pageTab.removeItem(attemptStore(slug, which));
   } catch {
     /* storage turned off: nothing was kept */
   }
 }
 
-/** His choices as he changes them, from the first press of Place until an order is in (nothing kept before it) */
+/** His choices as he changes them, from the first press of Place until an order is in (nothing kept before it, nor beside
+    the key of one that is in: keepAttempt null) */
 export function keepNow(slug: string, which: Checkout, now: CheckoutNow) {
   try {
     const v = JSON.parse(pageTab.getItem(attemptStore(slug, which)) ?? "null") as object | null;
-    if (v && typeof v === "object") pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, now }));
+    if (v && typeof v === "object" && ("key" in v || "now" in v)) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, now }));
   } catch {
     /* storage turned off */
   }
@@ -90,6 +95,15 @@ export function onForgotten(f: () => void): () => void {
   open.add(f);
   return () => void open.delete(f);
 }
+/* what opens the store's cart (StorefrontTheme.tsx) */
+const opens = new Set<() => void>();
+/** `f` runs when an order he left the page with is in and its thank-you waits in the closed cart; gives the function that
+    stops it */
+export function onThanks(f: () => void): () => void {
+  opens.add(f);
+  return () => void opens.delete(f);
+}
+export const showThanks = (): void => opens.forEach((f) => f());
 /** The shopper signed out or deleted his account (ShopperAccount.tsx): what he typed at any store's checkout in this
     browser goes, so the next person on a shared phone or computer doesn't find it filled in. A customer who never signed
     in keeps his. */

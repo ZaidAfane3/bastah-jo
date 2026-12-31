@@ -54,6 +54,17 @@ describe("the checkout remembered in the tab", () => {
     expect(keptAttempt("shop", "quick")).toBeNull();
   });
 
+  it("an order he was told of keeps its key and how much it holds, for a day at most", () => {
+    keepAttempt("shop", "quick", null, [{ key: K1, of: "1||", told: 2 }]);
+    expect(keptAttempt("shop", "quick")).toEqual({ key: "", of: "", fp: "", prev: [{ key: K1, of: "1||", told: 2 }], now: {} });
+    /* (none of his notes beside it) */
+    keepNow("shop", "quick", now);
+    expect(keptAttempt("shop", "quick")?.now).toEqual({});
+    vi.useFakeTimers({ now: Date.now() + 25 * 3_600_000 });
+    expect(keptAttempt("shop", "quick")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("knows an answer from none", () => {
     expect(orderAnswered(200, { result: "ok" })).toBe(true);
     expect(orderAnswered(409, { result: "changed" })).toBe(true);
