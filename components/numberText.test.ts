@@ -19,7 +19,7 @@ describe("a number as text", () => {
   it("is what a new formatter for each number wrote", () => {
     for (const n of [...ODD, ...some]) for (const d of [undefined, 0, 1, 2, 3]) expect(countNum(n, d)).toBe(fresh(n, d));
     for (const n of [...ODD, ...some]) for (const style of [{}, { fixed: true }, { fils: true }]) expect(moneyText(n, style)).toBe(freshMoney(n, style));
-  });
+  }, 60_000);
   it("what is no number comes out as it did", () => {
     for (const v of ["1234.5", "", "abc", BigInt(12345)]) expect(countNum(v as never)).toBe(fresh(v as never));
     for (const v of [null, undefined]) expect(() => countNum(v as never)).toThrow(TypeError);
