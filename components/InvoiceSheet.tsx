@@ -303,7 +303,7 @@ export function InvoiceSheet({ s, data, store: given, className = "" }: { s: Sho
           <span className="text-end">{w.sum}</span>
         </div>
         {data.items.map((it, i) => (
-          <div key={i} className="grid grid-cols-[1fr_46px_82px_82px] items-start gap-2 border-b border-dashed border-silver px-[10px] py-[7px] max-[620px]:grid-cols-[1fr_26px_62px_62px] max-[620px]:gap-1 max-[620px]:px-1" style={sub}>
+          <div key={i} className="grid max-[359px]:[&>:first-child]:col-span-full max-[359px]:[&>:nth-child(2)]:col-start-2 grid-cols-[1fr_46px_82px_82px] items-start gap-2 border-b border-dashed border-silver px-[10px] py-[7px] max-[620px]:grid-cols-[1fr_26px_62px_62px] max-[620px]:gap-1 max-[620px]:px-1" style={sub}>
             <div className="flex min-w-0 items-start gap-[9px]">
               {s.image &&
                 (it.image ? (
