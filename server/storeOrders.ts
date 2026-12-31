@@ -68,6 +68,7 @@ import { readSettings } from "./settings";
 import { heldFor } from "./slugHolds";
 import { lineNames } from "@/components/productWords";
 import { langIn, storeLangOf } from "./storeEnglish";
+import { confirmInLine } from "./confirmLine";
 import { noteStockAlerts, stockCrossings, type StockAlert } from "./stockAlerts";
 import { ARCHIVE_BATCH, ARCHIVE_HOURS, ARCHIVE_START_HOURS, ARCHIVED_AT_ONCE, archivable, type ArchiveSetting } from "@/components/orderArchive";
 import { INVOICE_KEY } from "@/components/ordersContent";
@@ -1143,6 +1144,10 @@ export const holdsStockNow = (o: { status: string; stock_taken?: unknown }) => o
 /** How many pieces of a saved line came back through return requests */
 export const returnedOf = (it: Record<string, unknown>): number => (typeof it.returned === "number" && Number.isSafeInteger(it.returned) && it.returned > 0 ? it.returned : 0);
 
+/** A store's products while several of its orders are confirmed in one transaction: as the last one left them, and
+    whether they are still to be saved */
+type Shelf = { products?: unknown; changed?: boolean };
+
 /** Takes an order's stock (`take` true) or gives it back, in the caller's transaction under shopLock. Taking: each line
     takes what it asks for; `strict` refuses ("short", nothing changes) when a product still in the shop does not have
     enough (per size), otherwise each line takes what there is (never below 0) and keeps that. Giving back: exactly what
@@ -1152,8 +1157,9 @@ export const returnedOf = (it: Record<string, unknown>): number => (typeof it.re
     brought down to their low-stock number or to none (server/stockAlerts.ts), already in the merchant's bell in this
     transaction; the caller emails them after its COMMIT (notify.ts emailStockNotices). */
 /* `history`: the order and the status it moves to, so each stock change is kept in the stock history with its reason
-   (server/reportData.ts) */
-export async function moveOrderStock(c: PoolClient, accountId: string, rawItems: unknown, take: boolean, strict = true, history?: { orderNo: number; storeOrderId: string; status: string }): Promise<{ ok: true; items: string | null; notBack: StockLine[]; alerts: StockAlert[] } | { ok: false; short: StockLine[] }> {
+   (server/reportData.ts). `shelf`: orders confirmed together (server/confirmLine.ts) read the products once and hand them
+   on here; the caller saves them, once, before its COMMIT. */
+export async function moveOrderStock(c: PoolClient, accountId: string, rawItems: unknown, take: boolean, strict = true, history?: { orderNo: number; storeOrderId: string; status: string }, shelf?: Shelf): Promise<{ ok: true; items: string | null; notBack: StockLine[]; alerts: StockAlert[] } | { ok: false; short: StockLine[] }> {
   const items: unknown[] = Array.isArray(rawItems) ? rawItems : [];
   const lines = items.flatMap((it: unknown, at: number) => {
     if (!isObj(it)) return [];
@@ -1168,7 +1174,14 @@ export async function moveOrderStock(c: PoolClient, accountId: string, rawItems:
     return qty > 0 ? [{ at, id: it.id, name: String(it.name ?? ""), qty, took, sold: soldKept(it, qty, took), ...(typeof it.size === "string" && it.size ? { size: it.size } : {}), ...(colour ? { colour } : {}), ...(from ? { tookColours: from } : {}) }] : [];
   });
   const told = (it: { name: string; qty: number; size?: string; colour?: LineColour; gone?: true }): StockLine => ({ name: it.name, qty: it.qty, ...(it.gone ? { gone: true } : {}), ...(it.size ? { size: it.size } : {}), ...(it.colour ? { colour: { ar: it.colour.ar, en: it.colour.en } } : {}) });
-  const products = parsed(await savedValue(c, accountId, "seen-products", "hold"));
+  const read = async () => parsed(await savedValue(c, accountId, "seen-products", "hold"));
+  const products = shelf ? (shelf.products ??= await read()) : await read();
+  /* the next order on the shelf finds what it would have read back: each product changed goes through JSON as a save does */
+  const keep = async (list: unknown[]) => {
+    if (!shelf) return changeValue(c, accountId, "seen-products", JSON.stringify(list));
+    shelf.products = list.map((p, i) => (p === (products as unknown[])[i] ? p : JSON.parse(JSON.stringify(p))));
+    shelf.changed = true;
+  };
   if (!Array.isArray(products) || !lines.length) return { ok: true, items: null, notBack: [], alerts: [] };
   /* one deleted for good has nothing to take; it gets its pieces back, in case he brings it back */
   const live = products.filter((p) => !(isObj(p) && isRemoved(p)));
@@ -1178,7 +1191,7 @@ export async function moveOrderStock(c: PoolClient, accountId: string, rawItems:
     if (strict && taken.short.length) return { ok: false, short: taken.short.map(told) };
     const sold = taken.lines.map((it) => soldOf(live, it));
     const after = takeStock(products, taken.lines.map((it, i) => ({ ...it, qty: it.took, sold: sold[i] })), { online: true });
-    await changeValue(c, accountId, "seen-products", JSON.stringify(after));
+    await keep(after);
     if (history) await noteStockMoves(c, accountId, stockMoves(products, after, idsOf(lines)), stockReasonFor(true, history.status), history);
     /* a product this order took down to its low-stock number or to none: the merchant's bell, kept only with the order */
     const alerts = stockCrossings(products, after, lines.map((it) => it.id));
@@ -1198,7 +1211,7 @@ export async function moveOrderStock(c: PoolClient, accountId: string, rawItems:
   /* given back with a quantity below zero (safeOrder takeStock): exactly what each line took */
   const notBack = stockNotBack(live, lines).map((it) => told({ ...it, qty: it.took }));
   const back = takeStock(products, lines.map((it) => ({ ...it, qty: -it.took, sold: -it.sold })), { online: true });
-  await changeValue(c, accountId, "seen-products", JSON.stringify(back));
+  await keep(back);
   if (history) await noteStockMoves(c, accountId, stockMoves(products, back, idsOf(lines)), stockReasonFor(false, history.status), history);
   return { ok: true, items: null, notBack, alerts: [] };
 }
@@ -1218,20 +1231,9 @@ export async function setStoreOrderStatus(accountId: string, serverId: string, s
   if (!/^\d{1,18}$/.test(serverId)) return { result: "none" };
   if (typeof status !== "string" || !STATUS_KEYS.includes(status as StatusKey)) return { result: "invalid" };
   if (from !== undefined && (typeof from !== "string" || !STATUS_KEYS.includes(from as StatusKey))) return { result: "invalid" };
-  /* the products this confirmation took down to their low-stock number or to none: emailed once it is committed */
-  const alerts: StockAlert[] = [];
-  /* the status the order had: a step's email goes to the customer only when the status really changed */
-  const was: StatusWas = { status: "" };
-  let freeUsed: FreeNotice[] = [];
-  const done = await inTransaction(undefined, accountId, async (c): Promise<StatusResult> => {
-    await shopLock(c, accountId);
-    const r = await changeStatusIn(c, accountId, serverId, status as StatusKey, { from, alerts, was });
-    /* a card or CliQ order counts from its delivery too, so it can be the one that used the last free order */
-    if (r.result === "ok" && status === "delivered" && was.status !== status) freeUsed = await noteFreeUsed(accountId, c);
-    /* his products or his discounts' uses changed: the number of it last, as every other change of the store waits for it */
-    if (was.uses || (r.result === "ok" && r.moved)) await bumpRev(c, accountId);
-    return r;
-  });
+  const alone = () => changeAlone(accountId, serverId, status as StatusKey, from);
+  /* new orders confirmed at the same moment (many selected on the Orders page) share one reading of the products */
+  const { done, alerts, was, freeUsed } = from === "pending" && status === "processing" ? await confirmInLine(accountId, serverId, alone, (ids) => confirmTogether(accountId, ids)) : await alone();
   if (done.result === "ok") {
     emailStockNotices(accountId, alerts);
     freeUsedNotice(freeUsed);
@@ -1244,12 +1246,60 @@ export async function setStoreOrderStatus(accountId: string, serverId: string, s
   return done;
 }
 
+/* `alerts`: the products this confirmation took down to their low-stock number or to none: emailed once it is committed.
+   `was`: the status the order had: a step's email goes to the customer only when the status really changed */
+type Changed = { done: StatusResult; alerts: StockAlert[]; was: StatusWas; freeUsed: FreeNotice[] };
+
+/* one order's change, in a transaction of its own */
+async function changeAlone(accountId: string, serverId: string, status: StatusKey, from: unknown): Promise<Changed> {
+  const alerts: StockAlert[] = [];
+  const was: StatusWas = { status: "" };
+  let freeUsed: FreeNotice[] = [];
+  const done = await inTransaction(undefined, accountId, async (c): Promise<StatusResult> => {
+    await shopLock(c, accountId);
+    const r = await changeStatusIn(c, accountId, serverId, status, { from, alerts, was });
+    /* a card or CliQ order counts from its delivery too, so it can be the one that used the last free order */
+    if (r.result === "ok" && status === "delivered" && was.status !== status) freeUsed = await noteFreeUsed(accountId, c);
+    /* his products or his discounts' uses changed: the number of it last, as every other change of the store waits for it */
+    if (was.uses || (r.result === "ok" && r.moved)) await bumpRev(c, accountId);
+    return r;
+  });
+  return { done, alerts, was, freeUsed };
+}
+
+/* Several new cash orders confirmed in one transaction, each exactly as changeAlone does it and in the same order, but the
+   products are read and saved once (a big store's list is most of the work). One that is refused changes nothing (changeStatusIn
+   refuses before its first write) and the others go on. Only orders free to change right now are taken: one another
+   change holds, or that is not a new cash order any more, is left out of the answer and done alone, so this never waits for
+   an order while it holds others. */
+async function confirmTogether(accountId: string, ids: string[]): Promise<Map<string, Changed>> {
+  return inTransaction(undefined, accountId, async (c) => {
+    await shopLock(c, accountId);
+    const { rows } = await c.query(
+      `SELECT id FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) AND status = 'pending' AND payment_method = 'cash' AND NOT stock_taken FOR UPDATE SKIP LOCKED`,
+      [accountId, ids],
+    );
+    const free = new Set(rows.map((r) => String(r.id)));
+    const shelf: Shelf = {};
+    const out = new Map<string, Changed>();
+    for (const id of ids) {
+      if (!free.has(id) || out.has(id)) continue;
+      const alerts: StockAlert[] = [];
+      const was: StatusWas = { status: "" };
+      out.set(id, { done: await changeStatusIn(c, accountId, id, "processing", { from: "pending", alerts, was, shelf }), alerts, was, freeUsed: [] });
+    }
+    if (shelf.changed) await changeValue(c, accountId, "seen-products", JSON.stringify(shelf.products));
+    if ([...out.values()].some(({ done, was }) => was.uses || (done.result === "ok" && done.moved))) await bumpRev(c, accountId);
+    return out;
+  });
+}
+
 /** The status the order had. `uses`: its discounts' uses were counted, so the caller gives the change its number, last of
     all (store/values.ts bumpRev). */
 export type StatusWas = { status: string; uses?: boolean };
 /** The change itself, in the caller's transaction, under shopLock (setStoreOrderStatus; server/returns.ts when the last
     piece of an order came back, `byReturn`). The caller sends the emails after its COMMIT. */
-export async function changeStatusIn(c: PoolClient, accountId: string, serverId: string, status: StatusKey, x: { from?: unknown; alerts: StockAlert[]; was: StatusWas; byReturn?: boolean }): Promise<StatusResult> {
+export async function changeStatusIn(c: PoolClient, accountId: string, serverId: string, status: StatusKey, x: { from?: unknown; alerts: StockAlert[]; was: StatusWas; byReturn?: boolean; shelf?: Shelf }): Promise<StatusResult> {
     const { from, alerts } = x;
     const cur = await c.query(`SELECT number, status, items, coupon, discounts, total, payment_method, payment_status, stock_taken FROM store_orders WHERE id = $1 AND account_id = $2 FOR UPDATE`, [serverId, accountId]);
     const o = cur.rows[0] as { number: number; status: string; items: unknown; coupon: string | null; discounts: unknown; total: string; payment_method: string; payment_status: string; stock_taken: boolean } | undefined;
@@ -1269,7 +1319,7 @@ export async function changeStatusIn(c: PoolClient, accountId: string, serverId:
       /* a card or CliQ order he marks delivered before it is paid: he decides how it moves, and the pieces left, so it is
          never refused; each line takes what there is (as when staff mark it, shipOrders.ts) */
       const unpaid = o.payment_method !== "cash" && o.payment_status !== "paid";
-      const m = await moveOrderStock(c, accountId, o.items, holds, !unpaid, { orderNo: Number(o.number), storeOrderId: serverId, status });
+      const m = await moveOrderStock(c, accountId, o.items, holds, !unpaid, { orderNo: Number(o.number), storeOrderId: serverId, status }, x.shelf);
       if (!m.ok) return { result: "no-stock", short: m.short };
       notBack = m.notBack;
       items = m.items;
