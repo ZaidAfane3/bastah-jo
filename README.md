@@ -269,6 +269,7 @@ Put them in `.env.local` for local work. The main ones:
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
+| `PAGES_KEPT_FOR_BACK` | Optional: `off` sends every page with `no-store`, so Back loads it again. Else the website's pages and the stores, opened by someone not signed in, may be kept by the browser and Back shows them at once (`components/openPage.ts`, `components/keptPage.ts`) |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
 | `CUSTOM_DOMAIN_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | Merchants' own domains: a store opens at its merchant's domain, with a certificate from Cloudflare for SaaS (off until all three are set, see `docs/ON-LAUNCH.md` "Custom domains") |
 

@@ -83,11 +83,16 @@ export const keysIn = (s: Storage): string[] => Array.from({ length: s.length },
 
 export type PageStorage = Pick<Storage, "getItem" | "setItem" | "removeItem"> & { keys: () => string[] };
 
+/* The page was left and only waits to be loaded again (keptPage.ts endPage): it notes nothing any more */
+let ended = false;
+export const stopNotes = (): void => void (ended = true);
+
 /* Asked for at each call, which may fail (storage blocked or full): the caller catches it */
 const noteIn = (part: "local" | "tab", area: () => Storage): PageStorage => ({
   getItem: (k) => (tour ? (Object.hasOwn(tour[part], k) ? tour[part][k] : null) : area().getItem(k)),
-  setItem: (k, v) => (tour ? putTour({ ...tour, [part]: { ...tour[part], [k]: v } }) : area().setItem(k, v)),
+  setItem: (k, v) => (ended ? undefined : tour ? putTour({ ...tour, [part]: { ...tour[part], [k]: v } }) : area().setItem(k, v)),
   removeItem(k) {
+    if (ended) return;
     if (!tour) return area().removeItem(k);
     const { [k]: _gone, ...rest } = tour[part];
     putTour({ ...tour, [part]: rest });

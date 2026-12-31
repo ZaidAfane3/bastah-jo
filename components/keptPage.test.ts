@@ -1,6 +1,7 @@
 /* Back to a page the browser kept whole (components/keptPage.ts): as he left it when it is the same for everyone and
    nothing changed since; anything else is covered as he leaves and loaded again. (A stand-in for the browser: this project
    tests without a page.) */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 let merchant = false;
@@ -10,6 +11,31 @@ let reload = vi.fn();
 let style: { opacity: string };
 let doc: { cookie: string; fields: { value: string }[] };
 let win: EventTarget & { location: { reload: () => void; href: string; hostname: string; pathname: string; search: string } };
+let docEvents: EventTarget;
+let fetched = vi.fn();
+let beacon = vi.fn();
+/* the browser's storage: its keys are its own */
+class Kept {
+  get length() { return Object.keys(this).length; }
+  key(i: number) { return Object.keys(this)[i] ?? null; }
+  getItem(k: string) { return (this as unknown as Record<string, string>)[k] ?? null; }
+  setItem(k: string, v: string) { (this as unknown as Record<string, string>)[k] = v; }
+  removeItem(k: string) { Reflect.deleteProperty(this, k); }
+}
+/* the messages a page passes to itself, `sent` in all; each is handed over by hand */
+let sent = 0;
+let handOver: (() => void) | null = null;
+class Channel {
+  static all: Channel[] = [];
+  onmessage: (() => void) | null = null;
+  open = true;
+  constructor(public name: string) { Channel.all.push(this); }
+  postMessage() {
+    sent++;
+    handOver = () => Channel.all.forEach((c) => c !== this && c.open && c.name === this.name && c.onmessage?.());
+  }
+  close() { this.open = false; }
+}
 let nav: Record<string, unknown> = {};
 const go = (type: "pagehide" | "pageshow", persisted = true) => win.dispatchEvent(Object.assign(new Event(type), { persisted }));
 const covered = () => style.opacity === "0";
@@ -26,10 +52,19 @@ async function at(url: string) {
   doc = { cookie: "seen-lang=ar", fields: [] };
   win = new EventTarget() as typeof win;
   moveTo(url);
+  fetched = vi.fn(() => Promise.resolve());
+  beacon = vi.fn(() => true);
+  docEvents = new EventTarget();
+  Object.assign(win, { fetch: fetched });
+  sent = 0;
+  handOver = null;
+  Channel.all = [];
+  vi.stubGlobal("BroadcastChannel", Channel);
   vi.stubGlobal("window", win);
-  vi.stubGlobal("document", { get cookie() { return doc.cookie; }, documentElement: { style }, querySelectorAll: () => doc.fields });
-  vi.stubGlobal("localStorage", {});
-  vi.stubGlobal("sessionStorage", {});
+  vi.stubGlobal("navigator", { sendBeacon: beacon });
+  vi.stubGlobal("document", { get cookie() { return doc.cookie; }, documentElement: { style }, querySelectorAll: () => doc.fields, addEventListener: (t: string, f: (e: unknown) => void) => docEvents.addEventListener(t, (e) => f({ target: { type: (e as Event & { asked?: string }).asked } })) });
+  vi.stubGlobal("localStorage", new Kept());
+  vi.stubGlobal("sessionStorage", new Kept());
   vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "navigate", transferSize: 900, decodedBodySize: 4000, ...nav, name: win.location.href }] });
   const m = await import("./keptPage");
   m.watchKeptPage();
@@ -136,11 +171,99 @@ it("Back drawn from the disk with no question to the server: loaded again, once"
   }
 });
 
-it("a page to be loaded again says so from the moment he leaves, one that comes back as it was does not", async () => {
-  let m = await at("/pricing");
-  loadsAgain();
-  expect(m.pageEnding()).toBe(false);
-  m = await at("/yasmin");
+/* what a store keeps in this tab while an order has no answer: the real one (storefront/checkoutAttempt.ts) */
+const KEY = "11111111-1111-1111-1111-111111111111";
+async function sending(url: string) {
+  const m = await at(url);
+  const { keepAttempt, keptAttempt } = await import("./storefront/checkoutAttempt");
+  keepAttempt("yasmin", "basket", { key: KEY, of: "", fp: "{}" });
+  return { m, keyLeft: () => keptAttempt("yasmin", "basket")?.key, answerCame: () => keepAttempt("yasmin", "basket", null) };
+}
+const later = () => new Promise((r) => setTimeout(r));
+
+it("an order's answer that comes once the page is left changes nothing: the new load still has its key to ask about", async () => {
+  /* as soon as he has left, and as the browser wakes the page */
+  for (const wake of [false, true]) {
+    const x = await sending("/yasmin");
+    go("pagehide");
+    if (wake) go("pageshow");
+    else await later();
+    x.answerCame();
+    expect(x.keyLeft()).toBe(KEY);
+    /* nor is it sent again, nor counted */
+    const sent = window.fetch("/api/public/store/yasmin/orders", { method: "POST" });
+    expect(await Promise.race([sent.then(() => "answered"), later().then(() => "never")])).toBe("never");
+    expect(navigator.sendBeacon("/x")).toBe(true);
+    expect([fetched.mock.calls.length, beacon.mock.calls.length]).toEqual([0, 0]);
+  }
+});
+
+it("a page that may not come back makes the browser throw it away: it passes itself a message until it is gone", async () => {
+  await at("/yasmin");
+  go("pagehide", false);
+  expect(sent).toBe(0);
   go("pagehide");
-  expect(m.pageEnding()).toBe(true);
+  for (let i = 1; i < 5; i++) {
+    expect(sent).toBe(i);
+    handOver?.();
+  }
+  /* it was kept all the same: no more of it */
+  go("pageshow");
+  handOver?.();
+  expect(sent).toBe(5);
+  expect(reload).toHaveBeenCalledTimes(1);
+  /* one that may is left in peace */
+  await at("/pricing");
+  expect(loadsAgain()).toBe(false);
+  expect(sent).toBe(0);
+});
+
+it("what the page saves as he leaves is still saved (the basket)", async () => {
+  await at("/yasmin");
+  const { pageLocal } = await import("./pageStorage");
+  win.addEventListener("pagehide", () => pageLocal.setItem("basket", "1"));
+  win.addEventListener("visibilitychange", () => pageLocal.setItem("basket", `${pageLocal.getItem("basket")}2`));
+  go("pagehide");
+  win.dispatchEvent(new Event("visibilitychange"));
+  expect(pageLocal.getItem("basket")).toBe("12");
+  await later();
+  pageLocal.setItem("basket", "3");
+  pageLocal.removeItem("basket");
+  expect(localStorage.getItem("basket")).toBe("12");
+});
+
+it("a page that comes back as it was goes on noting and asking", async () => {
+  await at("/pricing");
+  const { pageTab } = await import("./pageStorage");
+  expect(loadsAgain()).toBe(false);
+  await later();
+  pageTab.setItem("a", "1");
+  expect(sessionStorage.getItem("a")).toBe("1");
+  void window.fetch("/x");
+  expect(fetched).toHaveBeenCalledTimes(1);
+});
+
+it("something written or chosen in a form once, gone from the page since: loaded again; a search is not", async () => {
+  for (const [type, again] of [["text", true], ["checkbox", true], ["select-one", true], ["search", false]] as const) {
+    await at("/pricing");
+    docEvents.dispatchEvent(Object.assign(new Event("input"), { asked: type }));
+    expect(loadsAgain(), type).toBe(again);
+  }
+});
+
+it("a store's page where the cart, a checkout or his account was opened once, or an order has no answer, is never kept", () => {
+  const src = readFileSync("components/storefront/StorefrontTheme.tsx", "utf8");
+  expect(src).toContain("opened.current ||= !!acct || cartOpen || !!quick;");
+  /* never taken back */
+  expect(src.match(/opened\.current/g)).toHaveLength(2);
+  expect(src).toContain('plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick"),');
+});
+
+it("an order that is in: the basket is kept without it in the same step that forgets its key", () => {
+  const src = readFileSync("components/storefront/StorefrontTheme.tsx", "utf8");
+  expect(src).toContain("if (settled && basketStore) writeBasket(basketStore, withoutOrdered(qtyNow.current, ordered, sent));");
+  expect(src).toContain("onCleared={orderIn}");
+  const placed = readFileSync("components/storefront/Cart.tsx", "utf8").match(/keepAttempt\(orderTo \?\? "", done, memory[^]*?onCleared\(done,/)?.[0] ?? "await";
+  /* nothing waits in between */
+  expect(placed).not.toMatch(/\bawait\b|\.then\(|setTimeout/);
 });

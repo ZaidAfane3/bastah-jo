@@ -40,7 +40,7 @@ import { useSpots } from "./spotSignal";
 import { richPlain } from "../richDoc";
 import { AccountButton, AccountButtonLook, accountTabOf, loadedPage, meNow, refreshShopper, type AccountTab } from "./ShopperAccount";
 import { storeHere } from "../keptPage";
-import { orderWaiting } from "./checkoutAttempt";
+import { keptAttempt, type Checkout } from "./checkoutAttempt";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
 import { useShownRatings } from "./ratings";
 import { sendVisit } from "../sendVisit";
@@ -845,6 +845,14 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   useEffect(() => {
     if (settled && basketStore) writeBasket(basketStore, qty);
   }, [settled, basketStore, qty]);
+  /* An order is in: what was bought leaves the basket. Kept without it at once, not after the next draw as above: the checkout
+     forgets the order's key at this same moment (Cart.tsx shownPlaced), and a page left in between would open again with a
+     full basket and nothing to say that it was bought */
+  const orderIn = (from: Checkout, ordered: Parameters<typeof withoutOrdered>[1], sent: Parameters<typeof withoutOrdered>[2]) => {
+    if (from === "quick") return setQuick((m) => (m ? {} : m));
+    if (settled && basketStore) writeBasket(basketStore, withoutOrdered(qtyNow.current, ordered, sent));
+    setQtyMap((m) => withoutOrdered(m, ordered, sent));
+  };
   /* the newest store data, for the browser's events below */
   const dataNow = useRef(data);
   dataNow.current = data;
@@ -1007,16 +1015,19 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      for the merchant's visitor numbers (components/storeVisits.ts). Sent once per page: the same page drawn again is not
      a new one, and closing the cart is not either. */
   const visitSlug = visitor && !design && !skeleton ? visitor.setup.slug : "";
-  /* Back to this page as the browser kept it (components/keptPage.ts): only when nothing of his own is open (his account,
-     the cart and its checkout, an order sent or just placed) and nobody is signed in. It is another visit, counted like the one a
-     load makes, and whether he signed in meanwhile is asked again. */
+  /* Back to this page as the browser kept it (components/keptPage.ts): only when nobody is signed in and nothing of his own
+     was opened in it since it was loaded (his account, the cart and its checkout, "Buy it now"), closed since or not: a
+     page an order may have been sent from is always loaded again, and so is one still asking about an order (keptAttempt). It is another visit, counted like the one a load makes,
+     and whether he signed in meanwhile is asked again. */
   const [round, setRound] = useState(0);
-  const bare = useRef(false);
-  bare.current = settled && !acct && !cartOpen && !quick;
+  const opened = useRef(false);
+  opened.current ||= !!acct || cartOpen || !!quick;
+  const ready = useRef(false);
+  ready.current = settled;
   useEffect(() => {
     if (!visitSlug) return;
     return storeHere({
-      plain: () => bare.current && meNow().status === "out" && !orderWaiting(visitSlug),
+      plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick"),
       back: () => {
         setRound((n) => n + 1);
         void refreshShopper();
@@ -2584,7 +2595,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       )}
       {/* never in the loading screen: its cart asked about an order on its way, took the answer and forgot the order, so the
           store that replaced it showed a full basket and no thank-you, and he ordered twice */}
-      {!design && interactive && !skeleton && <CartPanel fx={config.theme.fx} moveLine={quick ? undefined : moveLine} sampleOffers={madeOffers.length && !loadDiscounts().length ? madeOffers : undefined} catList={data.catList} onFree={quick ? undefined : setCartFree} open={cartOpen} onClose={() => moveCart({ to: "close" })} holdEscape={() => cartAsPage && (menu || !!root.current?.querySelector(':is(header, [data-sf-side]) [aria-expanded="true"]'))} onWide={sideCart && !cartAsPage ? () => moveCart({ to: "widen" }) : undefined} page={cartAsPage} startAt={cartNow.start} turn={cartPage ? cartNow.turn : undefined} lang={lang} lines={quick ? linesOf(quick) : cartLines} products={data.products} setQty={quick ? setQuickQty : setQty} quick={!!quick} fd={fd} priceLanguage={priceLang(config.theme.prices, lang)} basketAsked={basketAsked} onCleared={(from, ordered, sent) => (from === "quick" ? setQuick((m) => (m ? {} : m)) : setQtyMap((m) => withoutOrdered(m, ordered, sent)))} pickup={data.pickup} ownFee={data.ownFee} ownCities={data.ownCities} shipMode={data.shipMode} chosenPays={data.pays} look={sideCart && !cartAsPage ? "drawer" : config.cart?.style} doneWords={doneWords} hide={config.cart?.off} checkoutWord={config.texts.checkout?.[lang]?.trim() ?? ""} buyNowWord={config.productPage?.buyNowText?.[lang]?.trim() ?? ""} terms={cartTermsLink} policies={cartPolicies} orderTo={visitor ? visitor.setup.slug : undefined} autoDiscounts={visitor?.discounts} freeSpeeds={data.freeSpeeds} ownOptions={data.ownOptions} notice={quick ? undefined : basketLost} onNoticeSeen={noticeSeen} />}
+      {!design && interactive && !skeleton && <CartPanel fx={config.theme.fx} moveLine={quick ? undefined : moveLine} sampleOffers={madeOffers.length && !loadDiscounts().length ? madeOffers : undefined} catList={data.catList} onFree={quick ? undefined : setCartFree} open={cartOpen} onClose={() => moveCart({ to: "close" })} holdEscape={() => cartAsPage && (menu || !!root.current?.querySelector(':is(header, [data-sf-side]) [aria-expanded="true"]'))} onWide={sideCart && !cartAsPage ? () => moveCart({ to: "widen" }) : undefined} page={cartAsPage} startAt={cartNow.start} turn={cartPage ? cartNow.turn : undefined} lang={lang} lines={quick ? linesOf(quick) : cartLines} products={data.products} setQty={quick ? setQuickQty : setQty} quick={!!quick} fd={fd} priceLanguage={priceLang(config.theme.prices, lang)} basketAsked={basketAsked} onCleared={orderIn} pickup={data.pickup} ownFee={data.ownFee} ownCities={data.ownCities} shipMode={data.shipMode} chosenPays={data.pays} look={sideCart && !cartAsPage ? "drawer" : config.cart?.style} doneWords={doneWords} hide={config.cart?.off} checkoutWord={config.texts.checkout?.[lang]?.trim() ?? ""} buyNowWord={config.productPage?.buyNowText?.[lang]?.trim() ?? ""} terms={cartTermsLink} policies={cartPolicies} orderTo={visitor ? visitor.setup.slug : undefined} autoDiscounts={visitor?.discounts} freeSpeeds={data.freeSpeeds} ownOptions={data.ownOptions} notice={quick ? undefined : basketLost} onNoticeSeen={noticeSeen} />}
       <main style={{ maxWidth: STORE_COLUMN, marginInline: "auto", ...(overCover ? ({ "--sf-over": headH ? `${headH}px` : "var(--sf-head0, 0px)" } as React.CSSProperties) : {}) }}>
         {acctAlone ? (
           <AccountView tab={acct} landed={acctLanded.current} lang={lang} prices={priceLang(config.theme.prices, lang)} compact={compact} slug={visitor.setup.slug} policy={returnPolicy} langSwitch={onlyLang ? null : <LangSwitch lang={lang} onSwitch={switchLang} />} onTab={openAccount} onClose={closeAccount} />

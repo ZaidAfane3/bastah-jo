@@ -22,6 +22,8 @@ services:
       # The key for encrypting stored data. Run openssl rand -base64 32 in your shell, then put its output in .env as
       # DUKKAN_DATA_KEY=<generated value>. Keep it safe and never change it once data has been saved with it.
       DUKKAN_DATA_KEY: ${DUKKAN_DATA_KEY:-}
+      # Optional. "off": every page is sent with "no-store", so Back loads it again (components/openPage.ts)
+      PAGES_KEPT_FOR_BACK: ${PAGES_KEPT_FOR_BACK:-}
       # Optional. The most all stored files may take together, in bytes (default 40 GB).
       STORAGE_MAX_BYTES: ${STORAGE_MAX_BYTES:-}
       # Optional. Merchants' own domains (docs/ON-LAUNCH.md "Custom domains"): the name their DNS records point under. CLOUDFLARE_* are

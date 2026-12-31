@@ -115,15 +115,18 @@ const pageLoad = (req: NextRequest) => (req.method === "GET" || req.method === "
 
 /* A page of the website or an open store, as this visit is to get it: its browser may keep it, so Back shows it at once
    (components/openPage.ts). Only for a page load (the browser says it wants HTML: Next takes its own mark, "rsc", off the
-   headers read here) by someone not signed in, at an address that names nothing of his own; else it stays "no-store". */
+   headers read here) by someone not signed in, at an address that names nothing of his own; else it stays "no-store".
+   PAGES_KEPT_FOR_BACK=off on the server: no page does, as before this was made. */
 function openPage(req: NextRequest, res: NextResponse): NextResponse {
+  if (process.env.PAGES_KEPT_FOR_BACK === "off") return res;
   if (!pageLoad(req) || !req.headers.get("accept")?.includes("text/html") || !openSearch(req.nextUrl.search) || SIGNED_IN_COOKIES.some((c) => hasCookie(req, c))) return res;
   for (const [k, v] of Object.entries(OPEN_PAGE)) res.headers.set(k, v);
   return res;
 }
 
 /* visits whose store the server found, to be given its page (storePage): only then is it an open page, so a new page of
-   Bastah's that nobody named in safe.ts never is, nor a 404 or an address sent on */
+   Bastah's that nobody named in safe.ts never is, nor a 404 or an address sent on. (A store that is closed or not open
+   yet is found too: its notice is the same for everyone, and Back loads it again, components/keptPage.ts) */
 const storeFound = new WeakSet<NextRequest>();
 const openStore = (req: NextRequest, res: NextResponse) => (storeFound.has(req) ? openPage(req, res) : res);
 

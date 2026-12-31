@@ -82,6 +82,15 @@ it("a merchant's own domain: his store the same way, nothing else of it", async 
   expect(await open("/", { host, headers: { cookie: "bastah-shopper=1" } })).toBe(false);
 });
 
+it("PAGES_KEPT_FOR_BACK=off: no page is open, and nothing of it is sent", async () => {
+  vi.stubEnv("PAGES_KEPT_FOR_BACK", "off");
+  vi.stubEnv("CUSTOM_DOMAIN_TARGET", "connect.bastah.co");
+  for (const [p, host] of [...ALL_OPEN.map((p) => [p.replace("[slug]", p === "/[slug]" ? "yasmin" : p.includes("/blog") ? "instagram-to-online-store" : "fashion"), "bastah.co"]), ["/?p=3", "www.my-shop.com"]]) {
+    const h = (await answer(p, { host })).headers;
+    expect([h.get("cache-control"), h.get("cdn-cache-control")], p).toEqual([null, null]);
+  }
+});
+
 it("no cache in between keeps any page: private and a CDN's own no-store here, no-store everywhere else", async () => {
   const h = (await answer("/pricing")).headers;
   expect([h.get("cache-control"), h.get("cdn-cache-control")]).toEqual(["private, no-cache, max-age=0, must-revalidate", "no-store"]);
