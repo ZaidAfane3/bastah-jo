@@ -12,7 +12,7 @@ export const mayRun = (x: { id: string; choice: Choice | null | undefined; path:
     is not the public store. `slug`: the store's own mark (publicStore.ts seat). `path`: the open page's own address, null
     while none may be told (the store is still opening, or the shopper's own pages are open). `product`: the product the
     page shows. */
-export function useAnalytics({ id, slug, choice, path, title, product }: { id: string; slug: string; choice: Choice | null | undefined; path: string | null; title: string; product: Omit<Line, "qty"> | null }): void {
+export function useAnalytics({ id, slug, choice, path, title, round, product }: { id: string; slug: string; choice: Choice | null | undefined; path: string | null; title: string; /* goes up when he comes back to the page (StorefrontTheme): another view of it */ round: number; product: Omit<Line, "qty"> | null }): void {
   const on = mayRun({ id, choice, path });
   const now = useRef({ title, product });
   now.current = { title, product };
@@ -23,11 +23,11 @@ export function useAnalytics({ id, slug, choice, path, title, product }: { id: s
     const place = { address: pageHref(window.location.origin, path, window.location.search), title: now.current.title };
     startAnalytics(id, slug, place);
     atPlace(place);
-    if (seen.current === path) return;
-    seen.current = path;
+    if (seen.current === `${round} ${path}`) return;
+    seen.current = `${round} ${path}`;
     track(pageView());
     if (now.current.product) track(viewItem(now.current.product));
-  }, [on, id, slug, path]);
+  }, [on, id, slug, path, round]);
   useEffect(() => {
     if (!on) return;
     return () => {

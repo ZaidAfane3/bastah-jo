@@ -7,7 +7,9 @@ import { BuildTimeLogger } from "@/components/BuildTimeLogger";
 import { FieldCheck } from "@/components/FieldCheck";
 import { fontFiles } from "@/server/fontFiles";
 import { langAddressScript } from "@/components/langAddress";
+import { KeptPage } from "@/components/KeptPage";
 import { loadFailScript } from "@/components/loadFailScript";
+import { diskCopyScript } from "@/components/openPage";
 import { PageFont } from "@/components/PageFont";
 import { PrefsProvider } from "@/components/Prefs";
 import { PressFeel } from "@/components/PressFeel";
@@ -97,8 +99,8 @@ export const metadata: Metadata = {
    to load, or the page still isn't switched 3 s after everything has loaded) is it shown as it was sent.
    /en is sent in English already (components/PageLang.tsx), so it is never hidden: only the <html> element's language
    and direction are set here. This layout is the same for every address and stays static, so the server sends them as
-   Arabic. An older ?lang= is dropped first (components/langAddress.ts). */
-const initScript = `${langAddressScript};try{var d=document.documentElement,p=location.pathname,w=p==="/en"||p.indexOf("/en/")===0,q=/[?&]lang=(ar|en)/.exec(location.search),l=w?"en":q?q[1]:localStorage.getItem("seen-lang");if(l==="en"){d.lang="en";d.dir="ltr";if(!w){d.dataset.boot="1";var s=function(){delete d.dataset.boot};addEventListener("error",function(e){var x=e.target;if(x&&x.tagName==="SCRIPT")s()},true);addEventListener("load",function(){setTimeout(s,3000)})}}}catch(e){}`;
+   Arabic. An older ?lang= is dropped first (components/langAddress.ts), and a page drawn from an old copy is loaded again (components/openPage.ts). */
+const initScript = `${langAddressScript};${diskCopyScript};try{var d=document.documentElement,p=location.pathname,w=p==="/en"||p.indexOf("/en/")===0,q=/[?&]lang=(ar|en)/.exec(location.search),l=w?"en":q?q[1]:localStorage.getItem("seen-lang");if(l==="en"){d.lang="en";d.dir="ltr";if(!w){d.dataset.boot="1";var s=function(){delete d.dataset.boot};addEventListener("error",function(e){var x=e.target;if(x&&x.tagName==="SCRIPT")s()},true);addEventListener("load",function(){setTimeout(s,3000)})}}}catch(e){}`;
 
 export default async function RootLayout({
   children,
@@ -115,6 +117,7 @@ export default async function RootLayout({
           <BuildTimeLogger />
           <PageFont files={await fontFiles()} />
           <Boot />
+          <KeptPage />
           <SkeletonOverlay />
           <FieldCheck />
           <PressFeel />

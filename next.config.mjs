@@ -98,6 +98,9 @@ const nextConfig = {
          ahead of time (/, /dashboard, /signup, ...) with s-maxage=31536000: a CDN told to cache pages (Cloudflare's
          "Cache Everything") would then keep each one for a year, past every update, and visitors would get an old page
          that asks for files the new version no longer has. Pages drawn on each visit already say this; now all do.
+         The website and the stores, for someone not signed in, are then given a header of their own by middleware.ts
+         (components/openPage.ts): still kept by no cache in between, but without "no-store" for his browser, as that also
+         makes Back load the whole page again. This one stays what every other page gets, a new one too.
          Not for Next's own files (/_next/), the API, stored pictures (/media/) or any file with an extension. */
       ...["/", "/:path((?!_next/|api/|media/)[^.]*)"].map((source) => ({
         source,

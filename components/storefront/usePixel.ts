@@ -12,7 +12,7 @@ export const pixelMayRun = (x: { id: string; choice: Choice | null | undefined; 
     the public store. `quiet`: the store is still opening, or the shopper's own pages are open. `view`: the page he is on,
     `product`: the product it shows. `seat`: the store's own mark, which what this browser keeps goes by, so it stays the
     store's when its link changes (publicStore.ts seat). */
-export function usePixel({ id, slug, seat, choice, quiet, view, product }: { id: string; slug: string; seat: string; choice: Choice | null | undefined; quiet: boolean; view: string; product: { id: number; price: number | null } | null }): void {
+export function usePixel({ id, slug, seat, choice, quiet, view, round, product }: { id: string; slug: string; seat: string; choice: Choice | null | undefined; quiet: boolean; view: string; /* as in useAnalytics.ts */ round: number; product: { id: number; price: number | null } | null }): void {
   /* the address holds nothing private (read after each draw: a cart link leaves the address once it was used) */
   const [open, setOpen] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -36,11 +36,11 @@ export function usePixel({ id, slug, seat, choice, quiet, view, product }: { id:
   const shown = useRef(product);
   shown.current = product;
   useEffect(() => {
-    if (!on || seen.current === view) return;
-    seen.current = view;
+    if (!on || seen.current === `${round} ${view}`) return;
+    seen.current = `${round} ${view}`;
     sendPixel(pageView());
     if (shown.current) sendPixel(viewContent(shown.current.id, shown.current.price));
-  }, [on, view]);
+  }, [on, view, round]);
 
   useEffect(() => {
     /* he refused, or the store has no Pixel any more (so he can't change his choice there): what Meta kept here goes */

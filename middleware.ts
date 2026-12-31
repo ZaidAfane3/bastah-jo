@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isBastahHost, STORE_HOST } from "@/components/customDomain";
-import { APP_PAGES, isStoreAddress, pageAccess, signInAddress } from "@/components/safe";
+import { OPEN_PAGE, openSearch, SIGNED_IN_COOKIES } from "@/components/openPage";
+import { APP_PAGES, isSitePage, isStoreAddress, pageAccess, signInAddress } from "@/components/safe";
 import { SITE_HOST } from "@/components/siteAddress";
 import { GUEST_COOKIE } from "@/components/guest";
 import { LANG_COOKIE } from "@/server/lang";
@@ -111,6 +112,15 @@ const selfBase = (req: NextRequest) => (process.env.NODE_ENV === "production" ? 
 /* a visitor opening the page itself (an address typed, a link followed, a crawler), not Next's in-page requests for the
    next page's data (rsc), which the browser does not show as a page and which go on as before */
 const pageLoad = (req: NextRequest) => (req.method === "GET" || req.method === "HEAD") && !req.headers.has("rsc") && !req.headers.has("next-router-prefetch");
+
+/* A page of the website or an open store, as this visit is to get it: its browser may keep it, so Back shows it at once
+   (components/openPage.ts). Only for a page load (the browser says it wants HTML: Next takes its own mark, "rsc", off the
+   headers read here) by someone not signed in, at an address that names nothing of his own; else it stays "no-store". */
+function openPage(req: NextRequest, res: NextResponse): NextResponse {
+  if (!pageLoad(req) || !req.headers.get("accept")?.includes("text/html") || !openSearch(req.nextUrl.search) || SIGNED_IN_COOKIES.some((c) => hasCookie(req, c))) return res;
+  for (const [k, v] of Object.entries(OPEN_PAGE)) res.headers.set(k, v);
+  return res;
+}
 
 /* the Diwan page asked for (path and query), handed to the console's layout so a signed-out visit can come back to it
    after signing in (/diwan/login?next=..., checked there by safeNext). Set here only, never taken from the visitor. */
@@ -292,6 +302,7 @@ export async function middleware(req: NextRequest) {
   }
   if (req.headers.has(PASSED)) return NextResponse.next();
   if (path === "/invoice") return invoicePage(req);
+  if (isSitePage(path)) return openPage(req, NextResponse.next());
   if (!isStoreAddress(path)) {
     const name = path.replace(/^\/+|\/+$/g, "");
     /* one part, not Next's own, a page being opened */
@@ -332,6 +343,9 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
      else this browser's cookie, else Arabic. A page with no title in it is not in it (storefront/pageLanguage.ts): a 404. */
   const askedLang = req.nextUrl.searchParams.get("lang");
   const visitorLang = askedLang === "en" || askedLang === "ar" ? askedLang : req.cookies.get(LANG_COOKIE)?.value === "en" ? "en" : "ar";
+  /* the server found the store: only then is its page an open one (openPage), so a new page of Bastah's that nobody named in
+     safe.ts never is */
+  let found = false;
   try {
     const base = selfBase(req);
     const r = await fetch(new URL(`/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
@@ -360,25 +374,29 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
         }
       }
     }
+    found = r.ok;
   } catch {
     /* the server is restarting, unreachable or slow: let the page decide */
   }
-  return page();
+  return found ? openPage(req, page()) : page();
 }
 
-/* only addresses with a single part, never inside /api/, /_next/ or /media/ ("/api" and "/media" themselves do come here,
+/* the home page (openPage) and addresses with a single part, never inside /api/, /_next/ or /media/ ("/api" and "/media" themselves do come here,
    for their 404, and "/mediashop" is a store link like any other). Files and the platform's own pages are passed on by isStoreAddress above. Inside /api/ and
    /media/ only an address with a percent sign comes here, for the broken-percent check. Diwan's pages come here to hand
    on the page asked for (DIWAN_PAGE). The pages under the dashboard's own (/orders/invoices, /marketing/coupons, ...)
    come here too, for the sign-in check (signInFirst): keep the list in step with components/safe.ts DASHBOARD_PAGES.
    The files in public/ under such a name (the theme screenshots, /themes/lamma.webp) come here as well, as Next runs
    this before serving them: pageAccess lets anything with an extension through to everyone.
+   The website's pages under a name (/solutions/payments, /en/pricing) come for openPage: a new such name is added here.
    The last one is merchants' own domains: everything asked at another host than Bastah's comes here (atOwnDomain). */
 export const config = {
   matcher: [
+    "/",
     "/((?!(?:api|_next|media)/)[^/]+)",
     "/(api|media)/(.*%.*)",
     "/diwan/:path+",
+    "/(blog|en|industries|solutions)/:path+",
     "/(apps|dashboard|delivery|design|from-bastah|from-dukkan|marketing|onboarding|orders|pages|preview|products|reports|settings|store|store-link|support|themes)/:path+",
     { source: "/:path*", missing: [{ type: "host", value: "(?:www\\.)?bastah\\.co|localhost|127\\.0\\.0\\.1" }] },
   ],

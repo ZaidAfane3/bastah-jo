@@ -15,6 +15,7 @@ export const VisitorStoreContext = createContext<PublicStoreOpen | null>(null);
 export const useVisitorStore = () => useContext(VisitorStoreContext);
 
 /** The public store: reads the store from Bastah's server again (after an order, so what just sold out shows as sold
-    out). Null everywhere else. */
-export const VisitorRefreshContext = createContext<(() => Promise<void>) | null>(null);
+    out). `back`: he came back to the page as his browser kept it (components/keptPage.ts), so a store that closed or
+    changed its look meanwhile is loaded again. Null everywhere else. */
+export const VisitorRefreshContext = createContext<((back?: boolean) => Promise<void>) | null>(null);
 export const useVisitorRefresh = () => useContext(VisitorRefreshContext);

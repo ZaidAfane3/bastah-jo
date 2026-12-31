@@ -1,11 +1,12 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { loadAgain } from "@/components/keptPage";
 import { MaintenancePage } from "@/components/MaintenancePage";
 import { Notice } from "@/components/StoreNotice";
 import { usePrefs } from "@/components/Prefs";
 import { usePublicSettings } from "@/components/platformPublic";
-import type { PublicStore as Store, PublicStoreOpen } from "@/components/publicStore";
+import { storeShape, type PublicStore as Store, type PublicStoreOpen } from "@/components/publicStore";
 import { visitorDesign } from "@/components/storefront/storage";
 import { StorefrontTheme, type FirstView } from "@/components/storefront/StorefrontTheme";
 import { clockDiffers, heardClock } from "@/components/storefront/storeClock";
@@ -40,17 +41,18 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock, askFirst
   useEffect(() => setLive(store), [store]);
   const slug = store.setup.slug;
   const ownHost = store.ownHost;
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (back = false) => {
     try {
       /* (a new address each time, so no cache in between answers with the copy from before the order) */
       const r = await fetch(`/api/public/store/${encodeURIComponent(slug)}?fresh=${Date.now()}`, { cache: "no-store", headers: { accept: "application/json" } });
       const j = (await r.json().catch(() => null)) as { result?: string; store?: Store; clock?: unknown } | null;
       heardClock(j?.clock);
+      if (back && r.status < 500 && r.status !== 429 && (j?.result !== "ok" || storeShape(j.store) !== storeShape(store))) return loadAgain();
       if (j?.result === "ok" && j.store?.status === "open") setLive({ ...j.store, ownHost });
     } catch {
       /* offline: the page keeps what it has; the server checks the stock at every order anyway */
     }
-  }, [slug, ownHost]);
+  }, [slug, ownHost, store]);
   /* the server's Jordan time as it drew the page: when this phone's is another, one of them is wrong (the phone's, or a
      page brought back from long ago), so a fresh answer is asked for and its time is the one gone by (storeClock.ts) */
   useEffect(() => {

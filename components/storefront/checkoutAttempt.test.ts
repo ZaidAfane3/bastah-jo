@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pickedIn } from "../safeOrder";
 import { withoutOrdered } from "./basketKeys";
-import { attemptRefused, keepAttempt, keepNow, keptAttempt, orderAnswered, refusedChoice } from "./checkoutAttempt";
+import { attemptRefused, keepAttempt, keepNow, keptAttempt, orderAnswered, orderWaiting, refusedChoice } from "./checkoutAttempt";
+
+let ending = false;
+vi.mock("../keptPage", () => ({ pageEnding: () => ending }));
 
 const K1 = "11111111-1111-1111-1111-111111111111";
 const K2 = "22222222-2222-2222-2222-222222222222";
@@ -52,6 +55,21 @@ describe("the checkout remembered in the tab", () => {
     expect(keptAttempt("shop", "basket")).toBeNull();
     attemptRefused("shop", "quick", []);
     expect(keptAttempt("shop", "quick")).toBeNull();
+  });
+
+  it("an answer heard by a page that is about to be loaded again changes nothing: the new load asks about the order", () => {
+    expect(orderWaiting("shop")).toBe(false);
+    keepAttempt("shop", "basket", { key: K1, of: "", fp: "a" });
+    expect(orderWaiting("shop")).toBe(true);
+    ending = true;
+    keepAttempt("shop", "basket", null);
+    attemptRefused("shop", "basket", []);
+    ending = false;
+    expect(keptAttempt("shop", "basket")).toMatchObject({ key: K1, fp: "a" });
+    attemptRefused("shop", "basket", [P1]);
+    expect(orderWaiting("shop")).toBe(true);
+    keepAttempt("shop", "basket", null);
+    expect(orderWaiting("shop")).toBe(false);
   });
 
   it("knows an answer from none", () => {

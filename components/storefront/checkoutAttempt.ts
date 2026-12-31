@@ -2,6 +2,7 @@
    press never becomes two orders, and a reload never brings back details he has changed since. */
 
 import { dropKeys } from "./dropKeys";
+import { pageEnding } from "../keptPage";
 import { pageLocal, pageTab } from "../pageStorage";
 import { forgetCartKeys } from "./visitorCart";
 
@@ -48,9 +49,12 @@ export function keptAttempt(slug: string, which: Checkout): KeptAttempt | null {
   }
 }
 
+/** An order sent from this tab has had no answer yet */
+export const orderWaiting = (slug: string): boolean => (["basket", "quick"] as const).some((which) => { const k = keptAttempt(slug, which); return !!k && (!!k.key || k.prev.length > 0); });
+
 /** Kept as an order is sent; null: an order is in, nothing is left to remember but the sends of another "Buy it now" */
 export function keepAttempt(slug: string, which: Checkout, v: Attempt | null, prev: SentKey[] = []) {
-  if (!slug) return;
+  if (!slug || pageEnding()) return;
   try {
     if (v) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, prev: prev.filter((k) => k.key !== v.key), now: keptAttempt(slug, which)?.now }));
     else if (prev.length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev }));
@@ -63,7 +67,7 @@ export function keepAttempt(slug: string, which: Checkout, v: Attempt | null, pr
 /** The server refused the order (it is not in): the order as it was sent is forgotten, the keys that got no answer and
     his choices stay */
 export function attemptRefused(slug: string, which: Checkout, prev: SentKey[]) {
-  if (!slug) return;
+  if (!slug || pageEnding()) return;
   try {
     const now = keptAttempt(slug, which)?.now ?? {};
     if (prev.length || Object.keys(now).length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, now }));

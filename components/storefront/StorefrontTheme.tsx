@@ -38,7 +38,9 @@ import { shownMobile } from "../phone";
 import { hasArabic } from "../safe";
 import { useSpots } from "./spotSignal";
 import { richPlain } from "../richDoc";
-import { AccountButton, AccountButtonLook, accountTabOf, loadedPage, type AccountTab } from "./ShopperAccount";
+import { AccountButton, AccountButtonLook, accountTabOf, loadedPage, meNow, refreshShopper, type AccountTab } from "./ShopperAccount";
+import { storeHere } from "../keptPage";
+import { orderWaiting } from "./checkoutAttempt";
 import { useVisitorRefresh, useVisitorStore } from "./visitorStore";
 import { useShownRatings } from "./ratings";
 import { sendVisit } from "../sendVisit";
@@ -1005,16 +1007,35 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      for the merchant's visitor numbers (components/storeVisits.ts). Sent once per page: the same page drawn again is not
      a new one, and closing the cart is not either. */
   const visitSlug = visitor && !design && !skeleton ? visitor.setup.slug : "";
+  /* Back to this page as the browser kept it (components/keptPage.ts): only when nothing of his own is open (his account,
+     the cart and its checkout, an order sent or just placed) and nobody is signed in. It is another visit, counted like the one a
+     load makes, and whether he signed in meanwhile is asked again. */
+  const [round, setRound] = useState(0);
+  const bare = useRef(false);
+  bare.current = settled && !acct && !cartOpen && !quick;
+  useEffect(() => {
+    if (!visitSlug) return;
+    return storeHere({
+      plain: () => bare.current && meNow().status === "out" && !orderWaiting(visitSlug),
+      back: () => {
+        setRound((n) => n + 1);
+        void refreshShopper();
+        void refreshNow.current?.(true);
+      },
+    });
+  }, [visitSlug]);
   const counted = useRef("");
+  const countedRound = useRef(0);
   useEffect(() => {
     /* counted once the address's product or page is open (a link to a product counts the product, not the home page) */
     if (!visitSlug || !settled) return;
     /* a category is part of the home page's visit (no visit of its own: storeVisits.ts counts home, product, page, cart) */
     const key = ownProduct !== null ? `product:${ownProduct}` : ownPage !== null ? `page:${ownPage}` : "home";
-    if (counted.current === key) return;
+    if (counted.current === key && countedRound.current === round) return;
     counted.current = key;
+    countedRound.current = round;
     sendVisit(visitSlug, ownProduct !== null ? "product" : ownPage !== null ? "page" : "home", ownProduct);
-  }, [visitSlug, settled, ownPage, ownProduct]);
+  }, [visitSlug, settled, ownPage, ownProduct, round]);
   useEffect(() => {
     if (!visitSlug || !cartOpen) return;
     counted.current = "cart";
@@ -1045,6 +1066,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     /* (a link to something no longer there still has the search and the cart: it counts as the store's home) */
     path: visitSlug && settled && !acct ? storeAddress(visitSlug, lost ? { product: null, page: null, cat: "" } : { product: ownProduct, page: ownPage, cat: shownCat ?? "" }, data.pages, undefined, !!visitor?.ownHost) : null,
     title: seenTitle,
+    round,
     product: seenProduct ? { id: seenProduct.id, name: seenProduct.mainName ?? seenProduct.name, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
   });
   usePixel({
@@ -1053,6 +1075,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     seat,
     choice: consent.choices.advertising,
     quiet: !settled || !!acct,
+    round,
     view: ownProduct !== null ? `product:${ownProduct}` : ownPage !== null ? `page:${ownPage}` : ownCat ? `category:${ownCat}` : "home",
     product: seenProduct ? { id: seenProduct.id, price: seenProduct.price === null ? null : priceOf(seenProduct) } : null,
   });
