@@ -522,8 +522,9 @@ export function Dashboard() {
           </p>
         )}
 
-        {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. */}
-        <div {...room.greet} className={rise}>
+        {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. On a phone
+            the date and the switch share the first row, and the line under the name goes: the summary's own title says it. */}
+        <div {...room.greet} className={`${rise} max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2`}>
           <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-3.5 py-[7px] text-[12.5px] font-semibold text-brand-deep">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="dh-ic">
               <path className="tn" stroke="none" d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
@@ -531,8 +532,8 @@ export function Dashboard() {
             </svg>
             <span className={dated}>{todayText}</span>
           </span>
-          <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4">
-            <div>
+          <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4 max-md:contents">
+            <div className="max-md:order-last max-md:w-full">
               <h1 className="text-[32px] font-bold leading-[1.2]">
                 {name ? (
                   <>
@@ -544,11 +545,11 @@ export function Dashboard() {
                   h.welcomeNoName
                 )}
               </h1>
-              <p className="mt-1.5 text-muted">{h.welcomeSub}</p>
+              <p className="mt-1.5 text-muted max-md:hidden">{h.welcomeSub}</p>
             </div>
             <div role="group" aria-label={h.summaryTitle.replace("{month}", monthYear)} className="inline-flex gap-0.5 rounded-full bg-soft p-[3px]">
               {(["monthly", "daily"] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition max-md:min-h-[38px] ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                   {m === "daily" ? h.daily : h.monthly}
                 </button>
               ))}
@@ -717,7 +718,7 @@ export function Dashboard() {
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs text-muted">
                     <span ref={grow.pct}>0%</span>
-                    <button type="button" onClick={openGoal} className="text-[12.5px] font-semibold text-brand-deep hover:underline hover:underline-offset-[3px]">{h.goalChange}</button>
+                    <button type="button" onClick={openGoal} className="text-[12.5px] font-semibold text-brand-deep hover:underline hover:underline-offset-[3px] max-md:-my-2.5 max-md:min-h-[44px] max-md:ps-6">{h.goalChange}</button>
                   </div>
                 </div>
               ) : goalOpen ? (
@@ -741,10 +742,10 @@ export function Dashboard() {
                       <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">{cur}</span>
                     </div>
                     {/* the bar is always Bastah's colours (owner, 16 Dec 2026) */}
-                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="dh-ink rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
+                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="dh-ink rounded-full px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-5 disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
                     {/* changing a saved goal can be given up: the old one stays */}
                     {goal > 0 && (
-                      <button type="button" onClick={() => leaveGoal(closeGoal)} className="rounded-full border border-fg/15 bg-card px-3 py-1.5 text-xs font-semibold transition hover:bg-soft">
+                      <button type="button" onClick={() => leaveGoal(closeGoal)} className="rounded-full border border-fg/15 bg-card px-3 py-1.5 text-xs font-semibold transition hover:bg-soft max-md:min-h-[44px]">
                         {w.cancel}
                       </button>
                     )}
@@ -763,18 +764,19 @@ export function Dashboard() {
                       <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{h.goalHint}</p>
                     </div>
                   </div>
-                  <button type="button" onClick={openGoal} className="mt-3 rounded-full border border-brand/55 px-3 py-1.5 text-xs font-semibold text-brand-deep transition hover:border-brand hover:bg-brand hover:text-onink">{h.goalBtn}</button>
+                  <button type="button" onClick={openGoal} className="mt-3 rounded-full border border-brand/55 px-3 py-1.5 max-md:min-h-[44px] max-md:px-5 text-xs font-semibold text-brand-deep transition hover:border-brand hover:bg-brand hover:text-onink">{h.goalBtn}</button>
                 </div>
               )}
             </div>
 
             <div className="mt-3.5">
-              <a href="/reports" className="dh-link">{h.viewReports}<span aria-hidden className="dh-arw">→</span></a>
+              <a href="/reports" className="dh-link max-md:-my-2 max-md:inline-flex max-md:min-h-[44px] max-md:items-center">{h.viewReports}<span aria-hidden className="dh-arw">→</span></a>
             </div>
           </section>
 
-          {/* the side column: the last hour's visitors above the abandoned carts, each at its own height */}
-          <div className="grid min-w-0 content-start gap-[18px] lg:col-span-4 lg:row-span-2">
+          {/* the side column: the last hour's visitors above the abandoned carts, each at its own height (on a phone after
+              the latest orders) */}
+          <div className="grid min-w-0 content-start gap-[18px] max-md:order-last lg:col-span-4 lg:row-span-2">
             <section className={`${card} ${rise} flex flex-col`} style={reveal(".12s")}>
               <div className="flex items-center justify-between gap-2.5">
                 <p className="text-xs text-muted">{h.lastHourTitle}</p>
@@ -861,7 +863,7 @@ export function Dashboard() {
                     <span className="text-[13px] text-muted">{h.cartsWaiting}</span>
                     <b className="tabular-nums"><Jod n={carts.sums?.openValue ?? 0} lang={lang} fixed curAs="span" /></b>
                   </div>
-                  <a href="/marketing/abandoned-carts" className="dh-ink inline-flex items-center rounded-full px-4 py-[9px] text-[13px] font-semibold transition hover:-translate-y-px">{h.cartsRemind}</a>
+                  <a href="/marketing/abandoned-carts" className="dh-ink inline-flex items-center rounded-full px-4 py-[9px] text-[13px] font-semibold transition hover:-translate-y-px max-md:min-h-[44px]">{h.cartsRemind}</a>
                 </div>
               )}
             </section>
@@ -872,7 +874,7 @@ export function Dashboard() {
             <div className={head}>
               <h2 className="text-base font-semibold">{h.latestTitle}</h2>
               <div className="flex items-center gap-2.5">
-                <a href="/orders" className="dh-link">{h.allOrders}<span aria-hidden className="dh-arw">→</span></a>
+                <a href="/orders" className="dh-link max-md:-my-2 max-md:inline-flex max-md:min-h-[44px] max-md:items-center">{h.allOrders}<span aria-hidden className="dh-arw">→</span></a>
                 <RefreshButton busy={!!busy.orders} onClick={() => refresh("orders")} label={r.refresh} title={refreshTitle("orders")} />
               </div>
             </div>

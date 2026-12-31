@@ -60,7 +60,7 @@ export function RefreshButton({ busy, onClick, label, title }: { busy: boolean; 
       disabled={busy}
       aria-label={label}
       title={title ?? label}
-      className="grid h-8 w-8 place-items-center rounded-full text-primary transition hover:bg-primary/10 disabled:cursor-progress"
+      className="grid h-8 w-8 max-md:-my-1.5 max-md:h-[44px] max-md:w-[44px] max-md:shrink-0 place-items-center rounded-full text-primary transition hover:bg-primary/10 disabled:cursor-progress"
     >
       <svg viewBox="0 0 24 24" className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8" />
