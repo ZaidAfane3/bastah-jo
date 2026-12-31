@@ -1388,7 +1388,10 @@ button[data-save-state="offline"] {
 [data-sf-fx~="lightNames"] article.group h3:where(:not([data-sf-own~="title-weight"], [data-sf-own~="title-weight"] *)) { font-weight: 400; }
 /* lamsa (theme.fx): the Lamsa theme's own square badge, small centered card words, veil under the mouse, plain header buttons, wide
    square cover picture, promises on one line, and a centered newsletter with an underlined box */
-[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]) { box-shadow: none; background: transparent; color: inherit !important; }
+[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]) { box-shadow: none; background: transparent; }
+[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]):not([role="menuitem"]) { color: inherit !important; }
+/* (on a phone "Sign out" in the account menu keeps its red) */
+@media (min-width: 768px) { [data-sf-fx~="lamsa"] [data-spot="header"] [role="menuitem"] { color: inherit !important; } }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\] { min-height: 0; aspect-ratio: 1; }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\] img { transition: scale 0.5s; }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\]:hover img { scale: 1.05; }
