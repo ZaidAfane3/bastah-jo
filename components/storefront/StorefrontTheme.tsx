@@ -2194,7 +2194,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       {cart.count > 0 && <span className="absolute -start-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[var(--sf-text)] px-1 text-[10px] font-extrabold text-[var(--sf-text)]" style={config.theme.saleColor ? { background: "var(--sf-sale)", color: "var(--sf-onsale)" } : { background: "#ff8fb1", ...surfaceInk(ctx, "#ff8fb1") }}>{cart.count}</span>}
     </button>
   );
-  const plain = `relative grid ${tight ? "h-10 w-10 max-[374px]:h-9 max-[374px]:w-9" : "h-11 w-11"} shrink-0 place-items-center rounded-full text-[var(--sf-text)] transition hover:bg-black/[0.05]`;
+  const plain = `relative grid ${tight ? "h-10 w-10 max-[374px]:h-9 max-[374px]:w-9" : "h-11 w-11"} shrink-0 place-items-center rounded-full text-[var(--sf-text)] transition hover:bg-black/[0.05] max-md:after:absolute max-md:after:-inset-1 max-md:after:content-['']`;
   /* (words for buttons only where they have the room: on a phone, in the name's own row, icons; in a theme also on a tablet:
      the words would push the name and the basket off the screen) */
   const textCart = config.nav.cartLook === "text" && (!compact || ownLine) && !((compact || width < 1024) && config.theme.fx?.length);

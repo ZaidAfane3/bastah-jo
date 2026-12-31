@@ -96,7 +96,7 @@ function ColourDots({ p, ctx, on, onPick, centered, max = 5 }: { p: StoreProduct
               if (ctx.design) return;
               onPick(picked ? null : x.id);
             }}
-            className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sf-text)]"
+            className="relative grid h-6 w-6 shrink-0 place-items-center max-md:after:absolute max-md:after:-inset-y-1.5 max-md:after:inset-x-0 max-md:after:content-[''] rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sf-text)]"
           >
             <span aria-hidden className={`block h-3.5 w-3.5 rounded-full ring-1 ring-inset ring-black/20 ${picked ? "outline outline-2 outline-offset-2 outline-[var(--sf-text)]" : ""} ${gone ? "opacity-45" : ""}`} style={{ background: x.hex }} />
             {gone && <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[1.5px] w-4 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-[var(--sf-text)]" />}
@@ -432,7 +432,7 @@ export function useRail(count: number, cols: number, ctx: Ctx, /* a page count (
     animating.current = requestAnimationFrame(step);
   };
 
-  const arrow = "grid h-10 w-10 place-items-center rounded-full border-2 border-[var(--sf-text)] bg-[var(--sf-bg)] text-[var(--sf-text)] shadow-sm transition hover:scale-105 disabled:cursor-default disabled:opacity-35 disabled:hover:scale-100";
+  const arrow = "max-md:relative max-md:after:absolute max-md:after:-inset-1 max-md:after:content-[''] grid h-10 w-10 place-items-center rounded-full border-2 border-[var(--sf-text)] bg-[var(--sf-bg)] text-[var(--sf-text)] shadow-sm transition hover:scale-105 disabled:cursor-default disabled:opacity-35 disabled:hover:scale-100";
   const arrows = (
     <div className="flex shrink-0 items-center gap-2">
       <button type="button" disabled={edge.start} onClick={() => slide(-1)} aria-label={rtl ? "السابق" : "Previous"} className={arrow}>

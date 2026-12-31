@@ -281,7 +281,7 @@ function Reviews({ s, ctx }: { s: Extract<SectionConfig, { type: "reviews" }>["s
     el.scrollBy({ left: dir * (ctx.lang === "ar" ? -1 : 1) * el.clientWidth * 0.8, behavior: "smooth" });
   };
   /* a white button: its arrow is dark, whatever the page's text color */
-  const arrow = "grid h-10 w-10 place-items-center rounded-full bg-white text-fg shadow-md ring-1 ring-black/[0.06] transition hover:scale-105";
+  const arrow = "max-md:relative max-md:after:absolute max-md:after:-inset-1 max-md:after:content-[''] grid h-10 w-10 place-items-center rounded-full bg-white text-fg shadow-md ring-1 ring-black/[0.06] transition hover:scale-105";
   return (
     <section className={section(ctx.compact)}>
       <Heading
@@ -542,7 +542,7 @@ function MiniRow({ p, ctx }: { p: StoreProduct; ctx: Ctx }) {
 function MiniList({ label, items, ctx }: { label: string; items: StoreProduct[]; ctx: Ctx }) {
   const [page, setPage] = useState(0);
   const pages = Math.ceil(items.length / 3), at = Math.min(page, pages - 1);
-  const arrow = "grid h-10 w-10 place-items-center rounded-full border border-[var(--sf-primary)] text-[var(--sf-primarytext,var(--sf-primary))] transition disabled:opacity-35";
+  const arrow = "max-md:relative max-md:after:absolute max-md:after:-inset-1 max-md:after:content-[''] grid h-10 w-10 place-items-center rounded-full border border-[var(--sf-primary)] text-[var(--sf-primarytext,var(--sf-primary))] transition disabled:opacity-35";
   return (
     <div className="min-w-0">
       <div className="mb-4 flex items-center justify-between gap-3">
