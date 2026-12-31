@@ -146,7 +146,7 @@ export function CampaignResults() {
         ) : (
           <div className={`space-y-4 transition-opacity ${stale ? "opacity-60" : ""}`} aria-busy={stale}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <PillGroup variant="segment" role="radiogroup" aria-label={c.period} value={period} onChange={(v) => setPeriod(v as ResultPeriod)} options={RESULT_PERIODS.map((p) => ({ value: p, label: c.periods[p] }))} />
+              <PillGroup className="max-md:max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&_.dk-pill-it]:shrink-0" variant="segment" role="radiogroup" aria-label={c.period} value={period} onChange={(v) => setPeriod(v as ResultPeriod)} options={RESULT_PERIODS.map((p) => ({ value: p, label: c.periods[p] }))} />
               {report.since && <p className="text-xs text-muted">{c.since(dateText(report.since, lang, "day"))}</p>}
             </div>
             <section aria-label={c.allCampaigns} className="rounded-2xl border border-dk-line bg-card p-5 sm:p-6">
