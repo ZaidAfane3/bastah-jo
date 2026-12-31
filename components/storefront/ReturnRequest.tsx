@@ -434,7 +434,7 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
             }} aria-invalid={!!error || undefined} className={`${field} text-center text-xl font-bold tracking-[0.5em]`} style={ri}
           />
           )}
-          <button type="button" onClick={() => { setLong(!long); setCode(""); }} className={`${linkCls} mt-3 text-sm max-md:-mb-3 max-md:mt-1 max-md:min-h-11`}>{long ? w.toDigits : w.toLong}</button>
+          <button type="button" onClick={() => { setLong(!long); setCode(""); }} className={`${linkCls} mt-3 text-sm max-md:relative max-md:-mb-3 max-md:mt-1 max-md:min-h-11`}>{long ? w.toDigits : w.toLong}</button>
         </>
       )}
       {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}

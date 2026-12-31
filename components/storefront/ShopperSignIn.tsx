@@ -141,7 +141,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
                   style={fieldRadius}
                 />
               )}
-              <button type="button" onClick={() => { setLong(!long); setCode(""); }} className="mt-3 min-h-8 text-sm max-md:-mb-2 max-md:mt-1 max-md:min-h-11 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{long ? w.toDigits : w.toLong}</button>
+              <button type="button" onClick={() => { setLong(!long); setCode(""); }} className="mt-3 min-h-8 text-sm max-md:relative max-md:-mb-2 max-md:mt-1 max-md:min-h-11 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{long ? w.toDigits : w.toLong}</button>
             </>
           )}
           {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}
