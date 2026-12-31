@@ -12,8 +12,7 @@ import { PageFont } from "@/components/PageFont";
 import { PrefsProvider } from "@/components/Prefs";
 import { PressFeel } from "@/components/PressFeel";
 import { ErrorShake } from "@/components/ErrorShake";
-import { SkeletonOverlay } from "@/components/Skeleton";
-import { BastahsPage } from "@/components/pageAddressHere";
+import { SkeletonOverlay } from "@/components/HomeOverlay";
 import "./globals.css";
 
 /* Readex Pro covers both Arabic and Latin, and is open-licensed (SIL OFL). PageFont asks for it early: preload here would
@@ -116,7 +115,7 @@ export default async function RootLayout({
           <BuildTimeLogger />
           <PageFont files={await fontFiles()} />
           <Boot />
-          <BastahsPage><SkeletonOverlay /></BastahsPage>
+          <SkeletonOverlay />
           <FieldCheck />
           <PressFeel />
           <ErrorShake />
