@@ -56,7 +56,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
-None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 29 Dec 2026).
+None of `DATABASE_MUST_HAVE_DATA`, `SAVED_VALUES_SMALL`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 29 Dec 2026).
 
 - [ ] **Already there, keep as they are:** `POSTGRES_PASSWORD` (docker-compose.yml makes `DATABASE_URL` from it) and `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
       saved, and a new name or value locks them for good.
@@ -71,6 +71,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       an empty database it would let whoever has it make one again.
 - [ ] **`DATABASE_MUST_HAVE_DATA=on`** once the first real store exists: a server whose database comes up empty then
       stays closed instead of opening as a new Bastah (docs/restore.md, with the line docker-compose.yml needs).
+- [ ] **`SAVED_VALUES_SMALL=on`** (optional): each save writes far less to the database. Not before the version kept for going
+      back knows it too (docs/database.md "Smaller saved values", with the line docker-compose.yml needs and the way back).
 - [ ] **Connect with Instagram:** `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` (the read-only configuration
       that asks for `instagram_basic` only). Details in "Instagram import" below.
 - [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET=connect.bastah.co`, `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`, after the

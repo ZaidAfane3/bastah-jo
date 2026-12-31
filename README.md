@@ -264,6 +264,7 @@ Put them in `.env.local` for local work. The main ones:
 | `DATABASE_URL` | PostgreSQL connection |
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
+| `SAVED_VALUES_SMALL` | `on`: a store's saved values are made smaller before they are encrypted, so a save writes far less. Off when not set, and both kinds are always read. A version of the app without this setting can't read the small ones: `docs/database.md` "Smaller saved values" says when to turn it on, and the way back |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
 | `OPENROUTER_API_KEY` | Optional: the AI service of "Improve photo" (`server/photoModel.ts`). Without it merchants don't have it, whatever Diwan says. `OPENROUTER_URL` sends the calls elsewhere, for tests with a fake service |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
@@ -281,7 +282,7 @@ components/   UI and shared logic: storefront/ (the store and its design JSON), 
               dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
-scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore
+scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore, saved values back to their older form
 docs/         Specs and notes (database, restoring it, security, launch list, open questions)
 licenses/     Licences of the open-source pieces the site uses
 ```

@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from "node:crypto";
+import * as zlib from "node:zlib";
 import { savedMobile } from "@/components/phone";
 
 /* Encryption of the private things the database keeps (emails, phones, names, every store's data, tickets, reports,
@@ -9,6 +10,7 @@ import { savedMobile } from "@/components/phone";
                     gives a different value every time, and nothing can be learned by comparing rows).
    - open(value) -> the text again. A value without the "e1:" mark is returned as it is: rows written before
                     encryption existed, which encryptOldRows() (server/encryptData.ts) seals on the first start.
+   - sealSmall(text) -> "e1:z:" + the same, of the text made smaller first (a store's saved values, when switched on).
    - blind(text) -> a keyed fingerprint (HMAC-SHA256) for the few things that must be found or kept unique (an email
                     or a mobile at sign-in): equal texts give equal fingerprints, and it can't be reversed without the key.
 
@@ -19,6 +21,11 @@ import { savedMobile } from "@/components/phone";
    still work. */
 
 const MARK = "e1:";
+/* The mark of a sealed text that was made smaller first (sealSmall). ":" is never in base64, so no value sealed without
+   it can start like this. It starts with "e1:" on purpose: every check for a sealed value, here and in SQL, takes it as
+   one, and a version of the app from before it stops with an error when it reads one (the "z" and the mark given to the
+   cipher make it fail to open) instead of taking it for plain text and saving over it. */
+const SMALL = "e1:z:";
 let keys: { enc: Buffer; idx: Buffer } | null = null;
 
 /** What is wrong with a data key, in a few words for the log, or null when it looks like what it must be: 32 random bytes
@@ -95,19 +102,48 @@ export function seal(text: string | null | undefined): string | null {
   return MARK + Buffer.concat([iv, c.getAuthTag(), body]).toString("base64");
 }
 
-/* the text inside a sealed value, or null when it doesn't open with this key (or was never really sealed) */
-function decrypt(value: string): string | null {
-  return decryptRaw(Buffer.from(value.slice(MARK.length), "base64"));
+/* Shorter texts are left as they are: Postgres keeps a row of up to about 2 KB in one piece anyway */
+const SMALL_FROM = 2000;
+/* The most bytes a text may open to, so that a small value can never fill the server's memory. A longer text is not made
+   smaller when it is saved, so everything saved can be read. A whole store is at most 20 million characters
+   (server/store/values.ts MAX_TOTAL), 3 bytes each at most. */
+const SMALL_MAX = 64_000_000;
+
+/** Whether the stores' saved values are made smaller before they are sealed: SAVED_VALUES_SMALL=on, off when not set. Reading
+    them never depends on it. Turn it on only when no version of the app from before sealSmall will run again on this
+    database (docs/database.md "Smaller saved values" says how, and the way back). */
+const smallOn = () => process.env.SAVED_VALUES_SMALL?.trim().toLowerCase() === "on";
+
+/** seal() for a store's saved values. Sealed text can't be made smaller by Postgres, so a long value is made smaller
+    here, before it is sealed (zstd, its fastest level), when that is switched on. */
+export function sealSmall(text: string): string {
+  if (!smallOn() || text.length < SMALL_FROM) return seal(text);
+  const plain = Buffer.from(text, "utf8");
+  if (plain.length > SMALL_MAX) return seal(text);
+  const small = zlib.zstdCompressSync(plain, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 1 } });
+  if (small.length >= plain.length) return seal(text);
+  const iv = randomBytes(12);
+  /* the mark is part of what the cipher checks: a value whose mark was taken off or put on does not open */
+  const c = createCipheriv("aes-256-gcm", loadKeys().enc, iv).setAAD(Buffer.from(SMALL));
+  const body = Buffer.concat([c.update(small), c.final()]);
+  return SMALL + Buffer.concat([iv, c.getAuthTag(), body]).toString("base64");
 }
 
-/* the same from the value's bytes already read out of its base64 (open() reads them once, not twice: a ticket's
-   picture is a sealed text of a few MB) */
-function decryptRaw(all: Buffer): string | null {
+/* the bytes of a sealed value (iv | tag | ciphertext), without its mark */
+const bytesOf = (value: string) => Buffer.from(value.slice(value.startsWith(SMALL) ? SMALL.length : MARK.length), "base64");
+
+/* The text inside a sealed value, or null when it doesn't open with this key (or was never really sealed). `all`: its
+   bytes when the caller has them already, so they are read out of the base64 once (a ticket's picture is a sealed text
+   of a few MB). */
+function decrypt(value: string, all = bytesOf(value)): string | null {
   if (all.length < 28) return null;
+  const small = value.startsWith(SMALL);
   try {
     const d = createDecipheriv("aes-256-gcm", loadKeys().enc, all.subarray(0, 12));
+    if (small) d.setAAD(Buffer.from(SMALL));
     d.setAuthTag(all.subarray(12, 28));
-    return Buffer.concat([d.update(all.subarray(28)), d.final()]).toString("utf8");
+    const body = Buffer.concat([d.update(all.subarray(28)), d.final()]);
+    return (small ? zlib.zstdDecompressSync(body, { maxOutputLength: SMALL_MAX }) : body).toString("utf8");
   } catch {
     return null;
   }
@@ -117,9 +153,9 @@ function decryptRaw(all: Buffer): string | null {
     itself when it is too short to be a sealed one (open() gives those back as they are), or null when it does not open
     with this key (open() would stop a production read there). For checks over stored rows (server/orderItemsRepair.ts). */
 export function openedAs(value: string): string | null {
-  const all = Buffer.from(value.slice(MARK.length), "base64");
+  const all = bytesOf(value);
   if (all.length < 28) return value;
-  return decryptRaw(all);
+  return decrypt(value, all);
 }
 
 /** Decrypts a value from the database (plain old values come back unchanged) */
@@ -129,9 +165,9 @@ export function open(value: string | null | undefined): string | null {
   if (value == null) return null;
   if (!isSealed(value)) return value;
   /* a text that only looks sealed (someone typed "e1:..." into a plain field) is not one: give it back as it is */
-  const all = Buffer.from(value.slice(MARK.length), "base64");
+  const all = bytesOf(value);
   if (all.length < 28) return value;
-  const text = decryptRaw(all);
+  const text = decrypt(value, all);
   if (text != null) return text;
   /* In production this means the key is wrong: stop the request. Handing back the sealed text as if it were the data
      would let the next save write it over the real data (a store's JSON read as "invalid", then replaced by defaults). */

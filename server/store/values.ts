@@ -1,5 +1,5 @@
 import type { QueryResultRow } from "pg";
-import { seal } from "../crypto";
+import { sealSmall } from "../crypto";
 
 /* THE STORE'S SAVED VALUES. Everything a merchant's store saves (setup, design, products, his own orders, settings) is
    one sealed row a key in store_data. This folder (server/store) is the only place that names that table, so how the
@@ -56,7 +56,7 @@ export async function putValues(q: Reader, accountId: Id, set: readonly (readonl
     `INSERT INTO store_data (account_id, key, value, plain_len)
      SELECT $1, t.k, t.v, t.n FROM unnest($2::text[], $3::text[], $4::int[]) AS t(k, v, n)
      ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value, plain_len = EXCLUDED.plain_len, updated_at = now()`,
-    [accountId, set.map(([k]) => k), set.map(([, v]) => seal(v)), set.map(([, v]) => v.length)],
+    [accountId, set.map(([k]) => k), set.map(([, v]) => sealSmall(v)), set.map(([, v]) => v.length)],
   );
 }
 
@@ -65,12 +65,12 @@ export const putValue = (q: Reader, accountId: Id, key: string, value: string): 
 
 /** Saves a value the store already has; one it does not have is not made */
 export async function changeValue(q: Reader, accountId: Id, key: string, value: string): Promise<void> {
-  await q.query(`UPDATE store_data SET value = $3, plain_len = $4, updated_at = now() WHERE account_id = $1 AND key = $2`, [accountId, key, seal(value), value.length]);
+  await q.query(`UPDATE store_data SET value = $3, plain_len = $4, updated_at = now() WHERE account_id = $1 AND key = $2`, [accountId, key, sealSmall(value), value.length]);
 }
 
 /** Saves a value only when the store has none under that key; false when it has one (it stays as it is) */
 export async function addValue(q: Reader, accountId: Id, key: string, value: string): Promise<boolean> {
-  const done = await q.query(`INSERT INTO store_data (account_id, key, value, plain_len) VALUES ($1, $2, $3, $4) ON CONFLICT (account_id, key) DO NOTHING`, [accountId, key, seal(value), value.length]);
+  const done = await q.query(`INSERT INTO store_data (account_id, key, value, plain_len) VALUES ($1, $2, $3, $4) ON CONFLICT (account_id, key) DO NOTHING`, [accountId, key, sealSmall(value), value.length]);
   return !!done.rowCount;
 }
 

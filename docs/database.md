@@ -59,6 +59,38 @@ The server's copy is the store. A page asks for the values it shows (`components
 guest's store and the tour are kept in the browser (`components/pageStorage.ts`), changed by the same rules
 (`components/store/backend.ts`).
 
+## Smaller saved values (`SAVED_VALUES_SMALL`)
+
+A store's values are encrypted (`server/crypto.ts`), and Postgres can't make encrypted text smaller: changing one price
+writes the whole product list again. With `SAVED_VALUES_SMALL=on` a value of 2,000 characters or more is made smaller first
+(zstd), then encrypted, and starts with `e1:z:` instead of `e1:`. The app reads both kinds whatever the setting says. The
+limits count what the merchant saved, as before.
+
+**A version of the app from before this setting can't read the small values.** It stops with an error on those stores; it
+never takes them for something else or saves over them. So it is turned on in two steps:
+
+1. Deploy the version that knows the setting, and leave it off. `deploy/deploy.sh` keeps the version that ran before, and
+   puts it back when a deploy fails: wait until at least one more deploy went through, so that one knows the setting too,
+   and until nobody would go back further. This says `yes` when the kept version knows it:
+
+   ```bash
+   docker run --rm ghcr.io/zaidafane3/bastah-jo:rollback sh -c 'grep -rqF "e1:z:" .next/server && echo yes || echo no'
+   ```
+
+2. Name it under the app's `environment` in `docker-compose.yml` (`SAVED_VALUES_SMALL: ${SAVED_VALUES_SMALL:-}`), put
+   `SAVED_VALUES_SMALL=on` in the server's `.env`, and make the app's container again (the last line of
+   [ON-LAUNCH.md](ON-LAUNCH.md)'s list of settings). Each value becomes small the next time its store saves it.
+
+**The way back.** Take the setting out and make the container again: from then on every save is kept the older way, and
+the small values left are still read. That is enough to stop using it. Before running a version from before the setting,
+the values left have to be put back too, with the newer version still running:
+
+```bash
+export IMAGE_TAG="$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://')"
+docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs           # only counts and tries them
+docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs --write   # puts them back
+```
+
 ## API
 
 | Route | Does |

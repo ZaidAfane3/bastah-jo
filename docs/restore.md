@@ -8,6 +8,8 @@ Two things to know first:
 - Whatever happened after the copy was made is gone: orders, changes, new accounts, and also the safety actions (a
   staff member switched off, a store suspended, a picture taken down, a password changed, an unsubscribe).
 - The copy opens only with the same `DUKKAN_DATA_KEY` it was saved with. Never make a new key.
+- A copy made while `SAVED_VALUES_SMALL` was on needs a version of the app that knows it ([database.md](database.md),
+  "Smaller saved values"). The setting itself may be on or off.
 
 ## Steps
 

@@ -12,6 +12,7 @@ const ALLOWED: Record<string, string> = {
   "server/db.ts": "makes the first tables",
   "server/encryptData.ts": "seals rows of every table left plain, before anything else runs",
   "scripts/layout/seed.mjs": "fills the layout check's own empty database, never the app's",
+  "scripts/saved-size-back.mjs": "run by hand: puts small values back as they were kept, for an older version of the app (values.ts is not in the server's image as a file)",
 };
 const root = path.resolve(__dirname, "../..");
 /* the code, without what is only said about it */
