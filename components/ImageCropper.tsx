@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cropBox, cropPicture, fitZoom, type Crop } from "./designer/image";
+import { seeOpened } from "./seeOpened";
 import { cancelCut, inCut, newHand, openCut } from "./designer/hand";
 
 type Lang = "en" | "ar";
@@ -95,6 +96,12 @@ export function ImageCropper({
   /* the whole cut is one Undo step in the designer, and Cancel leaves none (designer/hand.ts) */
   const [hand] = useState(newHand);
   useEffect(() => openCut(hand), [hand]);
+  /* on a phone it opens under the screen's edge: once its picture is drawn it comes into sight */
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const id = setTimeout(() => seeOpened(root.current), 400);
+    return () => clearTimeout(id);
+  }, []);
   const cancel = () => cancelCut(hand, onCancel);
 
   useEffect(() => {
@@ -213,11 +220,11 @@ export function ImageCropper({
 
   if (popup)
     return (
-      <div className="min-w-0 max-w-full" data-cropper>
+      <div ref={root} className="min-w-0 max-w-full max-md:scroll-mb-4 max-md:scroll-mt-20" data-cropper>
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{hint}</p>
         <div role="radiogroup" aria-label={w.shape} className="mt-3 inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]">
           {shapes.map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={s === shape} onClick={() => { setShape(s); setCrop({ x: 0, y: 0, zoom: 1 }); }} className={`rounded-full px-[13px] py-1.5 text-[12.5px] transition-colors duration-200 ${s === shape ? "bg-white font-semibold text-fg shadow-[0_1px_2px_rgb(var(--dark)/.12)]" : "text-muted"}`}>
+            <button key={s} type="button" role="radio" aria-checked={s === shape} onClick={() => { setShape(s); setCrop({ x: 0, y: 0, zoom: 1 }); }} className={`rounded-full px-[13px] py-1.5 max-md:min-h-[44px] text-[12.5px] transition-colors duration-200 ${s === shape ? "bg-white font-semibold text-fg shadow-[0_1px_2px_rgb(var(--dark)/.12)]" : "text-muted"}`}>
               {w[s]}
             </button>
           ))}
@@ -230,7 +237,7 @@ export function ImageCropper({
               <input type="range" min={Math.round(minZoom * 100)} max={400} value={Math.round(crop.zoom * 100)} onChange={(e) => set({ ...crop, zoom: Number(e.target.value) / 100 })} aria-label={w.zoom} className="min-w-0 flex-1 accent-ink" />
             </label>
           )}
-          <button type="button" onClick={() => turn(r + 90)} className="inline-flex items-center gap-1.5 rounded-full border border-dk-line bg-white px-3 py-1.5 text-xs font-semibold transition hover:border-dk-ink-2">
+          <button type="button" onClick={() => turn(r + 90)} className="inline-flex items-center gap-1.5 rounded-full border border-dk-line bg-white px-3 py-1.5 max-md:min-h-[44px] text-xs font-semibold transition hover:border-dk-ink-2">
             {/* the turn icon, two-tone (the icon rule) */}
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--icon-line)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <circle cx="12" cy="12" r="9" fill="var(--icon-tint)" stroke="none" />
@@ -238,17 +245,17 @@ export function ImageCropper({
             </svg>
             {w.turn90}
           </button>
-          <button type="button" onClick={() => setCrop({ x: 0, y: 0, zoom: 1 })} className="text-[12.5px] font-semibold text-primary hover:underline">{w.reset}</button>
+          <button type="button" onClick={() => setCrop({ x: 0, y: 0, zoom: 1 })} className="text-[12.5px] font-semibold text-primary hover:underline max-md:min-h-[44px] max-md:px-2">{w.reset}</button>
         </div>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={cancel} className="rounded-full border border-dk-line bg-white px-4 py-[9px] text-[13px] font-semibold transition hover:border-dk-ink-2">{w.cancel}</button>
-          <button type="button" disabled={busy} onClick={() => void use()} className="rounded-full bg-btn-ink px-4 py-[9px] text-[13px] font-semibold text-white transition enabled:hover:bg-btn-ink-hover disabled:opacity-50">{busy ? "…" : w.done}</button>
+          <button type="button" onClick={cancel} className="rounded-full border border-dk-line bg-white px-4 py-[9px] max-md:min-h-[44px] text-[13px] font-semibold transition hover:border-dk-ink-2">{w.cancel}</button>
+          <button type="button" disabled={busy} onClick={() => void use()} className="rounded-full bg-btn-ink px-4 py-[9px] max-md:min-h-[44px] text-[13px] font-semibold text-white transition enabled:hover:bg-btn-ink-hover disabled:opacity-50">{busy ? "…" : w.done}</button>
         </div>
       </div>
     );
 
   return (
-    <div className="min-w-0 max-w-full space-y-3 rounded-xl border border-primary/40 bg-card p-3" data-cropper>
+    <div ref={root} className="min-w-0 max-w-full space-y-3 rounded-xl border border-primary/40 bg-card p-3 max-md:scroll-mb-4 max-md:scroll-mt-20" data-cropper>
       <p className="text-xs leading-relaxed text-muted">{hint}</p>
       {shapes.length > 1 && (
         <div role="radiogroup" aria-label={w.shape} className="flex flex-wrap gap-1.5">
