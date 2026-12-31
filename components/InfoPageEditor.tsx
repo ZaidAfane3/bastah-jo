@@ -547,7 +547,7 @@ export function Editor({
   return (
     <>
       <div className="mb-3 flex items-center gap-2.5">
-        <button type="button" onClick={tryClose} aria-label={policy ? c.back : c.backPages} className="grid h-[38px] w-[38px] place-items-center rounded-full border border-dk-line bg-white transition hover:-translate-y-px">
+        <button type="button" onClick={tryClose} aria-label={policy ? c.back : c.backPages} className="grid h-[38px] w-[38px] max-md:h-[44px] max-md:w-[44px] place-items-center rounded-full border border-dk-line bg-white transition hover:-translate-y-px">
           {rtl ? "→" : "←"}
         </button>
         <span className="text-muted">{policy ? c.pathPol : c.pathPages}</span>
@@ -706,8 +706,8 @@ export function Editor({
                         spellCheck={false}
                         className={`${field} h-[38px] min-w-[220px] flex-1`}
                       />
-                      <button type="button" onClick={addLink} className={`${btnInk} h-8 px-3 text-xs`}>{c.linkAdd}</button>
-                      <button type="button" onClick={cancelLink} className={`${btnGhost} h-8 px-3 text-xs`}>{c.cancel}</button>
+                      <button type="button" onClick={addLink} className={`${btnInk} h-8 px-3 text-xs max-md:h-[44px]`}>{c.linkAdd}</button>
+                      <button type="button" onClick={cancelLink} className={`${btnGhost} h-8 px-3 text-xs max-md:h-[44px]`}>{c.cancel}</button>
                       {errors.url && <p role="alert" className="m-0 basis-full text-xs text-dk-bad">{errors.url}</p>}
                     </div>
                   )}
@@ -751,7 +751,7 @@ export function Editor({
             {lackL && (
               <div role="note" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-dk-warn-tint px-4 py-3 text-[13px] leading-relaxed text-fg">
                 <span className="min-w-0 flex-1 basis-52">{c.missingHint(lackL, isNew && draft.legal && !has[lackL].text ? "policy" : lacks(lackL) ?? "title")}</span>
-                {lackL !== tl && <button type="button" onClick={() => writeIn(lackL)} className={`${btnGhost} h-8 px-3 text-xs`}>{c.writeIn[lackL]}</button>}
+                {lackL !== tl && <button type="button" onClick={() => writeIn(lackL)} className={`${btnGhost} h-8 px-3 text-xs max-md:h-[44px]`}>{c.writeIn[lackL]}</button>}
               </div>
             )}
 
@@ -840,8 +840,8 @@ export function Editor({
                       <span>{c.deleteAsk}</span>
                       {/* the links of his store that lead here: he is told before it goes */}
                       {linksHere.count > 0 && <span className="basis-full rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] font-semibold text-amber-800">{c.linksHere(linksHere.names, linksHere.count)}</span>}
-                      <button type="button" onClick={() => void remove()} disabled={removing.busy} className="h-8 rounded-full bg-dk-bad px-3 text-xs font-semibold text-white">{c.deleteYes}</button>
-                      <button type="button" autoFocus onClick={() => setAsking(false)} className="h-8 rounded-full border border-dk-line px-3 text-xs font-semibold text-fg">{c.cancel}</button>
+                      <button type="button" onClick={() => void remove()} disabled={removing.busy} className="h-8 max-md:h-[44px] max-md:px-4 rounded-full bg-dk-bad px-3 text-xs font-semibold text-white">{c.deleteYes}</button>
+                      <button type="button" autoFocus onClick={() => setAsking(false)} className="h-8 max-md:h-[44px] max-md:px-4 rounded-full border border-dk-line px-3 text-xs font-semibold text-fg">{c.cancel}</button>
                     </motion.div>
                   ) : (
                     <motion.button key="del" type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAsking(true)} className="mt-1.5 h-10 basis-full rounded-full border border-dk-bad/45 px-4 text-[12.5px] font-semibold text-dk-bad transition hover:bg-dk-bad-tint">
@@ -857,7 +857,7 @@ export function Editor({
       {/* the leave question, drawn like the store designer's (Designer.tsx): save and leave, keep editing, or leave */}
       <AnimatePresence>
         {leaveThen && (
-          <motion.div key="leave" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && setLeaveThen(null)}>
+          <motion.div key="leave" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 max-md:grid-cols-[minmax(0,1fr)]" onMouseDown={(e) => e.target === e.currentTarget && setLeaveThen(null)}>
             <motion.div
               role="dialog"
               aria-modal="true"

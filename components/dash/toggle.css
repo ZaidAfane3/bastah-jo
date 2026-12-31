@@ -36,3 +36,9 @@
 @media (prefers-reduced-motion: reduce) {
   .dk-tg-fill--own { transform: none; transition: opacity .08s linear; }
 }
+
+/* a phone: one row that slides sideways, so the words he writes keep the room the wrapped rows took */
+@media (max-width: 767.98px) {
+  .dk-tg { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .dk-tg::-webkit-scrollbar { display: none; }
+}
