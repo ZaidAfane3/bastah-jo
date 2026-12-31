@@ -1020,13 +1020,6 @@ async function dated(q: { query: PoolClient["query"] }, accountId: string, order
   };
 }
 
-/** These of the shop's store orders (their server ids), each exactly as allStoreOrders gives it, newest first
-    (server/changedOrders.ts); `hand`: the facts of the orders he keeps himself too */
-export async function storeOrdersOf(accountId: string, ids: string[], hand: boolean, a: ArchiveSetting, q: { query: PoolClient["query"] }): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
-  const { rows } = ids.length ? await q.query(`SELECT ${rowCols(a)} FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) ORDER BY id DESC`, [accountId, ids]) : { rows: [] };
-  return dated(q, accountId, rows.map(merchantRow), hand);
-}
-
 /** The store orders placed from `from` (ms) that a campaign's link brought (server/storeVisits.ts noteOrderCampaign), as
     the reports count them, each with its campaign's code and source. Nothing of the customer is read. */
 export async function campaignOrders(accountId: string, from: number): Promise<{ order: MerchantStoreOrder; code: string; source: string }[]> {
@@ -1094,6 +1087,13 @@ export async function storeOrderByNumber(accountId: string, number: string, q?: 
   const pool = q ?? (await db());
   const { rows } = await pool.query(`SELECT ${rowCols(await storeArchive(accountId, pool))} FROM store_orders WHERE account_id = $1 AND number = $2`, [accountId, number]);
   return rows[0] ? (await stageTimes(pool, [merchantRow(rows[0])]))[0] : null;
+}
+
+/** These of the shop's store orders (their server ids), each exactly as allStoreOrders gives it, newest first
+    (server/changedOrders.ts); `hand`: the facts of the orders he keeps himself too */
+export async function storeOrdersOf(accountId: string, ids: string[], hand: boolean, a: ArchiveSetting, q: { query: PoolClient["query"] }): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
+  const { rows } = ids.length ? await q.query(`SELECT ${rowCols(a)} FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) ORDER BY id DESC`, [accountId, ids]) : { rows: [] };
+  return dated(q, accountId, rows.map(merchantRow), hand);
 }
 
 /* a cash order is paid once it is delivered (the courier took the cash, or the customer paid at pickup): marked 'paid'
