@@ -1,7 +1,6 @@
 import type { ComponentProps } from "react";
 import { LegalArticle } from "@/components/LegalPage";
 import type { LegalKind } from "@/components/legalContent";
-import { jodText } from "@/components/moneyText";
 import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
 import { SITE_DEFAULTS } from "@/components/siteContent";
@@ -105,14 +104,12 @@ const Picture = () => (
   </div>
 );
 
-/** "Price:", and on a phone the length of a sum after it (the sum itself comes with the page) */
+/** "Price:", and on a phone the length of a sum after it. Spaces, never a sum: search engines and AI apps read a loading
+    screen's words, and a made-up price there is false */
 const PriceWords = () => (
   <>
     <W t={THEME_CARD_WORDS.price} />
-    <span className="sk-phone">
-      {"\u00a0"}
-      <W t={{ en: jodText(39, "en"), ar: jodText(39, "ar") }} />
-    </span>
+    <span className="sk-phone">{"\u00a0".repeat(13)}</span>
   </>
 );
 
