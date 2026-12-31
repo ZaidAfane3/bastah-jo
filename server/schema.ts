@@ -1575,12 +1575,15 @@ export const DIWAN_SCHEMA = `
      is also in "coupon" as before), so a cancel gives each one's use back; and fingerprints of the customer's mobile and
      email (server/crypto.ts blind), so a discount for new or returning customers, or once per customer, can find his
      earlier orders without opening every order. Orders placed before have none of these (NULL): their customers are
-     found by opening those orders (server/storeOrders.ts customerHistory). */
+     found by opening those orders (server/storeOrders.ts customerHistory). They are looked for on every order such a
+     discount could be on, while the store's data is locked: store_orders_no_customer (30 Dec 2026) holds only them, so
+     finding that a store has none (every order placed since is fingerprinted) never reads its other orders. */
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS discounts JSONB;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS customer_phone_hash TEXT;
   ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS customer_email_hash TEXT;
   CREATE INDEX IF NOT EXISTS store_orders_customer_phone ON store_orders (account_id, customer_phone_hash) WHERE customer_phone_hash IS NOT NULL;
   CREATE INDEX IF NOT EXISTS store_orders_customer_email ON store_orders (account_id, customer_email_hash) WHERE customer_email_hash IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS store_orders_no_customer ON store_orders (account_id) WHERE customer_phone_hash IS NULL AND customer_email_hash IS NULL;
 
   /* ---------- the store number (owner, 14 Dec 2026) ----------
      Added 2026-12-14. Each store has its own random 5-digit number (10000-99999), never shared with another store: the
