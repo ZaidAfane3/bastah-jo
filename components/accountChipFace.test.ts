@@ -24,7 +24,7 @@ describe("the account chip's face over the open menu", () => {
 });
 
 describe("the search box on a phone", () => {
-  it("narrows to its row, never wider than the page: a text box's own width would hold it open", () => {
-    expect(css).toMatch(/@media \(max-width: 760px\) \{ \.dk-isb \{[^}]*min-width: 0;/);
+  it("is as wide as the bar's other buttons until it is opened: a text box's own width would hold it open", () => {
+    expect(css).toMatch(/@media \(max-width: 767\.98px\) \{\s*\.dk-isb \{[^}]*min-width: 0; width: 44px !important;/);
   });
 });

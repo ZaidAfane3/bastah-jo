@@ -897,9 +897,25 @@ html[data-proof-room] .dk-proof-room { display: block; }
 .dk-isb.on .dk-isb-k, .dk-isb.has .dk-isb-k { display: none; }
 .dk-isb-res { position: absolute; top: calc(100% + 8px); inset-inline: 0; z-index: 60; background: #fff; border: 1px solid rgb(var(--dk-line)); border-radius: 18px; box-shadow: var(--dk-shadow-lg); padding: 6px; max-height: min(380px, 60vh); overflow: auto; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: 50% 0; pointer-events: none; transition: opacity .18s, transform .25s var(--dk-ease); }
 .dk-isb.on .dk-isb-res { opacity: 1; transform: none; pointer-events: auto; }
-/* a phone: the whole row under the bar's buttons, known before any code runs, so the page under it never moves */
-@media (max-width: 760px) { .dk-isb { order: 9999; flex: 0 1 100%; min-width: 0; width: auto !important; padding-bottom: .25rem; } .dk-isb-k { display: none; } }
-@media (prefers-reduced-motion: reduce) { .dk-isb-res, .dk-isb-x { transition: none; } }
+/* a phone: one round button among the bar's others; pressed, its field opens over the whole bar and the × closes it, so the
+   page under it never moves. The field itself lies unseen over the closed button: the press reaches it and brings the
+   keyboard at once */
+@media (max-width: 767.98px) {
+  .dk-isb { flex: none; min-width: 0; width: 44px !important; margin-inline-start: 0; }
+  .dk-isb-k { display: none; }
+  .dk-isb:not(.on) .dk-isb-pill { justify-content: center; padding: 0; border-color: rgb(var(--dk-line)); color: rgb(var(--dk-ink)); }
+  .dk-isb:not(.on) .dk-isb-ic { color: inherit; }
+  .dk-isb:not(.on) input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .dk-isb:not(.on) .dk-isb-x { display: none; }
+  .dk-isb.on { position: static; }
+  .dk-isb.on::before { content: ""; width: 44px; height: 44px; display: block; }
+  .dk-isb.on .dk-isb-pill { position: absolute; z-index: 1; inset-inline: 1.25rem; top: .75rem; animation: dk-fade .18s ease-out; }
+  .dk-isb.on .dk-isb-x { opacity: 1; transform: none; pointer-events: auto; }
+  .dk-isb.on .dk-isb-res { inset-inline: 1.25rem; top: calc(.75rem + 52px); max-height: min(380px, 50dvh); }
+}
+/* while it is open nothing of the bar shows round its corners */
+@media (max-width: 767.98px) { [data-dash-header] > div:has(> .dk-isb.on) > :not(.dk-isb) { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .dk-isb-res, .dk-isb-x { transition: none; } .dk-isb .dk-isb-pill { animation: none; } }
 /* ---- the bell's panel: it drops in 8px and grows from .98; its tabs on a 16px track ---- */
 @keyframes dk-pop-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
 .dk-bellpop { box-shadow: var(--dk-shadow-lg); animation: dk-pop-in .35s var(--dk-ease) both; }

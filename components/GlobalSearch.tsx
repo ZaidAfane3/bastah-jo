@@ -68,6 +68,7 @@ const copy = {
     ph: "Search or jump to…",
     go: "Go",
     clear: "Clear search",
+    close: "Close search",
     noResults: "No results",
     groups: ["Products", "Orders", "Discounts", "Your pages", "Dashboard pages"],
     noneElse: "Nothing else found for",
@@ -82,6 +83,7 @@ const copy = {
     ph: "ابحث أو اقفز إلى صفحة…",
     go: "اذهب",
     clear: "مسح البحث",
+    close: "إغلاق البحث",
     noResults: "لا نتائج",
     groups: ["المنتجات", "الطلبات", "الخصومات", "صفحاتك", "صفحات لوحة التحكم"],
     noneElse: "لا توجد نتائج أخرى لـ",
@@ -311,7 +313,7 @@ export function GlobalSearch() {
           : c.noResults;
 
   /* The pill: 260px at rest; focused, it springs open up to 420px (what the bar has room for), and back when it is left
-     empty; on a phone it has a row of its own (globals.css .dk-isb), from the first paint on (easyui IOSSearchBar's spring: stiffness 200, damping 28, mass 0.85) */
+     empty; on a phone it is a round button whose field opens over the bar (globals.css .dk-isb) (easyui IOSSearchBar's spring: stiffness 200, damping 28, mass 0.85) */
   const reduce = useReducedMotion();
   const width = useMotionValue(260);
   const wide = open || typed;
@@ -398,9 +400,15 @@ export function GlobalSearch() {
           type="button"
           tabIndex={-1}
           className="dk-isb-x"
-          aria-label={c.clear}
+          aria-label={q ? c.clear : c.close}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
+            /* empty (a phone shows it then too, to close the search) */
+            if (!q) {
+              setOpen(false);
+              input.current?.blur();
+              return;
+            }
             setQ("");
             input.current?.focus();
           }}

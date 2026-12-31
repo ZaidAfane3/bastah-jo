@@ -111,17 +111,17 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
       {/* Top bar: the trail (Bastah / page) at the start; the search pill, support, bell and the account chip at the end */}
       <div className="dk-top sticky top-0 z-[35]">
         <div className="flex min-h-[62px] items-center gap-x-3 px-5 py-3 md:px-7">
-          <Skeleton className="h-[38px] w-[38px] shrink-0 !rounded-full lg:hidden" />
+          <Skeleton className="h-[38px] w-[38px] shrink-0 !rounded-full max-md:h-[44px] max-md:w-[44px] lg:hidden" />
           <div className="flex min-w-0 items-center gap-1.5">
             <Skeleton className="h-3 w-11 !rounded-md" />
             <Skeleton className="h-3 w-1 !rounded-sm" />
             <Skeleton className={`h-3 !rounded-md ${crumb}`} />
           </div>
           <Skeleton className="ms-auto hidden h-[40px] w-[260px] flex-none !rounded-full md:block" />
-          <div className="ms-auto flex shrink-0 items-center gap-2.5 md:ms-0">
-            <Skeleton className="h-[38px] w-[38px] !rounded-full" />
-            <Skeleton className="h-[38px] w-[38px] !rounded-full" />
-            <Skeleton className="h-[38px] w-[130px] !rounded-full" />
+          <div className="ms-auto flex shrink-0 items-center gap-1.5 md:ms-0 md:gap-2.5">
+            <Skeleton className="h-[38px] w-[38px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
+            <Skeleton className="h-[38px] w-[38px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
+            <Skeleton className="h-[38px] w-[130px] !rounded-full max-md:h-[44px] max-md:w-[44px]" />
           </div>
         </div>
       </div>

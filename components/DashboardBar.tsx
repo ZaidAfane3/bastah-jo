@@ -793,11 +793,12 @@ export function DashboardBar({
             {/* the courier-proof mark and the support tickets button are the app's own (owner's choice) */}
             {action}
             <ProofMark />
+            {/* (on a phone support is «المساعدة» in the side menu and a row of the account's menu, so the bar stays short) */}
             <MenuLink
               href="/support"
               data-nav-item
               aria-label={support.title}
-              className={`dk-ibtn group ${active === "support" ? "border-brand" : ""}`}
+              className={`dk-ibtn group max-md:!hidden ${active === "support" ? "border-brand" : ""}`}
             >
               {tt("headset")}
               <TopTip>{support.title}</TopTip>
