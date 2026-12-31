@@ -11,6 +11,7 @@ import { boardCopy, ordersCopy } from "./ordersContent";
 import { serverMode } from "./notifications";
 import { whyRefused } from "./whyRefused";
 import { ARCHIVE_HOURS, type ArchiveSetting } from "./orderArchive";
+import { ByScreen } from "./OrderBoard";
 
 export function ArchiveTime({ lang, setting, onSaved, toast }: { lang: "en" | "ar"; setting: ArchiveSetting; onSaved: (s: ArchiveSetting) => void; toast: (title: string, sub?: string, warn?: boolean) => void }) {
   const b = boardCopy[lang];
@@ -50,7 +51,7 @@ export function ArchiveTime({ lang, setting, onSaved, toast }: { lang: "en" | "a
           onClose={() => setOpen(false)}
           className="!max-w-md"
         >
-          <p className="text-sm leading-relaxed text-muted">{b.archiveSetText}</p>
+          <p className="text-sm leading-relaxed text-muted"><ByScreen wide={b.archiveSetText} phone={b.phone.setText} /></p>
           <div role="group" aria-label={b.archiveSetTitle} className="ob ob-archpick">
             {ARCHIVE_HOURS.map((h) => (
               <button key={h} type="button" aria-pressed={h === setting.hours} disabled={saving} onClick={() => void choose(h)}>
