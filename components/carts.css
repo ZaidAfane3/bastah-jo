@@ -47,3 +47,8 @@ html[lang="ar"] .cz-head h1 em { font-style: normal; font-size: 1.12em; font-fam
 @media (prefers-reduced-motion: reduce) {
   .cz-sk { animation: none !important; }
 }
+
+/* on a phone: the period and "Try again" / "Show more" on a thumb's height */
+@media (max-width: 767.98px) {
+  .cz-range button, .cz-exp { min-height: 44px; }
+}
