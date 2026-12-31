@@ -14,7 +14,6 @@ import { categoryJsonLd, JsonLd, productJsonLd } from "@/components/jsonLd";
 import { productCategories } from "@/components/records";
 import { productInLang } from "@/components/productWords";
 import { productId } from "@/components/safeOrder";
-import { loadingProducts } from "@/components/storefront/loadingProducts";
 import { cleanCategoryList, matchCategory, storeCategories, withCategoryNames, withOtherCategory } from "@/components/storefront/categories";
 import { fontFiles } from "@/server/fontFiles";
 import { LANG_COOKIE } from "@/server/lang";
@@ -48,8 +47,8 @@ const look = cache(async (slug: string): Promise<Store | null> => {
    server is busy with other visits a step's timer comes late but counts once, so a busy server (whose database has
    answered already) is not taken for a slow database and given the double work just then. A store that can't be read is
    left to the page as it was (false). */
-const LONG = 1500;
-const STEP = 100;
+const LONG = 600;
+const STEP = 40;
 async function readyInTime(slug: string): Promise<boolean> {
   await rows(slug);
   const ready = load(slug).then(() => true, () => false);
@@ -252,25 +251,23 @@ export default async function StorePage(props: { params: Promise<{ slug: string 
   const q = await props.searchParams;
   /* the language and the view the store itself will be drawn with (StoreBody works them out the same way) */
   const lang = early.onlyLang ?? (await visitorLang(q));
-  const view = firstView(early, q, lang);
   return (
     <>
       <StoreFont store={early} />
       {showScript(lang, !!early.onlyLang) && <StoreBootScript code={showScript(lang, !!early.onlyLang)!} />}
       <StoreBootScript code={HEADER_FIT_SCRIPT} />
-      <Suspense fallback={<PublicStore store={forLoading(early, view)} ownHost={await ownHost()} view={view} phone={await onPhone()} lang={lang} skeleton />}>
+      <Suspense fallback={<PublicStore store={withoutLongWords(early, q)} ownHost={await ownHost()} view={firstView(early, q, lang)} phone={await onPhone()} lang={lang} skeleton />}>
         <StoreBody slug={params.slug} searchParams={props.searchParams} early />
       </Suspense>
     </>
   );
 }
 
-/* The loading screen gets only the products it can draw (loadingProducts): all of them come right after, with the store
-   itself. It draws the words as blocks, so it needs their length only where they are long and shown: a product's
+/* The loading screen draws the words as blocks, so it needs their length only where they are long and shown: a product's
    description on its own page. Left out of every other product, so the page's first part stays small. */
-function forLoading(store: Extract<Store, { status: "open" }>, view: ReturnType<typeof firstView>): Store {
-  const products = loadingProducts(store, { product: view.product, category: view.cat });
-  return { ...store, products: products.map((p) => (Number(p.id) === view.product || !("description" in p) ? p : { ...p, description: undefined, descriptionAr: undefined, descriptionEn: undefined })) };
+function withoutLongWords(store: Extract<Store, { status: "open" }>, q: Record<string, string | string[] | undefined>): Store {
+  const open = typeof q.p === "string" ? q.p : "";
+  return { ...store, products: store.products.map((p) => (String(p.id) === open || !("description" in p) ? p : { ...p, description: undefined, descriptionAr: undefined, descriptionEn: undefined })) };
 }
 
 /** The store as visitors see it, once publicStore has answered. `early`: its loading screen was sent already, with the

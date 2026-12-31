@@ -44,8 +44,8 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 it("a store ready soon after its rows is sent alone, and never shaped a second time", async () => {
-  db.store.mockImplementation(() => later(400, open));
-  expect(await page()).toEqual({ loading: null, took: 400 });
+  db.store.mockImplementation(() => later(500, open));
+  expect(await page()).toEqual({ loading: null, took: 500 });
   expect(db.look).not.toHaveBeenCalled();
 });
 
@@ -54,13 +54,12 @@ it("the wait starts when the rows are read: slow rows alone bring no loading scr
   expect((await page()).loading).toBeNull();
 });
 
-it("a slow database: the loading screen after a second and a half, with only the products it can draw", async () => {
+it("a slow database: the loading screen after 600 ms, as it always was", async () => {
   db.store.mockImplementation(() => later(9000, open));
   const got = await page({ p: "250" });
-  expect(got.took).toBe(1500);
+  expect(got.took).toBe(600);
   const sent = got.loading?.products ?? [];
-  expect(sent.length).toBeGreaterThan(40);
-  expect(sent.length).toBeLessThan(60);
+  expect(sent).toHaveLength(300);
   /* the product opened is there with its words; the others go without their long ones */
   expect(sent.filter((p) => p.description).map((p) => p.id)).toEqual([250]);
 });
@@ -68,7 +67,7 @@ it("a slow database: the loading screen after a second and a half, with only the
 it("a busy server is not a slow database: a step that comes late counts once", async () => {
   /* each step's timer comes 600 ms late, as when other visits' pages are being drawn */
   const real = globalThis.setTimeout;
-  vi.spyOn(globalThis, "setTimeout").mockImplementation(((f: () => void, ms: number, ...a: unknown[]) => real(f, ms === 100 ? 700 : ms, ...(a as []))) as typeof setTimeout);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((f: () => void, ms: number, ...a: unknown[]) => real(f, ms === 40 ? 700 : ms, ...(a as []))) as typeof setTimeout);
   db.store.mockImplementation(() => new Promise((ok) => real(ok, 5000, open)));
   expect((await page()).loading).toBeNull();
   vi.restoreAllMocks();
