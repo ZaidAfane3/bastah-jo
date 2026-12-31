@@ -19,6 +19,16 @@ export const ListTopShape = ({ month = false }: { month?: boolean }) => (
   </div>
 );
 
+/** The home page's blocks whose height comes with their data (Dashboard.tsx), on a phone until it is read: as tall as this
+    browser saw them last (keptRoom.tsx), or as most stores' are, in Arabic and in English */
+export const HOME_ROOM = {
+  nums: "max-md:h-[var(--home-nums,172px)] max-md:overflow-hidden max-md:ltr:h-[var(--home-nums,159px)]",
+  goal: "max-md:h-[var(--home-goal,147px)] max-md:overflow-hidden max-md:ltr:h-[var(--home-goal,134px)]",
+  latest: "max-md:h-[var(--home-latest,444px)] max-md:overflow-hidden",
+  hour: "max-md:h-[var(--home-hour,238px)] max-md:overflow-hidden max-md:ltr:h-[var(--home-hour,231px)]",
+  carts: "max-md:h-[var(--home-carts,265px)] max-md:overflow-hidden max-md:ltr:h-[var(--home-carts,259px)]",
+};
+
 /** The products' list (Products.tsx): four blocks; on a phone the rows themselves, picture, name, stock and price */
 export const ProductRowsShape = () => (
   <>

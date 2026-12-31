@@ -16,6 +16,7 @@ import { LaunchRibbon, RIBBON_CUT_MS } from "./LaunchRibbon";
 import { shipServes, usePublicSettings } from "./platformPublic";
 import { liveMissing, SellNeeds, setupComesFirst, useSellReady } from "./ReadyToSell";
 import { MAX_MONEY, money, typedMoney } from "./records";
+import { HOME_ROOM } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { latestOrders, ordersReport, percentChange, previousSpan, rangeSpan, rateChange, reachedPercent, salesFigures, salesSeries, toFils } from "./storeNumbers";
 import { jordanParts, dateText, monthName, storeTime } from "./jordanTime";
@@ -425,6 +426,17 @@ export function Dashboard() {
   /* what stands over the cards is known: his plan's line and the setup's ribbon */
   const planKnown = usePlan() !== null;
   const planFailed = usePlanFailed();
+  /* on a phone a block starts with the room kept for it (false: still waiting), and what it takes once read is kept for the
+     next visit (true); neither for one that failed or is being filled in */
+  const started = !!now;
+  const read = {
+    nums: numbersFailed ? null : started && !numbersLoading && (!visitors.on || visitors.loaded),
+    goal: goalSaved.state === "failed" || goalOpen ? null : goalSaved.state !== "loading",
+    latest: numbersFailed ? null : started && !numbersLoading,
+    hour: started && (!visitors.on || (visitors.loaded && (!!realVisits || null))),
+    carts: carts.failed ? null : started && (!carts.on || !!carts.sums),
+  };
+  const hold = (b: keyof typeof read) => ({ cls: read[b] === false ? HOME_ROOM[b] : "", room: read[b] ? b : undefined });
   const room = useHomeRoom(setupRead && (planKnown || planFailed), lang);
 
   /* ---------- The setup card ---------- */
@@ -640,7 +652,7 @@ export function Dashboard() {
               {/* Totals: the month's four figures in one row, each with its two-tone icon and its change badge. As in the
                   mock-up, each takes the room its figure needs (spread across the row), so a long amount and its badge
                   stay on one line; two by two on a narrow screen. */}
-              <div className="grid grid-cols-2 gap-3.5 border-t border-fg/10 pt-4 min-[900px]:flex min-[900px]:justify-between min-[900px]:gap-2.5" aria-busy={numbersLoading || undefined}>
+              <div data-room={hold("nums").room} className={`grid grid-cols-2 gap-3.5 border-t border-fg/10 pt-4 min-[900px]:flex min-[900px]:justify-between min-[900px]:gap-2.5 ${hold("nums").cls}`} aria-busy={numbersLoading || undefined}>
                 {([
                   /* a signed-in store: this month's visits (each day's added up); a store that is not signed in has no
                      public store to count, so it says so rather than show a 0 */
@@ -704,9 +716,9 @@ export function Dashboard() {
             </div>
 
             {/* Monthly goal: the bar (Lavender), the month's sales against it and the percent */}
-            <div className="mt-4 border-t border-fg/10 pt-4">
+            <div data-room={hold("goal").room} className={`mt-4 border-t border-fg/10 pt-4 ${hold("goal").cls}`}>
               {goalSaved.state === "loading" ? (
-                <Skeleton className="h-[70px] w-full" />
+                <Skeleton className="h-[70px] w-full max-md:h-full" />
               ) : goalSaved.state === "failed" ? (
                 <KindFailed lang={lang} />
               ) : goal > 0 && !goalOpen ? (
@@ -779,7 +791,7 @@ export function Dashboard() {
           {/* the side column: the last hour's visitors above the abandoned carts, each at its own height (on a phone after
               the latest orders) */}
           <div className="grid min-w-0 content-start gap-[18px] max-md:order-last lg:col-span-4 lg:row-span-2">
-            <section className={`${card} ${rise} flex flex-col`} style={reveal(".12s")}>
+            <section data-room={hold("hour").room} className={`${card} ${rise} flex flex-col ${hold("hour").cls}`} style={reveal(".12s")}>
               <div className="flex items-center justify-between gap-2.5">
                 <p className="text-xs text-muted">{h.lastHourTitle}</p>
                 {visitors.on && <RefreshButton busy={!!busy.hour} onClick={() => refresh("hour")} label={r.refresh} title={refreshTitle("hour")} />}
@@ -836,7 +848,7 @@ export function Dashboard() {
             </section>
 
             {/* Abandoned carts: the carts he can still remind (no order ended them yet) and what is waiting in them */}
-            <section className={`min-w-0 rounded-[18px] bg-soft p-5 ${rise} flex flex-col`} style={reveal(".2s")}>
+            <section data-room={hold("carts").room} className={`min-w-0 rounded-[18px] bg-soft p-5 ${rise} flex flex-col ${hold("carts").cls}`} style={reveal(".2s")}>
               <div className={head}>
                 <h2 className="text-base font-semibold">{h.cartsTitle}</h2>
                 {carts.on && <RefreshButton busy={!!busy.carts} onClick={() => refresh("carts")} label={r.refresh} title={refreshTitle("carts")} />}
@@ -872,7 +884,7 @@ export function Dashboard() {
           </div>
 
           {/* Latest orders: the newest five, each opening on the Orders page */}
-          <section className={`${card} ${rise} flex flex-col lg:col-span-8`} style={reveal(".16s")}>
+          <section data-room={hold("latest").room} className={`${card} ${rise} flex flex-col lg:col-span-8 ${hold("latest").cls}`} style={reveal(".16s")}>
             <div className={head}>
               <h2 className="text-base font-semibold">{h.latestTitle}</h2>
               <div className="flex items-center gap-2.5">
