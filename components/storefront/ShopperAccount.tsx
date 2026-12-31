@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { PHONE } from "../scrollLock";
 import { sendChange, type SendOptions } from "../sendChange";
 import { sessionOver } from "../signedOut";
 import { forgetWords, wordsOwner } from "./keptWords";
@@ -281,6 +282,7 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
   const menuId = useId();
   /* which edge the card hangs from: under the icon, toward the page's middle (so it never runs off the screen) */
   const [side, setSide] = useState<"left" | "right">("right");
+  const [past, setPast] = useState(0);
   const { state: leaving, run: signOut, forget } = useSignOut(onSignOut);
   const close = useCallback((focusBack: boolean) => {
     setOpen(false);
@@ -290,7 +292,11 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
-    setSide(r.left + r.width / 2 > window.innerWidth / 2 ? "right" : "left");
+    const right = r.left + r.width / 2 > window.innerWidth / 2;
+    setSide(right ? "right" : "left");
+    /* on a phone a button near the middle has less room than the menu: it moves, to stay 8px inside the screen */
+    const room = right ? r.right : window.innerWidth - r.left;
+    setPast(window.matchMedia?.(PHONE).matches ? Math.min(0, room - 8 - (list.current?.offsetWidth ?? 0)) : 0);
     list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
@@ -356,7 +362,7 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
           aria-label={w.menu}
           onKeyDown={keys}
           className="absolute top-full z-50 mt-2 w-64 overflow-hidden bg-white py-2 text-[var(--sf-text)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06]"
-          style={{ ...ink, [side]: 0, borderRadius: "min(var(--sf-r2), 16px)" } as CSSProperties}
+          style={{ ...ink, [side]: past, borderRadius: "min(var(--sf-r2), 16px)" } as CSSProperties}
         >
           {who.name && <p className="flex whitespace-pre px-4 pb-2 pt-1 text-xs font-semibold opacity-60">{hello(w.hello, who.name)}</p>}
           {MENU.map((m) => (
