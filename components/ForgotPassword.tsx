@@ -7,6 +7,7 @@ import { content } from "./content";
 import { jordanMobile, savedMobile } from "./phone";
 import { DkIcon } from "./dash/Icon";
 import { usePrefs } from "./Prefs";
+import { thumbArea } from "./touchArea";
 import { emailOf, passwordProblem } from "./safe";
 import { passwordError } from "./safeAccount";
 import { supportLinks, usePublicSettings } from "./platformPublic";
@@ -128,7 +129,7 @@ const inputClass =
 const bad = "!border-rose-500 focus:!ring-rose-500/25";
 const primaryBtn =
   "h-12 w-full rounded-xl bg-ink text-sm font-semibold text-onink transition enabled:hover:-translate-y-0.5 enabled:hover:bg-deep disabled:cursor-not-allowed disabled:bg-primary/20 disabled:text-muted";
-const linkBtn = "text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline";
+const linkBtn = `text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline ${thumbArea}`;
 
 /* the sign-in form's eye icons, for showing the password */
 const iconProps = { viewBox: "0 0 24 24", className: "h-5 w-5", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -369,6 +370,8 @@ export function ForgotPassword({
             <input
               id="fp-contact"
               dir="auto"
+              inputMode="email"
+              enterKeyHint="go"
               maxLength={EMAIL_MAX}
               value={contact}
               onChange={(e) => {
@@ -461,6 +464,7 @@ export function ForgotPassword({
             <span className="relative block">
               <input
                 id="fp-password"
+                enterKeyHint="next"
                 type={show ? "text" : "password"}
                 value={password}
                 onChange={(e) => {
@@ -490,6 +494,7 @@ export function ForgotPassword({
             <label htmlFor="fp-confirm" className="mb-2 block text-sm font-semibold">{w.confirm}</label>
             <input
               id="fp-confirm"
+              enterKeyHint="go"
               type={show ? "text" : "password"}
               value={confirm}
               onChange={(e) => {

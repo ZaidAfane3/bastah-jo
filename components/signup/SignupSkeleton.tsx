@@ -40,10 +40,10 @@ export function SignupSkeleton() {
           <Skeleton className="h-14 w-[101px] !rounded-lg" />
           <Skeleton className="h-9 w-[61px] !rounded-lg" />
         </header>
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10 max-sm:justify-start max-sm:py-6">
           {/* the two tabs */}
           <Skeleton className="h-[50px] w-full" />
-          <div className="mt-8 space-y-5">
+          <div className="mt-8 space-y-5 max-sm:mt-6">
             {login ? (
               <>
                 <Field label="w-36" />
