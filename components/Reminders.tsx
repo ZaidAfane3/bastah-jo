@@ -20,6 +20,7 @@ import { addItem, removeItem, restoreItem, setItem, undone, useKind } from "./st
 import { tempId } from "./store/ops";
 import { KindFailed, notKept } from "./store/words";
 import { field, headChip } from "./dash/looks";
+import { secondTap } from "./secondTap";
 
 const LISTS = { abandoned: "reminders", repurchase: "repurchase" } as const;
 
@@ -188,6 +189,8 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState<number | null>(null);
+  /* when the question was asked: a double tap on the bin does not answer it (secondTap.ts) */
+  const askedAt = useRef(0);
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("1");
@@ -380,13 +383,13 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
             <EmptyState compact live icon={<Icon2 name={kind === "repurchase" ? "back" : "bell"} size={32} />} hint={c.noMatch} />
           ) : (
             <div className={`overflow-x-auto rounded-[18px] border ${tone.line}`}>
-              <table className="w-full min-w-[680px] border-collapse text-[13px]">
-                <thead>
+              <table className="w-full min-w-[680px] border-collapse text-[13px] max-md:block max-md:min-w-0">
+                <thead className="max-md:hidden">
                   <tr>{c.cols.map((h) => <th key={h} className={th}>{h}</th>)}</tr>
                 </thead>
-                <tbody ref={tbodyRef} className="[&>tr:last-child>td]:border-b-0">
+                <tbody ref={tbodyRef} className="[&>tr:last-child>td]:border-b-0 max-md:block max-md:divide-y max-md:divide-dk-line">
                   {shown.map((r) => (
-                    <tr key={r.id} data-rem={r.id} className="transition-colors duration-200 hover:bg-dk-soft">
+                    <tr key={r.id} data-rem={r.id} className="transition-colors duration-200 hover:bg-dk-soft max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-2.5 max-md:p-3.5 max-md:[&>td:first-child]:w-full max-md:[&>td:last-child]:w-full max-md:[&>td]:border-b-0 max-md:[&>td]:p-0">
                       <td className={td}>
                         <div className={`flex flex-wrap items-center gap-2.5 ${fade(r.active)}`}>
                           <b className="text-[13.5px] font-semibold">{r.name}</b>
@@ -408,6 +411,8 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
                       </td>
                       <td className={td}>
                         <span className={fade(r.active)}>
+                          {/* on a phone the table's heads are gone, so the discount says what it is */}
+                          <span className={`text-[12.5px] md:hidden ${tone.muted}`}>{c.cols[3]}: </span>
                           {r.discount ? (
                             <span dir="ltr" className="inline-block rounded-full bg-dk-tint px-2.5 py-[3px] text-xs font-bold text-dk-brand-ink">{r.discount}%</span>
                           ) : (
@@ -419,17 +424,17 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
                         {confirm === r.id ? (
                           <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-dk-bad">
                             <span>{c.deleteAsk}</span>
-                            <button type="button" onClick={() => remove(r)} className="h-8 rounded-full bg-dk-bad px-3 text-xs font-semibold text-white">{c.deleteYes}</button>
-                            <button type="button" ref={askNoRef} onClick={() => setConfirm(null)} className={`h-8 rounded-full border ${tone.line} px-3 text-xs font-semibold text-fg`}>{c.cancel}</button>
+                            <button type="button" onClick={() => { if (!secondTap(askedAt.current)) remove(r); }} className="h-8 rounded-full bg-dk-bad px-3 text-xs font-semibold text-white max-md:h-[44px] max-md:px-4">{c.deleteYes}</button>
+                            <button type="button" ref={askNoRef} onClick={() => setConfirm(null)} className={`h-8 rounded-full border ${tone.line} px-3 text-xs font-semibold text-fg max-md:h-[44px] max-md:px-4`}>{c.cancel}</button>
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5">
                             {/* a round purple-outlined pause/turn-on button with its glyph, and a round trash button */}
-                            <button type="button" onClick={() => toggle(r)} className="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/55 px-3 text-[12.5px] font-semibold text-primary transition duration-200 hover:bg-ink hover:text-onink dk-press">
+                            <button type="button" onClick={() => toggle(r)} className="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/55 px-3 max-md:h-[44px] max-md:px-4 text-[12.5px] font-semibold text-primary transition duration-200 hover:bg-ink hover:text-onink dk-press">
                               <Glyph d={r.active ? GLYPH.pause : GLYPH.play} size={14} width={2} />
                               {r.active ? c.pause : c.resume}
                             </button>
-                            <button type="button" onClick={() => setConfirm(r.id)} aria-label={c.delete} title={c.delete} className={`grid h-[34px] w-[34px] place-items-center rounded-full border ${tone.line} bg-white text-dk-bad transition duration-200 hover:border-transparent hover:bg-dk-bad-tint hover:text-dk-bad`}>
+                            <button type="button" onClick={() => { askedAt.current = Date.now(); setConfirm(r.id); }} aria-label={c.delete} title={c.delete} className={`grid h-[34px] w-[34px] place-items-center rounded-full border max-md:h-[44px] max-md:w-[44px] ${tone.line} bg-white text-dk-bad transition duration-200 hover:border-transparent hover:bg-dk-bad-tint hover:text-dk-bad`}>
                               <Glyph d={GLYPH.trash} size={16} />
                             </button>
                           </div>
