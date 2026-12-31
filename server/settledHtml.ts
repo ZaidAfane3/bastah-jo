@@ -5,13 +5,14 @@
 
    React's own marks are read (react-dom's server, the same in every version since 19): a part still to come is
    <!--$?--><template id="B:1"></template>its loading screen<!--/$-->, or <template id="P:2"></template>; it comes in
-   <div hidden id="S:1">, and $RC("B:1","S:1") or $RS("S:2","P:2") puts it in its place. Anything that isn't exactly this
+   <div hidden id="S:1">, and $RC("B:1","S:1") or $RS("S:2","P:2") puts it in its place. $RR("B:1","S:1",[["/a.css","dynamic"]])
+   does as $RC once the style files it names are loaded: they go in the head here. Anything that isn't exactly this
    (a newer version may write it another way) gives null, and nothing is kept: every visit is then drawn for itself. */
 
 const HIDDEN = /<div hidden id="(S:[0-9a-f]+)">/;
 const SCRIPT = /<script>([\s\S]*?)<\/script>/g;
 /* the script that puts a part in its place, after what defines it the first time */
-const PLACED = /^(?:\$R[A-Z]+=[\s\S]*;)?\$R([CS])\("([BPS]:[0-9a-f]+)","([BPS]:[0-9a-f]+)"\)$/;
+const PLACED = /^(?:\$R[A-Z]+=[\s\S]*;)?\$R(?:([CS])\("([BPS]:[0-9a-f]+)","([BPS]:[0-9a-f]+)"|(R)\("(B:[0-9a-f]+)","(S:[0-9a-f]+)",(\[[^\n]*\]))\)$/;
 /* where the frame ends and the scripts begin */
 const FRAME_END = /<script>requestAnimationFrame\(function\(\)\{\$RT=|<script(?: [^>]*)? id="_R_"/;
 /* what follows the frame: scripts, links and the page's title and descriptions, nothing else */
@@ -31,12 +32,43 @@ function closeOf(html: string, from: number, open: RegExp): { at: number; end: n
 const DIV = /<div\b|<\/div>/;
 const PART = /<!--\$[?!~]?-->|<!--\/\$-->/;
 
+const inQuotes = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const STYLES = /<link\b[^>]*\bdata-precedence="([^"]*)"[^>]*>/g;
+
+/* The head with the style files a part waits for, each after the last of its group (a new group after them all), as
+   React's script puts them: [address, group, name, value, name, value...], or [address] when the page has it already. */
+function withStyles(head: string, list: string): string | null {
+  let files: unknown;
+  try {
+    files = JSON.parse(list);
+  } catch {
+    return null;
+  }
+  for (const file of Array.isArray(files) ? files : [null]) {
+    if (!Array.isArray(file) || !file.length || !file.every((x) => typeof x === "string")) return null;
+    const [href, group, ...more] = file.map(inQuotes);
+    const there = [...head.matchAll(STYLES)];
+    if (there.some((m) => m[0].includes(` href="${href}"`))) continue;
+    const after = there.findLast((m) => m[1] === group) ?? there.at(-1);
+    if (group === undefined || more.length % 2 || !after) return null;
+    let link = `<link rel="stylesheet" href="${href}"`;
+    for (let i = 0; i < more.length; i += 2) link += ` ${more[i]}="${more[i + 1]}"`;
+    const at = after.index + after[0].length;
+    head = `${head.slice(0, at)}${link} data-precedence="${group}"/>${head.slice(at)}`;
+  }
+  return head;
+}
+
 export function settledHtml(html: string): string | null {
   const places: { kind: string; to: string; from: string }[] = [];
+  const styles: string[] = [];
   let odd = false;
   let rest = html.replace(SCRIPT, (script, code: string) => {
     const p = PLACED.exec(code);
-    if (p) places.push(p[1] === "C" ? { kind: "C", to: p[2], from: p[3] } : { kind: "S", to: p[3], from: p[2] });
+    if (p?.[4]) {
+      places.push({ kind: "C", to: p[5], from: p[6] });
+      styles.push(p[7]);
+    } else if (p) places.push(p[1] === "C" ? { kind: "C", to: p[2], from: p[3] } : { kind: "S", to: p[3], from: p[2] });
     else if (/^\$R/.test(code)) odd = true;
     return p ? "" : script;
   });
@@ -87,5 +119,7 @@ export function settledHtml(html: string): string | null {
   tail = tail.slice(done);
   const head = frame.indexOf("</head>");
   if (tail !== "</body></html>" || head < 0) return null;
-  return frame.slice(0, head) + first.join("") + frame.slice(head) + last.join("") + tail;
+  let top: string | null = frame.slice(0, head);
+  for (const list of styles) if ((top = withStyles(top, list)) === null) return null;
+  return top + first.join("") + frame.slice(head) + last.join("") + tail;
 }
