@@ -739,7 +739,8 @@ describe.skipIf(!ok)("returns on a local Postgres", () => {
     const { returnsOf } = await import("./returns");
     const asked = vi.spyOn(pool, "query");
     const page = await returnsOf(s.id);
-    const queries = asked.mock.calls.length;
+    /* (not the questions of the emails' own line, which may still be sending an earlier test's: server/orderMail.ts) */
+    const queries = asked.mock.calls.filter((x) => !String(x[0]).includes("store_order_notices_sent")).length;
     asked.mockRestore();
     /* the requests, how many there are, the orders, his saved list, what came back: however many requests */
     expect(queries).toBe(5);
