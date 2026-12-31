@@ -323,7 +323,7 @@
   /* a saved report: its name on its own line, its buttons under it */
   .rp-rl li { flex-wrap: wrap; }
   .rp-rlm { flex-basis: calc(100% - 60px); }
-  .rp-rlm b { white-space: normal; overflow-wrap: anywhere; }
+  .rp-rlm b, .rp-rlm b .cut-end { white-space: normal; overflow-wrap: anywhere; }
   .rp-ri { width: 44px; height: 44px; }
   /* room for a thumb */
   .rp-utabs button { min-height: 44px; }

@@ -33,6 +33,7 @@ import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { StackToast } from "./dash/Toast";
 import { EMAIL_MAX } from "./limits";
+import { PHONE } from "./scrollLock";
 
 const PROFILE_KEY = "seen-account-profile";
 
@@ -148,6 +149,11 @@ export function TwoTone({ name, size = 22 }: { name: keyof typeof SET_ICONS; siz
   );
 }
 
+/* the tabs are one row on a phone, which slides when the words are long (English): the open tab is brought into sight */
+const intoSight = (tab: HTMLElement | null) => {
+  if (tab && window.matchMedia?.(PHONE).matches) tab.scrollIntoView({ block: "nearest", inline: "center" });
+};
+
 /* The head of the settings pages: the chip, the title with its script words, and the tab bar. The tab of the open page is
    the dark pill; paying for a plan ("plan") or photo credits ("credits") is part of the account's
    tab, where both are. */
@@ -167,14 +173,15 @@ export function SettingsTop({ page }: { page: "account" | "notif" | "plan" | "cr
           15 Dec: the person and the bell read as the cards' own icons, not as settings), drawn by the shared two-tone icon
           at the eyebrow's 15px, centred on the words. */}
       <PageHead icon="cog" eyebrow={s.group} title={plain} accent={accent} />
-      <nav role="tablist" aria-label={s.group} className="mb-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] flex-wrap gap-2 max-md:gap-1.5">
+      <nav role="tablist" aria-label={s.group} className="mb-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] flex-wrap gap-2 max-md:-mx-5 max-md:flex-nowrap max-md:gap-1.5 max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden">
         {tabs.map(([label, href, on]) => (
           <Link
             key={href}
+            ref={on ? intoSight : undefined}
             href={href}
             role="tab"
             aria-selected={on}
-            className={`inline-flex h-9 items-center rounded-full border px-4 text-[13px] font-semibold transition-colors duration-300 max-md:px-2.5 max-md:text-[12.5px] ${on ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 bg-card text-dk-ink-2 hover:bg-soft"}`}
+            className={`inline-flex h-9 max-md:shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold transition-colors duration-300 max-md:px-2.5 max-md:text-[12.5px] ${on ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 bg-card text-dk-ink-2 hover:bg-soft"}`}
           >
             {label}
           </Link>
