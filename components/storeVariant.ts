@@ -1,18 +1,18 @@
 import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import { asksFirst } from "./storefront/cookieCountries";
 
-/* Which drawing of a store's page a visit gets (server/keptStorePages.ts keeps each one apart). A store's page
-   (app/[slug]/page.tsx) is drawn from the store and, of the visit itself, only from what is here: the address's query, the
-   language, a phone or not, a country that is asked about cookies first or not, and the merchant's own domain. What a kept
-   page is drawn with is made from these alone, never from the visitor's own headers, so nothing of his can be in it.
-   Anything not known here is no variant: that visit is drawn for itself, as before. Used by middleware.ts too, so nothing
-   of the server's is asked for here. */
+/* Which drawing of a store's page a visit gets (server/sharedStorePages.ts shares one between visitors of the same moment). A
+   store's page (app/[slug]/page.tsx) is drawn from the store and, of the visit itself, only from what is here: the address's
+   query, the language, a phone or not, a country that is asked about cookies first or not, and the merchant's own domain.
+   A shared page is drawn with what is made from these alone, never with a visitor's own headers or cookies, so nothing of
+   his can be in it. Anything not known here is no variant: that visit is drawn for itself, as before. Used by middleware.ts
+   too, so nothing of the server's is asked for here. */
 
-/** The header that asks app/[slug]/page.tsx for the store in one piece, without its loading screen first. A visitor sending
-    it himself gets the same store, in one piece. */
-export const WHOLE = "x-bastah-store-whole";
-/** The header app/api/store-page answers a kept page with: the headers the page is to have */
-export const KEPT_HEADERS = "x-bastah-kept-headers";
+/** The header middleware.ts tells app/api/store-exists the visit's variant with (variantQuery), and is told "1" in when
+    another visitor asked for the same page in the same moment */
+export const VISIT = "x-bastah-visit";
+/** The header app/api/store-page answers a shared page with: the headers the page is to have */
+export const PAGE_HEADERS = "x-bastah-page-headers";
 
 export type StoreVariant = { search: string; lang: "ar" | "en"; phone: boolean; asks: boolean; host: string };
 
@@ -43,17 +43,19 @@ export function drawnSearch(search: string): string | null {
   return kept.length ? `?${kept.join("&")}` : "";
 }
 
-/* someone signed in (a shopper, a merchant looking at his store, staff): drawn for himself */
-const SIGNED_IN = ["bastah-shopper", "bastah-session", "bastah-diwan"];
+/* The cookies that change nothing in the page: the language (read by middleware.ts, part of the variant), and what counts
+   visits (Google, Meta, TikTok, Cloudflare). With any other one (a shopper, a merchant or staff signed in, one that is new)
+   the visit is drawn for itself. */
+const PLAIN_COOKIES = /^(?:seen-lang|_ga(?:_\w+)?|_gid|_gat\w*|_gcl_\w+|_fb[cp]|_ttp|_ttclid|__cf_bm|_cfuvid|cf_clearance)$/;
 
-/** The variant this visit gets, or null when it is to be drawn for itself. `cookie`: the value of one of its cookies;
-    `lang`: the language middleware.ts read for it. */
-export function storeVariant(h: Seen, search: string, cookie: (name: string) => string | undefined, lang: "ar" | "en", host = ""): StoreVariant | null {
+/** The variant this visit gets, or null when it is to be drawn for itself. `cookies`: the names of its cookies; `lang`: the
+    language middleware.ts read for it. */
+export function storeVariant(h: Seen, search: string, cookies: string[], lang: "ar" | "en", host = ""): StoreVariant | null {
   const agent = h.get("user-agent") ?? "";
   /* a program that reads pages (a search engine, a link's preview) gets its title and description at the top of the page,
      which Next does for it by its name */
   if (!agent || HTML_LIMITED_BOT_UA_RE.test(agent) || /bot|crawl|spider|preview|external/i.test(agent)) return null;
-  if (SIGNED_IN.some((name) => cookie(name))) return null;
+  if (!cookies.every((name) => PLAIN_COOKIES.test(name))) return null;
   const drawn = drawnSearch(search);
   if (drawn === null) return null;
   return { search: drawn, lang, phone: isPhone(h), asks: asksFirst(h.get("cf-ipcountry")), host };
@@ -74,6 +76,5 @@ export function drawnWith(v: StoreVariant): Record<string, string> {
     "user-agent": v.phone ? "Bastah Mobile" : "Bastah",
     cookie: v.lang === "en" ? "seen-lang=en" : "",
     ...(v.asks ? {} : { "cf-ipcountry": "JO" }),
-    [WHOLE]: "1",
   };
 }

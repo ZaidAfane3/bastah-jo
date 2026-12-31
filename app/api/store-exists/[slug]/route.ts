@@ -9,6 +9,8 @@ import { storeOnlyLang } from "@/components/storeEnglish";
 import { pageOpensIn } from "@/components/storefront/pageLanguage";
 import { joinSaved } from "@/server/store/read";
 import { langOr } from "@/components/langs";
+import { VISIT, variantOfQuery } from "@/components/storeVariant";
+import { askedAgain } from "@/server/sharedStorePages";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
       if (at.kind === "none" || !pageOpensIn(pages.find((p) => p.id === at.id) ?? {}, lang)) return NextResponse.json({ result: "ok", page: "none" }, { headers });
       if (at.kind === "moved") return NextResponse.json({ result: "ok", page: "moved", to: at.to }, { headers });
     }
-    return NextResponse.json({ result: "ok" }, { headers });
+    /* with VISIT (which page of the store it is, as middleware.ts tells): whether another visitor just asked for the same */
+    const visit = variantOfQuery(new URLSearchParams(req.headers.get(VISIT) ?? ""));
+    return NextResponse.json({ result: "ok" }, { headers: visit && askedAgain(name, visit) ? { ...headers, [VISIT]: "1" } : headers });
   } catch (e) {
     console.error("[store exists]", name, e);
     return NextResponse.json({ result: "error" }, { status: 503, headers });

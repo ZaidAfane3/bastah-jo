@@ -4,7 +4,7 @@ import { APP_PAGES, isStoreAddress, pageAccess, signInAddress } from "@/componen
 import { SITE_HOST } from "@/components/siteAddress";
 import { GUEST_COOKIE } from "@/components/guest";
 import { LANG_COOKIE } from "@/server/lang";
-import { KEPT_HEADERS, storeVariant, variantQuery } from "@/components/storeVariant";
+import { PAGE_HEADERS, storeVariant, variantQuery, VISIT } from "@/components/storeVariant";
 
 /* A store's address is the site's address followed by its link name (app/[slug]). A link name no store has must answer
    "404 Not Found", but the page can't say so itself: the root app/loading.tsx starts sending the page (with 200) before
@@ -333,20 +333,19 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
      else this browser's cookie, else Arabic. A page with no title in it is not in it (storefront/pageLanguage.ts): a 404. */
   const askedLang = req.nextUrl.searchParams.get("lang");
   const visitorLang = askedLang === "en" || askedLang === "ar" ? askedLang : req.cookies.get(LANG_COOKIE)?.value === "en" ? "en" : "ar";
+  /* which drawing of the page he gets, when it may be shared with others who open it in this moment
+     (server/sharedStorePages.ts); null: his own, as always with STORE_PAGES_SHARED=off on the server */
+  const variant = process.env.STORE_PAGES_SHARED !== "off" && req.method === "GET" && pageLoad(req) ? storeVariant(req.headers, req.nextUrl.search, req.cookies.getAll().map((c) => c.name), visitorLang, host) : null;
+  let others = false;
   try {
     const base = selfBase(req);
-    /* A visit others may be making too gets the page kept for them, when what it is drawn from is still the same
-       (server/keptStorePages.ts); it may wait for that page to be drawn, as a visit waits for its own. Off with
-       STORE_PAGES_KEPT=off on the server. */
-    const variant = req.method === "GET" && pageLoad(req) && process.env.STORE_PAGES_KEPT !== "off" ? storeVariant(req.headers, req.nextUrl.search, (name) => req.cookies.get(name)?.value, visitorLang, host) : null;
-    const r = await fetch(new URL(variant ? `/api/store-page/${slug}?${variantQuery(variant)}` : `/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
+    const r = await fetch(new URL(`/api/store-exists/${slug}${pageAsked ? `?page=${encodeURIComponent(pageAsked)}&lang=${visitorLang}` : ""}`, base), {
       method: "GET",
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json", ...(variant ? { [VISIT]: variantQuery(variant) } : {}) },
       cache: "no-store",
-      signal: AbortSignal.timeout(variant ? 10_000 : 1500),
+      signal: AbortSignal.timeout(1500),
     });
-    const keptHeaders = r.headers.get(KEPT_HEADERS);
-    if (keptHeaders) return new NextResponse(r.body, { headers: JSON.parse(keptHeaders) as [string, string][] });
+    others = r.ok && r.headers.has(VISIT);
     if (r.status === 404) {
       return (pageLoad(req) ? await notFoundPage(req, base, at) : null) ?? page(404);
     }
@@ -370,7 +369,19 @@ async function storePage(req: NextRequest, slug: string, host?: string): Promise
   } catch {
     /* the server is restarting, unreachable or slow: let the page decide */
   }
-  return page();
+  return (others && variant && (await sharedPage(req, slug, variantQuery(variant)))) || page();
+}
+
+/* The page as it was just drawn for another visitor who opened the same one in this moment (server/sharedStorePages.ts).
+   null when there is none, and on any doubt or failure: the page is then drawn for this visit. */
+async function sharedPage(req: NextRequest, slug: string, variant: string): Promise<NextResponse | null> {
+  try {
+    const r = await fetch(new URL(`/api/store-page/${slug}?${variant}`, selfBase(req)), { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    const headers = r.headers.get(PAGE_HEADERS);
+    return headers ? new NextResponse(await r.arrayBuffer(), { headers: JSON.parse(headers) as [string, string][] }) : null;
+  } catch {
+    return null;
+  }
 }
 
 /* only addresses with a single part, never inside /api/, /_next/ or /media/ ("/api" and "/media" themselves do come here,

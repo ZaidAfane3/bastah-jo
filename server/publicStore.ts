@@ -52,7 +52,7 @@ import { isObj } from "@/components/isObj";
 
 /* the only keys of the merchant's saved data this file ever asks the database for. Of "seen-themes" only the theme in
    use is read (server/themeOwnership.ts themeInUse), to know whether the store bought it; nothing of it is sent out. */
-export const READ_KEYS = ["seen-setup", "seen-storefront", "seen-products", "seen-pages", "seen-maintenance", "seen-themes", "seen-coupons", "seen-categories"];
+const READ_KEYS = ["seen-setup", "seen-storefront", "seen-products", "seen-pages", "seen-maintenance", "seen-themes", "seen-coupons", "seen-categories"];
 
 const strings = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : undefined);
 

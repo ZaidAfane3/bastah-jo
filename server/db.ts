@@ -68,11 +68,6 @@ type Queryable = { query: (...args: any[]) => any; __opened?: boolean };
 const SLOW_QUERY_MS = 500;
 const sqlOf = (a: unknown) => String(typeof a === "string" ? a : (a as { text?: unknown } | null)?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
 
-const fails = globalThis as unknown as { dukkanFailed?: number };
-/** How many questions to the database failed since the server started: a page drawn while it went up may miss something
-    (server/keptStorePages.ts keeps none such) */
-export const queriesFailed = (): number => fails.dukkanFailed ?? 0;
-
 /* query() answers come back with their private values opened (promise style, the only style this app uses) */
 function openAnswers(q: Queryable) {
   if (q.__opened) return;
@@ -86,9 +81,6 @@ function openAnswers(q: Queryable) {
           const ms = Date.now() - started;
           if (ms > SLOW_QUERY_MS) console.warn(`[db] slow query ${ms}ms: ${sqlOf(args[0])}`);
           return res && Array.isArray(res.rows) && openDeep(res.rows), res;
-        }, (e: unknown) => {
-          fails.dukkanFailed = queriesFailed() + 1;
-          throw e;
         })
       : r;
   }) as Queryable["query"];

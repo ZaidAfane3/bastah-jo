@@ -237,7 +237,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/shopper/rating` | POST | shopper, own data | yes | own | JSON max 4_000 B | - | own |
 | `/api/shopper/verify` | POST | anyone | yes | own | JSON max 1_000 B | - | zod + own |
 | `/api/stock-history` | GET | merchant, own data | read only | account ceiling | - | query | own |
-| `/api/store-exists/[slug]` | GET | anyone | read only | - | - | URL part | own |
+| `/api/store-exists/[slug]` | GET | anyone | read only | - | - | URL part, the page's variant in a header (`components/storeVariant.ts` variantOfQuery) | own |
 | `/api/store-page/[slug]` | GET | anyone | read only | - | - | URL part, the page's variant (`components/storeVariant.ts` variantOfQuery) | own |
 | `/api/store-ratings` | GET | merchant, own data | read only | account ceiling | - | - | own |
 | `/api/store-reports` | POST | anyone | yes | own | JSON max 6_000 B | - | zod + own |

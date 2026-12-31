@@ -23,7 +23,7 @@ import { safeStoredImage } from "@/components/safe";
 import { pageIdOfParam, pageParam } from "@/components/pageAddress";
 import { langOr } from "@/components/langs";
 import { asksFirst } from "@/components/storefront/cookieCountries";
-import { isPhone, WHOLE } from "@/components/storeVariant";
+import { isPhone } from "@/components/storeVariant";
 
 /* Every store lives at Bastah's address followed by its link name (components/siteAddress.ts): this page is that
    address. The platform's own pages are folders next to this one and always win over it, and no store may take one of
@@ -208,10 +208,8 @@ export default async function StorePage(props: { params: Promise<{ slug: string 
      address opens, in the store's direction), with every word and picture held back (StorefrontTheme `skeleton`). Then,
      once publicStore has asked the rest, the store, in its place. Anything else (no such store, not open) waits for
      publicStore and is drawn as it always was. */
-  /* (a page to be kept and given to many, server/keptStorePages.ts, is the store alone: a loading screen would only be more to send) */
-  const whole = (await headers()).has(WHOLE);
-  const early = whole ? await load(params.slug) : await look(params.slug);
-  if (whole || early?.status !== "open")
+  const early = await look(params.slug);
+  if (early?.status !== "open")
     return (
       <>
         <StoreFont store={early} />
