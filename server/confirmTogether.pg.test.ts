@@ -285,4 +285,52 @@ describe.skipIf(!ok)("new orders confirmed at the same moment", () => {
     expect(now.stock.map((h) => h.stock_after)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
     expect(await oud(s)).toMatchObject({ quantity: 0, soldOnline: { "": 12 } });
   });
+
+  /* the group's own COMMIT as a bad connection leaves it */
+  async function badCommit(what: "saved, then cut" | "saved, never answered" | "cut before it") {
+    const s = await store([{ id: 1, name: "Oud", price: 5, quantity: 50 }], ouds(1, 1, 1, 1));
+    let group: unknown = null, hit = 0;
+    type Client = { query: (...a: unknown[]) => Promise<unknown> };
+    const undo: (() => void)[] = [];
+    const connect = pool.connect.bind(pool) as () => Promise<unknown>;
+    const spy = vi.spyOn(pool as unknown as { connect: (cb?: unknown) => unknown }, "connect").mockImplementation((cb) => {
+      if (cb) return (connect as unknown as (cb: unknown) => unknown)(cb);
+      return connect().then((got) => {
+        const c = got as Client, real = c.query;
+        undo.push(() => (c.query = real));
+        c.query = async (...a) => {
+          if (String(a[0]).includes("AS xid FROM store_orders")) group = c;
+          if (a[0] !== "COMMIT" || group !== c) return real.apply(c, a);
+          group = null;
+          hit++;
+          await real.call(c, what === "cut before it" ? "ROLLBACK" : "COMMIT");
+          if (what === "saved, never answered") return new Promise((_, no) => undo.push(() => no(new Error("cut at last"))));
+          throw new Error("Connection terminated unexpectedly");
+        };
+        return c;
+      });
+    });
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const got = await Promise.all(s.orders.map((id) => confirm(s, id)));
+      expect(got.map((r) => r.result)).toEqual(["ok", "ok", "ok", "ok"]);
+    } finally {
+      spy.mockRestore();
+      for (const f of undo.reverse()) f();
+      said.mockRestore();
+    }
+    expect(hit).toBe(1);
+    await tellsAll(s, [1001, 1002, 1003, 1004]);
+    expect((await left(s)).stock.map((h) => h.stock_after)).toEqual([49, 48, 47, 46]);
+    expect(await oud(s)).toMatchObject({ quantity: 46, soldOnline: { "": 4 } });
+    /* saved together: not done again; not saved: each done alone */
+    expect(await changes(s)).toBe(what === "cut before it" ? 4 : 2);
+  }
+  it("a connection cut at the COMMIT: every order gets its true answer and its email, once", async () => {
+    await badCommit("saved, then cut");
+    await badCommit("cut before it");
+  });
+  it("a COMMIT that is never answered: the same, after the line's limit", async () => {
+    await badCommit("saved, never answered");
+  }, 60_000);
 });

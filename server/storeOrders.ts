@@ -68,7 +68,7 @@ import { readSettings } from "./settings";
 import { heldFor } from "./slugHolds";
 import { lineNames } from "@/components/productWords";
 import { langIn, storeLangOf } from "./storeEnglish";
-import { confirmInLine } from "./confirmLine";
+import { confirmInLine, LINE_WAIT_MS, within } from "./confirmLine";
 import { noteStockAlerts, stockCrossings, type StockAlert } from "./stockAlerts";
 import { ARCHIVE_BATCH, ARCHIVE_HOURS, ARCHIVE_START_HOURS, ARCHIVED_AT_ONCE, archivable, type ArchiveSetting } from "@/components/orderArchive";
 import { INVOICE_KEY } from "@/components/ordersContent";
@@ -1273,16 +1273,22 @@ async function changeAlone(accountId: string, serverId: string, status: StatusKe
    change holds, or that is not a new cash order any more, is left out of the answer and done alone, so this never waits for
    an order while it holds others. */
 async function confirmTogether(accountId: string, ids: string[]): Promise<Map<string, Changed>> {
-  return inTransaction(undefined, accountId, async (c) => {
+  let xid = "", ready: Map<string, Changed> | null = null, over = false;
+  const goingOn = () => {
+    if (over) throw new Error("given up: each is done alone");
+  };
+  const work = inTransaction(undefined, accountId, async (c) => {
     await shopLock(c, accountId);
     const { rows } = await c.query(
-      `SELECT id FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) AND status = 'pending' AND payment_method = 'cash' AND NOT stock_taken FOR UPDATE SKIP LOCKED`,
+      `SELECT id, pg_current_xact_id()::text AS xid FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) AND status = 'pending' AND payment_method = 'cash' AND NOT stock_taken FOR UPDATE SKIP LOCKED`,
       [accountId, ids],
     );
+    xid = rows[0]?.xid ?? "";
     const free = new Set(rows.map((r) => String(r.id)));
     const shelf: Shelf = {};
     const out = new Map<string, Changed>();
     for (const id of ids) {
+      goingOn();
       if (!free.has(id) || out.has(id)) continue;
       const alerts: StockAlert[] = [];
       const was: StatusWas = { status: "" };
@@ -1290,8 +1296,29 @@ async function confirmTogether(accountId: string, ids: string[]): Promise<Map<st
     }
     if (shelf.changed) await changeValue(c, accountId, "seen-products", JSON.stringify(shelf.products));
     if ([...out.values()].some(({ done, was }) => was.uses || (done.result === "ok" && done.moved))) await bumpRev(c, accountId);
+    goingOn();
+    ready = out;
     return out;
   });
+  try {
+    return await within(work, LINE_WAIT_MS);
+  } catch (e) {
+    /* from here it can't reach its COMMIT any more. When that was already sent and only its answer was lost, the database
+       says whether it was saved: then these are the orders' answers, and their emails go */
+    over = true;
+    if (ready && xid && (await within(wasSaved(xid), 5_000).catch(() => false))) return ready;
+    throw e;
+  }
+}
+
+/* whether the transaction with this number was committed, once it has ended */
+async function wasSaved(xid: string): Promise<boolean> {
+  for (let i = 0; i < 20; i++) {
+    const { rows } = await (await db()).query(`SELECT pg_xact_status($1::xid8) AS s`, [xid]);
+    if (rows[0].s !== "in progress") return rows[0].s === "committed";
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return false;
 }
 
 /** The status the order had. `uses`: its discounts' uses were counted, so the caller gives the change its number, last of
