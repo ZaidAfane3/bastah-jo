@@ -11,8 +11,7 @@ import { createHash } from "node:crypto";
    the facts is its own hash, so a card with a picture that was deleted or taken down can't be found.
 
    Only a cache: lost on a restart, at most MAX_BYTES (the card asked for longest ago goes first). A card that came out
-   without one of its pictures or letters (they could not be read just now) is sent but not kept, so it is drawn whole
-   next time. */
+   without one of its pictures (it could not be read just now) is sent but not kept, so it is drawn whole next time. */
 
 /* how the cards are drawn: raise it when the drawing changes in a way its facts don't say. (The memory is empty after an
    update anyway; this is for a store of cards that outlives one.) */
@@ -20,8 +19,15 @@ const DRAWN_AS = 1;
 /* about 50 cards of 650 KB */
 const MAX_BYTES = 32_000_000;
 
-/** A card as it was drawn; whole: with every picture and letter it should have */
+/** A card as it was drawn; whole: with every picture it should have */
 export type DrawnCard = { png: Buffer; whole: boolean };
+
+/* Letters the drawing engine finds in our own font (public/og/readex-pro-bold.ttf), so it asks no outside host for them:
+   English and Western European ones, Arabic ones, digits and everyday marks. Only what was tried with the engine
+   (app/[slug]/og.png/letters.test.ts tries each again); the font has a few more, which only means they are not kept. */
+const OWN = /^[ -~\u00a0-\u00ff\u060c\u061b\u061f\u0621-\u063a\u0640-\u0652\u0660-\u066c\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u2122]*$/;
+/** Whether a card with this text is drawn without asking an outside host for letters. Only such cards are kept here. */
+export const ownLetters = (text: string): boolean => OWN.test(text);
 
 const kept = new Map<string, Buffer>();
 let bytes = 0;
@@ -42,7 +48,7 @@ function keep(key: string, png: Buffer) {
 let drawing = 0;
 const waiting: (() => void)[] = [];
 /* A drawing not done by then fails and gives its place to the next one, so a stuck one can't hold up every other store's
-   cards. More than the reads inside it may take one after the other (pictures 3 seconds, letters 3: outsideLetters.ts). */
+   cards. Its pictures have 3 seconds of these (app/[slug]/og.png). */
 const DRAW_LIMIT = 8000;
 async function turn<T>(job: () => Promise<T>): Promise<T> {
   /* a finished job hands its place to the first one waiting, so a newcomer can't take it in between */

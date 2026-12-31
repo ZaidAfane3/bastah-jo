@@ -9,7 +9,7 @@ vi.mock("next/og", () => ({ ImageResponse: class extends Response { constructor(
 vi.mock("@/server/auth", () => ({ tooMany: () => false }));
 vi.mock("@/server/publicStore", () => ({ publicStore: async () => got.store }));
 /* every card is drawn here: the kept ones have tests of their own (kept.test.ts) */
-vi.mock("@/server/shareCards", () => ({ shareCard: (_facts: object, draw: () => Promise<unknown>) => draw() }));
+vi.mock("@/server/shareCards", () => ({ ownLetters: () => true, shareCard: (_facts: object, draw: () => Promise<unknown>) => draw() }));
 import { GET } from "./route";
 
 /* the card's words in order, its small components drawn */
