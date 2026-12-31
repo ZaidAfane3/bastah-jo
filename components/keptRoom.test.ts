@@ -61,3 +61,13 @@ describe("what is kept", () => {
     expect(joinRoom(kept, { mark: true })).toEqual({ ...kept, mark: true });
   });
 });
+
+describe("the tour's dark bar", () => {
+  it("has its place before the first paint while the tour runs, not behind the welcome guide nor outside the tour", () => {
+    for (const [mark, room] of [["1", "1"], ["guide", undefined], [null, undefined]] as const) {
+      vi.stubGlobal("sessionStorage", { getItem: (k: string) => (k === "bastah-demo" ? mark : null) });
+      const at = start(null) as { dataset?: Record<string, string> };
+      expect(at.dataset?.tourRoom).toBe(room);
+    }
+  });
+});

@@ -139,6 +139,8 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
           </div>
         </div>
       </div>
+      {/* (the tour's dark bar, on a phone: DemoBoot.tsx DemoStrip; /demo's own loading screen draws it itself) */}
+      <div className="tour-room" />
 
       <main className={main}>{children}</main>
     </div>

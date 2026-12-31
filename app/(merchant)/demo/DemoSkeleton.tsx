@@ -7,7 +7,7 @@ import { DashSkeleton } from "@/components/DashSkeleton";
    phone under 402px (its height with the date over it, one row or two). The bar is drawn in its own colour with quiet blocks for its words. */
 export function DemoSkeleton() {
   return (
-    <div className="relative [&_.dk-top]:mb-[43px] max-md:[&_.dk-top]:mb-[59px] ltr:max-[401px]:[--home-greet:123.4px] ltr:max-[363px]:[--home-greet:163.6px] [--home-goal:87px]">
+    <div className="relative [&_.dk-top]:mb-[43px] max-md:[&_.dk-top]:mb-[59px] [&_.tour-room]:!hidden ltr:max-[401px]:[--home-greet:123.4px] ltr:max-[363px]:[--home-greet:163.6px] [--home-goal:87px]">
       <DashSkeleton variant="home" />
       <div aria-hidden className="absolute inset-x-0 top-[63px] z-[36] flex h-[43px] max-md:top-[67px] max-md:h-[59px] items-center justify-center gap-x-4 bg-brand-dark px-5 md:px-10 lg:start-[var(--side-w)]">
         <span className="h-3.5 w-[165px] rounded-md bg-white/20 max-md:hidden" />

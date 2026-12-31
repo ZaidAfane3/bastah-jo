@@ -173,7 +173,8 @@ export function DemoStrip() {
       delete document.documentElement.dataset.demoStrip;
     };
   }, [on]);
-  if (!on) return null;
+  /* its place on a phone, in the tour only (globals.css .tour-room), so the page under it does not move down */
+  if (!on) return <div aria-hidden className="tour-room" />;
   return (
     <div role="status" className="dash flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-brand-dark px-5 py-2 text-white md:px-10">
       <div className="flex gap-2">

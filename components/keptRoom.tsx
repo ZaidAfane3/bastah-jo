@@ -18,8 +18,9 @@ const KEPT = "bastah-room:";
 type Room = { w?: number; l?: string; above?: number; greet?: number; mark?: boolean; rooms?: Record<string, number>; none?: string };
 
 /* for the first paint, long before the page's own code runs: globals.css .dk-proof-room and useHomeRoom draw from it */
-/* (no account is the tour, whose store has a goal) */
-export const keptRoomCode = `try{var d=document.documentElement,m=localStorage.getItem("bastah-account");if(!m)d.style.setProperty("--home-goal","87px");var r=m&&JSON.parse(localStorage.getItem("${KEPT}"+m)||"null");if(r){if(r.mark)d.dataset.proofRoom="1";if(r.none)d.dataset.none=r.none;if(r.w===innerWidth&&r.l===d.lang){d.style.setProperty("--home-above",(+r.above||0)+"px");d.style.setProperty("--home-greet",(+r.greet||0)+"px");for(var k in r.rooms)if(r.rooms[k]>0&&r.rooms[k]<3000)d.style.setProperty("--home-"+k,r.rooms[k]+"px")}}}catch(e){}`;
+/* (no account is the tour, whose store has a goal; `tourRoom`: the tour is running, so its dark bar has its place on a phone before it
+   is drawn, DemoBoot.tsx DemoStrip) */
+export const keptRoomCode = `try{var d=document.documentElement,m=localStorage.getItem("bastah-account");if(!m)d.style.setProperty("--home-goal","87px");var r=m&&JSON.parse(localStorage.getItem("${KEPT}"+m)||"null");if(r){if(r.mark)d.dataset.proofRoom="1";if(r.none)d.dataset.none=r.none;if(r.w===innerWidth&&r.l===d.lang){d.style.setProperty("--home-above",(+r.above||0)+"px");d.style.setProperty("--home-greet",(+r.greet||0)+"px");for(var k in r.rooms)if(r.rooms[k]>0&&r.rooms[k]<3000)d.style.setProperty("--home-"+k,r.rooms[k]+"px")}}}catch(e){}try{if(sessionStorage.getItem("bastah-demo")==="1")d.dataset.tourRoom="1"}catch(e){}`;
 export function KeptRoomScript() {
   const sent = useRef(false);
   useServerInsertedHTML(() => {
