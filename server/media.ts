@@ -293,6 +293,17 @@ export async function mediaInfo(pool: Pool, id: string): Promise<MediaFile | nul
   };
 }
 
+/** Which of these pictures anyone may be shown now, each with the hash of its bytes: not the ones that are gone (deleted,
+    taken down), nor a suspended store's. One question for all of them, and no bytes are read. */
+export async function shownMedia(pool: Pool, ids: string[]): Promise<Map<string, string>> {
+  const { rows } = await pool.query(
+    `SELECT m.id, m.sha256 FROM media m LEFT JOIN shops s ON s.account_id = m.account_id
+      WHERE m.id = ANY($1::text[]) AND m.mime LIKE 'image/%' AND s.status IS DISTINCT FROM 'suspended'`,
+    [ids],
+  );
+  return new Map(rows.map((r: { id: string; sha256: string }) => [r.id, r.sha256]));
+}
+
 /** A file's bytes (or a part of them), from the backend that keeps it */
 export async function readMedia(pool: Pool, file: Pick<MediaFile, "id" | "backend">, range?: ByteRange): Promise<Buffer | null> {
   return blobsOf(file.backend).read(pool, file.id, range);
