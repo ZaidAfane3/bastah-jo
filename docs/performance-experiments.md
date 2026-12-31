@@ -859,7 +859,7 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **Same text:** 2.1 million comparisons, 0 different.
 
 ### E36. A store at its own domain is drawn twice, under Bastah's loading screen
-- **Status:** pull request [#166](https://github.com/ZaidAfane3/bastah-jo/pull/166). **Win medium, risk low.** `components/pageAddressHere.ts`, `Skeleton.tsx`, `Boot.tsx`, `PageFont.tsx`. Pointed out by an independent review.
+- **Status:** pull request [#166](https://github.com/ZaidAfane3/bastah-jo/pull/166). **Win medium, risk low.** `components/pageAddressHere.ts`, `HomeOverlay.tsx`, `Skeleton.tsx`, `Boot.tsx`, `PageFont.tsx`. Pointed out by an independent review.
 - **Before:** at a merchant's own domain the browser sees the address `/` and took the store for Bastah's home page. It put that page's loading screen over the store, threw away what the server sent (React error 418) and drew it again, and made the store's text 6% smaller.
 - **Before → after** (by turns, medians; 24 / 200 / 2,000 products):
 
