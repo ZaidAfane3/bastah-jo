@@ -1581,9 +1581,9 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
             placeholder={w.coupon}
             dir="ltr"
             autoComplete="off"
-            className={`${field(couponMsg || undefined)} !h-10 min-w-0 flex-1 text-start uppercase placeholder:normal-case`}
+            className={`${field(couponMsg || undefined)} !h-10 min-w-0 flex-1 text-start uppercase max-md:!h-11 placeholder:normal-case`}
           />
-          <button type="submit" disabled={!couponText.trim() || couponBusy} aria-busy={couponBusy} className={`h-10 shrink-0 px-4 text-xs font-bold transition disabled:opacity-40 ${s.couponBtn}`}>{w.apply}</button>
+          <button type="submit" disabled={!couponText.trim() || couponBusy} aria-busy={couponBusy} className={`h-10 shrink-0 px-4 text-xs font-bold transition disabled:opacity-40 max-md:h-11 ${s.couponBtn}`}>{w.apply}</button>
         </form>
       )}
       {couponMsg && <p role="alert" className="mt-1.5 text-xs text-rose-600">{couponMsg}</p>}
@@ -2132,7 +2132,7 @@ function OrderChip({ number, words }: { number: number; words: { orderNo: string
   const Glyph = moving && moving !== "still" ? moving.CopyGlyph : StillGlyph;
   return (
     <>
-      <button type="button" onClick={() => void copy(String(number))} aria-label={`${words.copyNo} ${number}`} className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-sf-text/15 bg-sf-text/[0.04] py-1.5 pe-2.5 ps-3.5 text-sm font-bold transition hover:bg-sf-text/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]">
+      <button type="button" onClick={() => void copy(String(number))} aria-label={`${words.copyNo} ${number}`} className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-sf-text/15 bg-sf-text/[0.04] py-1.5 pe-2.5 ps-3.5 text-sm font-bold transition max-md:min-h-11 hover:bg-sf-text/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]">
         <span className="font-semibold opacity-70">{words.orderNo}</span>
         <bdi dir="ltr">#{number}</bdi>
         <Glyph state={state} pulse={pulse} size={18} className="![--icon-line:currentColor] ![--icon-tint:color-mix(in_srgb,var(--sf-primary)_28%,transparent)]" />

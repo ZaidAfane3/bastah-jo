@@ -2526,7 +2526,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
             </div>
             <button type="button" onClick={() => setAddedBox(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg opacity-60 transition hover:bg-black/[0.06] hover:opacity-100 max-md:relative max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']">×</button>
           </div>
-          <button type="button" data-sf-viewcart="" onClick={() => { setAddedBox(null); showBasket("view"); }} className="mt-3 h-10 w-full rounded-[min(var(--sf-r),12px)] bg-[var(--sf-primary)] text-sm font-bold text-[var(--sf-on)] transition hover:opacity-90">
+          <button type="button" data-sf-viewcart="" onClick={() => { setAddedBox(null); showBasket("view"); }} className="mt-3 h-10 w-full rounded-[min(var(--sf-r),12px)] bg-[var(--sf-primary)] max-md:h-11 text-sm font-bold text-[var(--sf-on)] transition hover:opacity-90">
             {lang === "ar" ? "عرض السلة" : "View cart"}
           </button>
         </div>
