@@ -349,14 +349,14 @@ export function GlobalSearch() {
         onMouseEnter={() => setActiveId(r.id)}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => go(r)}
-        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-[9px] text-start text-sm text-dk-ink transition-colors duration-200 ${on ? "bg-dk-hover" : "hover:bg-dk-hover"}`}
+        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-[9px] max-md:min-h-[44px] text-start text-sm text-dk-ink transition-colors duration-200 ${on ? "bg-dk-hover" : "hover:bg-dk-hover"}`}
       >
         <DkIcon name={r.icon ?? GROUP_ICON[r.group]} size={20} />
         <span dir="auto" className="min-w-0 truncate">{r.label}</span>
         {!isPage && r.sub && (
           <span dir="auto" className="ms-auto shrink-0 text-xs text-dk-muted">{r.sub}</span>
         )}
-        {isPage && <small className="ms-auto shrink-0 text-xs text-dk-muted">{c.go} ↵</small>}
+        {isPage && <small className="ms-auto shrink-0 text-xs text-dk-muted">{c.go}<span className="max-md:hidden"> ↵</span></small>}
       </button>
     );
   };
