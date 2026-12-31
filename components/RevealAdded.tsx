@@ -21,6 +21,8 @@ const WORK = "input,textarea,select,button,li,tr,[role=row]";
 
 function isAdd(b: Element | null): b is HTMLElement {
   if (!b || (b as HTMLButtonElement).disabled) return false;
+  /* on a phone setup brings its own things into view: a step's form under its name, and the first field with a mistake */
+  if (b.matches("[data-own-reveal]") && window.matchMedia?.(PHONE).matches) return false;
   /* a filter or a tab called "New" shows things, it doesn't add them */
   if (b.matches("[aria-pressed],[aria-checked],[role=tab],[aria-selected],[role=menuitemradio],[role=option],[role=radio],[role=switch]")) return false;
   const words = `${b.getAttribute("aria-label") ?? ""} ${b.textContent ?? ""} ${b.getAttribute("title") ?? ""}`;

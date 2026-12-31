@@ -248,7 +248,7 @@ function ProductForm({ store, onSave }: StepProps) {
       <p className="font-bold">{p.typeQuestion}</p>
       <p className="mt-1 text-sm text-muted">{kw.kindHint}</p>
       {/* the product form's kinds, names and descriptions (productsContent.ts kindWords) */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {PRODUCT_KINDS.map((k) => (
           <button
             key={k}
@@ -257,14 +257,15 @@ function ProductForm({ store, onSave }: StepProps) {
             aria-pressed={kind === k}
             /* a product in colours: its kind stays as it is (heldKindNote) */
             disabled={held && kind !== k}
-            className={`flex items-center gap-4 rounded-2xl border-2 bg-card p-4 text-start transition ${kind === k ? "border-primary shadow-md" : held ? "cursor-not-allowed border-fg/10 opacity-50" : "border-fg/10 hover:-translate-y-0.5 hover:border-primary/50"}`}
+            className={`flex items-center gap-4 rounded-2xl border-2 bg-card p-4 text-start transition max-sm:gap-3 max-sm:p-3 ${kind === k ? "border-primary shadow-md" : held ? "cursor-not-allowed border-fg/10 opacity-50" : "border-fg/10 hover:-translate-y-0.5 hover:border-primary/50"}`}
           >
             {/* The chosen kind: thick border and a tick; its icon is two-tone with nothing behind it (the icon rule), its
                 pale shape turning Lavender */}
             <span className={`grid shrink-0 place-items-center transition ${kind === k ? "[--icon-tint:rgb(var(--lavender))]" : ""}`}><TwoTone icon={KIND_ICONS[k]} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{kw.names[k]}</span>
-              <span className="mt-0.5 block text-sm text-muted">{kw.about[k]}</span>
+              {/* on a phone the kinds are a short list by name, and the chosen one says what it is */}
+              <span className={`mt-0.5 block text-sm text-muted ${kind === k ? "" : "max-sm:hidden"}`}>{kw.about[k]}</span>
             </span>
             <ChoiceMark on={kind === k} />
           </button>
@@ -274,7 +275,7 @@ function ProductForm({ store, onSave }: StepProps) {
 
       <h3 className="mb-1 mt-10 font-bold">{p.dataTitle}</h3>
       {Object.values(errors).some(Boolean) && <div className="mb-4"><RequiredNote text={c.requiredNote} show /></div>}
-      <div className="grid grid-cols-1 gap-8 rounded-2xl border border-fg/10 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-1 gap-8 max-sm:gap-5 rounded-2xl border border-fg/10 p-4 max-sm:p-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="space-y-6 lg:order-2">
           <div>
             {imagePending ? (

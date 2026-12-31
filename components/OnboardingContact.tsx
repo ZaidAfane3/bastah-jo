@@ -153,7 +153,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
   const box = "mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]";
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="mt-6 grid grid-cols-1 gap-8 max-sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="space-y-6 lg:order-2">
         {/* One of the two is needed; WhatsApp is the one filled in by default */}
         {noneShown && <p className={`!mt-4 rounded-xl px-3 py-2 text-sm ${noneError ? "bg-rose-500/10 font-semibold text-rose-600" : "bg-primary/10 text-primary"}`} role={noneError ? "alert" : undefined}>{sv.oneNeeded}</p>}
@@ -166,7 +166,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
             <label className="flex cursor-pointer items-start gap-3 text-sm">
               <input type="checkbox" checked={useAccount} onChange={(e) => setUseAccount(e.target.checked)} className={box} />
               <span>
-                {sv.useSame} <span dir="ltr" className="font-bold">(+962 {account})</span>
+                {sv.useSame} <span dir="ltr" className="font-bold max-sm:whitespace-nowrap">(+962 {account})</span>
                 <span className="ms-2 inline-block rounded-full bg-primary/15 px-2.5 py-0.5 align-middle text-[11px] font-bold text-primary">{sv.registered}</span>
               </span>
             </label>
