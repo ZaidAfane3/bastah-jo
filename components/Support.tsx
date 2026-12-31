@@ -33,6 +33,7 @@ import { toast } from "./dash/Toast";
 import { SEARCH_BOX_MAX } from "./limits";
 import { failText, field, kindBadge, readTicketPictures, statusTag, ticketWhen, xIcon } from "./supportParts";
 import { ThreadView } from "./SupportThread";
+import { secondTap } from "./secondTap";
 
 /* Support tickets. Signed in (and not in the tour), tickets go to Bastah (app/api/tickets): the list comes from the
    server, a ticket opens as a conversation with Bastah's replies, and the merchant answers there. In the tour or signed
@@ -180,6 +181,15 @@ export function Support() {
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
   const [creating, setCreating] = useState(false);
+  /* when the new ticket's panel closed: the second tap of a double tap on "Create ticket" lands on the list behind it
+     and opened another ticket (secondTap.ts) */
+  const closedAt = useRef(0);
+  useEffect(() => {
+    if (!creating) return;
+    return () => {
+      closedAt.current = Date.now();
+    };
+  }, [creating]);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState(0);
   const [message, setMessage] = useState("");
@@ -741,7 +751,7 @@ export function Support() {
                   <thead className="max-md:hidden">
                     <tr>{(server ? sv.cols : s.cols).map((c) => <th key={c} className={th}>{c}</th>)}</tr>
                   </thead>
-                  <tbody className="divide-y divide-dk-line max-md:block">
+                  <tbody className="divide-y divide-dk-line max-md:block" onClickCapture={(e) => secondTap(closedAt.current) && e.stopPropagation()}>
                     {server
                       ? shownRemote.map((t) => {
                           const kind = kindOfRemote(t);
