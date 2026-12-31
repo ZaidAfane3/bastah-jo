@@ -262,21 +262,25 @@ describe.skipIf(!ok)("kept store pages on a local Postgres", () => {
   });
 
   it("keeps nothing drawn while its store changed, or while a question to the database failed", async () => {
-    for (const wrong of [(s: Awaited<ReturnType<typeof store>>) => s.save("seen-products", []), () => pool.query(`SELECT 1 FROM no_such_table`).catch(() => null)]) {
+    /* the changed store is tried again at once, a bad moment two seconds later */
+    for (const [wait, wrong] of [
+      [0, (s: Awaited<ReturnType<typeof store>>) => s.save("seen-products", [])],
+      [2_000, () => pool.query(`SELECT 1 FROM no_such_table`).catch(() => null)],
+    ] as const) {
       const s = await store();
       await s.visit();
       during = () => wrong(s);
       expect(await s.visit()).toBeNull();
       during = null;
       const was = drawn;
+      vi.setSystemTime(NOON + wait);
       expect(await s.visit()).not.toBeNull();
       expect(drawn).toBe(was + 1);
+      vi.setSystemTime(NOON);
     }
   });
 
   it("keeps nothing that isn't the whole store, or that is for one visitor", async () => {
-    const s = await store();
-    await s.visit();
     const pages: (() => void)[] = [
       () => (html = (p, c) => next(`${p}\\"clock\\":${c}`, "", "")),
       () => (html = (p, c) => next(`<div data-sf-skeleton="">${p}\\"clock\\":${c}</div>`)),
@@ -288,11 +292,56 @@ describe.skipIf(!ok)("kept store pages on a local Postgres", () => {
       () => ((html = plainHtml), (more = { "content-type": "text/plain" })),
     ];
     for (const page of pages) {
+      [html, more] = [plainHtml, {}];
+      const s = await store();
       page();
+      await s.visit();
+      const was = drawn;
+      expect(await s.visit()).toBeNull();
+      expect(drawn).toBe(was + 1);
+    }
+  });
+
+  it("a page that can't be kept isn't drawn again for keeping, till its store changes or half a minute passed", async () => {
+    const s = await store();
+    const good = html;
+    html = (p) => next(p);
+    await s.visit();
+    const was = drawn;
+    /* those who wait for the drawing that fails go on to their own page */
+    expect(await Promise.all([s.visit(), s.visit(), s.visit()])).toEqual([null, null, null]);
+    for (const later of [0, 10_000, 29_999]) {
+      vi.setSystemTime(NOON + later);
       expect(await s.visit()).toBeNull();
     }
-    [html, more] = [plainHtml, {}];
+    expect(drawn).toBe(was + 1);
+    /* another variant is another page */
+    const phone = { ...V, phone: true };
+    await s.visit(phone);
+    await s.visit(phone);
+    expect(drawn).toBe(was + 2);
+    html = good;
+    await s.save("seen-products", [{ id: 1, name: "قميص", price: 8, quantity: 5 }]);
+    expect(await s.visit()).toContain("8");
+    expect(drawn).toBe(was + 3);
+    vi.setSystemTime(NOON + 30_000);
+    await s.visit(phone);
+    expect(await s.visit(phone)).not.toBeNull();
+  });
+
+  it("a drawing that broke off is tried again two seconds later", async () => {
+    const s = await store();
+    await s.visit();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    during = () => Promise.reject(new Error("too long"));
+    expect(await s.visit()).toBeNull();
+    during = null;
+    const was = drawn;
+    expect(await s.visit()).toBeNull();
+    expect(drawn).toBe(was);
+    vi.setSystemTime(NOON + 2_000);
     expect(await s.visit()).not.toBeNull();
+    vi.mocked(console.error).mockRestore();
   });
 
   it("a product's words that look like the page's time change nothing", async () => {

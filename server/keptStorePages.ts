@@ -38,6 +38,11 @@ let bytes = 0;
 /* when each page was last asked for: the second time within LIFE it is worth keeping */
 const asked = new Map<string, number>();
 const drawing = new Map<string, Promise<Kept | null>>();
+/* pages that turned out not to be keepable, and the versions they were drawn from: until then each visit is drawn once, for
+   itself, not a second time in the hope of keeping it. A change in the store is tried again at once. */
+const unkept = new Map<string, { state: string; until: number }>();
+/* how long, when it may have been a bad moment only (a question to the database failed, the drawing took too long) */
+const BAD_MOMENT = 2_000;
 
 /* the version of a row: every change of it writes a new one (another transaction, or another place in the table) */
 const version = (row: string) => `${row}.xmin::text || ${row}.ctid::text`;
@@ -109,6 +114,14 @@ function keep(name: string, page: Kept): void {
     forget(other);
   }
 }
+function giveUp(name: string, state: string, until: number): void {
+  unkept.delete(name);
+  unkept.set(name, { state, until });
+  if (unkept.size > MAX_ASKED) for (const [oldest] of unkept) {
+    unkept.delete(oldest);
+    break;
+  }
+}
 function forget(name: string): void {
   bytes -= kept.get(name)?.bytes ?? 0;
   kept.delete(name);
@@ -149,16 +162,26 @@ export async function keptStorePage(slug: string, v: StoreVariant): Promise<{ bo
     kept.delete(name);
     kept.set(name, page);
   } else {
-    if (!again) return null;
+    const not = unkept.get(name);
+    if (!again || (not?.state === now.state && at < not.until)) return null;
     /* the visitors who ask meanwhile wait for the same drawing: it began with the versions they have now, or is newer */
     const one = `${name} ${now.state} ${Math.floor(at / MINUTE)}`;
     let made = drawing.get(one);
     if (!made) {
+      const failed = queriesFailed();
       made = draw(slug, v, now)
-        .catch((e) => (console.error("[kept store pages]", slug, e), null))
+        .then((p) => {
+          if (p) keep(name, p);
+          else giveUp(name, now.state, Date.now() + (queriesFailed() === failed ? LIFE : BAD_MOMENT));
+          return p;
+        })
+        .catch((e) => {
+          console.error("[kept store pages]", slug, e);
+          giveUp(name, now.state, Date.now() + BAD_MOMENT);
+          return null;
+        })
         .finally(() => drawing.delete(one));
       drawing.set(one, made);
-      void made.then((p) => p && keep(name, p));
     }
     page = await made;
     if (!page) return null;
