@@ -104,3 +104,6 @@ export IMAGE_TAG="$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*:
 docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs           # only counts and tries them
 docker compose run --rm --no-deps -v "$PWD/scripts:/app/scripts:ro" app node scripts/saved-size-back.mjs --write   # puts them back
 ```
+
+A value that does not open is left as it is and named at the end, and the script ends with an error: the older version
+can't open the store it names.

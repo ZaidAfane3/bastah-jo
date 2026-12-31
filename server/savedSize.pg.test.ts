@@ -104,12 +104,18 @@ describe.skipIf(!ok)("saved values kept small", () => {
     expect(script(["--write"]).stdout).toContain("0 values written back, 0 small ones left.");
   });
 
-  it("the way back stops at a damaged value and leaves it as it is", async () => {
+  it("the way back leaves a damaged value as it is, names it, and puts the others back", async () => {
     on();
-    await values.putValue(pool, id, "seen-products", list(8));
-    const cut = ((await row("seen-products")).value as string).slice(0, -40);
-    await raw.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-products'`, [id, cut]);
-    expect(script(["--write"])).toMatchObject({ status: 1, stderr: expect.stringContaining("does not open") });
-    expect((await row("seen-products")).value).toBe(cut);
+    /* (the damaged one is read first: rows go by their key) */
+    await values.putValues(pool, id, [["seen-orders", list(8)], ["seen-products", list(9)]]);
+    const cut = ((await row("seen-orders")).value as string).slice(0, -40);
+    await raw.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-orders'`, [id, cut]);
+    const named = { status: 1, stderr: expect.stringContaining(`does not open: "seen-orders" of account ${id}`) };
+    expect(script([])).toMatchObject(named);
+    expect(await isSmall("seen-products")).toBe(true);
+    expect(script(["--write"])).toMatchObject(named);
+    expect((await row("seen-orders")).value).toBe(cut);
+    expect(await isSmall("seen-products")).toBe(false);
+    expect(await values.savedValue(pool, id, "seen-products")).toBe(list(9));
   });
 });
