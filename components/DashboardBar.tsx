@@ -53,6 +53,7 @@ import { DkIcon, type DkIconName } from "./dash/Icon";
 import { Toaster } from "./dash/Toast";
 import { PillGroup } from "./dash/PillGroup";
 import { openDesigner } from "./openDesigner";
+import { holdScrollOnPhone } from "./scrollLock";
 import { menuEntries, menuFoot, tt, type Section } from "./dashMenu";
 
 export type { Section } from "./dashMenu";
@@ -580,6 +581,8 @@ export function DashboardBar({
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  /* the page behind the phone's menu stays where it is */
+  useEffect(() => (mobileOpen ? holdScrollOnPhone() : undefined), [mobileOpen]);
   /* the menu holding the open page starts open  */
   const [openKey, setOpenKey] = useState<string | null>(parentOf ?? (["orders", "products", "marketing", "store", "pages"].includes(active) ? active : null));
 
