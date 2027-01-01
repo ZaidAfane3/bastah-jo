@@ -121,9 +121,6 @@ export default async function RootLayout({
           <ErrorShake />
           {children}
         </PrefsProvider>
-        <noscript>
-          <style>{`[data-skeleton-overlay]{display:none}`}</style>
-        </noscript>
       </body>
     </html>
   );
