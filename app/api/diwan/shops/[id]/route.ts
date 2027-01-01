@@ -166,8 +166,8 @@ export const GET = staffRoute("shops.read", async (_req, staff, ctx) => {
       can(staff, "audit.read"),
       `SELECT l.id, l.at, l.staff_id, st.name AS staff_name, l.action, l.target_type, l.target_id, l.reason, l.meta
          FROM audit_log l LEFT JOIN staff st ON st.id = l.staff_id
-        WHERE ${aboutShopSql("l", "$1")} AND ${SHOWN_SQL("l")} ORDER BY l.at DESC, l.id DESC`,
-      `SELECT count(*)::int AS n FROM audit_log l WHERE ${aboutShopSql("l", "$1")} AND ${SHOWN_SQL("l")}`,
+        WHERE ${aboutShopSql("l", "$1")} AND ${SHOWN_SQL("l")} AND l.action <> 'claude.asked' ORDER BY l.at DESC, l.id DESC`,
+      `SELECT count(*)::int AS n FROM audit_log l WHERE ${aboutShopSql("l", "$1")} AND ${SHOWN_SQL("l")} AND l.action <> 'claude.asked'`,
       HISTORY,
     ),
     /* its return requests: the order's number and where each stands, never the customer, the products or the note */

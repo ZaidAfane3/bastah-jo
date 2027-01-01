@@ -141,6 +141,9 @@ export type PlatformSettings = {
   /* Meta Pixel in stores (owner, 29 Dec 2026). Off: no store asks its visitors about it or sends Meta anything, whatever its
      merchant saved; his ID stays (server/metaPixel.ts) */
   meta_pixel: { on: boolean };
+  /* «Diwan في Claude» (owner, 1 Jan 2027): whether Bastah's team may connect Claude to Diwan (server/staffConnect). Off:
+     nobody can connect and every question is refused, with what was connected before too. */
+  staff_claude: { on: boolean };
   /* whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified (owner, 15 Dec 2026),
      besides by email. Off: the phone is not offered in Settings or the 2-step ask, turning it on with a phone is refused
      (app/api/auth/totp/setup), and accounts that chose it get their codes by email until it is back on
@@ -198,7 +201,7 @@ export type SettingKey = keyof PlatformSettings;
    depends on another company, costs money or isn't finished, and what sends by itself. Everything else a
    merchant has is simply on for every store: a new feature gets no switch here unless the owner asks for one
    (platformSettings.test.ts keeps the list). */
-export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel", "photo_ai"] as const;
+export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel", "photo_ai", "staff_claude"] as const;
 
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults", and the switches and limits taken out on 29 Dec 2026: "invoice_printing", "invoice_marks", "invoice_emails",
@@ -207,7 +210,7 @@ export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "p
    "best_selling", "coupon_guesses", "sales_tax", "bastah_card", "arrived_reminder", "cart_reminders",
    "campaign_limits", "campaign_tracking", "heard_about", "support_reply_hours", "store_legal_templates") is never read, sent or shown; the free themes and the search engine defaults are set in
    the code (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai", "photo_credits"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai", "photo_credits", "staff_claude"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
    whether merchants can connect a domain.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
@@ -272,6 +275,8 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   plans: PLANS_DEFAULT,
   plan_cliq: PLAN_CLIQ_DEFAULT,
   meta_pixel: { on: true },
+  /* off until the team turns it on */
+  staff_claude: { on: false },
   /* off until WhatsApp is set up (15 Dec 2026): 2-step codes by email only */
   two_step_phone: { on: false },
   /* SAMPLE value (15 Dec 2026), not decided: 500 WhatsApp messages a day for all of Bastah */
@@ -596,6 +601,7 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "custom_domains":
     case "google_analytics":
     case "meta_pixel":
+    case "staff_claude":
       return isObj(v) && typeof v.on === "boolean" ? { on: v.on } : null;
     case "plans":
       return cleanPlans(v);

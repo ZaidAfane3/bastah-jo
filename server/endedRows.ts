@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { db } from "./db";
 import { clearOldPhotos } from "./photoAi";
+import { endOldStaffConnections } from "./staffConnect/access";
 
 /* The sign-ins, emailed codes and unfinished sign-ups that have ended are deleted once a day (and a minute after the
    server starts: instrumentation.ts), so a sign-up nobody finished keeps nobody's details on a quiet site. None of these
@@ -19,6 +20,9 @@ const ENDED: { table: string; where: string }[] = [
   { table: "connect_tokens", where: `expires_at < now()` },
   /* an app that stopped renewing: it can't read any more */
   { table: "app_connections", where: `NOT EXISTS (SELECT 1 FROM connect_tokens t WHERE t.connection_id = app_connections.id)` },
+  /* the same of Bastah's team; the connections themselves end below, each with its line in Diwan's log */
+  { table: "staff_connect_requests", where: `expires_at < now()` },
+  { table: "staff_connect_tokens", where: `expires_at < now()` },
   { table: "signup_pending", where: `expires_at < ${DAY_AGO}` },
   { table: "email_codes", where: `expires_at < ${DAY_AGO}` },
   /* the emails that never went, for Diwan > Emails: a month of them (server/emailTrouble.ts FAILED_DAYS) */
@@ -37,6 +41,10 @@ export async function deleteEndedRows(q: Pick<Pool, "query">): Promise<boolean> 
       console.error(`[clean-up] ended rows of ${t.table} not deleted:`, (e as Error)?.message ?? e);
     }
   }
+  await endOldStaffConnections(q).catch((e) => {
+    ok = false;
+    console.error("[clean-up] ended staff connections not deleted:", (e as Error)?.message ?? e);
+  });
   /* a new photo nobody used: its picture, not its row (Diwan sets the days) */
   await clearOldPhotos(q).catch((e) => {
     ok = false;

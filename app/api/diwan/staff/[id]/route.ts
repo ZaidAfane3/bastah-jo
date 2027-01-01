@@ -10,12 +10,13 @@ import { audit, staffRoute } from "@/server/staff";
 import { tellOtherStaff } from "@/server/staffNotice";
 import { emailApproveRef, emailChangeRef, forgetDevices } from "@/server/staffSignin";
 import { passwordAgain } from "@/server/staffConfirm";
+import { endStaffConnections } from "@/server/staffConnect/access";
 
 export const dynamic = "force-dynamic";
 
 /* One change to a staff member, sent as { action, ... } (every staff member is an owner: Diwan has no roles):
-     active    { active: boolean }              deactivate (signs them out everywhere, forgets their browsers) or bring back
-     password  { password }                     a new temporary password (signs them out, forgets their browsers); they
+     active    { active: boolean }              deactivate (signs them out everywhere, forgets their browsers, ends their Claude) or bring back
+     password  { password }                     a new temporary password (the same endings); they
                                                 choose their own at the next sign-in
      email     { email }                        corrects another member's email while it is NOT confirmed yet (a typo
                                                 when they were added): their sign-in codes go to the new address, and
@@ -74,6 +75,8 @@ export const PATCH = staffRoute("staff", async (req: NextRequest, me, { params }
     };
     /* every session ends, and every remembered browser asks for the emailed code again (server/staffSignin.ts) */
     const signOutEverywhere = async () => {
+      /* and what they connected to Diwan (server/staffConnect) */
+      await endStaffConnections(req, me.id, id, action === "password" ? "password" : "access", c);
       await c.query(`DELETE FROM staff_sessions WHERE staff_id = $1`, [id]);
       await forgetDevices(id, { q: c });
     };
@@ -83,6 +86,8 @@ export const PATCH = staffRoute("staff", async (req: NextRequest, me, { params }
       if (!body.active && (await lastOwner())) throw new Bad("last-owner");
       await c.query(`UPDATE staff SET active = $2 WHERE id = $1`, [id, body.active]);
       if (!body.active) await signOutEverywhere();
+      /* nor does one Claude was given at the very moment their access went come back with them */
+      else await endStaffConnections(req, me.id, id, "access", c);
       meta = { before: s.active, after: body.active };
     } else if (action === "password") {
       await c.query(`UPDATE staff SET password_hash = $2, must_change_password = true WHERE id = $1`, [id, hash]);

@@ -46,6 +46,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/campaigns", en: "Store campaigns", ar: "حملات المتاجر", perm: "shops.read", group: "merchants", icon: "send" },
   { href: "/diwan/settings", en: "Platform settings", ar: "إعدادات المنصة", perm: "settings", group: "foot", icon: "cog" },
   { href: "/diwan/staff", en: "Staff", ar: "الفريق", perm: "staff", group: "foot", icon: "users" },
+  /* Claude for Bastah's own team (owner, 1 Jan 2027; components/diwan/staffClaude.ts) */
+  { href: "/diwan/claude", en: "Diwan in Claude", ar: "Diwan في Claude", perm: "shops.read", group: "foot", icon: "link" },
   /* the two logs: what Diwan's team did, and what merchants did with their accounts and stores (LogPage.tsx's tabs) */
   { href: "/diwan/activity", en: "Staff log", ar: "سجل الفريق", perm: "audit.read", group: "logs", icon: "log" },
   { href: "/diwan/merchant-log", en: "Merchant log", ar: "سجل التجار", perm: "shops.read", group: "logs", icon: "log" },
@@ -150,6 +152,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/staff": {
     en: "Who can sign in to Diwan. Add someone, reset a password or take their access away. Every member can do everything here.",
     ar: "من يستطيع الدخول إلى Diwan. أضف عضوًا، أو أعد تعيين كلمة مرور، أو أزل صلاحية الدخول. كل عضو يستطيع فعل كل شيء هنا.",
+  },
+  "/diwan/claude": {
+    en: "Connect your own Claude to Diwan and ask about stores, payments and tickets in your own words. It only reads, and never sees a merchant's account details or a store's customer list. Store names and ticket subjects are shown as merchants wrote them. Here you see what is connected and can disconnect it.",
+    ar: "اربط Claude الخاص بك بـ Diwan واسأل عن المتاجر والمدفوعات والتذاكر بكلماتك. يقرأ فقط، ولا يرى بيانات حساب التاجر أو قائمة عملاء المتجر. وتظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. ترى هنا ما هو مرتبط وتستطيع فصله.",
   },
   "/diwan/activity": {
     en: "What Diwan's staff did: signing in and every change they made, newest first. No one can edit or delete it.",
