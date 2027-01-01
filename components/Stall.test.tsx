@@ -11,6 +11,7 @@ vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), useP
 import { HappyWord } from "./Stall";
 import { Experience, Headline, Industries } from "./Sections";
 import { IndustriesPage } from "./site/industries";
+import { INDUSTRIES_PAGE } from "./site/industriesContent";
 import { SiteSkeleton } from "./site/SiteSkeleton";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
@@ -42,15 +43,22 @@ describe("the drawn sections", () => {
     expect(ar.match(/class="bst-item"/g)).toHaveLength(SITE_DEFAULTS.industries.items.length);
     expect(ar).not.toContain("bst-goods__all");
     expect(ar.indexOf("bst-goods")).toBeLessThan(ar.indexOf("inds--rows"));
+    /* it stands in place of the page's title, under the breadcrumbs, and its own line is the title (owner, 2 Jan 2027) */
+    expect(ar).toMatch(/<section class="phero pattern">(?:(?!<\/section>).)*<section class="bst-goods"[^>]*><h1 class="h2">/);
+    expect(ar).not.toContain(INDUSTRIES_PAGE.headline.before.ar);
     const en = html("en");
     expect(en).not.toContain("bst-goods");
     expect(en).toContain(SITE_DEFAULTS.industries.title.before.en);
+    expect(en.match(/<h1/g)).toHaveLength(1);
+    expect(en).toContain(INDUSTRIES_PAGE.headline.before.en);
     /* its loading screen keeps the same places */
     const wait = () => renderToStaticMarkup(createElement(SiteSkeleton, { page: "/industries" }));
     expect(wait()).not.toContain("bst-goods");
     expect(wait()).toContain(SITE_DEFAULTS.industries.title.before.en);
     page.lang = "ar";
     expect(wait()).toContain("bst-goods__stall");
+    expect(wait().match(/<h1/g)).toHaveLength(1);
+    expect(wait()).not.toContain(INDUSTRIES_PAGE.headline.before.ar);
   });
   it("only the home page's stall goes on to the next good by itself", () => {
     expect(css("Sections.tsx")).toContain("turns={!here}");
