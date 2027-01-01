@@ -83,7 +83,13 @@ function draw(): Page {
 
 /* ---------------- the browser: a page just opened, by a merchant who chose English ---------------- */
 const left = vi.hoisted(() => vi.fn(async (_lang: string) => null));
-vi.mock("./themes", async (real) => ({ ...(await real<object>()), leaveUnboughtTheme: left }));
+vi.mock("./themes", () => ({ leaveUnboughtTheme: left, findTheme: () => null, themeAddress: (id: string) => id }));
+/* a store on a paid theme it did not buy, once the test says so */
+const paid = vi.hoisted(() => ({ on: false }));
+vi.mock("./merchantApi", async (real) => ({ ...(await real<object>()), onServer: () => paid.on }));
+vi.mock("./themeAccess", () => ({ refreshThemeAccess: async () => true, themeAccess: () => ({ paid: new Set(["zz-paid"]), bought: new Set() }) }));
+vi.mock("./store/memory", async (real) => ({ ...(await real<object>()), ready: async () => true, kindNow: () => ({ owned: [], custom: [], names: {}, active: "zz-paid" }) }));
+vi.mock("./lateCode", () => ({ lateCode: (load: () => unknown) => load() }));
 /* a drawer draws in its place */
 vi.mock("react-dom", async (real) => ({ ...(await real<object>()), createPortal: (x: ReactNode) => x }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
@@ -119,9 +125,12 @@ describe("a page opened whole by a merchant who chose English", () => {
     location.search = "";
     expect(written.join(" ")).not.toMatch(/plan/i);
   });
-  it("asks once for the free theme's words and his copy's name in English", () => {
+  it("asks once for the free theme's words and his copy's name in English", async () => {
+    paid.on = true;
     root = createElement(PrefsProvider, null, createElement(ThemeAccessNotice));
     draw();
+    await vi.waitFor(() => expect(left).toHaveBeenCalled());
+    paid.on = false;
     expect(left.mock.calls).toEqual([["en"]]);
   });
   /* told at once, React takes a page in view off again until the rest of its code comes */

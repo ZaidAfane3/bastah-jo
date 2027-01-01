@@ -10,7 +10,7 @@ import { LIMITS } from "./diwan/platformSettings";
 import { isStaffPage } from "./diwan/nav";
 import { signedInAs } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
-import { onPages, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPages, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { pageLocal, pageTab, type PageStorage } from "./pageStorage";
 import { PopStyle, usePopupKeys } from "./popupOver";
 import { usePrefs } from "./Prefs";
@@ -28,11 +28,11 @@ import { DK_ICONS } from "./dash/iconData";
 
    The order after signing in: this one first, then the 2-step sign-in ask (TwoStepPrompt.tsx waits while
    heardAboutPending() says so, and tries again on onHeardAboutChange), then the store setup steps. Bastah's pop-ups and
-   the rejected-document one wait too: this one takes the tab's pop-up place (MerchantPopup.tsx popupSlot) as the page
+   the rejected-document one wait too: this one takes the tab's pop-up place (popupSlot.ts popupSlot) as the page
    opens, while it asks the server.
 
    When it shows: as a page opens (the dashboard's bar draws it on every merchant page, /onboarding included), only if
-   nothing was started there meanwhile and the page is calm (MerchantPopup.tsx watchStarted / pageIsCalm, the rule every
+   nothing was started there meanwhile and the page is calm (popupSlot.ts watchStarted / pageIsCalm, the rule every
    pop-up follows) and the server answered within LATE; otherwise on the next page that opens (the answer is kept for
    this tab, so then it shows at once). Never in the designer, the platform tour, staff (Diwan) pages or a store's public
    pages. Signed in on Bastah's server only. Esc is "Skip". */

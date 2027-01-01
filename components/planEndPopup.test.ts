@@ -19,7 +19,7 @@ vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("./DashModal", () => ({ DashModal: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 vi.mock("./jordanTime", async (real) => ({ ...(await real<object>()), storeToday: () => now.today }));
-vi.mock("./MerchantPopup", () => ({
+vi.mock("./popupSlot", () => ({
   popupSlot: now.slot, onPopupSlot: on, popupSlotChanged: () => {},
   onPages: (p: string, all: string[]) => all.some((x) => p === x || p.startsWith(`${x}/`)),
   watchStarted: () => ({ busy: () => now.busy, stop: () => {} }),
