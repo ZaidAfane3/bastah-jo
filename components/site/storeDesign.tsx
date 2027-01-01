@@ -2,7 +2,7 @@
 
 import { landingPicture } from "@/components/landingPicture";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import { BrowserShot, RowText } from "./solutionsB";
 import { DesignerDemo, HeroArt } from "./solutionsBLive";
 import { STORE_DESIGN as C, STORE_DESIGN_META } from "./storeDesignContent";
@@ -41,6 +41,7 @@ export function StoreDesignPage() {
         </div>
       </section>
       <PageFaq items={C.faq} />
+      <PageLinks path="/solutions/store-design" />
       <PageCta />
     </>
   );

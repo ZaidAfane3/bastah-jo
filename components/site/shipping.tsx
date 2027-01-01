@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { refreshPublicSettings, shipWords, usePublicSettings, useSettingsHeard } from "@/components/platformPublic";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import { SHIPPING } from "./shippingContent";
 import { DELIVERY_Q } from "@/components/siteContent";
 import { ShipArt, ShotBrowser, SiteRows, TextRow } from "./solutionsAParts";
@@ -65,6 +65,7 @@ export function ShippingPage() {
         </div>
       </SiteRows>
       <PageFaq items={faq} />
+      <PageLinks path="/solutions/shipping" />
       <PageCta />
     </>
   );

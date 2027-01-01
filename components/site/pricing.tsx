@@ -8,7 +8,7 @@ import { payPlanHref } from "@/components/planPay";
 import { isPlanId } from "@/components/plans";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq } from "./parts";
+import { PageCta, PageFaq, PageLinks } from "./parts";
 import { PLANS, PRICING_FAQ, PRICING_META, PRICING_WORDS, type PlanIcon } from "./pricingContent";
 import "./pricing.css";
 
@@ -201,6 +201,7 @@ export function PricingPage() {
     <>
       <PricingSky />
       <PageFaq items={PRICING_FAQ} />
+      <PageLinks path="/pricing" />
       <PageCta />
     </>
   );

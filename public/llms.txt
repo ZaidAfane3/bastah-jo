@@ -15,6 +15,7 @@
 - Store designer: ready themes; click any part of the store to change its words, pictures, colours and order of sections.
 - Store address: each store lives at bastah.co/<store-link>, with a link name the merchant chooses.
 - Products: pictures, prices, sale prices, sizes for clothing and shoes, stock, categories.
+- Digital products: files, courses and digital cards, with no delivery fee. The merchant sends the file, link or code to the customer; Bastah doesn't send it automatically.
 - Orders: every order in the dashboard; customers order without signing up.
 - Returns: a customer asks for a return from his account, or from the private link in his order email, or with his order number and a code sent to his email. The merchant accepts or refuses it, and chooses how many days returns stay open.
 - Customer accounts: one account across every Bastah store, made automatically by a customer's first order (checkout asks everyone for an email). He signs in with his email and a code sent to it to see his orders in every Bastah store, the ones awaiting payment, his details, and whether stores may send him promotional messages. The emails about an order open that order there, and he is told by email when an order is cancelled. While he is signed in, the checkout fills in his name, mobile and email.
@@ -42,6 +43,7 @@
 - مصمم المتجر: ثيمات جاهزة، واضغط على أي جزء من المتجر لتغيير نصوصه وصوره وألوانه وترتيب أقسامه.
 - عنوان المتجر: كل متجر على العنوان bastah.co/<رابط-المتجر> باسم رابط يختاره التاجر.
 - المنتجات: صور وأسعار وأسعار تخفيض ومقاسات للملابس والأحذية ومخزون وتصنيفات.
+- المنتجات الرقمية: ملفات ودورات وبطاقات رقمية، دون رسوم توصيل. يرسل التاجر الملف أو الرابط أو الرمز إلى العميل، ولا ترسله بسطة تلقائيًا.
 - الطلبات: كل طلب في لوحة التحكم، ويطلب العملاء دون تسجيل.
 - الإرجاع: يطلب العميل الإرجاع من حسابه، أو من الرابط الخاص في رسالة طلبه، أو برقم طلبه ورمز يصل إلى بريده. يقبله التاجر أو يرفضه، ويحدد كم يومًا يبقى الإرجاع متاحًا.
 - حسابات العملاء: حساب واحد عبر كل متاجر بسطة، يُنشأ تلقائيًا مع أول طلب للعميل فيه بريده الإلكتروني. يدخل ببريده ورمز يصل إليه ليرى طلباته في كل متاجر بسطة، والطلبات بانتظار الدفع، وبياناته، وهل تُرسل له المتاجر رسائل ترويجية. تفتح رسائل الطلب ذلك الطلب في حسابه، وتصله رسالة إذا أُلغي طلبه. وما دام داخلًا إلى حسابه، تملأ صفحة الدفع اسمه ورقمه وبريده.
