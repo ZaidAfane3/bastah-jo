@@ -11,8 +11,10 @@ export const EMAIL_MAX = 254;
 export const SEARCH_BOX_MAX = 100;
 /** A customer's first or last name in his store account */
 export const SHOPPER_NAME_MAX = 40;
-/** The store page's contact form */
+/** The store page's contact form, and the one on Bastah's own Contact page */
 export const CONTACT_LIMITS = { name: 80, email: 120, phone: ANY_PHONE_MAX, message: 1500 } as const;
+/** Faster than this from showing a contact form to sending it is a script (ms) */
+export const CONTACT_HUMAN_MS = 3000;
 
 /** What staff type in Diwan */
 export const STAFF_TEXT = {

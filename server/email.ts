@@ -23,7 +23,8 @@ import { giveWay } from "./orderPace";
 
    Every email carries a Reply-To, Bastah's own contact address (REPLY_TO; owner, 27 Dec 2026): EMAIL_FROM's mailbox takes
    no replies. A store's emails too: a reply never goes to the store, so neither a merchant's nor a customer's address ever
-   shows to the other (a merchant writes to his customers through Bastah: server/customerMail.ts).
+   shows to the other (a merchant writes to his customers through Bastah: server/customerMail.ts). The one exception goes to
+   Bastah's own team: a message from the website's contact form is answered to the visitor (server/siteContact.ts).
 
    What is sent never goes to the log: a failure is logged with Resend's status only, never the address or the text. */
 
@@ -63,7 +64,7 @@ function fromOf(e: Pick<Email, "sender" | "mailbox">, from: string): string {
 /* what Resend is sent for one email */
 const payloadOf = (e: Email, from: string) => ({
   from: fromOf(e, from),
-  reply_to: REPLY_TO,
+  reply_to: e.replyTo || REPLY_TO,
   to: (Array.isArray(e.to) ? e.to : [e.to]).filter(Boolean),
   subject: e.subject,
   text: textOf(e),

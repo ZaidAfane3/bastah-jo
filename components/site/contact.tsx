@@ -1,9 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CONTACT_HUMAN_MS, CONTACT_LIMITS } from "@/components/limits";
 import { Arrow, Icon, menuIcons } from "@/components/Nav";
 import { CopyButton, copyWords } from "@/components/CopyButton";
 import { supportLinks, useSupportContact } from "@/components/platformPublic";
+import { visitorEmail } from "@/components/safeOrder";
+import { SAME_PRESS_MS, sendChange } from "@/components/sendChange";
+import { useBoxErrors, useSending } from "@/components/useSending";
 import { useHomeLink, useSite } from "@/components/useSiteContent";
 import { PageHero } from "./parts";
 import { ABOUT_WORDS } from "./aboutContent";
@@ -11,10 +15,11 @@ import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import "./resources.css";
 
 /* The Contact page (/contact): one white panel with the ways to reach Bastah as rows (email, phone or WhatsApp, the
-   place, the commercial registration) and the FAQ link as its last row, beside the mock-up's form. Email, phone and WhatsApp are the
+   place, the commercial registration) and the FAQ link as its last row, beside the form. Email, phone and WhatsApp are the
    ones staff set in Diwan (Platform settings > Support contact, platformPublic.ts supportLinks); with no phone or
-   WhatsApp set, the phone card keeps its "to confirm" note. The form is a preview: it sends nothing (its note says so),
-   and sending only shows the thank-you line. Words: components/site/contactContent.ts (and the shared ones of
+   WhatsApp set, the phone card keeps its "to confirm" note. The form sends the
+   visitor's message to the team by email (POST /api/site-contact, server/siteContact.ts); when it can't, it says so, keeps his words
+   and gives the email address. Words: components/site/contactContent.ts (and the shared ones of
    siteContent.ts and aboutContent.ts). Styles: resources.css (.ct). */
 
 /* Two-tone icons (CLAUDE.md): the outline in --icon-line, one shape in --icon-tint (.ct-ic in resources.css) */
@@ -90,6 +95,140 @@ function Way({ icon, label, value, href, external, copy, ltr }: {
   );
 }
 
+const EMPTY = { name: "", email: "", message: "" };
+type Box = keyof typeof EMPTY;
+
+/** The form beside them. `address`: the email the visitor is given when his message could not be sent. */
+function ContactForm({ title, address }: { title?: string; address: string }) {
+  const { lang } = useSite();
+  const w = CONTACT_WORDS.form;
+  const id = useId();
+  const [form, setForm] = useState(EMPTY);
+  /* which words (contactContent.ts) each box shows; `note`: why the whole message did not go */
+  const [errs, setErrs] = useBoxErrors<Partial<Record<Box, "needName" | "needEmail" | "badEmail" | "needMessage">> & { note?: "failed" | "slow" }>({ ...form, note: form });
+  const sending = useSending();
+  const [sent, setSent] = useState(false);
+  const sentAt = useRef(0);
+  const done = useRef<HTMLDivElement>(null);
+  /* a box no person sees: a script that fills every box is answered as if sent, and nothing goes */
+  const [trap, setTrap] = useState("");
+  const opened = useRef(0);
+  /* how long this message took to write: the same when it is sent again after a lost answer (one message, not two) */
+  const took = useRef(0);
+  useEffect(() => void (opened.current = Date.now()), []);
+  const set = (k: Box, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setSent(false);
+  };
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const box = e.currentTarget;
+    /* (a double click's second press can come after the answer, on the boxes just emptied) */
+    if (sending.busy || (sent && Date.now() - sentAt.current < SAME_PRESS_MS)) return;
+    const email = visitorEmail(form.email);
+    const show = (bad: string[]) => {
+      setErrs({
+        ...(bad.includes("name") ? { name: "needName" } : {}),
+        ...(bad.includes("email") ? { email: form.email.trim() ? "badEmail" : "needEmail" } : {}),
+        ...(bad.includes("message") ? { message: "needMessage" } : {}),
+      });
+      requestAnimationFrame(() => box.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+    };
+    const bad = [...(form.name.trim() ? [] : ["name"]), ...(email ? [] : ["email"]), ...(form.message.trim() ? [] : ["message"])];
+    setSent(false);
+    if (bad.length) return show(bad);
+    setErrs({});
+    const r = await sending.send(async () => {
+      /* the server takes a form sent sooner than this for a script's: a quick person waits the rest of it out */
+      const early = took.current ? 0 : CONTACT_HUMAN_MS - (Date.now() - opened.current);
+      if (early > 0) await new Promise((go) => setTimeout(go, early));
+      took.current ||= Date.now() - opened.current;
+      return sendChange("/api/site-contact", "POST", { name: form.name.trim(), email, message: form.message.trim(), lang, website: trap, took: took.current });
+    });
+    if (!r) return;
+    sending.reset();
+    if (r.ok && r.data?.result === "ok") {
+      took.current = 0;
+      opened.current = sentAt.current = Date.now();
+      setForm(EMPTY);
+      setSent(true);
+      requestAnimationFrame(() => done.current?.focus());
+      return;
+    }
+    const fields = ((r.data?.fields ?? []) as string[]).filter((f) => f in EMPTY);
+    if (r.status === 400 && fields.length) return show(fields);
+    setErrs({ note: r.status === 429 ? "slow" : "failed" });
+  };
+  const box = (k: Box) => ({
+    value: form[k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, e.target.value),
+    maxLength: CONTACT_LIMITS[k],
+    required: true,
+    "aria-invalid": !!errs[k],
+    "aria-describedby": errs[k] ? `${id}-${k}` : undefined,
+  });
+  const err = (k: Box) => {
+    const why = errs[k];
+    return (
+      why && (
+        <p id={`${id}-${k}`} className="ct__err text-dk-bad">
+          {w[why][lang]}
+        </p>
+      )
+    );
+  };
+  const note = errs.note && w[errs.note][lang].split("{email}");
+  /* (the form's class never changes: the page's opening animation, Sections.tsx Reveals, adds its own there, and a new one
+     from here would take it away and leave the form unseen) */
+  return (
+    <form ref={sending.hold} className="form ct__form" data-rv="l" noValidate onSubmit={(e) => void submit(e)}>
+      {title && <h2 className="ct__title">{title}</h2>}
+      <div aria-hidden className="sr-only">
+        <label>
+          Website
+          <input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+        </label>
+      </div>
+      <div className="ct__box">
+        <label>
+          {w.name[lang]}
+          <input autoComplete="name" {...box("name")} />
+        </label>
+        {err("name")}
+      </div>
+      <div className="ct__box">
+        <label>
+          {w.email[lang]}
+          <input type="email" autoComplete="email" dir="ltr" {...box("email")} />
+        </label>
+        {err("email")}
+      </div>
+      <div className="ct__box">
+        <label>
+          {w.message[lang]}
+          <textarea rows={5} {...box("message")} />
+        </label>
+        {err("message")}
+      </div>
+      <button className="ct__send bg-ink text-onink hover:bg-deep" type="submit" aria-busy={sending.busy} data-save-state="">
+        {(sending.busy ? w.sending : w.send)[lang]}
+      </button>
+      {note && (
+        <p role="alert" className="ct__err text-dk-bad">
+          {note[0]}
+          <a href={`mailto:${address}`} dir="ltr">
+            {address}
+          </a>
+          {note[1]}
+        </p>
+      )}
+      <div hidden={!sent} className="form__done" tabIndex={-1} role="status" ref={done}>
+        {w.done[lang]}
+      </div>
+    </form>
+  );
+}
+
 export function ContactPage() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
@@ -100,8 +239,6 @@ export function ContactPage() {
   const faq = s.nav.resourceLinks.find((l) => l.href === "/faq");
   /* the form's title: the Contact menu item's line («راسلنا في أي وقت.») */
   const write = s.nav.resourceLinks.find((l) => l.href === "/contact");
-  const [sent, setSent] = useState(false);
-  const done = useRef<HTMLDivElement>(null);
   return (
     <>
       <PageHero crumbs={[{ label: CONTACT_META.title }]} eyebrow={w.eyebrow} title={w.headline} lead={w.lead} actions={false} />
@@ -128,37 +265,7 @@ export function ContactPage() {
               </a>
             )}
           </div>
-          <form
-            className={`form ct__form${sent ? " sent" : ""}`}
-            data-rv="l"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-              requestAnimationFrame(() => done.current?.focus());
-            }}
-          >
-            {write && <h2 className="ct__title">{write.desc}</h2>}
-            <label>
-              {w.form.name[lang]}
-              <input name="name" autoComplete="name" required />
-            </label>
-            <label>
-              {w.form.email[lang]}
-              <input name="email" type="email" autoComplete="email" required dir="ltr" />
-            </label>
-            <label>
-              {w.form.message[lang]}
-              <textarea name="message" rows={5} required />
-            </label>
-            <button className="ct__send bg-ink text-onink hover:bg-deep" type="submit">
-              {w.form.send[lang]}
-            </button>
-            <p className="form__note">{w.form.note[lang]}</p>
-            <div className="form__done" tabIndex={-1} role="status" ref={done}>
-              {w.form.done[lang]}
-            </div>
-          </form>
+          <ContactForm title={write?.desc} address={email} />
         </div>
       </section>
     </>

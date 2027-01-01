@@ -6,7 +6,7 @@ import { bi } from "./words";
    read the title and description too.
 
    The questions and answers are the mock-up's, word for word (Dukkan-Dashboard-Redesign faq.html / faq-en.html), by the
-   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q). */
+   owner's decision of 7 Dec 2026: the site is not public yet; later features have their own (ADS_Q, CLAUDE_Q), and so does how to reach the team. */
 
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
@@ -77,6 +77,13 @@ export const FAQ_ITEMS: SiteQuestion[] = [
     a: bi(
       "Yes. Bastah is a Jordanian company registered with the Ministry of Industry, Trade and Supply, commercial registration 016703, based in Amman.",
       "نعم. بسطة شركة أردنية مسجّلة لدى وزارة الصناعة والتجارة والتموين، ورقم السجل التجاري 016703، ومقرّها في عمّان.",
+    ),
+  },
+  {
+    q: bi("How do I reach Bastah's team?", "كيف أتواصل مع فريق بسطة؟"),
+    a: bi(
+      "Write to us in the form on the Contact page. Your message reaches the team by email, and we reply to the email address you give. If you have a store, you can also open a support ticket from your dashboard.",
+      "اكتب لنا في النموذج في صفحة «تواصل معنا». تصل رسالتك إلى الفريق بالبريد الإلكتروني، ونرد على البريد الذي تكتبه. وإن كان لديك متجر، يمكنك أيضًا فتح تذكرة دعم من لوحة التحكم.",
     ),
   },
   {

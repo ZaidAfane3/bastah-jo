@@ -7,7 +7,7 @@ import { notify } from "./notify";
 import { publicStore } from "./publicStore";
 import { findShop, isOpen } from "./storeOrders";
 import { langOr } from "@/components/langs";
-import { CONTACT_LIMITS } from "@/components/limits";
+import { CONTACT_HUMAN_MS, CONTACT_LIMITS } from "@/components/limits";
 import { isObj } from "@/components/isObj";
 
 /* «نموذج تواصل» / "Contact form": a visitor's message from a store's contact block (POST /api/public/store/<link>/contact,
@@ -22,9 +22,6 @@ import { isObj } from "@/components/isObj";
 
    Spam: a hidden field people never fill ("website") and a form sent less than 3 seconds after it showed are answered
    "ok" and dropped, so a script learns nothing; the route limits how many come from one visitor and to one store. */
-
-/* faster than this from showing the form to sending it is a script (ms) */
-const HUMAN_MS = 3000;
 
 export type ContactResult =
   | { status: 200; body: { result: "ok" }; kept: boolean }
@@ -75,7 +72,7 @@ export async function contactMessage(slug: unknown, body: Record<string, unknown
   if (!(await hasContactForm(shop.slug))) return { status: 404, body: { result: "none" }, kept: false };
   /* a script: answered as sent, nothing kept */
   const took = Number(body.took);
-  if ((typeof body.website === "string" && body.website.trim()) || !Number.isFinite(took) || took < HUMAN_MS) return { status: 200, body: { result: "ok" }, kept: false };
+  if ((typeof body.website === "string" && body.website.trim()) || !Number.isFinite(took) || took < CONTACT_HUMAN_MS) return { status: 200, body: { result: "ok" }, kept: false };
   /* the notice's sealed free-text keys (server/crypto.ts PRIVATE_PARAMS: name, subject, note) carry the visitor's name, how
      to reach him and his message, so nothing private is stored plain. His email is masked in the bell and in the email
      (the whole one is asked for with a press: app/api/customer-email, owner, 29 Dec 2026). */

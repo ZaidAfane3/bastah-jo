@@ -59,6 +59,15 @@ export const FORMS = {
     website: z.string().max(500).optional(),
     took: z.union([z.number(), z.string().max(20)]).optional(),
   }),
+  /* the form on Bastah's own Contact page: app/api/site-contact */
+  siteContact: z.looseObject({
+    name: typed(2_000).optional(),
+    email: contact.optional(),
+    message: typed(20_000).optional(),
+    lang,
+    website: z.string().max(500).optional(),
+    took: z.number().optional(),
+  }),
   storeNewsletter: z.looseObject({ email: contact.optional(), lang, page: z.number().optional(), product: z.union([z.boolean(), someId]).optional() }),
   storeBackInStock: z.looseObject({ email: contact.optional(), lang, product: someId.optional(), size: z.string().max(200).nullish(), colour: z.string().max(200).nullish() }),
   storeCoupon: z.looseObject({ code: z.string().max(200).optional() }),
