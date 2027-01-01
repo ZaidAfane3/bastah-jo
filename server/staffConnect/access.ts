@@ -6,6 +6,7 @@ import { answerRequest, askToConnect, type Connected, inOne, markNow, markOf, re
 import { db } from "../db";
 import { readSetting } from "../settings";
 import { audit, type Staff } from "../staff";
+import { sealDeep } from "../crypto";
 import { sameHex } from "../tokenHash";
 
 /* «Diwan في Claude»: how a staff member's Claude gets to read Diwan. The way is the merchants' own (server/connect/access.ts:
@@ -13,7 +14,10 @@ import { sameHex } from "../tokenHash";
      - Diwan > Settings has a switch for it, off until staff turn it on, asked at every step but ending a connection;
      - whoever allowed it must still be an active staff member, with the same password and the permission, at every question;
      - a connection ends after STAFF_CLAUDE_DAYS, however often it is renewed;
-     - every one made or ended is in Diwan's activity log, saved together with it. */
+     - its renewing leaves one living chain (Side.againSeconds);
+     - every one made or ended is in Diwan's activity log, saved together with it. One that only stopped working (its time
+       is over, or the password was changed some other way) gets its line when it is next renewed or at the daily clean-up
+       (endOldStaffConnections). */
 
 export const STAFF_SCOPE = "diwan:read";
 /** What a staff member must be allowed to open to connect at all: the page with Diwan's first numbers. Each question asks
@@ -25,12 +29,18 @@ export const staffClaudeOn = async (): Promise<boolean> => (await readSetting("s
 /** The staff member behind a connection, as `can` and the tools know them */
 export type Reader = Pick<Staff, "id" | "role">;
 
+/* the staff rows before their connections, in one order, as taking a member's access away locks them
+   (app/api/diwan/staff/[id]): a line in the log points at a staff row too, so it would wait for it with a connection held */
+const lockStaff = async (c: Q, ids: string[]) => void (await c.query(`SELECT 1 FROM staff WHERE id = ANY($1::bigint[]) ORDER BY id FOR SHARE`, [ids]));
+
 const SIDE: Side = {
   tables: { requests: "staff_connect_requests", connections: "staff_connections", tokens: "staff_connect_tokens" },
   owner: "staff_id",
   passwordSql: `SELECT password_hash FROM staff WHERE id = $1 AND active`,
   most: 5,
   days: STAFF_CLAUDE_DAYS,
+  againSeconds: 10,
+  lockOwner: (c, id) => lockStaff(c, [id]),
   stands: async (c, id, mark) => {
     const { rows } = await c.query(`SELECT password_hash FROM staff WHERE id = $1 AND active`, [id]);
     const reader: Reader = { id, role: "owner" };
@@ -89,13 +99,36 @@ export async function staffConnections(staffId: string | null): Promise<StaffCon
 export async function disconnectStaff(req: NextRequest, me: Staff, id: string): Promise<boolean> {
   if (!/^\d{1,18}$/.test(id)) return false;
   return inOne(async (c) => {
+    const { rows: o } = await c.query(`SELECT staff_id FROM staff_connections WHERE id = $1`, [id]);
+    if (!o[0]) return false;
+    await lockStaff(c, [me.id, String(o[0].staff_id)]);
     const { rows } = await c.query(`DELETE FROM staff_connections WHERE id = $1 AND ($3 OR staff_id = $2) RETURNING staff_id, app`, [id, me.id, can(me, "staff")]);
     if (rows[0]) await line(req, me.id, "claude.disconnected", String(rows[0].staff_id), String(rows[0].app), null, c);
     return !!rows[0];
   });
 }
 
-/** Ends everything a member connected, in the change that takes their access away or resets their password (`c`) */
+/** Ends the connections that can't work any more and nobody ended: their time is over, or the member's access or password
+    changed. Each gets its line in the log, as its owner's, in the same statement (the daily clean-up, server/endedRows.ts). */
+export async function endOldStaffConnections(q: Q): Promise<void> {
+  const { rows } = await q.query(
+    `SELECT k.id, k.app, k.password_mark, s.active, s.password_hash,
+            k.ends_at <= now() OR NOT EXISTS (SELECT 1 FROM staff_connect_tokens t WHERE t.connection_id = k.id) AS over
+       FROM staff_connections k JOIN staff s ON s.id = k.staff_id`,
+  );
+  const whyOf = (r: (typeof rows)[number]): DisconnectWhy | null => (r.over ? "time" : !r.active ? "access" : sameHex(markOf(r.password_hash), r.password_mark) ? null : "gone");
+  const ended = rows.map((r) => ({ id: String(r.id), app: String(r.app), why: whyOf(r) })).filter((r) => r.why);
+  if (!ended.length) return;
+  await q.query(
+    `WITH o AS (SELECT id FROM staff WHERE id IN (SELECT staff_id FROM staff_connections WHERE id = ANY($1::bigint[])) ORDER BY id FOR SHARE),
+          gone AS (DELETE FROM staff_connections k USING o WHERE k.staff_id = o.id AND k.id = ANY($1::bigint[]) RETURNING k.id, k.staff_id)
+     INSERT INTO audit_log (staff_id, action, target_type, target_id, meta)
+     SELECT g.staff_id, 'claude.disconnected', 'staff', g.staff_id::text, m.meta::jsonb FROM gone g JOIN unnest($1::bigint[], $2::text[]) AS m (id, meta) USING (id)`,
+    [ended.map((r) => r.id), ended.map((r) => JSON.stringify(sealDeep({ app: r.app, why: r.why })))],
+  );
+}
+
+/** Ends everything a member connected, in the change that takes their access away or changes their password (`c`) */
 export async function endStaffConnections(req: NextRequest, by: string, staffId: string, why: "access" | "password", c: Q): Promise<void> {
   await c.query(`DELETE FROM staff_connect_requests WHERE staff_id = $1`, [staffId]);
   const { rows } = await c.query(`DELETE FROM staff_connections WHERE staff_id = $1 RETURNING app`, [staffId]);

@@ -58,6 +58,12 @@ export type Side = {
   most: number;
   /* the days a connection lasts however often it is renewed (the table then has `ends_at`); none: as long as it is renewed */
   days?: number;
+  /* locks whoever it belongs to before anything of theirs is locked, where a change to them locks them first too: two
+     changes at once then wait for each other in one order */
+  lockOwner?: (c: Q, owner: string) => Promise<void>;
+  /* one living chain of renewals: a renewing token used again within these seconds (its answer was lost) gives new ones
+     beside the first, and the first of them to be renewed ends the rest. None: AGAIN_SECONDS, and each goes on. */
+  againSeconds?: number;
   /* told in the same transaction of each connection that ended by itself */
   ended?: (c: Q, was: { id: string; owner: string; app: string; why: EndedWhy }) => Promise<void>;
 };
@@ -168,6 +174,10 @@ export type Connected = { tokens: Tokens; accountId: string; app: string; to: st
 export function takeCode(r: { code: string; clientId: string; redirect: string; verifier: string }, side: Side = STORE, made?: (c: Q, k: { id: string; owner: string; app: string }) => Promise<void>): Promise<Connected | null> {
   const { requests, connections } = side.tables;
   return inOne(async (c) => {
+    if (side.lockOwner) {
+      const { rows: o } = await c.query(`SELECT ${side.owner} AS owner FROM ${requests} WHERE code_hash = $1`, [tokenHash(r.code)]);
+      if (o[0]) await side.lockOwner(c, String(o[0].owner));
+    }
     const { rows } = await c.query(`SELECT *, ${side.owner} AS owner FROM ${requests} WHERE code_hash = $1 FOR UPDATE`, [tokenHash(r.code)]);
     const q = rows[0];
     if (!q) return null;
@@ -200,12 +210,20 @@ export function takeCode(r: { code: string; clientId: string; redirect: string; 
   });
 }
 
+/* whoever a token's connection belongs to, locked first (Side.lockOwner) */
+async function lockOwnerOf(c: PoolClient, hash: string, side: Side): Promise<void> {
+  if (!side.lockOwner) return;
+  const { rows } = await c.query(`SELECT k.${side.owner} AS owner FROM ${side.tables.tokens} t JOIN ${side.tables.connections} k ON k.id = t.connection_id WHERE t.token_hash = $1`, [hash]);
+  if (rows[0]) await side.lockOwner(c, String(rows[0].owner));
+}
+
 /** New tokens for a renewing one (used once), or null. One used again later than AGAIN_SECONDS ends the connection, and so
     does a refusal: the app drops its tokens then, and the settings would go on listing a connection nobody holds.
     Diwan's switch and his plan refuse no renewal: they are asked on every read (app/api/mcp). */
 export function renew(token: string, clientId: string, side: Side = STORE): Promise<Tokens | null> {
   const { connections, tokens } = side.tables;
   return inOne(async (c) => {
+    await lockOwnerOf(c, tokenHash(token), side);
     const { rows } = await c.query(
       `SELECT t.token_hash, t.expires_at <= now()${side.days ? " OR k.ends_at <= now()" : ""} AS old, k.id, k.${side.owner} AS owner, k.client_id, k.password_mark
          FROM ${tokens} t JOIN ${connections} k ON k.id = t.connection_id
@@ -220,12 +238,18 @@ export function renew(token: string, clientId: string, side: Side = STORE): Prom
       return null;
     }
     /* read again under the connection's lock: another request may have used it while this one waited */
-    const { rows: now } = await c.query(`SELECT used_at < now() - make_interval(secs => $2) AS late FROM ${tokens} WHERE token_hash = $1`, [t.token_hash, AGAIN_SECONDS]);
+    const { rows: now } = await c.query(`SELECT used_at IS NULL AS first, used_at < now() - make_interval(secs => $2) AS late FROM ${tokens} WHERE token_hash = $1`, [t.token_hash, side.againSeconds ?? AGAIN_SECONDS]);
     if (now[0]?.late || !(await side.stands(c, t.owner, t.password_mark))) {
       await endSome(c, side, `id = $1`, [t.id], now[0]?.late ? "stolen" : "gone");
       return null;
     }
     await c.query(`UPDATE ${tokens} SET used_at = COALESCE(used_at, now()) WHERE token_hash = $1`, [t.token_hash]);
+    if (side.againSeconds !== undefined && now[0]?.first) {
+      /* the app holds this one: what was given beside it ends, and the one before it can't be used again. Kept as used
+         long ago, so whoever still brings one is the thief the check above looks for. */
+      await c.query(`UPDATE ${tokens} SET used_at = '-infinity' WHERE connection_id = $1 AND kind = 'refresh' AND token_hash <> $2`, [t.id, t.token_hash]);
+      await c.query(`DELETE FROM ${tokens} WHERE connection_id = $1 AND kind = 'access'`, [t.id]);
+    }
     return newTokens(c, String(t.id), side);
   });
 }
@@ -238,6 +262,7 @@ export function revoke(token: string, clientId: string | null, side: Side = STOR
   const { connections, tokens } = side.tables;
   const hash = tokenHash(token);
   return inOne(async (c) => {
+    await lockOwnerOf(c, hash, side);
     const { rows } = await c.query(`SELECT t.kind, k.id, k.client_id FROM ${tokens} t JOIN ${connections} k ON k.id = t.connection_id WHERE t.token_hash = $1`, [hash]);
     const t = rows[0];
     if (!t) return null;

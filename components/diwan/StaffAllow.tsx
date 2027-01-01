@@ -141,11 +141,15 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
       <div className="mt-4 rounded-2xl bg-soft px-4 py-3.5">
         <h2 className="text-sm font-semibold">{t("It never gets:", "لا يصله أبدًا:")}</h2>
         <ul className={list}>
-          <li>{t("Merchants' own names, emails, mobiles or addresses.", "أسماء التجار أو بريدهم أو جوالاتهم أو عناوينهم.")}</li>
-          <li>{t("Anything about a store's customers.", "أي شيء عن عملاء المتاجر.")}</li>
-          <li>{t("What is written in tickets, receipts, CliQ details or passwords.", "ما كُتب داخل التذاكر، والإيصالات، وبيانات كليك، وكلمات المرور.")}</li>
+          <li>{t("The name, email, mobile and address in a merchant's account.", "الاسم والبريد والجوال والعنوان المسجّلة في حساب التاجر.")}</li>
+          <li>{t("A store's customer list, or the names on its orders.", "قائمة عملاء المتجر، أو أسماء أصحاب الطلبات.")}</li>
+          <li>{t("The messages inside tickets, receipts, CliQ details or passwords.", "الرسائل داخل التذاكر، والإيصالات، وبيانات كليك، وكلمات المرور.")}</li>
         </ul>
       </div>
+      <p className="mt-4 text-[13px] leading-relaxed">
+        <b className="font-semibold">{t("Store names and ticket subjects are shown as merchants wrote them.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار.")}</b>{" "}
+        {t("Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}
+      </p>
       <p className="mt-4 text-[13px] leading-relaxed">
         <b className="font-semibold">{t("It only reads. It can't change anything.", "يقرأ فقط، ولا يستطيع تغيير أي شيء.")}</b>{" "}
         {t(`It lasts ${STAFF_CLAUDE_DAYS} days, and you can disconnect it at any time in Diwan. Every question is written in the staff log.`, `يدوم ${STAFF_CLAUDE_DAYS} يومًا، ويمكنك فصله في أي وقت من Diwan. ويُكتب كل سؤال في سجل الفريق.`)}

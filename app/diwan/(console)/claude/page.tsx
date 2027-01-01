@@ -81,7 +81,8 @@ export default function StaffClaudePage() {
                 ))}
               </ol>
               <ul className="mt-5 grid list-disc gap-1.5 ps-5 text-[13px] leading-relaxed text-dk-muted">
-                <li>{t("It gives store names, plans, totals and ticket subjects. Never a merchant's own details, a store's customers, what is written in a ticket, receipts or passwords.", "يعطي أسماء المتاجر وباقاتها والمجاميع ومواضيع التذاكر. ولا يعطي أبدًا بيانات التاجر نفسه، أو عملاء المتاجر، أو ما كُتب داخل التذاكر، أو الإيصالات، أو كلمات المرور.")}</li>
+                <li>{t("It gives store names, plans, totals and ticket subjects. Never the details in a merchant's account, a store's customer list, the messages inside a ticket, receipts or passwords.", "يعطي أسماء المتاجر وباقاتها والمجاميع ومواضيع التذاكر. ولا يعطي أبدًا بيانات حساب التاجر، أو قائمة عملاء المتجر، أو الرسائل داخل التذاكر، أو الإيصالات، أو كلمات المرور.")}</li>
+                <li>{t("Store names and ticket subjects are shown as merchants wrote them. Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}</li>
                 <li>{t("The answers go to Claude and stay in your chat there. Keep that chat to yourself.", "تذهب الإجابات إلى Claude وتبقى في محادثتك هناك. لا تشاركها مع أحد.")}</li>
                 <li>{t(`A connection lasts ${STAFF_CLAUDE_DAYS} days. It ends sooner if your password changes or your access is taken away.`, `يدوم الربط ${STAFF_CLAUDE_DAYS} يومًا. وينتهي قبلها إن تغيّرت كلمة مرورك أو أُزيلت صلاحية دخولك.`)}</li>
                 <li>{t("The staff log shows each question: which kind and which store, never your words or the answer.", "يعرض سجل الفريق كل سؤال: نوعه والمتجر الذي يخصه، دون كلماتك أو الجواب.")}</li>

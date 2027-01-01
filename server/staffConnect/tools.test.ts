@@ -68,4 +68,36 @@ describe("a merchant's own words", () => {
     expect(words(`${"x".repeat(195)} sara@example.test`)).not.toContain("sara");
     expect(words(null)).toBe("");
   });
+
+  it("lose a number however it is written, in every kind of digits", () => {
+    const n = ["079/123/4567", "079_123_4567", "079,123,4567", "079•123•4567", "079 | 123 | 4567", "079*123*4567", "0:7:9:1:2:3:4:5:6:7", "+962/79/123/4567", "00962,79,1234567", "79/123/4567", "9627/9123/4567", "(079) 123-4567", "079–123–4567", "07️⃣9️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣", "٠٧٩/١٢٣/٤٥٦٧", "۰۷۹_۱۲۳_۴۵۶۷", "٠٧٩،١٢٣،٤٥٦٧", "079ـ123ـ4567", "０７９１２３４５６７", "０７９／１２３／４５６７", "𝟎𝟕𝟗𝟏𝟐𝟑𝟒𝟓𝟔𝟕", "०७९/१२३/४५६७", "079\u200b123\u200d4567", "079\u{E0041}123\u{E0020}4567"];
+    for (const x of n) for (const [a, b] of [["call ", " now"], ["اتصل بي ", " الآن"], ["Order 1042, ", ""]]) {
+      const out = words(a + x + b);
+      expect(out, x).toContain("[number hidden]");
+      expect(out.replace("1042", ""), x).not.toMatch(/\p{N}/u);
+    }
+  });
+
+  it("lose an email however it is written", () => {
+    for (const x of ["ali@gmail.com", "ali @ gmail.com", "ali@ gmail.com", "ali  @  mail.co.jo", "ali＠gmail.com", "ali﹫gmail.com", "ali[at]gmail.com", "ali (at) gmail.com", "ali [AT] gmail [dot] com", "ali{at}gmail.com", "ali\u200b@\u200bgmail.com", "a\u{E0061}li@gmail.com", "علي@بسطة.co"]) for (const [a, b] of [["write to ", " now"], ["راسلني على ", " الآن"]]) {
+      const out = words(a + x + b);
+      expect(out, x).toContain("[email hidden]");
+      expect(out, x).not.toMatch(/ali|gmail|علي/);
+    }
+    for (const x of ["Sale @ Amman", "خصم @ عمان. شكرا", "5 @ 2 JOD"]) expect(words(x)).toBe(x);
+  });
+
+  it("keep their dates, hours, prices and order numbers, and read as they did", () => {
+    for (const x of ["Paid on 12/30/2026", "12/30/2026 and 1/2/2027", "Open 10:00 - 22:30", "Open 10:00-22:30", "مفتوح من ١٠:٠٠ إلى ٢٢:٣٠", "من 12/12/2026 10:30", "Total 1,250.500 JOD", "1,250,000 JOD", "المجموع ١٬٢٥٠٫٥٠٠ دينار", "Orders 1042, 1043, 1044", "Orders #1042/#1043", "Orders 1042,1043", "12,500/13,000 JOD", "الطلبات 998، 1002، 1010", "Order 123456", "50% - 30% - 20% - 10%", "عطور 🌹 ليان", "مَتجَر ليان", "Nour’s Candles ❤"]) expect(words(x), x).toBe(x);
+    /* joined emoji and half-spaces only come apart, or together */
+    expect(words("👩‍👧 خانه‌ها")).toBe("👩👧 خانهها");
+    expect(words("Hi\u{E0049}\u{E0067}\u{E006E}\u{E006F}\u{E0072}\u{E0065} there\u{E0101}")).toBe("Hi there");
+    expect(words(`${"x".repeat(199)}🌹`)).toBe("x".repeat(199));
+  });
+
+  it("are read in no time, however they were made to be slow", () => {
+    const t = performance.now();
+    for (const x of ["0/", "0     ", "a@", "a.", "@ ", "[at]", "1,", "1042/", "a @ b.", "٠_", "-", "+", "\u0640"]) words(x.repeat(3000));
+    expect(performance.now() - t).toBeLessThan(500);
+  });
 });

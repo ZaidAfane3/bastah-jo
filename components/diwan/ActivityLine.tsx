@@ -97,7 +97,7 @@ export const CLAUDE_TOOLS: Record<string, [string, string]> = {
 export const CLAUDE_ENDED: Record<string, [string, string]> = {
   app: ["disconnected from the app itself", "فُصل من التطبيق نفسه"],
   access: ["the member's access was taken away", "أُزيلت صلاحية دخول العضو"],
-  password: ["the member's password was reset", "أُعيد تعيين كلمة مرور العضو"],
+  password: ["the member's password was changed", "تغيّرت كلمة مرور العضو"],
   gone: ["the member's password or access had changed", "تغيّرت كلمة مرور العضو أو صلاحيته"],
   stolen: ["a used key came back, so it was ended for safety", "عاد مفتاح مستخدم من قبل، فأُنهي للأمان"],
   many: ["replaced by a newer connection", "حلّ محله ربط أحدث"],

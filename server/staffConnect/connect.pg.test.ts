@@ -9,8 +9,11 @@ import { storeToday } from "@/components/jordanTime";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { challengeOf } from "../connect/access";
 import { CLAUDE_CALLBACK, REGISTERED_ID } from "../connect/clients";
-import { seal } from "../crypto";
+import { emailKey, seal } from "../crypto";
 
+/* the emailed code of a sign-in, without an email */
+vi.mock("../emailVerify", async (real) => ({ ...(await real<object>()), checkCodeFor: async () => ({ result: "ok", emailHash: signing.hash }) }));
+const signing = vi.hoisted(() => ({ hash: "" }));
 const may = vi.hoisted(() => ({ not: [] as string[] }));
 vi.mock("@/components/diwan/perms", async (real) => ({ ...(await real<object>()), can: (_s: unknown, p: string) => !may.not.includes(p) }));
 
@@ -310,10 +313,107 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
     const s = await connect(m);
     const s2 = await renew(s.refresh_token, DIWAN);
-    await pool.query(`UPDATE staff_connect_tokens SET used_at = now() - interval '2 minutes' WHERE used_at IS NOT NULL AND connection_id IN (SELECT id FROM staff_connections WHERE staff_id = $1)`, [m.id]);
+    /* its answer was lost: for some seconds only */
+    await pool.query(`UPDATE staff_connect_tokens SET used_at = now() - interval '12 seconds' WHERE used_at IS NOT NULL AND connection_id IN (SELECT id FROM staff_connections WHERE staff_id = $1)`, [m.id]);
     expect((await renew(s.refresh_token, DIWAN)).body.error).toBe("invalid_grant");
     expect(await ping(s2.body.access_token)).toBe(401);
     expect((await logOf(m.id)).at(-1)).toMatchObject({ action: "claude.disconnected", meta: { why: "stolen" } });
+  }, 60_000);
+
+  it("renewed by several at the same moment, one of them goes on and the rest end", async () => {
+    const m = await member();
+    const t = await connect(m);
+    const same = (await Promise.all([1, 2, 3].map(() => renew(t.refresh_token, DIWAN)))).map((r) => r.body);
+    /* any of the three answers may be the one that arrived */
+    expect(await Promise.all(same.map((s) => ping(s.access_token)))).toEqual([200, 200, 200]);
+    const next = (await renew(same[1].refresh_token, DIWAN)).body;
+    expect(await ping(next.access_token)).toBe(200);
+    expect(await Promise.all([t, ...same].map((s) => ping(s.access_token)))).toEqual([401, 401, 401, 401]);
+    const alive = await pool.query(`SELECT count(*)::int AS n FROM staff_connect_tokens x JOIN staff_connections k ON k.id = x.connection_id WHERE k.staff_id = $1 AND x.kind = 'refresh' AND x.used_at IS NULL`, [m.id]);
+    expect(alive.rows[0].n).toBe(1);
+    /* its own answer lost: asked again at once, it still goes on */
+    const again = (await renew(same[1].refresh_token, DIWAN)).body;
+    expect(await ping(again.access_token)).toBe(200);
+    /* whoever kept one of the others is found out, and everything ends */
+    expect((await renew(same[0].refresh_token, DIWAN)).body.error).toBe("invalid_grant");
+    expect([await ping(next.access_token), await ping(again.access_token)]).toEqual([401, 401]);
+    expect((await logOf(m.id)).at(-1)).toMatchObject({ meta: { why: "stolen" } });
+    /* nor does the one before it start another chain, even in the same seconds */
+    const u = await connect(m);
+    const u2 = (await renew(u.refresh_token, DIWAN)).body;
+    await renew(u2.refresh_token, DIWAN);
+    expect((await renew(u.refresh_token, DIWAN)).body.error).toBe("invalid_grant");
+
+    /* the merchants' are as they were: each goes on */
+    const w = await connectShop(await store());
+    const both = (await Promise.all([1, 2].map(() => renew(w.refresh_token, SHOP)))).map((r) => r.body);
+    await renew(both[0].refresh_token, SHOP);
+    expect((await renew(both[1].refresh_token, SHOP)).status).toBe(200);
+    expect([await shopPing(both[0].access_token), await shopPing(both[1].access_token)]).toEqual([200, 200]);
+  }, 60_000);
+
+  it("waits its turn behind a change to the member, holding nothing that change needs", async () => {
+    const boss = await member();
+    /* each of the four that lock a member's rows, against access being taken away at the same moment */
+    for (const what of ["code", "renew", "revoke", "disconnect"] as const) {
+      const m = await member();
+      const t = await connect(m);
+      const code = codeIn(await press(m, await askId()));
+      const id = (await list(m)).mine[0].id;
+      const c = await pool.connect();
+      try {
+        await c.query("BEGIN");
+        await c.query(`SELECT 1 FROM staff WHERE id = $1 FOR UPDATE`, [m.id]);
+        const going: Promise<unknown> = what === "code" ? change(code, DIWAN) : what === "renew" ? renew(t.refresh_token, DIWAN) : what === "revoke" ? revoke(t.refresh_token) : disconnect(boss, id);
+        await vi.waitFor(async () => expect((await pool.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`)).rows[0].n).toBe(1), { timeout: 5_000 });
+        /* what the staff route does, in its order: it would fail here if the other one held them */
+        await c.query(`SET LOCAL lock_timeout = '700ms'`);
+        await c.query(`UPDATE staff SET active = false WHERE id = $1`, [m.id]);
+        const { endStaffConnections } = await import("./access");
+        await endStaffConnections(req("/"), boss.id, m.id, "access", c);
+        await c.query("COMMIT");
+        const r = (await going) as { body?: { error?: string } };
+        if (what === "code" || what === "renew") expect(r.body?.error, what).toBe("invalid_grant");
+      } finally {
+        await c.query("ROLLBACK").catch(() => {});
+        c.release();
+      }
+      const { rows } = await pool.query(`SELECT (SELECT count(*) FROM staff_connections WHERE staff_id = $1)::int + (SELECT count(*) FROM staff_connect_requests WHERE staff_id = $1)::int AS n`, [m.id]);
+      expect(rows[0].n, what).toBe(0);
+      expect((await logOf(m.id)).filter((l) => l.action === "claude.disconnected"), what).toHaveLength(1);
+    }
+  }, 60_000);
+
+  it("a member's own new password ends theirs, in the log as it is saved", async () => {
+    const m = await member();
+    const t = await connect(m);
+    const { rows } = await pool.query(`UPDATE staff SET must_change_password = true WHERE id = $1 RETURNING email`, [m.id]);
+    signing.hash = String(emailKey(rows[0].email));
+    await pool.query(`UPDATE staff SET email_hash = $2 WHERE id = $1`, [m.id, signing.hash]);
+    const res = NextResponse.json({});
+    await (await import("../staffSignin")).startSignin(res, req("/"), m.id, hash);
+    const cookie = res.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+    const { POST } = await import("@/app/api/diwan/auth/code/route");
+    expect(await (await POST(req("/api/diwan/auth/code", { cookie, body: { code: "123456", newPassword: "Another long password 8" } }))).json()).toEqual({ result: "ok" });
+    expect(await ping(t.access_token)).toBe(401);
+    expect((await logOf(m.id)).filter((l) => l.action === "claude.disconnected")).toMatchObject([{ staff_id: m.id, meta: { app: "Claude", why: "password" } }]);
+  }, 60_000);
+
+  it("one that ended by itself gets its line at the daily clean-up, once", async () => {
+    const [a, b, c, d] = [await member(), await member(), await member(), await member()];
+    const t = await connect(a);
+    for (const m of [b, c, d]) await connect(m);
+    await pool.query(`UPDATE staff_connections SET ends_at = now() - interval '1 second' WHERE staff_id = $1`, [b.id]);
+    await pool.query(`UPDATE staff SET password_hash = $2 WHERE id = $1`, [c.id, `${hash}y`]);
+    await pool.query(`UPDATE staff SET active = false WHERE id = $1`, [d.id]);
+    const { deleteEndedRows } = await import("../endedRows");
+    expect([await deleteEndedRows(pool), await deleteEndedRows(pool)]).toEqual([true, true]);
+    for (const [m, why] of [[b, "time"], [c, "gone"], [d, "access"]] as const) {
+      const ended = (await logOf(m.id)).filter((l) => l.action === "claude.disconnected");
+      expect(ended.map((l) => [l.staff_id, l.target_id, l.meta]), why).toEqual([[m.id, m.id, { app: "Claude", why }]]);
+    }
+    expect((await logOf(a.id)).map((l) => l.action)).toEqual(["claude.connected"]);
+    expect(await ping(t.access_token)).toBe(200);
   }, 60_000);
 
   it("each sees and ends their own; whoever may manage staff, everyone's", async () => {
