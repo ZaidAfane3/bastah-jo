@@ -98,8 +98,5 @@ log says why, and `/api/health` answers 503. The health check looks each time, s
 the app runs is noticed too. Without the setting, a lost disk would look like a brand new, healthy Bastah with no stores.
 It is off when not set. Turn it on once the first real store exists, and off only for a new installation.
 
-`docker-compose.yml` has to pass it to the app, under the app's `environment`:
-
-```yaml
-DATABASE_MUST_HAVE_DATA: ${DATABASE_MUST_HAVE_DATA:-}
-```
+`docker-compose.yml` passes it to the app: set it in the server's `.env`, then make the app's container again
+(docs/ON-LAUNCH.md, "The production `.env` in one list").
