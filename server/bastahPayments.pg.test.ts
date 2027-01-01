@@ -192,11 +192,15 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const refuse = { refuse: true, reason: "No such transfer" };
     const first = await sendPlan(s, "NO-1");
     expect((await answerPlan(first, refuse)).status).toBe(200);
+    const { planForMerchant } = await import("./plans");
+    expect((await planForMerchant(s.id)).refused).toBe(true);
+    expect((await planForMerchant(other.id)).refused).toBe(false);
     expect((await next(s)).body.accepted).toMatchObject({ kind: "plan", id: first, until: null, payment: { key: `r${first}`, number: null, status: "refused", reference: "NO-1", reason: "No such transfer" } });
     expect((await next(other)).body.accepted).toBeNull();
     expect((await shows(other, { kind: "plan", id: first })).status).toBe(404);
     /* he sent another before he saw it: that one's answer is the news */
     const second = await sendPlan(s, "NO-2");
+    expect(await planForMerchant(s.id)).toMatchObject({ refused: false, checking: true });
     expect((await next(s)).body.accepted).toBeNull();
     expect((await answerPlan(second, refuse)).status).toBe(200);
     expect((await next(s)).body.accepted.id).toBe(second);

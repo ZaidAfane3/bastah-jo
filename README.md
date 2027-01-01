@@ -105,7 +105,7 @@ PostgreSQL.
   **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
   the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
-  (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
+  (`components/PlanEndPopup.tsx`: the first time after the end a calendar with its last day and the amount due, then the closed sign). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
   touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
   day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,

@@ -33,11 +33,18 @@ it("the big check is there; a refused one has the cross, why, and sends it again
 });
 
 it("the closed sign only once the plan ended, with the title and text the site says everywhere", () => {
-  const end = (lang: "en" | "ar", until: string) => renderToStaticMarkup(<PlanEndBox lang={lang} plan={merchantPlan(PLANS_DEFAULT, { plan: "growth", since: null, paidUntil: until, sentInTime: false }, "2026-12-30", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 })} onClose={() => {}} />);
+  const end = (lang: "en" | "ar", until: string, first = false) => renderToStaticMarkup(<PlanEndBox lang={lang} plan={merchantPlan(PLANS_DEFAULT, { plan: "growth", since: null, paidUntil: until, sentInTime: false }, "2026-12-30", 0, { products: 1, pictureBytes: 0, campaignEmails: 0 })} first={first} onClose={() => {}} />);
   for (const [lang, title] of [["ar", "متجرك مغلق لأن باقتك انتهت"], ["en", "Your store is closed because your plan ended"]] as const) {
     const h = end(lang, "2026-12-29");
     expect([count(h, "paid__sign"), count(h, title), count(h, "data-autofocus")]).toEqual([1, 1, 1]);
   }
+  /* the first time: the last day on the calendar, what to pay, and that he didn't */
+  for (const [lang, title, pay] of [["ar", "انتهت باقتك ولم\u00a0تدفع، فأغلقنا متجرك", "ادفع الآن"], ["en", "Your plan ended and you didn", "Pay now"]] as const) {
+    const h = end(lang, "2026-12-29", true);
+    expect([count(h, "paid__cal"), count(h, "paid__sign"), count(h, title), count(h, pay)]).toEqual([1, 0, 1, 1]);
+    for (const t of ["<b>29</b>", "19.99", 'href="/settings/plan?plan=growth"']) expect(h).toContain(t);
+  }
+  expect(end("ar", "2026-12-31", true)).not.toContain("paid__cal");
   const soon = end("ar", "2026-12-31");
   expect(soon).toContain("تنتهي باقتك غدًا");
   expect(soon).not.toContain("paid__sign");
