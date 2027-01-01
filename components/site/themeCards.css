@@ -1,4 +1,4 @@
-/* The themes' cards (components/site/themeCards.tsx), on the industries' pages: two in a row with room between them, the last one alone across
+/* The themes' cards (components/site/themeCards.tsx), on the themes page and the industries' pages: two in a row with room between them, the last one alone across
    the page, one in a row on a phone. Colours from components/home.css's palette variables. */
 .lp .thp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:88px clamp(40px,7vw,96px);list-style:none;margin:0;padding:0}
 .lp .thp>li:last-child:nth-child(odd){grid-column:1/-1}

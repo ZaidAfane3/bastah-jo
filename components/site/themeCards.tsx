@@ -21,7 +21,7 @@ const run = (tall: number) => ({ "--run": `${Math.max(2.5, (tall / 1440 - 1) / 0
 export type ThemePrices = Record<string, number>;
 
 /** "Price: 39 JOD", or "Price: Free" */
-export function ThemePrice({ n }: { n: number }) {
+function ThemePrice({ n }: { n: number }) {
   const lang = useSiteLang();
   return (
     <>
@@ -31,8 +31,8 @@ export function ThemePrice({ n }: { n: number }) {
 }
 
 /** Themes as cards, two in a row: a picture of its whole home page, which runs down to its end under the pointer, its
-    name and price. A card opens the theme's demo store (/store?theme=<id>). On each industry's
-    page (industries.tsx). Words: themesContent.ts. `prices`: the theme store's own (server/websitePrices.ts). */
+    name and price. A card opens the theme's demo store (/store?theme=<id>). On the themes
+    page (themes.tsx) and on each industry's page (industries.tsx). Words: themesContent.ts. `prices`: the theme store's own (server/websitePrices.ts). */
 export function ThemeCards({ ids, prices }: { ids: ThemeId[]; prices: ThemePrices }) {
   const lang = useSiteLang();
   return (
