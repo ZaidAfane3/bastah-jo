@@ -90,6 +90,7 @@ export default function StaffClaudePage() {
                   <li>{t("The answers go to Claude and stay in your chat there. Keep that chat to yourself.", "تذهب الإجابات إلى Claude وتبقى في محادثتك هناك. لا تشاركها مع أحد.")}</li>
                   <li>{t(`A connection lasts ${STAFF_CLAUDE_DAYS} days. It ends sooner if your password changes or your access is taken away.`, `يدوم الربط ${STAFF_CLAUDE_DAYS} يومًا. وينتهي قبلها إن تغيّرت كلمة مرورك أو أُزيلت صلاحية دخولك.`)}</li>
                   <li>{t("The staff log shows each question: which kind and which store, never your words or the answer.", "يعرض سجل الفريق كل سؤال: نوعه والمتجر الذي يخصه، دون كلماتك أو الجواب.")}</li>
+                  <li>{t("For each connection we keep who allowed it, when, and on which browser, system and country.", "نحفظ لكل ربط من سمح به ومتى، والمتصفح والنظام والبلد الذي سُمح به منه.")}</li>
                 </ul>
               </NoteFold>
             </section>
@@ -128,7 +129,7 @@ function List({ list, busy, onEnd, none, who = false }: { list: StaffConnection[
             {/* who allowed it, when and where, so the team can tell its own from one it doesn't know */}
             <span className="block text-xs text-dk-muted">{t("Allowed by ", "سمح به ")}<bdi>{c.who.name}</bdi>{c.who.email && <> (<bdi dir="ltr" className="break-all">{c.who.email}</bdi>)</>}</span>
             <span className="block text-xs text-dk-muted">{t("Connected ", "رُبط ")}{f.dateTime(c.madeAt)}</span>
-            {allowedOnWords(c.on, lang) && <span className="block text-xs text-dk-muted">{t("From ", "من ")}<bdi>{allowedOnWords(c.on, lang)}</bdi></span>}
+            {allowedOnWords(c.on, lang) && <span className="block text-xs text-dk-muted">{t("From ", "من ")}<bdi dir={lang === "ar" ? "rtl" : "ltr"}>{allowedOnWords(c.on, lang)}</bdi></span>}
             {/* on a phone the button stands where the table is in view, not past its edge */}
             <span className="mt-2 block sm:hidden">{button(c)}</span>
           </td>

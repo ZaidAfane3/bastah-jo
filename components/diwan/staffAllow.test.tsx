@@ -47,13 +47,14 @@ const draw = () => {
 };
 const html = () => renderToStaticMarkup(draw());
 /* what is read without opening anything */
-const inView = () => words(html().replace(/<\/summary>.*?<\/details>/gs, ""));
-const button = (key: string) => every(draw()).find((e) => e.key === key)!.props;
+const inView = () => words(html().replace(/<\/summary>[\s\S]*?<\/details>/g, ""));
+const find = (is: (e: El) => boolean) => every(draw()).find(is) as El;
+const button = (key: string) => find((e) => e.key === key).props;
 const submit = async () => {
-  (every(draw()).find((e) => e.type === "form")!.props.onSubmit as (e: unknown) => void)({ preventDefault() {} });
+  (find((e) => e.type === "form").props.onSubmit as (e: unknown) => void)({ preventDefault() {} });
   await new Promise((r) => setTimeout(r, 0));
 };
-const type = (v: string) => (every(draw()).find((e) => e.type === OwnPasswordField)!.props.onChange as (v: string) => void)(v);
+const type = (v: string) => (find((e) => e.type === OwnPasswordField).props.onChange as (v: string) => void)(v);
 
 beforeEach(() => {
   hand.cells = [];
@@ -67,8 +68,8 @@ beforeEach(() => {
 
 describe("letting Claude read Diwan", () => {
   it.each([
-    ["en", ["Claude wants to read Diwan", "Lina", "its merchant's name, email and mobile", "what merchants paid Bastah", "Ticket subjects", "It only reads, for 30 days", "Allow only if you started this yourself just now", "What Claude can't see"], ["Customers' names", "a person's name typed there can reach Claude"]],
-    ["ar", ["يريد Claude قراءة Diwan", "Lina", "اسم تاجره وبريده وجواله", "ما دفعه التجار لبسطة", "مواضيع التذاكر", "يقرأ فقط، لمدة 30 يومًا", "اسمح فقط إذا بدأت الربط بنفسك الآن", "ما لا يراه Claude"], ["أسماء العملاء", "لكن اسم شخص كُتب هناك قد يصل إلى Claude"]],
+    ["en", ["Claude wants to read Diwan", "Lina", "its merchant's name, email and mobile", "what merchants paid Bastah", "Ticket subjects", "It only reads, for 30 days", "Allow only if you started this yourself just now", "What Claude can't see, and what we keep"], ["Claude never gets customers' names", "a person's name typed there can reach Claude", "We keep who allowed it, when, and on which browser, system and country"]],
+    ["ar", ["يريد Claude قراءة Diwan", "Lina", "اسم تاجره وبريده وجواله", "ما دفعه التجار لبسطة", "مواضيع التذاكر", "يقرأ فقط، لمدة 30 يومًا", "اسمح فقط إذا بدأت الربط بنفسك الآن", "ما لا يراه Claude، وما نحفظه"], ["لا تصل إلى Claude أبدًا أسماء العملاء", "لكن اسم شخص كُتب هناك قد يصل إلى Claude", "نحفظ من سمح به ومتى، والمتصفح والنظام والبلد"]],
   ] as const)("first says what it reads and where access goes, the rest behind one press (%s)", (lang, seen, folded) => {
     net.lang = lang;
     for (const w of [...seen, "claude.ai"]) expect(inView()).toContain(w);

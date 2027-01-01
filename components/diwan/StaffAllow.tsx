@@ -181,7 +181,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
     return (
       <form ref={form} onSubmit={submit}>
         <Top title={t("Verify it's you", "أكّد أنك أنت")} who={who} />
-        <p className="mb-5 mt-4 text-center text-sm leading-relaxed text-muted">{t("Then ", "بعدها يستطيع ")}{app}{t(" can read Diwan.", " قراءة Diwan.")}</p>
+        <p className="mb-5 mt-4 text-center text-sm leading-relaxed text-muted">{t("To let ", "لتسمح لـ ")}{app}{t(" read Diwan, type your password.", " بقراءة Diwan، اكتب كلمة مرورك.")}</p>
         <OwnPasswordField t={t} value={password} onChange={(v) => { setPassword(v); setErr(""); }} />
         {problem}
         <div className={buttons}>
@@ -207,9 +207,10 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
           </li>
         ))}
       </ul>
-      <NoteFold title={t("What Claude can't see", "ما لا يراه Claude")}>
-        <p>{t("Customers' names, emails, mobiles and addresses, a merchant's address, the messages inside tickets, receipts, CliQ details and passwords.", "أسماء العملاء وبريدهم وجوالاتهم وعناوينهم، وعنوان التاجر، والرسائل داخل التذاكر، والإيصالات، وبيانات كليك، وكلمات المرور.")}</p>
+      <NoteFold title={t("What Claude can't see, and what we keep", "ما لا يراه Claude، وما نحفظه")}>
+        <p>{t("Claude never gets customers' names, emails, mobiles or addresses, a merchant's address, the messages inside tickets, receipts, CliQ details or passwords.", "لا تصل إلى Claude أبدًا أسماء العملاء وبريدهم وجوالاتهم وعناوينهم، وعنوان التاجر، والرسائل داخل التذاكر، والإيصالات، وبيانات كليك، وكلمات المرور.")}</p>
         <p className="mt-2">{t("Store names and ticket subjects show as merchants wrote them. Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}</p>
+        <p className="mt-2">{t("We keep who allowed it, when, and on which browser, system and country.", "نحفظ من سمح به ومتى، والمتصفح والنظام والبلد الذي سُمح به منه.")}</p>
       </NoteFold>
       <p className="text-[13px] leading-relaxed text-muted">
         {t(`It only reads, for ${STAFF_CLAUDE_DAYS} days. Every question is logged, and you can disconnect it in Diwan at any time.`, `يقرأ فقط، لمدة ${STAFF_CLAUDE_DAYS} يومًا. يُسجَّل كل سؤال، ويمكنك فصله من Diwan في أي وقت.`)}
