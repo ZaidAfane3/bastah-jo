@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { inLang } from "./sitePages";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { payPlanHref } from "@/components/planPay";
@@ -125,10 +126,10 @@ export function PricingSky() {
   const current = signedIn && mine && !mine.free ? mine.plan : null;
   const goOf = (p: (typeof PLANS)[number]) =>
     !signedIn || !isPlanId(p.id)
-      ? { href: "/signup", label: p.go }
+      ? { href: inLang("/signup", lang), label: p.go }
       : p.id === current
-        ? { href: "/settings#plan", label: w.current }
-        : { href: payPlanHref(p.id), label: p.id === "basic" ? w.goBasic : p.go };
+        ? { href: inLang("/settings#plan", lang), label: w.current }
+        : { href: inLang(payPlanHref(p.id), lang), label: p.id === "basic" ? w.goBasic : p.go };
   const w = PRICING_WORDS;
   return (
     <section className="pr-sky">

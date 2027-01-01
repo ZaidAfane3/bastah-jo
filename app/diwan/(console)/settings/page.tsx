@@ -6,7 +6,7 @@ import { supportLinks } from "@/components/platformPublic";
 import { latin } from "@/components/digits";
 import { askConfirm } from "@/components/diwan/dialogs";
 import { countNum } from "@/components/arCount";
-import { Btn, field, Loaded, PageHead, send, useApi, useFmt, useT } from "@/components/diwan/ui";
+import { Btn, field, Loaded, PageHead, send, useApi, useFmt, useDiwanMsg, useT } from "@/components/diwan/ui";
 import { SettingsSkeleton } from "@/components/diwan/skeletons";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { Fold, FoldGroup } from "@/components/diwan/Fold";
@@ -200,7 +200,7 @@ function TemplateCard({ info, onChange }: { info: Data["template"]; onChange: ()
   const t = useT();
   const f = useFmt();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const reset = async () => {
     const yes = await askConfirm({
       title: t("Back to the original design", "العودة إلى التصميم الأصلي"),
@@ -213,7 +213,7 @@ function TemplateCard({ info, onChange }: { info: Data["template"]; onChange: ()
     setBusy(false);
     if (!r.ok)
       setErr(
-        r.data?.result === "changed"
+        (t) => r.data?.result === "changed"
           ? t("Not done: another staff member saved a newer starter template meanwhile.", "لم يتم ذلك: حفظ أحد أعضاء الفريق قالبًا أساسيًا أحدث في هذه الأثناء.")
           : saveFailWords(t, saveFail(r)),
       );

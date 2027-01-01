@@ -13,6 +13,7 @@ import { dateText } from "./jordanTime";
 import { Jod } from "./Jod";
 import { useLeaveGuard } from "./leaveGuard";
 import { merchantCall, onServer } from "./merchantApi";
+import { useMsg } from "./message";
 import { jodText, moneyText } from "./moneyText";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { usePageTitle } from "./pageTitle";
@@ -353,7 +354,7 @@ function Pay({ lang, info, pack, replaces, typed, onType, up, changed, since, on
   const id = useId();
   const save = useSaveState();
   const [bad, setBad] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const box = useRef<HTMLInputElement>(null);
   /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
   const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
@@ -387,9 +388,9 @@ function Pay({ lang, info, pack, replaces, typed, onType, up, changed, since, on
     const over = said === "waiting" ? c.otherWaits : said === "decided" ? c.decided : said === "pack-gone" ? w.gone : said === "off" ? w.off : "";
     if (said === "invalid") setBad(true);
     else if (over) toast({ key: "credits-pay", tone: "bad", title: over, role: "alert" });
-    else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
-    else if (said === "cliq-changed") setProblem(c.cliqChanged);
-    else setProblem(said === "price-changed" ? w.priceChanged(jodText(Number(r?.data.price), lang)) : whyRefused(lang, r) || c.notDone);
+    else if (said === "no-receipt") up.set(null, (l) => receiptWords[l].again);
+    else if (said === "cliq-changed") setProblem((l) => payCopy[l].cliqChanged);
+    else setProblem((l) => (said === "price-changed" ? words[l].priceChanged(jodText(Number(r?.data.price), l)) : whyRefused(l, r) || payCopy[l].notDone));
     if (over || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
   };
 

@@ -5,7 +5,7 @@ import { STAFF_TEXT } from "../limits";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { askConfirm, Dialog } from "./dialogs";
-import { area, Badge, Bone, Btn, Busy, card, Empty, field, ListBar, ListTop, Loaded, LoadMore, refusedWords, send, SkelBar, useFmt, useMore, useT, type Tone } from "./ui";
+import { area, Badge, Bone, Btn, Busy, card, Empty, field, ListBar, ListTop, Loaded, LoadMore, refusedWords, send, SkelBar, useFmt, useMore, useDiwanMsg, useT, type DiwanMsg, type Tone } from "./ui";
 import { ShipOrderCardsSkeleton } from "./skeletons";
 import { LEVEL_NAMES, SHIP_LEVELS, type ShipLevel } from "./platformSettings";
 import { arCount } from "../arCount";
@@ -85,12 +85,12 @@ export function ShipOrders() {
   const s = useMore<Data>(`/api/diwan/ship/orders?tab=${tab}&q=${encodeURIComponent(q)}&speed=${speed}${fastest ? "&sort=fastest" : ""}`, (d) => (d.next ? `before=${encodeURIComponent(d.next)}` : null));
   const [open, setOpen] = useState<string | null>(null);
   /* a line saying what was just done, since the order often leaves the list it was in (delivered leaves "To deliver") */
-  const [done, setDone] = useState("");
+  const [done, setDone] = useDiwanMsg();
   useEffect(() => {
     if (!done) return;
     const id = setTimeout(() => setDone(""), 5000);
     return () => clearTimeout(id);
-  }, [done]);
+  }, [done, setDone]);
 
   if (s.error === "not-allowed") return <Loaded s={s}>{() => null}</Loaded>;
 
@@ -204,7 +204,7 @@ export function ShipOrders() {
 
 /* ---------------- one order ---------------- */
 
-function OrderCard({ o, open, onToggle, onChanged, onStale }: { o: ShipOrder; open: boolean; onToggle: () => void; onChanged: (words: string) => void; onStale: () => void }) {
+function OrderCard({ o, open, onToggle, onChanged, onStale }: { o: ShipOrder; open: boolean; onToggle: () => void; onChanged: (words: DiwanMsg) => void; onStale: () => void }) {
   const t = useT();
   const { lang } = usePrefs();
   const f = useFmt();
@@ -375,11 +375,10 @@ function Details({ o }: { o: ShipOrder }) {
 
 /* ---------------- marking it ---------------- */
 
-/* what the server's answer means, in words (null when it worked) */
-function useWhy() {
-  const t = useT();
-  return (r: { ok: boolean; status: number; data: any }) => {
-    if (r.ok) return null;
+/* what the server's answer means: how to say it (null when it worked) */
+function why(r: { ok: boolean; status: number; data: any }): DiwanMsg | null {
+  if (r.ok) return null;
+  return (t) => {
     const res = r.data?.result;
     if (res === "return-open") return t("Not saved: the customer returned products of this order and the store hasn't finished the return yet.", "لم يُحفظ: أرجع العميل منتجات من هذا الطلب ولم ينهِ المتجر الإرجاع بعد.");
     if (res === "changed") return t("Not saved: the store or another staff member marked this order meanwhile. The list shows it as it is now.", "لم يُحفظ: علّم المتجر أو عضو آخر هذا الطلب في هذه الأثناء. تعرضه القائمة الآن كما هو.");
@@ -392,17 +391,16 @@ function useWhy() {
   };
 }
 
-function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: string) => void; onStale: () => void }) {
+function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: DiwanMsg) => void; onStale: () => void }) {
   const t = useT();
   const f = useFmt();
-  const why = useWhy();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const [failing, setFailing] = useState(false);
   const locked = stopped(o);
 
   /* one change; a 404 or 409 means the list is out of date, so it is loaded again too */
-  const mark = async (state: ShipState, note?: string): Promise<string | null> => {
+  const mark = async (state: ShipState, note?: string): Promise<DiwanMsg | null> => {
     setBusy(true);
     setErr("");
     const r = await send(`/api/diwan/ship/orders/${encodeURIComponent(o.id)}`, "PATCH", { state, was: o.ship.state, ...(note === undefined ? {} : { note }) });
@@ -412,7 +410,7 @@ function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: s
       if (r.status === 404 || r.status === 409) onStale();
       return w;
     }
-    onChanged(
+    onChanged((t) =>
       state === "delivered" ? t(`Order #${o.number} marked delivered.`, `عُلِّم الطلب #${o.number} بأنه تم توصيله.`)
         : state === "failed" ? t(`Order #${o.number} marked not delivered.`, `عُلِّم الطلب #${o.number} بأنه لم يُسلَّم.`)
           : t(`Order #${o.number} is back in To deliver.`, `عاد الطلب #${o.number} إلى بانتظار التوصيل.`),
@@ -467,18 +465,18 @@ function Actions({ o, onChanged, onStale }: { o: ShipOrder; onChanged: (words: s
 }
 
 /* asks why it couldn't be delivered: the reason is required (1 to 300 characters) and goes with the mark */
-function NotDelivered({ o, onClose, mark }: { o: ShipOrder; onClose: () => void; mark: (state: ShipState, note?: string) => Promise<string | null> }) {
+function NotDelivered({ o, onClose, mark }: { o: ShipOrder; onClose: () => void; mark: (state: ShipState, note?: string) => Promise<DiwanMsg | null> }) {
   const t = useT();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const ok = note.trim().length > 0 && note.trim().length <= REASON_MAX;
   /* asks before the reason typed is lost */
   const leave = useLeaveGuard(!!note.trim(), busy);
   const close = () => leave(onClose);
   const submit = async () => {
     if (busy) return;
-    if (!ok) return setErr(t("Write the reason first.", "اكتب السبب أولًا."));
+    if (!ok) return setErr((t) => t("Write the reason first.", "اكتب السبب أولًا."));
     setBusy(true);
     const w = await mark("failed", note.trim());
     setBusy(false);

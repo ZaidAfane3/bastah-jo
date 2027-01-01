@@ -59,14 +59,14 @@ export function SlidesForm({ lang, s, onChange }: { lang: Lang; s: SlidesEl; onC
     if (!files?.length) return;
     const all = Array.from(files);
     const fits = all.slice(0, Math.max(0, 8 - slides.length));
-    const read = await Promise.all(fits.map((f) => readPicture(f, lang)));
+    const read = await Promise.all(fits.map((f) => readPicture(f)));
     if (!alive.current) return;
     const ok = read.map((r) => r.url).filter((u): u is string => !!u);
     const now = latest.current;
     const list = now.settings.slides ?? [];
     const added = ok.map((image) => ({ key: newKey(), image, link: "" })).slice(0, Math.max(0, 8 - list.length));
     /* the first refusal, else that some did not fit, else the first warning: never dropped without a word */
-    setBad(read.find((r) => r.note?.tone === "error")?.note ?? (all.length > fits.length || ok.length > added.length ? picturesFullNote(lang, 8) : null) ?? read.find((r) => r.note)?.note ?? null);
+    setBad(read.find((r) => r.note?.tone === "error")?.note ?? (all.length > fits.length || ok.length > added.length ? picturesFullNote(8) : null) ?? read.find((r) => r.note)?.note ?? null);
     if (!added.length) return;
     const next = { ...now, settings: { ...now.settings, slides: [...list, ...added] } };
     latest.current = next;
@@ -75,7 +75,7 @@ export function SlidesForm({ lang, s, onChange }: { lang: Lang; s: SlidesEl; onC
   };
   /* another picture in the place of one: the card keeps its link and words */
   const change = async (key: string, f: File) => {
-    const r = await readPicture(f, lang);
+    const r = await readPicture(f);
     setBad(r.note ?? null);
     const now = latest.current;
     const old = (now.settings.slides ?? []).find((x, i) => (x.key ?? String(i)) === key);
@@ -277,7 +277,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
     const fits = all.slice(0, Math.max(0, 10 - items.length));
     /* kept at 1600 on the long side, like the other photo blocks: a big tile is two columns wide (about 740 px on a
        computer), and 900 came out soft on sharp screens */
-    const read = await Promise.all(fits.map((f) => readPicture(f, lang, { max: 1600 })));
+    const read = await Promise.all(fits.map((f) => readPicture(f, { max: 1600 })));
     if (!alive.current) return;
     const ok = read.map((r) => r.url).filter((u): u is string => !!u);
     const now = latest.current;
@@ -290,7 +290,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
     const cur = row ?? now.settings.items ?? [];
     const added = ok.map((image) => ({ key: newKey(), image, label: { en: "", ar: "" }, link: "" })).slice(0, Math.max(0, 10 - cur.length));
     /* the first refusal, else that some did not fit, else the first warning: never dropped without a word */
-    setBad(read.find((r) => r.note?.tone === "error")?.note ?? (all.length > fits.length || ok.length > added.length ? picturesFullNote(lang, 10) : null) ?? read.find((r) => r.note)?.note ?? null);
+    setBad(read.find((r) => r.note?.tone === "error")?.note ?? (all.length > fits.length || ok.length > added.length ? picturesFullNote(10) : null) ?? read.find((r) => r.note)?.note ?? null);
     const next = { ...now, settings: { ...now.settings, items: [...cur, ...added] } };
     latest.current = next;
     onChange(next);
@@ -298,7 +298,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
   };
   /* another picture in the place of one: the card keeps its name, link and words */
   const change = async (key: string, f: File) => {
-    const r = await readPicture(f, lang, { max: 1600 });
+    const r = await readPicture(f, { max: 1600 });
     setBad(r.note ?? null);
     const now = latest.current;
     const old = (now.settings.items ?? []).find((x, i) => (x.key ?? String(i)) === key);
@@ -320,7 +320,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
   /* pictures whose category is not on his list any more (kept from before it was renamed): he can give them to another */
   const lostPics = autoRow.length ? catPics.filter((x) => !picsCategory(x.name, autoData) && !categoryItemOf(x.name, tileList)) : [];
   const changeCat = async (name: string, f: File) => {
-    const r = await readPicture(f, lang, { max: 1600 });
+    const r = await readPicture(f, { max: 1600 });
     setBad(r.note ?? null);
     if (!r.url) return;
     const now = latest.current;

@@ -40,3 +40,10 @@ export function dropLangParam() {
     /* the address stays as it is */
   }
 }
+
+/** What follows the path in the address on screen, for the same page's address in the other language: "?utm_source=x#faq",
+    without the language it may name */
+export function addressRest(): string {
+  const q = window.location.search.slice(1).split("&").filter((x) => x && !/^lang(=|$)/.test(x)).join("&");
+  return (q && `?${q}`) + window.location.hash;
+}

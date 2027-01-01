@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useSaid, useSending } from "../useSending";
-import { area, Busy, Empty, LoadMore, SaveBtn, send, useFmt, useMore, useT } from "./ui";
+import { useSending } from "../useSending";
+import { area, Busy, Empty, LoadMore, SaveBtn, send, useFmt, useMore, useDiwanMsg, useT } from "./ui";
 import { NotesSkeleton } from "./skeletons";
 import { useUnsaved } from "./useUnsaved";
 import { STAFF_TEXT } from "../limits";
@@ -31,7 +31,7 @@ export function ShopNotes({ shopId }: { shopId: string }) {
   const f = useFmt();
   const s = useMore<{ rows: Note[]; next: string | null }>(`/api/diwan/shops/${encodeURIComponent(shopId)}/notes`, (d) => (d.next ? `before=${d.next}` : null));
   const [text, setText] = useState("");
-  const [err, setErr] = useSaid(text);
+  const [err, setErr] = useDiwanMsg(text);
   /* the note just added, shown at once while the list loads again */
   const [added, setAdded] = useState<Note[]>([]);
   const saving = useSending(shopId);
@@ -45,7 +45,7 @@ export function ShopNotes({ shopId }: { shopId: string }) {
     const r = await saving.send(() => send(`/api/diwan/shops/${encodeURIComponent(shopId)}/notes`, "POST", { body }));
     if (!r) return;
     if (!r.ok || !r.data?.row) {
-      if (r.status !== 401) setErr(t("The note was not saved. Try again.", "لم تُحفظ الملاحظة. حاول مجددًا."));
+      if (r.status !== 401) setErr((t) => t("The note was not saved. Try again.", "لم تُحفظ الملاحظة. حاول مجددًا."));
       return;
     }
     /* only what was sent goes: words typed since then stay */

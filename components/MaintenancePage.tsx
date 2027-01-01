@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { inLang } from "./site/sitePages";
 import type { Lang } from "./content";
 import { maintenanceDefault } from "./maintenance";
 
@@ -59,7 +60,7 @@ export function MaintenancePage({ lang, name, message, owner = false, ownerActio
             ownerAction
           ) : (
             <div className="mt-8">
-              <a href="/signup" className="inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-bold text-onink shadow-sm transition hover:bg-deep">{w.signup}</a>
+              <a href={inLang("/signup", lang)} className="inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-bold text-onink shadow-sm transition hover:bg-deep">{w.signup}</a>
             </div>
           )}
         </div>

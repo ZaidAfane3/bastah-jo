@@ -4,6 +4,7 @@
    Redrawing turns a phone photo the right way up (its EXIF orientation), drops its hidden data (EXIF, GPS) and turns an SVG
    into a normal picture, so its scripts can never run. */
 
+import type { Msg } from "../message";
 import { checkImage, imageRules, isMediaUrl, PICTURE_GIF_MAX, smallPictureNote, uploadProblemFor, type ImageRule, type UploadProblem } from "../safe";
 
 /* A GIF (or an animated WebP) must be kept exactly as it is, or it stops moving, so it has its own size limit (10 MB, the
@@ -153,29 +154,28 @@ const readLogo = async (file: File, size = 256) => pickedUrl(await pickPicture(f
 export const readPhoto = async (file: File, max = 1600) => pickedUrl(await pickPicture(file, imageRules.photo, max, "image/jpeg", 0.78));
 
 /** What an upload box says under itself: why a file was refused (error), or that a taken picture is very small (warn) */
-export type PicNote = { tone: "error" | "warn"; text: string } | null;
+export type PicNote = { tone: "error" | "warn"; text: Msg } | null;
 
 /** The note for a picked picture, in the words of the rule it was checked with (its real kinds and limits) */
-export function pickedNote(p: Picked, rule: ImageRule, lang: "en" | "ar"): PicNote {
-  if ("problem" in p) return { tone: "error", text: uploadProblemFor(p.problem, rule, lang) };
+export function pickedNote(p: Picked, rule: ImageRule): PicNote {
+  if ("problem" in p) return { tone: "error", text: (l) => uploadProblemFor(p.problem, rule, l) };
   if (p.still) {
     const mb = Number(((rule.movingMax ?? MAX_GIF) / 1_000_000).toFixed(1));
     return {
       tone: "warn",
-      text: lang === "ar" ? `هذه الصورة المتحركة أكبر من ${mb} ميغابايت، فحُفظت صورة ثابتة. صغّرها لتبقى متحركة.` : `This moving picture is over ${mb} MB, so it was kept as a still picture. Make it smaller to keep it moving.`,
+      text: (l) => l === "ar" ? `هذه الصورة المتحركة أكبر من ${mb} ميغابايت، فحُفظت صورة ثابتة. صغّرها لتبقى متحركة.` : `This moving picture is over ${mb} MB, so it was kept as a still picture. Make it smaller to keep it moving.`,
     };
   }
-  const small = smallPictureNote(p.w, p.h, rule, lang);
-  return small ? { tone: "warn", text: small } : null;
+  return smallPictureNote(p.w, p.h, rule, "en") ? { tone: "warn", text: (l) => smallPictureNote(p.w, p.h, rule, l) } : null;
 }
 
 /** A picture for the store designer (every place uses the same rule, see PICTURE_KINDS in safe.ts): a JPEG photo by default,
     or a PNG to keep transparency. Gives the picture and what to say about it. */
-export async function readPicture(file: File, lang: "en" | "ar", o: { max?: number; type?: "image/png" | "image/jpeg"; quality?: number; rule?: ImageRule } = {}): Promise<{ url: string | null; note: PicNote }> {
+export async function readPicture(file: File, o: { max?: number; type?: "image/png" | "image/jpeg"; quality?: number; rule?: ImageRule } = {}): Promise<{ url: string | null; note: PicNote }> {
   const rule = o.rule ?? imageRules.picture;
   const type = o.type ?? "image/jpeg";
   const picked = await pickPicture(file, rule, o.max ?? 1600, type, o.quality ?? (type === "image/jpeg" ? 0.78 : undefined));
-  return { url: pickedUrl(picked), note: pickedNote(picked, rule, lang) };
+  return { url: pickedUrl(picked), note: pickedNote(picked, rule) };
 }
 
 /** Turns a picture that is only shown through a temporary link into a small saved one. */

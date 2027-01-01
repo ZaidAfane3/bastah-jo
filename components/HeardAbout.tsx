@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BastahLogo } from "./BastahLogo";
+import { useMsg } from "./message";
 import { brandName } from "./content";
 import type { HeardChoice } from "./diwan/platformSettings";
 import { LIMITS } from "./diwan/platformSettings";
@@ -201,7 +202,7 @@ export function HeardAbout() {
   const [picked, setPicked] = useState<string | null>(null);
   const [otherOpen, setOtherOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [failed, setFailed] = useState("");
+  const [failed, setFailed] = useMsg(lang);
   /* the cards press themselves in turn once, as it opens, until he points at one (heardAbout.css) */
   const [hint, setHint] = useState(true);
   const box = useRef<HTMLDivElement>(null);
@@ -301,7 +302,7 @@ export function HeardAbout() {
     /* a skip the server could not keep (offline, busy, too many requests): it goes all the same, for this tab only, and
        is asked again at the next sign-in, so it never stays over the page. An answer stays open, to try again */
     if (choice === "skip") return close(false);
-    setFailed(whyRefused(lang, r) || w.failed);
+    setFailed((l) => whyRefused(l, r) || words[l].failed);
   };
 
   /* while it is open: Esc is "Skip", Tab stays inside it, the page under it does not scroll, and the focus comes back */
