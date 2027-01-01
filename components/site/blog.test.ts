@@ -61,8 +61,19 @@ describe("the blog", () => {
     const s = { ...PLANS_DEFAULT, plans: { ...PLANS_DEFAULT.plans, basic: { ...PLANS_DEFAULT.plans.basic, price: 12 } } };
     const raw = { ...post("online-store-cost-jordan"), body: { en: "{basic.price} {basic.year} {other.price} {basic.other}", ar: "{basic.price}" } };
     expect(withPlans(raw, s).body).toEqual({ en: "12 144 {other.price} {basic.other}", ar: "12" });
-    /* typed in the article ("the fifth order", "3 days"): a change here means its text changes too */
-    expect([PLANS_DEFAULT.freeOrders, PLANS_DEFAULT.chooseDays]).toEqual([5, 3]);
+  });
+
+  it("says how many orders are free as Diwan has it, and never the days to choose a plan", () => {
+    const at = (freeOrders: number) => blogPost("online-store-cost-jordan", { ...PLANS_DEFAULT, freeOrders })?.body ?? { en: "", ar: "" };
+    /* the owner's words (1 Jan 2027) */
+    expect(at(5).en).toContain("## What happens after the 5 free orders?\n\nYour first 5 orders are free. After that, choose a plan to keep receiving orders. Nothing is deleted.\n");
+    expect(at(5).ar).toContain("## ماذا يحدث بعد الطلبات الخمسة المجانية؟\n\nأول 5 طلبات مجانية. بعدها تختار باقة ليستمر متجرك في استقبال الطلبات، ولا يُحذف شيء.\n");
+    expect(at(5).en + at(5).ar).not.toMatch(/3 days|3 أيام/);
+    for (const text of [at(12).en, at(12).ar]) expect(text).not.toMatch(/\b5 (free |orders|طلبات)|fifth|الخمسة|الخامس/);
+    expect(at(12).en.match(/first 12 orders/g)).toHaveLength(3);
+    expect(at(12).ar.match(/أول 12 طلبًا/g)).toHaveLength(3);
+    expect(at(1).en).toContain("Your first order is free.");
+    expect(at(1).ar).toContain("أول طلب مجاني.");
   });
 
   it("lists the newest first, without the texts", () => {
