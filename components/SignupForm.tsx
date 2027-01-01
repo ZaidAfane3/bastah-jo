@@ -269,7 +269,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     }
   }, []);
 
-  usePageTitle(`${brandName(lang)} | ${forgot ? w.resetTitle : tab === "create" ? c.tabs.create : c.tabs.login}`);
+  usePageTitle(`${forgot ? w.resetTitle : tab === "create" ? c.tabs.create : c.tabs.login} | ${brandName(lang)}`);
 
   /* The create form is checked when he presses the button, each mistake shown under its field */
   const check = (): Errors => {

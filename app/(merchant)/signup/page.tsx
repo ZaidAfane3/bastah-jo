@@ -3,11 +3,11 @@ import { SignupForm } from "@/components/SignupForm";
 import { shareMeta } from "@/components/shareMeta";
 
 export const metadata: Metadata = {
-  title: "بسطة | إنشاء حساب",
+  title: "إنشاء حساب | بسطة",
   description: "أنشئ حسابك في بسطة وأطلق متجرك الإلكتروني في دقائق.",
   /* one address for the page, whichever tab it opens on (?tab=login) */
   alternates: { canonical: "/signup" },
-  ...shareMeta({ title: "بسطة | إنشاء حساب", description: "أنشئ حسابك في بسطة وأطلق متجرك الإلكتروني في دقائق.", url: "/signup" }),
+  ...shareMeta({ title: "إنشاء حساب | بسطة", description: "أنشئ حسابك في بسطة وأطلق متجرك الإلكتروني في دقائق.", url: "/signup" }),
 };
 
 /* the tab is chosen here, before the page is drawn: read in the browser after, the page first showed "Create account"

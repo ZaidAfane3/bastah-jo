@@ -7,6 +7,7 @@ import { LEGAL_DOCS, LEGAL_LOOK, LEGAL_WORDS, readMinutes, type LegalKind } from
 import { LegalText } from "./LegalText";
 import { Icon } from "./siteIcon";
 import { arCount } from "./arCount";
+import { brandLast } from "./site/pageTitles";
 import { SiteMeta, useSiteLang } from "./useSiteContent";
 import "./home.css";
 import "./legal.css";
@@ -211,7 +212,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   const doc = LEGAL_DOCS[kind];
   return (
     <>
-      <SiteMeta page={{ title: { en: `Bastah | ${doc.title.en}`, ar: `بسطة | ${doc.title.ar}` }, description: doc.description }} />
+      <SiteMeta page={{ title: { en: brandLast(doc.title.en, "en"), ar: brandLast(doc.title.ar, "ar") }, description: doc.description }} />
       <Nav />
       <main id="main" data-lang-fade>
         <LegalArticle kind={kind} />

@@ -74,7 +74,7 @@ const EXAMPLES: Example[] = [
 
 const T = {
   en: {
-    title: "Bastah | This could be your store",
+    title: "This could be your store | Bastah",
     eyebrow: "The address from all our examples",
     before: "This could be ",
     highlight: "your store",
@@ -119,7 +119,7 @@ const T = {
     ],
   },
   ar: {
-    title: "بسطة | هنا يمكن أن يكون متجرك",
+    title: "هنا يمكن أن يكون متجرك | بسطة",
     eyebrow: "العنوان الذي تراه في كل أمثلتنا",
     before: "هنا يمكن أن يكون ",
     highlight: "متجرك",

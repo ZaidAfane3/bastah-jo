@@ -67,7 +67,7 @@ export function BastahUnsubscribe(props: { token: string; linkLang: "ar" | "en";
   const { token, linkLang, text } = props;
   const { lang, setLang } = usePrefs();
   const w = words[lang];
-  usePageTitle(`${brandName(lang)} | ${w.title}`);
+  usePageTitle(`${w.title} | ${brandName(lang)}`);
   /* the email's language first (quietly: not kept as the visitor's choice); hidden until then, so it never flashes in
      another */
   const [shown, setShown] = useState(false);
