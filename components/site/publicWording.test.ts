@@ -7,12 +7,12 @@ import { content } from "@/components/content";
 import { homeJsonLd } from "@/components/jsonLd";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { SKILL_GUIDE } from "@/components/skillGuide";
-import { FAQ_ITEMS, FAQ_META } from "./faqContent";
+import { FAQ_ITEMS } from "./faqContent";
 import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { INDUSTRIES } from "./industriesContent";
 import { PAYMENTS, PAYMENTS_META } from "./paymentsContent";
 import { PLANS } from "./pricingContent";
-import { SHIPPING, SHIPPING_META } from "./shippingContent";
+import { SHIPPING } from "./shippingContent";
 
 const LANGS = ["en", "ar"] as const;
 type Lang = (typeof LANGS)[number];
@@ -77,16 +77,15 @@ describe("paying", () => {
 describe("the same sentence on every page", () => {
   const says = (v: unknown, lang: Lang) => textsOf(v, "").filter((t) => t.lang === lang).map((t) => t.text).join("\n");
   const jsonLd = (lang: Lang) => JSON.stringify(homeJsonLd("", lang));
+  /* (the Shipping and FAQ pages' descriptions are the owner's own words: pageTitles.test.tsx) */
   const PLACES: [string, (l: Lang) => string, { pay?: true; deliver?: true; follow?: true }][] = [
     ["the landing page", (l) => says(SITE_DEFAULTS, l), { pay: true, deliver: true, follow: true }],
     ["the landing page's structured data", jsonLd, { pay: true, deliver: true, follow: true }],
     ["the Payments page", (l) => says(PAYMENTS, l), { pay: true }],
     ["the Payments page's description", (l) => PAYMENTS_META.description[l], { pay: true }],
     ["the Shipping page", (l) => says(SHIPPING, l), { deliver: true, follow: true }],
-    ["the Shipping page's description", (l) => SHIPPING_META.description[l], { deliver: true, follow: true }],
     ["the Pricing page", (l) => says(PLANS, l), { pay: true, deliver: true }],
     ["the FAQ", (l) => says(FAQ_ITEMS, l), { pay: true, deliver: true, follow: true }],
-    ["the FAQ's description", (l) => FAQ_META.description[l], { pay: true }],
     ...Object.entries(INDUSTRIES).map(([k, d]) => [`/industries/${k}`, (l: Lang) => says(d, l), { pay: true, deliver: true }] as (typeof PLACES)[number]),
     ["llms.txt", () => LLMS, { pay: true, deliver: true, follow: true }],
     ["SKILL.md", () => SKILL_GUIDE, { pay: true, deliver: true, follow: true }],

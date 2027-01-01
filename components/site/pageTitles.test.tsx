@@ -25,7 +25,7 @@ import { SITE_DEFAULTS } from "@/components/siteContent";
 import { SiteMeta } from "@/components/useSiteContent";
 import { YourStorePage } from "@/components/YourStore";
 import { SitePageHead } from "./SitePageHead";
-import { enPath, SITE_PAGES } from "./sitePages";
+import { enPath, SITE_PAGES, TWIN_PAGES } from "./sitePages";
 
 type PageFile = { metadata?: Metadata; generateMetadata?: (p: { params: Promise<{ slug: string }> }) => Promise<Metadata>; default: (p: { params: Promise<{ slug: string }> }) => unknown };
 const files = import.meta.glob<PageFile>(["/app/**/page.tsx", "!/app/(merchant)/**", "!/app/diwan/**", "!/app/[[]slug]/**"]);
@@ -33,23 +33,27 @@ const files = import.meta.glob<PageFile>(["/app/**/page.tsx", "!/app/(merchant)/
 /** A website address's page file, with the post or the industry it is asked for */
 async function open(address: string) {
   const slug = address.split("/").pop() ?? "";
-  const own = files[`/app${address === "/" ? "" : address}/page.tsx`];
+  const own = files[`/app${address === "/" ? "" : address}/page.tsx`] ?? files[`/app/(signin)${address}/page.tsx`];
   const file = await (own ?? files[`/app${address.slice(0, address.lastIndexOf("/"))}/[slug]/page.tsx`])();
   const props = { params: Promise.resolve({ slug }) };
   return { file, props, meta: file.metadata ?? (await file.generateMetadata?.(props)) ?? {} };
 }
 
-/* one page each in both languages, sent in Arabic: their English title is only in the open page */
-const ONE_ADDRESS = { "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }), "/your-store": () => createElement(YourStorePage) };
+/* /your-store is one page in both languages, sent in Arabic: its English title is only in the open page */
+const ONE_ADDRESS = { "/your-store": () => createElement(YourStorePage) };
+const DRAWN: Record<string, () => ReturnType<typeof createElement>> = { ...ONE_ADDRESS, "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }) };
+const arabic = (address: string) => address.replace(/^\/en(?=\/)/, "");
 
-const paths = ["/", ...SITE_PAGES.map((p) => p.path)];
+const paths = ["/", ...SITE_PAGES.map((p) => p.path), ...TWIN_PAGES];
 const addresses = [...paths.map((p) => [p, "ar"] as const), ...paths.map((p) => [enPath(p), "en"] as const)];
 const brand = { ar: " | بسطة", en: " | Bastah" };
 
 /** The title the open page puts in the tab */
 async function tabOf(address: string, lang: "ar" | "en") {
   Object.assign(page, { lang, path: address, tab: "" });
-  const one = ONE_ADDRESS[address as keyof typeof ONE_ADDRESS];
+  /* the sign-up page's title follows its tab: what it is sent with is the first one's */
+  if (arabic(address) === "/signup") return (await open(address)).meta.title as string;
+  const one = DRAWN[arabic(address)];
   if (one) renderToStaticMarkup(one());
   else if (address === "/" || address === "/en") renderToStaticMarkup(createElement(SiteMeta));
   else {
@@ -95,8 +99,9 @@ describe("the public pages' titles", () => {
 async function openDescription(address: string) {
   Object.assign(page, { path: address });
   if (address === "/" || address === "/en") return SITE_DEFAULTS.seo.description;
-  if (address === "/privacy" || address === "/terms") return LEGAL_DOCS[address === "/terms" ? "terms" : "privacy"].description;
-  if (address === "/your-store") return null;
+  const at = arabic(address);
+  if (at === "/privacy" || at === "/terms") return LEGAL_DOCS[at === "/terms" ? "terms" : "privacy"].description;
+  if (at === "/your-store" || at === "/signup") return null;
   const { file, props } = await open(address);
   const el = (await file.default(props)) as { props: { title: { ar: string; en: string }; description: { ar: string; en: string } } };
   return SitePageHead({ name: el.props.title, description: el.props.description }).props.page.description as { ar: string; en: string };
@@ -118,7 +123,6 @@ describe("the public pages' descriptions", () => {
   it("each page has its own, in both languages", async () => {
     const texts: string[] = [];
     for (const [a] of all) texts.push((await open(a)).meta.description as string);
-    texts.push(LEGAL_DOCS.privacy.description.en, LEGAL_DOCS.terms.description.en);
     expect(new Set(texts).size).toBe(texts.length);
     expect(texts.filter((t) => [...t].length >= 160)).toEqual([]);
   });

@@ -181,7 +181,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     }
     if (o?.quiet) {
       const chose = safeGet("seen-lang");
-      if (o.firstChoice && chose !== "ar" && chose !== "en") {
+      /* (a saved choice of this same language is his too: Prefs above may have kept it a moment ago, on a first visit) */
+      if (o.firstChoice && ((chose !== "ar" && chose !== "en") || chose === l)) {
         safeSet("seen-lang", l);
         quietLang.current = null;
       } else quietLang.current = l;
