@@ -1,18 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { demoActive } from "./demoSandbox";
 import { merchantCall } from "./merchantApi";
 import { serverMode } from "./notifications";
 import type { Product } from "./records";
-import { timeoutSignal } from "./timeoutSignal";
 import type { OrderFacts } from "./orderFacts";
-import { firstAnswer } from "./firstAnswers";
-import { STORE_ORDERS_PAGES } from "./orderCut";
 import { reload as reloadKinds, useKind } from "./store/memory";
 
 export { handFactsOf, localRows, serverRows, withHandFacts, type StoreOrderRow } from "./storeOrderRows";
-import { handFactsOf, localRows, serverRows, type StoreOrderRow } from "./storeOrderRows";
+import { handFactsOf, localRows, type StoreOrderRow } from "./storeOrderRows";
+import { noOrders, onOrders, ordersNow, readOrders } from "./storeOrdersMemory";
 import { readTourMoves } from "./tourMoves";
 
 /* The most pages of store orders the pages read (components/orderCut.ts: 30 of the server's 10,000, 300,000 orders):
@@ -20,31 +18,7 @@ import { readTourMoves } from "./tourMoves";
    silent cut (R26, R32) */
 export { STORE_ORDERS_PAGES } from "./orderCut";
 
-/** Every store order of the signed-in merchant, newest first, page by page (GET /api/orders?all=1, then &before=<next>
-    until "next" is null). `cutBefore`: when STORE_ORDERS_PAGES pages were read and there are more, the time the oldest
-    order read was placed (an older order was not read: neither it nor its later sale or refund is in any
-    figure, components/orderCut.ts cutNote), else null. Throws when the server can't be reached,
-    says no, or a page takes longer than 30 s. */
-export async function fetchStoreOrders(signal: AbortSignal, get: typeof fetch = fetch): Promise<{ rows: StoreOrderRow[]; hand: Map<number, OrderFacts>; cutBefore: number | null }> {
-  const rows: StoreOrderRow[] = [];
-  let hand = new Map<number, OrderFacts>();
-  let before: string | null = null;
-  for (let page = 0; page < STORE_ORDERS_PAGES; page++) {
-    const url = `/api/orders?all=1${before ? `&before=${before}` : ""}`;
-    const r = await (firstAnswer(url) ?? get(url, { credentials: "same-origin", cache: "no-store", signal: timeoutSignal(30_000, signal) }));
-    if (!r.ok) throw new Error(`orders ${r.status}`);
-    const j = (await r.json()) as { orders?: unknown; handFacts?: unknown; next?: unknown };
-    /* one by one: a 10,000-order page spread into push() would pass every row as an argument */
-    for (const o of serverRows(j.orders)) rows.push(o);
-    if (page === 0) hand = handFactsOf(j.handFacts);
-    before = typeof j.next === "string" && /^\d+$/.test(j.next) ? j.next : null;
-    if (!before) return { rows, hand, cutBefore: null };
-  }
-  /* more than the pages read: the orders placed before the oldest one read are missing, with whatever happened to them later */
-  let oldest = Infinity;
-  for (const o of rows) if (o.created > 0 && o.created < oldest) oldest = o.created;
-  return { rows, hand, cutBefore: Number.isFinite(oldest) ? oldest : null };
-}
+export { fetchStoreOrders } from "./storeOrdersMemory";
 
 /** The facts of the orders he keeps himself, by their number, read from their status history on the server (GET
     /api/orders?hand=1, server/reportData.ts orderFactsFor): whether one was ever a sale, which can't be deleted (R31,
@@ -72,48 +46,23 @@ export type StoreOrders = {
   reload: () => Promise<void>;
 };
 
+const NO_ROWS: StoreOrderRow[] = [];
+const NO_FACTS = new Map<number, OrderFacts>();
+
 /** The orders and products a real store's numbers come from: read when the page opens, every minute while it is in
-    view, when he comes back to the tab, and when another tab changes them. Does nothing in the platform tour (its pages
-    show their made-up numbers). */
+    view, when he comes back to the tab, and when another tab changes them. The store's orders stay in this tab's memory
+    (storeOrdersMemory.ts): a page opened after another shows them at once, and each check asks only for what changed.
+    Does nothing in the platform tour (its pages show their made-up numbers). */
 export function useStoreOrders(): StoreOrders {
   const own = useKind("orders");
   const products = useKind("products");
-  const [server, setServer] = useState<StoreOrderRow[]>([]);
-  const [handFacts, setHandFacts] = useState<Map<number, OrderFacts>>(() => new Map());
-  const [state, setState] = useState<StoreOrders["state"]>("loading");
-  const [at, setAt] = useState<Date | null>(null);
-  const [cutBefore, setCutBefore] = useState<number | null>(null);
-  /* the check on its way: one at a time, aborted when the page closes or a reload starts a new one */
-  const live = useRef<AbortController | null>(null);
-  const loaded = useRef(false);
+  const store = useSyncExternalStore(onOrders, ordersNow, noOrders);
+  /* the platform tour counts its made-up store's orders (kept in this browser), never the server's: the moment it did */
+  const [tour, setTour] = useState<Date | null>(null);
 
   const load = useCallback(async (fresh: boolean) => {
-    /* the platform tour counts its made-up store's orders (kept in this browser), never the server's */
-    if (demoActive() || !serverMode()) {
-      loaded.current = true;
-      setState("ready");
-      setAt(new Date());
-      return;
-    }
-    if (live.current && !fresh) return;
-    live.current?.abort();
-    const req = new AbortController();
-    live.current = req;
-    try {
-      const got = await fetchStoreOrders(req.signal);
-      if (live.current !== req) return;
-      setServer(got.rows);
-      setHandFacts(got.hand);
-      setCutBefore(got.cutBefore);
-      loaded.current = true;
-      setState("ready");
-      setAt(new Date());
-    } catch {
-      /* offline, refused or aborted: the numbers keep what they have; with none yet, the page offers "Try again" */
-      if (live.current === req && !loaded.current) setState("failed");
-    } finally {
-      if (live.current === req) live.current = null;
-    }
+    if (!serverMode()) return setTour(new Date());
+    await readOrders(fresh);
   }, []);
 
   useEffect(() => {
@@ -126,8 +75,6 @@ export function useStoreOrders(): StoreOrders {
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", inView);
-      live.current?.abort();
-      live.current = null;
     };
   }, [load]);
 
@@ -141,12 +88,14 @@ export function useStoreOrders(): StoreOrders {
   }, [own.state, own.value, load]);
 
   const reload = useCallback(async () => {
-    if (!loaded.current) setState("loading");
     await Promise.all([load(true), reloadKinds(["orders", "products"])]);
   }, [load]);
 
+  const made = serverMode() ? null : tour;
+  const server = store.read?.rows ?? NO_ROWS;
+  const handFacts = store.read?.hand ?? NO_FACTS;
   /* the tour's orders dated by the status changes made in it (its status log, read with the orders it changed) */
   const orders = useMemo<StoreOrderRow[]>(() => [...localRows(own.value, handFacts, demoActive(), demoActive() ? readTourMoves() : []), ...server], [own.value, handFacts, server]);
-  const all = [state, own.state, products.state];
-  return { orders, products: products.shown, state: all.includes("failed") ? "failed" : all.includes("loading") ? "loading" : "ready", at, reload, cutBefore };
+  const all = [made ? "ready" : store.state, own.state, products.state];
+  return { orders, products: products.shown, state: all.includes("failed") ? "failed" : all.includes("loading") ? "loading" : "ready", at: made ?? store.at, reload, cutBefore: store.read?.cutBefore ?? null };
 }
