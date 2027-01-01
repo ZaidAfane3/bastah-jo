@@ -16,8 +16,8 @@ const NOW_KEYS = ["note", "deliveryNote", "fulfil", "pay", "speed"] as const;
 /** The key of an order as it was sent. `of`: what a "Buy it now" is of (its product, size and colour), as one of another
     product is another purchase; "" for the basket, which is one checkout however it changes. `who`: whose it is
     (whoOf). `at`: when he last pressed Place with it. `told`: a page was told the order is in, but he has not seen its
-    thank-you yet: its number and how many pieces it holds. */
-export type SentKey = { key: string; of: string; who?: string; at?: number; told?: { no: number; pieces: number } };
+    thank-you yet: its number and how many pieces it holds (`left`: nor has the page emptied his basket of it yet). */
+export type SentKey = { key: string; of: string; who?: string; at?: number; told?: { no: number; pieces: number; left?: boolean } };
 /** An order on its way: `fp` is the order as sent (JSON) */
 export type Attempt = SentKey & { fp: string };
 /** `key` and `fp`: the order on its way; both "" once the server refused it. `prev`: the sends before it that got no
@@ -52,13 +52,12 @@ function markOf(text: string): string {
 export const whoOf = (c: Customer, key: string): string =>
   markOf(JSON.stringify([key, ...[c.name, jordanMobile(c.phone) || c.phone, c.email, c.city, c.address].map((v) => v.trim().replace(/\s+/g, " ").toLowerCase())]));
 
-/** Whether an earlier send goes along with a new one (`previous`), so that order is the answer and no second one is made.
-    The server then writes the new details on it (server/storeOrders.ts putRight). One that got no answer: always, as he
-    may be correcting them. One a page was told of: only the very same "Buy it now" by the same customer, as somebody
-    else's details must never go on an order known to be in. Another quantity is a new choice, and the basket was emptied
-    of its order, so what is in it now is another one. */
-export const goesAlong = (k: SentKey, which: Checkout, pieces: number, c: Customer): boolean =>
-  !k.told || (which === "quick" && k.told.pieces === pieces && k.who === whoOf(c, k.key));
+/** Whether what he places now is an order known to be in, whose thank-you he missed: the very same "Buy it now" by the same
+    customer. Another quantity is a new choice, and the basket was emptied of its order, so what is in it now is another
+    one (not emptied yet, `left`: the page went that moment, and it still holds that order). Such an order is asked for by its own key, which only reads it: it never goes among the `previous`, whose order
+    the server writes the new details on (server/storeOrders.ts putRight). */
+export const isAgain = (k: SentKey, which: Checkout, pieces: number, c: Customer): boolean =>
+  !!k.told && (which === "quick" || !!k.told.left) && k.told.pieces === pieces && k.who === whoOf(c, k.key);
 
 const attemptStore = (slug: string, which: Checkout) => `${ATTEMPTS}${which === "quick" ? "-quick" : ""}:${slug.trim().toLowerCase()}`;
 const ATTEMPT_KEY = /^[A-Za-z0-9-]{16,64}$/;
@@ -68,8 +67,8 @@ const sentKey = (k: unknown): SentKey | null => {
   if (!v || !ATTEMPT_KEY.test(String(v.key)) || (v.of !== undefined && typeof v.of !== "string")) return null;
   const at = typeof v.at === "number" ? v.at : undefined;
   if (at !== undefined && Date.now() - at > KEEP_MS) return null;
-  const { no, pieces } = v.told ?? {};
-  return { key: String(v.key), of: v.of ?? "", ...(typeof v.who === "string" ? { who: v.who } : {}), ...(at === undefined ? {} : { at }), ...(typeof no === "number" && typeof pieces === "number" ? { told: { no, pieces } } : {}) };
+  const { no, pieces, left } = v.told ?? {};
+  return { key: String(v.key), of: v.of ?? "", ...(typeof v.who === "string" ? { who: v.who } : {}), ...(at === undefined ? {} : { at }), ...(typeof no === "number" && typeof pieces === "number" ? { told: { no, pieces, ...(left === true ? { left } : {}) } } : {}) };
 };
 /* the ones known to be in are written apart: a page from before they were kept would take them for unanswered */
 const parted = (keys: readonly SentKey[]) => ({ prev: keys.filter((k) => !k.told), ...(keys.some((k) => k.told) ? { told: keys.filter((k) => k.told) } : {}) });

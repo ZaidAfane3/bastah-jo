@@ -205,6 +205,8 @@ export type PlacedOrder = {
   /* the mobile and email on the order, when they aren't the ones he sent now (a correction it couldn't take): what the
      thank-you says instead of what he typed. One he didn't send is partly hidden, as only the key was given for it. */
   contact?: { phone: string; email: string };
+  /* found again by its key, and cancelled, refunded or delivered since: the same thing bought now is a new order */
+  over?: boolean;
 };
 
 /** What the cart works the delivery and the discount out from, as the store has them now: sent back with a "changed"
@@ -301,6 +303,8 @@ function contactUnlike(phone: string, email: string, sent: unknown): PlacedOrder
   return { phone: same.phone ? typed.phone.trim() : phone && maskPhone(phone), email: same.email ? email : maskEmail(email) };
 }
 
+/* it is not on its way to him any more: the same thing bought now is a new order */
+const OVER: readonly StatusKey[] = ["delivered", "cancelled", "refunded"];
 /** The order a checkout's key placed at this store, as the checkout shows it, or null. `sent`: the customer's details
     as this send has them (PlacedOrder contact). */
 async function orderByAttempt(c: PoolClient, account: string, key: string, sent?: unknown): Promise<PlacedOrder | null> {
@@ -314,7 +318,7 @@ async function orderByAttempt(c: PoolClient, account: string, key: string, sent?
   /* its code still comes on delivery: its next-order coupon is still on (server/nextOrderCodes.ts nextCodeComes) */
   const later = await nextCodeComes(c, account, typeof o.next_coupon === "string" ? o.next_coupon : null);
   const contact = contactUnlike(open(o.customer_phone) ?? "", open(o.customer_email) ?? "", sent);
-  return { number: Number(o.number), items, subtotal: Number(o.subtotal), discount: Number(o.discount), delivery: Number(o.delivery_fee), total: Number(o.total), coupon: o.coupon ?? null, ...(appliedOf(o.discounts).length ? { discounts: appliedOf(o.discounts) } : {}), fulfil: o.fulfil === "pickup" && o.ship_by !== "none" ? "pickup" : "delivery", pay: o.payment_method as Payment, feeOpen: o.fee_open === true, ...(o.ship_by === "dukkan" ? { speed: levelOf(o.ship_level) } : {}), ...ownOptionOf(o.ship_speed), ...(later ? { nextLater: true } : {}), ...(contact ? { contact } : {}) };
+  return { number: Number(o.number), items, subtotal: Number(o.subtotal), discount: Number(o.discount), delivery: Number(o.delivery_fee), total: Number(o.total), coupon: o.coupon ?? null, ...(appliedOf(o.discounts).length ? { discounts: appliedOf(o.discounts) } : {}), fulfil: o.fulfil === "pickup" && o.ship_by !== "none" ? "pickup" : "delivery", pay: o.payment_method as Payment, feeOpen: o.fee_open === true, ...(o.ship_by === "dukkan" ? { speed: levelOf(o.ship_level) } : {}), ...ownOptionOf(o.ship_speed), ...(later ? { nextLater: true } : {}), ...(contact ? { contact } : {}), ...(OVER.includes(o.status as StatusKey) ? { over: true } : {}) };
 }
 
 /** His own courier's option kept on an order (ship_speed): its id and name, or nothing (standard, or not his courier) */

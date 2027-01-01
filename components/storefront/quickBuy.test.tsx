@@ -44,6 +44,13 @@ const storage = () => {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), clear: () => m.clear(), key: () => null, length: 0 };
 };
 const [local, tab] = [storage(), storage()];
+/* everything the tab was told to keep, in order */
+let wrote: [string, string][] = [];
+const { setItem } = tab;
+tab.setItem = (k, v) => {
+  wrote.push([k, v]);
+  setItem(k, v);
+};
 /* (the wait before the second try is not waited for) */
 const wait = setTimeout;
 /* a thank-you left on his screen long enough to count as seen (Cart.tsx SEEN_MS) */
@@ -56,13 +63,16 @@ vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "v
 vi.stubGlobal("localStorage", local);
 vi.stubGlobal("sessionStorage", tab);
 
-type Sent = { lines?: { id: number }[]; attempt?: string; previous?: string[]; lookup?: string; feeOpen?: boolean; customer?: { name?: string; phone?: string; email?: string } };
+type In = { number: number; id: number; to?: string; note?: string; pay?: string; over?: boolean };
+type Sent = { lines?: { id: number }[]; attempt?: string; previous?: string[]; lookup?: string; feeOpen?: boolean; customer?: { name?: string; phone?: string; email?: string; note?: string; pay?: string } };
 /* the server: the orders that are in, by their key. `lost`: their answers do not come back. */
 let sent: Sent[];
-let placed: Map<string, { number: number; id: number; to?: string }>;
+let placed: Map<string, In>;
 let lost: boolean;
 /* what its answers wait for */
 let held: Promise<void> | undefined;
+/* and a look-up's */
+let slow: Promise<void> | undefined;
 /* who the order reaches, when it isn't who he typed (server/storeOrders.ts PlacedOrder contact) */
 let contact: { phone: string; email: string } | undefined;
 /* a 409 "changed" it answers with, instead of taking the order */
@@ -75,13 +85,17 @@ vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
   if (!url.endsWith("/orders")) return new Response("{}", { status: 404 });
   const b = JSON.parse(o?.body ?? "{}") as Sent;
   sent.push(b);
-  const said = (x?: { number: number; id: number }) => new Response(JSON.stringify(x ? { result: "ok", order: { number: x.number, total: 5, items: [{ id: x.id, name: `P${x.id}`, qty: 1, price: 5 }], contact: contact ?? (b.lookup && !b.customer?.phone ? { phone: "+962 7• ••• •567", email: "sar***@example.com" } : undefined) } } : { result: "not-placed" }));
-  if (b.lookup) return said(placed.get(b.lookup));
+  const said = (x?: In) => new Response(JSON.stringify(x ? { result: "ok", order: { number: x.number, pay: x.pay, over: x.over, total: 5, items: [{ id: x.id, name: `P${x.id}`, qty: 1, price: 5 }], contact: contact ?? (b.lookup && !b.customer?.phone ? { phone: "+962 7• ••• •567", email: "sar***@example.com" } : undefined) } } : { result: "not-placed" }));
+  if (b.lookup) {
+    await slow;
+    return said(placed.get(b.lookup));
+  }
   if (refused) return new Response(JSON.stringify({ result: "changed", total: 6, terms: {}, ...refused }), { status: 409 });
+  const now = { to: b.customer?.name, note: b.customer?.note, pay: b.customer?.pay };
   const had = [b.attempt, ...(b.previous ?? [])].flatMap((k) => placed.get(k ?? "") ?? []);
-  if (!had.length) placed.set(b.attempt ?? "", { number: 1001 + placed.size, id: b.lines?.[0].id ?? 0, to: b.customer?.name });
-  /* (an earlier send's order takes the details sent now: server/storeOrders.ts putRight) */
-  else had[0].to = b.customer?.name;
+  if (!had.length) placed.set(b.attempt ?? "", { number: 1001 + placed.size, id: b.lines?.[0].id ?? 0, ...now });
+  /* (an earlier send's order takes what is sent now, its own key's never: server/storeOrders.ts putRight) */
+  else if (!placed.has(b.attempt ?? "")) Object.assign(had[0], now);
   await held;
   if (lost) throw new TypeError("offline");
   return said(had[0] ?? placed.get(b.attempt ?? ""));
@@ -130,8 +144,9 @@ beforeEach(() => {
   reload();
   local.clear();
   tab.clear();
+  wrote = [];
   local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567", email: "sara@example.com" }));
-  [sent, placed, lost, held, contact, refused] = [[], new Map(), true, undefined, undefined, undefined];
+  [sent, placed, lost, held, slow, contact, refused] = [[], new Map(), true, undefined, undefined, undefined, undefined];
   [shop, kept, store, shopper] = [[product(1), product(2)], [], {}, undefined];
 });
 
@@ -494,7 +509,7 @@ describe("the page left as the answer came", () => {
     draw(null);
     await buy(1);
     expect(placed.size).toBe(2);
-    expect(sent[2].previous).toEqual([sent[1].attempt]);
+    expect([sent[2].attempt, sent[2].previous]).toEqual([sent[1].attempt, undefined]);
   });
 
   it("opened by itself, closed at once by the next person, who then buys: a second order; by himself: the same one", async () => {
@@ -541,6 +556,113 @@ describe("the page left as the answer came", () => {
       if (other) next();
       await buy(1);
       expect(to()).toEqual(other ? ["Sara Ali", "Omar Nasser"] : ["Sara Ali"]);
+    }
+  });
+
+  it.each(["the store could not say when he was back", "20 minutes later"])("%s: bought again with another note and way to pay: the order as it was, shown as it is", async (way) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      next({ "co-note": "No nuts, allergy" });
+      await buy(1);
+      const [was] = structuredClone([...placed.values()]);
+      const kept = placed;
+      if (way.startsWith("20")) vi.setSystemTime(Date.now() + 20 * 60_000);
+      else placed = new Map();
+      await back();
+      placed = kept;
+      store = { chosenPays: ["cash"] };
+      const page = await buy(1);
+      expect([...placed.values()]).toEqual([was]);
+      expect(page).toMatch(/Thank you.*already in.*CliQ.*P1/);
+      expect([sent.at(-1)?.customer?.pay, sent.at(-1)?.previous]).toEqual(["cash", undefined]);
+      /* seen: the next one is new, and nothing is said of another */
+      seen();
+      draw(null);
+      expect(await buy(1)).not.toContain("already in");
+      expect(placed.size).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("no answer to that press either: nothing changes, and the next press finds it", async () => {
+    await buy(1);
+    draw(null);
+    lost = true;
+    expect(await buy(1)).not.toContain("Thank you");
+    lost = false;
+    next({ "co-note": "Ring twice" });
+    expect(await buy(1)).toMatch(/Thank you/);
+    expect([...placed.values()].map((o) => o.note)).toEqual([""]);
+    expect(sent.some((b) => b.previous)).toBe(false);
+  });
+
+  it("the store cancelled it meanwhile: not opened again, and bought again it is a new order", async () => {
+    await buy(1);
+    for (const o of placed.values()) o.over = true;
+    expect(await back()).not.toContain("Thank you");
+    expect(opened).toBe(0);
+    store = {};
+    expect(await buy(1)).toMatch(/Thank you/);
+    expect(placed.size).toBe(2);
+    expect(sent.some((b) => b.previous)).toBe(false);
+  });
+
+  it.each(["Buy it now", "the basket"])("%s, the page gone the moment the answer came: known to be in already, and the basket is still emptied of it", async (what) => {
+    const basket = what === "the basket";
+    await (basket ? order() : buy(1));
+    /* (what the tab held before the thank-you was drawn) */
+    const note = basket ? "bastah-checkout:s" : key;
+    expect(wrote.filter(([k, v]) => k === note && v.includes('"fp"') === false && !v.includes('"told":[{'))).toEqual([]);
+    tab.setItem(note, wrote.find(([k, v]) => k === note && v.includes('"left":true'))?.[1] ?? "{}");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 16 * 60_000);
+      await back();
+      expect([opened, emptied]).toEqual([0, basket ? ["basket"] : []]);
+    } finally {
+      vi.useRealTimers();
+    }
+    /* pressed again before the store could say: his basket still holds it, so it is that order, and is emptied now */
+    tab.setItem(note, wrote.find(([k, v]) => k === note && v.includes('"left":true'))?.[1] ?? "{}");
+    const was = placed;
+    placed = new Map();
+    await back();
+    placed = was;
+    store = { onCleared: (from: string) => void emptied.push(from) };
+    await (basket ? order() : buy(1));
+    expect([placed.size, emptied, sent.some((b) => b.previous)]).toEqual([1, [basket ? "basket" : "quick"], false]);
+  });
+
+  it("a slow look-up never covers the thank-you of what the next person places", async () => {
+    await order();
+    draw(null);
+    let answer = () => {};
+    slow = new Promise((r) => (answer = r));
+    await back();
+    store = {};
+    await order();
+    expect(placed.size).toBe(2);
+    answer();
+    await settle();
+    const page = words(draw(null));
+    expect(page).toContain("0791234567");
+    expect(page).not.toContain("•••");
+  });
+
+  it("signed out before the answer came: nothing of it is remembered", async () => {
+    for (const answered of [true, false]) {
+      [lost, store] = [!answered, {}];
+      let answer = () => {};
+      held = new Promise((r) => (answer = r));
+      await buy(1);
+      forgetCheckouts();
+      tab.clear();
+      answer();
+      await settle();
+      draw(1);
+      expect(tab.getItem(key)).toBeNull();
+      reload();
     }
   });
 
