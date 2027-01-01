@@ -28,7 +28,7 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 16 | [#135](https://github.com/ZaidAfane3/bastah-jo/pull/135) Merchant pages without every theme's code | Every merchant's first visit, and after an update | Home's code 861 → 563 KB; first figure on an old phone and slow line 29.2 → 22.3 s; fast computer 609 → 560 ms | Medium | Low | Now |
 | 17 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Anyone whose app shows a shared store or product link | The same card again: 592 → 16 ms; the first time, and names in other alphabets or with emoji: the same | Medium | Low | Now |
 | 18 | [#161](https://github.com/ZaidAfane3/bastah-jo/pull/161) The light behind the mouse | Visitors of the website with a mouse | Style work a frame 10.8 → 0.69 ms; slow computer 12 → 34 frames a second | Medium | Low | Now |
-| 19 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | Customers of every store, when many orders move at once | One store's 200 emails: 239 → 40 s; 10 emails: 11.0 → 2.1 s; 2 emails: the same | Medium | Low | A little now, more with growth |
+| 19 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails: stores take turns, two a second | Customers of every store, when many orders move at once | Another store's 2 emails behind one store's 200: 236 → 1.8 s. The 200 themselves: 239 → 99 s | Medium | Low | A little now, more with growth |
 | 20 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Merchants and shoppers on a quiet site | First request after a quiet minute: Orders board 28.8 → 13.9 ms, Home 116 → 61 ms. A busy site: nothing | Medium | Low | Now, while it is quiet |
 | 21 | [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153) Confirming one order | Merchants with big stores | 2,000 products: 155 → 55 to 61 ms; 200: 30 to 41 → 15 ms | Medium | Low | With growth |
 | 22 | [#158](https://github.com/ZaidAfane3/bastah-jo/pull/158) Returns page | Merchants with many return requests | 300 requests: 420 → 38 ms; 6 requests: 16 to 21 → 9 to 10 ms | Medium | Low | With growth |
@@ -98,7 +98,7 @@ To undo one later, use **Revert** on its pull request: that is a new release too
 | 23 | [#153](https://github.com/ZaidAfane3/bastah-jo/pull/153) Confirming one order | Nothing | After: confirm an order that brings a product near its end, and see the notice | Nothing |
 | 24 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Nothing | After: share a link of a store with an emoji in its name, and see its card | Nothing |
 | 25 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Nothing | Later: the database's memory (about 75 MB more at quiet times) | Nothing |
-| 26 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails closer together | Nothing. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
+| 26 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails: stores take turns, two a second | Nothing. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
 | 27 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | **Medium risk:** after the low ones, on its own. The code owner's approval (`docker-compose.yml`) | On an iPhone, best before: product, Back; an order, Back; sign in as a shopper, sign out, Back | Or without a new build: `PAGES_KEPT_FOR_BACK=off` in the server's `.env`, then make the container again |
 | 28 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
 | 29 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
@@ -196,7 +196,7 @@ The most common cause, and the one that grows with every order.
 **Do instead:** a long list is a component of its own that typing doesn't touch, and starts with the rows on screen. Try each page with 2,000 rows and a slowed processor.
 
 ### 5. One email every 1.2 seconds, for the whole platform
-`server/orderMail.ts` waited 1.2 s after each email, for all of Bastah. One store's 200 emails (100 orders, the most it may send in a day) took 239 s, and every other store waited behind them. Now 40 s: [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133).
+`server/orderMail.ts` waited 1.2 s after each email, for all of Bastah. One store's 200 emails (100 orders, the most it may send in a day) took 239 s, and every other store waited behind them. Now 99 s, and 1.8 s for another store's two: [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133).
 The file says why: the email service takes only a few requests a second. But each of its answers says how many more it will take now.
 
 **Do instead:** go by what the service answers, not by a fixed wait. A shared line must not let one store hold up the rest.
@@ -398,20 +398,30 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
 - **Not tested:** Safari, real phones. The last commit, a guard for a missing address, came after the timings.
 
 ### E6. Order emails go one by one for the whole platform
-- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133). **Win medium, risk low.** `server/orderMail.ts`.
-- **Before:** one email a request, one request every 1.2 s for all of Bastah, so every store waited behind one store's bulk change.
-- **Built:** the wait between two emails is 0.2 s while the email service's own answer says there is room, and 1.2 s otherwise. Nothing else changes: one email at a time, the same keys and retries.
-- **Before → after** (real pace, a stand-in for the email service that answers in 150 ms; no email left the machine), and the version that was given up:
+- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) (`fac8ca8c`). **Win medium, risk low.** `server/orderMail.ts`, `server/orderPace.ts`.
+- **Before:** one email a request, one request every 1.2 s for all of Bastah, oldest first, so every store waited behind one store's bulk change.
+- **Built:** two a second at most while the email service's own answer says there is room; today's pace until 2 s after this server sent a sign-in code or another email that waits for no turn; and the next email is of the waiting store served longest ago. The same keys and retries, no new table or column.
+- **Before → after** (the app's own code, a stand-in for the service: 10 requests in any second, answers in 150 ms; no email left the machine), and the versions that were given up:
 
-  | Waiting | Before | Now | Given up: 50 in one request |
-  | --- | --- | --- | --- |
-  | One store at its limit, 200 emails (medians of 5) | 239 s | 39.7 s | 4.4 s |
-  | 5 and 5, small store | 11.0 s | 2.1 s | 1.4 s |
-  | 1 and 1, small store | 1.4 s | 1.4 s | 1.4 s |
+  | Waiting | `main` | Now | Given up: 5 a second, oldest first | Given up: 50 in one request |
+  | --- | --- | --- | --- | --- |
+  | One store at its limit, 200 emails | 239 s | 99 s | 40 s | 4.4 s |
+  | 2 emails of another store, added 5 s later | 236 s | 1.8 s | 36 s | not measured |
+  | 20 stores, 10 each: the last store's first email | 228 s | 17 s | 37 s | not measured |
+  | The same: the first store's tenth email | 11 s | 81 s | 3 s | not measured |
 
-- **Why the faster version was given up:** it relied on how the service treats its request keys where its documents are silent, needed new columns, and undoing it could leave up to 50 emails stuck. It is in the branch's history (`1c4ce404`).
-- **Bad conditions:** refusals, no answer, a server stopped at several places, two servers at once: each email arrived once. With answers of 500 ms: 55 s. Without the service's headers: today's pace.
-- **Not tested:** the real email service. If its limit or headers differ, nothing is gained and nothing is lost. After merging: move about 20 orders, and see that Diwan > Emails empties in seconds and the service's log shows no 429.
+- **Sign-in codes refused for lack of room,** six rounds of 4 minutes in turns, the same random codes, 5 a second, 7,230 in each: `main` 248 (3.4%), two a second alone 301 (4.2%), giving way 253 (3.5%). At 2 a second, 1,425 in each: 0, 1 and 0.
+- **The same on a virtual clock,** about 100,000 codes at 5 a second. Refused, with the limit counted over any second / by the clock's seconds:
+
+  | No order emails | `main` | 1 a second | 2 a second | 5 a second | 2 a second, giving way |
+  | --- | --- | --- | --- | --- | --- |
+  | 1.7% / 0.4% | 3.1% / 0.9% | 3.6% / 1.0% | 5.1% / 1.8% | 5.8% / 3.0% | 3.1% / 0.9% |
+
+- **Cost of giving way:** 200 emails take 105 s with a code every 5 s, 184 s with one a second, 232 s with two. 5 s of quiet instead of 2 refused no fewer codes and was slower.
+- **Choosing the next email,** 575,500 rows of history: 200 waiting 0.3 → 0.8 ms, 10,000 waiting 3 → 52 ms.
+- **Why 50 in one request was given up:** it relied on how the service treats its request keys where its documents are silent, needed new columns, and undoing it could leave up to 50 emails stuck (`1c4ce404`).
+- **Bad conditions:** refusals, no answer, a server stopped at several places, two servers and five stores with random failures: each email arrived once. Without the service's headers: today's pace.
+- **Not tested:** the real email service. A server knows only of the codes it sends itself. After merging: move about 20 orders, and see that Diwan > Emails empties in about 20 seconds and the service's log shows no 429.
 
 ### E7. Share card drawn again on every request
 - **Status:** pull request [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137). **Win medium, risk low.** `app/[slug]/og.png/route.tsx`, `server/shareCards.ts`.
