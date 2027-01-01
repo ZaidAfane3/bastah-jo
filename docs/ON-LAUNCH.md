@@ -114,6 +114,12 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] **Bastah's Instagram link** (owner, 29 Dec 2026: later): the website's footer shows the Instagram icon, but it can't be
       pressed until its address is in `components/siteContent.ts` (`social`, `instagram`). The WhatsApp icon beside it opens the
       number set in Diwan > Platform settings > Support contact, and needs one there.
+- [ ] **Unfinished notes on About and Contact** (SEO list, problem 15, owner, 2 Jan 2027: later). Visitors can read both today:
+      - About says "Founder story and photos: Content to come from Bastah". The owner gives the story and the photos, in Arabic and
+        English, and the developer puts them in (`components/site/aboutContent.ts`, `components/site/about.tsx`).
+      - Contact says the phone number is "To confirm". It goes by itself once a phone or WhatsApp number is set in Diwan >
+        Platform settings > Support contact.
+      - If the story is not ready when Bastah opens, hide its line until it is.
 - [ ] **Later: the commercial registration papers, so codes by WhatsApp can be added** (owner, 1 Jan 2027). They come before the
       WhatsApp codes steps in section 1:
       1. Have the commercial registration papers ready, with the business's legal name on them.
@@ -259,6 +265,13 @@ Set up once, in this order, by whoever has the server and Cloudflare:
       picker (when stores can sell outside Jordan).
 - [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
       (`components/site/contactContent.ts`, `components/site/questions.ts`).
+      - **All on the same day** (SEO list, problem 17, owner, 2 Jan 2027: later): or visitors look for a button that isn't there.
+        The words are in "Can I try Bastah before signing up?" (the questions, Marketing and Store design pages) and in the
+        Contact page's description for search engines. The SEO list's new words: "Open the demo".
+      - **Decide first what the demo opens.** Without that cookie, `/demo` sends a signed-out visitor to sign-up
+        (`middleware.ts`), so "Open the demo" would not be true. Either the demo dashboard stays open to everyone, or these words
+        and the links "Try the demo" and "Open the demo dashboard" (`components/siteContent.ts`) lead to the demo store
+        (`/store?theme=mada`), which opens without an account.
 
 ## Orders and customer data (owner, 10 Dec 2026)
 
