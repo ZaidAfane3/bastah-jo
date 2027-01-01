@@ -1,8 +1,11 @@
 /* The blog: every post is complete in both languages, its files exist, and its links lead to real pages. */
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PLAN_IDS, PLAN_NAMES, PLANS_DEFAULT } from "../plans";
 import { APP_PAGES, isSitePage, isSlug } from "../safe";
 import { blogCards, blogCover, blogPost, blogShare, readTime, type BlogPost } from "./blogContent";
+import { withPlans } from "./blogPlans";
+import { PLANS } from "./pricingContent";
 import { BLOG_SLUGS, SITE_PAGES } from "./sitePages";
 
 const post = (slug: string): BlogPost => {
@@ -28,7 +31,7 @@ describe("the blog", () => {
     }
     expect(new Date(p.date).toISOString().slice(0, 10)).toBe(p.date);
     /* both languages say the same things: as many headings, lists and links */
-    for (const mark of [/^## /gm, /^- /gm, /\]\(/g]) expect(p.body.ar.match(mark)?.length).toBe(p.body.en.match(mark)?.length);
+    for (const mark of [/^## /gm, /^### /gm, /^- /gm, /^\d+\. /gm, /\|/g, /\]\(/g]) expect(p.body.ar.match(mark)?.length).toBe(p.body.en.match(mark)?.length);
     /* the format has no bold: stars would show as they are */
     expect(p.body.en + p.body.ar).not.toContain("**");
     expect([blogCover(slug, 640), blogCover(slug, 1280), blogShare(slug)].filter((f) => !file(f))).toEqual([]);
@@ -41,6 +44,25 @@ describe("the blog", () => {
       const p = post(s);
       for (const [, href] of (p.body.en + p.body.ar).matchAll(/\]\(([^)\s]+)\)/g)) expect(pages.has(href), `${s}: ${href}`).toBe(true);
     }
+  });
+
+  it("says what the plans cost from the plans' own data, as the pricing page does", () => {
+    const { body } = post("online-store-cost-jordan");
+    for (const lang of ["en", "ar"] as const) {
+      expect(body[lang]).not.toMatch(/[{}]/);
+      for (const id of PLAN_IDS) {
+        const row = body[lang].split("\n").find((l) => l.startsWith(`| ${PLAN_NAMES[id][lang]} |`));
+        expect(row).toContain(`| ${PLANS.find((p) => p.id === id)?.price} `);
+        expect(row).toContain(` ${PLANS_DEFAULT.plans[id].products.toLocaleString("en-US")} |`);
+      }
+      for (const year of ["119.88", "239.88", "479.88"]) expect(body[lang]).toContain(`| ${year} `);
+    }
+    /* a price changed in Diwan reaches the text */
+    const s = { ...PLANS_DEFAULT, plans: { ...PLANS_DEFAULT.plans, basic: { ...PLANS_DEFAULT.plans.basic, price: 12 } } };
+    const raw = { ...post("online-store-cost-jordan"), body: { en: "{basic.price} {basic.year} {other.price} {basic.other}", ar: "{basic.price}" } };
+    expect(withPlans(raw, s).body).toEqual({ en: "12 144 {other.price} {basic.other}", ar: "12" });
+    /* typed in the article ("the fifth order", "3 days"): a change here means its text changes too */
+    expect([PLANS_DEFAULT.freeOrders, PLANS_DEFAULT.chooseDays]).toEqual([5, 3]);
   });
 
   it("lists the newest first, without the texts", () => {

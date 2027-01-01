@@ -1,3 +1,4 @@
+import { withPlans } from "./blogPlans";
 import { BLOG_SLUGS, blogTitle, type BlogSlug } from "./sitePages";
 import { bi, type Bi } from "./words";
 
@@ -5,7 +6,9 @@ import { bi, type Bi } from "./words";
    server files read the titles and descriptions for their metadata.
 
    A post's text is plain text in the format of Bastah's pages for merchants (components/bastahPages.tsx): a blank line
-   starts a paragraph, "## " a heading, "- " a list, [words](/path) a link. A link to a page of the site is written with
+   starts a paragraph, "## " a heading, "- " a list, [words](/path) a link. An article has three more: "### " a smaller
+   heading (a question), "1. " a numbered list, and lines of "| cell | cell |" a table, the first line its heads. A plan's
+   name, price or limit is written {basic.price} (blogPlans.ts), never typed. A link to a page of the site is written with
    its Arabic address: on the English page it leads to the /en twin.
 
    To add a post: its slug and title in sitePages.ts (BLOG_SLUGS), its words here, its cover in public/landing/blog
@@ -21,6 +24,8 @@ export type BlogPost = {
   body: Bi;
   /** the day it was published (YYYY-MM-DD) */
   date: string;
+  /** the day its facts were last checked or changed (YYYY-MM-DD): shown in place of `date` at the top of the post */
+  updated?: string;
   /** what the cover shows, for readers who can't see it */
   coverAlt: Bi;
 };
@@ -40,9 +45,130 @@ export const BLOG_WORDS = {
   lead: bi("Short, practical articles for merchants in Jordan.", "مقالات قصيرة وعملية للتجّار في الأردن."),
   read: bi("Read the article", "اقرأ المقال"),
   more: bi("Read next", "اقرأ أيضًا"),
+  updated: bi("Last updated:", "آخر تحديث:"),
 };
 
 const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
+  "online-store-cost-jordan": {
+    topic: bi("Costs", "التكلفة"),
+    date: "2027-01-01",
+    updated: "2027-01-01",
+    coverAlt: bi("A stack of folded jeans on a white shelf", "بناطيل جينز مطوية فوق بعضها على رف أبيض"),
+    summary: bi(
+      "What an online store costs in Jordan: Bastah's monthly prices in JOD, what else you pay for, such as delivery, photos and ads, and how to start for less.",
+      "كم يكلّفك متجر إلكتروني في الأردن؟ أسعار باقات بسطة الشهرية بالدينار، وما الذي تدفعه غيرها، مثل التوصيل والتصوير والإعلانات، وكيف تبدأ بأقل تكلفة.",
+    ),
+    body: bi(
+      `An online store on Bastah starts at {basic.price} JOD a month, and your first 5 orders are free. You don't need a developer, and we take no commission on your sales.
+
+## Bastah's prices
+
+| Plan | Per month | Over 12 months | Products | Good for |
+| {basic.name} | {basic.price} JOD | {basic.year} JOD | Up to {basic.products} | Starting out |
+| {growth.name} | {growth.price} JOD | {growth.year} JOD | Up to {growth.products} | Selling every day |
+| {pro.name} | {pro.price} JOD | {pro.year} JOD | Up to {pro.products} | A busy store |
+
+You pay one month at a time by CliQ, and you can change your plan later. See what each plan includes on the [pricing page](/pricing).
+
+## What happens after the 5 free orders?
+
+After the fifth order you have 3 days to choose a plan, and your store keeps selling. If you don't choose one, new orders pause until you do. Nothing in your store is deleted.
+
+## What else do you pay for?
+
+- Delivery: depends on the courier and the speed. Decide early whether the customer pays it or you include it in the price.
+- Photos: your phone and daylight are enough to start.
+- Packaging: count its cost for each order.
+- Ads: optional. Start small and watch what really brings orders.
+- Design: every plan has free themes. Some themes are paid, once, and you don't need them.
+
+The way customers pay can add costs too: read [CliQ or cash on delivery?](/blog/cliq-or-cash-on-delivery)
+
+You may also need a commercial or tax registration, depending on what you sell. Ask an accountant or the official authority.
+
+## A ready platform or a developer?
+
+A developer builds a store just for you, but you pay for the build first, then for hosting, repairs and changes. A platform puts these in one fixed monthly price. If you're starting now, a platform is the smaller risk. If you need something very special, a developer may suit you better.
+
+## How to start for less
+
+1. Add only your 10 best products.
+2. Choose a free theme.
+3. Take photos with your phone.
+4. Share your store link on Instagram and WhatsApp before paying for ads.
+5. Try your first 5 orders free, then choose {basic.phrase}.
+
+If you sell on Instagram today, read [From Instagram to your own online store](/blog/instagram-to-online-store).
+
+## Common questions
+
+### Does Bastah take a commission?
+
+No. You pay only the plan's price, whatever you sell.
+
+### Do I need technical experience?
+
+No. Six steps take you from sign-up to launch.
+
+### What if I don't renew?
+
+Your store closes to customers after the last paid day. Nothing is deleted, and it opens again once your payment is confirmed.`,
+      `يبدأ المتجر الإلكتروني على بسطة من {basic.price} د.أ في الشهر، وأول 5 طلبات مجانية. لا تحتاج إلى مبرمج، ولا نأخذ أي عمولة على مبيعاتك.
+
+## أسعار باقات بسطة
+
+| الباقة | السعر في الشهر | المجموع في 12 شهرًا | المنتجات | تناسب |
+| {basic.name} | {basic.price} د.أ | {basic.year} د.أ | حتى {basic.products} | من يبدأ الآن |
+| {growth.name} | {growth.price} د.أ | {growth.year} د.أ | حتى {growth.products} | من يبيع كل يوم |
+| {pro.name} | {pro.price} د.أ | {pro.year} د.أ | حتى {pro.products} | المتجر المزدحم |
+
+تدفع شهرًا بشهر عبر كليك، ويمكنك تغيير الباقة لاحقًا. تجد ما تشمله كل باقة في [صفحة الأسعار](/pricing).
+
+## ماذا يحدث بعد الطلبات الخمسة المجانية؟
+
+بعد الطلب الخامس، لديك 3 أيام لتختار باقة، ويستمر متجرك في البيع خلالها. إذا لم تختر، تتوقف الطلبات الجديدة حتى تختار، ولا يُحذف شيء من متجرك.
+
+## ما الذي تدفعه غير الباقة؟
+
+- التوصيل: يختلف حسب شركة التوصيل والسرعة. قرّر من البداية هل يدفعه العميل أم تضيفه إلى سعر المنتج.
+- التصوير: يكفي هاتفك وضوء النهار في البداية.
+- التغليف: احسب تكلفته لكل طلب.
+- الإعلانات: اختيارية. ابدأ بمبلغ صغير وتابع ما يجلب طلبات فعلًا.
+- التصميم: في كل باقة ثيمات مجانية. بعض الثيمات مدفوعة مرة واحدة، ولست مضطرًا إليها.
+
+وقد تضيف طريقة الدفع تكاليف أيضًا: اقرأ [كليك أم الدفع عند الاستلام؟](/blog/cliq-or-cash-on-delivery)
+
+قد تحتاج أيضًا إلى تسجيل تجاري أو ضريبي حسب نشاطك. اسأل محاسبًا أو الجهة الرسمية.
+
+## منصة جاهزة أم مبرمج؟
+
+المبرمج يبني لك متجرًا خاصًا، لكنك تدفع ثمن البناء أولًا، ثم الاستضافة والصيانة والتعديلات. المنصة الجاهزة تجمع ذلك في سعر شهري ثابت. إن كنت تبدأ الآن، فالمنصة أقل مخاطرة. وإن احتجت إلى شيء خاص جدًا، فقد يناسبك المبرمج.
+
+## كيف تبدأ بأقل تكلفة
+
+1. أضف أفضل 10 منتجات لديك فقط.
+2. اختر ثيمًا مجانيًا.
+3. صوّر بهاتفك.
+4. شارك رابط متجرك على إنستغرام وواتساب قبل أن تدفع على الإعلانات.
+5. جرّب أول 5 طلبات مجانًا، ثم اختر {basic.phrase}.
+
+إن كنت تبيع على إنستغرام اليوم، فاقرأ [من إنستغرام إلى متجرك الإلكتروني](/blog/instagram-to-online-store).
+
+## أسئلة شائعة
+
+### هل تأخذ بسطة عمولة؟
+
+لا. تدفع سعر الباقة فقط، مهما بعت.
+
+### هل أحتاج إلى خبرة تقنية؟
+
+لا. ست خطوات تنقلك من التسجيل إلى الإطلاق.
+
+### ماذا لو لم أجدّد الباقة؟
+
+يُغلق متجرك أمام العملاء بعد آخر يوم مدفوع، ولا يُحذف شيء، ويُفتح من جديد بعد تأكيد الدفع.`,
+    ),
+  },
   "busy-season-checklist": {
     topic: bi("Seasons", "المواسم"),
     date: "2026-12-24",
@@ -295,7 +421,7 @@ export function readTime(body: Bi): Bi {
   return bi(`${n} min read`, n === 1 ? "قراءة دقيقة" : n === 2 ? "قراءة دقيقتين" : `قراءة ${n} ${n <= 10 ? "دقائق" : "دقيقة"}`);
 }
 
-const postOf = (slug: BlogSlug): BlogPost => ({ slug, title: blogTitle(slug), ...POSTS[slug] });
+const postOf = (slug: BlogSlug): BlogPost => withPlans({ slug, title: blogTitle(slug), ...POSTS[slug] });
 /** The post at an address, or null when there is none */
 export const blogPost = (slug: string): BlogPost | null => ((BLOG_SLUGS as readonly string[]).includes(slug) ? postOf(slug as BlogSlug) : null);
 
