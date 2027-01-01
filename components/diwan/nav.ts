@@ -154,8 +154,8 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     ar: "من يستطيع الدخول إلى Diwan. أضف عضوًا، أو أعد تعيين كلمة مرور، أو أزل صلاحية الدخول. كل عضو يستطيع فعل كل شيء هنا.",
   },
   "/diwan/claude": {
-    en: "Connect your own Claude to Diwan and ask about stores, payments and tickets in your own words. It only reads, and never sees a merchant's account details or a store's customer list. Store names and ticket subjects are shown as merchants wrote them. Here you see what is connected and can disconnect it.",
-    ar: "اربط Claude الخاص بك بـ Diwan واسأل عن المتاجر والمدفوعات والتذاكر بكلماتك. يقرأ فقط، ولا يرى بيانات حساب التاجر أو قائمة عملاء المتجر. وتظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. ترى هنا ما هو مرتبط وتستطيع فصله.",
+    en: "Connect your own Claude to Diwan and ask about stores, payments and tickets in your own words. It only reads. For one store you ask about it also gets the merchant's name, email and mobile, never the store's customers. Here you see what is connected and can disconnect it.",
+    ar: "اربط Claude الخاص بك بـ Diwan واسأل عن المتاجر والمدفوعات والتذاكر بكلماتك. يقرأ فقط. وعند السؤال عن متجر واحد يصله أيضًا اسم تاجره وبريده وجواله، ولا يصله عملاء المتجر أبدًا. ترى هنا ما هو مرتبط وتستطيع فصله.",
   },
   "/diwan/activity": {
     en: "What Diwan's staff did: signing in and every change they made, newest first. No one can edit or delete it.",

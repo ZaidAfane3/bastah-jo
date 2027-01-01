@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { askConfirm, tell } from "@/components/diwan/dialogs";
+import { NoteFold } from "@/components/diwan/NoteFold";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { ClaudeSkeleton } from "@/components/diwan/skeletons";
 import { STAFF_CLAUDE_DAYS, STAFF_MCP_ADDRESS, type StaffConnection, type StaffConnectionsAnswer } from "@/components/diwan/staffClaude";
@@ -72,7 +73,7 @@ export default function StaffClaudePage() {
                 {[
                   <>{t("Open ", "افتح ")}<a href={CLAUDE_CONNECTORS} target="_blank" rel="noopener noreferrer" className={link}>{t("Claude's connectors page", "صفحة الموصلات في Claude")}<span className="sr-only"> {t("(opens in a new tab)", "(تفتح في تبويب جديد)")}</span></a>{t(", with your own Claude account.", "، بحسابك أنت في Claude.")}</>,
                   <>{t("Press ", "اضغط ")}<Name>Add</Name>{t(", then ", " ثم ")}<Name>Add custom connector</Name>{t(". Paste the address, press ", ". الصق العنوان واضغط ")}<Name>Continue</Name>{t(", then ", " ثم ")}<Name>Add</Name>.</>,
-                  <>{t("Press ", "اضغط ")}<Name>Connect</Name>{t(". Diwan opens: sign in if it asks you, type your password and press “Allow”.", ". يفتح Diwan: سجّل الدخول إن طُلب منك، واكتب كلمة مرورك، واضغط «السماح».")}</>,
+                  <>{t("Press ", "اضغط ")}<Name>Connect</Name>{t(". Diwan opens: sign in if it asks you, press “Allow”, then confirm with your password.", ". يفتح Diwan: سجّل الدخول إن طُلب منك، واضغط «السماح»، ثم أكّد بكلمة مرورك.")}</>,
                 ].map((step, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm leading-relaxed">
                     <span aria-hidden className="grid h-6 w-6 flex-none place-items-center rounded-full bg-dk-tint text-xs font-bold text-dk-brand-ink">{i + 1}</span>
@@ -80,13 +81,16 @@ export default function StaffClaudePage() {
                   </li>
                 ))}
               </ol>
-              <ul className="mt-5 grid list-disc gap-1.5 ps-5 text-[13px] leading-relaxed text-dk-muted">
-                <li>{t("It gives store names, plans, totals and ticket subjects. Never the details in a merchant's account, a store's customer list, the messages inside a ticket, receipts or passwords.", "يعطي أسماء المتاجر وباقاتها والمجاميع ومواضيع التذاكر. ولا يعطي أبدًا بيانات حساب التاجر، أو قائمة عملاء المتجر، أو الرسائل داخل التذاكر، أو الإيصالات، أو كلمات المرور.")}</li>
-                <li>{t("Store names and ticket subjects are shown as merchants wrote them. Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}</li>
-                <li>{t("The answers go to Claude and stay in your chat there. Keep that chat to yourself.", "تذهب الإجابات إلى Claude وتبقى في محادثتك هناك. لا تشاركها مع أحد.")}</li>
-                <li>{t(`A connection lasts ${STAFF_CLAUDE_DAYS} days. It ends sooner if your password changes or your access is taken away.`, `يدوم الربط ${STAFF_CLAUDE_DAYS} يومًا. وينتهي قبلها إن تغيّرت كلمة مرورك أو أُزيلت صلاحية دخولك.`)}</li>
-                <li>{t("The staff log shows each question: which kind and which store, never your words or the answer.", "يعرض سجل الفريق كل سؤال: نوعه والمتجر الذي يخصه، دون كلماتك أو الجواب.")}</li>
-              </ul>
+              <NoteFold className="mt-4" title={t("Privacy and what Claude can read", "الخصوصية وما يمكن أن يقرأه Claude")}>
+                <ul className="grid list-disc gap-1.5 ps-5">
+                  <li>{t("It gives store names, links, plans, totals and ticket subjects. When you ask about one store, also its merchant's name, email and mobile. Lists and searches never give them.", "يعطي أسماء المتاجر وروابطها وباقاتها والمجاميع ومواضيع التذاكر. وعند السؤال عن متجر واحد يعطي أيضًا اسم تاجره وبريده وجواله، أما القوائم ونتائج البحث فلا تعطيها أبدًا.")}</li>
+                  <li>{t("Never customers' names, emails, mobiles or addresses, a merchant's address, the messages inside a ticket, receipts, CliQ details or passwords.", "ولا يعطي أبدًا أسماء العملاء أو بريدهم أو جوالاتهم أو عناوينهم، أو عنوان التاجر، أو الرسائل داخل التذاكر، أو الإيصالات، أو بيانات كليك، أو كلمات المرور.")}</li>
+                  <li>{t("Store names and ticket subjects are shown as merchants wrote them. Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}</li>
+                  <li>{t("The answers go to Claude and stay in your chat there. Keep that chat to yourself.", "تذهب الإجابات إلى Claude وتبقى في محادثتك هناك. لا تشاركها مع أحد.")}</li>
+                  <li>{t(`A connection lasts ${STAFF_CLAUDE_DAYS} days. It ends sooner if your password changes or your access is taken away.`, `يدوم الربط ${STAFF_CLAUDE_DAYS} يومًا. وينتهي قبلها إن تغيّرت كلمة مرورك أو أُزيلت صلاحية دخولك.`)}</li>
+                  <li>{t("The staff log shows each question: which kind and which store, never your words or the answer.", "يعرض سجل الفريق كل سؤال: نوعه والمتجر الذي يخصه، دون كلماتك أو الجواب.")}</li>
+                </ul>
+              </NoteFold>
             </section>
 
             <h2 className={heading}>{t("What you connected", "ما ربطته أنت")}</h2>
