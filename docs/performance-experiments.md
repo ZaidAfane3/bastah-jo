@@ -398,7 +398,7 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
 - **Not tested:** Safari, real phones. The last commit, a guard for a missing address, came after the timings.
 
 ### E6. Order emails go one by one for the whole platform
-- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) (`fac8ca8c`). **Win medium, risk low.** `server/orderMail.ts`, `server/orderPace.ts`.
+- **Status:** pull request [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) (`9a71f941`). **Win medium, risk low.** `server/orderMail.ts`, `server/orderPace.ts`.
 - **Before:** one email a request, one request every 1.2 s for all of Bastah, oldest first, so every store waited behind one store's bulk change.
 - **Built:** two a second at most while the email service's own answer says there is room; today's pace until 2 s after this server sent a sign-in code or another email that waits for no turn; and the next email is of the waiting store served longest ago. The same keys and retries, no new table or column.
 - **Before → after** (the app's own code, a stand-in for the service: 10 requests in any second, answers in 150 ms; no email left the machine), and the versions that were given up:
@@ -417,11 +417,13 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
   | --- | --- | --- | --- | --- | --- |
   | 1.7% / 0.4% | 3.1% / 0.9% | 3.6% / 1.0% | 5.1% / 1.8% | 5.8% / 3.0% | 3.1% / 0.9% |
 
-- **Cost of giving way:** 200 emails take 105 s with a code every 5 s, 184 s with one a second, 232 s with two. 5 s of quiet instead of 2 refused no fewer codes and was slower.
+- **Cost of giving way:** 200 emails take 133 s with a code every 5 s, 222 s with one a second, 239 s with two. 5 s of quiet instead of 2 refused no fewer of these codes and was slower (168 s with a code every 5 s).
+- **A fault found by an independent review, and fixed:** the quick and the shared clock didn't know about each other, and an email already waiting didn't give way, so 3 or 4 could go within a second. Now all wait in one line and the pace is looked at when each goes. Bursts of 8 codes every 4 to 5 s, codes refused and order emails sent in 5 minutes: `main` 0 of 528 and 250; before the fix 6 and 108; now 0 and 392.
+- **What stays worse:** bursts of 9 codes in one moment: `main` 0 of 297 refused, now 33 (one in each burst), as two emails a second leave room for 8. 5 s of quiet would bring bursts every few seconds back to `main`'s level, but not a single burst after a quiet time; one email a second would, and takes 200 s and more for 200 emails.
 - **Choosing the next email,** 575,500 rows of history: 200 waiting 0.3 → 0.8 ms, 10,000 waiting 3 → 52 ms.
 - **Why 50 in one request was given up:** it relied on how the service treats its request keys where its documents are silent, needed new columns, and undoing it could leave up to 50 emails stuck (`1c4ce404`).
 - **Bad conditions:** refusals, no answer, a server stopped at several places, two servers and five stores with random failures: each email arrived once. Without the service's headers: today's pace.
-- **Not tested:** the real email service. A server knows only of the codes it sends itself. After merging: move about 20 orders, and see that Diwan > Emails empties in about 20 seconds and the service's log shows no 429.
+- **Not tested:** the real email service. A server knows only of the codes it sends itself: while two run together (a deploy), the reviewer saw 40 of 765 codes refused at 5 a second, `main` 18. After merging: move about 20 orders, and see that Diwan > Emails empties in about 20 seconds and the service's log shows no 429.
 
 ### E7. Share card drawn again on every request
 - **Status:** pull request [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137). **Win medium, risk low.** `app/[slug]/og.png/route.tsx`, `server/shareCards.ts`.
