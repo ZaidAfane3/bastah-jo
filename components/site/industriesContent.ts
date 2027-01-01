@@ -1,6 +1,7 @@
 import { sentence, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { bi, type Bi } from "./words";
 import { industryTitle, type IndustrySlug } from "./sitePages";
+import { countNum } from "@/components/arCount";
 import { allows, PLAN_IDS, PLAN_NAMES, PLANS_DEFAULT, type PlanFeature } from "@/components/plans";
 
 /* The words of the industries pages (/industries and /industries/<slug>, components/site/industries.tsx), in both
@@ -52,7 +53,7 @@ function plansNote(feature: PlanFeature): Bi {
 }
 const BACK_IN_STOCK = plansNote("backInStock");
 /** How many products a plan holds: "1,000" */
-const room = (p: "growth" | "pro") => PLANS.plans[p].products.toLocaleString("en-US");
+const room = (p: "growth" | "pro") => countNum(PLANS.plans[p].products);
 
 const products = (alt: Bi): IndustryPicture => ({ shot: "dash-products", alt });
 
