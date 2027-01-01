@@ -114,6 +114,15 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] **Bastah's Instagram link** (owner, 29 Dec 2026: later): the website's footer shows the Instagram icon, but it can't be
       pressed until its address is in `components/siteContent.ts` (`social`, `instagram`). The WhatsApp icon beside it opens the
       number set in Diwan > Platform settings > Support contact, and needs one there.
+- [ ] **Later: the commercial registration papers, so codes by WhatsApp can be added** (owner, 1 Jan 2027). They come before the
+      WhatsApp codes steps in section 1:
+      1. Have the commercial registration papers ready, with the business's legal name on them.
+      2. Use them for Meta's business verification. Check Meta's own list of accepted documents first.
+      3. Then follow section 1: the real WhatsApp account and number, the payment method, and the template in Arabic and English.
+      - **Check with Meta before paying for anything:** Vonage, a WhatsApp provider, says a code template also needs a daily limit
+        of 2,000+ conversations started by the business on that number (its help page of 7 Sep 2026). Meta's page on these
+        templates doesn't say so. On 1 Jan 2027 Meta's test account refused to make one: "does not have permission to create
+        message template", with no reason.
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
