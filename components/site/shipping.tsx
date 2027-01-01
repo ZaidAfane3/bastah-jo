@@ -13,16 +13,16 @@ import "./solutions-a.css";
 
 /* The Shipping page (/solutions/shipping, /en/solutions/shipping): the approved mock-up's sections, in its order: the
    top, the orders page in a browser frame, the ways to deliver and an order's statuses, the questions and the closing
-   banner. Words in ./shippingContent.ts. Bastah Ship's price and cities: Diwan's live values once loaded. */
+   banner. Words in ./shippingContent.ts. Bastah Ship's cities: Diwan's live list once loaded. */
 
 export function ShippingPage() {
   const lang = useSiteLang();
   const p = SHIPPING;
   /* the same array while the language stays, so the card's drive isn't restarted by every draw */
   const steps = useMemo(() => p.order.steps.map((x) => x[lang]), [p.order.steps, lang]);
-  /* Bastah Ship's price and cities as staff set them in Diwan (platform setting "dukkan_ship"), once this page heard the
+  /* Bastah Ship's cities as staff set them in Diwan (platform setting "dukkan_ship"), once this page heard the
      server's answer, as one more sentence of the delivery answer; until then, or with none set, the answer ends without it
-     (owner, 30 Dec 2026: no "to confirm" note) */
+     (owner, 30 Dec 2026: no "to confirm" note). Its price is never on the website (owner, 1 Jan 2027) */
   const settings = usePublicSettings();
   /* any answer counts, a later one too (the settings are asked again when the tab comes back), so one failed request
      doesn't leave them out for good */
@@ -30,11 +30,10 @@ export function ShippingPage() {
   useEffect(() => {
     void refreshPublicSettings();
   }, []);
-  const ship = live ? shipWords(settings, lang) : null;
-  const price = ship?.price ? (ship.free ? ship.price : `${ship.price} ${p.methods.perOrder[lang]}`) : "";
+  const cities = live ? shipWords(settings, lang).cities : [];
   const faq = p.faq.map((x) => {
-    if (x !== DELIVERY_Q || !price || !ship?.cities.length) return x;
-    const now = p.livePrice[lang].replace("{price}", price).replace("{cities}", ship.cities.join(lang === "ar" ? "، " : ", "));
+    if (x !== DELIVERY_Q || !cities.length) return x;
+    const now = p.liveCities[lang].replace("{cities}", cities.join(lang === "ar" ? "، " : ", "));
     return { q: x.q, a: { ...x.a, [lang]: `${x.a[lang]} ${now}` } };
   });
   return (
@@ -53,7 +52,7 @@ export function ShippingPage() {
                   <span>{p.methods.title[lang]}</span>
                 </div>
                 {/* the three ways to deliver as a signpost picture (owner, 16 Dec 2026: replaces the three rows) */}
-                <ShipSignpost ship={p.methods.ship[lang]} price={price || p.methods.priceSoon[lang]} own={p.methods.own[lang]} pickup={p.methods.pickup[lang]} />
+                <ShipSignpost ship={p.methods.ship[lang]} own={p.methods.own[lang]} pickup={p.methods.pickup[lang]} />
               </div>
             </div>
           </div>

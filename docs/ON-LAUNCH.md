@@ -264,8 +264,10 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
-- [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, instant
-      digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
+- [ ] **Visa and Apple Pay:** the website says shoppers can pay with them (owner, 1 Jan 2027), but the app has no card payment yet.
+      One real Visa payment and one real Apple Pay payment must work in a live store before those words go live. The terms
+      (`components/legalContent.ts`) still say "coming later", and the checkout "Card · coming soon".
+- [ ] **Build each one or change its words, in Arabic and English:** "within a day", "Arrives today" and "Expected by 6 PM".
       In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,
       shippingContent and faqContent in `components/site/`. #71 changes only the payments words of the landing page.
 - [ ] **Loyalty rewards** («مكافآت ولاء», owner, 30 Dec 2026): not built yet. The website used to offer them to beauty stores;
@@ -279,11 +281,6 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       separate report files.
 - [ ] **Perfume size on the card:** the Perfumes page says each card shows "notes and size" (`components/site/industriesContent.ts`).
       The notes show (the product's short description, once "Short line under the name" is switched on in the designer); the size does not.
-- [ ] **"Track every order from pickup to the doorstep"** («تتبّع كل طلب من الاستلام حتى باب البيت»): there is no live tracking. The
-      merchant arranges the delivery with Bastah Ship by phone or WhatsApp and marks the order himself (owner, 29 Dec 2026). The same promise: "Your customer knows where the order is at every step"
-      (`components/siteContent.ts`, `components/site/shippingContent.ts`).
-- [ ] **"Flat price per order" for Bastah Ship** («سعر ثابت لكل طلب»): each delivery speed has its own price since 22 Dec 2026
-      (`components/siteContent.ts` in four places, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
 ## Bastah in Claude (owner, 27 Dec 2026)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.

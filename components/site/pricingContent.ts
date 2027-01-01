@@ -1,3 +1,4 @@
+import { WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { PLAN_END_Q, PLAN_PAY_Q } from "./questions";
 import { bi, type Bi } from "./words";
 
@@ -47,8 +48,8 @@ export const PLANS: Plan[] = [
     points: [
       { icon: "store", text: bi("Your store in Arabic and English", "متجرك بالعربية والإنجليزية") },
       { icon: "box", text: bi("Up to 100 products", "حتى 100 منتج") },
-      { icon: "cash", text: bi("CliQ and cash on delivery", "كليك والدفع عند الاستلام") },
-      { icon: "truck", text: bi("Bastah Ship or your own courier", "شحن بسطة أو شركة التوصيل الخاصة بك") },
+      { icon: "cash", text: WAYS_TO_PAY },
+      { icon: "truck", text: WAYS_TO_DELIVER },
       { icon: "tag", text: bi("Coupons and free delivery offers", "كوبونات وعروض توصيل مجاني") },
     ],
   },

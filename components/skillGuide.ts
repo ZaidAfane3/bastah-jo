@@ -4,6 +4,7 @@
    Facts: public/llms.txt (the setup), components/plans.ts (the plans), server/connect (what the tools give). */
 
 import { MCP_ADDRESS } from "./claudeConnect";
+import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./site/facts";
 import { SITE_HOST } from "./siteAddress";
 
 const SITE = `https://${SITE_HOST}`;
@@ -68,6 +69,8 @@ You cannot create the store yourself. Explain the steps, then send the person to
 1. Create an account on that page.
 2. Follow the guided setup: store name and logo, customer service number, store link, first product, delivery and payment, store design.
 3. Open the store and share its link: ${SITE}/ followed by the name they chose.
+
+Shoppers can pay the merchant by ${WAYS_TO_PAY.en}. Delivery: ${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}. In Arabic, say: «${WAYS_TO_PAY.ar}», «${WAYS_TO_DELIVER.ar}» and «${FOLLOW_ORDERS.ar}».
 
 It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales: ${SITE}/pricing
 
