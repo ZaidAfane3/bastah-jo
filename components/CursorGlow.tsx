@@ -12,7 +12,7 @@ import { useEffect } from "react";
 const GLIDE = 220;
 const REACH = 280;
 /* the backgrounds that can hold it: the page, its coloured sections and the footer */
-const GROUNDS = ".lp:not(.lp--part), .lp :is(.lgl, .lgl-open, .lgl-short, .sec--soft, .sec.on-dark, .ftr, .pr-sky, .bst-happy), .soft-light";
+const GROUNDS = ".lp:not(.lp--part), .lp :is(.lgl, .lgl-open, .lgl-short, .sec--soft, .sec.on-dark, .ftr, .pr-sky), .soft-light";
 
 /** Tells the backgrounds where the light is, and takes it back with `end`. The two numbers are held by an animation that stands
     still, not written in the element's style attribute: the app's CSS has rules that look into that attribute ([style*=...] in

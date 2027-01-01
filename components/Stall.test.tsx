@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: page.lang, setLang: () => {} }) }));
 
 import { HappyWord } from "./Stall";
-import { Industries } from "./Sections";
+import { Experience, Industries } from "./Sections";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
 const css = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -30,9 +30,26 @@ describe("the drawn sections", () => {
     expect(ar).toEqual(links("en").map((l) => l.replace(/^\/en/, "")));
   });
   it("the big words are read once, as one heading", () => {
-    const html = renderToStaticMarkup(createElement(HappyWord, { id: "payments", title: "زبونك مبسوط" }));
+    const html = renderToStaticMarkup(createElement(HappyWord, { title: "زبونك مبسوط" }));
     expect(html.match(/<h2/g)?.length).toBe(1);
     expect(html).toContain('<span class="bst-sr">زبونك مبسوط</span>');
+  });
+  /* Owner, 1 Jan 2027: the drawn heading belongs to the phone's row, above its words, not in a band of its own */
+  it("the drawn heading opens the words beside the buying phone, in Arabic only", () => {
+    const first = (lang: "en" | "ar") => {
+      page.lang = lang;
+      const html = renderToStaticMarkup(createElement(Experience));
+      expect(html).toMatch(/^<section[^>]* id="payments"/);
+      expect(html.match(/<h2/g)?.length).toBe(3);
+      return html.slice(0, html.indexOf('class="row__media"'));
+    };
+    const ar = first("ar");
+    expect(ar).toMatch(/<div class="row"><div data-rv="r"><h2 class="bst-mabsut">/);
+    expect(ar.indexOf("bst-mabsut")).toBeLessThan(ar.indexOf("eyebrow"));
+    expect(ar.match(/<h2/g)?.length).toBe(1);
+    const en = first("en");
+    expect(en).not.toContain("bst-mabsut");
+    expect(en.match(/<h2/g)?.length).toBe(1);
   });
 });
 
@@ -42,6 +59,8 @@ it("the soft light behind the mouse draws nothing over the page", () => {
   expect(css("home.css")).toMatch(/var\(--light-x,-600px\)/);
   /* a browser that doesn't know the light keeps the skies behind white titles: every use has its own start */
   for (const f of ["home.css", "legal.css", "site/pricing.css"]) expect(css(f), f).not.toMatch(/var\(--light(-[xy])?\)/);
+  /* barely there (owner, 1 Jan 2027: too bright on the FAQ), from the one place that sets it */
+  expect(Number(/\[data-soft-lit\]\{--light:([\d.]+)\}/.exec(css("home.css"))?.[1])).toBeLessThanOrEqual(0.4);
   /* a shorthand here would take the light away again */
   expect(css("legal.css")).toMatch(/\.lp \.lgl \{[^}]*background-color:/);
 });

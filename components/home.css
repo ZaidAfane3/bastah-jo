@@ -81,12 +81,10 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
 .lp .btn--lg{min-height:58px;padding:0 32px;font-size:17px}
 .lp .btn--sm{min-height:44px;padding:0 18px;font-size:15px}
 .lp .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-/* "Start with your agent" (AgentButton.tsx): see-through glass at the side, over the page and under the header and the
-   phone's menu. Only the pill takes the pointer. */
-.lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(24px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
+/* "Start with your agent" (AgentButton.tsx): see-through glass at the side, well above the corner (owner, 1 Jan 2027), over
+   the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
+.lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(24px,env(safe-area-inset-right));--up:clamp(96px,24vh,240px);bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
 .lp .agent-side>*{pointer-events:auto}
-/* room under the footer's last line, where the pill would cover it; on wider screens the pill stands beside that line */
-@media screen and (max-width:1800px){.lp:has(.agent-side) footer{padding-bottom:88px}}
 /* its three texts share one place, so the pill never changes size. The copy icon
    and the check sit at its end. Not a .btn: those are text links here, this one is a pill (owner). The mouse's text only where there is a mouse: on a phone a tap goes straight to "copied". */
 .lp .agent{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:48px;padding:0;padding-inline:9px 22px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 16px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
@@ -102,8 +100,11 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
 @media(hover:hover){.lp .agent:hover{background:color-mix(in srgb,var(--card) 72%,transparent);border-color:var(--ink)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__go{opacity:1;transform:none}}
-@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom))}.lp .agent{min-height:44px;gap:8px;padding-inline:7px 16px;font-size:14px}}
-@media(prefers-reduced-motion:reduce){.lp .agent,.lp .agent__words>span{transition:none}}
+@media(max-width:640px){.lp .agent-side{inset-inline-end:16px}.lp .agent{min-height:44px;gap:8px;padding-inline:7px 16px;font-size:14px}
+/* at the top of the page the first section's words and buttons fill a phone down to about 600px: it waits under them, as high
+   as the screen leaves room for, and rises once the page is scrolled */
+.lp:not(:has(.hdr.scrolled)) .agent-side{--up:clamp(16px,100svh - 650px,24vh)}}
+@media(prefers-reduced-motion:reduce){.lp .agent-side,.lp .agent,.lp .agent__words>span{transition:none}}
 /* the prompt to copy by hand, when the browser refused */
 .lp .agent-hand{max-width:420px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);font-size:15px;line-height:1.6;text-align:start}
 .lp .agent-hand p{margin:0;color:var(--ink-2)}
@@ -864,9 +865,10 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 @property --light-x{syntax:"<length>";inherits:false;initial-value:-600px}
 @property --light-y{syntax:"<length>";inherits:false;initial-value:-600px}
 @property --light{syntax:"<number>";inherits:false;initial-value:0}
-.lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr,.lp .bst-happy{background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
-.lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky,.bst-happy),.soft-light{transition:--light .5s}
-[data-soft-lit]{--light:1}
+.lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr{background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
+.lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky),.soft-light{transition:--light .5s}
+/* how strong the light is, here for every background that holds it: at 1 it was too bright over words (owner, 1 Jan 2027) */
+[data-soft-lit]{--light:.4}
 /* the same light on a page that isn't built from .lp (YourStore.tsx): behind what is in it, over its own colour */
 .soft-light{position:relative;isolation:isolate}
 .soft-light::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--light:inherit;--light-x:inherit;--light-y:inherit;background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}

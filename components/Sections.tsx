@@ -215,10 +215,11 @@ export function Features() {
 /* ---------- buying, delivery, the dashboard ---------- */
 
 type Row = Localized<SiteRow>;
-/** `drawn`: its heading is drawn above the section (Stall.tsx), so it is not said twice */
+/** `drawn`: its heading is the drawn one (Stall.tsx), at the top of the column, above the small title */
 function RowText({ r, side, drawn, children }: { r: Row; side: "r" | "l"; drawn?: boolean; children?: React.ReactNode }) {
   return (
     <div data-rv={side}>
+      {drawn && <HappyWord title={`${r.title.before} ${r.title.highlight} ${r.title.after}`} />}
       <span className="eyebrow">{r.eyebrow}</span>
       {!drawn && (
         <h2 className="h2">
@@ -240,7 +241,7 @@ function RowText({ r, side, drawn, children }: { r: Row; side: "r" | "l"; drawn?
 
 /** Three rows, the picture on alternate sides: the phone that buys from a store (#payments), the order on its way
     (#shipping) and the dashboard's side menu with a button to the demo. In Arabic the first row's heading is the drawn
-    «زبونك مبســـــوط» above them all */
+    «زبونك مبســـــوط» */
 export function Experience() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
@@ -254,15 +255,11 @@ export function Experience() {
         </a>
       </div>
     );
-  const drawn = lang === "ar";
-  const { before, highlight, after } = e.buy.title;
   return (
-    <>
-    {drawn && <HappyWord id="payments" title={`${before} ${highlight} ${after}`} />}
-    <section className="sec sec--soft" id={drawn ? undefined : "payments"}>
+    <section className="sec sec--soft" id="payments">
       <div className="wrap">
         <div className="row">
-          <RowText r={e.buy} side="r" drawn={drawn}>
+          <RowText r={e.buy} side="r" drawn={lang === "ar"}>
             {textlink(e.buy.link)}
           </RowText>
           <div className="row__media" data-rv="l">
@@ -294,7 +291,6 @@ export function Experience() {
         </div>
       </div>
     </section>
-    </>
   );
 }
 

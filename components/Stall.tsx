@@ -49,8 +49,8 @@ export function StallGoods({ id, before, word, items, all }: { id: string; befor
 /* where each of the seven goods stands in the drawing */
 const PLACES = ["72.58%", "62.80%", "53.03%", "43.25%", "33.47%", "23.70%", "13.92%"];
 
-/** «زبونك مبســـــوط»: the heading of the buying section, drawn */
-export function HappyWord({ id, title }: { id: string; title: string }) {
+/** «زبونك مبســـــوط»: the heading of the buying row, drawn, above the row's words (Sections.tsx RowText) */
+export function HappyWord({ title }: { title: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -58,11 +58,9 @@ export function HappyWord({ id, title }: { id: string; title: string }) {
     return () => s.stop();
   }, []);
   return (
-    <section className="bst-happy" id={id}>
-      <h2 className="bst-mabsut" ref={ref}>
-        <span className="bst-sr">{title}</span>
-        <span dangerouslySetInnerHTML={{ __html: HAPPY_ART }} />
-      </h2>
-    </section>
+    <h2 className="bst-mabsut" ref={ref}>
+      <span className="bst-sr">{title}</span>
+      <span dangerouslySetInnerHTML={{ __html: HAPPY_ART }} />
+    </h2>
   );
 }
