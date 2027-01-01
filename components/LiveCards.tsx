@@ -627,7 +627,7 @@ export function BuyingPhone({ lang, alt }: { lang: Lang; alt: string }) {
       const ic = document.createElement("span");
       ic.className = "buy__alic";
       const logo = new Image();
-      logo.src = "/brand/bastah-app-icon-lavender.svg";
+      logo.src = "/icon.svg";
       logo.alt = "";
       ic.appendChild(logo);
       const tx = document.createElement("span");

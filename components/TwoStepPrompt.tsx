@@ -13,6 +13,7 @@ import { merchantCall, onServer } from "./merchantApi";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { BastahLogo } from "./BastahLogo";
+import { BASTAH_MARK_SMALL } from "./bastahLogoArt";
 import { holdScroll } from "./scrollLock";
 import { TwoStepSettings } from "./TwoStepSettings";
 import { guideOn } from "./welcomeGuideState";
@@ -133,7 +134,7 @@ function Art() {
           </g>
           <g className="tv-me">
             <circle cx="40" cy="123" r="18" fill="#AE72FF"></circle>
-            <path transform="translate(32.60 129.98) scale(0.2115)" d="M9.5 12V-78H22.5V-66H28.5Q33.2 -66 38.35 -65.45Q43.5 -64.9 47.95 -63.15Q52.4 -61.4 55.2 -57.9Q58 -54.4 58 -48.5Q58 -44.2 54.55 -40.05Q51.1 -35.9 44.1 -34.1Q50.7 -33.5 54.35 -31.2Q58 -28.9 59.5 -25.55Q61 -22.2 61 -18.3Q61 -12.6 58.45 -9Q55.9 -5.4 51.6 -3.45Q47.3 -1.5 42.05 -0.75Q36.8 0 31.5 0H22.5V12ZM30 -4Q38.3 -4 42.65 -7.6Q47 -11.2 47 -17.8Q47 -24.7 42.75 -28.15Q38.5 -31.6 30 -31.6H22.5V-5Q23.6 -4.7 25.6 -4.35Q27.6 -4 30 -4ZM22.5 -36.1H30Q34.1 -36.1 37.25 -37.35Q40.4 -38.6 42.2 -41.45Q44 -44.3 44 -49Q44 -54 41.75 -56.8Q39.5 -59.6 35.95 -60.8Q32.4 -62 28.5 -62Q27.4 -62 26.05 -61.9Q24.7 -61.8 22.5 -61.3Z" fill="#1F0433" fillRule="evenodd"></path>
+            <path transform="translate(30.5 113.5) scale(0.19)" d={BASTAH_MARK_SMALL} fill="#1F0433" fillRule="evenodd"></path>
           </g>
           <g className="tv-lock">
             <circle cx="253" cy="61" r="27" fill="#9EEC98"></circle>

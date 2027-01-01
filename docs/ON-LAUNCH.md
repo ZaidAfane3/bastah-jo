@@ -125,8 +125,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 
 - [ ] **What merchants see on Meta's permission screen** is the Meta app's own name and icon, never the owner's
       Facebook or Instagram profile. Before launch, in developers.facebook.com > the app > App settings > Basic: set
-      Display name to «Bastah» / Bastah (today "Bastah Acc"), upload the Bastah app icon (1024×1024,
-      `public/icon-512.png` scaled up or the brand kit's icon), and fill Privacy Policy URL, Terms of Service URL, User
+      Display name to «Bastah» / Bastah (today "Bastah Acc"), upload the Bastah app icon (1024×1024:
+      `bastah-app-store-1024.png` in the owner's logo package), and fill Privacy Policy URL, Terms of Service URL, User
       data deletion (the privacy page, or a page with the steps: there is none yet) and Category. Rename the business portfolio
       from "Bastah Test" to the company's legal name too: business verification shows it.
 

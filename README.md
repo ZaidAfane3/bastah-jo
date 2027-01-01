@@ -407,7 +407,8 @@ happen before launch is in [docs/ON-LAUNCH.md](docs/ON-LAUNCH.md).
 ## Note about logos
 
 Most of the logos in this project are temporary. They are placeholders for the prototype and are not the final design.
-This includes the Bastah logo and the payment, shipping, ministry and demo-store logos. Do not treat them as permanent or approved artwork.
+This includes the payment, shipping, ministry and demo-store logos. Do not treat them as permanent or approved artwork.
+The Bastah and Diwan logos are not among them: they are the owner's own files, used as they came.
 
 Many of the designs, including the AI-generated logos and pictures, must be changed. Saad does not like them, so they need to be replaced with proper, original artwork before launch.
 
@@ -417,8 +418,9 @@ These are the logos and icons the prototype uses today. Remember that most of th
 
 | Logo | What it is | File |
 | --- | --- | --- |
-| <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG symbol alone, small, on the emails to Bastah's own team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, the symbol for emails, and the lockup that emails already sent still load) |
+| <img src="public/brand/bastah-logo-purple.svg" height="40" alt="Bastah"> | Bastah logo: «بسطة» over "Bastah", beside the box with the letter «بَ». One colour by what is behind it: purple on light, white on dark or purple, dark on lavender. Every page draws it with `components/BastahLogo.tsx`: the full logo from 40px tall, the box alone for small and square spots (under 40px without the thin mark over its letter). Emails load PNGs of it (`scripts/email-logo.mjs`, `email-corners.mjs`, `email-receipt-edges.mjs`) | `public/brand/` (`bastah-logo-purple.svg`, `-white.svg`, `bastah-box-purple.svg`, `-small.svg`; `bastah-email-2027-*.png` in emails; `bastah-email-*.png` without the year: what emails already sent still load), `components/bastahLogoArt.ts` (the same shapes, for the pages) |
+| <img src="app/icon.svg" width="48" alt="Bastah app icon"> | Bastah app icon: the browser tab, the home-screen app, Bastah in Claude, and the sample pages that show Bastah as an app | `app/icon.svg`, `app/apple-icon.png`, `public/favicon.ico`, `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` |
+| <img src="public/diwan/svg/diwan-logo-dark.svg" height="40" alt="Diwan"> | Diwan logo: «ديوان» over "Diwan", beside the box with the letter «دِ», all in dark, so it is never mixed up with Bastah's. The full logo in Diwan's side menu, the box alone when the menu is folded and, bigger, on the sign-in page (`components/diwan/DiwanLogo.tsx`); the icon is Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`); a PNG of the box alone is on the emails to Bastah's own team | `public/diwan/svg/` (logo, box, icon), `public/diwan/png/` (icon 16 to 512, the box for emails, and the two pictures that emails already sent still load) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |

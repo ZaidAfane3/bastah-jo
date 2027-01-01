@@ -46,7 +46,7 @@ export function SignupSkeleton() {
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
           {/* the logo (56 px tall) and the language switch */}
-          <Skeleton className="h-14 w-[101px] !rounded-lg max-sm:h-[56px]" />
+          <Skeleton className="h-14 w-[146px] !rounded-lg max-sm:h-[56px]" />
           <Skeleton className="h-9 w-[61px] !rounded-lg max-sm:w-[58px]" />
         </header>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10 max-sm:justify-start max-sm:py-6">

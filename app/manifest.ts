@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 
 /* The web app manifest (/manifest.webmanifest): lets a merchant add Bastah's dashboard to a phone's home screen, where it
-   opens on its own like an app, with Bastah's name, icon and colour. The icon is always the Lavender app icon
-   (public/brand/bastah-app-icon-lavender.svg, also app/icon.svg): public/icon-192.png and icon-512.png drawn from it, and
-   public/icon-maskable-512.png with square corners (the phone cuts its own shape; the mark already sits in the safe area).
+   opens on its own like an app, with Bastah's name, icon and colour. The icons are the files of the
+   owner's logo package (1 Jan 2027): app/icon.svg, public/icon-192.png and icon-512.png, and public/icon-maskable-512.png with
+   square corners (the phone cuts its own shape; the letter already sits in the safe area).
    Theme Lavender, splash background Dark (brand kit). */
 export default function manifest(): MetadataRoute.Manifest {
   return {

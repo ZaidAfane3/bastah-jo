@@ -15,7 +15,7 @@ import type { Lang } from "./content";
    follow (owner, 22 Dec 2026), so it runs 1.6 times slower and each part's last picture stays 1.2 s more. */
 const PARTS_MS = [3226, 8187, 8347, 2586, 7547, 3973, 5574, 7866, 4614, 8826];
 /* raised when the pictures change, so no browser keeps the old ones */
-const PICTURES = 2;
+const PICTURES = 3;
 const STEPS = PARTS_MS.length - 1;
 
 const words = {

@@ -16,7 +16,7 @@ import { giveWay } from "./orderPace";
    verified domain covers every address on it: nothing is made in Resend for a store.
 
    Every email has one look, drawn by server/emailLayout.ts (htmlOf, and textOf for the plain-text copy mail apps
-   without HTML show): Bastah's logo on top, a white card with pieces of the B mark in two corners, the heading, a code
+   without HTML show): Bastah's logo on top, a white card with pieces of Bastah's box in two corners, the heading, a code
    shown large when there is one, the text, a small details box, one button and a link to support. The owner's preview of every email is made from the
    same code: node scripts/email-samples.mjs. A store's campaign while Diwan counts opens (server/campaigns.ts) also
    carries one invisible 1×1 picture (`pixel`).

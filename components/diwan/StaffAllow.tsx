@@ -48,7 +48,7 @@ export function StaffAllow() {
       </header>
       <main data-lang-fade className="mx-auto w-full max-w-md px-4 pb-16 pt-6 sm:pt-10">
         <div className="mb-8 flex flex-col items-center text-center">
-          <DiwanLogo stacked symbol />
+          <DiwanLogo variant="stacked" />
         </div>
         <div className="rounded-2xl bg-card p-6 shadow-[0_1px_2px_rgb(var(--dark)/0.04),0_12px_32px_-16px_rgb(var(--dark)/0.18)] ring-1 ring-fg/[0.08] sm:p-7">
           {is === "expired" ? (

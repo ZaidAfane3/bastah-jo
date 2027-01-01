@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 
 /* how the cards are drawn: raise it when the drawing changes in a way its facts don't say. (The memory is empty after an
    update anyway; this is for a store of cards that outlives one.) */
-const DRAWN_AS = 1;
+const DRAWN_AS = 2;
 /* about 50 cards of 650 KB */
 const MAX_BYTES = 32_000_000;
 

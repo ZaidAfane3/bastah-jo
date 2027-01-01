@@ -841,8 +841,8 @@ html[lang=en] .sp-calli { font-family: var(--font-elegant-ar), Georgia, serif; f
 /* ---- the sidebar ---- */
 .dk-side { background: #fff; border-inline-end: 1px solid rgb(var(--dk-line)); padding: 18px 14px; gap: 3px; overflow-x: hidden; transition: width .35s var(--dk-ease), padding .35s var(--dk-ease), transform .3s ease; }
 .dk-logo { display: flex; align-items: center; padding: 4px 8px 14px; position: relative; }
-/* Bastah's full logo (components/BastahLogo.tsx, on light) on the white sidebar, 40px tall; folded, the B alone in Purple,
-   34px (its square box has room around the B, so it fits the 48px rail). No animation or hover effect on the logo. */
+/* Bastah's full logo (components/BastahLogo.tsx, on light) on the white sidebar, 40px tall; folded, the box alone,
+   34px (it fits the 48px rail). No animation or hover effect on the logo. */
 .dk-logo-mark { display: none !important; }
 
 .dk-nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: rgb(var(--dk-ink-2)); position: relative; width: 100%; text-align: start; font-size: 14px; line-height: 1.55; transition: background-color .25s var(--dk-ease), color .25s, padding .35s var(--dk-ease); }

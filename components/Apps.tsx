@@ -214,7 +214,7 @@ export function AppPage({ app }: { app: StoreApp }) {
             <Logo id={id} size="h-20 w-20" />
             <span className="w-16 border-t-2 border-dashed border-lavender sm:w-24" />
             {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed logo */}
-            <img src="/brand/bastah-app-icon-lavender.svg" alt="" className="h-20 w-20 rounded-2xl" />
+            <img src="/icon-192.png" alt="" className="h-20 w-20" />
           </div>
         </section>
 

@@ -17,7 +17,7 @@ import { DkIcon } from "./dash/Icon";
 import { BastahLogo } from "./BastahLogo";
 import { failText, field, kindBadge, readTicketPictures, statusTag, ticketWhen, xIcon } from "./supportParts";
 
-/* Bastah's own replies carry Bastah's B: an avatar is a square spot, so the B alone
+/* Bastah's own replies carry Bastah's logo: an avatar is a square spot, so the box alone
    (components/BastahLogo.tsx), Purple on the white chat */
 function BastahAvatar({ label }: { label: string }) {
   return (
@@ -271,7 +271,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
           }
           const mine = m.from === "me";
           return (
-            /* his own messages on his side with his letter on the pale tint; Bastah's on the other with the B mark */
+            /* his own messages on his side with his letter on the pale tint; Bastah's on the other with its box */
             <div key={m.id} className={`flex max-w-[90%] gap-2.5 ${mine ? "flex-row-reverse self-end" : ""}`}>
               {mine ? (
                 <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-dk-tint font-display text-xs font-bold text-dk-brand-ink">

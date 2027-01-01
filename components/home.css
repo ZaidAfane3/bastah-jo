@@ -121,7 +121,9 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .hdr__in{display:flex;align-items:center;gap:20px;height:64px}
 .lp .logo{display:inline-flex;align-items:center;text-decoration:none;flex:none}
 /* the logo: Bastah's full logo (components/BastahLogo.tsx: on light in the header, on dark in the night footer), 46px
-   tall in the 64px header. No glow, sheen or slide-in: the brand kit allows no effect or animation on the logo. */
+   tall in the 64px header; 40px on the narrowest phones, so the language link and the menu button keep their room (its size
+   is written on the svg itself, so !important). No glow, sheen or slide-in: the brand kit allows no effect or animation on the logo. */
+@media(max-width:359px){.lp .hdr__in{gap:16px}.lp .hdr .logo__art{height:40px!important;width:104.5px!important}}
 .lp .nav{display:flex;align-items:center;gap:4px;margin-inline-start:18px}
 .lp .nav>a,.lp .nav>.dd>button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;font:500 15.5px/1 var(--display);color:var(--ink-2);text-decoration:none;background:none;border:0;cursor:pointer;transition:background .25s}
 .lp .nav>a:hover,.lp .nav>.dd>button:hover,.lp .nav>.dd.open>button{background:var(--soft);color:var(--ink)}
@@ -235,7 +237,7 @@ html[dir=rtl] .lp .hero:before{transform:scaleX(-1)}
 /* a way to pay's logo stands alone, no tile (owner, 22 Dec 2026) */
 .lp .chip__ic.chip__ic--bare{width:auto;height:auto;border-radius:0;background:none}
 .lp .chip__ic--bare img{height:20px;width:auto;display:block}
-/* a real logo (Bastah's B) on a white tile with a thin line, instead of a drawn icon */
+/* a real logo (Bastah's box) on a white tile with a thin line, instead of a drawn icon */
 .lp .chip__ic.chip__ic--logo{background:var(--card);border:1px solid var(--line);padding:5px}
 .lp .chip__ic--logo img{width:100%;height:100%;object-fit:contain;display:block}
 .lp .stage .chip--a{inset-inline-end:max(0px,calc(50% - 610px));top:18%}

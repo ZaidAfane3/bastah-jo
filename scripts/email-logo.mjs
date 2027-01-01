@@ -1,32 +1,25 @@
 /* Bastah's logo in the emails (server/emailLayout.ts), as PNGs because Gmail and Outlook don't show SVG. Run:
      node scripts/email-logo.mjs
-   It writes three pictures into public/brand/ (the "bastah-email-" names):
-   - bastah-email-logo.png: the full logo on light (public/brand/bastah-logo-on-light.svg, the brand file itself, not
-     redrawn), 303×168, drawn 101×56 in the email's header on the Neutral page (the logo spec:
-     56px tall or more on roomy pages and emails; the artwork is 1.81 wide to 1 tall);
-   - bastah-email-b.png: the B alone (public/brand/bastah-b.svg) in Purple #6D33D6, the B's colour on light, 42×42, drawn
-     14×14 beside "Powered by Bastah" (too small for the name: under 16px the brand kit uses the B alone);
-   - bastah-email-b-lavender.png: the same B in Lavender #AE72FF, 60×60, drawn 30×30 under the cart reminder's card
-     (server/emailLayout.ts cartHtmlOf).
-   Each at two or three times its size so it stays sharp on phones; each fits its picture whole (the artwork's proportions are
-   kept, any spare room is transparent). */
+   It writes two pictures into public/brand/, from the brand files themselves, not redrawn:
+   - bastah-email-2027-logo.png: the full logo (public/brand/bastah-logo-purple.svg), 438×168, drawn 146×56 in the email's
+     header on the Neutral page;
+   - bastah-email-2027-mark.png: the box alone without its thin mark (public/brand/bastah-box-small.svg), 90×90, drawn 14×14
+     beside "Powered by Bastah" and 30×30 under the cart reminder's card.
+   Each at three times its size or more, so it stays sharp on phones. Emails already sent load the pictures of before
+   (bastah-email-logo.png, bastah-email-b.png, bastah-email-b-lavender.png), which stay: a new drawing takes new names. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BRAND = path.join(ROOT, "public", "brand");
+const BRAND = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "brand");
 
-/* the brand file at a given pixel size: only the outer <svg>'s size is added (its viewBox and paths stay as they are) */
-const sized = (file, w, h) =>
-  fs.readFileSync(path.join(BRAND, file), "utf8").replace("<svg ", `<svg width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" `);
-
-await sharp(Buffer.from(sized("bastah-logo-on-light.svg", 303, 168))).png().toFile(path.join(BRAND, "bastah-email-logo.png"));
-await sharp(Buffer.from(sized("bastah-b.svg", 42, 42).replace('fill="currentColor"', 'fill="#6D33D6"')))
-  .png()
-  .toFile(path.join(BRAND, "bastah-email-b.png"));
-await sharp(Buffer.from(sized("bastah-b.svg", 60, 60).replace('fill="currentColor"', 'fill="#AE72FF"')))
-  .png()
-  .toFile(path.join(BRAND, "bastah-email-b-lavender.png"));
-console.log("public/brand/bastah-email-logo.png, public/brand/bastah-email-b.png, public/brand/bastah-email-b-lavender.png");
+for (const [from, to, w, h] of [
+  ["bastah-logo-purple.svg", "bastah-email-2027-logo.png", 438, 168],
+  ["bastah-box-small.svg", "bastah-email-2027-mark.png", 90, 90],
+]) {
+  /* only the outer <svg>'s size is added (its viewBox and path stay as they are) */
+  const svg = fs.readFileSync(path.join(BRAND, from), "utf8").replace("<svg ", `<svg width="${w}" height="${h}" `);
+  await sharp(Buffer.from(svg)).png().toFile(path.join(BRAND, to));
+  console.log(`public/brand/${to}`);
+}

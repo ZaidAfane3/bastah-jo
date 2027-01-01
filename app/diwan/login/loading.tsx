@@ -16,7 +16,7 @@ export default function Loading() {
       </div>
       <div aria-hidden className="mx-auto w-full max-w-sm px-4 pb-16 pt-6 sm:pt-12">
         <div className="mb-8 flex flex-col items-center">
-          <DiwanLogo stacked symbol />
+          <DiwanLogo variant="stacked" />
         </div>
         <div className="rounded-2xl bg-card p-6 ring-1 ring-fg/[0.08] sm:p-7">
           <span className={`${bone} h-5 w-32`} />

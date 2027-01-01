@@ -10,13 +10,13 @@ import { SITE_HOST } from "@/components/siteAddress";
    owner's preview page.
 
    What an email looks like, top to bottom, on Bastah's purple palette (light only: there is no dark mode):
-   - the header: Bastah's full logo on light (public/brand/bastah-email-logo.png, from public/brand/bastah-logo-on-light.svg;
-     the name is part of the artwork, never typed beside it); Diwan's emails to its team show Diwan's symbol instead
-     (public/diwan/png/diwan-symbol-512.png, 48px high, no name beside it); a store's own
+   - the header: Bastah's full logo (public/brand/bastah-email-2027-logo.png, from public/brand/bastah-logo-purple.svg;
+     the name is part of the artwork, never typed beside it); Diwan's emails to its team show Diwan's box alone
+     (public/diwan/png/diwan-box-dark-256.png, 48px high, no name beside it); a store's own
      email to its customers (a campaign, an order step, a cart reminder, back in stock) shows the store's name instead;
-   - a white card with a big cropped piece of the B mark in two opposite corners (public/brand/bastah-email-corner-*.png,
-     drawn by scripts/email-corners.mjs): the B's bottom-left part in the top corner at the end of the reading line, its
-     upper-right part in the bottom corner at the start, so an Arabic email has them mirrored. Inside it: a short Lavender
+   - a white card with a big cropped piece of Bastah's box in two opposite corners (public/brand/bastah-email-2027-corner-*.png,
+     drawn by scripts/email-corners.mjs): a lower part of it in the top corner at the end of the reading line, an upper part
+     in the bottom corner at the start (never mirrored: each language has its own parts). Inside it: a short Lavender
      line and the heading in Readex Pro (the site's own heading font), a one-time code shown large when there is one,
      the text (a paragraph per line), a small details box when there are facts to read at a glance (an order's number,
      an amount), an order's paper receipt when the email is about an order (receiptBox: its number and date, each
@@ -26,7 +26,7 @@ import { SITE_HOST } from "@/components/siteAddress";
      team. A store's own email has "Contact the store" there, alone, when the sender gave the store's page (`contact`);
    - under the card: nothing on who sent it or why it came (owner, 30 Dec 2026), only the link that stops them on campaigns
      (a store's, or Bastah's own to merchants) and cart reminders: the caller passes `foot.link`;
-   - at the very bottom, centred: a small B mark and «مدعوم من بسطة» / "Powered by Bastah" in muted text, linking to Bastah's
+   - at the very bottom, centred: Bastah's box, small, and «مدعوم من بسطة» / "Powered by Bastah" in muted text, linking to Bastah's
      website (owner, 15 Dec 2026). On every email, a store's own emails and its cart reminders too.
 
    The one exception is a store's cart reminder (`cart`; owner's spec, 22 Dec 2026), which has its own look: cartHtmlOf.
@@ -148,23 +148,24 @@ export const PAY_LOGOS: Record<"cliq" | "card", PayLogo> = {
   cliq: { url: `https://${SITE_HOST}/logos/cliq-tight.png`, w: 45, h: 20, alt: "CliQ" },
   card: { url: `https://${SITE_HOST}/logos/visa.png`, w: 49, h: 16, alt: "Visa" },
 };
-/** The logo's address: Bastah's full logo on light (scripts/email-logo.mjs), a 303×168 PNG drawn at 101×56, sharp on phone screens */
-export const EMAIL_LOGO_URL = `${EMAIL_BRAND_URL}bastah-email-logo.png`;
-/** Bastah's B alone in Purple (scripts/email-logo.mjs), a 42×42 PNG drawn at 14×14 beside "Powered by Bastah" (too small for the name) */
-export const EMAIL_MARK_URL = `${EMAIL_BRAND_URL}bastah-email-b.png`;
+/* The pictures with Bastah's logo have "2027" in their names: emails already sent load the ones of before (bastah-email-logo.png,
+   -b.png, -b-lavender.png, -corner-*.png, -receipt-mark.png), so those files stay where they are. */
+/** Bastah's full logo (scripts/email-logo.mjs), a 438×168 PNG drawn at 146×56, sharp on phone screens */
+export const EMAIL_LOGO_URL = `${EMAIL_BRAND_URL}bastah-email-2027-logo.png`;
+/** Bastah's box alone (scripts/email-logo.mjs), a 90×90 PNG drawn at 14×14 beside "Powered by Bastah" (too small for the name)
+    and at 30×30 under the cart reminder's card */
+export const EMAIL_MARK_URL = `${EMAIL_BRAND_URL}bastah-email-2027-mark.png`;
 /** The cart reminder's picture on top (the owner's file), a 1200×600 JPG drawn up to 600 wide */
 export const EMAIL_CART_BASKET_URL = `${EMAIL_BRAND_URL}cart-email-basket.jpg`;
-/** Bastah's B alone in Lavender (scripts/email-logo.mjs), a 60×60 PNG drawn at 30×30 under the cart reminder's card */
-export const EMAIL_CART_MARK_URL = `${EMAIL_BRAND_URL}bastah-email-b-lavender.png`;
 /** Where Diwan's pictures live (public/diwan/png, the owner's files as they came). The preview swaps this too. */
 export const EMAIL_DIWAN_URL = `https://${SITE_HOST}/diwan/png/`;
 /** Diwan's logo for the emails to Bastah's own team (help "staff": sign-in codes, staff changes, the website's contact
-    form): the symbol alone, the D with «د» (owner, 1 Jan 2027: no big logo), a 512×476 PNG with a clear background drawn
-    at 52×48. Emails sent before load diwan-lockup-800.png, so that file stays where it is. */
-export const EMAIL_DIWAN_LOGO_URL = `${EMAIL_DIWAN_URL}diwan-symbol-512.png`;
-/* the corner pieces: 240px PNGs drawn at 120px (76px on a phone); "-rtl" is the mirrored pair for Arabic */
+    form): the box alone, no words (owner, 1 Jan 2027: no big logo), a 256×256 PNG with a clear background drawn
+    at 48×48. Emails sent before load diwan-lockup-800.png or diwan-symbol-512.png, so those files stay where they are. */
+export const EMAIL_DIWAN_LOGO_URL = `${EMAIL_DIWAN_URL}diwan-box-dark-256.png`;
+/* the corner pieces: 240px PNGs drawn at 120px (76px on a phone), a pair for each language */
 const CORNER = 120;
-const cornerUrl = (where: "top" | "bottom", lang: EmailLang) => `${EMAIL_BRAND_URL}bastah-email-corner-${where}${lang === "ar" ? "-rtl" : ""}.png`;
+const cornerUrl = (where: "top" | "bottom", lang: EmailLang) => `${EMAIL_BRAND_URL}bastah-email-2027-corner-${where}-${lang}.png`;
 
 const NAME = { ar: "بسطة", en: "Bastah" };
 const DIWAN = { ar: "ديوان", en: "Diwan" };
@@ -251,7 +252,7 @@ function detailsBox(lang: EmailLang, details: EmailDetail[]): string {
    and "more touch"): a slip narrower than the card, on paper with a faint grain, torn zig-zag at both ends (PNGs:
    scripts/email-receipt-edges.mjs). On it: the store's name as a letterhead with a short Lavender rule; the order's
    facts; each product with its picture (or a pale tile with its first letter), its name, its size, a small "×2" and
-   its price; the sums over a faint B mark; the total, larger, in the display font; and how it is paid as a plain line under it. Mail apps that show no background pictures
+   its price; the sums over Bastah's box, faint; the total, larger, in the display font; and how it is paid as a plain line under it. Mail apps that show no background pictures
    (Outlook on Windows) draw the plain paper colour. */
 const PAPER = "#F3ECFF"; // Lavender wash (was the warm cream #FBF7F1, owner 16 Dec: "doesn't fit the new colouring")
 const SLIP_W = 460;
@@ -315,7 +316,7 @@ function receiptBox(lang: EmailLang, r: EmailReceipt): string {
     : "";
   /* the watermark sits behind the sums and the stamp, at the end of the line; a short receipt (the total alone) has no
      room for it beside the amount */
-  const mark = r.sums.length ? `background-image:url('${brand("mark")}');background-repeat:no-repeat;background-position:${end} bottom;background-size:84px 97px` : "";
+  const mark = r.sums.length ? `background-image:url('${EMAIL_BRAND_URL}bastah-email-2027-receipt-mark.png');background-repeat:no-repeat;background-position:${end} bottom;background-size:90px 90px` : "";
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td align="center">
 <table role="presentation" width="${SLIP_W}" cellpadding="0" cellspacing="0" style="width:100%;max-width:${SLIP_W}px;table-layout:fixed;margin:0 auto">
@@ -369,7 +370,7 @@ function blockOf({ lang, text, button, code, details, receipt }: Omit<Email, "to
   return `<div dir="${dir}" lang="${lang}" style="text-align:${align}">${codeBox}${lines}${box}${buttonOf(lang, button)}</div>`;
 }
 
-/* the header: Bastah's full logo (its name drawn in it, so the picture's alt text is the only name read), Diwan's symbol on
+/* the header: Bastah's full logo (its name drawn in it, so the picture's alt text is the only name read), Diwan's box on
    the emails to Bastah's own team, or a store's name on its own emails */
 function headerOf(lang: EmailLang, sender: string | undefined, help?: Email["help"]): string {
   const dir = dirOf(lang);
@@ -378,11 +379,11 @@ function headerOf(lang: EmailLang, sender: string | undefined, help?: Email["hel
   if (help === "staff")
     return `<td dir="${dir}" style="padding:0 4px 18px;text-align:${startOf(lang)}">
 <table role="presentation" dir="${dir}" cellpadding="0" cellspacing="0" align="${startOf(lang)}"><tr>
-<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_DIWAN_LOGO_URL)}" width="52" height="48" alt="${escapeHtml(DIWAN[lang])}" style="display:block;width:52px;height:48px;border:0"></td>
+<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_DIWAN_LOGO_URL)}" width="48" height="48" alt="${escapeHtml(DIWAN[lang])}" style="display:block;width:48px;height:48px;border:0"></td>
 </tr></table></td>`;
   return `<td dir="${dir}" style="padding:0 4px 18px;text-align:${startOf(lang)}">
 <table role="presentation" dir="${dir}" cellpadding="0" cellspacing="0" align="${startOf(lang)}"><tr>
-<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_LOGO_URL)}" width="101" height="56" alt="${escapeHtml(NAME[lang])}" style="display:block;width:101px;height:56px;border:0"></td>
+<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_LOGO_URL)}" width="146" height="56" alt="${escapeHtml(NAME[lang])}" style="display:block;width:146px;height:56px;border:0"></td>
 </tr></table></td>`;
 }
 
@@ -401,7 +402,7 @@ function helpBlock(lang: EmailLang, e: Pick<Email, "help" | "contact" | "sender"
 /* The cart reminder («سلتك بانتظارك»; the owner's spec and preview, 22 Dec 2026). Its own page, none of the frame above:
    the store's name; a white card with the basket picture, the heading, the merchant's words and "still waiting", the
    products straight in the card, the total, a pale green panel with the discount code, a full-width Dark button with its
-   small note, and "Contact the store"; then Bastah's B with "Powered by Bastah", and the line that says why it came with
+   small note, and "Contact the store"; then Bastah's box with "Powered by Bastah", and the line that says why it came with
    the link that stops the store's emails. Tables and inline styles on
    purpose, as every email here. Colours are written twice (bgcolor and background-color) because Outlook reads the first
    one, and the parts between [if mso] are only for Outlook on Windows. */
@@ -577,7 +578,7 @@ ${[top, ...items, more, total, code, button, note, help].filter(Boolean).join("\
 </tbody>
 </table>
 <table ${full} style="max-width: 600px;">
-<tr><td align="center" style="padding: 20px 0 26px;"><a href="${escapeHtml(poweredUrl(lang))}" target="_blank" style="color: ${MUTED}; text-decoration: none;"><img src="${escapeHtml(EMAIL_CART_MARK_URL)}" width="30" height="30" alt="" style="display: block; margin: 0 auto 6px; border: 0;"><span style="font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(POWERED[lang])}</span></a></td></tr>
+<tr><td align="center" style="padding: 20px 0 26px;"><a href="${escapeHtml(poweredUrl(lang))}" target="_blank" style="color: ${MUTED}; text-decoration: none;"><img src="${escapeHtml(EMAIL_MARK_URL)}" width="30" height="30" alt="" style="display: block; margin: 0 auto 6px; border: 0;"><span style="font-size: 12px; line-height: 20px; color: ${MUTED};">${escapeHtml(POWERED[lang])}</span></a></td></tr>
 ${foot}
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -614,7 +615,7 @@ export function htmlOf(e: Omit<Email, "to">): string {
     ? (own.text ? footP(own.lang, escapeHtml(own.text)) : "") +
       (own.link && ownUrl ? footP(own.lang, `<a href="${escapeHtml(ownUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline">${escapeHtml(own.link.label)}</a>`) : "")
     : "";
-  /* Bastah's B alone + "Powered by Bastah", centred under everything; the B is 42×42, drawn 14×14 */
+  /* Bastah's box alone + "Powered by Bastah", centred under everything */
   const powered = `<p dir="${dir}" style="margin:0;font-family:${FONT};font-size:12px;line-height:14px;color:${MUTED};text-align:center"><a href="${escapeHtml(poweredUrl(lang))}" target="_blank" style="color:${MUTED};text-decoration:none"><img src="${escapeHtml(EMAIL_MARK_URL)}" width="14" height="14" alt="" style="display:inline-block;width:14px;height:14px;border:0;vertical-align:middle;margin:0 0 2px">&nbsp;&nbsp;<span style="vertical-align:middle;color:${MUTED}">${escapeHtml(POWERED[lang])}</span></a></p>`;
 
   /* the line mail apps show next to the subject in the inbox: the text's first paragraph */

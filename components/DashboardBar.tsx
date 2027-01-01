@@ -524,7 +524,7 @@ function MenuLink(props: React.ComponentProps<typeof Link>) {
 }
 
 /** The logo at the top of the sidebar: Bastah's full logo on the white sidebar
-    (components/BastahLogo.tsx, on light); folded, the B alone in Purple (globals.css .dk-logo). A link to the dashboard
+    (components/BastahLogo.tsx, on light); folded, the box alone (globals.css .dk-logo). A link to the dashboard
     named "Bastah"; the drawings are hidden so it is read once. No slide-in or sheen: the brand kit allows no effect or
     animation on the logo. */
 function SideLogo() {

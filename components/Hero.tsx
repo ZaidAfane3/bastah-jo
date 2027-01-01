@@ -56,7 +56,7 @@ export function Hero() {
           <div className="phone">
             <Shot name="store-mada-m" widths={[300, 500, 700]} fallback={700} sizes="260px" alt={h.phoneAlt} width={1170} height={2532} eager />
           </div>
-          {/* the two cards carry the real marks: CliQ's logo for the CliQ payment, Bastah's B for Bastah Ship (owner, 18 Dec 2026) */}
+          {/* the two cards carry the real marks: CliQ's logo for the CliQ payment, Bastah's box for Bastah Ship (owner, 18 Dec 2026) */}
           <div className="chip chip--a">
             <span className="chip__ic chip__ic--bare">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,7 +70,7 @@ export function Hero() {
           <div className="chip chip--b">
             <span className="chip__ic chip__ic--logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/bastah-b.svg" alt="" width={104} height={104} />
+              <img src="/brand/bastah-box-small.svg" alt="" width={100} height={100} />
             </span>
             <span>
               {h.ship.title}

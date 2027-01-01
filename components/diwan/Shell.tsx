@@ -157,13 +157,13 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     </MenuScroll>
   );
 
-  /* the brand at the top of the sidebar, a link to Overview: Diwan's logo (DiwanLogo.tsx), slim: the symbol alone */
+  /* the brand at the top of the sidebar, a link to Overview: Diwan's logo (DiwanLogo.tsx), slim: the box alone */
   const brand = (slim: boolean) => (
     <Link
       href="/diwan"
       className={`flex shrink-0 items-center rounded-[10px] pb-[18px] pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${slim ? "justify-center px-0" : "px-2"}`}
     >
-      <DiwanLogo symbol={slim} />
+      <DiwanLogo variant={slim ? "symbol" : "full"} />
     </Link>
   );
 
