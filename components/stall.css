@@ -1,10 +1,13 @@
 /* The landing page's two drawn sections in Arabic (components/Stall.tsx; owner, 30 Dec 2026): the goods on «البســـــطة» and
    «زبونك مبســـــوط». The owner's own styles; the headings' size is the site's (.h2), the colours are the site's tokens, and both
    are drawn smaller than first given (owner, 30 Dec 2026: everything was too big). */
-.bst-goods{--ink:rgb(var(--dk-ink));--purple:rgb(var(--purple-text));max-width:1140px;margin-inline:auto;padding:64px 40px 52px;overflow:hidden;color:var(--ink)}
+/* --edge is the page's own side space (.lp .wrap), so the heading and the drawing start where every other section does */
+.bst-goods,.bst-happy{--edge:24px}
+@media(max-width:520px){.bst-goods,.bst-happy{--edge:18px}}
+.bst-goods{--ink:rgb(var(--dk-ink));--purple:rgb(var(--purple-text));max-width:1140px;margin-inline:auto;padding:64px var(--edge) 52px;overflow:hidden;color:var(--ink)}
 .bst-goods svg{display:block;width:100%;overflow:visible}
 .bst-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.bst-goods__walk{position:relative;overflow:auto hidden;scrollbar-width:none;margin:-120px -40px 0;padding:120px 40px 0;pointer-events:none}
+.bst-goods__walk{position:relative;overflow:auto hidden;scrollbar-width:none;margin:-120px calc(-1*var(--edge)) 0;padding:120px var(--edge) 0;pointer-events:none}
 .bst-goods__walk::-webkit-scrollbar{display:none}
 .bst-goods__stall{position:relative;pointer-events:auto}
 /* where there is no room for it whole, it is walked along; from 1140px it fits, so the word is never cut */
@@ -18,12 +21,12 @@
 .bst-goods__all{grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;font-weight:700;text-decoration:none}
 .bst-goods .bst-goods__all svg{width:20px;flex:none;transition:translate .25s}.bst-goods__all:hover{color:var(--purple)}.bst-goods__all:hover svg{translate:-5px 0}
 .bst-goods__all:focus-visible{outline:3px solid var(--purple);outline-offset:4px;border-radius:6px}
-@media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding:48px 16px}.bst-goods__walk{margin:-120px -16px 0;padding:120px 16px 0}}
+@media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding-block:48px}}
 .bst-happy{background-color:rgb(var(--lavender-wash));overflow:hidden}
 /* .bst-happy first: the site's own h2 rule takes the margins away */
 .bst-happy .bst-mabsut{max-width:820px;margin:0 auto;padding:48px 40px 52px}
 .bst-mabsut svg{display:block;width:100%;overflow:visible}
 .bst-mabsut [data-l=H] path,.bst-mabsut [data-l=T1] path,.bst-mabsut [data-l=B1] path{opacity:0}
-@media(max-width:760px){.bst-happy .bst-mabsut{padding:40px 16px 44px}}
+@media(max-width:760px){.bst-happy .bst-mabsut{padding:40px var(--edge) 44px}}
 /* the site's own arrow points on, to the left in Arabic */
 .bst-goods__all .flip{scale:-1 1}

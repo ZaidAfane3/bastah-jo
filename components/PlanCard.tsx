@@ -218,7 +218,7 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
   const noteOf = (used: number, limit: number) => (used > limit ? w.over : used === limit ? w.full : undefined);
   return (
     <section id="plan" aria-labelledby="plan-title" className={`${className} scroll-mt-24`}>
-      <h2 id="plan-title" className="mb-5 flex items-center gap-3 text-[17px] !font-bold">
+      <h2 id="plan-title" className="mb-5 flex items-center gap-3 text-[17px] !font-bold [&>svg:first-child]:-ms-1">
         {PLAN_ICON}
         {w.title}
       </h2>

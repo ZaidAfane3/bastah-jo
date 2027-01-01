@@ -74,7 +74,7 @@ export function PhotoCreditsCard({ lang, className }: { lang: Lang; className: s
   const waits = info.request?.status === "waiting" ? info.request : null;
   return (
     <section id="photo-credits" aria-labelledby="photo-credits-title" className={`${className} scroll-mt-24`}>
-      <h2 id="photo-credits-title" className="mb-5 flex items-center gap-3 text-[17px] !font-bold">
+      <h2 id="photo-credits-title" className="mb-5 flex items-center gap-3 text-[17px] !font-bold [&>svg:first-child]:-ms-1">
         <DkIcon name="image" size={22} />
         {w.title}
       </h2>

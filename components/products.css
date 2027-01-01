@@ -58,7 +58,7 @@
 /* ---------- the two columns: the list at the start (right in Arabic), the editor beside it ---------- */
 .pp-grid { display: grid; grid-template-columns: minmax(0, 370px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .pp-list { padding: 0; position: sticky; z-index: 2; top: 6rem; max-height: calc(100vh - var(--pp-top, 6rem) - 1.5rem); display: flex; flex-direction: column; animation: pprise 0.5s var(--ease) both; }
-.pp-lh { padding: 14px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-bottom: 1px solid var(--line); }
+.pp-lh { padding: 14px 16px 12px; /* the rows' own 6 + 10, so the search starts where their pictures do */ display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-bottom: 1px solid var(--line); }
 .pp-search { position: relative; display: block; }
 .pp-search svg { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .pp-field { width: 100%; border: 1px solid rgb(var(--control)); border-radius: 12px; padding: 10px 12px; background: var(--white); color: rgb(var(--dark)); font-size: 14px; outline: none; transition: border-color 0.25s, box-shadow 0.25s; }
@@ -97,7 +97,7 @@
 .pp-sort:focus { border-color: rgb(var(--purple-text)); }
 /* flex: none: in the list column (a column of fixed height) the bar must never shrink, or its second line of bulk
    buttons («حذف المحدد») spills over the first product row */
-.pp-tool { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); min-height: 46px; flex-wrap: wrap; flex: none; }
+.pp-tool { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); min-height: 46px; flex-wrap: wrap; flex: none; }
 .pp-all { display: flex; align-items: center; gap: 8px; font: 600 12.5px var(--display); cursor: pointer; }
 .pp-sp { flex: 1; }
 /* select all and each row */
@@ -353,13 +353,14 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-rows { max-height: none; }
   .pp-grid.mode-ed .pp-list { display: none; }
   .pp-grid:not(.mode-ed) .pp-ed { display: none; }
-  .pp-back { display: inline-flex; }
+  /* the arrow's drawing on the cards' words' line, at every width where the cards hang out or the heading moves in */
+  .pp-back { display: inline-flex; margin-inline-start: calc(var(--card-in) - 5px); }
+  .pp-sec, .pp-edh { padding-inline: 16px; }
 }
 @media (max-width: 640px) {
   .pp-3, .pp-2 { grid-template-columns: minmax(0, 1fr); }
   .pp-kinds { grid-template-columns: 1fr 1fr; }
-  .pp-sec { padding: 18px; }
-  .pp-edh { padding: 18px; }
+  .pp-sec, .pp-edh { padding-block: 18px; }
   .pp-reqn { display: none; }
   .pp-delcard { grid-template-columns: minmax(0, 1fr); }
   .pp-sort { max-width: 44%; }

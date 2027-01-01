@@ -627,8 +627,11 @@ export function Settings() {
       <DashboardBar active="settings" subtabs={[s.tab]} activeSub={0} />
 
       {/* one column of cards, as wide as From Bastah's (FromBastah.tsx), so the fields keep a comfortable length */}
-      <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 md:px-10">
-        <SettingsTop page="account" />
+      <main data-lang-fade className="mx-auto max-w-[860px] px-5 py-8 [--card-in:calc(1.5rem+1px)] md:px-10">
+        <div className="card-in">
+          <SettingsTop page="account" />
+        </div>
+        <div className="card-out">
 
         {/* his plan, what is paid and what he used of it (owner, 22 Dec 2026) */}
         <PlanCard lang={lang} className={`${card} mb-[18px]`} />
@@ -646,7 +649,7 @@ export function Settings() {
               side"), as the cards after the form */}
           <div className="grid grid-cols-1 gap-[18px]">
             <section id="account" className={`${card} scroll-mt-24`}>
-              <h2 className="mb-5 flex items-center gap-3 text-[17px] !font-bold">
+              <h2 className="mb-5 flex items-center gap-3 text-[17px] !font-bold [&>svg:first-child]:-ms-1">
                 <TwoTone name="user" />
                 {s.account.title}
               </h2>
@@ -729,7 +732,7 @@ export function Settings() {
 
             {/* Password: three fields one under the other, each with its eye, then the note in a soft box */}
             <section className={`${card} [animation-delay:60ms]`}>
-              <h2 className="mb-5 flex items-center gap-3 text-[17px] !font-bold">
+              <h2 className="mb-5 flex items-center gap-3 text-[17px] !font-bold [&>svg:first-child]:-ms-1">
                 <TwoTone name="shield" />
                 {s.password.title}
               </h2>
@@ -754,7 +757,7 @@ export function Settings() {
           </div>
 
           {/* Save under both cards, at the end */}
-          <div className="mt-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] justify-end">
+          <div className="card-in-always mt-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] justify-end">
             <StatefulButton type="submit" state={saving.state} className="min-w-[132px] justify-center rounded-full bg-btn-ink px-[26px] py-3 text-sm font-semibold text-white transition hover:-translate-y-px enabled:hover:bg-btn-ink-hover disabled:opacity-60">
               {s.save}
             </StatefulButton>
@@ -790,6 +793,7 @@ export function Settings() {
           <TwoStepSettings email={keptEmail || undefined} />
           {/* last on the page: asking Bastah to close the account (the privacy policy and terms say he can) */}
           <CloseAccount email={keptEmail || undefined} />
+        </div>
         </div>
       </main>
 

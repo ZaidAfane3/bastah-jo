@@ -52,7 +52,7 @@ html[lang="en"] .wl-title em { font-family: var(--font-lp-calli), Georgia, serif
 
 /* ---------- white panels ---------- */
 .wl-panel { background: var(--w-white); border: 1px solid var(--w-line); border-radius: 18px; }
-.wl-hero { padding: 40px; container: wlhero / inline-size; position: relative; z-index: 1; }
+.wl-hero { padding: 40px 24px; container: wlhero / inline-size; position: relative; z-index: 1; }
 .wl-hero-top { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: center; }
 .wl-own { width: 260px; max-width: 100%; margin: 0 auto; display: grid; gap: 16px; justify-items: center; }
 .wl-own .dc-wrap { width: 100%; }
@@ -128,7 +128,8 @@ html[lang="en"] .wl-title em { font-family: var(--font-lp-calli), Georgia, serif
 .dc-black { --dc-base: linear-gradient(135deg, #1c0330 0%, #26073f 50%, #18022a 100%); --dc-ink: #e3cf9c; --dc-mark: #d6bd85; --dc-emb: 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06); --dc-brush-op: 0.45; --dc-brush-blend: overlay; --dc-s1: 0.16; --dc-s2: 0.13; --dc-shine-blend: screen; --dc-rim: rgba(214, 189, 133, 0.25); --dc-rim-top: 0.22; --dc-rim-bottom: 0.5; --dc-top-lift: 0.04; --dc-bottom-dip: 0.25; }
 
 /* ---------- the ways to pay ---------- */
-.wl-sec { padding: 28px 30px; }
+/* the same 24px (20px on a phone) at the sides of every panel, so their words share one line: --card-in, Wallet.tsx */
+.wl-sec { padding: 28px 24px; }
 .wl-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .wl-sec-head h2 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; }
 .wl-sec-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--w-muted); line-height: 1.6; }
@@ -157,10 +158,11 @@ button.wl-sw { cursor: pointer; }
 /* the logo by itself, no box behind it (owner, 22 Dec 2026) */
 .wl-logo { white-space: normal; line-height: 1.25; min-height: 34px; font-size: 14.5px; font-weight: 600; }
 @media (max-width: 1240px) { .wl-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .wl-methods { grid-template-columns: 1fr; } .wl-hero { padding: 20px; } }
+@media (max-width: 560px) { .wl-methods { grid-template-columns: 1fr; } .wl-hero { padding: 20px; } .wl-sec { padding-inline: 20px; } }
 
 /* ---------- the payments table ---------- */
-.wl-tw { overflow-x: auto; }
+/* out by the cells' own padding, so the first column starts under the title */
+.wl-tw { overflow-x: auto; margin-inline: -10px; }
 .wl-tbl { width: 100%; min-width: 520px; border-collapse: collapse; }
 .wl-tbl th { font-size: 13px; font-weight: 500; color: var(--w-muted); text-align: start; padding: 10px; border-bottom: 1px solid var(--w-line); white-space: nowrap; }
 .wl-tbl td { height: 62px; padding: 8px 10px; font-size: 15px; vertical-align: middle; border-bottom: 1px solid var(--w-line); }
@@ -176,6 +178,7 @@ button.wl-sw { cursor: pointer; }
 .wl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* a phone: every column fits (globals.css .dk-money-tbl) */
 @media (max-width: 560px) { .wl-tbl { min-width: 0; } }
+@media (max-width: 560px) { .wl-tw { margin-inline: -2px; } }
 
 /* ---------- the pop-ups ---------- */
 .wl-modal { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px; background: rgb(var(--dark) / 0.42); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }

@@ -1222,7 +1222,8 @@ export function Orders() {
       </Suspense>
       <DashboardBar active="orders" subtabs={o.tabs} activeSub={0} />
 
-      <main data-lang-fade className="ob mx-auto max-w-[1720px] px-5 py-8 md:px-10">
+      <main data-lang-fade className="ob mx-auto max-w-[1720px] px-5 py-8 [--card-in:25px] md:px-10">
+        <div className="card-in">
         <span className="ob-eyebrow ob-reveal">
           <TwoTone {...IC.orders} size={15} />
           {b.eyebrow}
@@ -1265,6 +1266,7 @@ export function Orders() {
           </div>
           )}
         </div>
+        </div>
 
         {/* the first list of his store orders, or his own, did not come: said, with "Try again" */}
         {failed && (
@@ -1289,7 +1291,7 @@ export function Orders() {
           />
         ) : layout === "board" ? (
           <div ref={wrapRef}>
-            <div ref={boardRef} className={`ob-board ob-reveal${selMode ? " ob-sel" : ""}`}>
+            <div ref={boardRef} className={`ob-board card-out ob-reveal${selMode ? " ob-sel" : ""}`}>
               {columns.map(({ k, list }) => {
                 const state = !drag ? "" : drag.status === k ? "home" : canMove(drag.status, k) ? "can" : "cant";
                 const isOver = over === k;
@@ -1414,7 +1416,7 @@ export function Orders() {
             {moreLine}
           </div>
         ) : (
-          <div className="ob-cardbox ob-reveal">
+          <div className="ob-cardbox card-out ob-reveal">
             <div className="ob-chips mb-3" role="group">
               {([["all", b.all], ...BOARD_STAGES.map((k) => [k, o.statuses[k]]), ["arch", b.archived], ["cancelled", o.statuses.cancelled], ["refunded", o.statuses.refunded]] as [StatusKey | "all" | "arch", string][]).map(([k, l]) => (
                 <button key={k} type="button" className="ob-chip" aria-pressed={chip === k} onClick={() => setChip(k)}>{l}</button>

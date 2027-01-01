@@ -437,7 +437,7 @@ export function Dashboard() {
     <div className="dash dh min-h-screen bg-page">
       <DashboardBar active="home" subtabs={[h.summaryTab]} activeSub={0} />
 
-      <main data-lang-fade className="mx-auto max-w-[1720px] space-y-6 px-5 py-8 md:px-10">
+      <main data-lang-fade className="mx-auto max-w-[1720px] space-y-6 px-5 py-8 [--card-in:calc(1.25rem+1px)] md:px-10">
         {room.above}
         {/* Bastah's announcements meant for this shop (signed in only) */}
         <AnnouncementBanner />
@@ -523,7 +523,7 @@ export function Dashboard() {
         )}
 
         {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. */}
-        <div {...room.greet} className={rise}>
+        <div {...room.greet} className={`card-in ${rise}`}>
           <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-3.5 py-[7px] text-[12.5px] font-semibold text-brand-deep">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="dh-ic">
               <path className="tn" stroke="none" d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
@@ -587,7 +587,7 @@ export function Dashboard() {
             with the last hour's visitors above the abandoned carts. grid-cols-1 on a phone: one column the screen's
             width (a grid's own column is as wide as its widest content by default, which made the page wider than the
             screen). */}
-        <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
+        <div className="card-out grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
           {/* Month summary: the chart across the card, the four figures in a row under it, the goal, then Reports */}
           <section className={`${card} ${rise} lg:col-span-8`} style={reveal(".08s")}>
             <div className={head}>
@@ -672,7 +672,7 @@ export function Dashboard() {
                 ] as { k: keyof typeof KPI_ICONS; title: string; value: number; money?: boolean; text?: string; loading?: boolean; failed?: boolean; note?: string; d: number | null }[]).map((m) => (
                   <div key={m.k} className="flex min-w-0 items-center gap-2">
                     <span className="grid h-7 w-7 shrink-0 place-items-center">
-                      <svg aria-hidden="true" viewBox="0 0 24 24" className="dh-ic block h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{KPI_ICONS[m.k]}</svg>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="dh-ic -ms-1 block h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{KPI_ICONS[m.k]}</svg>
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs text-muted">{m.title}</p>
@@ -832,7 +832,7 @@ export function Dashboard() {
             </section>
 
             {/* Abandoned carts: the carts he can still remind (no order ended them yet) and what is waiting in them */}
-            <section className={`min-w-0 rounded-[18px] bg-soft p-5 ${rise} flex flex-col`} style={reveal(".2s")}>
+            <section className={`min-w-0 rounded-[18px] border border-transparent bg-soft p-5 ${rise} flex flex-col`} style={reveal(".2s")}>
               <div className={head}>
                 <h2 className="text-base font-semibold">{h.cartsTitle}</h2>
                 {carts.on && <RefreshButton busy={!!busy.carts} onClick={() => refresh("carts")} label={r.refresh} title={refreshTitle("carts")} />}
@@ -887,7 +887,8 @@ export function Dashboard() {
                   <button type="button" onClick={() => refresh("orders")} disabled={!!busy.orders} className="rounded-lg border border-fg/15 px-3 py-1.5 text-xs font-semibold transition hover:bg-soft disabled:opacity-60">{w.retry}</button>
                 </div>
               ) : latest.length ? (
-                <div className="overflow-x-auto">
+                /* out by the cells' own padding (2px on a phone: globals.css .dk-money-tbl), so the first column starts under the title */
+                <div className="-mx-[2px] overflow-x-auto min-[561px]:-mx-1.5">
                   <table className="dk-money-tbl w-full border-collapse text-[13px]">
                     <thead>
                       <tr>

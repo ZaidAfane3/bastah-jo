@@ -772,7 +772,7 @@ export function DashboardBar({
           z-35: above anything in the page (tooltips and menus there go up to z-30), so the search's list and the bar's
           menus are never covered; under the sidebar (z-40), which opens over it on a phone, and under dialogs (z-50). */}
       <header data-dash-header className="dk-top sticky top-0 z-[35]">
-        <div className="flex min-h-[62px] flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 md:flex-nowrap md:px-7">
+        <div className="flex min-h-[62px] flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 md:flex-nowrap md:px-10">
           {/* the menu is hidden behind this button on a small screen: it carries the red number of everything new in it */}
           <button type="button" data-guide="menu" onClick={() => setMobileOpen(true)} aria-label={allNew ? sb.open + sep + newWords(allNew, lang) : sb.open} className="dk-ibtn lg:hidden">
             {barIcons.menu}

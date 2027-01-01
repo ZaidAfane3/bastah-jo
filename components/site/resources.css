@@ -24,7 +24,7 @@
 .lp .ct__title{font:700 22px/1.35 var(--display);color:var(--ink)}
 .lp .ct__panel>.ct__title{padding:26px 26px 6px}
 /* two-tone icons, no tile: the outline Dark, one shape Lavender tint */
-.lp .ct-ic{width:26px;height:26px;flex:none;color:var(--icon-line)}
+.lp .ct-ic{width:26px;height:26px;max-width:none;flex:none;margin-inline-start:-1px;color:var(--icon-line)}
 .lp .ct-ic .ct-tn{fill:var(--icon-tint)}
 .lp .ct__ways{list-style:none;margin:0;padding:0 10px}
 .lp .ct-way{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:16px;border-radius:var(--r-sm);transition:background-color .2s}
@@ -35,7 +35,7 @@
 .lp .ct-way__val{font:600 16.5px/1.45 var(--display);color:var(--ink);text-decoration:none;overflow-wrap:anywhere;justify-self:start}
 html[dir=rtl] .lp .ct-way__val[dir=ltr]{text-align:right}
 .lp .ct-way__val .ph{margin-top:3px}
-.lp .ct-way__copy{z-index:1}
+.lp .ct-way__copy{z-index:1;max-width:none;margin-inline-end:-8px}
 /* a row with a link: the value's link covers the whole row, the copy button stays above it */
 .lp .ct-way--link .ct-way__val::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .lp .ct-way--link:hover{background:var(--soft)}
@@ -46,7 +46,7 @@ html[dir=rtl] .lp .ct-way__val[dir=ltr]{text-align:right}
 .lp .ct-faq{display:flex;align-items:center;gap:16px;margin-top:10px;padding:18px 26px;background:var(--brand-tint);text-decoration:none;color:inherit;transition:background-color .2s}
 .lp .ct-faq b{font:600 16.5px/1.4 var(--display);color:var(--ink)}
 .lp .ct-faq .ct-way__txt{flex:1}
-.lp .ct-faq>svg:last-child{width:20px;height:20px;flex:none;color:var(--brand-deep);transition:transform .45s var(--ease)}
+.lp .ct-faq>svg:last-child{width:20px;height:20px;flex:none;margin-inline-end:-3px;color:var(--brand-deep);transition:transform .45s var(--ease)}
 html[dir=rtl] .lp .ct-faq>svg.flip{transform:scaleX(-1)}
 .lp .ct-faq:hover b{color:var(--brand-deep)}
 .lp .ct-faq:focus-visible{outline-offset:-3px;border-radius:0 0 var(--r-lg) var(--r-lg)}
@@ -62,14 +62,21 @@ html[dir=rtl] .lp .ct-faq:hover>svg.flip{transform:scaleX(-1) translate(4px)}
 .lp .ct__send:focus-visible{outline:2px solid var(--brand-deep);outline-offset:3px}
 .lp .ct .form__note{margin:-4px 0 0}
 @media (prefers-reduced-motion:reduce){.lp .ct-way,.lp .ct-faq,.lp .ct-faq>svg:last-child{transition:none}}
-@media (max-width:900px){.lp .ct__grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.lp .ct__grid{grid-template-columns:minmax(0,1fr)}.lp .ct .form{padding-inline:26px}}
+/* the boxes' words start on the line of the page's heading: the boxes hang out by their padding and border where the page
+   has room beside it, else the heading over them moves in by the same */
+@media (min-width:1200px){.lp .ct__grid{max-width:calc(var(--wrap) + 54px)}}
+@media (max-width:1199.98px){.lp .phero:has(+.ct)>.wrap{padding-inline:51px}}
+@media (max-width:560px){.lp .phero:has(+.ct)>.wrap{padding-inline:45px}}
+@media (max-width:520px){.lp .phero:has(+.ct)>.wrap{padding-inline:39px}}
 /* phones: one column, compact rows, the button the full width */
 @media (max-width:560px){
   .lp .ct__panel>.ct__title{padding:22px 20px 4px}
   .lp .ct__ways{padding:0 6px}
   .lp .ct-way{gap:12px;padding:14px}
   .lp .ct-way+.ct-way::before{inset-inline:14px}
-  .lp .ct-faq{padding:16px 20px}
+  .lp .ct-faq{gap:12px;padding:16px 20px}
+  .lp .ct .form{padding-inline:20px}
   .lp .ct__title{font-size:20px}
   .lp .ct__send{justify-self:stretch}
 }

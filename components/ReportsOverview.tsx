@@ -552,7 +552,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
       {/* The heading on one line (owner, 20 Dec 2026, with the create button's drop-down): «التقارير» and whether the period is saved, then the period and «+ إنشاء تقرير ▾»
           (its ▾: «إدارة التقارير»); under it the tabs «نظرة عامة | الملخص | المبيعات | الطلبات». No eyebrow, no line
           under the title, no «أقسام التقارير» button or back link, no icons on the buttons. */}
-      <div className="rp-head rp-head--line rp-reveal">
+      <div className="rp-head rp-head--line card-in rp-reveal">
         <h1>{w.eyebrow}</h1>
         {/* closed months (owner, 20 Dec 2026): whether the period's figures are saved or still move */}
         {status && (
@@ -597,7 +597,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
             )}
           </div>
           {plan && locked("reportFiles") && (
-            <Link href={payPlanHref(plan.from.reportFiles)} className="rp-btn rp-btn--ghost" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
+            <Link href={payPlanHref(plan.from.reportFiles)} className="rp-btn rp-btn--ghost dk-icon-start" title={planLockWords[lang].title("reportFiles", plan.from.reportFiles)}>
               <LockIcon size={18} />
               {FEATURE_NAMES.reportFiles[lang]} · {planLockWords[lang].chip(plan.from.reportFiles)}
             </Link>
@@ -606,7 +606,8 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
         </div>
       </div>
       {/* the overview and the report sections as one row of tabs, kept in the address (?view=sections&tab=…) */}
-      <nav className="rp-utabs rp-reveal" role="tablist" aria-label={w.sec.tabsLabel}>
+      <div className="card-out">
+      <nav className="rp-utabs card-in-always rp-reveal" role="tablist" aria-label={w.sec.tabsLabel}>
         {(["overview", ...SECTION_TABS] as const).map((t) => {
           const on = t === "overview" ? !sections : sections && tab === t;
           return (
@@ -721,6 +722,7 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
           )}
         </>
       )}
+      </div>
       {features.files && <ReportsPanels open={panel} setOpen={setPanel} lang={lang} inputs={inputs} />}
     </div>
   );

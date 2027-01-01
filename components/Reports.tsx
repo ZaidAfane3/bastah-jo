@@ -20,7 +20,7 @@ export function Reports() {
     <div className="dash min-h-screen bg-page">
       {/* one side-menu entry, «التقارير», with no tabs under it (the mock-up) */}
       <DashboardBar active="reports" subtabs={[]} activeSub={0} />
-      <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 md:px-10">
+      <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 [--card-in:21px] md:px-10">
         {view && <ReportsOverview lang={lang} />}
       </main>
     </div>

@@ -331,6 +331,8 @@ form[data-demo-lock][data-demo-note]::before {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+/* the same note between the cards of a page: its words on the cards' words' line */
+.card-out > form[data-demo-note]::before { padding-inline: var(--card-in); }
 form[data-demo-lock] :disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* In the platform tour an upload box is switched off and says so: its content is dimmed and a small tag sits on its top edge,
@@ -719,6 +721,17 @@ html[lang=en] .sp-calli { font-family: var(--font-elegant-ar), Georgia, serif; f
    too light for words on a light page; on a dark panel --primary is Lavender) */
 .dk-accent { font-family: var(--font-ruqaa), var(--font-elegant-ar), serif; font-weight: 700; color: rgb(var(--primary)); font-size: 1.12em; font-style: normal; }
 [lang=en] .dk-accent { font-family: var(--font-lp-calli), var(--font-elegant-ar), Georgia, serif; font-style: italic; font-size: 1em; }
+
+/* Optical alignment: the words inside a page's cards start on the line of its heading, not the cards' edges.
+   --card-in is how far in those words are (the card's padding and its border), set on the page's <main>. Where there is
+   room beside the page the cards hang out by that much (.card-out); on a phone there is none, so the heading, its pill and
+   its buttons move in instead (.card-in). .card-in-always: what hangs out with the cards but is no card (a row of tabs over
+   its rule, a button under them) keeps its own words or edge on the line at every width. */
+.card-in-always { padding-inline: var(--card-in); }
+@media (min-width: 768px) { .card-out { margin-inline: calc(-1 * var(--card-in)); } }
+@media (max-width: 767.98px) { .card-in { padding-inline: var(--card-in); } }
+/* a pill button that starts with an icon: 2px less on the icon's side, where the icon's own air looks like more padding */
+.dk-icon-start { padding-inline-start: 14px !important; }
 
 /* the page header: the Lavender-wash eyebrow pill with the page's icon, then the 32px title and its line */
 .dk-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgb(var(--dk-tint)); color: rgb(var(--dk-brand-ink)); border-radius: 999px; padding: 7px 14px; font: 600 12.5px/1 var(--font-sans), system-ui, sans-serif; }

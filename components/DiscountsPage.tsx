@@ -180,7 +180,7 @@ export function Discounts() {
     <div className="dash min-h-screen bg-page">
       {/* the page is in the side menu (Marketing > Discounts): no tab row, as the mock-up */}
       <DashboardBar active="marketing" subtabs={[]} activeSub={0} />
-      <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 md:px-10">
+      <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 [--card-in:1.75rem] max-[380px]:[--card-in:1.625rem] md:px-10">
         {draft ? (
           <DiscountForm
             key={draft.id ?? "new"}
@@ -223,12 +223,12 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
       + {w.create}
     </button>
   );
-  const head = <Head lang={lang} eyebrow={w.eyebrow} h1={w.h1} sub={w.sub} right={create} />;
+  const head = <div className="card-in"><Head lang={lang} eyebrow={w.eyebrow} h1={w.h1} sub={w.sub} right={create} /></div>;
   if (state !== "ready")
     return (
       <>
         {head}
-        {state === "loading" ? <Skeleton className="h-[260px] !rounded-[28px]" /> : <KindFailed lang={lang} kinds={["discounts"]} />}
+        {state === "loading" ? <div className="card-out"><Skeleton className="h-[260px] !rounded-[28px]" /></div> : <KindFailed lang={lang} kinds={["discounts"]} />}
       </>
     );
   if (!rows.length)
@@ -249,11 +249,11 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
   return (
     <>
       {head}
-      <section className={`rounded-[28px] ${tone.soft} px-5 py-[18px] max-[380px]:px-2.5`}>
+      <section className={`card-out rounded-[28px] ${tone.soft} px-3 py-[18px] max-[380px]:px-2.5`}>
         <div className="mb-3">
-          <div role="tablist" className={`inline-flex flex-wrap gap-0.5 rounded-full ${tone.soft} p-[3px]`}>
+          <div role="tablist" className="inline-flex flex-wrap gap-0.5 py-[3px]">
             {tabs.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 ${tab === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-4 py-[5px] max-[380px]:px-3 text-[12.5px] transition-colors duration-200 ${tab === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
                 {w.tabs[k]}
               </button>
             ))}
@@ -286,7 +286,7 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
                     e.preventDefault();
                     onOpen(c);
                   }}
-                  className={`${grid} cursor-pointer border-t ${tone.line} py-[13px] transition-colors hover:bg-dk-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
+                  className={`${grid} -mx-2 cursor-pointer border-t ${tone.line} px-2 py-[13px] transition-colors hover:bg-dk-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
                 >
                   <span className="min-w-0">
                     <b className={`block truncate text-sm font-semibold ${c.method === "auto" ? "" : "rtl:text-right"}`} dir={c.method === "auto" ? undefined : "ltr"}>{name}</b>

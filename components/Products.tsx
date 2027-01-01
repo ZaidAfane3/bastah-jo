@@ -1228,7 +1228,8 @@ export function Products() {
       {/* the mock-up has no sub-tabs in the top bar (gap 19: «إدارة المنتجات» taken out) */}
       <DashboardBar active="products" subtabs={[]} activeSub={0} />
 
-      <main data-lang-fade className="pp mx-auto max-w-[1720px] px-5 py-8 md:px-10">
+      <main data-lang-fade className="pp mx-auto max-w-[1720px] px-5 py-8 [--card-in:17px] md:px-10">
+        <div className="card-in">
         <span className="pp-eyebrow">
           <Ico {...IC.box} size={15} />
           {p.title}
@@ -1247,7 +1248,7 @@ export function Products() {
             <button type="button" onClick={() => leave(() => { setEditing(null); setCatsTurn((n) => n + 1); setCatsOpen(true); })} disabled={!ready} className="pp-btn pp-btn--ghost">{categoriesButtonWords(lang)}</button>
             {plan && !plan.features.instagram ? (
               <>
-              <Link href={payPlanHref(plan.from.instagram)} className="pp-btn pp-btn--ghost" title={planLockWords[lang].title("instagram", plan.from.instagram)}>
+              <Link href={payPlanHref(plan.from.instagram)} className="pp-btn pp-btn--ghost dk-icon-start" title={planLockWords[lang].title("instagram", plan.from.instagram)}>
                 <LockIcon size={18} />
                 {FEATURE_NAMES.instagram[lang]}
                 <span className="text-[11.5px] font-normal text-muted">{planLockWords[lang].chip(plan.from.instagram)}</span>
@@ -1261,6 +1262,7 @@ export function Products() {
             {/* with no product at all, «+ منتج جديد» is in the empty card instead (as Discounts) */}
             {!(noProducts && editing === null) && <button type="button" onClick={() => leave(openNew)} className="pp-btn pp-btn--ink">+ {p.newProduct}</button>}
           </div>
+        </div>
         </div>
 
         {plan && (planFull || planSaid) && (
@@ -1281,7 +1283,7 @@ export function Products() {
         {noProducts && editing === null ? (
           <EmptyState icon={<Ico {...IC.box} size={48} />} title={p.empty} hint={p.emptyHint} action={{ label: <>+ {p.newProduct}</>, onClick: () => leave(openNew) }} />
         ) : (
-        <div className={`pp-grid ${editing !== null ? "mode-ed" : ""}`}>
+        <div className={`pp-grid card-out ${editing !== null ? "mode-ed" : ""}`}>
           <section className="pp-card pp-list">
             {/* loading: grey shapes, as a store with no products has no search or filter (owner, 29 Dec 2026) */}
             {!ready && !failed ? (

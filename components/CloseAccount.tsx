@@ -26,7 +26,7 @@ import { CodeInput, useMinuteWait } from "./TwoStepSettings";
    log out.
    Signed in only: the tour shows it switched off, and signed out there is no account to close. */
 
-const card = "rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7";
+const card = "rounded-[28px] border border-fg/10 bg-card p-6";
 /* red like log out (LogOut.tsx), in the settings page's button size */
 const red = "h-11 rounded-xl border border-rose-500/50 px-5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10";
 const ghost = "h-11 rounded-xl border border-fg/20 px-5 text-sm font-semibold transition hover:bg-soft";

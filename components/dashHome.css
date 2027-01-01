@@ -9,7 +9,7 @@
 html[lang=en] .dh-acc { font-family: var(--font-elegant-ar), Georgia, serif; font-style: italic; }
 
 /* ---- the month summary's chart: bars that grow in one by one, and the tooltip over the one pointed at ---- */
-.dh-bars { display: flex; align-items: flex-end; gap: 9px; height: 118px; padding-inline: 4px; direction: ltr; }
+.dh-bars { display: flex; align-items: flex-end; gap: 9px; height: 118px; direction: ltr; }
 .dh-bars > button { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 4px 4px 2px 2px; background: var(--dh-tint); transform-origin: bottom; animation: dh-grow .8s var(--dh-ease) both; cursor: pointer; outline: none; transition: background .2s, opacity .2s; }
 .dh-bars > button.hi { background: rgb(var(--brand)); }
 .dh-bars > button.zero { opacity: .55; }

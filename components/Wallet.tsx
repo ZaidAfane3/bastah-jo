@@ -403,9 +403,9 @@ export function Wallet() {
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="wallet" subtabs={[t("المحفظة", "Wallet")]} activeSub={0} />
       <CardDefs />
-      <main data-lang-fade className="wl mx-auto max-w-[1720px] space-y-7 px-5 py-8 md:px-10">
+      <main data-lang-fade className="wl mx-auto max-w-[1720px] space-y-7 px-5 py-8 [--card-in:21px] min-[561px]:[--card-in:25px] md:px-10">
         {/* the head: the page's name and the round button (the card's progress) */}
-        <div className="wl-head">
+        <div className="wl-head card-in">
           <div>
             <p className="wl-eyebrow">
               <WalletGlyph />
@@ -442,9 +442,9 @@ export function Wallet() {
         )}
 
         {!d ? (
-          !failed && <WalletWait />
+          !failed && <div className="card-out"><WalletWait /></div>
         ) : (
-          <>
+          <div className="card-out space-y-7">
             {/* the store's card beside the period's money */}
             <section className="wl-panel wl-hero">
               <div className="wl-hero-top">
@@ -480,7 +480,7 @@ export function Wallet() {
             <Methods w={w} d={d} lang={lang} flip={flip} />
 
             <Payments w={w} d={d} kind={p.kind} lang={lang} tab={tab} setTab={setTab} />
-          </>
+          </div>
         )}
       </main>
 
@@ -512,7 +512,7 @@ function WalletWait() {
           </div>
         </div>
       </div>
-      <div className="wl-panel mt-[18px] p-6">
+      <div className="wl-panel wl-sec mt-[18px]">
         <i className="h-5 w-36 max-w-full" />
         <div className="wl-methods mt-5">{[0, 1, 2, 3].map((k) => <i key={k} className="h-[132px]" />)}</div>
       </div>

@@ -298,12 +298,12 @@ export function InstagramImport({ lang, onShowHidden, onShowImported }: { lang: 
     </>
   );
   /* its room until the answer comes: the list under it would move when the button takes a row more */
-  if (!status) return <span aria-hidden className="pp-btn pp-btn--ghost invisible">{face}</span>;
+  if (!status) return <span aria-hidden className="pp-btn pp-btn--ghost dk-icon-start invisible">{face}</span>;
   /* Diwan has the import off: only the account connected before, to disconnect it */
   if (!status.on) return status.connected ? <InstagramLinked lang={lang} /> : null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="pp-btn pp-btn--ghost">
+      <button type="button" onClick={() => setOpen(true)} className="pp-btn pp-btn--ghost dk-icon-start">
         {face}
       </button>
       {open && <ImportBox lang={lang} status={status} setStatus={setStatus} back={back} onClose={() => { setOpen(false); setBack(null); }} onShowHidden={() => { setOpen(false); setBack(null); onShowHidden(); }} onShowImported={() => { setOpen(false); setBack(null); onShowImported(); }} />}

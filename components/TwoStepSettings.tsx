@@ -31,7 +31,7 @@ import { PASSWORD } from "./safe";
    The sign-in's own code page is EmailCodeStep.tsx. None of this runs in the platform tour or signed out: the server
    holds everything (app/api/auth/totp). */
 
-const card = "rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7";
+const card = "rounded-[28px] border border-fg/10 bg-card p-6";
 const field =
   "h-12 w-full rounded-xl border border-control bg-card px-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
 const primary = "h-11 rounded-xl bg-ink px-6 text-sm font-semibold text-onink transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50";

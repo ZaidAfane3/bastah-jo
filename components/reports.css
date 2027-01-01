@@ -84,6 +84,8 @@
 /* the 4 figures */
 .rp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .rp-kpi { display: flex; align-items: center; gap: 12px; }
+/* its icons' drawings start about 2px inside their box */
+.rp-kpi > .rp-tt { margin-inline-start: -2px; }
 .rp-kpi p { margin: 0; color: var(--r-muted); font-size: 12px; }
 .rp-kpi > div { min-width: 0; }
 /* the amount and its currency stay on one line; the change badge goes under them only when the card is too narrow */
