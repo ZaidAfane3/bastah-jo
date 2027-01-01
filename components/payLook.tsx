@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { countNum } from "./arCount";
 import { DkIcon, type DkIconName } from "./dash/Icon";
 import type { PaidStatus } from "./paidToBastah";
@@ -42,15 +42,6 @@ export const StatusMark = ({ is, size = 36, className = "" }: { is: PaidStatus; 
   <span aria-hidden className={`pl-mark is-${is} ${className}`} style={{ width: size, height: size }}>
     <StatusGlyph is={is} size={Math.round(size * 0.56)} draw />
   </span>
-);
-
-const BITS = Array.from({ length: 10 }, (_, i) => ({ "--a": `${i * 36 + (i % 2 ? 9 : -6)}deg`, "--far": `${54 + (i % 3) * 9}px` }) as CSSProperties);
-/** The pop-up's: a payment was confirmed */
-export const ConfirmedBurst = () => (
-  <div aria-hidden className="pl-burst">
-    {BITS.map((s, i) => <i key={i} className="pl-bit" style={s} />)}
-    <StatusMark is="received" size={76} />
-  </div>
 );
 
 /** Why it was not confirmed, set apart from the words around it */

@@ -11,13 +11,6 @@
 .pl-draw + .pl-draw { animation-delay: .34s; }
 .pl-pulse { animation: pl-pulse 2.4s ease-in-out infinite; }
 
-/* the pop-up's big mark: one ring and a few pieces leave it, once */
-.pl-burst { position: relative; display: grid; width: 76px; height: 76px; margin: 14px auto 22px; place-items: center; }
-.pl-burst::before { content: ""; position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgb(var(--emerald)); opacity: 0; animation: pl-ring .6s .18s var(--dk-ease); }
-.pl-bit { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 999px; opacity: 0; background: rgb(var(--emerald)); animation: pl-fly .6s .2s cubic-bezier(.15, .7, .3, 1) backwards; }
-.pl-bit:nth-of-type(3n) { background: rgb(var(--lavender)); }
-.pl-bit:nth-of-type(3n + 1) { width: 10px; height: 4px; border-radius: 3px; background: rgb(var(--lavender-tint)); }
-
 .pl-rise { animation: pl-rise .42s calc(var(--i, 0) * 45ms) var(--dk-ease) backwards; }
 
 /* the packs of photos: lifted under the mouse, and the chosen one wears a check */
@@ -32,11 +25,9 @@
 @keyframes pl-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pl-pulse { 50% { opacity: .4; } }
 @keyframes pl-wait { 0% { opacity: .9; transform: none; } 70%, 100% { opacity: 0; transform: scale(1.45); } }
-@keyframes pl-ring { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.5); } }
-@keyframes pl-fly { 0% { opacity: 0; transform: rotate(var(--a)) translateX(24px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--far)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-mark, .pl-mark::after, .pl-draw, .pl-pulse, .pl-burst::before, .pl-rise, .pl-bit, .pl-pick { animation: none !important; }
+  .pl-mark, .pl-mark::after, .pl-draw, .pl-pulse, .pl-rise, .pl-pick { animation: none !important; }
   .pl-mark.is-waiting::after { opacity: 0; }
   .pl-pack, .pl-pack:hover { transition: none; transform: none; }
 }
