@@ -484,7 +484,7 @@ export function StyleBar({ lang, value, onChange, boldNow, drawn, alignNow }: { 
         ))}
         <span aria-hidden className="mx-1 h-6 w-px bg-fg/15" />
         <button type="button" onClick={() => onChange({ ...v, bold: !bold })} aria-pressed={bold} aria-label={w.bold} title={w.bold} className={`${btn(bold)} font-extrabold`}>B</button>
-        <button type="button" onClick={() => onChange({ ...v, italic: !v.italic })} aria-pressed={!!v.italic} aria-label={w.italic} title={w.italic} className={`${btn(!!v.italic)} font-serif italic`}>I</button>
+        <button type="button" onClick={() => onChange({ ...v, italic: !v.italic })} aria-pressed={!!v.italic} aria-label={w.italic} title={w.italic} className={`${btn(!!v.italic)} italic`}>I</button>
       </div>
     </div>
   );

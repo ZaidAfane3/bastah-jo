@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import tailwind from "../tailwind.config";
 import { Stretch, TitleWords } from "./Stretch";
 
 /* Owner, 1 Jan 2027: everything of Bastah's is in Thmanyah Sans, its purple title words too. The other fonts are only for
@@ -14,13 +15,18 @@ const files = ["app", "components"].flatMap((dir) =>
 
 describe("Bastah's own pages", () => {
   it("name no font but Thmanyah", () => {
-    const other = /var\(--font-(?!sans\b|mono)|font-?family:[^;{}]*"?(Readex Pro|El Messiri|Aref Ruqaa|Amiri)/i;
+    const other = /var\(--font-(?!sans\b|mono)|font-?family:[^;{}]*"?(Readex Pro|El Messiri|Aref Ruqaa|Amiri)|\bfont-serif\b/i;
     const wrong = files.flatMap((f) =>
       readFileSync(f, "utf8")
         .split("\n")
         .flatMap((line, i) => (other.test(line) ? [`${f}:${i + 1}`] : [])),
     );
     expect(wrong).toEqual([]);
+  });
+  /* `font-sans` was Tailwind's own, the computer's font: part of the sign-up page was drawn in it */
+  it("have it behind every font class", () => {
+    const fonts = (tailwind.theme?.extend as { fontFamily: Record<string, string[]> }).fontFamily;
+    expect(Object.fromEntries(["sans", "display", "body"].map((k) => [k, fonts[k]?.[0]]))).toEqual({ sans: "var(--font-sans)", display: "var(--font-sans)", body: "var(--font-sans)" });
   });
 });
 
