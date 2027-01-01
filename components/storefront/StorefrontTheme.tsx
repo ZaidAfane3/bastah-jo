@@ -58,6 +58,7 @@ import { currencyWord, jodText, moneyText, roundFils } from "../moneyText";
 import { Jod } from "../Jod";
 import { STORE_COLUMN, COLUMN_PAD } from "./storeColumn";
 import { linkGoneIn, resolveLink, whatsappHref } from "./storeLinks";
+import { onThanks } from "./checkoutAttempt";
 import { SpotHole, holeWords } from "./SpotHole";
 import { freeDeliveryText, AnnouncementBar } from "./AnnouncementBar";
 import { Footer } from "./Footer";
@@ -434,6 +435,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     cartMoved.current = m.to;
     setCartNow((x) => cartMove(x, m, cartKind.current));
   }, []);
+
+  /* the order he left the page with is in: the cart opens on its thank-you (Cart.tsx toShow) */
+  useEffect(() => onThanks(() => moveCart({ to: "open", from: "thanks" })), [moveCart]);
 
   const setQty = useCallback((p: StoreProduct, n: number, size?: string, colour?: string) => {
     /* a product in sizes needs its size first, and one in colours its colour: an add without it (a card's button) opens
