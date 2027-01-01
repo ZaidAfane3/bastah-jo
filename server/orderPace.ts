@@ -1,4 +1,4 @@
-import { resendTurn } from "./resendPace";
+import { PACE_MS, resendTurn } from "./resendPace";
 
 /* How fast the orders' emails (server/orderMail.ts) go to Resend: one every PACE_MS with all other bulk email
    (server/resendPace.ts), or one every QUICK_MS while Resend itself says there is plenty of room. Each of its answers
@@ -23,8 +23,8 @@ const FRESH_MS = 5_000;
 const CALM_MS = 2_000;
 
 /* on globalThis, as resendPace's: one for the server */
-const g = globalThis as typeof globalThis & { dukkanOrderPace?: { next: number; quickUntil: number; calmAt: number } };
-const pace = (g.dukkanOrderPace ??= { next: 0, quickUntil: 0, calmAt: 0 });
+const g = globalThis as typeof globalThis & { dukkanOrderPace?: { last: number; notBefore: number; quickUntil: number; calmAt: number; line: Promise<void> } };
+const pace = (g.dukkanOrderPace ??= { last: 0, notBefore: 0, quickUntil: 0, calmAt: 0, line: Promise.resolve() });
 
 /** What Resend's answer to an order's email says of the room there is; null: it was refused, or none came */
 export function orderHeard(h: Headers | null): void {
@@ -36,17 +36,29 @@ export function orderHeard(h: Headers | null): void {
   if (!(said("ratelimit-limit") >= ENOUGH && said("ratelimit-reset") <= 1 && left >= 0)) return void (pace.quickUntil = 0);
   const now = Date.now();
   pace.quickUntil = now + FRESH_MS;
-  if (left < SPARE) pace.next = Math.max(pace.next, now + 1_000);
+  if (left < SPARE) pace.notBefore = now + 1_000;
 }
 
 /** An email that waits for no turn is going: the orders' emails give way to it */
 export const giveWay = (): void => void (pace.calmAt = Date.now() + CALM_MS);
 
-/** Waits for the next order email's turn. Call it right before each. */
-export async function orderTurn(): Promise<void> {
-  const now = Date.now();
-  if (now >= pace.quickUntil || now < pace.calmAt) return resendTurn();
-  const at = Math.max(now, pace.next);
-  pace.next = at + QUICK_MS;
-  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+/** Waits for the next order email's turn. Call it right before each. One at a time, all lines together: whether it is
+    quick or slow is looked at when it goes, not when it was asked for, so one that waits gives way too. */
+export function orderTurn(): Promise<void> {
+  const mine = pace.line.then(async () => {
+    for (;;) {
+      const now = Date.now();
+      const quick = now < pace.quickUntil && now >= pace.calmAt;
+      const at = quick ? Math.max(pace.last + QUICK_MS, pace.notBefore) : pace.last + PACE_MS;
+      if (now < at) await new Promise((r) => setTimeout(r, at - now));
+      else if (quick) break;
+      else {
+        await resendTurn();
+        break;
+      }
+    }
+    pace.last = Date.now();
+  });
+  pace.line = mine;
+  return mine;
 }

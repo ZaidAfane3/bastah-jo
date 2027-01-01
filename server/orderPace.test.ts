@@ -26,7 +26,7 @@ describe("the orders' emails' pace", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + 100_000);
-    Object.assign((globalThis as { dukkanOrderPace?: object }).dukkanOrderPace ?? {}, { next: 0, quickUntil: 0, calmAt: 0 });
+    Object.assign((globalThis as { dukkanOrderPace?: object }).dukkanOrderPace ?? {}, { last: 0, notBefore: 0, quickUntil: 0, calmAt: 0, line: Promise.resolve() });
   });
   afterEach(() => void vi.useRealTimers());
 
@@ -40,10 +40,10 @@ describe("the orders' emails' pace", () => {
     orderHeard(said("10", "9", "1"));
     const start = Date.now();
     const at: number[] = [];
-    const all = Promise.all(Array.from({ length: 12 }, () => orderTurn().then(() => void at.push(Date.now() - start))));
+    const all = Promise.all(Array.from({ length: 9 }, () => orderTurn().then(() => void at.push(Date.now() - start))));
     await vi.advanceTimersByTimeAsync(6_000);
     await all;
-    expect(at).toEqual(Array.from({ length: 12 }, (_, i) => i * QUICK_MS));
+    expect(at).toEqual(Array.from({ length: 9 }, (_, i) => i * QUICK_MS));
     expect(1_000 / QUICK_MS).toBe(2);
   });
 
@@ -75,6 +75,47 @@ describe("the orders' emails' pace", () => {
     expect(await turn()).toBe("shared");
     vi.setSystemTime(Date.now() + 1);
     expect(await turn()).toBe("quick");
+  });
+
+  it("one already waiting gives way too, and slow and quick turns keep their distance from each other", async () => {
+    orderHeard(said("10", "9", "1"));
+    const start = Date.now();
+    const at: number[] = [];
+    const all = Promise.all(Array.from({ length: 4 }, () => orderTurn().then(() => void at.push(Date.now() - start))));
+    await vi.advanceTimersByTimeAsync(100);
+    /* a sign-in code goes while the second waits for its half second */
+    giveWay();
+    const before = slow.turns;
+    await vi.advanceTimersByTimeAsync(6_000);
+    await all;
+    expect(at).toEqual([0, 1_200, 2_400, 2_900]);
+    expect(slow.turns - before).toBe(1);
+  });
+
+  it("bursts of eight codes every few seconds: never more than two orders' emails in the second around one", async () => {
+    const start = Date.now();
+    const orders: number[] = [];
+    let on = true;
+    const line = async () => {
+      while (on) {
+        await orderTurn();
+        orders.push(Date.now() - start);
+        orderHeard(said("10", "8", "1"));
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
+    void line();
+    void line();
+    const bursts: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      await vi.advanceTimersByTimeAsync(4_000 + ((i * 370) % 1_000));
+      giveWay();
+      bursts.push(Date.now() - start);
+    }
+    on = false;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(orders.length).toBeGreaterThan(120);
+    for (const b of bursts) for (const from of [b - 999, b]) expect(orders.filter((t) => t >= from && t < from + 1_000).length).toBeLessThanOrEqual(2);
   });
 
   it("nothing heard for five seconds: the shared clock again", async () => {
