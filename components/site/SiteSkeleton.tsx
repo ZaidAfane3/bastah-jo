@@ -9,7 +9,8 @@ import { BySlug, Only, PhoneRows, StallPlace, W, WayRow } from "./SkeletonWords"
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
 import { dateText } from "@/components/jordanTime";
 import { BLOG_META, BLOG_WORDS, blogCards, blogPost, type BlogCard } from "./blogContent";
-import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
+import { AppTitle, WorksWith } from "./AppTurn";
+import { AI_APPS_NAME, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER } from "./industriesContent";
@@ -416,7 +417,8 @@ const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.R
     part: <ShotPart url="bastah.co/marketing" next={MARKETING.offers} />,
   },
   [CLAUDE_PAGE]: {
-    hero: { crumbs: [{ label: CLAUDE_META.title }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
+    hero: { crumbs: [{ label: AI_APPS_NAME }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, heading: <AppTitle title={CLAUDE_PAGE_WORDS.hero.title} still />, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
+    under: <WorksWith label={CLAUDE_PAGE_WORDS.works} />,
     part: null,
   },
   "/solutions/themes": {

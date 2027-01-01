@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/SKILL.md/route";
 import { middleware } from "@/middleware";
+import { AI_APP_SETUP } from "./aiApps";
 import { AGENT_PROMPT, MCP_ADDRESS, SKILL_ADDRESS } from "./claudeConnect";
 import { APP_PAGES } from "./safe";
 import { SITE_HOST } from "./siteAddress";
@@ -29,12 +30,18 @@ describe("the guide's words", () => {
     expect(g).not.toContain("opens soon");
   });
 
-  it("links only to Bastah's own open pages and Claude's connectors page, with no long dash", () => {
+  it.each(["chatgpt", "perplexity"] as const)("gives the steps of %s and what its plan has to allow, as the website does", (app) => {
+    const { open, plans, steps } = AI_APP_SETUP[app];
+    for (const s of steps.en.slice(1)) expect(SKILL_GUIDE).toContain(`. ${s}\n`);
+    for (const w of [open, plans.en]) expect(SKILL_GUIDE).toContain(w);
+  });
+
+  it("links only to Bastah's own open pages and the apps' pages where a store is connected, with no long dash", () => {
     expect(SKILL_GUIDE).not.toMatch(/[\u2013\u2014]/);
     const links = [...SKILL_GUIDE.matchAll(/https?:\/\/[^\s)`"]+/g)].map((m) => m[0].replace(/[.,:;]+$/, ""));
     expect(links.length).toBeGreaterThan(6);
     for (const l of links) {
-      if (l === "https://claude.ai/customize/connectors" || l === MCP_ADDRESS) continue;
+      if ([MCP_ADDRESS, "https://claude.ai/customize/connectors", AI_APP_SETUP.chatgpt.open, AI_APP_SETUP.perplexity.open].includes(l)) continue;
       const u = new URL(l);
       expect(u.origin).toBe(`https://${SITE_HOST}`);
       const name = u.pathname.slice(1);

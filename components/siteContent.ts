@@ -159,8 +159,9 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
-const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
+/* Claude, ChatGPT and Perplexity: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
+   itself (Nav.tsx NewLink). In orange there (home.css a[data-new]) */
+const CLAUDE = link("Bastah in AI apps", "بسطة في مساعدك الذكي", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */

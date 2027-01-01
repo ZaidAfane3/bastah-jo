@@ -419,7 +419,7 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   reportProfit: { en: "Costs and profit", ar: "التكاليف والربح" },
   busiestTimes: { en: "Your busiest times", ar: "أكثر الأوقات ازدحامًا" },
   reportFiles: { en: "Report files", ar: "ملفات التقارير" },
-  claudeConnect: { en: "Bastah in Claude", ar: "بسطة في Claude" },
+  claudeConnect: { en: "Bastah in Claude, ChatGPT and Perplexity", ar: "بسطة في Claude وChatGPT وPerplexity" },
   googleAnalytics: { en: "Google Analytics", ar: "Google Analytics" },
   metaPixel: { en: "Meta Pixel", ar: "بكسل ميتا" },
   priority: { en: "Priority support", ar: "أولوية الدعم" },

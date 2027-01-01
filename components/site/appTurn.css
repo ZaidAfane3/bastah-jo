@@ -1,0 +1,29 @@
+/* The name that changes by itself, and the line with the three apps (AppTurn.tsx). Every rule stays inside .lp. */
+/* the name has a line of its own under the title's first words, as wide as the longest name: no line ever changes */
+.lp .turn{display:grid;width:fit-content;max-width:100%;color:var(--brand-deep)}
+/* clear of the dots under an Arabic line */
+html:not([lang=en]) .lp .turn{margin-top:.1em}
+.lp .turn>span{grid-area:1/1;display:flex;align-items:center;gap:.26em;white-space:nowrap;opacity:0;transition:opacity .26s ease}
+/* the names are in Latin letters in both languages, so both have the website's Latin calligraphy (home.css .calli) */
+.lp .turn bdi,.lp .turn-all{font-family:var(--font-lp-calli),var(--font-ruqaa),Georgia,serif;font-style:italic;font-weight:700;letter-spacing:-.01em}
+.lp .turn bdi{transform:translateY(.5em);transition:transform .7s var(--ease)}
+.lp .turn img{flex:none;width:.84em;height:.84em;object-fit:contain;transform:scale(.5) rotate(-40deg);transition:transform .8s var(--ease)}
+/* the one that leaves goes up and fades; the next rises into its place a moment later */
+.lp .turn>[data-turn=on]{opacity:1;transition:opacity .45s ease .14s}
+.lp .turn>[data-turn=on] :is(bdi,img){transform:none;transition-delay:.14s}
+.lp .turn>[data-turn=off] bdi{transform:translateY(-.5em)}
+.lp .turn>[data-turn=off] img{transform:scale(.7)}
+/* read, not seen, unless less motion is asked for: then it stands in place of the changing name */
+.lp .turn-all{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){
+  .lp .turn{display:none}
+  .lp .turn-all{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;color:var(--brand-deep)}
+}
+/* in the header and the phone's menu (Nav.tsx NewLink): in the line, in the link's own orange and letters, with no mark */
+.lp [data-new] .turn{display:inline-grid;margin:0;color:inherit;vertical-align:bottom}
+.lp [data-new] .turn img{display:none}
+.lp [data-new] :is(.turn bdi,.turn-all){font:inherit;letter-spacing:inherit;color:inherit}
+@media(prefers-reduced-motion:reduce){.lp [data-new] .turn{display:none}}
+.lp .works-with{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin:26px 0 0;font:500 15px/1.5 var(--display);color:var(--muted)}
+.lp .works-with b{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}
+.lp .works-with img{flex:none;width:22px;height:22px;object-fit:contain}
