@@ -24,9 +24,9 @@ const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*ari
 beforeEach(() => void (now.lang = "en"));
 
 describe("Diwan's settings page", () => {
-  it("has the nine switches and no other", async () => {
+  it("has the ten switches and no other", async () => {
     const names = [...(await page()).matchAll(/role="switch"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Google Analytics in stores", "Import from Instagram", "Improve photo", "Meta Pixel"].sort());
+    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Diwan in Claude", "Google Analytics in stores", "Import from Instagram", "Improve photo", "Meta Pixel"].sort());
     expect(names).toHaveLength(DIWAN_SWITCHES.length);
   });
 
@@ -64,7 +64,7 @@ describe("Diwan's settings page", () => {
   it("is in Arabic too, with no long dash", async () => {
     now.lang = "ar";
     const html = await page();
-    for (const w of ["الدفع والباقات", "المتاجر", "دخول التجار", "الدعم", "الشؤون القانونية"]) expect(html).toContain(`>${w}</h2>`);
+    for (const w of ["الدفع والباقات", "المتاجر", "دخول التجار", "الدعم", "فريق Diwan", "الشؤون القانونية"]) expect(html).toContain(`>${w}</h2>`);
     expect(html.replace(/<[^>]+>/g, "")).not.toMatch(/[\u2013\u2014]/);
   });
 });

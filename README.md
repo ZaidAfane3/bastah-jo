@@ -220,6 +220,12 @@ PostgreSQL.
   in on before has a count of its own (`server/auth.ts`), so other people behind the same address don't hold them back.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
+  Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
+  and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
+  Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
+  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and never gets a merchant's own
+  details, a store's customers, a ticket's words, receipts or keys. It is allowed on `/diwan/allow` with the staff member's own password, lasts
+  30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log.
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line

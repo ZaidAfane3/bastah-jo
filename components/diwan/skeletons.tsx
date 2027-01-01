@@ -101,6 +101,20 @@ export const PopupsSkeleton = () => (
 export const DocumentsSkeleton = () => <SkelTable cols={4} rows={4} />;
 export const EmailsSkeleton = () => <SkelTable cols={3} rows={5} />;
 export const SigninsSkeleton = () => <SkelTable cols={4} rows={3} />;
+/** Diwan in Claude: the card with the address and its steps, then what is connected */
+export const ClaudeSkeleton = () => (
+  <>
+    <div className={`${card} max-w-[820px]`}>
+      <Bone className="h-4 w-44" />
+      <Bone className="mt-4 h-[66px] w-full !rounded-[14px]" />
+      <div className="mt-5 grid gap-3">
+        {[0, 1, 2].map((i) => <Bone key={i} className="h-6 w-4/5" />)}
+      </div>
+      <Bone className="mt-5 h-20 w-full !rounded-[14px]" />
+    </div>
+    <div className="mt-7"><SkelTable cols={4} rows={2} /></div>
+  </>
+);
 export const ComplaintsSkeleton = () => <SkelTable cols={4} rows={5} />;
 
 /** Bugs and ideas: cards three in a row (its kind and status, the title, the words, who and when at the foot) */
@@ -544,7 +558,7 @@ export const ComplaintsBarSkeleton = () => <SkelBar tabs={w(58, 45, 95, 60, 41)}
 export const CampaignsBarSkeleton = () => <SkelBar tabs={w(41, 75, 53, 77, 61)} filters={false} />;
 export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search="w-56" />;
 export const PaymentsBarSkeleton = () => <SkelBar tabs={w(45, 128, 150)} chips={false} search="w-10 rounded-full" />;
-export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 68)} />;
+export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 62, 68)} />;
 export const MerchantLogBarSkeleton = () => <SkelBar tabs={w(104, 78, 68, 74, 88, 56, 132)} />;
 export const FeedbackBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} filters={false} end={w(113, 44, 50).map((x) => <Bone key={x} className="h-[31px]" style={{ width: x }} />)} />;
 export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search="w-56 2xl:w-64" />;

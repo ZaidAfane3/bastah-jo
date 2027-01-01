@@ -92,3 +92,21 @@ export function MetaPixelSetting({ e }: { e: Entry<"meta_pixel"> }) {
     />
   );
 }
+
+/* «Diwan في Claude» (server/staffConnect), off until the team turns it on: while off nobody can connect, and every question
+   is refused, with what was connected before too */
+export function StaffClaudeSetting({ e }: { e: Entry<"staff_claude"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="staff_claude"
+      e={e}
+      id="diwan-claude"
+      name={t("Diwan in Claude", "Diwan في Claude")}
+      sub={t(
+        "On: each member of the team can connect their own Claude to Diwan and ask about stores, payments and tickets. It only reads, and every question is in the staff log. Off: nobody can connect, and what was connected gets no answers.",
+        "عند التفعيل: يستطيع كل عضو في الفريق ربط Claude الخاص به بـ Diwan والسؤال عن المتاجر والمدفوعات والتذاكر. يقرأ فقط، وكل سؤال في سجل الفريق. عند الإيقاف: لا يستطيع أحد الربط، وما رُبط من قبل لا يصله جواب.",
+      )}
+    />
+  );
+}

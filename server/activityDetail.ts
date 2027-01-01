@@ -28,6 +28,8 @@ type Detail = {
   /* a Bastah Ship mark: the store's order number (its delivery state is the "shipState" change) */
   order?: string;
   /* a CliQ transfer refused, or closed as a payment recorded already: its plan or its theme, and its number */
+  /* an app connected to Diwan: its name, which question it asked, and why it was disconnected when nobody pressed it */
+  app?: string; tool?: string; why?: string;
   plan?: string; reference?: string; /* the photos of a pack of photo credits, or how many were added or removed by hand (below zero) */ credits?: number; theme?: { id: string; en?: string; ar?: string };
 };
 export type ActivityRow = {
@@ -176,6 +178,11 @@ function detailOf(action: string, meta: Record<string, unknown> | null, staffNam
     case "staff.reset_2step":
     case "staff.reset_password":
       return targetName ? { member: targetName } : null;
+    case "claude.connected":
+    case "claude.disconnected":
+      return { app: str(m.app) ?? undefined, why: str(m.why) ?? undefined, member: targetName ?? undefined };
+    case "claude.asked":
+      return { app: str(m.app) ?? undefined, tool: str(m.tool) ?? undefined };
     case "campaign.stop":
       return { title, ...(typeof m.left === "number" ? { count: m.left } : {}) };
     /* how many merchants it was sent to, or how many it never reached once stopped */

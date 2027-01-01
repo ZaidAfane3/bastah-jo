@@ -17,11 +17,11 @@ import { PlansCard } from "./PlansCard";
 import { type Entry, Section, useBox, useSaver } from "./parts";
 import { PhotoAiCard } from "./PhotoAiCard";
 import { PhotoCreditsCard } from "./PhotoCreditsCard";
-import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
+import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, StaffClaudeSetting, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the
    starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
-   the nine in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
+   the ten in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
    its own form and its own Save, checked again by the server, and every save is written to the activity log with what it
    was before. Bastah Ship has its own page
    (/diwan/ship); the free themes and the search engine defaults are set in the code (components/platformDefaults.ts).
@@ -71,6 +71,9 @@ export default function SettingsPage() {
             {/* how merchants reach support */}
             <FoldGroup title={t("Support", "الدعم")}>
               <Support e={d.settings.support_contact} />
+            </FoldGroup>
+            <FoldGroup title={t("Diwan's team", "فريق Diwan")}>
+              <StaffClaudeSetting e={d.settings.staff_claude} />
             </FoldGroup>
             <FoldGroup title={t("Legal", "الشؤون القانونية")}>
               {/* one store file taken down for good (an ID card uploaded by mistake): components/diwan/MediaTakedown.tsx */}

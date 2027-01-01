@@ -46,6 +46,8 @@ const STEPS = [
   { table: "connect_requests", what: "apps waiting to be allowed dropped", sql: `DELETE FROM connect_requests` },
   /* one the merchant had disconnected since would read his store again: he connects it again himself */
   { table: "app_connections", what: "apps connected to stores disconnected", sql: `DELETE FROM app_connections` },
+  { table: "staff_connect_requests", what: "apps waiting to be allowed into Diwan dropped", sql: `DELETE FROM staff_connect_requests` },
+  { table: "staff_connections", what: "apps connected to Diwan disconnected", sql: `DELETE FROM staff_connections` },
   { table: "signup_pending", what: "unfinished sign-ups dropped", sql: `DELETE FROM signup_pending` },
 ];
 

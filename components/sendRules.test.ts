@@ -89,6 +89,7 @@ const ONCE_BY_ITSELF = [
   /* an app, not a page, asks these (server/connect): the first only reads, the second keeps nothing, a code or a
      renewing token works once, and a token ended twice is only ended */
   "POST mcp",
+  "POST diwan/mcp",
   "POST oauth/register",
   "POST oauth/revoke",
   "POST oauth/token",
