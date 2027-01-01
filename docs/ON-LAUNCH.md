@@ -84,6 +84,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
+- [ ] **Brave Search:** send `https://bastah.co` at https://search.brave.com/submit-url, once the site is open to search
+      engines. Claude's web search seems to use Brave (reported in March 2025).
 - [ ] **A sitemap for each store** (owner, 29 Dec 2026), as Shopify's stores have: `/<store>/sitemap.xml` with that store's
       own address, products, pages and categories only, so its merchant can give it to Google and be found faster. Close to
       the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
@@ -96,8 +98,16 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics for Bastah's own website (not the stores' Google Analytics): choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
-- [ ] Free link and listing work (QA report section 07: directories, listings, profiles), then re-test what AI assistants
-      answer about Bastah about a month after launch.
+- [ ] **Make the name Bastah ours in search** (SEO list, problem 7, owner, 1 Jan 2027). The App Store has two other apps called
+      "Bastah", both for people selling their goods, and one search answered "Bastah" with a company from the UAE. bastah.co
+      came up in none of 16 searches in Arabic and English, which is normal while the site is closed; Shopify, Zid, Salla,
+      ShopGo, Zegashop, Shoplazza, Hostinger and OpenSooq came up instead.
+      - Open Bastah's Instagram and LinkedIn pages, with the same sentence on both and everywhere else Bastah is listed:
+        "Bastah (بسطة), online store builder for merchants in Jordan, bastah.co".
+      - Ask Jordanian directories and news sites to list Bastah, with that sentence (the free link and listing work of the QA
+        report, section 07: directories, listings, profiles).
+      - Ask the first merchants to mention Bastah.
+      - About a month after launch, do the searches again, and ask the AI assistants about Bastah again.
 
 ## 3. Content that waits for the owner
 
