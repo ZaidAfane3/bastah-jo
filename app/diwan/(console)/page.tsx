@@ -7,7 +7,8 @@ import { dateText, jordanHour } from "@/components/jordanTime";
 import { TextLink } from "@/components/dash/Button";
 import { FunnelBars, StoresTable, type Funnel, type NewStore } from "@/components/diwan/overviewBits";
 import { STATUS as TICKET_STATUS, type TStatus } from "@/components/diwan/ticketWords";
-import { Accent, Empty, Badge, card, Figures, Loaded, PageHead, Seg, useApi, useFmt, useStaff, useT } from "@/components/diwan/ui";
+import { Accent, Empty, Badge, card, Figures, Loaded, PageHead, Seg, useApi, useFmt, useStaff, useT, type ApiState } from "@/components/diwan/ui";
+import { useNews } from "@/components/diwan/badges";
 import { HomeSkeleton } from "@/components/diwan/skeletons";
 import { usePrefs } from "@/components/Prefs";
 import { Jod } from "@/components/Jod";
@@ -40,11 +41,20 @@ export default function OverviewPage() {
   const [period, setPeriod] = useState<Period>("7");
   const s = useApi<Overview>(`/api/diwan/overview?period=${period}`);
   const funnel = useApi<Funnel>(`/api/diwan/funnel?period=${period}`);
-  const periodWord = period === "7" ? t("7 days", "7 أيام") : period === "30" ? t("30 days", "30 يومًا") : t("All", "الكل");
+  /* "all" is the last 12 months, a bar a month (app/api/diwan/overview): said as such */
+  const periodWord = period === "7" ? t("7 days", "7 أيام") : period === "30" ? t("30 days", "30 يومًا") : t("12 months", "12 شهرًا");
+  /* the queue tiles follow what comes in: a new proof, ticket or report raises its sidebar number */
+  useNews("documents", s.follow);
+  useNews("tickets", s.follow);
+  useNews("complaints", s.follow);
+  /* and the New stores card and the figures: a new store raises the Stores number */
+  useNews("shops", s.follow);
+  useNews("shops", funnel.follow);
 
   return (
     <>
       <Welcome
+        fresh={s}
         tabs={
           <Seg
             label={t("Period", "الفترة")}
@@ -53,7 +63,7 @@ export default function OverviewPage() {
             options={[
               { value: "7", label: t("7 days", "7 أيام") },
               { value: "30", label: t("30 days", "30 يومًا") },
-              { value: "all", label: t("All", "الكل") },
+              { value: "all", label: t("12 months", "12 شهرًا") },
             ]}
           />
         }
@@ -106,7 +116,9 @@ export default function OverviewPage() {
                   <h2 className="text-[16px] font-semibold">{t("Onboarding funnel", "مراحل البدء")}</h2>
                   <TextLink href="/diwan/funnel">{t("Details", "التفاصيل")}</TextLink>
                 </div>
-                {funnel.data ? <FunnelBars d={funnel.data} /> : <div className="h-[240px] animate-pulse rounded-[10px] bg-dk-soft motion-reduce:animate-none" />}
+                <Loaded s={funnel} skeleton={<div className="h-[240px] animate-pulse rounded-[10px] bg-dk-soft motion-reduce:animate-none" />}>
+                  {(fd) => <FunnelBars d={fd} />}
+                </Loaded>
                 {d.note && (
                   <Link href={`/diwan/shops/${d.note.shop}`} className="diwan-note mt-[18px] block">
                     {t("Internal note: ", "ملاحظة داخلية: ")}
@@ -123,6 +135,9 @@ export default function OverviewPage() {
                   <h2 className="text-[16px] font-semibold">{t("Sales across all stores", "مبيعات كل المتاجر")}</h2>
                   <span className="text-[12px] text-[rgb(var(--muted-on-dark))]">{periodWord}</span>
                 </div>
+                {/* what is counted: orders placed on store pages (server/orderSql.ts SALE_MOVES_SQL), not the ones merchants add by
+                    hand, so it is smaller than the Stores list's totals */}
+                <p className="-mt-2 mb-2 text-[12px] text-[rgb(var(--muted-on-dark))]">{t("Orders placed on store pages", "الطلبات من صفحات المتاجر")}</p>
                 <b className="font-display text-[40px] font-semibold text-white [unicode-bidi:isolate]">
                   <Jod n={Number(d.sales.total)} lang={lang} fixed curClass="text-[14px] text-[rgb(var(--muted-on-dark))]" />
                 </b>
@@ -210,7 +225,7 @@ function SalesBars({ bars, unit }: { bars: Overview["sales"]["bars"]; unit: "day
 
 /* The greeting: today's date in the pill, «صباح الخير، <name>» with the name as the accent word, and the
    line «ما ينتظر الفريق اليوم، بالأرقام فقط.»; the period tabs at the end */
-function Welcome({ tabs }: { tabs: React.ReactNode }) {
+function Welcome({ tabs, fresh }: { tabs: React.ReactNode; fresh: ApiState<unknown> }) {
   const t = useT();
   const { lang } = usePrefs();
   const staff = useStaff();
@@ -233,7 +248,14 @@ function Welcome({ tabs }: { tabs: React.ReactNode }) {
         </>
       }
       sub={t("What is waiting for the team today, in counts only.", "ما ينتظر الفريق اليوم، بالأرقام فقط.")}
-      actions={tabs}
+      fresh={fresh}
+      actions={
+        /* the period is for the sales card and the funnel only; the tiles and the rest are today's */
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">{t("Sales and funnel:", "المبيعات ومراحل البدء:")}</span>
+          {tabs}
+        </div>
+      }
     />
   );
 }

@@ -305,7 +305,7 @@ function Summary({ c }: { c: Campaign }) {
         <span className="text-xs text-dk-muted">{who}</span>
       </div>
       <p className="mt-1.5 text-xs text-dk-muted">
-        {c.startedAt
+        {c.status !== "draft" && c.startedAt
           ? `${t("Started", "بدأت")} ${f.dateTime(c.startedAt)}${c.startedBy ? ` · ${t("by", "بواسطة")} ${c.startedBy}` : ""}${c.finishedAt ? ` · ${t("finished", "انتهت")} ${f.dateTime(c.finishedAt)}` : ""}`
           : `${t("Saved", "حُفظت")} ${f.dateTime(c.updatedAt)}${c.createdBy ? ` · ${t("by", "بواسطة")} ${c.createdBy}` : ""}`}
       </p>

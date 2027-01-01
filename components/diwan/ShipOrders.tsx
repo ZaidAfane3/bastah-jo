@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "./badges";
 import { HiddenEmail } from "../HiddenEmail";
 import { STAFF_TEXT } from "../limits";
 import Link from "next/link";
@@ -83,6 +84,8 @@ export function ShipOrders() {
     return () => clearTimeout(id);
   }, [typed]);
   const s = useMore<Data>(`/api/diwan/ship/orders?tab=${tab}&q=${encodeURIComponent(q)}&speed=${speed}${fastest ? "&sort=fastest" : ""}`, (d) => (d.next ? `before=${encodeURIComponent(d.next)}` : null));
+  /* a new order for Bastah to deliver raises the sidebar's number: the queue shows it */
+  useNews("ship", s.follow);
   const [open, setOpen] = useState<string | null>(null);
   /* a line saying what was just done, since the order often leaves the list it was in (delivered leaves "To deliver") */
   const [done, setDone] = useState("");

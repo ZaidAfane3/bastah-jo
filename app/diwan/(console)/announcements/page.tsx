@@ -146,11 +146,21 @@ export default function AnnouncementsPage() {
   };
 
   const end = async (r: Row) => {
-    const yes = await askConfirm({
-      title: t("End this announcement", "إنهاء هذا الإعلان"),
-      body: t(`End “${r.titleEn}” now? Merchants stop seeing it. It stays under Past, where you can start it again.`, `إنهاء «${r.titleAr}» الآن؟ لن يراه التجار بعد ذلك. يبقى في «السابقة» ويمكنك تشغيله مجددًا من هناك.`),
-      confirm: t("End now", "إنهاء الآن"),
-    });
+    /* one not shown yet: ending it is cancelling it, and merchants never saw it */
+    const later = r.status === "scheduled";
+    const yes = await askConfirm(
+      later
+        ? {
+            title: t("Cancel this scheduled announcement", "إلغاء هذا الإعلان المجدول"),
+            body: t(`Cancel “${r.titleEn}”? Merchants won't see it. It stays under Past, where you can start it again.`, `إلغاء «${r.titleAr}»؟ لن يراه التجار. يبقى في «السابقة» ويمكنك تشغيله مجددًا من هناك.`),
+            confirm: t("Cancel it", "إلغاؤه"),
+          }
+        : {
+            title: t("End this announcement", "إنهاء هذا الإعلان"),
+            body: t(`End “${r.titleEn}” now? Merchants stop seeing it. It stays under Past, where you can start it again.`, `إنهاء «${r.titleAr}» الآن؟ لن يراه التجار بعد ذلك. يبقى في «السابقة» ويمكنك تشغيله مجددًا من هناك.`),
+            confirm: t("End now", "إنهاء الآن"),
+          },
+    );
     if (!yes) return;
     const res = await send(`/api/diwan/announcements/${r.id}`, "PATCH", { end: true });
     reloadBoth();
@@ -210,7 +220,7 @@ export default function AnnouncementsPage() {
                         <Summary r={r} shops={d.shops} />
                         <div className="mt-3 flex flex-wrap gap-2 border-t border-fg/10 pt-3">
                           <Btn kind="ghost" onClick={() => askUnsaved(() => edit(r, d.shops))}>{t("Edit", "تعديل")}</Btn>
-                          {r.status !== "ended" && r.status !== "draft" && <Btn kind="ghost" onClick={() => void end(r)}>{t("End now", "إنهاء الآن")}</Btn>}
+                          {r.status !== "ended" && r.status !== "draft" && <Btn kind="ghost" onClick={() => void end(r)}>{r.status === "scheduled" ? t("Cancel schedule", "إلغاء الجدولة") : t("End now", "إنهاء الآن")}</Btn>}
                           {/* quiet like Delete on Pop-ups and Pages: it asks before deleting, so it needn't be the loudest button */}
                           <Btn kind="ghost" className="!text-red-600" onClick={() => void remove(r)}>{t("Delete", "حذف")}</Btn>
                         </div>

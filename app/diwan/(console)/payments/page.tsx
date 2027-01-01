@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "@/components/diwan/badges";
 import { useRef, useState } from "react";
 import { shaped, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
 import { creditsWords, MethodBadge, MethodSelect, ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
@@ -100,6 +101,8 @@ export default function PaymentsPage() {
   const setQ = (x: string) => setList({ q: x });
   const params = new URLSearchParams({ ...(kind ? { kind } : {}), ...(shop ? { shop } : {}), ...(method ? { method } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}), ...(q.trim() ? { q: q.trim() } : {}) });
   const s = useMore<Data>(`/api/diwan/payments?${params}`, (d, n) => (n < d.pages ? `page=${n + 1}` : null));
+  /* a payment recorded by someone else raises the sidebar's number: the ledger and its totals show it */
+  useNews("payments", s.follow);
   useListScroll(s);
   const pickMethod = (m: string) => setMethod(m);
   /* no payment and no theme at all (kinds counts both, for the same store), not "none match": the tabs, search and
@@ -200,6 +203,7 @@ export default function PaymentsPage() {
       <PageHead
         title={t("Payments", "المدفوعات")}
         sub={t("What stores paid Bastah, and how they paid it.", "ما دفعته المتاجر لبسطة، وكيف دفعته.")}
+        fresh={s}
         actions={
           <Btn kind="ghost" onClick={exportCsv} disabled={exporting || !s.data?.count} aria-busy={exporting}>
             {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}

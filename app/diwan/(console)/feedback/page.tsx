@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "@/components/diwan/badges";
 import Link from "next/link";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { useMemo, useState } from "react";
@@ -38,6 +39,8 @@ export default function FeedbackPage() {
     return `/api/diwan/feedback?${p}`;
   }, [kind, status, shop]);
   const s = useMore<Data>(url, (d, n) => (n * d.pageSize < d.total ? `page=${n + 1}` : null));
+  /* something new raises the sidebar's number: the list shows it (components/diwan/badges.tsx) */
+  useNews("feedback", s.follow);
   useListScroll(s);
 
   const setStatusOf = async (number: number, to: string) => {
@@ -54,6 +57,7 @@ export default function FeedbackPage() {
       {/* the mock-up's heading: «ما يقوله التجار», the accent on «التجار», no line under it */}
       <PageHead
         title={t("Bugs and ideas", "الأخطاء والأفكار")}
+        fresh={s}
         headline={
           <>
             {t("What ", "ما يقوله ")}

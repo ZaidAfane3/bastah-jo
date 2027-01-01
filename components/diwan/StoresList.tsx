@@ -8,7 +8,7 @@ import { PIC_SIZES, pictureProps } from "../picture";
 import { usePrefs } from "../Prefs";
 import { contrast } from "../storefront/footerColors";
 import type { StoreFront } from "@/server/storeFront";
-import { planLine } from "./planBits";
+import { planLine, PLAN_STATE_WORDS } from "./planBits";
 import { statusOptions, StoreNo } from "./shopBits";
 import { Bone, useFmt, useT } from "./ui";
 import "./stores.css";
@@ -163,7 +163,8 @@ export function StoreRows({ rows }: { rows: StoreRow[] }) {
   return (
     <ul ref={list} className="list">
       {rows.map((r) => (
-        <li key={r.id} data-id={r.id} className={`store is-${r.status}`}>
+        /* an open store whose free orders are used up can't take orders: said as its state, in amber, as on Plans */
+        <li key={r.id} data-id={r.id} className={`store is-${r.status === "open" && r.free?.paused ? "paused" : r.status}`}>
           <div className="store__front" aria-hidden="true">
             <Front name={r.name} front={r.front} />
           </div>
@@ -178,7 +179,7 @@ export function StoreRows({ rows }: { rows: StoreRow[] }) {
             </small>
           </div>
           <div className="store__state">
-            <span className="store__status">{names[r.status] ?? r.status}</span>
+            <span className="store__status">{r.status === "open" && r.free?.paused ? t(PLAN_STATE_WORDS.paused.en, PLAN_STATE_WORDS.paused.ar) : (names[r.status] ?? r.status)}</span>
             <small>{planLine(t, f, r.plan, r.free ?? null)}</small>
           </div>
           <div className="store__set">

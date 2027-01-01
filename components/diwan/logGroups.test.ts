@@ -9,7 +9,7 @@ describe("the groups of the logs", () => {
   it("hold every kind of line", () => {
     expect(MERCHANT_ACTIONS.filter((a) => !groupOf(MERCHANT_GROUPS, a))).toEqual([]);
     expect(LOGGED_ACTIONS.filter((a) => !groupOf(STAFF_GROUPS, a))).toEqual([]);
-    expect(MERCHANT_ACTIONS.filter((a) => merchantActionWords((en) => en, a) === "Something else")).toEqual([]);
+    expect(MERCHANT_ACTIONS.filter((a) => merchantActionWords((en) => en, a).startsWith("Other action"))).toEqual([]);
   });
   it("put a line in the narrower group first", () => {
     expect(["signin", "signup", "store.pays", "store.name"].map((a) => groupOf(MERCHANT_GROUPS, a))).toEqual(["signin", "account", "paid", "store"]);

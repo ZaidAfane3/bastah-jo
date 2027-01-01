@@ -1,8 +1,9 @@
 "use client";
 
+import { useNews } from "@/components/diwan/badges";
 import { useEffect, useId, useState } from "react";
 import { Select, statusOptions, storeLink } from "@/components/diwan/shopBits";
-import { Accent, downloadCsv, Empty, ListTop, Loaded, LoadMore, PageHelp, send, useFmt, useMore, useT } from "@/components/diwan/ui";
+import { Accent, downloadCsv, Empty, Fresh, ListTop, Loaded, LoadMore, PageHelp, send, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
 import { PLAN_STATES } from "@/components/plans";
@@ -69,6 +70,8 @@ export default function ShopsPage() {
 
   const params = new URLSearchParams({ ...(q ? { q } : {}), ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) });
   const s = useMore<List>(`/api/diwan/shops?${params}`, (d, n) => (n < d.pages ? `page=${n + 1}` : null));
+  /* a new store raises the sidebar's number: the list shows it (components/diwan/badges.tsx) */
+  useNews("shops", s.follow);
   useListScroll(s);
   const setFilter = (k: keyof Filters) => (v: string) => setList({ [k]: v });
 
@@ -138,6 +141,9 @@ export default function ShopsPage() {
             <PageHelp />
           </div>
           <p>{t("Click a store to see its history and notes.", "انقر على متجر لترى سجله وملاحظاته.")}</p>
+          <div className="mt-1">
+            <Fresh s={s} />
+          </div>
         </div>
         {(!s.data || s.data.canExport) && (
           <button type="button" className="plain" onClick={exportCsv} disabled={exporting || !s.data?.total}>

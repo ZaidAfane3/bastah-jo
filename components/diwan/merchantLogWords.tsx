@@ -66,7 +66,8 @@ export function merchantActionWords(t: T, action: string): string {
     "domain.moved-here": ["Own domain moved here from another store", "انتقل إليه نطاق خاص من متجر آخر"],
   };
   const x = w[action];
-  return x ? t(x[0], x[1]) : t("Something else", "شيء آخر");
+  /* one not in the list yet says its name, so a line never hides what happened (server/merchantLog.ts MERCHANT_ACTIONS) */
+  return x ? t(x[0], x[1]) : t(`Other action (${action})`, `إجراء آخر (${action})`);
 }
 
 const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");

@@ -121,7 +121,7 @@ const MARK_METHODS = ["cash", "cliq", "card"] as const;
 export const methodText = (t: (en: string, ar: string) => string, m: string | null) =>
   !m
     ? t(PAY_UNKNOWN.en, PAY_UNKNOWN.ar)
-    : ({ cliq: t(PAY_WORDS.cliq.en, PAY_WORDS.cliq.ar), cash: t("Cash", "نقدًا"), cod: t(PAY_WORDS.cash.en, PAY_WORDS.cash.ar), card: t(PAY_WORDS.card.en, PAY_WORDS.card.ar) })[m] ?? m;
+    : ({ cliq: t(PAY_WORDS.cliq.en, PAY_WORDS.cliq.ar), cash: t("Cash", "نقدًا"), cod: t(PAY_WORDS.cash.en, PAY_WORDS.cash.ar), card: t(PAY_WORDS.card.en, PAY_WORDS.card.ar), other: t("Other or not recorded", "أخرى أو غير مسجّلة") })[m] ?? t(`Other (${m})`, `أخرى (${m})`);
 
 /** How a payment was made, everywhere in Diwan: its logo (PaymentMethodIcon.tsx); cash, which has none, by its
     drawing and words; words alone when it wasn't recorded */

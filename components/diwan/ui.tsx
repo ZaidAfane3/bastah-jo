@@ -35,7 +35,8 @@ export function useT() {
 }
 
 /** `follow`: asked again by the page itself (a campaign on its way), which is not the staff member doing something */
-export type ApiState<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void; follow: () => void };
+/** `at`: when the data on screen was loaded (ms), for "Updated 13:55" (Fresh) */
+export type ApiState<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void; follow: () => void; at: number | null };
 
 /** Loads JSON from a Diwan API route. A signed-out answer sends the page to the sign-in, keeping the text typed on it
     and coming back here afterwards (signInAgain.tsx toSignIn). */
@@ -44,6 +45,7 @@ export function useApi<T>(url: string | null): ApiState<T> {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!url);
   const [n, setN] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
   const byItself = useRef(false);
   useEffect(() => {
     const headers = byItself.current ? BACKGROUND : undefined;
@@ -66,6 +68,7 @@ export function useApi<T>(url: string | null): ApiState<T> {
         else {
           setData(j as T);
           setError(null);
+          setAt(Date.now());
         }
       })
       .catch(() => alive && setError("offline"))
@@ -79,7 +82,42 @@ export function useApi<T>(url: string | null): ApiState<T> {
     byItself.current = own;
     setN((x) => x + 1);
   };
-  return { data, error, loading, reload: () => ask(false), follow: () => ask(true) };
+  return { data, error, loading, reload: () => ask(false), follow: () => ask(true), at };
+}
+
+/** How long a page's data may sit before coming back to the window asks for it again */
+const STALE_MS = 60_000;
+
+/** "Updated 13:55" and a button to ask again, in a page's heading (PageHead `fresh`). It also asks again by itself when the
+    staff member comes back to the window and what is shown is over a minute old, so a page left open in another tab
+    doesn't show yesterday's queue. */
+export function Fresh({ s }: { s: Pick<ApiState<unknown>, "at" | "loading" | "reload" | "follow"> }) {
+  const t = useT();
+  const f = useFmt();
+  const live = useRef(s);
+  live.current = s;
+  useEffect(() => {
+    const back = () => {
+      const { at, loading, follow } = live.current;
+      if (document.visibilityState === "visible" && at && !loading && Date.now() - at > STALE_MS) follow();
+    };
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
+  if (!s.at) return null;
+  const when = f.time(new Date(s.at).toISOString());
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted">
+      <span aria-live="polite">{s.loading ? t("Updating…", "جارٍ التحديث…") : t(`Updated ${when}`, `حُدّث ${when}`)}</span>
+      <button type="button" onClick={s.reload} disabled={s.loading} className="inline-flex min-h-6 items-center rounded-md px-2 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60">
+        {t("Refresh", "تحديث")}
+      </button>
+    </span>
+  );
 }
 
 /** Sends a change to a Diwan API route (sendChange.ts: once, however often it is pressed or tried again). Resolves to the
@@ -198,7 +236,7 @@ export function PageHelp() {
 /** A page's header (the mock-up's head()): the Lavender-wash pill with the page's own menu icon and its name,
     then the big headline with one accent word (`headline`, built with Accent; the plain `title` when there is none), the "?" that says what the
     page is for, an optional short line, and the page's buttons at the end. `eyebrow` replaces the pill's words (Overview: the date). */
-export function PageHead({ title, headline, sub, actions, eyebrow }: { title: string; headline?: React.ReactNode; sub?: string; actions?: React.ReactNode; eyebrow?: string }) {
+export function PageHead({ title, headline, sub, actions, eyebrow, fresh }: { title: string; headline?: React.ReactNode; sub?: string; actions?: React.ReactNode; eyebrow?: string; fresh?: Pick<ApiState<unknown>, "at" | "loading" | "reload" | "follow"> }) {
   const t = useT();
   const path = usePathname() ?? "";
   const item = navItemFor(path);
@@ -216,6 +254,11 @@ export function PageHead({ title, headline, sub, actions, eyebrow }: { title: st
             <PageHelp />
           </div>
           {sub && <p>{sub}</p>}
+          {fresh && (
+            <div className="mt-1">
+              <Fresh s={fresh} />
+            </div>
+          )}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

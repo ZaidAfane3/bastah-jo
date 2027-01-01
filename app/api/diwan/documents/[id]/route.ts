@@ -37,10 +37,12 @@ export const POST = staffRoute("documents", async (req: NextRequest, me, { param
   if (status === "rejected" && !note.trim()) return answer({ result: "note-needed" }, 400);
 
   const pool = await db();
-  const before = await pool.query(`SELECT id, account_id, kind, name, status, note, removed_at, reviewed_by FROM documents WHERE public_id = $1 AND NOT draft`, [publicId]);
+  const before = await pool.query(`SELECT id, account_id, kind, name, status, note, removed_at, reviewed_by, (data IS NOT NULL OR file_key IS NOT NULL) AS has_file FROM documents WHERE public_id = $1 AND NOT draft`, [publicId]);
   const b = before.rows[0];
   if (!b) return answer({ result: "missing" }, 404);
   if (b.removed_at) return answer({ result: "removed" }, 409);
+  /* nothing was sent to look at: it can't be approved unseen (the page offers only Reject then) */
+  if (status === "approved" && !b.has_file) return answer({ result: "no-file" }, 409);
   const id = String(b.id);
   /* the status the change starts from: the one the page showed, or (no `from` sent) the one just read */
   const seen = from ?? b.status;

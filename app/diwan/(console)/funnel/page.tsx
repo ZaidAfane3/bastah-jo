@@ -64,32 +64,26 @@ export default function FunnelPage() {
               <div className={card}>
                 <FunnelBars d={d} />
               </div>
-              {/* each step's share of the sign-ups and how many stopped after the step before (kept from before) */}
+              {/* each step counts the stores that reached it in any order, so a later step can be higher: each step is a share of
+                  the sign-ups only, never "stopped after the step before", which would hide that (the note says why) */}
+              <p className="text-xs text-muted">
+                {t(
+                  "Each step counts the stores that reached it, in whatever order they did things, so a later step can be higher than an earlier one.",
+                  "كل مرحلة تعد المتاجر التي وصلتها بغض النظر عن الترتيب، لذا قد تكون مرحلة لاحقة أعلى من سابقتها.",
+                )}
+              </p>
               <ul className="grid gap-x-4 gap-y-1 text-[12px] text-dk-muted sm:grid-cols-2">
-                {steps.slice(1).map((st, i) => {
-                  const prev = steps[i].n;
-                  return (
-                    <li key={st.label}>
-                      <b className="font-semibold text-dk-ink">{st.label}</b>: {pct(st.n, d.signed_up)} {t("of sign-ups", "من التسجيلات")}
-                      {" · "}
-                      {prev
-                        ? t(`${pct(Math.max(0, prev - st.n), prev)} stopped after the step before`, `${pct(Math.max(0, prev - st.n), prev)} توقفوا بعد المرحلة السابقة`)
-                        : t("nobody reached the step before", "لم يصل أحد إلى المرحلة السابقة")}
-                    </li>
-                  );
-                })}
+                {steps.slice(1).map((st) => (
+                  <li key={st.label}>
+                    <b className="font-semibold text-dk-ink">{st.label}</b>: {pct(st.n, d.signed_up)} {t("of sign-ups", "من التسجيلات")}
+                  </li>
+                ))}
               </ul>
               <HeardCard h={d.heard} />
             </div>
           );
         }}
       </Loaded>
-      <p className="mt-3 max-w-[760px] text-xs text-muted">
-        {t(
-          "Each step counts the stores that reached it, in whatever order they did things, so a later step can be higher than an earlier one.",
-          "كل مرحلة تعد المتاجر التي وصلتها بغض النظر عن الترتيب، لذا قد تكون مرحلة لاحقة أعلى من سابقتها.",
-        )}
-      </p>
     </>
   );
 }

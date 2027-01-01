@@ -593,7 +593,8 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                 </Part>
               )}
               {d.planHistory && (
-                <Part title={t("Plan history", "سجل الباقة")} count={d.planHistory.count} empty={t("No plan given yet.", "لم تُعطَ باقة بعد.")}>
+                /* what staff changed by hand (the plan on the card above can also come from a payment, so this is not its whole story) */
+                <Part title={t("Plan changes by staff", "تغييرات الباقة من الفريق")} count={d.planHistory.count} empty={t("Staff haven't changed this store's plan.", "لم يغيّر الفريق باقة هذا المتجر.")}>
                   {d.planHistory.rows.map((r) => (
                     <Item key={r.id} lead={<span className="font-medium"><ActivityText row={r} /></span>} sub={[f.dateTime(r.at), r.staffName ?? "", r.reason ?? ""].filter(Boolean).join(" · ")} />
                   ))}

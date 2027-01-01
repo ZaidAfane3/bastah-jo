@@ -58,7 +58,8 @@ export default function SigninsPage() {
             <Accent>{t("on hold", "موقوف مؤقتًا")}</Accent>
           </>
         }
-        sub={t("Who must wait after too many wrong passwords.", "من عليه الانتظار بعد كلمات مرور خاطئة كثيرة.")}
+        /* the waits are kept in the server's memory (server/signinBlocks.ts): said, so an empty list after a restart is not a surprise */
+        sub={t("Who must wait after too many wrong passwords. Kept in the server's memory: a restart lifts every wait.", "من عليه الانتظار بعد كلمات مرور خاطئة كثيرة. تُحفظ في ذاكرة الخادم، فإعادة تشغيله ترفع كل انتظار.")}
       />
       <Loaded s={s} skeleton={<SigninsSkeleton />}>
         {(d) => (

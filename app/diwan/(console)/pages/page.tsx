@@ -202,7 +202,8 @@ function PageRow({ r, d, ring, onEdit, beforeDelete, onDeleted, reload }: {
         </td>
         <td className={`${cell} whitespace-nowrap tabular-nums`}>
           {f.num(r.views)}
-          <span className="text-dk-muted"> / {r.reach == null ? "-" : f.num(r.reach)}</span>
+          {/* a draft never went out: no reach to count against */}
+          <span className="text-dk-muted"> / {r.reach == null || r.status === "draft" ? "-" : f.num(r.reach)}</span>
         </td>
         <td className={`${cell} text-end`}>
           {!asking && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "@/components/diwan/badges";
 import { useEffect, useState } from "react";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useSaid, useSending } from "@/components/useSending";
@@ -60,6 +61,8 @@ export default function DocumentsPage() {
   const [shopParam, setShop] = useUrlParam("shop");
   const shop = /^\d+$/.test(shopParam) ? shopParam : "";
   const s = useMore<Data>(`/api/diwan/documents?${new URLSearchParams({ status, ...(kind ? { kind } : {}), ...(shop ? { shop } : {}) })}`, (d) => (d.next ? `before=${d.next}` : null));
+  /* something new raises the sidebar's number: the list shows it (components/diwan/badges.tsx) */
+  useNews("documents", s.follow);
   useListScroll(s);
   /* once the list is in, the document the link named comes into view */
   const [jumped, setJumped] = useState(false);
@@ -84,6 +87,7 @@ export default function DocumentsPage() {
       {/* the mock-up's heading: «مستندات للمراجعة», no line under it */}
       <PageHead
         title={t("Documents", "المستندات")}
+        fresh={s}
         headline={
           <>
             {t("Documents ", "مستندات ")}
@@ -261,6 +265,8 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
       /* another staff member got there first: nothing was changed, and the list shows the document as it is now */
       setNext(null);
       onGone(t("Someone else already reviewed this document, so your change wasn't saved. The list is up to date now.", "راجع شخص آخر هذا المستند قبلك، فلم يُحفظ تغييرك. القائمة محدَّثة الآن."));
+    } else if (r.status === 409 && r.data?.result === "no-file") {
+      setErr(t("There is no file to review, so it can't be approved. Reject it and ask the merchant to upload it again.", "لا يوجد ملف للمراجعة، فلا يمكن قبوله. ارفضه واطلب من التاجر رفعه مجددًا."));
     } else if (r.status === 409 && r.data?.result === "courier-changed") {
       setNext(null);
       onGone(t("The merchant changed the courier meanwhile, so nothing was approved. Check the proof again for the courier shown now.", "غيّر التاجر المندوب في هذه الأثناء، فلم يُقبل شيء. راجع الإثبات مجددًا للمندوب الظاهر الآن."));
@@ -356,8 +362,10 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
       ) : (
         <div className="mt-4 flex flex-wrap gap-2 border-t border-dk-line pt-4">
           {/* approve is the mock-up's green pill, reject its pale-red one */}
-          <Btn kind="good" onClick={() => { setNext("approved"); setNote(""); }}>{t("Approve", "قبول")}</Btn>
-          <Btn kind="danger" onClick={() => { setNext("rejected"); setNote(""); }}>{t("Reject", "رفض")}</Btn>
+          {/* nothing to look at: it can't be approved unseen, only rejected with a request to send the file again */}
+          <Btn kind="good" disabled={!row.hasFile} aria-describedby={row.hasFile ? undefined : `doc-nofile-${row.id}`} onClick={() => { setNext("approved"); setNote(""); }}>{t("Approve", "قبول")}</Btn>
+          <Btn kind="danger" onClick={() => { setNext("rejected"); setNote(row.hasFile ? "" : t("We couldn't find the file. Please upload it again.", "لم نجد الملف. يرجى رفعه مجددًا.")); }}>{t("Reject", "رفض")}</Btn>
+          {!row.hasFile && <p id={`doc-nofile-${row.id}`} className="basis-full text-xs text-muted">{t("There is no file to review, so it can't be approved.", "لا يوجد ملف للمراجعة، فلا يمكن قبوله.")}</p>}
         </div>
       )}
     </div>

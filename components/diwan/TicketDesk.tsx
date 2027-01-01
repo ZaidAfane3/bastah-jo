@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "./badges";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -51,6 +52,8 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
     return `/api/diwan/tickets?${p}`;
   }, [filters, shop]);
   const s = useMore<Data>(url, (d, n) => (n * d.pageSize < d.total ? `page=${n + 1}` : null));
+  /* a new ticket, or a merchant writing on one that isn't open, raises the sidebar's number: the list shows it */
+  useNews("tickets", s.follow);
   useListScroll(s);
   const set = (k: keyof Filters, v: string) => setFilters({ [k]: v });
   /* the tabs show no numbers (the owner's call, 2026-11-19) */
@@ -102,6 +105,7 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
     <div>
       <PageHead
         title={t("Tickets", "التذاكر")}
+        fresh={s}
         headline={
           <>
             {t("Every ticket ", "كل تذكرة ")}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useNews } from "@/components/diwan/badges";
 import { ShopAndOwner, ShopLink, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { useSaid, useSending } from "@/components/useSending";
 import { useEffect, useState } from "react";
@@ -63,6 +64,8 @@ export default function ComplaintsPage() {
   const setFrom = (x: string) => ask(() => setList({ from: x }));
   const [adding, setAdding] = useState(false);
   const s = useMore<Data>(`/api/diwan/complaints?${new URLSearchParams({ status, ...(reason ? { reason } : {}), ...(from ? { from } : {}), ...(shop ? { shop } : {}) })}`, (d) => (d.next ? `before=${d.next}` : null));
+  /* something new raises the sidebar's number: the list shows it (components/diwan/badges.tsx) */
+  useNews("complaints", s.follow);
   useListScroll(s);
 
   const statusName = (x: (typeof FILTERS)[number]) =>
@@ -73,6 +76,7 @@ export default function ComplaintsPage() {
       {/* the mock-up's heading: «بلاغات من العملاء» with its accent, and the short line under it */}
       <PageHead
         title={t("Store reports", "بلاغات المتاجر")}
+        fresh={s}
         headline={
           <>
             {t("Reports ", "بلاغات ")}

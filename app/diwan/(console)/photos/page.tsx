@@ -233,7 +233,7 @@ function PhotoCard({ r }: { r: PhotoRow }) {
           {line(t("Product", "المنتج"), r.product ? <bdi dir="auto">{r.product}</bdi> : t("(no name yet)", "(لا اسم بعد)"))}
           {line(t("Style", "النمط"), t(PHOTO_STYLE_WORDS[r.style].name.en, PHOTO_STYLE_WORDS[r.style].name.ar))}
           {line(t("When", "الوقت"), f.dateTime(r.at))}
-          {line(t("Counted as", "احتُسبت"), r.fate === "failed" ? t("Not counted", "لم تُحتسب") : r.paid ? t("Paid: 1 credit", "مدفوعة: من الرصيد") : t("Free", "مجانية"))}
+          {line(t("Counted as", "احتُسبت"), r.fate === "failed" ? t("Not counted", "لم تُحتسب") : r.paid ? t("Paid: 1 credit", "مدفوعة: رصيد واحد") : t("Free", "مجانية"))}
           {line(t("Cost", "التكلفة"), r.costUsd === null ? (r.fate === "failed" || r.fate === "running" ? "-" : t("Not told by the service", "لم تذكرها الخدمة")) : <bdi dir="ltr">{usdText(r.costUsd)}</bdi>)}
           {line(t("Model", "النموذج"), <bdi dir="ltr">{r.model}</bdi>)}
           {r.problem && line(t("Error", "الخطأ"), <bdi dir="ltr" className="text-dk-bad">{r.problem}</bdi>)}

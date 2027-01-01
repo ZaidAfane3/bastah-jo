@@ -199,7 +199,7 @@ describe("a document and a store report opened under their rows", () => {
 
   it("a courier's proof is approved with the phone the card shows; another by then, it says so over the list read again", async () => {
     page = (await import("@/app/diwan/(console)/documents/page")).default;
-    const doc = { id: "d1", shopId: "1", shopName: "S", ownerName: "O", shopSlug: null, storePhone: "", kind: "courier_proof", seq: 1, name: "a.pdf", partner: "Ahmad", partnerKind: 1, courierPhone: "+962790000001", hasFile: false, mime: null, bytes: null, status: "waiting", note: "", reviewer: null, createdAt: at, removedAt: null };
+    const doc = { id: "d1", shopId: "1", shopName: "S", ownerName: "O", shopSlug: null, storePhone: "", kind: "courier_proof", seq: 1, name: "a.pdf", partner: "Ahmad", partnerKind: 1, courierPhone: "+962790000001", hasFile: true, mime: "application/pdf", bytes: 1000, status: "waiting", note: "", reviewer: null, createdAt: at, removedAt: null };
     const list = (o: object = {}) => (w.data["/api/diwan/documents?status=waiting"] = { counts: { waiting: 1 }, rows: [{ ...doc, ...o }], next: null });
     list();
     under(open());

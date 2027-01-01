@@ -16,6 +16,9 @@ export const dynamic = "force-dynamic";
 
 const PAGE = 50;
 const METHODS = ["cash", "cliq", "card"] as const;
+/* what older rows can hold besides those (a way to pay no longer offered, or a theme bought before the way to pay was
+   recorded): one "other" card and filter once some row has it, so the cards always add up to the total beside them */
+const OTHER_SQL = `COALESCE(x.method, '') NOT IN ('cash', 'cliq', 'card')`;
 const KINDS = ["payment", "theme"];
 /* the rows that are money received: every payment (a theme's too), and not a theme taken before themes were paid for */
 const MONEY = "x.charged";
@@ -79,11 +82,12 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
      parameters as they are now */
   const methodWhere = [...where, MONEY];
   const methodSql = `SELECT x.method, GROUPING(x.method) = 1 AS every, count(*)::int AS n, COALESCE(sum(x.amount), 0)::numeric(14, 3) AS total,
-                            count(DISTINCT x.account_id)::int AS stores
+                            count(DISTINCT x.account_id)::int AS stores, count(DISTINCT x.account_id) FILTER (WHERE ${OTHER_SQL})::int AS other_stores
                        ${joins} WHERE ${methodWhere.join(" AND ")} GROUP BY ROLLUP (x.method)`;
   const methodParams = [...params];
   const method = p.get("method");
-  if (method && (METHODS as readonly string[]).includes(method)) where.push(`x.method = ${add(method)}`);
+  if (method === "other") where.push(OTHER_SQL);
+  else if (method && (METHODS as readonly string[]).includes(method)) where.push(`x.method = ${add(method)}`);
   const fromSql = `${joins} ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(p.get("page") ?? "1", 10) || 1));
   const pool = await db();
@@ -112,11 +116,21 @@ async function payments(req: NextRequest, staff: Staff, exporting: boolean) {
   const n = sum.rows[0].n;
   /* every method, in a fixed order, even one nobody has used yet */
   const { payment_methods: ways } = await readSettings(["payment_methods"] as const);
-  const methods = METHODS.map((m) => {
+  const methods: { method: string; on: boolean; count: number; total: string; stores: number }[] = METHODS.map((m) => {
     const r = byMethod?.rows.find((x) => !x.every && x.method === m);
     /* on: whether it is on in the platform settings now (the page greys one that is off) */
     return { method: m, on: ways[m === "cash" ? "cod" : m].on, count: r?.n ?? 0, total: r?.total ?? "0.000", stores: r?.stores ?? 0 };
   });
+  const others = (byMethod?.rows ?? []).filter((x) => !x.every && !(METHODS as readonly string[]).includes(x.method ?? ""));
+  /* not a way to pay that can be switched on or off: never greyed */
+  if (others.length)
+    methods.push({
+      method: "other",
+      on: true,
+      count: others.reduce((a, x) => a + x.n, 0),
+      total: others.reduce((a, x) => a + Number(x.total), 0).toFixed(3),
+      stores: byMethod?.rows.find((x) => x.every)?.other_stores ?? 0,
+    });
   const all = byMethod?.rows.find((x) => x.every);
   return answer({
     result: "ok",
