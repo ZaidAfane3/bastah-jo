@@ -137,7 +137,10 @@ export function Contact({ id, s, ctx }: { id: string; s: Extract<SectionConfig, 
             <button type="button" onClick={() => { setDone(false); setNote(""); opened.current = Date.now(); }} className="mt-4 text-sm font-semibold underline underline-offset-4 hover:opacity-70">{w.another}</button>
           </div>
         ) : (
-          <form ref={sending.hold} noValidate onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4">
+          /* autoComplete off: on Back the browser would put the last message in the box by itself, before the page knows who is
+             here, so the next person saw it until it did. His own words still come back (useKeptWords), and each box names
+             what the browser may fill in it */
+          <form ref={sending.hold} noValidate autoComplete="off" onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4">
             {/* the trap: out of sight and out of the tab order; people never fill it */}
             <div aria-hidden className="sr-only">
               <label>Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" /></label>
