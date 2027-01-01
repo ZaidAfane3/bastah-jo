@@ -6,10 +6,12 @@ import { resendTurn } from "./resendPace";
    ratelimit-limit, ratelimit-remaining and ratelimit-reset), sign-in codes and other servers of Bastah counted too.
    Only the wait changes: each email still goes alone, under its own key, after the one before it was answered.
    On any doubt it is the slow way: no such headers, a smaller limit, one that isn't by the second, a refusal, no answer,
-   or nothing heard for a while. */
+   or nothing heard for a while. And while this server sends emails that wait for no turn (sign-in codes, new orders),
+   the orders' emails give way to them: the slow way until CALM_MS after the last one. */
 
-/** The wait between two orders' emails while there is room: at most half of ENOUGH, all lines together */
-export const QUICK_MS = 200;
+/** The wait between two orders' emails while there is room: two a second, all lines together, so about eight of ENOUGH
+    stay for sign-in codes and new orders (owner, 1 Jan 2027) */
+export const QUICK_MS = 500;
 /* the least requests a second Resend must allow for the quick way */
 const ENOUGH = 10;
 /* fewer left than this in this second: they are for sign-in codes and new orders, and the next one waits for another */
@@ -17,9 +19,12 @@ const SPARE = 4;
 /* how long what Resend said is trusted */
 const FRESH_MS = 5_000;
 
+/* how long after an email that waited for no turn the quick way starts again */
+const CALM_MS = 2_000;
+
 /* on globalThis, as resendPace's: one for the server */
-const g = globalThis as typeof globalThis & { dukkanOrderPace?: { next: number; quickUntil: number } };
-const pace = (g.dukkanOrderPace ??= { next: 0, quickUntil: 0 });
+const g = globalThis as typeof globalThis & { dukkanOrderPace?: { next: number; quickUntil: number; calmAt: number } };
+const pace = (g.dukkanOrderPace ??= { next: 0, quickUntil: 0, calmAt: 0 });
 
 /** What Resend's answer to an order's email says of the room there is; null: it was refused, or none came */
 export function orderHeard(h: Headers | null): void {
@@ -34,10 +39,13 @@ export function orderHeard(h: Headers | null): void {
   if (left < SPARE) pace.next = Math.max(pace.next, now + 1_000);
 }
 
+/** An email that waits for no turn is going: the orders' emails give way to it */
+export const giveWay = (): void => void (pace.calmAt = Date.now() + CALM_MS);
+
 /** Waits for the next order email's turn. Call it right before each. */
 export async function orderTurn(): Promise<void> {
   const now = Date.now();
-  if (now >= pace.quickUntil) return resendTurn();
+  if (now >= pace.quickUntil || now < pace.calmAt) return resendTurn();
   const at = Math.max(now, pace.next);
   pace.next = at + QUICK_MS;
   if (at > now) await new Promise((r) => setTimeout(r, at - now));

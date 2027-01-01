@@ -58,12 +58,12 @@ describe.skipIf(!ok)("each order email once", () => {
     return orderMailLine({ table: T, what: "step", log: "t", stage: () => null, email: async (_a, order, step) => ({ to: `c${order}@example.test`, lang: "en", subject: `${step} ${order}`, heading: "h", text: `try ${++made}` }) });
   };
   let line: Awaited<ReturnType<typeof server>>;
-  const claimed = async (count: number, steps = ["confirmed"]) => {
+  const claimed = async (count: number, steps = ["confirmed"], store = account) => {
     const out: string[] = [];
     for (let i = 0; i < count; i++) {
-      const id = String((await pool.query(`INSERT INTO store_orders (account_id, number, status, items, subtotal, total, fulfil, customer_name, customer_phone, payment_method, payment_status, lang) VALUES ($1, $2, 'processing', '[]', 5, 5, 'pickup', 'x', 'x', 'cash', 'test', 'en') RETURNING id`, [account, ++n])).rows[0].id);
+      const id = String((await pool.query(`INSERT INTO store_orders (account_id, number, status, items, subtotal, total, fulfil, customer_name, customer_phone, payment_method, payment_status, lang) VALUES ($1, $2, 'processing', '[]', 5, 5, 'pickup', 'x', 'x', 'cash', 'test', 'en') RETURNING id`, [store, ++n])).rows[0].id);
       for (const s of steps) {
-        await line.claim(account, id, s);
+        await line.claim(store, id, s);
         out.push(`${s} ${id}`);
       }
     }
@@ -72,6 +72,8 @@ describe.skipIf(!ok)("each order email once", () => {
   const later = () => pool.query(`UPDATE ${T} SET email_at = now() WHERE email_at IS NOT NULL`);
   const left = async () => Number((await pool.query(`SELECT 1 FROM ${T} WHERE email_at IS NOT NULL`)).rowCount);
   const eachOnce = (list: string[]) => expect([...resend.went].sort()).toEqual([...list].sort());
+
+  const newStore = async () => String((await pool.query(`INSERT INTO accounts (name, email, phone, password_hash) VALUES ('T', $1, $1, 'none') RETURNING id`, [`once-${Date.now()}-${++n}@example.test`])).rows[0].id);
 
   beforeAll(async () => {
     process.env.DUKKAN_DATA_KEY ??= Buffer.alloc(32, 7).toString("base64");
@@ -86,7 +88,7 @@ describe.skipIf(!ok)("each order email once", () => {
   });
   afterAll(async () => void (await pool?.end()));
 
-  it("while there is room, five a second and in their order, each under its own key", async () => {
+  it("while there is room, two a second and in their order, each under its own key", async () => {
     const list = await claimed(15);
     const start = Date.now();
     await line.sweep();
@@ -94,7 +96,7 @@ describe.skipIf(!ok)("each order email once", () => {
     expect(resend.went).toEqual(list);
     /* (the first asks on the shared clock: nothing was heard yet) */
     expect([resend.keys.size, resend.over, resend.shared, await left()]).toEqual([15, 0, 1, 0]);
-    expect(took).toBeGreaterThan(2_500);
+    expect(took).toBeGreaterThan(6_500);
   }, 30_000);
 
   it.each<Answer>(["none", "lost", 408, 429, 401, 500, 503, "dies-before", "dies-after"])("%s, at each place in the line: each still once", async (how) => {
@@ -151,4 +153,60 @@ describe.skipIf(!ok)("each order email once", () => {
     eachOnce(list);
     expect([await left(), resend.keys.size]).toEqual([0, 40]);
   }, 120_000);
+
+  it("a sign-in code goes meanwhile: the orders' emails are on the shared clock until it is quiet again", async () => {
+    await claimed(8);
+    const run = line.sweep();
+    await vi.waitFor(() => expect(resend.asked).toBe(3), { timeout: 10_000 });
+    expect(resend.shared).toBe(1);
+    await (await import("./email")).sendEmail({ to: "code@example.test", lang: "en", subject: "code", heading: "h", text: "t" });
+    await run;
+    /* (the shared pace has no wait here, so all the rest go in those two seconds) */
+    expect([resend.asked, resend.shared]).toEqual([9, expect.any(Number)]);
+    expect(resend.shared).toBeGreaterThan(4);
+  }, 30_000);
+
+  describe("stores take turns", () => {
+    it("one store's many don't hold up the two another store adds", async () => {
+      const a = await claimed(8);
+      const run = line.sweep();
+      await vi.waitFor(() => expect(resend.went).toHaveLength(2), { timeout: 10_000 });
+      const b = await claimed(2, ["confirmed"], await newStore());
+      await run;
+      /* (one of A's was already taken, waiting for its turn) */
+      expect(resend.went).toEqual([a[0], a[1], a[2], b[0], a[3], b[1], ...a.slice(4)]);
+    }, 30_000);
+
+    it("many stores: one of each, in rounds, each store's oldest first; after a restart too", async () => {
+      const stores: string[][] = [];
+      for (let i = 0; i < 4; i++) stores.push(await claimed(3, ["confirmed"], await newStore()));
+      resend.how = (k) => (k === 6 ? "dies-before" : "ok");
+      void line.sweep();
+      await vi.waitFor(() => expect(resend.asked).toBe(7), { timeout: 10_000 });
+      const round = (k: number) => stores.map((s) => s[k]);
+      expect(resend.went).toEqual([...round(0), stores[0][1], stores[1][1]]);
+      line = await server();
+      await later();
+      await line.sweep();
+      eachOnce(stores.flat());
+      for (const s of stores) expect(resend.went.filter((x) => s.includes(x))).toEqual(s);
+      expect(await left()).toBe(0);
+    }, 30_000);
+
+    it("two servers and five stores, any answer by chance: each once", async () => {
+      let seed = 11;
+      const chance = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+      const bad: Answer[] = ["none", "lost", 408, 500, 503, 429];
+      const list: string[] = [];
+      for (let i = 0; i < 5; i++) list.push(...(await claimed(4, ["confirmed"], await newStore())));
+      const two = await server();
+      resend.how = () => (chance() < 0.3 ? bad[Math.floor(chance() * bad.length)] : "ok");
+      for (let i = 0; i < 40 && (await left()); i++) {
+        await Promise.all([line.sweep(), two.sweep()]);
+        await later();
+      }
+      eachOnce(list);
+      expect(await left()).toBe(0);
+    }, 120_000);
+  });
 });

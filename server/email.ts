@@ -4,6 +4,7 @@ import { cutText, mailboxOf } from "@/components/safe";
 import { countTry, forgetTries, limitReached } from "./auth";
 import { emailKey } from "./crypto";
 import { type Email, htmlOf, textOf } from "./emailLayout";
+import { giveWay } from "./orderPace";
 
 /* Bastah's emails, sent through Resend (https://resend.com). Two settings in the server's environment turn it on:
    - RESEND_API_KEY: an API key from Resend (Sending access is enough);
@@ -74,13 +75,15 @@ const payloadOf = (e: Email, from: string) => ({
     names Resend's status in brackets, e.g. "(429)". `o.key`: Resend's Idempotency-Key (kept by Resend for 24 hours),
     so the same email sent again after a lost answer is not delivered twice; Resend then answers 409 when that key was
     used for an email with other content, or is still being answered (server/storeCarts.ts automatic reminders).
-    `o.heard`: given the headers of the answer to an email it took. */
-export async function sendEmail(e: Email, o: { key?: string; heard?: (headers: Headers) => void } = {}): Promise<void> {
+    `o.heard`: given the headers of the answer to an email it took. `o.paced`: it waited for its turn in the orders'
+    line; the line gives way to any other (server/orderPace.ts). */
+export async function sendEmail(e: Email, o: { key?: string; heard?: (headers: Headers) => void; paced?: boolean } = {}): Promise<void> {
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
   if (!key || !from) throw new Error("email is off (RESEND_API_KEY / EMAIL_FROM not set)");
   const payload = payloadOf(e, from);
   if (!payload.to.length) return;
+  if (!o.paced) giveWay();
   const r = await fetch(RESEND_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(o.key ? { "Idempotency-Key": o.key.slice(0, 256) } : {}) },
