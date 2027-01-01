@@ -8,6 +8,9 @@ import { YourStorePage } from "@/components/YourStore";
 const title = "بسطة | هنا يمكن أن يكون متجرك";
 const description = "هذا هو العنوان الذي نضعه مثالًا في كل مكان على بسطة. اختر اسمًا لمتجرك، وتحقق إن كان متاحًا، وأطلق متجرك في دقائق.";
 
+/* made again each hour, for the year in the footer (components/SiteYear.tsx) */
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title,
   description,

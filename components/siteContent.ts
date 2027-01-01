@@ -432,7 +432,7 @@ export const SITE_DEFAULTS: SiteContent = {
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
     legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
-    rights: bi("© 2026 Bastah. All rights reserved.", "© 2026 جميع الحقوق محفوظة لبسطة"),
+    rights: bi("Bastah. All rights reserved.", "جميع الحقوق محفوظة لبسطة"), /* after "© " and the year (SiteYear.tsx) */
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },
   social: [

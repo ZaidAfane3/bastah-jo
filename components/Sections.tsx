@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteYear } from "./SiteYear";
 import { useEffect, useId, useRef } from "react";
 import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
@@ -806,7 +807,7 @@ export function Footer() {
               ))}
           </div>
           <div className="ftr__base">
-            <span>{c.rights}</span>
+            <span>© <SiteYear /> {c.rights}</span>
             {/* the legal pages stand apart from the columns, on the last line */}
             <span className="ftr__legal">
               {c.legal.map(fix).map((l) => (
