@@ -11,8 +11,8 @@ import { bi, type Bi } from "./words";
 export const SHIPPING_META = {
   title: bi("Shipping", "الشحن"),
   description: bi(
-    "Bastah Ship is our own delivery at a flat price per order, or add the courier you already use. Track every order from pickup to the doorstep, from one dashboard.",
-    "شحن بسطة توصيل خاص بسعر ثابت لكل طلب، أو أضف شركة التوصيل التي تعمل معها. تتبّع كل طلب من الاستلام حتى باب البيت، من لوحة واحدة.",
+    "Deliver your store's orders in Jordan with Bastah Ship, your own courier or store pickup, and follow each order's status from one dashboard.",
+    "شحن بسطة، أو شركة التوصيل الخاصة بك، أو الاستلام من المتجر. تابع حالة كل طلب من لوحة التحكم.",
   ),
 };
 

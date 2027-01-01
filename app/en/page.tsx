@@ -7,14 +7,15 @@ import { SITE_DEFAULTS } from "@/components/siteContent";
 export const revalidate = 3600;
 
 const title = SITE_DEFAULTS.seo.title.en;
+const description = SITE_DEFAULTS.seo.description.en;
 
 export const metadata: Metadata = {
   title,
-  description: "Bastah is the all-in-one e-commerce platform: build your store, take payments, ship orders and market, in one place.",
+  description,
   alternates: { canonical: "/en", languages: HOME_LANGUAGES },
   ...shareMeta({
     title,
-    description: "Build your online store in minutes, with payments, delivery, stock and marketing in one place.",
+    description,
     url: "/en",
     siteName: "Bastah",
     locale: "en_US",

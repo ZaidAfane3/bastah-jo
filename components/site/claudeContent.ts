@@ -1,3 +1,4 @@
+import { PLAN_NAMES } from "@/components/plans";
 import { CLAUDE_Q } from "./faqContent";
 import { bi } from "./words";
 
@@ -9,7 +10,7 @@ import { bi } from "./words";
 export const CLAUDE_META = {
   title: bi("Bastah in Claude", "بسطة في كلود"),
   description: bi(
-    "Connect your Bastah store to Claude and ask about your orders, products and sales in your own words. It only reads, and never sees your customers' names, mobile numbers, emails or addresses.",
+    `Connect your Bastah store to Claude and ask about your orders, products and sales. It only reads, and never sees your customers' details. ${PLAN_NAMES.growth.en} and ${PLAN_NAMES.pro.en}.`,
     "اربط متجرك على بسطة بـ Claude واسأله بكلماتك عن طلباتك ومنتجاتك ومبيعاتك. يقرأ فقط، ولا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
   ),
 };

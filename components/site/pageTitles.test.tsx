@@ -1,4 +1,4 @@
-/* Every public page's title (owner, 1 Jan 2027): what it is about, then our name; one of its own; the same when the page
+/* Every public page's title and description (owner, 1 Jan 2027): what it is about, then our name; one of its own; the same when the page
    is sent, when it is open and when its link is shared. */
 import { createElement } from "react";
 import type { Metadata } from "next";
@@ -19,6 +19,9 @@ vi.mock("@/components/pageTitle", () => ({ usePageTitle: (t: string) => void (pa
 vi.mock("@/server/db", () => ({ db: async () => ({ query: async () => ({ rows: [] }) }) }));
 
 import { LegalPage } from "@/components/LegalPage";
+import { LEGAL_DOCS } from "@/components/legalContent";
+import { PLAN_NAMES, PLANS_DEFAULT, PLAN_IDS } from "@/components/plans";
+import { SITE_DEFAULTS } from "@/components/siteContent";
 import { SiteMeta } from "@/components/useSiteContent";
 import { YourStorePage } from "@/components/YourStore";
 import { SitePageHead } from "./SitePageHead";
@@ -76,8 +79,7 @@ describe("the public pages' titles", () => {
     for (const a of all) titles.push(await tabOf(a, lang));
     expect(new Set(titles).size).toBe(titles.length);
     expect(titles.every((t) => t.endsWith(brand[lang]))).toBe(true);
-    /* the one article whose own words are longer: they are kept */
-    expect(titles.filter((t) => [...t].length >= 60)).toEqual(lang === "en" ? ["Get your online store ready for busy seasons in Jordan | Bastah"] : []);
+    expect(titles.filter((t) => [...t].length >= 60)).toEqual([]);
   });
 
   it("the owner's titles", async () => {
@@ -86,5 +88,48 @@ describe("the public pages' titles", () => {
     expect(await tabOf("/industries/perfumes", "ar")).toBe("أنشئ متجر عطور إلكتروني في الأردن | بسطة");
     expect(await tabOf("/en/solutions/claude", "en")).toBe("Ask Claude about your online store | Bastah");
     expect(await tabOf("/en/about", "en")).toBe("About | Bastah");
+  });
+});
+
+/** The description the open page keeps in both languages (none: the page keeps the one it was sent with) */
+async function openDescription(address: string) {
+  Object.assign(page, { path: address });
+  if (address === "/" || address === "/en") return SITE_DEFAULTS.seo.description;
+  if (address === "/privacy" || address === "/terms") return LEGAL_DOCS[address === "/terms" ? "terms" : "privacy"].description;
+  if (address === "/your-store") return null;
+  const { file, props } = await open(address);
+  const el = (await file.default(props)) as { props: { title: { ar: string; en: string }; description: { ar: string; en: string } } };
+  return SitePageHead({ name: el.props.title, description: el.props.description }).props.page.description as { ar: string; en: string };
+}
+
+describe("the public pages' descriptions", () => {
+  const all = [...addresses, ...Object.keys(ONE_ADDRESS).map((p) => [p, "ar"] as const)];
+
+  it.each(all)("%s (%s): sent, open and shared with one description, under 160 letters", async (address, lang) => {
+    const { meta } = await open(address);
+    const said = meta.description ?? "";
+    expect(said).not.toBe("");
+    expect([...said].length).toBeLessThan(160);
+    expect(meta.openGraph?.description).toBe(said);
+    expect(meta.twitter?.description).toBe(said);
+    expect((await openDescription(address))?.[lang] ?? said).toBe(said);
+  });
+
+  it("each page has its own, in both languages", async () => {
+    const texts: string[] = [];
+    for (const [a] of all) texts.push((await open(a)).meta.description as string);
+    texts.push(LEGAL_DOCS.privacy.description.en, LEGAL_DOCS.terms.description.en);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(texts.filter((t) => [...t].length >= 160)).toEqual([]);
+  });
+
+  it("the free orders and Claude's plans they name are the plans' own", async () => {
+    for (const [a, lang] of addresses) {
+      const said = (await open(a)).meta.description as string;
+      const free = said.match(lang === "en" ? /(\d+) (?:free )?orders/ : /أول (\d+) طلبات/);
+      if (free) expect(Number(free[1])).toBe(PLANS_DEFAULT.freeOrders);
+    }
+    const plans = PLAN_IDS.slice(PLAN_IDS.indexOf(PLANS_DEFAULT.features.claudeConnect)).map((p) => PLAN_NAMES[p].en);
+    expect((await open("/en/solutions/claude")).meta.description).toContain(`${plans.join(" and ")}.`);
   });
 });

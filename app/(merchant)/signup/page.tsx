@@ -4,10 +4,10 @@ import { shareMeta } from "@/components/shareMeta";
 
 export const metadata: Metadata = {
   title: "إنشاء حساب | بسطة",
-  description: "أنشئ حسابك في بسطة وأطلق متجرك الإلكتروني في دقائق.",
+  description: "أنشئ حسابك في بسطة وابدأ متجرك الإلكتروني في ست خطوات بسيطة، بالعربية أو الإنجليزية أو كلتيهما. لا تحتاج إلى برمجة، وأول 5 طلبات مجانية.",
   /* one address for the page, whichever tab it opens on (?tab=login) */
   alternates: { canonical: "/signup" },
-  ...shareMeta({ title: "إنشاء حساب | بسطة", description: "أنشئ حسابك في بسطة وأطلق متجرك الإلكتروني في دقائق.", url: "/signup" }),
+  ...shareMeta({ title: "إنشاء حساب | بسطة", description: "أنشئ حسابك في بسطة وابدأ متجرك الإلكتروني في ست خطوات بسيطة، بالعربية أو الإنجليزية أو كلتيهما. لا تحتاج إلى برمجة، وأول 5 طلبات مجانية.", url: "/signup" }),
 };
 
 /* the tab is chosen here, before the page is drawn: read in the browser after, the page first showed "Create account"
