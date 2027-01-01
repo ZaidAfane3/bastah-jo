@@ -166,7 +166,7 @@ export function SearchIcon({
               className="h-full min-w-0 flex-1 text-ellipsis border-0 bg-transparent pe-3 text-sm text-dk-ink outline-none placeholder:text-dk-muted [&::-webkit-search-cancel-button]:hidden"
             />
             {onSearch && !!value.trim() && (
-              <button type="button" onClick={() => onSearch(value)} className={`${inner} h-full px-2.5 text-sm font-semibold text-primary hover:underline`}>
+              <button type="button" onClick={() => onSearch(value)} className={`${inner} h-full px-2.5 text-sm font-semibold text-primary hover:underline max-sm:h-[44px] max-sm:min-w-[44px]`}>
                 {t("Find", "بحث")}
               </button>
             )}
