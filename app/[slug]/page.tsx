@@ -15,7 +15,7 @@ import { productCategories } from "@/components/records";
 import { productInLang } from "@/components/productWords";
 import { productId } from "@/components/safeOrder";
 import { cleanCategoryList, matchCategory, storeCategories, withCategoryNames, withOtherCategory } from "@/components/storefront/categories";
-import { fontFiles } from "@/server/fontFiles";
+import { bastahFontFiles, fontFiles } from "@/server/fontFiles";
 import { LANG_COOKIE } from "@/server/lang";
 import { pagesOpenIn } from "@/components/storefront/pageLanguage";
 import { shareMeta } from "@/components/shareMeta";
@@ -124,7 +124,7 @@ function shownPage(pages: unknown[] | null, v: string): { id: number; address?: 
 async function StoreFont({ store }: { store: Store | null }) {
   const from = store?.status === "open" ? (store.design ?? store.template) : null;
   const theme = from && typeof from === "object" ? (from as { theme?: { font?: unknown } }).theme : undefined;
-  return (await fontFiles(theme?.font)).map((f) => <link key={f} rel="preload" href={f} as="font" type="font/woff2" crossOrigin="" />);
+  return (await (from ? fontFiles(theme?.font) : bastahFontFiles())).map((f) => <link key={f} rel="preload" href={f} as="font" type="font/woff2" crossOrigin="" />);
 }
 
 /* What the address opens, for the store's first drawing on the server (StorefrontTheme checks it again in the browser) */

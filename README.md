@@ -250,9 +250,16 @@ PostgreSQL.
 
 ## Typography
 
-Both English and Arabic use **Readex Pro** (open license, SIL OFL), loaded through `next/font/google`. The setup's
-"your store is ready" card alone uses **Alexandria** (also SIL OFL). A page asks for its font early: Readex Pro, or on a
-store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
+The website, the dashboard and Diwan use **Thmanyah Sans** in English and Arabic (`next/font/local` in `app/layout.tsx`, the
+`--font-sans` variable); the decorative word of a heading is in **Aref Ruqaa** (Arabic) or **Amiri** (English).
+
+Thmanyah's licence lets a website use the font but not pass its files on, so **they are never in git**. A build needs the
+five files of the official download (<https://thmanyah.com>) in `app/fonts/thmanyah/`:
+`thmanyahsans-Light`, `-Regular`, `-Medium`, `-Bold` and `-Black`, all `.woff2`. Without them the build stops.
+
+A merchant's store never uses it: a store is in **Readex Pro** (`--font-readex`) until its merchant picks another of the open-licensed
+fonts (`fontFamily` in `components/storefront/config.ts`). Emails also stay in Readex Pro. A page asks for its font early:
+Thmanyah, or on a store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
 
 ## Getting started
 

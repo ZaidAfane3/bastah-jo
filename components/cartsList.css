@@ -1,7 +1,7 @@
 /* Abandoned carts: the list of carts under the top card («الكل» and the three stages, then one row per cart with its
    three steps: left, reminded, came back), components/AbandonedCarts.tsx CartsList. The owner's spec of 18 Dec 2026.
    The rules below are the owner's, byte for byte, with one change: the font, "Readex Pro" in the spec, is the app's own
-   Readex Pro from next/font (app/layout.tsx --font-sans), as components/deliveryOptions.css does. The hex colours are the
+   font from next/font (app/layout.tsx --font-sans), as components/deliveryOptions.css does. The hex colours are the
    owner's art and stay as they are (CLAUDE.md: a hard-coded hex needs a comment; this is it). Everything is under .cl,
    so nothing reaches another page. The last block (not in the spec) only mirrors the two right-to-left rules for the
    English page. */

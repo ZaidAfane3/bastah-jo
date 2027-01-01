@@ -1,7 +1,7 @@
 /* The designer's leave question when the changes are kept as a draft ("the stall in dashes"): Designer.tsx,
    DraftLeaveDialog.tsx. This CSS is the owner's spec of 18 Dec 2026 (Downloads/Bastah-unsaved-popup-prompt.md), kept as
    he wrote it, hex colours included (the brand colours of CLAUDE.md, by his own choice). The one change: the font list
-   starts with var(--font-sans), the name next/font gives Readex Pro here (app/layout.tsx), so the face really loads. */
+   starts with var(--font-sans), the app's own font (app/layout.tsx), so the face really loads. */
 .ud { container-type: inline-size; width: 100%; max-width: 612px; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
 .ud-in { display: flex; align-items: stretch; gap: 20px; padding: 14px; background: #FFFFFF; border-radius: 28px; box-shadow: 0 30px 70px rgba(31, 4, 51, 0.35); }
 

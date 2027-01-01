@@ -69,7 +69,7 @@
 }
 
 /* ---- wiring (not the owner's art) ----
-   The fonts: the app loads Readex Pro through next/font (app/layout.tsx), so its family name is not "Readex Pro". */
+   The font: the app's own (app/layout.tsx), not the drawing's "Readex Pro". */
 .tv { font-family: var(--font-sans), system-ui, sans-serif; }
 /* the setup in the form's place (TwoStepSettings.tsx inAsk): the spec's button, as wide as its fields */
 .tv-wide { width: 100%; margin-top: 4px; }

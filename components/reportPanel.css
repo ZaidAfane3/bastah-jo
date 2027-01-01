@@ -12,7 +12,7 @@
      "just let him choose format").
    Every size is 7/8 of the spec's (owner, 19 Dec 2026: "so huge and zoomed in"); lines of 1-2 px and the width
    breakpoint are kept.
-   Plus: the font is the app's Readex Pro (var(--font-sans); next/font gives it another family name), English (ltr)
+   Plus: the font is the app's own font (var(--font-sans); next/font gives it another family name), English (ltr)
    mirrors the drop-down arrow and the format name, and the name's error keeps its red outline and line. */
 
 .rp-cr { container-type: inline-size; height: 100%; display: flex; flex-direction: column; background: #FFFFFF; color: #1F0433; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
@@ -114,7 +114,7 @@
 
 /* ---------- not in the spec: what the app needs around it ---------- */
 
-/* the file icons' "CSV" / "PDF" in the app's Readex Pro (the drawing's own font-family names a family next/font renames) */
+/* the file icons' "CSV" / "PDF" in the app's own font (the drawing's own font-family names a family next/font renames) */
 .rp-cr .rp-file text, .rp-cr .rp-doc-icon text { font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
 
 /* the drop-downs: app/globals.css draws every select's arrow itself (select:not([multiple]):not([size]), stronger than
