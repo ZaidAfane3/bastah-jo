@@ -36,8 +36,12 @@ its row changed). The README describes what is true on `main` today; no plans or
 
 ## Speed: what made pages slow here
 
-Each rule comes from a cause measured in the 10x Win Hunt (30 Dec 2026: report and numbers in `docs/performance-experiments.md`,
-in pull request #127 until it is merged). What was slow is told in the past tense and is fixed: don't bring it back, and don't
+**Correct and safe comes before fast** (owner, 1 Jan 2027). Never make something faster if it could show wrong prices, stock or
+orders, show one person's details to another, lose data, or weaken sign-in. If a speed change has a risk, don't do it. Explain it
+to the owner and wait for a clear yes. This goes above every rule below: none of them is a reason to take a risk.
+
+Each rule comes from a cause measured in the 10x Win Hunt (30 Dec 2026: the report and its numbers are
+`docs/performance-experiments.md` in the closed pull request #127). What was slow is told in the past tense and is fixed: don't bring it back, and don't
 copy older code that still breaks a rule. "Huge" is a store with 2,000 products and 60,000 orders.
 
 - **Never read all of a store's orders for one answer.** A query on `store_orders` or `order_status_history` names its period, its
