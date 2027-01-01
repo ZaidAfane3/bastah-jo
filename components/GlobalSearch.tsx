@@ -312,14 +312,14 @@ export function GlobalSearch() {
           ? `${c.ordersFailed} ${c.noneElse} ${shown}`
           : c.noResults;
 
-  /* The pill: 260px at rest; focused, it springs open up to 420px (what the bar has room for), and back when it is left
+  /* The pill: 284px at rest, its hint whole in both languages; focused, it springs open up to 420px (what the bar has room for), and back when it is left
      empty; on a phone it is a round button whose field opens over the bar (globals.css .dk-isb) (easyui IOSSearchBar's spring: stiffness 200, damping 28, mass 0.85) */
   const reduce = useReducedMotion();
-  const width = useMotionValue(260);
+  const width = useMotionValue(284);
   const wide = open || typed;
   useEffect(() => {
     const room = box.current?.parentElement?.clientWidth ?? 1200;
-    const to = wide ? Math.max(260, Math.min(420, room - 420)) : 260;
+    const to = wide ? Math.max(284, Math.min(420, room - 420)) : 284;
     if (reduce) {
       width.set(to);
       return;

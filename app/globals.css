@@ -315,6 +315,9 @@ html[lang="ar"] input::placeholder,
 html[lang="ar"] textarea::placeholder {
   line-height: 2;
 }
+/* Chrome cuts a hint at the edge of its own line, and the two dots under a last «ي» hang below it: «البريد الإلكتروني»
+   read as «الإلكترونى». Room for them, given back outside, so nothing moves */
+html[lang="ar"] input::placeholder { padding-block: 0.35em; margin-block: -0.35em; }
 
 
 /* The announcement bar: messages that change by themselves, or slide across like a ticker */

@@ -80,6 +80,8 @@ const config: Config = {
       },
       /* titles and text are both in Bastah's own font, Thmanyah Sans */
       fontFamily: {
+        /* `font-sans` too: Tailwind's own is the computer's font (the sign-up page was in Segoe UI) */
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         display: ["var(--font-sans)", "system-ui", "sans-serif"],
         body: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
