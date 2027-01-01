@@ -1,0 +1,64 @@
+/* "How did you hear about Bastah?" (components/HeardAbout.tsx): four picture cards.
+   Owner's design, 31 Dec 2026: this first block is the owner's spec as it came, and its hex colours are the owner's art;
+   do not "fix" them to tokens. Only the cards' opening movement (.is-dip there) is in the block below, as .is-hint. */
+.hear{--ink:#1F0433;--muted:#64566F;--purple:#6D33D6;--lavender:#AE72FF;--green:#9EEC98;max-width:1180px;margin-inline:auto;padding:44px 32px 64px;color:var(--ink)}
+.hear *{box-sizing:border-box}
+.hear h1{margin:0;font-size:clamp(30px,4.2vw,54px);line-height:1.25;font-weight:700}
+.hear__sub{margin:8px 0 38px;font-size:clamp(16px,1.5vw,20px);line-height:1.6;color:var(--muted)}
+.hear__list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+/* one card is one button */
+.hear__card{display:flex;flex-direction:column;width:100%;padding:0;border:3px solid var(--ink);border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 7px 0 var(--ink);color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s,box-shadow .14s,background-color .2s,opacity .3s}
+.hear__row{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:84px;padding-block:12px;padding-inline:18px 14px;font-size:18px;line-height:1.35;font-weight:700}
+.hear__go{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--purple);color:#fff}
+.hear__go svg{grid-area:1/1;display:block;width:20px;height:20px;transition:transform .22s,opacity .22s}
+.hear__go svg:last-child{opacity:0;transform:scale(.3)}
+[dir=rtl] .hear__go svg:first-child{scale:-1 1}
+@media(hover:hover){.hear__card:hover{background:#F3ECFF;transform:translateY(-3px);box-shadow:0 10px 0 var(--ink)}}
+.hear__card:active,.hear__card.is-open,.hear__card.is-on{transform:translateY(7px);box-shadow:0 0 0 var(--ink)}
+.hear__card:focus-visible{outline:4px solid var(--lavender);outline-offset:4px}
+.hear__card.is-on{background:var(--green)}.is-on .hear__go{background:var(--ink)}
+.is-on .hear__go svg:first-child{opacity:0}.is-on .hear__go svg:last-child{opacity:1;transform:none}
+.hear__list.is-done .hear__card{pointer-events:none}.hear__list.is-done .hear__card:not(.is-on){opacity:.38}
+/* pictures: every size follows the width of the card */
+.hear__pic{container-type:inline-size;position:relative;display:block;height:230px;overflow:hidden;border-bottom:3px solid var(--ink)}
+.hear__logos{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,31cqw);gap:5cqw;place-content:center;background:var(--lavender)}
+.hear__logos span{display:grid;place-items:center;height:31cqw;border-radius:8cqw;background:#fff}
+.hear__logos img{display:block;width:19cqw;height:19cqw;object-fit:contain}
+.hear__google{position:absolute;inset:0;padding:9cqw 9cqw 0;background:var(--green)}
+.hear__google img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0;border-radius:5cqw 5cqw 0 0;background:#fff}
+.hear__chat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:4.5cqw;padding:0 7cqw;background:#D9C2FF;direction:ltr;font-size:max(10.5px,5.7cqw);line-height:1.5;font-weight:700}
+.hear__chat span{max-width:84%;padding:4cqw 6cqw}
+.hear__chat span:first-child{align-self:flex-end;border-radius:6.5cqw 6.5cqw 1.5cqw 6.5cqw;background:var(--ink);color:#fff}
+.hear__chat span:last-child{align-self:flex-start;border-radius:6.5cqw 6.5cqw 6.5cqw 1.5cqw;background:#fff}
+.hear__dots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6cqw;background:#ECE7F0}
+.hear__dots i{width:12.5cqw;height:12.5cqw;border-radius:50%;background:var(--ink)}.hear__dots i:nth-child(2){background:var(--purple)}.hear__dots i:nth-child(3){background:var(--lavender)}
+.hear__skip{margin-top:34px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:17px;font-weight:700;text-decoration:underline;text-underline-offset:6px;cursor:pointer}.hear__skip:hover{color:var(--purple)}
+@media(max-width:900px){.hear{padding:26px 18px 48px}.hear__sub{margin-bottom:24px}.hear__list{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.hear__pic{height:auto;aspect-ratio:1.24}.hear__row{min-height:74px;padding-block:8px;padding-inline:12px 9px;gap:6px;font-size:14.5px}.hear__go{width:32px;height:32px}.hear__go svg{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){.hear *{transition-duration:.01ms!important}}
+
+/* ---- the rest of the page, in the same look ---- */
+.hear{font-family:var(--font-sans),"Readex Pro",system-ui,sans-serif}
+.hear:focus{outline:none}
+.hear__top{max-width:1180px;margin-inline:auto;padding:28px 32px 0}
+.hear__card{user-select:none;-webkit-user-select:none}
+.hear__go svg{stroke-width:2.6}
+/* a company's name, or a plain white area, until its own file is in public/brands */
+.hear__logos em{font-style:normal;font-size:max(7px,4.3cqw);font-weight:700;color:var(--muted)}
+.hear__blank{display:block;height:100%;border-radius:5cqw 5cqw 0 0;background:#fff}
+.hear .hear__pic img[hidden]{display:none}
+/* as the page opens the cards press down one after another, once */
+@keyframes hear-dip{42%,58%{transform:translateY(7px);box-shadow:0 0 0 var(--ink)}}
+.is-hint .hear__card{animation:hear-dip .33s .9s}
+.is-hint .hear__card:nth-child(2){animation-delay:1.07s}.is-hint .hear__card:nth-child(3){animation-delay:1.24s}.is-hint .hear__card:nth-child(4){animation-delay:1.41s}
+/* "Other": his own words */
+.hear__other{max-width:640px;margin-top:34px}
+.hear__other label{display:block;margin-bottom:10px;font-size:17px;line-height:1.5;font-weight:700}
+.hear__other>div{display:flex;gap:12px}
+.hear__other input{flex:1;min-width:0;height:54px;padding:0 16px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:inherit;font:inherit;font-size:16px}
+.hear__other input::placeholder{color:var(--muted);opacity:1}
+.hear__send{flex:none;height:54px;padding:0 22px;border:3px solid var(--ink);border-radius:16px;background:var(--lavender);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.hear__other input:focus-visible,.hear__send:focus-visible,.hear__skip:focus-visible{outline:4px solid var(--lavender);outline-offset:4px}
+.hear__send:focus-visible{outline-color:var(--purple)}
+.hear__skip{display:block}
+@media(max-width:900px){.hear__top{padding:20px 18px 0}.hear__other{margin-top:26px}}
+@media(prefers-reduced-motion:reduce){.hear .hear__card{animation:none;transform:none}}
