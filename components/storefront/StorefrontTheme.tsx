@@ -21,6 +21,7 @@ import { SEARCH_MAX, searchCopy, searchIndex, searchProducts } from "./search";
 import { useMediaUrl } from "./mediaStore";
 import { StoreToneContext } from "./NoPhoto";
 import { storeVars } from "./storeVars";
+import { ThemeStyles, useThemeStyles } from "./themeStyles";
 import { sampleOffers } from "./cartParts";
 import { freeDeliveryShown } from "../discounts";
 import { loadDiscounts, loadFreeDelivery, onDiscounts, type FreeDelivery } from "../freeDeliveryStore";
@@ -213,7 +214,19 @@ export function StorefrontTheme(props: Props) {
   /* his own store, when his products could not be read: said so, never drawn as a store that has none */
   const { failed } = useStoreLists(!!props.owner && !props.products && !props.sample);
   const { lang } = usePrefs();
-  return failed ? <div className="grid min-h-[50vh] place-items-center bg-white px-5 text-center"><KindFailed lang={lang} kinds={["products", "categories"]} /></div> : <Store {...props} />;
+  /* never drawn without its theme's styles (themeStyles.tsx): while another theme's are on their way, the store stays as it
+     was; one not drawn yet waits for them on a white page */
+  const fx = (props.config ?? defaultConfig).theme.fx;
+  const styled = useThemeStyles(fx);
+  const drawn = useRef<Props | null>(null);
+  if (styled) drawn.current = props;
+  if (failed) return <div className="grid min-h-[50vh] place-items-center bg-white px-5 text-center"><KindFailed lang={lang} kinds={["products", "categories"]} /></div>;
+  return (
+    <>
+      <ThemeStyles fx={fx} />
+      {drawn.current ? <Store {...drawn.current} /> : <div aria-busy className="min-h-[50vh] bg-white" />}
+    </>
+  );
 }
 
 function Store({ config: given = defaultConfig, device = "auto", interactive = true, store, design, sample = false, owner = false, products, samplePages, showPage = null, showProduct = false, showProductId = null, showCart = false, showMenu = false, showView = null, cartStep, onCartClose, onCartOpen, addressed = false, firstView, firstWidth, firstLang, onlyLang, askFirst = true, skeleton = false }: Props) {

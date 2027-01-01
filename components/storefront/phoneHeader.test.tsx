@@ -6,7 +6,7 @@ import { defaultConfig, type StorefrontConfig } from "./config";
 import { PrefsProvider } from "../Prefs";
 import { StorefrontTheme } from "./StorefrontTheme";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async () => ({ ServerInsertedHTMLContext: (await vi.importActual<typeof import("react")>("react")).createContext(null), useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
 
 const looks = (["links", "pill", "button"] as const).flatMap((style) => (["start", "center", "end"] as const).flatMap((align) => [undefined, "playfair"].map((nameFont) => ({ style, align, nameFont }))));
 const header = ({ style, align, nameFont }: (typeof looks)[number], more: object = {}, phone = true) => {

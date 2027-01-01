@@ -6,7 +6,7 @@ import { PrefsProvider } from "../Prefs";
 import { defaultConfig } from "./config";
 import { StorefrontTheme } from "./StorefrontTheme";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", async () => ({ ServerInsertedHTMLContext: (await vi.importActual<typeof import("react")>("react")).createContext(null), useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => "/s", useSearchParams: () => new URLSearchParams() }));
 vi.mock("./Cart", async (real) => ({ ...(await real<object>()), CartPanel: () => "THE CART" }));
 
 const drawn = (skeleton: boolean) => renderToStaticMarkup(<PrefsProvider><StorefrontTheme config={defaultConfig} store={{ name: "Amman Fashion", description: "", color: "#ae72ff", phone: "" }} firstLang="en" skeleton={skeleton} /></PrefsProvider>);

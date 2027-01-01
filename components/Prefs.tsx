@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import type { Lang } from "./content";
 import { dropLangParam, keepTabLang, tabLang } from "./langAddress";
 import { UP } from "./loadFailKeys";
+import { whenPlaced } from "./pagePlaced";
 export type { Lang };
 
 type Ctx = {
@@ -127,11 +128,14 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     };
     /* A page already in view stays while the rest of its code comes: told at once, React takes off the parts it has not
        reached yet and shows the loading screen in their place. A hidden one has nothing to lose, and shows sooner. */
-    if (document.documentElement.dataset.boot) read();
-    else startTransition(read);
-    delete document.documentElement.dataset.boot;
+    const off = whenPlaced(() => {
+      if (document.documentElement.dataset.boot) read();
+      else startTransition(read);
+      delete document.documentElement.dataset.boot;
+    });
     /* the page's code is running: a file that fails from now on is left to the pages' error pages (components/loadFailScript.ts) */
     (window as unknown as Record<string, unknown>)[UP] = true;
+    return off;
   }, []);
 
   /* Not before the language has been read: the first drawing's "ar" is only a starting value, and writing it into the
