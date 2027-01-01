@@ -218,8 +218,8 @@ export const SITE_DEFAULTS: SiteContent = {
     eyebrow: bi("Built for merchants in Jordan", "مُصمّم للتجّار في الأردن"),
     title: head(bi("Lay out your goods. You're\u00a0", "ابسط بضاعتك، ومتجرك\u00a0"), bi("open", "مفتوح"), bi(".", ".")),
     sub: bi(
-      "Build your store in minutes and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
-      "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
+      "Create your online store in Jordan in minutes, and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
+      "أنشئ متجرك الإلكتروني في الأردن خلال دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
     ),
     cta1: CREATE,
     cta2: DEMO,
