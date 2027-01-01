@@ -11,13 +11,14 @@ import { FAQ_ITEMS } from "./faqContent";
 import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { INDUSTRIES } from "./industriesContent";
 import { PAYMENTS, PAYMENTS_META } from "./paymentsContent";
+import { withPlanFacts } from "./planFacts";
 import { PLANS } from "./pricingContent";
 import { SHIPPING } from "./shippingContent";
 
 const LANGS = ["en", "ar"] as const;
 type Lang = (typeof LANGS)[number];
 const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
-const LLMS = read("public/llms.txt");
+const LLMS = withPlanFacts(read("public/llms.txt"));
 const SHARE_CARD = read("docs/share-card/bastah-card.html");
 
 type Text = { at: string; lang: Lang; text: string };

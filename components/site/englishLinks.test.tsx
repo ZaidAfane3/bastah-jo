@@ -42,7 +42,7 @@ describe("links on the website's English pages", () => {
     for (const params of mod.generateStaticParams?.() ?? [{}]) {
       const links = await hrefs(await mod.default({ params: Promise.resolve(params) }));
       expect(links.some((h) => h.startsWith("/en/signup"))).toBe(true);
-      expect(links.filter((h) => !inEnglish(h) && !arabicLink(h))).toEqual([]);
+      expect(links.filter((h) => !inEnglish(h) && !arabicLink(h) && h !== "/llms.txt" /* one file in both languages */)).toEqual([]);
     }
   }, 30_000);
   it.each([

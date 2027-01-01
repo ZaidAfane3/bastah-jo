@@ -15,6 +15,7 @@ import ArPricing from "@/app/pricing/page";
 import EnPricing from "@/app/en/pricing/page";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { PrefsProvider } from "@/components/Prefs";
+import { withPlanFacts } from "./planFacts";
 import { AFTER_FREE, AFTER_FREE_Q, freeOrdersText } from "./freeOrders";
 
 const diwan = vi.hoisted(() => ({ freeOrders: 5, down: false }));
@@ -70,7 +71,7 @@ it("llms.txt and SKILL.md say it in both languages, with Diwan's number", async 
   }
   expect((await llms()).headers.get("content-type")).toBe("text/plain; charset=utf-8");
   diwan.down = true;
-  expect(await (await llms()).text()).toBe(readFileSync("public/llms.txt", "utf8"));
+  expect(await (await llms()).text()).toBe(withPlanFacts(readFileSync("public/llms.txt", "utf8")));
 });
 
 it("no page keeps the old number when staff change it", async () => {

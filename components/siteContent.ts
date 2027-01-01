@@ -109,7 +109,7 @@ export type SiteContent = {
     /** the industries column lists the industries above; its place among the columns */
     industriesTitle: Bi;
     industriesAt: number;
-    /** the legal pages, on the last line */
+    /** the legal pages and the file for AI apps (public/llms.txt), on the last line */
     legal: SiteLink[];
     rights: Bi;
     made: Bi;
@@ -433,7 +433,7 @@ export const SITE_DEFAULTS: SiteContent = {
     ],
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
-    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
+    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms"), link("For AI apps", "لتطبيقات الذكاء الاصطناعي", "/llms.txt")],
     rights: bi("Bastah. All rights reserved.", "جميع الحقوق محفوظة لبسطة"), /* after "© " and the year (SiteYear.tsx) */
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },

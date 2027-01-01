@@ -12,12 +12,14 @@ a plan, a price, a limit or a setup step that changed. Before a pull request, go
   language alternates live in each page's own metadata, not in the sitemap.
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.
-- `public/llms.txt`: the "Key links" list, and the facts above it (features, plans, prices, steps).
+- `public/llms.txt`, in English and Arabic: the "Key links" list, and the facts above it (features, plans, prices, steps). Plan names,
+  prices and limits are never typed there: `{growth.price}` is filled from the Pricing page (`components/site/planFacts.ts`).
 - `components/skillGuide.ts` (`/SKILL.md`, the guide AI apps follow): the steps to start a store, the steps to connect
   Claude, the tools of `/api/mcp` (`server/connect/tools.ts`), the plans it names and its links.
 - Each page's own title, description, canonical address and language alternates (its `metadata` / `generateMetadata`), in
   Arabic and English, true to what the page now says.
-- `components/jsonLd.tsx` (the structured data): the company, the app, the questions and the articles say what the
+- `components/jsonLd.tsx` (the structured data; the path at the top gives its own, `parts.tsx` PageHero. An article whose words changed
+  gets its new date in `updated`, `blogContent.ts`): the company, the app, the questions and the articles say what the
   pages say.
 - The questions people ask (`components/site/faqContent.ts`): a new feature or price gets its short, direct answer there,
   as AI apps quote it.
