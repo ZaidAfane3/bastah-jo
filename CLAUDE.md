@@ -37,15 +37,15 @@ its row changed). The README describes what is true on `main` today; no plans or
 ## Speed: what made pages slow here
 
 Each rule comes from a cause measured in the 10x Win Hunt (30 Dec 2026: report and numbers in `docs/performance-experiments.md`,
-in pull request #127 until it is merged). The older code named here breaks its rule until the hunt's pull requests are
-merged: don't copy it. "Huge" is a store with 2,000 products and 60,000 orders.
+in pull request #127 until it is merged). What was slow is told in the past tense and is fixed: don't bring it back, and don't
+copy older code that still breaks a rule. "Huge" is a store with 2,000 products and 60,000 orders.
 
 - **Never read all of a store's orders for one answer.** A query on `store_orders` or `order_status_history` names its period, its
   numbers or a `LIMIT` in SQL; don't fetch the rows and filter them in JavaScript (one day of the Wallet read every order: 1.2 s).
 - **What repeats each minute asks only what changed.** No timer, and no return to a tab, downloads a whole list again
   (`/api/orders?all=1` did, 523 KB a minute with 5,000 orders).
 - **Clean only the products you need.** A cart or a small answer picks its products by id before `catalogOf` cleans them (`namedIn`,
-  `server/storeCarts.ts`, pull request #143): it cleaned all 2,000 for a cart of one, and every other store waited. What a customer
+  `server/storeCarts.ts`): it cleaned all 2,000 for a cart of one, and every other store waited. What a customer
   pays is still worked out from the whole list, by the order.
 - **A store's page (`app/[slug]`) sends its products once,** and nothing slow is drawn a second time for the same data. What is
   kept in memory is found by a mark of what it was made from (a hash, a row's version) that is checked on each visit, never
@@ -58,10 +58,10 @@ merged: don't copy it. "Huge" is a store with 2,000 products and 60,000 orders.
 - **A list that can pass 100 rows doesn't draw them all at once,** and typing beside it doesn't draw it again: its rows are a
   `memo` component with steady props, and figures made from every order are in `useMemo`.
 - **Bulk email waits for its turn, and gives way.** Resend's limit is one for all of Bastah, sign-in codes too: order emails go quicker only
-  while its answers say there is room (`server/orderPace.ts`, pull request #133). Emails that don't each need their own answer go together
+  while its answers say there is room (`server/orderPace.ts`). Emails that don't each need their own answer go together
   (`sendEmailBatch`).
 - **Heavy work gets a line with a limit.** The app is one process: what fills its main thread, or Node's few helper threads (passwords,
-  compressing, pictures), stops every store (50 sign-ins at once: a page took 3 s; `server/passwordLine.ts`, pull request #157).
+  compressing, pictures), stops every store (50 sign-ins at once: a page took 3 s; `server/passwordLine.ts`).
 - **While the page scrolls or the mouse moves, change only the element that needs it:** no CSS variable or `style` on the store's outermost
   element, `<html>` or `<body>`, which styles everything inside again. What moves by itself moves with `transform`, never by its background.
 - **A new query on orders, history or the activity log is tried with `EXPLAIN (ANALYZE, BUFFERS)`** on a local database with at least
