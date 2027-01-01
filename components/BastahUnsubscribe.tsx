@@ -116,7 +116,7 @@ export function BastahUnsubscribe(props: { token: string; linkLang: "ar" | "en";
         <header className="flex items-center justify-between gap-3">
           {/* Bastah's full logo on the white card (components/BastahLogo.tsx), 56px as on the sign-in page; the name is never typed as the logo */}
           <BastahLogo height={56} />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:[&_button]:h-[44px]">
             <LangSwitch />
           </div>
         </header>

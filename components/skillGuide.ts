@@ -98,5 +98,5 @@ ${EXISTING}
 - Plans and prices: ${SITE}/pricing
 - Questions and answers: ${SITE}/faq
 - Privacy policy: ${SITE}/privacy
-- Contact: ${SITE}/contact
+- Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
 `;

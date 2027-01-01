@@ -144,11 +144,43 @@ async function findOrder(c: Q, accountId: string, source: Source, orderNo: numbe
     const { rows } = await c.query(`SELECT * FROM store_orders WHERE account_id = $1 AND number = $2${lock ? " FOR UPDATE" : ""}`, [accountId, orderNo]);
     return storeOrderOf(accountId, rows[0], rows[0] ? await partsOfOrder(c, accountId, source, orderNo) : []);
   }
-  const list = parsed(await savedValue(c, accountId, "seen-orders"));
+  const order = handOrderIn(parsed(await savedValue(c, accountId, "seen-orders")), orderNo);
+  return order ? handOrderOf(accountId, orderNo, order, await partsOfOrder(c, accountId, source, orderNo)) : null;
+}
+
+/* an order the merchant added himself, in his saved list (null: it isn't there, or can't be read) */
+function handOrderIn(list: unknown, orderNo: number): Order | null {
   const x = (Array.isArray(list) ? list : []).find((o) => isObj(o) && Number(o.id) === orderNo && o.channel !== 1) as Record<string, unknown> | undefined;
-  const order = x ? cleanOrder(x) : null;
-  if (!order) return null;
-  return { accountId, source, orderNo, storeOrderId: null, order, raw: [], stockTaken: false, delivered: order.status === "delivered" ? order.doneAt ?? order.created : null, mail: false, parts: await partsOfOrder(c, accountId, source, orderNo) };
+  return x ? cleanOrder(x) : null;
+}
+const handOrderOf = (accountId: string, orderNo: number, order: Order, parts: PartBack[]): Found => ({ accountId, source: "hand", orderNo, storeOrderId: null, order, raw: [], stockTaken: false, delivered: order.status === "delivered" ? order.doneAt ?? order.created : null, mail: false, parts });
+
+const orderKey = (r: QueryResultRow) => `${r.source}:${r.order_no}`;
+/** The orders of a page of requests (`asked`: their source and order_no), by orderKey: each just as findOrder gives it (one
+    it gives null for is left out), but all read together, not two queries for every request */
+async function findOrders(c: Q, accountId: string, asked: QueryResultRow[]): Promise<Map<string, Found>> {
+  const out = new Map<string, Found>();
+  const numbers = (source: Source) => [...new Set(asked.filter((r) => r.source === source).map((r) => lastOrderNumber(Number(r.order_no))))].filter(Boolean);
+  const [store, hand] = [numbers("store"), numbers("hand")];
+  /* the orders first, then what was given back of them, as findOrder reads them */
+  const rows = store.length ? (await c.query(`SELECT * FROM store_orders WHERE account_id = $1 AND number = ANY($2::int[])`, [accountId, store])).rows : [];
+  const list = hand.length ? parsed(await savedValue(c, accountId, "seen-orders")) : null;
+  if (!rows.length && !list) return out;
+  const parts = new Map<string, PartBack[]>();
+  const back = await c.query(
+    `SELECT source, order_no, amount, lines, refunded_at FROM order_refunds WHERE account_id = $1 AND order_no = ANY($2::int[]) AND lines IS NOT NULL AND undone_at IS NULL ORDER BY id`,
+    [accountId, [...new Set([...store, ...hand])]],
+  );
+  for (const r of back.rows) parts.set(orderKey(r), [...(parts.get(orderKey(r)) ?? []), partOf(r)]);
+  for (const r of rows) {
+    const o = storeOrderOf(accountId, r, parts.get(`store:${r.number}`) ?? []);
+    if (o) out.set(`store:${r.number}`, o);
+  }
+  for (const n of hand) {
+    const order = handOrderIn(list, n);
+    if (order) out.set(`hand:${n}`, handOrderOf(accountId, n, order, parts.get(`hand:${n}`) ?? []));
+  }
+  return out;
 }
 
 /* what each product is now (its kind), for the ones that can't be returned */
@@ -541,13 +573,11 @@ export async function returnsOf(accountId: string, limit = RETURNS_LISTED, only?
     c.query(`SELECT ${COLS}, ARRAY(SELECT p.id FROM order_return_photos p WHERE p.return_id = r.id ORDER BY p.created_at, p.id) AS photos FROM order_returns r WHERE r.account_id = $1${one}${after} ORDER BY ${OPEN_FIRST} DESC, r.id DESC LIMIT $${args.length + 1}`, [...args, limit + 1]),
     c.query(`SELECT count(*)::int AS n FROM order_returns r WHERE r.account_id = $1${one}`, args.slice(0, counted)),
   ]);
-  const orders = new Map<string, Promise<Found | null>>();
   const list: MerchantReturn[] = [];
   const page = got.rows.slice(0, limit);
+  const orders = await findOrders(c, accountId, page);
   for (const r of page) {
-    const k = `${r.source}:${r.order_no}`;
-    if (!orders.has(k)) orders.set(k, findOrder(c, accountId, r.source as Source, Number(r.order_no)));
-    const o = await orders.get(k);
+    const o = orders.get(orderKey(r));
     /* an order he took out of his list since: nothing left to show of it */
     if (o) list.push(rowOf(r, o, (r.photos as string[]) ?? []));
   }

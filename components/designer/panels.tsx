@@ -13,13 +13,15 @@ import { SECTIONS_MAX, sectionTitleSizeOf } from "../storefront/config";
 import { useSpotWhile } from "../storefront/spotSignal";
 import { Blocked, ColorPicker, input, Toggle } from "./controls";
 import { DeleteAsk } from "./DeleteAsk";
+import { PHONE } from "../scrollLock";
+import { seeOpened } from "../seeOpened";
 import { dc } from "./copy";
 import { LinkTargets } from "./PageLink";
 import { emptyForCustomers, partUnseen, showOnWords } from "../storefront/sections";
 import { cardGround, dimOn, inkOn, legibleOn, readsOn } from "../storefront/footerColors";
 import { isDarkPageText, isLightPageBg } from "../storefront/lightPage";
 import { cartT, productPageT, categoryPageT, popT, limitWords } from "./panelWords";
-import { why, type Draft, type Update, type Focus, configSetter, ic, gripIcon, Seg, StoreColorNow, BlockNow, ColorChip, Stepper, roundBtnSm, menuBtn, roundBtn, ShopNow, usePartData, PartFocus, Part, SampleProducts, type SubKey, type FootBlock, subSpot, RowLink, SubShell, FontGrid, Bad, Cropping } from "./panelParts";
+import { why, type Draft, type Update, type Focus, configSetter, ic, gripIcon, Seg, StoreColorNow, BlockNow, ColorChip, Stepper, roundBtnSm, menuBtn, roundBtn, usePhone, ShopNow, usePartData, PartFocus, Part, SampleProducts, type SubKey, type FootBlock, subSpot, RowLink, SubShell, FontGrid, Bad, Cropping } from "./panelParts";
 import { LimitLine, newId } from "./listParts";
 import { PageBgChoice } from "./pageBackground";
 import { NameLogoForm } from "./identityForms";
@@ -29,15 +31,20 @@ import { emptyRow, focusField, ElementForm } from "./elementForm";
 import { cameWith } from "../storefront/ownChoices";
 
 function Accordion({ title, info, open, onToggle, children }: { title: string; info: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const press = (e: React.MouseEvent) => {
+    const part = e.currentTarget.parentElement;
+    onToggle();
+    if (!open) requestAnimationFrame(() => requestAnimationFrame(() => seeOpened(part)));
+  };
   return (
     <section className="border-b border-fg/10">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
+      <button type="button" onClick={press} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
         <span className="text-sm font-bold text-black">{title}</span>
         <span className={`grid h-6 w-6 place-items-center rounded-full border border-fg/15 text-muted transition-transform ${open ? "rotate-180" : ""}`}>{ic.chevron}</span>
       </button>
       {open && (
         <div className="px-4 pb-4">
-          <p className="mb-3 text-xs leading-relaxed text-muted">{info}</p>
+          <p className="mb-3 text-xs leading-relaxed text-muted max-md:hidden">{info}</p>
           {children}
         </div>
       )}
@@ -271,8 +278,8 @@ export function PagesPanel({ lang, draft, update, editing, setEditing, focus, on
               }}
               className={`relative rounded-lg border bg-card transition ${overId === s.id && dragId && dragId !== s.id ? "border-primary shadow-[0_0_0_2px_rgb(var(--primary)/0.25)]" : "border-fg/10"} ${dragId === s.id ? "opacity-40" : s.visible ? "" : "opacity-55"}`}
             >
-              <div className="flex items-center gap-1 px-1.5 py-1">
-                <span aria-hidden title={t.actions.drag} className="grid h-7 w-5 shrink-0 cursor-grab place-items-center text-muted/70 active:cursor-grabbing">
+              <div className="flex items-center gap-1 px-1.5 py-1 max-md:gap-0 max-md:ps-2">
+                <span aria-hidden title={t.actions.drag} className="grid h-7 w-5 shrink-0 cursor-grab max-md:hidden place-items-center text-muted/70 active:cursor-grabbing">
                   {gripIcon}
                 </span>
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-primary">{ic.types[s.type]}</span>
@@ -484,7 +491,7 @@ function Picker({ lang, onClose, onPick }: { lang: Lang; onClose: () => void; on
         </div>
         <label className="relative mt-4 block shrink-0">
           <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted">{ic.search}</span>
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.picker.search} aria-label={t.picker.search} className={`${input} h-11 ps-11`} />
+          <input autoFocus={typeof window !== "undefined" && !window.matchMedia?.(PHONE).matches} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.picker.search} aria-label={t.picker.search} className={`${input} h-11 ps-11`} />
         </label>
         {types.length === 0 ? (
           <div className="py-10 text-center">
@@ -583,6 +590,7 @@ export function OptionsPanel({ lang, draft, update, attn, ask, openStorePage }: 
   const set = (patch: Partial<StorefrontConfig["theme"]>) => update((d) => ({ ...d, config: { ...d.config, theme: { ...d.config.theme, ...patch } } }));
   const setCfg = configSetter(update);
   /* Store identity (name, logo, store color...) is the first screen of the design options */
+  const phone = usePhone();
   const [screen, setScreen] = useState<OptionsScreen | "sections" | null>(ask ?? null);
   useEffect(() => {
     if (ask) setScreen(ask);
@@ -596,15 +604,20 @@ export function OptionsPanel({ lang, draft, update, attn, ask, openStorePage }: 
   }
   /* Product card: everything about how a product shows in a list, in one screen */
   if (screen === "cards") {
-    return (
-      <SubShell lang={lang} title={cardWord[lang]} onBack={() => setScreen(null)}>
-      <div>
-        <SampleSwitch lang={lang} />
-        <p className="mb-2 text-sm font-semibold">{t.cards}</p>
+    const switches = (
+      <>
         {(["showName", "showShort", "showBrand", "showCategory", "showColours", "showPrice", "showOldPrice", "showBadge", "showStock", "showAdd", "hoverImage"] as const).map((k) => (
           <Toggle key={k} on={draft.config.cards[k] ?? k === "showColours"} onChange={(v) => update((d) => ({ ...d, config: { ...d.config, cards: { ...d.config.cards, [k]: v } } }))} label={t[k]} />
         ))}
         {(draft.config.cards.showAdd ?? true) && th.fx?.includes("bareeq") && <p className="mt-1.5 text-xs text-muted">{lang === "ar" ? "في هذا الثيم يظهر زر الإضافة إلى السلة في صفحات التصنيفات والبحث، وليس في الصفحة الرئيسية." : "In this theme the Add to cart button shows on the category and search pages, not on the home page."}</p>}
+      </>
+    );
+    return (
+      <SubShell lang={lang} title={cardWord[lang]} onBack={() => setScreen(null)}>
+      <div>
+        <SampleSwitch lang={lang} />
+        {/* eleven switches: on a phone they wait in a fold like the card's other choices */}
+        {phone ? <Part lang={lang} label={t.cards}>{switches}</Part> : <><p className="mb-2 text-sm font-semibold">{t.cards}</p>{switches}</>}
       </div>
       <Part lang={lang} label={lx.cardInfo}>
         <Seg value={draft.config.cards.info ?? "stack"} onChange={(info) => update((d) => ({ ...d, config: { ...d.config, cards: { ...d.config.cards, info } } }))} cols={3} options={[{ key: "stack", label: lx.infoStack }, { key: "row", label: lx.infoRow }, { key: "center", label: popT[lang].infoCenter }]} />

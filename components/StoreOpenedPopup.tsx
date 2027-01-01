@@ -6,7 +6,7 @@ import { CopyButton } from "./CopyButton";
 import { DashModal } from "./DashModal";
 import { demoActive, signedInAs } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
-import { pageIsCalm, popupSlot, popupSlotChanged } from "./MerchantPopup";
+import { pageIsCalm, popupSlot, popupSlotChanged } from "./popupSlot";
 import { pageLocal } from "./pageStorage";
 import { usePrefs } from "./Prefs";
 import { storeLiveNow } from "./ReadyToSell";
@@ -175,7 +175,7 @@ function OpenedBadge() {
 function StoreOpenedPopup({ lang, slug, name, href, onClose }: Shown & { lang: Lang; onClose: () => void }) {
   const w = words[lang];
   const url = storeUrl(slug);
-  /* the tab's one pop-up place (MerchantPopup.tsx): Bastah's pop-ups wait until this one is closed */
+  /* the tab's one pop-up place (popupSlot.ts): Bastah's pop-ups wait until this one is closed */
   useEffect(() => {
     const took = !popupSlot.open;
     if (took) popupSlot.open = true;

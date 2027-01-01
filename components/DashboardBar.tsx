@@ -53,6 +53,7 @@ import { DkIcon, type DkIconName } from "./dash/Icon";
 import { Toaster } from "./dash/Toast";
 import { PillGroup } from "./dash/PillGroup";
 import { openDesigner } from "./openDesigner";
+import { holdScrollOnPhone } from "./scrollLock";
 import { menuEntries, menuFoot, tt, type Section } from "./dashMenu";
 
 export type { Section } from "./dashMenu";
@@ -214,7 +215,7 @@ export function BellPanel({
     <div role="dialog" aria-label={n.title} className={`${className} dk-bellpop overflow-hidden rounded-[18px] border border-dk-line bg-white text-dk-ink`}>
       <div className="flex items-center justify-between gap-3 px-5 pt-[18px]">
         <h2 className="font-display text-lg font-bold leading-tight">{n.title}</h2>
-        <button type="button" onClick={onMarkAll} disabled={unread === 0} className="py-1.5 font-display text-[12.5px] font-semibold text-[rgb(var(--brand-deep))] underline-offset-[3px] enabled:hover:underline disabled:cursor-default disabled:text-dk-muted">
+        <button type="button" onClick={onMarkAll} disabled={unread === 0} className="py-1.5 font-display text-[12.5px] font-semibold text-[rgb(var(--brand-deep))] underline-offset-[3px] enabled:hover:underline max-md:min-h-[44px] disabled:cursor-default disabled:text-dk-muted">
           {n.markAll}
         </button>
       </div>
@@ -232,7 +233,7 @@ export function BellPanel({
       </div>
 
       {items.length > 0 ? (
-        <ul className="max-h-[min(400px,55vh)] overflow-y-auto py-1">
+        <ul className="max-h-[min(400px,55vh)] overflow-y-auto py-1 max-md:max-h-[min(400px,calc(100dvh-290px))]">
           {items.map((item, k) => (
             <li key={item.id} className="dk-reveal" style={{ animationDelay: `${k * 0.03}s`, animationDuration: ".45s" }}>
               <button type="button" onClick={() => onPick(item.id)} className={`flex w-full items-start gap-3 px-5 py-3 text-start transition-colors duration-200 ${item.read ? "hover:bg-dk-hover" : "bg-[rgb(var(--brand)/0.06)] hover:bg-[rgb(var(--brand)/0.11)]"}`}>
@@ -580,6 +581,8 @@ export function DashboardBar({
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  /* the page behind the phone's menu stays where it is */
+  useEffect(() => (mobileOpen ? holdScrollOnPhone() : undefined), [mobileOpen]);
   /* the menu holding the open page starts open  */
   const [openKey, setOpenKey] = useState<string | null>(parentOf ?? (["orders", "products", "marketing", "store", "pages"].includes(active) ? active : null));
 
@@ -786,15 +789,16 @@ export function DashboardBar({
 
           <GlobalSearch />
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
             {/* the courier-proof mark and the support tickets button are the app's own (owner's choice) */}
             {action}
             <ProofMark />
+            {/* (on a phone support is «المساعدة» in the side menu and a row of the account's menu, so the bar stays short) */}
             <MenuLink
               href="/support"
               data-nav-item
               aria-label={support.title}
-              className={`dk-ibtn group ${active === "support" ? "border-brand" : ""}`}
+              className={`dk-ibtn group max-md:!hidden ${active === "support" ? "border-brand" : ""}`}
             >
               {tt("headset")}
               <TopTip>{support.title}</TopTip>

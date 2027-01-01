@@ -101,7 +101,7 @@ export function InfoNote({ title, text, more }: { title: string; text: string; m
         onClick={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="grid h-[26px] w-[26px] cursor-help place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="grid h-[26px] w-[26px] cursor-help place-items-center rounded-full max-md:relative max-md:after:absolute max-md:after:-inset-[9px] max-md:after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <svg viewBox="0 0 24 24" width={22} height={22} aria-hidden fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="dk-i2">
           <path className="dk-tn" stroke="none" d={CIRCLE} />

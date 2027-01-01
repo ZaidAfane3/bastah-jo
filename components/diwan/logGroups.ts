@@ -21,6 +21,7 @@ export const STAFF_GROUPS = {
   support: { en: "Support", ar: "الدعم", is: ["ticket.", "tickets.", "complaint.", "store_report.", "document."] },
   marketing: { en: "Marketing", ar: "التسويق", is: ["announcement.", "popup.", "campaign.", "merchant_campaign.", "page.", "website."] },
   themes: { en: "Themes", ar: "الثيمات", is: ["theme.", "marketplace."] },
+  claude: { en: "Claude", ar: "Claude", is: ["claude."] },
   settings: { en: "Settings", ar: "الإعدادات", is: ["settings.", "flag.", "media."] },
 } satisfies LogGroups;
 

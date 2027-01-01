@@ -11,6 +11,8 @@
    presses "Checkout" on the added card                his details, a page    -                            -
    presses "Buy it now"                                its own details        -                            -
    opens a reminder's link                             the products (*)       -                            -
+   comes back to the store: the order he left it
+     with is in (Cart.tsx toShow)                       its thank-you (*)      its thank-you                after it closes
    opens a product, a category, a page, his account,
      search results or a part of the home page         stays closed           closes: what opened shows    closes: what opened shows
    changes the language, types in the search, opens
@@ -37,8 +39,8 @@ export type CartNow = {
 export type CartKind = { page: boolean; side: boolean };
 export type CartMove =
   /* header: its cart button. added: a product just added opens it. view, checkout: the added card's (or box's) two
-     buttons. link: a reminder's link. history: Back or Forward came to the cart page's own place */
-  | { to: "open"; from: "header" | "added" | "view" | "checkout" | "link" | "history" }
+     buttons. link: a reminder's link. thanks: the order he left the page with is in. history: Back or Forward came to the cart page's own place */
+  | { to: "open"; from: "header" | "added" | "view" | "checkout" | "link" | "thanks" | "history" }
   | { to: "buy"; item: Record<string, number> }
   /* the side panel's "View cart" and "Checkout" */
   | { to: "widen" }

@@ -136,6 +136,22 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 .dk-dp-fb:disabled { opacity: .4; pointer-events: none; }
 .dk-dp-fb:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 1px; }
 
+/* on a phone: days and arrows a thumb can hit (seven days of 44px, 40px on a narrow one) */
+@media (max-width: 767.98px) {
+  .dk-dp-pop { --dp-d: min(44px, calc((100vw - 42px) / 7)); }
+  .dk-dp-mon { width: calc(var(--dp-d) * 7); }
+  .dk-dp-head { height: 44px; }
+  .dk-dp-nav { width: 44px; height: 44px; }
+  .dk-dp-title { height: 44px; }
+  .dk-dp-tbtn { height: 44px; }
+  .dk-dp-wk span, .dk-dp-cell, .dk-dp-day { width: var(--dp-d); }
+  .dk-dp-cell, .dk-dp-day { height: 44px; }
+  .dk-dp-gw { height: 272px; }
+  .dk-dp-gw.dk-dp-tall { height: 302px; }
+  .dk-dp-page { grid-template-columns: repeat(7, var(--dp-d)); grid-template-rows: repeat(6, 44px); }
+  .dk-dp-fb { min-height: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dk-dp-field, .dk-dp-day, .dk-dp-day > b, .dk-dp-cell::before, .dk-dp-nav, .dk-dp-ymb, .dk-dp-sum b { transition: none; }
 }

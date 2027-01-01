@@ -12,10 +12,13 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 type Db = { orders: Record<string, unknown>[]; hist: Record<string, unknown>[]; refunds?: Record<string, unknown>[] };
 const data: Db = { orders: [], hist: [] };
+const changesOf = (id: string) => data.hist.filter((h) => h.store_order_id === id).map((h, i) => [i + 1, h.field, h.from_value ?? "", h.to_value, new Date(String(h.changed_at)).getTime()].join(",")).join(";") || null;
 const query = async (sql: string) => {
-  if (sql.includes("FROM order_status_history")) return { rows: data.hist };
+  /* the period's orders: the fake gives them all (which are read: server/walletPeriod.pg.test.ts), each with its changes
+     as the SQL writes them */
+  if (sql.includes("AS changes")) return { rows: data.orders.map((o) => ({ ...o, changes: changesOf(String(o.id)) })) };
+  if (sql.includes("UNION")) return { rows: data.orders.map((o) => ({ id: o.id })) };
   if (sql.includes("FROM store_orders o") && sql.includes("count(*)")) return { rows: [{ n: 0 }] };
-  if (sql.includes("FROM store_orders o")) return { rows: data.orders };
   if (sql.includes("customer_name FROM store_orders")) return { rows: data.orders.map((o) => ({ id: o.id, customer_name: `Customer ${o.id}` })) };
   if (sql.includes("FROM order_refunds")) return { rows: data.refunds ?? [] };
   if (sql.includes("FROM shops")) return { rows: [{ name: "S", store_number: 1 }] };

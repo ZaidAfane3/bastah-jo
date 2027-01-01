@@ -81,3 +81,12 @@ a.af-btn:hover { border-color: rgb(var(--card) / 0.6); }
 /* English reads left to right: the arrows point the story's way */
 .af[dir="ltr"] .af-arrow { transform: scaleX(-1); }
 .af { margin-bottom: 16px; }
+
+/* on a phone: less room around the money and smaller pictures, so the carts themselves start higher */
+@media (max-width: 767.98px) {
+  .af-side { padding: 20px; gap: 10px; }
+  @container af (max-width: 900px) {
+    .af-frames { gap: 10px; padding: 16px; }
+    .af-frame { grid-template-columns: 30% minmax(0, 1fr); gap: 14px; }
+  }
+}

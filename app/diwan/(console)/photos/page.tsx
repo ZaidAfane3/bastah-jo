@@ -5,7 +5,7 @@ import { countNum } from "@/components/arCount";
 import { DkIcon } from "@/components/dash/Icon";
 import { CreditsChange } from "@/components/diwan/CreditsChange";
 import { FilterBar } from "@/components/diwan/Filters";
-import { PhotosSkeleton } from "@/components/diwan/skeletons";
+import { PhotoFiguresSkeleton, PhotosSkeleton } from "@/components/diwan/skeletons";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { Badge, Btn, card, chip, DataTable, Empty, field, Figures, Loaded, LoadMore, PageHead, td, useApi, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
 import { oneOf, shaped, useListScroll, useListState } from "@/components/diwan/useListState";
@@ -156,7 +156,7 @@ function Overview() {
   /* on one line, however narrow its column */
   const money = (n: number) => <Jod n={n} lang={lang} className="whitespace-nowrap" curClass="text-[0.45em] font-semibold tracking-normal" />;
   return (
-    <Loaded s={s} skeleton={<div aria-hidden className="h-[118px] rounded-[18px] bg-fg/[0.06]" />}>
+    <Loaded s={s} skeleton={<PhotoFiguresSkeleton />}>
       {(d) => (
         <>
           {(!d.on || !d.ready) && (

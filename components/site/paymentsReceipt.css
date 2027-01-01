@@ -51,3 +51,12 @@
 /* Added: the English page's printed words read left to right (PaymentsReceipt.tsx gives .rc-body dir="ltr"); the
    logical properties above (inset-inline-start, justify-content) then mirror the lines, the stamp and the total. */
 .rc-stage .rc-body[dir="ltr"] { direction: ltr; }
+
+/* On a phone: the picture takes the row's whole width and what is printed is larger, so it can be read */
+@media (max-width: 639px) {
+  .lp .media-pad:has(.rc-stage) { padding: 0; background: none; }
+  .lp .ui:has(> .rc-stage) { padding: 18px 10px; }
+  .rc-body { left: calc(134 * var(--u)); width: calc(292 * var(--u)); }
+  .rc-row { gap: calc(7 * var(--u)); }
+  .rc-name, .rc-amt, .rc-total-label { font-size: calc(18 * var(--u)); }
+}

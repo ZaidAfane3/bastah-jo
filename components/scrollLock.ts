@@ -18,3 +18,9 @@ export function holdScroll(): () => void {
     if (--holds === 0) document.body.style.overflow = before;
   };
 }
+
+/** The pages' phone layout (Tailwind's `md:` starts at 768px) */
+export const PHONE = "(max-width: 767.98px)";
+
+/** The same, only on a phone: for a side menu or drawer that leaves the page scrolling behind it on a larger screen */
+export const holdScrollOnPhone = () => (window.matchMedia?.(PHONE).matches ? holdScroll() : () => {});

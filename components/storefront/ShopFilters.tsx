@@ -5,6 +5,7 @@ import type { Lang } from "../content";
 import { plainAmount } from "../digits";
 import { typedMoney } from "../records";
 import { categoryPageOf, choicesOf, filterProducts, NOTHING_PICKED, pickedCount, sortProducts, SORT_KEYS, type CategoryPageConfig, type Choice, type FilterKey, type Picked, type SortKey } from "./filters";
+import { useFill } from "./fillList";
 import { icons } from "./parts";
 import { productCount } from "./search";
 import type { StoreProduct } from "./useStoreData";
@@ -86,11 +87,13 @@ type Props = {
   /* the store's categories in its order (each sub-category right after its main: storeCategories), for the order of
      the category filters; none: the order the products have them */
   catOrder?: string[];
+  /* the cards after the first ones follow by themselves (fillList.ts) */
+  gradual?: boolean;
   /* the grid of the products shown (sorted and filtered), with the number of columns it has room for */
   children: (shown: StoreProduct[], cols: number) => React.ReactNode;
 };
 
-export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, keepAs, perRow, priceLanguage, catOrder, children }: Props) {
+export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, keepAs, perRow, priceLanguage, catOrder, gradual = false, children }: Props) {
   const t = words[lang];
   const set = categoryPageOf(cfg);
   const was = keepAs ? kept.get(keepAs) : undefined;
@@ -144,6 +147,9 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
   /* the product grid's own number; beside the filters column, one fewer (never under 2) so the cards keep their size */
   const wide = perRow?.columns ?? 4;
   const cols = compact ? perRow?.phone ?? 2 : side ? Math.max(2, wide - 1) : wide;
+
+  /* the filters, the sorting and the counts go over every product, drawn yet or not */
+  const drawn = useFill(shown.length, JSON.stringify([keepAs, live, sortNow]), cols, gradual);
 
   const group = (k: FilterKey) => {
     const title = <p className="mb-2.5 text-xs font-extrabold uppercase tracking-wide opacity-70">{t.titles[k]}</p>;
@@ -248,7 +254,7 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
         {side && <aside className="sticky top-[calc(var(--sf-head,0px)+1.5rem)]">{panel}</aside>}
         <div className="min-w-0">
           {shown.length ? (
-            children(shown, cols)
+            children(drawn < shown.length ? shown.slice(0, drawn) : shown, cols)
           ) : (
             <div className="grid place-items-center py-14 text-center">
               <span className="grid h-20 w-20 place-items-center rounded-full bg-black/[0.05]">

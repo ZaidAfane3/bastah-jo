@@ -4,6 +4,7 @@
    account_id is the shop's id everywhere. Money is in JOD with 3 decimals (fils). */
 
 import { CONNECT_SCHEMA } from "./connect/schema";
+import { STAFF_CONNECT_SCHEMA } from "./staffConnect/schema";
 import { foldReferenceSql } from "./planTransfers";
 import { SHOPPER_SCHEMA } from "./shopperSchema";
 
@@ -296,7 +297,7 @@ export const DIWAN_SCHEMA = `
      One per order, made by the shopper from his account on the store once the order was delivered, and changed by him
      later. show_on_store: he allowed it on the store's page (its reviews block), with only name (the first word of his
      order's name, sealed) and city (his order's city when it is one of Jordan's cities). text is sealed too. Goes with
-     its order, and with his shopper account when he deletes it (server/shoppers.ts deleteShopper). */
+     its order, and with his shopper account when it is deleted (server/shoppers.ts deleteShopper). */
   CREATE TABLE IF NOT EXISTS store_ratings (
     id            BIGSERIAL PRIMARY KEY,
     order_id      BIGINT NOT NULL UNIQUE REFERENCES store_orders (id) ON DELETE CASCADE,
@@ -2253,4 +2254,6 @@ export const DIWAN_SCHEMA = `
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */
 ${CONNECT_SCHEMA}
+  /* ---------- the apps Bastah's team allowed to read Diwan (owner, 1 Jan 2027): server/staffConnect ---------- */
+${STAFF_CONNECT_SCHEMA}
 `;

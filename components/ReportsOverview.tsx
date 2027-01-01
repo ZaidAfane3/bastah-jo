@@ -17,7 +17,7 @@ import { useStoreVisits } from "./storeVisits";
 import { type VisitStats } from "./visitStats";
 import { ordersCopy } from "./ordersContent";
 import { periodSpans, salesSeries, sharesOf, type CountedOrder, type PayKey, type Period } from "./storeNumbers";
-import { jordanDayKey, jordanDayStart, jordanParts, dateText } from "./jordanTime";
+import { jordanDayKey, jordanDayStart, jordanMonthEnd, jordanParts, dateText } from "./jordanTime";
 import { useStoreOrders, type StoreOrders } from "./useStoreOrders";
 import { usePageTitle } from "./pageTitle";
 import { Change, changeOf } from "./reportBits";
@@ -25,6 +25,7 @@ import { merchantMoney, jodText, MERCHANT_MONEY } from "./moneyText";
 import { countNum } from "./arCount";
 import { reportsCopy } from "./reportsContent";
 import { PaymentMark } from "./PaymentMethodIcon";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { activityData, ReportsActivity, Seg } from "./ReportsActivity";
 import { ReportSections, SECTION_TABS, type SectionTab } from "./ReportSections";
 import { bestSellers, monthEnded, monthOf, monthsOfPeriod, monthsStatus, pageFigures, previousPeriod, periodFigures, SETTLE_MS, type MonthState, type PageFigures } from "./closedMonths";
@@ -180,7 +181,7 @@ function BestSellers({ figures, products, lang, wide }: { figures: PageFigures; 
             <div key={t.name} className="rp-best">
               <div className="rp-thumb">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the product's own picture (data or /media), as the Products page shows it */}
-                {pic ? <img src={pic} alt="" /> : <Ico k="box" size={22} />}
+                {pic ? <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" /> : <Ico k="box" size={22} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="rp-best-row">
@@ -557,6 +558,12 @@ export function ReportsOverview({ lang }: { lang: "ar" | "en" }) {
         {status && (
           <p className="rp-closed" role="status">
             {status}
+          </p>
+        )}
+        {/* on a phone the line's place is kept while the month is read, so nothing under it moves when it comes */}
+        {!status && isLive && data.state === "loading" && (
+          <p className="rp-closed rp-closed-wait md:hidden" aria-hidden>
+            <span>{w.openMonth(closedDay(jordanMonthEnd(now.getTime()), lang))}</span>
           </p>
         )}
         <div className="rp-bar">

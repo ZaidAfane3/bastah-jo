@@ -10,7 +10,8 @@
    sticky header, or a panel it scrolls inside). Mounted once by DashboardBar, so it lives only on dashboard pages.
    A box marked data-dsb-gap (the order board's columns, components/Orders.tsx) gets
    its bar OUTSIDE it instead: centred in the gap on its right side (the grid's gap), beside its cards only (under its
-   sticky title, its first child), with 8px free at the top and bottom. */
+   sticky title, its first child), with 8px free at the top and bottom.
+   A long list marked data-dsb-rows (the products', components/Products.tsx) gets its own bar, but nothing in its rows does. */
 
 import { useEffect } from "react";
 
@@ -122,14 +123,18 @@ export function DashScrollbars() {
       recs.delete(rec.el);
     };
 
+    /* what is inside a long list's rows is not looked at: thousands of elements, none of which scrolls, and asking the size
+       of one out of view makes the browser lay it out (.pp-r's content-visibility) */
+    const inRows = (n: Node) => (n.parentElement?.hasAttribute("data-dsb-rows") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+
     /* the boxes that scroll up and down inside the dashboard (a cheap size check first, the style only for those) */
     function scan() {
       scanT = null;
       const found = new Set<HTMLElement>([root()]);
       document.querySelectorAll<HTMLElement>(".dash").forEach((d) => {
         if (d.parentElement?.closest(".dash")) return; /* the outer one already covers it */
-        const all = [d, ...Array.from(d.getElementsByTagName("*"))];
-        for (const n of all) {
+        const walk = document.createTreeWalker(d, NodeFilter.SHOW_ELEMENT, inRows);
+        for (let n: Node | null = d; n; n = walk.nextNode()) {
           const el = n as HTMLElement;
           if (el.scrollHeight > el.clientHeight + 1 && el.clientHeight >= 40 && !el.closest(SKIP) && scrollsY(el)) found.add(el);
         }

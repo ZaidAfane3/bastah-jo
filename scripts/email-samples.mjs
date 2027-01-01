@@ -257,6 +257,7 @@ const EMAILS = [
   ],
 
   /* ---- Diwan staff ---- */
+  [STAFF, "Website contact message", "A visitor wrote from the website's Contact page: sent to the support address set in Diwan. A reply goes to the visitor.", staffPlain((l) => W.siteContactEmail(l, { name: S.customer[l], email: "sara@example.com", message: tr("مرحبًا، أريد أن أفتح متجرًا للعطور. من أين أبدأ؟", "Hi, I want to open a perfume store. Where do I start?")(l) }))],
   [STAFF, "Diwan sign-in code", "A team member signs in to Diwan.", staffCoded((l) => W.staffSigninCodeEmail(l, S.minutes))],
   [STAFF, "Approve a Diwan email change", "A team member changes their email: sent to the current address first.", staffCoded((l) => W.staffEmailApproveEmail(l, S.minutes, "la••••@gmail.com"))],
   [STAFF, "Confirm the new Diwan email", "Then sent to the new address.", staffCoded((l) => W.staffEmailCodeEmail(l, S.minutes))],

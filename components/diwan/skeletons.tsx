@@ -29,6 +29,22 @@ export const CampaignsSkeleton = () => <SkelTable cols={7} />;
 /** Plans: the stores by where they stand with their plan */
 export const PlansSkeleton = () => <SkelTable cols={5} />;
 
+/** Photos: this month's six figures (ui.tsx Figures), two a row on a phone */
+export const PhotoFiguresSkeleton = () => (
+  <>
+    <div aria-hidden className="grid grid-cols-2 gap-y-6 border-y border-fg/10 py-6 sm:hidden">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="px-1">
+          <SkelLine text="text-[13px]" bar="h-3 w-28" />
+          <Bone className="mt-1 h-[34px] w-14 !rounded-lg" />
+          <div className="mt-2 flex h-[15px] items-center"><Bone className="h-2.5 w-24" /></div>
+        </div>
+      ))}
+    </div>
+    <div aria-hidden className="h-[118px] rounded-[18px] bg-fg/[0.06] max-sm:hidden" />
+  </>
+);
+
 /** Photos: the pairs of pictures, or the stores that made them */
 export const PhotosSkeleton = ({ table = 0 }: { /** the columns of the stores' or the credits' table */ table?: number }) =>
   table ? <SkelTable cols={table} /> : (
@@ -42,7 +58,7 @@ export const PhotosSkeleton = ({ table = 0 }: { /** the columns of the stores' o
 export const StaffSkeleton = () => (
   <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
     {Array.from({ length: 4 }, (_, i) => (
-      <div key={i} className={`${card} flex min-h-[341px] flex-col items-center`}>
+      <div key={i} className={`${card} flex min-h-[341px] flex-col items-center max-sm:min-h-[257px]`}>
         <Bone className="mb-2.5 h-14 w-14 !rounded-full" />
         <div className="flex h-[21px] items-center"><Bone className="h-4 w-24" /></div>
         <Bone className="mt-1.5 h-3 w-32" />
@@ -51,11 +67,12 @@ export const StaffSkeleton = () => (
           <Bone className="h-[21px] w-28" />
         </div>
         <Bone className="mt-3.5 h-3 w-36" />
-        <Bone className="mt-2 h-3 w-16" />
-        <div className="mt-auto flex flex-col items-center gap-1.5 pt-3">
-          <Bone className="h-8 w-32" />
-          <Bone className="h-8 w-44" />
-          <Bone className="h-8 w-28" />
+        <Bone className="mt-2 h-3 w-16 max-sm:hidden" />
+        {/* (on a phone the card is the whole width: its buttons are in one row) */}
+        <div className="mt-auto flex flex-col items-center gap-1.5 pt-3 max-sm:flex-row">
+          <Bone className="h-8 w-32 max-sm:h-[44px] max-sm:w-[59px]" />
+          <Bone className="h-8 w-44 max-sm:h-[44px] max-sm:w-[99px]" />
+          <Bone className="h-8 w-28 max-sm:h-[44px]" />
         </div>
       </div>
     ))}
@@ -64,7 +81,15 @@ export const StaffSkeleton = () => (
 
 /* ---------- lists of cards ---------- */
 export const AnnouncementsSkeleton = () => <SkelList n={4} lines={3} side />;
-export const PagesSkeleton = () => <SkelList n={4} lines={2} side />;
+/* (the articles, and the campaigns to merchants, are a table: on a phone their place has a table's shape) */
+const ListOrTable = ({ lines, cols }: { lines: number; cols: number }) => (
+  <>
+    <div className="md:hidden"><SkelTable cols={cols} rows={3} /></div>
+    <div className="max-md:hidden"><SkelList n={4} lines={lines} side /></div>
+  </>
+);
+export const PagesSkeleton = () => <ListOrTable lines={2} cols={5} />;
+export const MerchantCampaignsSkeleton = () => <ListOrTable lines={3} cols={4} />;
 
 /** Pop-ups: each one a card with its small picture, its words and its four numbers, then its buttons on a strip below */
 export const PopupsSkeleton = () => (
@@ -101,6 +126,20 @@ export const PopupsSkeleton = () => (
 export const DocumentsSkeleton = () => <SkelTable cols={4} rows={4} />;
 export const EmailsSkeleton = () => <SkelTable cols={3} rows={5} />;
 export const SigninsSkeleton = () => <SkelTable cols={4} rows={3} />;
+/** Diwan in Claude: the card with the address and its steps, then what is connected */
+export const ClaudeSkeleton = () => (
+  <>
+    <div className={`${card} max-w-[820px]`}>
+      <Bone className="h-4 w-44" />
+      <Bone className="mt-4 h-[66px] w-full !rounded-[14px]" />
+      <div className="mt-5 grid gap-3">
+        {[0, 1, 2].map((i) => <Bone key={i} className="h-6 w-4/5" />)}
+      </div>
+      <Bone className="mt-5 h-20 w-full !rounded-[14px]" />
+    </div>
+    <div className="mt-7"><SkelTable cols={4} rows={2} /></div>
+  </>
+);
 export const ComplaintsSkeleton = () => <SkelTable cols={4} rows={5} />;
 
 /** Bugs and ideas: cards three in a row (its kind and status, the title, the words, who and when at the foot) */
@@ -204,9 +243,10 @@ export const FunnelSkeleton = () => (
 export const PaymentsSkeleton = () => (
   <div className="space-y-6">
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <SkelLine text="text-lg font-extrabold" bar="h-5 w-40" />
-        <Bone className="h-3 w-64" />
+      {/* (on a phone the totals are on a line under the title, as there) */}
+      <div className="mb-3 flex items-baseline justify-between gap-2 max-sm:flex-col max-sm:items-start">
+        <SkelLine text="text-lg font-extrabold" bar="h-5 w-40" className="max-sm:w-full" />
+        <Bone className="h-3 w-64 max-sm:my-[6.5px]" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
         {Array.from({ length: 4 }, (_, i) => (
@@ -270,16 +310,17 @@ export const ShipOrderCardsSkeleton = () => (
     {Array.from({ length: 4 }, (_, i) => (
       <li key={i} className={`${card} p-0`}>
         <div className="p-4 sm:p-5">
-          <div className="flex h-7 items-center gap-3">
+          <div className="flex h-7 items-center gap-3 max-sm:h-[55px] max-sm:flex-wrap max-sm:content-between max-sm:gap-x-3 max-sm:gap-y-0">
             <Bone className="h-7 w-14 !rounded-lg" />
             <Bone className="h-[21px] w-16" />
             <Bone className="h-[21px] w-20" />
             <Bone className="h-3 w-24" />
             <Bone className="ms-auto h-3.5 w-12" />
           </div>
-          <div className="mt-3 grid h-[52px] gap-3 sm:grid-cols-3">
+          {/* (on a phone one under the other, as tall as their words) */}
+          <div className="mt-3 grid h-[52px] gap-3 max-sm:h-auto sm:grid-cols-3">
             {[0, 1, 2].map((c) => (
-              <div key={c} className="space-y-2 pt-0.5">
+              <div key={c} className={`space-y-2 pt-0.5 ${c < 2 ? "max-sm:h-[65px]" : "max-sm:h-[46px]"}`}>
                 <Bone className="h-2.5 w-16" />
                 <Bone className="h-3.5 w-24" />
                 <Bone className="h-2.5 w-14" />
@@ -508,8 +549,8 @@ export function ChatPaneSkeleton() {
       <div className="flex h-[69px] shrink-0 items-center gap-2.5 border-b border-dk-line px-[18px]">
         <Bone className="h-7 w-7 shrink-0 !rounded-[8px]" />
         <div className="min-w-0 flex-1 space-y-2">
-          <Bone className="h-3.5 w-28" />
-          <Bone className="h-3 w-48" />
+          <Bone className="h-3.5 w-28 max-sm:max-w-full" />
+          <Bone className="h-3 w-48 max-sm:max-w-full" />
         </div>
         <Bone className="h-8 w-16" />
         <Bone className="h-8 w-24" />
@@ -544,10 +585,10 @@ export const ComplaintsBarSkeleton = () => <SkelBar tabs={w(58, 45, 95, 60, 41)}
 export const CampaignsBarSkeleton = () => <SkelBar tabs={w(41, 75, 53, 77, 61)} filters={false} />;
 export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search="w-56" />;
 export const PaymentsBarSkeleton = () => <SkelBar tabs={w(45, 128, 150)} chips={false} search="w-10 rounded-full" />;
-export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 68)} />;
+export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 62, 68)} />;
 export const MerchantLogBarSkeleton = () => <SkelBar tabs={w(104, 78, 68, 74, 88, 56, 132)} />;
 export const FeedbackBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} filters={false} end={w(113, 44, 50).map((x) => <Bone key={x} className="h-[31px]" style={{ width: x }} />)} />;
-export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search="w-56 2xl:w-64" />;
+export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search="w-56 max-sm:w-full 2xl:w-64" />;
 
 /** A ticket or a bug report: the conversation */
 export const ChatSkeleton = SkelChat;

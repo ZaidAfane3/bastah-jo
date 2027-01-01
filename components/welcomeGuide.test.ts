@@ -36,7 +36,7 @@ const changed = () => [...page.waiting].forEach((f) => f());
 vi.mock("./HeardAbout", () => ({ heardAboutPending: () => page.heard, onHeardAboutChange: on }));
 /* the card's code, as the browser gets it */
 vi.mock("./WelcomeGuide", () => ({ loadGuideCard: () => page.card }));
-vi.mock("./MerchantPopup", () => ({ popupSlot: page.slot, onPopupSlot: on, popupSlotChanged: changed, watchStarted: () => ({ busy: () => page.busy, stop: () => {} }) }));
+vi.mock("./popupSlot", () => ({ popupSlot: page.slot, onPopupSlot: on, popupSlotChanged: changed, watchStarted: () => ({ busy: () => page.busy, stop: () => {} }) }));
 
 /* the server: its answer to the ask, and what it was sent. Down: no answer. */
 let server: { ask?: boolean; step?: number | null; status: number };

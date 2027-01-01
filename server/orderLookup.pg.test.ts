@@ -85,6 +85,22 @@ describe.skipIf(!ok)("an order found again by its checkout's key", () => {
     expect(JSON.parse((await pool.query(`SELECT value FROM store_data WHERE account_id = $1 AND key = 'seen-coupons'`, [id])).rows[0].value)[0].used).toBe(1);
   }, 30_000);
 
+  it("sent again with its own key: the order as it is, whatever he sends now; once it is over, the answer says so", async () => {
+    const slug = await store(2);
+    const key = `lookup-key-${++n}-itself`;
+    const first = await place(slug, key, "delivery", undefined, 1, { note: "No nuts" });
+    const row = async () => (await pool.query(`SELECT o.* FROM store_orders o JOIN shops s USING (account_id) WHERE s.slug = $1`, [slug])).rows;
+    const was = await row();
+    const { result, order } = (await place(slug, key, "pickup", undefined, 1, { note: "", address: "Street 9" })).body as { result: string; order: object };
+    expect([result, order]).toEqual(["ok", { ...(first.body as { order: object }).order, contact: expect.any(Object) }]);
+    expect(await row()).toEqual(was);
+    for (const [status, over] of [["pending", undefined], ["processing", undefined], ["shipping", undefined], ["delivered", true], ["cancelled", true], ["refunded", true]] as const) {
+      await pool.query(`UPDATE store_orders SET status = $2 WHERE account_id = $1`, [was[0].account_id, status]);
+      const found = (await so.findStoreAttempt(slug, key)).body as { order?: { over?: boolean } };
+      expect([status, found.order?.over]).toEqual([status, over]);
+    }
+  }, 30_000);
+
   it("another speed after a lost answer: the order has it, at its price", async () => {
     const slug = await store(2);
     await pool.query(`UPDATE store_data d SET value = jsonb_set(d.value::jsonb, '{shipping,options}', $2::jsonb)::text FROM shops s WHERE s.account_id = d.account_id AND s.slug = $1 AND d.key = 'seen-setup'`, [slug, JSON.stringify([OPTION])]);

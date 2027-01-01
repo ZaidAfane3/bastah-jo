@@ -11,6 +11,7 @@ import { useProofs } from "./proofStatus";
 import { proofSent } from "./sellWhy";
 import { DashboardBar } from "./DashboardBar";
 import { usePrefs } from "./Prefs";
+import { PHONE } from "./scrollLock";
 import { storeUrl } from "./siteAddress";
 import { DashSkeleton } from "./DashSkeleton";
 import { changed, onTop, withFields } from "./store/apply";
@@ -215,7 +216,9 @@ function SetupTasks({ now }: { now: SetupValue }) {
     const li = row?.closest("li");
     if (!row || !li) return;
     const under = parseFloat(getComputedStyle(li).scrollMarginTop) || 0;
-    li.scrollIntoView({ block: row.getBoundingClientRect().top < under ? "start" : "nearest", behavior: "smooth" });
+    /* on a phone a form just opened starts at the top: its end is far below the screen, and "nearest" could leave it there */
+    const fills = view === i && window.matchMedia(PHONE).matches;
+    li.scrollIntoView({ block: fills || row.getBoundingClientRect().top < under ? "start" : "nearest", behavior: "smooth" });
   }, [view, done]);
 
   /* One form open at a time, right under its row: opening another closes the first, the open one's row closes it. */
@@ -308,6 +311,7 @@ function SetupTasks({ now }: { now: SetupValue }) {
               <li key={task.title} className="scroll-mt-36 lg:scroll-mt-24">
                 <button
                   id={`ob-row-${i}`}
+                  data-own-reveal
                   type="button"
                   onClick={() => open(i)}
                   aria-expanded={i < 5 ? isOpen : undefined}

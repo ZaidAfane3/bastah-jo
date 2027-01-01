@@ -121,6 +121,13 @@
 .tst-x:hover { background: rgb(var(--dk-ink) / .06); color: rgb(var(--dk-ink)); }
 .tst-act:focus-visible, .tst-x:focus-visible { box-shadow: 0 0 0 2px rgb(var(--primary)); }
 
+/* on a phone both answer a press on 44px */
+@media (max-width: 767.98px) {
+  .tst-act, .tst-x { position: relative; }
+  .tst-act::before, .tst-x::before { content: ""; position: absolute; inset: -8px; }
+  .tst-act::before { inset: -5px 0; }
+}
+
 /* the time left, along the bottom edge (the new-order pop-up): runs out towards the start side */
 .tst-bar {
   position: absolute;

@@ -126,7 +126,7 @@ export default function FeedbackPage() {
                     <ShopAndOwner id={r.accountId} shop={r.shop} owner={r.owner} truncate className="min-w-0 flex-1 text-xs" />
                     <select
                       aria-label={t("Status", "الحالة")}
-                      className="h-8 rounded-full border border-dk-line bg-white px-2.5 text-xs outline-none focus:border-brand"
+                      className="h-8 rounded-full border border-dk-line bg-white px-2.5 text-xs outline-none focus:border-brand max-sm:h-[44px] max-sm:w-full max-sm:px-3.5"
                       value={r.status}
                       disabled={busy === r.number}
                       onChange={(e) => void setStatusOf(r.number, e.target.value)}

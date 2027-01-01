@@ -11,6 +11,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { brandName, content } from "./content";
 import { hoursAgoText } from "./jordanTime";
 import { DashboardBar } from "./DashboardBar";
+import { CartsShape } from "./DashSkeleton";
 import { usePrefs } from "./Prefs";
 import { kindNow, reload } from "./store/memory";
 import { initialOf } from "./safe";
@@ -756,8 +757,11 @@ export function AbandonedCarts() {
 
         {firstLoad && live ? (
           <div aria-busy="true" className="space-y-4">
-            <div className="cz-sk h-[300px]" />
-            <div className="cz-sk h-[420px]" />
+            <div className="cz-sk h-[300px] max-md:hidden" />
+            <div className="cz-sk h-[420px] max-md:hidden" />
+            <div className="md:hidden">
+              <CartsShape />
+            </div>
           </div>
         ) : (
           <>

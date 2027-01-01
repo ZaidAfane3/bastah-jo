@@ -27,7 +27,9 @@ import { StackToast } from "./dash/Toast";
 import { storeToday } from "./jordanTime";
 import { currencyWord, moneyText } from "./moneyText";
 import { Jod } from "./Jod";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { btnBad, btnGhost, btnInk, CloseX, field, Head, Icon, Modal, tone } from "./discountBits";
+import { thumbArea } from "./touchArea";
 import { details, num, toCoupon, toDraft, validate, type Draft, type Errors } from "./discountDraft";
 
 /* «اختر المنتجات»: his products with search; the ticked ones are kept with Done */
@@ -58,7 +60,7 @@ function ProductsWindow({ w, products, chosen, onDone, onClose }: { w: DiscountW
               <input type="checkbox" checked={on} onChange={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} className="h-[17px] w-[17px] accent-dk-ink" />
               <span className="grid h-[46px] w-[46px] shrink-0 place-items-center overflow-hidden rounded-xl bg-dk-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {pic && <img src={pic} alt="" className="h-full w-full object-cover" />}
+                {pic && <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <b className="truncate text-sm font-semibold">{p.name}</b>
@@ -115,7 +117,7 @@ function Radio<K extends "buyBy" | "getKind" | "cities" | "min">({ k, v, label, 
   const { d, set } = useForm();
   return (
     <>
-      <label className="flex cursor-pointer items-start gap-2.5 py-[7px] text-sm">
+      <label className="flex cursor-pointer items-start gap-2.5 py-[7px] text-sm max-md:py-[11px]">
         <input type="radio" name={`dz-${k}`} checked={d[k] === v} onChange={() => set(k, v)} className="mt-[3px] accent-dk-ink" />
         <span>{label}</span>
       </label>
@@ -126,7 +128,7 @@ function Radio<K extends "buyBy" | "getKind" | "cities" | "min">({ k, v, label, 
 function Check({ on, onChange, label, hint, children }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string; children?: React.ReactNode }) {
   return (
     <>
-      <label className="flex cursor-pointer items-start gap-2.5 py-[7px] text-sm">
+      <label className="flex cursor-pointer items-start gap-2.5 py-[7px] text-sm max-md:py-[11px]">
         <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-[3px] accent-dk-ink" />
         <span>
           {label}
@@ -185,7 +187,7 @@ function Chips({ k, items, same = (a, b) => a === b, keepPicked = false }: { k: 
         {all.map(([v, label]) => {
           const on = d[k].some((x) => same(x, v));
           return (
-            <button key={v} type="button" aria-pressed={on} onClick={() => set(k, on ? d[k].filter((x) => !same(x, v)) : [...d[k], v])} className={`rounded-full border bg-white px-3 py-1.5 text-[12.5px] text-dk-ink transition-colors duration-200 ${on ? "border-dk-ink font-semibold shadow-[inset_0_0_0_1px_rgb(var(--dark))]" : tone.line}`}>
+            <button key={v} type="button" aria-pressed={on} onClick={() => set(k, on ? d[k].filter((x) => !same(x, v)) : [...d[k], v])} className={`rounded-full border bg-white px-3 py-1.5 text-[12.5px] text-dk-ink max-md:min-h-[44px] max-md:px-4 transition-colors duration-200 ${on ? "border-dk-ink font-semibold shadow-[inset_0_0_0_1px_rgb(var(--dark))]" : tone.line}`}>
               {on ? "✓ " : ""}
               {label}
             </button>
@@ -213,16 +215,16 @@ function Browse({ k }: { k: BrowseKey }) {
               return (
                 <span key={p.id} className={`inline-flex items-center gap-1.5 rounded-full border ${tone.line} bg-white py-[5px] pe-2 ps-3 text-[12.5px]`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {pic && <img src={pic} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />}
+                  {pic && <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />}
                   {p.name}
-                  <button type="button" aria-label={`${w.remove}${p.name}`} onClick={() => set(k, d[k].filter((x) => x !== p.id))} className={`rounded-full px-1 py-0.5 text-[11px] leading-none ${tone.muted} hover:bg-dk-line hover:text-dk-ink`}>✕</button>
+                  <button type="button" aria-label={`${w.remove}${p.name}`} onClick={() => set(k, d[k].filter((x) => x !== p.id))} className={`rounded-full px-1 py-0.5 text-[11px] leading-none ${thumbArea} ${tone.muted} hover:bg-dk-line hover:text-dk-ink`}>✕</button>
                 </span>
               );
             })}
             {gone.length > 0 && (
               <span className={`inline-flex items-center gap-1.5 rounded-full border border-dashed ${tone.line} bg-white py-[5px] pe-2 ps-3 text-[12.5px] ${tone.muted}`}>
                 {w.gonePicks(gone.length)}
-                <button type="button" aria-label={`${w.remove}${w.gonePicks(gone.length)}`} onClick={() => set(k, d[k].filter((x) => !gone.includes(x)))} className={`rounded-full px-1 py-0.5 text-[11px] leading-none ${tone.muted} hover:bg-dk-line hover:text-dk-ink`}>✕</button>
+                <button type="button" aria-label={`${w.remove}${w.gonePicks(gone.length)}`} onClick={() => set(k, d[k].filter((x) => !gone.includes(x)))} className={`rounded-full px-1 py-0.5 text-[11px] leading-none ${thumbArea} ${tone.muted} hover:bg-dk-line hover:text-dk-ink`}>✕</button>
               </span>
             )}
           </div>
@@ -358,7 +360,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
   return (
     <FormCtx.Provider value={{ d, set, err, w, products, browse: setBrowsing }}>
       <div className="mb-3 flex items-center gap-2.5">
-        <button type="button" onClick={close} aria-label={w.back} className={`grid h-[38px] w-[38px] place-items-center rounded-full border ${tone.line} bg-white`}>
+        <button type="button" onClick={close} aria-label={w.back} className={`grid h-[38px] w-[38px] place-items-center rounded-full border max-md:h-[44px] max-md:w-[44px] ${tone.line} bg-white`}>
           {lang === "ar" ? "→" : "←"}
         </button>
         <span className={tone.muted}>{w.eyebrow}</span>
@@ -374,7 +376,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
                 <L top={false}>{w.method}</L>
                 <div role="radiogroup" className={`mb-0.5 inline-flex flex-wrap gap-0.5 rounded-full bg-white/70 p-[3px]`}>
                   {(["code", "auto"] as const).map((m) => (
-                    <button key={m} type="button" role="radio" aria-checked={d.method === m} onClick={() => set("method", m)} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 ${d.method === m ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
+                    <button key={m} type="button" role="radio" aria-checked={d.method === m} onClick={() => set("method", m)} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 max-md:min-h-[44px] max-md:px-4 ${d.method === m ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
                       {w.methods[m]}
                     </button>
                   ))}
@@ -385,7 +387,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
               <>
                 <div className={`mb-1.5 flex items-center justify-between ${showAuto ? "mt-3.5" : ""}`}>
                   <label htmlFor="dz-code" className={`text-[12.5px] ${tone.muted}`}>{d.next ? w.prefix : w.code}</label>
-                  <button type="button" onClick={() => set("code", randomCode())} className="text-[12.5px] font-semibold text-dk-brand-ink hover:underline">{w.generate}</button>
+                  <button type="button" onClick={() => set("code", randomCode())} className={`text-[12.5px] font-semibold text-dk-brand-ink hover:underline ${thumbArea}`}>{w.generate}</button>
                 </div>
                 <input id="dz-code" dir="ltr" maxLength={COUPON_MAX.code} autoComplete="off" spellCheck={false} placeholder="RAMADAN20" value={d.code} onChange={(e) => set("code", latin(e.target.value).toUpperCase().replace(/\s+/g, ""))} {...inv("code")} className={field} />
                 <Err k="code" />
@@ -538,7 +540,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
                     <input id="dz-endT" type="time" dir="ltr" value={d.endT} onChange={(e) => set("endT", e.target.value)} className={field} />
                   </div>
                 </div>
-                <button type="button" onClick={() => setD((x) => ({ ...x, endOn: false, end: "" }))} className="mt-3 text-[12.5px] font-semibold text-dk-brand-ink hover:underline">{w.noEnd}</button>
+                <button type="button" onClick={() => setD((x) => ({ ...x, endOn: false, end: "" }))} className={`mt-3 text-[12.5px] font-semibold text-dk-brand-ink hover:underline ${thumbArea}`}>{w.noEnd}</button>
               </>
             ) : (
               <button
@@ -547,7 +549,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
                   setD((x) => ({ ...x, endOn: true }));
                   requestAnimationFrame(() => document.getElementById("dz-end")?.focus());
                 }}
-                className={`mt-3 rounded-full border ${tone.line} bg-white px-3.5 py-[7px] text-[12.5px] font-semibold text-dk-ink`}
+                className={`mt-3 rounded-full border ${tone.line} bg-white px-3.5 py-[7px] text-[12.5px] font-semibold text-dk-ink max-md:min-h-[44px]`}
               >
                 + {w.setEnd}
               </button>

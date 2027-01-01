@@ -12,6 +12,7 @@ import { FlagJO } from "./Flag";
 import { Logo } from "./LogoLink";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
+import { thumbArea } from "./touchArea";
 import type { Lang } from "./content";
 import { isJordanMobile, phoneError, savedMobile, typedPhone } from "./phone";
 import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
@@ -428,6 +429,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     <Field label={c.password} icon={icons.lock} hint={creating ? c.passwordHint : undefined} error={er("password")}>
       <input
         id="s-password"
+        enterKeyHint="go"
         type={showPassword ? "text" : "password"}
         value={form.password}
         onChange={set("password")}
@@ -449,7 +451,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
   );
 
   return (
-    <main className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1fr)_clamp(420px,40vw,560px)]">
+    <main data-signup className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1fr)_clamp(420px,40vw,560px)]">
       {/* Form column */}
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
@@ -459,7 +461,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
           </div>
         </header>
 
-        <div data-lang-fade className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <div data-lang-fade className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10 max-sm:justify-start max-sm:py-6">
           {tour && (
             <p className="mb-5 rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
               {lang === "ar" ? "سجّل دخولك أو أنشئ حسابًا لتجربة المنصة." : "Log in or create an account to try the platform."}
@@ -564,7 +566,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
 
           {/* method post and no named fields: even a send before the page is ready never puts what he typed (the password)
               into the address */}
-          <form method="post" action="#" onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
+          <form method="post" action="#" onSubmit={onSubmit} className="mt-8 space-y-5 max-sm:mt-6 max-sm:flex max-sm:flex-col" noValidate>
             <RequiredNote text={requiredNote[lang]} show={hasErrors(errors)} />
             {notice && tab === "login" && (
               <p role="status" className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
@@ -597,7 +599,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                       }}
                       placeholder={c.phonePh}
                       autoComplete="tel-national"
-                      className="h-full flex-1 bg-transparent px-3 outline-none placeholder:text-muted/70"
+                      className="h-full flex-1 bg-transparent px-3 outline-none max-sm:w-0 placeholder:text-muted/70"
                     />
                   </span>
                 </Field>
@@ -606,7 +608,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             ) : (
               <>
                 <Field label={c.loginId} icon={icons.user} error={er("loginId")}>
-                  <input id="s-loginId" maxLength={EMAIL_MAX} value={form.loginId} onChange={set("loginId")} placeholder={c.loginIdPh} autoComplete="username" aria-required aria-invalid={!!errors.loginId} className={`${inputClass} ps-11 ${errors.loginId ? bad : ""}`} />
+                  <input id="s-loginId" maxLength={EMAIL_MAX} value={form.loginId} onChange={set("loginId")} placeholder={c.loginIdPh} autoComplete="username" inputMode="email" aria-required aria-invalid={!!errors.loginId} className={`${inputClass} ps-11 ${errors.loginId ? bad : ""}`} />
                 </Field>
                 {passwordField}
                 <div>
@@ -617,7 +619,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                       setNotice(null);
                       setForgot(true);
                     }}
-                    className="text-sm font-medium text-primary hover:underline"
+                    className={`text-sm font-medium text-primary hover:underline ${thumbArea}`}
                   >
                     {c.forgot}
                   </button>
@@ -627,11 +629,11 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             </div>
             </div>
 
-            {/* New here? A small line under the sign-in form that goes to registration */}
+            {/* New here? A small line under the sign-in form that goes to registration; on a phone it comes after the main button */}
             {tab === "login" && (
-              <p className="text-center text-xs text-muted">
+              <p className="text-center text-xs text-muted max-sm:order-1">
                 {lang === "ar" ? "ليس لديك حساب؟" : "Don't have an account?"}{" "}
-                <button type="button" onClick={() => changeTab("create")} className="font-semibold text-primary underline-offset-2 hover:underline">
+                <button type="button" onClick={() => changeTab("create")} className={`font-semibold text-primary underline-offset-2 hover:underline ${thumbArea}`}>
                   {lang === "ar" ? "أنشئ حسابًا" : "Create one"}
                 </button>
               </p>

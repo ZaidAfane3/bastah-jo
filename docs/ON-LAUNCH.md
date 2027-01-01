@@ -21,8 +21,8 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       well for a few weeks.
 
 - [ ] **Allow search engines** at launch: `SEARCH_INDEXING=on` in the server's `.env` (app/robots.ts). Until then
-      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). The sitemap never names a store, after launch too (owner, 29 Dec 2026). It must also be added to docker-compose.yml's app `environment` first
-      (Zaid): without that the value in `.env` never reaches the app. Never set it on a test server.
+      https://bastah.co/robots.txt closes everything but the guide for AI apps (`/SKILL.md`). The sitemap never names a store, after launch too (owner, 29 Dec 2026). docker-compose.yml passes it to the app
+      (30 Dec 2026). Never set it on a test server.
 - [ ] **Always Use HTTPS**: Cloudflare > SSL/TLS > Edge Certificates > "Always Use HTTPS". Checked again 29 Dec 2026:
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
       visit).
@@ -56,7 +56,8 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
-None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and `CUSTOM_DOMAIN_*` is there yet (checked 29 Dec 2026).
+`server/serverSettings.test.ts` fails when one is forgotten. Not there yet, as what they are for is still off: `WHATSAPP_*` and
+`OPENROUTER_API_KEY` (30 Dec 2026).
 
 - [ ] **Already there, keep as they are:** `POSTGRES_PASSWORD` (docker-compose.yml makes `DATABASE_URL` from it) and `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
       saved, and a new name or value locks them for good.
@@ -70,7 +71,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
 - [ ] **`DIWAN_SETUP_KEY`: take it out** once the first Diwan owner has signed in. It is only for making that owner, and on
       an empty database it would let whoever has it make one again.
 - [ ] **`DATABASE_MUST_HAVE_DATA=on`** once the first real store exists: a server whose database comes up empty then
-      stays closed instead of opening as a new Bastah (docs/restore.md, with the line docker-compose.yml needs).
+      stays closed instead of opening as a new Bastah (docs/restore.md).
 - [ ] **Connect with Instagram:** `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` (the read-only configuration
       that asks for `instagram_basic` only). Details in "Instagram import" below.
 - [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET=connect.bastah.co`, `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`, after the
@@ -136,7 +137,7 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       - in Meta, check the configuration asks for `instagram_basic` ONLY (profile and posts): never messages, comments,
         publishing or ads, so Bastah can never read a merchant's chats.
       - set the server's environment variables `META_APP_ID`, `META_APP_SECRET` (secret: never in git or a log) and
-        `META_LOGIN_CONFIG_ID` (the configuration with `instagram_basic` only), in docker-compose.yml too.
+        `META_LOGIN_CONFIG_ID` (the configuration with `instagram_basic` only); docker-compose.yml passes them to the app.
         Missing any of the three: the button shows switched off («غير متاح الآن»).
       - register `https://bastah.co/api/instagram/callback` (exactly that, https) in the Meta app's redirect URLs
         (Facebook Login for Business > Settings > Valid OAuth Redirect URIs, and the Instagram API setup's "Redirect URL"),
@@ -303,6 +304,10 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
+- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings): first decide whether the privacy policy has to say that
+      Bastah's team may read store names, sales totals and ticket subjects with Claude. Then turn it on and test it in the real
+      Claude at https://bastah.co/api/diwan/mcp: add it, type your password and press Allow, ask each kind of question,
+      look at the staff log, then disconnect.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 

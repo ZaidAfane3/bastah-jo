@@ -96,7 +96,7 @@ function ColourDots({ p, ctx, on, onPick, centered, max = 5 }: { p: StoreProduct
               if (ctx.design) return;
               onPick(picked ? null : x.id);
             }}
-            className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sf-text)]"
+            className="relative grid h-6 w-6 shrink-0 place-items-center max-md:after:absolute max-md:after:-inset-y-1.5 max-md:after:inset-x-0 max-md:after:content-[''] rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sf-text)]"
           >
             <span aria-hidden className={`block h-3.5 w-3.5 rounded-full ring-1 ring-inset ring-black/20 ${picked ? "outline outline-2 outline-offset-2 outline-[var(--sf-text)]" : ""} ${gone ? "opacity-45" : ""}`} style={{ background: x.hex }} />
             {gone && <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[1.5px] w-4 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-[var(--sf-text)]" />}
@@ -155,6 +155,9 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
   const over = k.add === "hover" && !(ctx.compact && ctx.config.theme.fx?.includes("ghosn"));
   /* the words of the add button: also on it as data-word, for a theme that writes them in its own way (globals.css attr(data-word)) */
   const addWord = out ? (ctx.openProduct && !plus ? backWords[ctx.lang].button : c.soldOut) : !plus && p.colours?.length ? (ctx.lang === "ar" ? "اختر اللون" : "Choose a colour") : !plus && p.sizes?.length ? (ctx.lang === "ar" ? "اختر المقاس" : "Choose a size") : ownWords(ctx, "addToCart") || c.add;
+  /* on a phone the bag gives way where the button is too narrow for it beside the words, so they keep to one line (a theme
+     sets its own) */
+  const roomForBag = ctx.config.theme.fx?.length ? "gap-1.5" : ctx.lang === "ar" ? "[&>svg]:me-[clamp(0px,calc((100%-121px)*99),6px)] [&>svg]:w-[clamp(0px,calc((100%-121px)*99),20px)]" : "[&>svg]:me-[clamp(0px,calc((100%-133px)*99),6px)] [&>svg]:w-[clamp(0px,calc((100%-133px)*99),20px)]";
   const wideAdd = withAdd && !plus && (inBasket > 0 && !out ? (
           <div dir="ltr" data-sf-step="" className="mt-3 flex h-11 w-full items-center justify-between overflow-hidden rounded-[min(var(--sf-r),12px)] border-2 border-[var(--sf-text)] bg-white text-[var(--sf-text)]" style={surfaceInk(ctx, "#ffffff")}>
             <button
@@ -185,7 +188,7 @@ export function ProductCard({ p, ctx, cols = 4 }: { p: StoreProduct; ctx: Ctx; c
             aria-label={out ? (ctx.openProduct ? `${backWords[ctx.lang].button}: ${p.name}` : c.soldOut) : `${(ownWords(ctx, "addToCart") || c.add)}: ${p.name}`}
             data-sf-add=""
             data-word={addWord}
-            className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[min(var(--sf-r),12px)] border text-sm font-bold transition ${
+            className={`mt-3 flex h-11 w-full items-center justify-center rounded-[min(var(--sf-r),12px)] border font-bold transition ${ctx.compact ? `px-1 text-[13px] leading-tight ${roomForBag}` : "gap-2 text-sm"} ${
               out && !ctx.openProduct
                 ? "cursor-not-allowed border-black/10 bg-black/[0.05] text-sf-text/40"
                 : out
@@ -429,7 +432,7 @@ export function useRail(count: number, cols: number, ctx: Ctx, /* a page count (
     animating.current = requestAnimationFrame(step);
   };
 
-  const arrow = "grid h-10 w-10 place-items-center rounded-full border-2 border-[var(--sf-text)] bg-[var(--sf-bg)] text-[var(--sf-text)] shadow-sm transition hover:scale-105 disabled:cursor-default disabled:opacity-35 disabled:hover:scale-100";
+  const arrow = "max-md:relative max-md:after:absolute max-md:after:-inset-1 max-md:after:content-[''] grid h-10 w-10 place-items-center rounded-full border-2 border-[var(--sf-text)] bg-[var(--sf-bg)] text-[var(--sf-text)] shadow-sm transition hover:scale-105 disabled:cursor-default disabled:opacity-35 disabled:hover:scale-100";
   const arrows = (
     <div className="flex shrink-0 items-center gap-2">
       <button type="button" disabled={edge.start} onClick={() => slide(-1)} aria-label={rtl ? "السابق" : "Previous"} className={arrow}>
@@ -505,6 +508,9 @@ export function Grid({ items, ctx, columns, rail, look }: { items: StoreProduct[
   }
   /* Majlis and Khatwa: square arrows on the pictures at the row's two edges (their CSS hides the ones above the row) */
   const sideArrows = !!ctx.config.theme.fx?.some((x) => x === "majlis" || x === "khatwa");
+  /* on a phone the arrows come under the cards, in the middle, so no empty row stands above them (a theme places its own) */
+  const under = ctx.compact && !ctx.config.theme.fx?.length;
+  const arrows = !rail && <div data-sf-railtop={sideArrows ? "" : undefined} className={under ? "mt-1 flex justify-center" : "mb-3 flex justify-end"}>{own.arrows}</div>;
   return (
     <div data-sf-siderail={sideArrows ? "" : undefined} style={sideArrows ? ({ "--sf-railcols": cols, "--sf-railgap": `${gap}px` } as React.CSSProperties) : undefined}>
       {sideArrows && ([-1, 1] as const).map((dir) => (
@@ -512,14 +518,15 @@ export function Grid({ items, ctx, columns, rail, look }: { items: StoreProduct[
           <span className={dir === -1 ? "rotate-180" : ""}>{icons.arrow}</span>
         </button>
       ))}
-      {!rail && <div data-sf-railtop={sideArrows ? "" : undefined} className="mb-3 flex justify-end">{own.arrows}</div>}
-      <div ref={r.rail} onScroll={r.measure} className="flex snap-x snap-mandatory overflow-x-auto pb-3 pe-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ gap, ...(out ? { marginInlineEnd: `calc(-1 * ${out})`, paddingInlineEnd: out } : {}) }}>
+      {!under && arrows}
+      <div ref={r.rail} onScroll={r.measure} className={`flex snap-x snap-mandatory overflow-x-auto pb-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${ctx.compact ? "-mx-1 scroll-px-1 px-1" : "pe-2"}`} style={{ gap, ...(out ? { marginInlineEnd: `calc(-1 * ${out})`, paddingInlineEnd: out } : {}) }}>
         {items.map((p) => (
           <div key={p.id} className="shrink-0 snap-start" style={{ width: `calc((100% - ${out ? `${out} - ` : ""}${(cols - 1) * gap}px) / ${cols})`, minWidth: ctx.compact ? undefined : CARD_MIN }}>
             <ProductCard p={p} ctx={ctx} cols={cols} />
           </div>
         ))}
       </div>
+      {under && arrows}
     </div>
   );
 }

@@ -105,6 +105,7 @@ export function BlogPostPage({ post, minutes, others }: { post: BlogPost; minute
       <PageHero
         crumbs={[{ label: BLOG_META.title, href: "/blog" }, { label: post.title }]}
         eyebrow={post.topic}
+        topic
         title={{ before: post.title, highlight: none, after: none }}
         lead={post.summary}
         actions={false}

@@ -184,7 +184,7 @@ export function ShippingStep({ store, onSave }: StepProps) {
       void onSave({ pickup, pays, shipping: { mode: "seen", kind: 0, name: s.seenName, phone: "", proofs: [], city, address: cleanLine(address, ACCOUNT_LIMITS.address) } });
     };
     return (
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-8 max-sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-8 lg:order-2">
           {modeCards}
           <RequiredNote text={c.requiredNote} show={!!error || Object.values(errors).some(Boolean)} />
@@ -305,7 +305,7 @@ export function ShippingStep({ store, onSave }: StepProps) {
   };
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="mt-6 grid grid-cols-1 gap-8 max-sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="space-y-8 lg:order-2">
         {modeCards}
         <RequiredNote text={c.requiredNote} show={Object.values(errors).some(Boolean)} />

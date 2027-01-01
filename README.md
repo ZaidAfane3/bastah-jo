@@ -10,7 +10,9 @@ PostgreSQL.
 ## What is in it
 
 - **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy and terms, in Arabic (right to left,
-  the default) and English (`/en/...`).
+  the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
+  Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
+  and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
   "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The emails about it wait in the same saved line as an order's (`server/orderMail.ts`), so one refused for a moment is sent again. The merchant accepts or refuses, marks the
@@ -19,7 +21,12 @@ PostgreSQL.
   says on its row how much was given back; the order becomes Refunded once everything did. An order whose products came back can't be moved until
   the money is recorded, nor out of Refunded once everything did (one the merchant added himself too). Rules in `components/returnRules.ts`, server in `server/returns.ts`;
   a store starts with customers able to ask for 7 days after delivery, until its merchant chooses (`RETURNS_START`).
-- **Checkout:** every order needs the customer's email (his account and the order's updates go by it)
+- **A customer's account and order emails:** the button of an order's emails opens that order in his account
+  (`?account=orders#o=<number>`, after his sign-in). The merchant switches the steps' emails on or off; the one for a
+  cancelled order always goes (`server/orderNotices.ts`). A customer can't delete his account himself
+  (`server/shoppers.ts` `deleteShopper` is there for a request to Bastah).
+- **Checkout:** signed in, his account's name, mobile and email are filled in where he wrote none (`Cart.tsx`); the kept
+  basket gets them only once he goes on past them. Every order needs the customer's email (his account and the order's updates go by it)
   and a Jordan mobile, delivered or not. The rule: `checkCheckout` in `components/safeOrder.ts`, run by the page and the server.
 - **Sign-up and setup:** account (email or phone, optional 2-step code), store setup and onboarding.
 - **Merchant dashboard:** orders (board, archive, invoices, return requests, a bell reminder for orders out for delivery too long), products, wallet (what customers paid by way to pay, and the Bastah Card),
@@ -42,7 +49,10 @@ PostgreSQL.
   tax due for a store with a tax number), where total costs and profit count only the orders whose every cost is known
   (`components/sectionNumbers.ts` profitIn, summaryFigures). Reports read every store order page by page
   (`GET /api/orders?all=1&before=…`, 10,000 a page, each page with only its own orders' status history), up to 300,000
-  orders (`components/orderCut.ts`); past that, the home page, Reports and every file built from the orders say, for
+  orders (`components/orderCut.ts`), then keep them in the tab's memory (`components/storeOrdersMemory.ts`) and ask every
+  minute only for what changed since (`&since=<tag>`: every row written since, by Postgres' own transaction numbers,
+  `server/changedOrders.ts`). Each answer also says what the versions of all the store's orders add up to, which the
+  browser compares with the orders it holds; everything is read again when they differ, and every hour. Past the 300,000, the home page, Reports and every file built from the orders say, for
   every period, that orders placed before the oldest one read, and their later sales and refunds, are not
   counted. **Closed months:** a month that has
   ended (Jordan time) is worked out once and saved, sealed (`closed_months`: every Summary figure;
@@ -220,6 +230,16 @@ PostgreSQL.
   in on before has a count of its own (`server/auth.ts`), so other people behind the same address don't hold them back.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
+  Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
+  and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
+  Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
+  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and never gets the details in a
+  merchant's account, a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
+  subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
+  person's name typed there can reach Claude («تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه
+  فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` with the staff member's own password, lasts
+  30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log
+  (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
@@ -262,13 +282,15 @@ Put them in `.env.local` for local work. The main ones:
 | Variable | What it is for |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection |
+| `PGOPTIONS` | Optional: more PostgreSQL settings for the app's connections, such as `-c work_mem=8MB`. The app turns query compiling (JIT) off by itself (`server/db.ts`); `-c jit=on` here turns it back on |
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
 | `OPENROUTER_API_KEY` | Optional: the AI service of "Improve photo" (`server/photoModel.ts`). Without it merchants don't have it, whatever Diwan says. `OPENROUTER_URL` sends the calls elsewhere, for tests with a fake service |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Without them the website's contact form sends nothing and says so. Change both together |
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
+| `SEARCH_INDEXING` | `on` at launch: search engines may read the site (`app/robots.ts`). Off when not set; never on a test server |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |
 | `CUSTOM_DOMAIN_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | Merchants' own domains: a store opens at its merchant's domain, with a certificate from Cloudflare for SaaS (off until all three are set, see `docs/ON-LAUNCH.md` "Custom domains") |
 
@@ -311,7 +333,8 @@ edits). Using one replaces a store's own design and does not change the template
   what is inside), a price filter (Free / Paid) in a side column that folds away on a wide screen and opens as a drawer on
   a phone, and a Sort (relevance, newest, price). The filter and sort are kept in the address
   (`?price=free&sort=newest`, `components/themeFilters.ts`).
-- Catalog and ownership: `components/themes.ts`. Themes today: Bastah (default), Bastah Founders (free,
+- Catalog and ownership: `components/themes.ts`. It brings every theme's code (about 280 KB on the wire), so a page that shows no
+  theme asks for it only when needed, with `import()` (`components/themeCode.test.ts` checks this). Themes today: Bastah (default), Bastah Founders (free,
   `components/storefront/madaTheme.ts`), Misk (`atelierTheme.ts`), Lamma (`lammaTheme.ts`) and
   Riwaq (free in the theme store, `riwaqTheme.ts`; its photos are free or made by AI, listed in `public/demo/riwaq/SOURCES.md`), Wahj (free, `wahjTheme.ts`) and Nabd (free, `nabdTheme.ts`), Bareeq (free, `bareeqTheme.ts`), Mawja (free, `mawjaTheme.ts`), Raqmi (free, `raqmiTheme.ts`), Safra (free, `safraTheme.ts`), Ghosn (free, `ghosnTheme.ts`), Jawhar (free, `jawharTheme.ts`), Nada (free, `nadaTheme.ts`), Lamsa (free, `lamsaTheme.ts`), Atyab (free, `atyabTheme.ts`), Bayti (free, `baytiTheme.ts`), Hadiya (free, `hadiyaTheme.ts`), Souq (free, `souqTheme.ts`), Anaqa (free, `anaqaTheme.ts`), Haqiba (free, `haqibaTheme.ts`), Raneen (free, `raneenTheme.ts`), Wishah (free, `wishahTheme.ts`), Zayy (free, `zayyTheme.ts`), Farha (free, `farhaTheme.ts`), Layan (free, `layanTheme.ts`), Hattaf (free, `hattafTheme.ts`), Khatwa (free, `khatwaTheme.ts`), Majlis (free, `majlisTheme.ts`), Masar (free, `masarTheme.ts`). A theme can bring its own kind of cart: a side panel, or a page under the store's header (`cart.page` with `cart.full`, styled in `app/globals.css` by `data-sf-cartpage`). What a theme's cart page has beside the products comes from its switches (`cart*` in `themeFx`, `components/storefront/config.ts`; drawn by `components/storefront/cartParts.tsx`): the size and colour changed in the cart, a card for each product, the steps to the store's own automatic discounts and free delivery, and the note for the store. A ready theme's preview shows sample offers there; a merchant's store only its own. The store's main product list shows as many as the theme sets, then "Show more" under it brings 24 at a time until every product shows (`Products` in `components/storefront/sections.tsx`). Diwan can add more, and sets each theme's price, whether it is featured, and the order of the theme store (Diwan > Themes > «ترتيب الثيمات»: dragged, saved together; featured themes always come first).
 
@@ -332,6 +355,11 @@ as it is added:
 - A theme's CSS never asks how wide the store is with `@container` or `cqw`: the store's root is no size container (on
   iPhones before iOS 18.4 the basket and the pop-ups would leave the screen). It uses `var(--sf-w)`, the store's width, and
   `[data-sf-under~="1024"]`, a store narrower than 1024px (the widths are in `components/storefront/headerFit.ts`).
+- A theme's CSS is written in `app/globals.css`, each rule under the theme's name (`[data-sf-fx~="bareeq"]`), and only the
+  stores that use the theme get it: the build (`postcss.config.mjs`, `scripts/theme-styles.mjs`) cuts it out into a file
+  for each theme, which `components/storefront/themeStyles.tsx` loads with the store, its loading screen and every
+  preview. A new theme with CSS of its own needs its one-line `.css` and `.ts` files in `components/storefront/themeStyles/` and its line in
+  `themeStyles.tsx` (a test checks both). No rule inside a rule (CSS nesting) in that file.
 - When he puts on another theme, the design he leaves is kept in My themes, and comes back when he returns to it.
 
 **Store language** («لغة المتجر»): Arabic, English, or Arabic and English, chosen in the setup's Store identity step and
@@ -398,4 +426,9 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
+| <img src="public/brands/google-en.webp" height="80" alt="Google's home page"> | A real, unedited screenshot of Google's home page, on the "How did you hear about Bastah?" page (`components/HeardAbout.tsx`) | `public/brands/google-en.webp`, `public/brands/google-ar.webp` |
+| <img src="public/brands/instagram.svg" height="28" alt="Instagram"> | Instagram, on the "How did you hear about Bastah?" page | `public/brands/instagram.svg` (from skill-icons, MIT) |
+| <img src="public/brands/tiktok.svg" height="28" alt="TikTok"> | TikTok, on the "How did you hear about Bastah?" page | `public/brands/tiktok.svg` (from gilbarbara/logos, CC0) |
+| <img src="public/brands/facebook.svg" height="28" alt="Facebook"> | Facebook, on the "How did you hear about Bastah?" page | `public/brands/facebook.svg` (from Simple Icons, CC0) |
+| <img src="public/brands/snapchat.svg" height="28" alt="Snapchat"> | Snapchat, on the "How did you hear about Bastah?" page | `public/brands/snapchat.svg` (the ghost from Simple Icons, CC0, in the app icon's colours) |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |

@@ -119,9 +119,9 @@ export function ReportStore({ slug, lang }: { slug: string; lang: "en" | "ar" })
                 <p className="mt-1 text-neutral-600">{w.intro}</p>
                 <fieldset className="mt-5">
                   <legend className="mb-2 font-semibold">{w.reason}</legend>
-                  <div className="space-y-2">
+                  <div className="space-y-2 max-md:space-y-0">
                     {REPORT_REASONS.map((r) => (
-                      <label key={r} className="flex cursor-pointer items-center gap-2.5">
+                      <label key={r} className="flex cursor-pointer items-center gap-2.5 max-md:min-h-11">
                         <input type="radio" name="report-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="h-4 w-4 accent-neutral-900" />
                         {REASON_WORDS[r][lang]}
                       </label>

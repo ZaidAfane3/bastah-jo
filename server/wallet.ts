@@ -5,9 +5,9 @@ import { cleanSetup } from "@/components/safeAccount";
 import { orderPays, savedPays, type Payment } from "@/components/safeOrder";
 import { factsOf, storePayment, type HistoryRow } from "@/components/orderHistory";
 import { orderAt, type CountedOrder } from "@/components/storeNumbers";
-import { walletPeriod, walletRow } from "@/components/walletRows";
+import { walletPeriod, walletRow, type WalletEntry } from "@/components/walletRows";
 import { dayNumberOfKey, dayNumberStart, storeToday } from "@/components/jordanTime";
-import { markedAt } from "@/components/closedMonths";
+import { markedAt, monthSpan, type MarkBook } from "@/components/closedMonths";
 import { bookOf } from "./closedMarks";
 import { db } from "./db";
 import { readSettings } from "./settings";
@@ -53,28 +53,62 @@ export type WalletOrder = {
   id: string; number: number; status: string; pay: WalletPay; payment: string; total: number; placed: number; delivered: number | null; history: HistoryRow[];
 };
 
-/** Every store order of a store with its status history, cancelled and refunded ones too: it may have been a sale before */
-async function walletOrders(accountId: string, c: Q): Promise<WalletOrder[]> {
-  const [orders, hist, marks] = await Promise.all([
-    c.query(
-      `SELECT o.id, o.number, o.status, o.payment_method, o.payment_status, o.total, o.created_at,
-              COALESCE(o.first_delivered_at, o.delivered_at, CASE WHEN o.status = 'delivered' THEN COALESCE(o.ship_at, o.updated_at) END) AS delivered
-         FROM store_orders o
-        WHERE o.account_id = $1`,
-      [accountId],
-    ),
-    c.query(`SELECT id, store_order_id, field, from_value, to_value, changed_at FROM order_status_history WHERE account_id = $1 AND source = 'store' ORDER BY id`, [accountId]),
-    bookOf(accountId, c),
-  ]);
-  const by = new Map<string, HistoryRow[]>();
-  for (const r of hist.rows) {
-    const k = String(r.store_order_id);
-    const list = by.get(k) ?? [];
-    /* at the moment the closed months' marks count it (markedAt) */
-    list.push({ field: r.field === "payment" ? "payment" : "status", from: r.from_value == null ? null : String(r.from_value), to: String(r.to_value), at: markedAt(marks, "h", Number(r.id), new Date(r.changed_at).getTime()) });
-    by.set(k, list);
+/* when an order was first delivered; one delivered before that was kept: by its delivery mark, or its last change */
+const DELIVERED_SQL = `COALESCE(o.first_delivered_at, o.delivered_at, CASE WHEN o.status = 'delivered' THEN COALESCE(o.ship_at, o.updated_at) END)`;
+
+/* How many orders are read and worked out at a time: a year of a big store is tens of thousands of orders with hundreds of
+   thousands of changes, and a few such pages opened together must not fill the server's memory or hold up the others */
+const SLICE = 2000;
+
+/** The ids of the store orders that can count in the period `from` to `to` (ms, `to` not included). Never every order of
+    the store: a big one has tens of thousands, and this page needs a month's.
+    An order counts on the day it became a sale (walletSaleAt), or, its cash still to collect, on the day it was placed.
+    Those days are only ever one of these, so an order with none of them in the period is not in it:
+    - when it was placed;
+    - when it was delivered (an order older than the history);
+    - one of its changes, at its own time;
+    - one of its changes that a closed month did not see, at the moment markedAt moves it on to: that month's closing, or
+      its end. So only the months with that moment in the period are asked for: the changes above the lowest of their marks,
+      from before the period.
+    This may give an order too many, never one too few: what counts is still worked out from each one, by the one rule. */
+async function periodOrderIds(accountId: string, from: number, to: number, marks: MarkBook, c: Q): Promise<string[]> {
+  const seen: number[] = [];
+  for (const b of marks) {
+    const moved = Math.max(b.closedAt, monthSpan(b.month).to);
+    if (moved >= from && moved < to) seen.push(b.marks.h);
   }
-  return orders.rows.map((r) => ({
+  const unseen = seen.length
+    ? `UNION
+     SELECT h.store_order_id FROM order_status_history h WHERE h.account_id = $1 AND h.source = 'store' AND h.changed_at < $2 AND h.id > $4`
+    : "";
+  const { rows } = await c.query(
+    `SELECT h.store_order_id AS id FROM order_status_history h WHERE h.account_id = $1 AND h.source = 'store' AND h.changed_at >= $2 AND h.changed_at < $3
+     UNION
+     SELECT o.id FROM store_orders o
+      WHERE o.account_id = $1 AND ((o.created_at >= $2 AND o.created_at < $3) OR (${DELIVERED_SQL} >= $2 AND ${DELIVERED_SQL} < $3))
+     ${unseen}`,
+    [accountId, new Date(from), new Date(to), ...(seen.length ? [Math.min(...seen)] : [])],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** These store orders, each with its WHOLE status history, cancelled and refunded ones too: one may have been a sale
+    before. An order and its history are read together, the history as one text (id, field, from, to, ms; no status or
+    payment has a comma or a semicolon in it): a row and an object for every change cost several times more.
+    Whose they are is asked in a way no index can answer (FILTER, + 0), so both are found by the order's id whatever the
+    database thinks: before its tables are counted (a copy just put back) it took the store's index, and read the store's
+    whole history again for every order. */
+async function walletOrders(accountId: string, ids: string[], marks: MarkBook, c: Q): Promise<WalletOrder[]> {
+  const { rows } = await c.query(
+    `SELECT o.id, o.number, o.status, o.payment_method, o.payment_status, o.total, o.created_at, ${DELIVERED_SQL} AS delivered,
+            (SELECT string_agg(concat_ws(',', h.id, h.field, COALESCE(h.from_value, ''), h.to_value, floor(extract(epoch FROM h.changed_at) * 1000)::bigint), ';' ORDER BY h.id)
+                      FILTER (WHERE h.account_id = $1 AND h.source = 'store')
+               FROM order_status_history h WHERE h.store_order_id = o.id) AS changes
+       FROM store_orders o
+      WHERE o.id = ANY($2::bigint[]) AND o.account_id + 0 = $1`,
+    [accountId, ids],
+  );
+  return rows.map((r) => ({
     id: String(r.id),
     number: Number(r.number),
     status: String(r.status),
@@ -83,30 +117,60 @@ async function walletOrders(accountId: string, c: Q): Promise<WalletOrder[]> {
     total: Number(r.total),
     placed: new Date(r.created_at).getTime(),
     delivered: r.delivered ? new Date(r.delivered).getTime() : null,
-    history: by.get(String(r.id)) ?? [],
+    history: r.changes
+      ? String(r.changes).split(";").map((x): HistoryRow => {
+          const [id, field, was, to, at] = x.split(",");
+          /* at the moment the closed months' marks count it (markedAt) */
+          return { field: field === "payment" ? "payment" : "status", from: was || null, to, at: markedAt(marks, "h", Number(id), Number(at)) };
+        })
+      : [],
   }));
+}
+
+/** The store's orders of the period as its rule reads them (components/walletRows.ts), worked out a slice at a time: of
+    each order only what the rule asks for is kept, never its history. `end`: the moment the period's orders are read at. */
+async function periodEntries(accountId: string, from: number, to: number, end: number, c: Q) {
+  const marks = await bookOf(accountId, c);
+  const ids = await periodOrderIds(accountId, from, to, marks, c);
+  const within = (at: number | null): boolean => at !== null && at >= from && at < to;
+  const out: (WalletEntry & { id: string })[] = [];
+  for (let i = 0; i < ids.length; i += SLICE) {
+    for (const o of await walletOrders(accountId, ids.slice(i, i + SLICE), marks, c)) {
+      const saleAt = walletSaleAt(o);
+      const sold = within(saleAt);
+      if (!sold && !within(o.placed)) continue;
+      const now = walletOrderNow(o);
+      /* asked only of one not sold in the period */
+      const stood = sold ? now : walletOrderAt(o, end);
+      out.push({ id: o.id, n: o.number, pay: o.pay, total: o.total, placed: o.placed, saleAt, now, atEnd: () => stood });
+    }
+  }
+  return out;
 }
 
 /** Everything the merchant's Wallet shows (GET /api/wallet), for the Jordan days from `from` to `to` (inclusive) */
 export async function walletOf(accountId: string, from: string, to: string): Promise<WalletData> {
   const c = await pool();
   const now = Date.now();
-  const [{ payment_methods }, shop, setupRow, card, every] = await Promise.all([
+  /* the period's days, from the first moment of `from` to the first moment after `to` */
+  const start = dayNumberStart(dayNumberOfKey(from) ?? 0);
+  const after = dayNumberStart((dayNumberOfKey(to) ?? 0) + 1);
+  /* the period's end: the end of `to`, or now for one running to today */
+  const end = Math.min(now, after);
+  const [{ payment_methods }, shop, setupRow, card, entries] = await Promise.all([
     readSettings(["payment_methods"] as const),
     c.query(`SELECT COALESCE(NULLIF(name, ''), slug, '') AS name, store_number FROM shops WHERE account_id = $1`, [accountId]),
     savedValue(c, accountId, "seen-setup"),
     cardOf(accountId, c),
-    walletOrders(accountId, c),
+    periodEntries(accountId, start, after, end, c),
   ]);
-  /* the period's end: the end of `to`, or now for one running to today */
-  const end = Math.min(now, dayNumberStart((dayNumberOfKey(to) ?? 0) + 1));
   const inPeriod = (t: number) => {
     const d = storeToday(new Date(t));
     return d >= from && d <= to;
   };
 
   /* the period's money and the orders of the table, the tour's rule too (components/walletRows.ts) */
-  const { picks, rowsCut, rowsCutBy, ...money } = walletPeriod(every.map((o) => ({ ...o, n: o.number, saleAt: walletSaleAt(o), now: walletOrderNow(o), atEnd: () => walletOrderAt(o, end) })), inPeriod);
+  const { picks, rowsCut, rowsCutBy, ...money } = walletPeriod(entries, inPeriod);
   const shown = picks.map((p) => p.o);
   const names = shown.length
     ? new Map(

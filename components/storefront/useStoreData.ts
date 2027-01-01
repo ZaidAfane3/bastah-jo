@@ -179,6 +179,9 @@ export function toStoreProduct(raw: Record<string, unknown>): StoreProduct {
   const p = withColourTotals(raw);
   /* A price that is not a real amount can't be sold, a sale counts only below the price, and the stock is a whole number */
   const price = money(p.price);
+  const sizes = productSizes(p);
+  const description = cleanLines(p.description, PRODUCT_MAX.description);
+  const brand = cleanLine(p.brand, PRODUCT_MAX.brand);
   return {
     id: productId(p.id) ?? NaN,
     /* the words are cleaned like the dashboard and the server clean them (cleanProduct, publicStore.ts): a save sent
@@ -195,8 +198,8 @@ export function toStoreProduct(raw: Record<string, unknown>): StoreProduct {
     featured: p.featured === true,
     ...(typeof raw.rank === "number" && Number.isSafeInteger(raw.rank) && raw.rank > 0 ? { rank: raw.rank } : {}),
     quantity: sellableStock(p),
-    ...(productSizes(p).length ? { sizes: productSizes(p) } : {}),
-    ...(productSizes(p).length && safeStoredImage(p.sizeChart) ? { sizeChart: safeStoredImage(p.sizeChart) } : {}),
+    ...(sizes.length ? { sizes } : {}),
+    ...(sizes.length && safeStoredImage(p.sizeChart) ? { sizeChart: safeStoredImage(p.sizeChart) } : {}),
     ...(() => {
       /* its colours, each with its own pictures when the product has a picture for each colour (never a link to another site) */
       const colours = productColours(p);
@@ -222,8 +225,8 @@ export function toStoreProduct(raw: Record<string, unknown>): StoreProduct {
     })(),
     notes: cleanLine(p.notes, PRODUCT_MAX.notes) || undefined,
     badge: cleanLine(p.badge, PRODUCT_MAX.badge) || undefined,
-    ...(cleanLines(p.description, PRODUCT_MAX.description) ? { description: cleanLines(p.description, PRODUCT_MAX.description) } : {}),
-    ...(cleanLine(p.brand, PRODUCT_MAX.brand) ? { brand: cleanLine(p.brand, PRODUCT_MAX.brand) } : {}),
+    ...(description ? { description } : {}),
+    ...(brand ? { brand } : {}),
     focus: (() => {
       const f = p.focus as { x?: unknown; y?: unknown; zoom?: unknown } | undefined;
       /* the zoom (crop closer) comes along with the point that stays visible */

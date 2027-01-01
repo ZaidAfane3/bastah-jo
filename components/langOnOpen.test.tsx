@@ -83,7 +83,13 @@ function draw(): Page {
 
 /* ---------------- the browser: a page just opened, by a merchant who chose English ---------------- */
 const left = vi.hoisted(() => vi.fn(async (_lang: string) => null));
-vi.mock("./themes", async (real) => ({ ...(await real<object>()), leaveUnboughtTheme: left }));
+vi.mock("./themes", () => ({ leaveUnboughtTheme: left, findTheme: () => null, themeAddress: (id: string) => id }));
+/* a store on a paid theme it did not buy, once the test says so */
+const paid = vi.hoisted(() => ({ on: false }));
+vi.mock("./merchantApi", async (real) => ({ ...(await real<object>()), onServer: () => paid.on }));
+vi.mock("./themeAccess", () => ({ refreshThemeAccess: async () => true, themeAccess: () => ({ paid: new Set(["zz-paid"]), bought: new Set() }) }));
+vi.mock("./store/memory", async (real) => ({ ...(await real<object>()), ready: async () => true, kindNow: () => ({ owned: [], custom: [], names: {}, active: "zz-paid" }) }));
+vi.mock("./lateCode", () => ({ lateCode: (load: () => unknown) => load() }));
 /* a drawer draws in its place */
 vi.mock("react-dom", async (real) => ({ ...(await real<object>()), createPortal: (x: ReactNode) => x }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
@@ -92,7 +98,7 @@ const location = new URL("https://x.test/support");
 const storage = (kept: Record<string, string>) => ({ getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => void (kept[k] = v), removeItem: (k: string) => void delete kept[k], key: () => null, length: 0 });
 const [localStorage, sessionStorage] = [storage({ "seen-lang": "en" }), storage({})];
 const win = Object.assign(new EventTarget(), { location, localStorage, sessionStorage, history: { state: null, replaceState: () => {} }, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) });
-const doc = Object.assign(new EventTarget(), { documentElement: { lang: "", dir: "", dataset: {} }, body: {}, cookie: "", visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] });
+const doc = Object.assign(new EventTarget(), { documentElement: { lang: "", dir: "", dataset: {} }, body: { style: {} }, cookie: "", visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] });
 Object.assign(globalThis, { window: win, document: doc, localStorage, sessionStorage, location });
 Object.assign(globalThis, { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} });
 vi.stubGlobal("fetch", async () => new Response("{}"));
@@ -119,9 +125,12 @@ describe("a page opened whole by a merchant who chose English", () => {
     location.search = "";
     expect(written.join(" ")).not.toMatch(/plan/i);
   });
-  it("asks once for the free theme's words and his copy's name in English", () => {
+  it("asks once for the free theme's words and his copy's name in English", async () => {
+    paid.on = true;
     root = createElement(PrefsProvider, null, createElement(ThemeAccessNotice));
     draw();
+    await vi.waitFor(() => expect(left).toHaveBeenCalled());
+    paid.on = false;
     expect(left.mock.calls).toEqual([["en"]]);
   });
   /* told at once, React takes a page in view off again until the rest of its code comes */
@@ -135,5 +144,51 @@ describe("a page opened whole by a merchant who chose English", () => {
       return [hand.later, document.documentElement.dataset.boot];
     };
     expect([opened({}), opened({ boot: "1" })]).toEqual([[1, undefined], [0, undefined]]);
+  });
+  /* told while a store waits for its theme's file, or to be put in its place, React throws it away and draws it again
+     (pagePlaced.ts); a page without such a file is told at once, whatever else waits in it */
+  const part = { querySelector: () => ({}) };
+  it.each([
+    ["a store's theme file is on its way", { querySelectorAll: () => [{ sheet: null }] }, false],
+    ["a store with its theme file is not in its place yet", { ...part, querySelectorAll: () => [{ sheet: {} }] }, false],
+    ["a part of a page without a theme's file is not in its place yet", part, true],
+  ])("while %s, the language waits only for a theme's file", (_, waiting, atOnce) => {
+    vi.useFakeTimers();
+    const calm = { querySelector: doc.querySelector, querySelectorAll: doc.querySelectorAll };
+    try {
+      Object.assign(document.documentElement, { dataset: {} });
+      Object.assign(doc, waiting);
+      hand.later = 0;
+      root = createElement(PrefsProvider, null, null);
+      draw();
+      vi.advanceTimersByTime(3000);
+      expect(hand.later).toBe(atOnce ? 1 : 0);
+      Object.assign(doc, calm);
+      vi.advanceTimersByTime(20);
+      expect(hand.later).toBe(1);
+      vi.advanceTimersByTime(3000);
+      expect(hand.later).toBe(1);
+    } finally {
+      Object.assign(doc, calm);
+      vi.useRealTimers();
+    }
+  });
+  it("a theme's file that never comes is waited for ten seconds, no longer", () => {
+    vi.useFakeTimers();
+    const calm = doc.querySelectorAll;
+    try {
+      Object.assign(document.documentElement, { dataset: { boot: "1" } });
+      Object.assign(doc, { querySelectorAll: () => [{ sheet: null }] });
+      kept.clear();
+      root = createElement(PrefsProvider, null, null);
+      draw();
+      vi.advanceTimersByTime(9900);
+      expect(document.documentElement.dataset.boot).toBe("1");
+      vi.advanceTimersByTime(200);
+      expect(document.documentElement.dataset.boot).toBeUndefined();
+    } finally {
+      doc.querySelectorAll = calm;
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,11 +1,11 @@
-import { onAccountChange } from "./accountChange";
 import type { Lang } from "./content";
 import { demoSeed } from "./demoData";
-import { demoActive, isOwnCopy, signedInAs } from "./demoSandbox";
+import { demoActive, isOwnCopy } from "./demoSandbox";
 import { setHereValues } from "./pageStorage";
 import { merchantCall, onServer, type Said } from "./merchantApi";
 import { lostSession, tellNote } from "./session";
 import { FREE_THEME_IDS } from "./platformDefaults";
+import { refreshThemeAccess, themeAccess } from "./themeAccess";
 import { THEME_PRICES } from "./themePrices";
 import { loadSetup } from "./setup";
 import { atelierConfig } from "./storefront/atelierTheme";
@@ -1136,27 +1136,13 @@ export const withoutUnboughtLooks = (c: StorefrontConfig): StorefrontConfig => s
    The server holds the rule (server/themeOwnership.ts themeOwner): a store uses a paid theme only once Bastah recorded its
    purchase. A change that puts one on the store anyway is refused (store/design.ts, "theme-not-bought"), and the public
    store shows the free theme in its place. The pages ask first, with the same rule, so he is told before anything
-   changes: from the server's lists (/api/themes/access) once they are here, else from what this browser knows (the theme
+   changes: from the server's lists (themeAccess.ts) once they are here, else from what this browser knows (the theme
    store's prices and the themes he holds). Trying a paid theme in the designer's preview is always allowed. */
-let access: { paid: Set<string>; bought: Set<string> } | null = null;
-/* another account bought other themes */
-onAccountChange(() => (access = null));
-
-/** Asks the server which themes need a purchase and which ones this store bought. False when it could not be asked
-    (signed out, the platform tour, no connection): the pages then go on what this browser knows. */
-export async function refreshThemeAccess(): Promise<boolean> {
-  if (!onServer()) return false;
-  const who = signedInAs();
-  const r = await merchantCall("/api/themes/access", "GET");
-  if (signedInAs() !== who) return false;
-  if (!r || r.status !== 200 || !Array.isArray(r.data.paid) || !Array.isArray(r.data.bought)) return false;
-  access = { paid: new Set(r.data.paid.filter((x: unknown) => typeof x === "string")), bought: new Set(r.data.bought.filter((x: unknown) => typeof x === "string")) };
-  return true;
-}
 
 /** Whether a theme is a paid one this store has not bought (so it can't be put on the store, only tried in the preview) */
 export function notBought(themeId: string | null | undefined, owned: OwnedTheme[] = loadThemeState().owned): boolean {
   if (!themeId || themeId.startsWith("mine-") || isOwnCopy() || isFreeTheme(themeId)) return false;
+  const access = themeAccess();
   if (access) return access.paid.has(themeId) && !access.bought.has(themeId);
   const t = findTheme(themeId);
   if (!t) return false;
@@ -1229,7 +1215,7 @@ export async function joinTried(id: string): Promise<void> {
 /** The server has given him a theme (a free one he took, or a paid one staff confirmed: ThemePayPanel.tsx): his themes and which
     ones he may use are read again */
 export const themeArrived = async (id: string): Promise<void> => {
-  access?.bought.add(id);
+  themeAccess()?.bought.add(id);
   await Promise.all([reload(["themes"]), refreshThemeAccess()]);
 };
 

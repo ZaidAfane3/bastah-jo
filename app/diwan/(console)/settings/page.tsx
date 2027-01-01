@@ -17,11 +17,11 @@ import { PlansCard } from "./PlansCard";
 import { type Entry, Section, useBox, useSaver } from "./parts";
 import { PhotoAiCard } from "./PhotoAiCard";
 import { PhotoCreditsCard } from "./PhotoCreditsCard";
-import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, TwoStepPhone } from "./switchCards";
+import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, StaffClaudeSetting, TwoStepPhone } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the
    starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
-   the nine in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
+   the ten in platformSettings.ts DIWAN_SWITCHES). Each is a card that opens and closes from its header (Fold.tsx), with
    its own form and its own Save, checked again by the server, and every save is written to the activity log with what it
    was before. Bastah Ship has its own page
    (/diwan/ship); the free themes and the search engine defaults are set in the code (components/platformDefaults.ts).
@@ -72,6 +72,9 @@ export default function SettingsPage() {
             <FoldGroup title={t("Support", "الدعم")}>
               <Support e={d.settings.support_contact} />
             </FoldGroup>
+            <FoldGroup title={t("Diwan's team", "فريق Diwan")}>
+              <StaffClaudeSetting e={d.settings.staff_claude} />
+            </FoldGroup>
             <FoldGroup title={t("Legal", "الشؤون القانونية")}>
               {/* one store file taken down for good (an ID card uploaded by mistake): components/diwan/MediaTakedown.tsx */}
               <MediaTakedown />
@@ -105,7 +108,7 @@ function Support({ e }: { e: Entry<"support_contact"> }) {
       id="support"
       needs={s.fill.value.phone || s.fill.value.whatsapp || s.fill.value.email ? undefined : t("No way to reach support is saved, so a suspended merchant sees none. Write at least one.", "لا توجد طريقة محفوظة للتواصل مع الدعم، فلا يرى التاجر الموقوف متجره أيًّا منها. اكتب واحدة على الأقل.")}
       title={t("Support contact", "التواصل مع الدعم")}
-      sub={t("How merchants reach Bastah's team: on the suspended-store page and in the website's contact lines. Leave one empty to hide it.", "كيف يصل التجار إلى فريق بسطة: في صفحة المتجر الموقوف وفي بيانات التواصل على الموقع. اترك أيًّا منها فارغًا لإخفائه.")}
+      sub={t("How merchants reach Bastah's team: on the suspended-store page and in the website's contact lines. Leave one empty to hide it. The website's contact form is sent to this email (hello@bastah.co when it is empty).", "كيف يصل التجار إلى فريق بسطة: في صفحة المتجر الموقوف وفي بيانات التواصل على الموقع. اترك أيًّا منها فارغًا لإخفائه. رسائل نموذج التواصل في الموقع تصل إلى هذا البريد (أو إلى hello@bastah.co إن كان فارغًا).")}
       s={s}
       onSave={() => s.save()}
     >

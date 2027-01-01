@@ -99,6 +99,7 @@ export function SaveButton({ disabled = false, onClick, children }: { disabled?:
     <>
     {saving?.why && <p role="alert" className="text-xs text-rose-600">{saving.why}</p>}
     <StatefulButton
+      data-own-reveal
       type="button"
       state={state}
       disabled={disabled}
@@ -159,8 +160,8 @@ export function TwoTone({ icon: { line, tint, dots } }: { icon: TwoToneIcon }) {
 /** Tinted panel that holds a live preview. */
 export function PreviewPanel({ hint, children }: { hint?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-3xl bg-soft p-4 pb-6">
-      {hint && <p className="px-2 pb-4 pt-2 text-center text-sm font-semibold">{hint}</p>}
+    <div className="rounded-3xl bg-soft p-4 pb-6 max-sm:p-3 max-sm:pb-4">
+      {hint && <p className="px-2 pb-4 pt-2 max-sm:pb-2 max-sm:pt-0 text-center text-sm font-semibold">{hint}</p>}
       <Tilt className="store-preview">{children}</Tilt>
     </div>
   );

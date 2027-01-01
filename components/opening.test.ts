@@ -68,6 +68,22 @@ describe("a dashboard page opens", () => {
     expect(asked.filter((x) => x === "/api/visits")).toHaveLength(1);
     expect((await t.merchantCall("/api/visits", "GET"))?.data.n).toBe(2);
   });
+  it("an early answer still coming on a slow line is waited for; one that came long ago is asked for again", async () => {
+    const answers = globalThis.fetch;
+    let come = () => {};
+    const coming = new Promise<void>((r) => (come = r));
+    vi.stubGlobal("fetch", async (path: string, o?: { headers?: Record<string, string> }) => (path === "/api/visits" && (await coming), answers(path, o)));
+    const t = await open("/dashboard");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 40_000);
+    const { firstAnswer } = await import("./firstAnswers");
+    const slow = firstAnswer("/api/visits");
+    expect(slow).not.toBeNull();
+    expect(firstAnswer("/api/orders?all=1")).toBeNull();
+    clock.mockRestore();
+    come();
+    expect((await slow)?.status).toBe(200);
+    expect(t.kindNow("goal")).toEqual({ amount: 7 });
+  });
   it("what the page asked for before the check is not asked again", async () => {
     let late: Promise<unknown> | undefined;
     const t = await open("/dashboard", (call) => (late = call("/api/visits", "GET")));

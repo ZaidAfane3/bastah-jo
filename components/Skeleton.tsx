@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
+import { usePrefsReady } from "./Prefs";
 import { sitePageOf } from "./site/sitePages";
+import { usePageAddress } from "./pageAddressHere";
 
 /** A shimmering placeholder block. Size and shape come from className. */
 export function Skeleton({ className = "" }: { className?: string }) {
@@ -12,7 +14,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 /* The landing page's skeleton (and the website header's): the same frame as the real page (components/home.css: the
    65 px header, the 1140 px column, the hero's sizes) on the white page, in Silver blocks that shimmer to the Line colour
    (globals.css .skeleton gives the motion and stops it for reduced motion). Tailwind only, so the loading screen does not
-   pull in home.css (it is drawn on every page's first load by SkeletonOverlay). The words of the landing page and its
+   pull in home.css (app/layout.tsx brings this file to every page). The words of the landing page and its
    header are fixed (components/siteContent.ts), so each line's block has that line's length at the desktop size, in
    Arabic (rtl:) or English (ltr:), and the title's sizes follow the real font size (em of clamp(42px,6.6vw,92px)). The
    other website pages draw theirs from their own page (components/site/SiteSkeleton.tsx). */
@@ -62,7 +64,10 @@ function SiteBar() {
           <div className="hidden h-11 w-[69px] items-center px-0.5 ltr:w-[77px] min-[1081px]:flex">
             <Bar className="h-3 flex-1" />
           </div>
-          <Bone className="h-[46px] w-[46px] !rounded-full min-[1081px]:hidden" />
+          {/* the menu button: a circle on a tablet, only its three lines' own small place on a phone */}
+          <div className="flex h-[46px] w-[46px] items-center justify-center min-[1081px]:hidden">
+            <Bone className="h-[46px] w-[46px] !rounded-full max-sm:h-[18px] max-sm:w-[18px] max-sm:!rounded-[5px]" />
+          </div>
         </div>
       </div>
     </div>
@@ -83,14 +88,14 @@ function PageSkeleton() {
       <SiteBar />
       <div className="relative px-[18px] pt-[clamp(44px,6vw,88px)] min-[521px]:px-6">
         <div className="mx-auto flex max-w-[980px] flex-col items-center">
-          <Bone className="h-[27px] w-[193px] !rounded-full ltr:w-[251px]" />
+          <Bone className="h-[27px] w-[193px] !rounded-full max-sm:w-[178px] ltr:w-[251px] ltr:max-sm:w-[233px]" />
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
           <div className="mt-[23px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em]" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em] ltr:max-sm:w-[9.65em] ltr:max-[363px]:w-[6.1em]" />
             </div>
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em]" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em] ltr:max-sm:w-[5.35em] ltr:max-[363px]:w-[8.9em]" />
             </div>
           </div>
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
@@ -119,13 +124,15 @@ function PageSkeleton() {
             </div>
           </div>
           {/* the registered-company line (home.css .hero__note) with its map pin at the start (.rgp: 88 px wide, 72 px on
-              phones, where the words wrap to two lines); the bone is the pin's flag, which the picture never mirrors */}
-          <div className="flex h-[122px] items-start gap-[18px] pt-[18px] max-[600px]:h-[105px] max-[600px]:gap-[14px]">
+              phones, where English wraps to two lines); the bone is the pin's flag, which the picture never mirrors */}
+          <div className="flex h-[122px] items-start gap-[18px] pt-[18px] max-[600px]:h-[105px] max-[600px]:max-w-full max-[600px]:gap-[14px]">
             <div className="relative h-[95px] w-[88px] shrink-0 max-[600px]:h-[78px] max-[600px]:w-[72px]">
               <Bone className="absolute left-[19px] top-[11px] h-[43px] w-[60px] !rounded-md max-[600px]:left-[16px] max-[600px]:top-[9px] max-[600px]:h-[35px] max-[600px]:w-[49px]" />
             </div>
-            <div className="flex h-[95px] w-[286px] items-center ltr:w-[385px] max-[600px]:h-[78px] max-[600px]:w-[200px] ltr:max-[600px]:w-[200px]">
-              <Bar className="h-3 flex-1" />
+            <div className="flex h-[95px] w-[286px] items-center ltr:w-[385px] max-[600px]:h-[78px] max-[600px]:w-[259px] max-[600px]:min-w-0 max-[600px]:flex-col max-[600px]:justify-center max-[600px]:gap-3 ltr:max-[600px]:w-[318px]">
+              <Bar className="h-3 flex-1 max-[600px]:w-full max-[600px]:!flex-none ltr:max-[600px]:w-[301px] ltr:max-[422px]:w-[216px]" />
+              {/* a phone's second line: in English, and in Arabic on the narrowest */}
+              <Bar className="hidden h-3 max-[380px]:block max-[380px]:w-[55px] ltr:max-[600px]:block ltr:max-[600px]:w-[54px] ltr:max-[422px]:w-[138px]" />
             </div>
           </div>
         </div>
@@ -180,7 +187,7 @@ const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ d
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
-  const path = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
+  const path = (usePageAddress() || "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
   if (page === "/" || path === "/your-store") return <PageSkeleton />;
   const legal = path === "/privacy" || path === "/terms" ? path : null;
@@ -201,40 +208,16 @@ export function RouteSkeleton() {
 }
 
 
-/**
- * Covers the page until fonts and saved preferences are ready, then fades out.
- * The real content stays in the DOM underneath, so nothing is hidden from
- * search engines or from visitors without JavaScript (see the noscript rule).
- */
+/** The landing page's skeleton over the landing page itself, only for a visitor with English saved who opens / (sent in
+    Arabic): app/layout.tsx hides that page until it has switched to English, and he would see an empty screen meanwhile.
+    Everyone else sees the finished page as soon as it is styled: app/globals.css keeps this undrawn unless the page is
+    hidden (html[data-boot]), so it needs no code to go away, and it leaves the page once the language has been read. */
 export function SkeletonOverlay() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(true);
-  const [mounted, setMounted] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    /* only as long as the fonts take (no fixed wait when they are already in), and never more than 1.2 s on a slow line */
-    const fonts = document.fonts?.ready ?? Promise.resolve();
-    const longest = new Promise((r) => setTimeout(r, 1200));
-    Promise.race([fonts, longest]).then(() => {
-      if (!cancelled) setVisible(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  /* The skeleton mirrors the landing page, so only show it there (in Arabic and in English). */
-  if (!mounted || (pathname !== "/" && pathname !== "/en")) return null;
-
+  const ready = usePrefsReady();
+  if (ready || pathname !== "/") return null;
   return (
-    <div
-      data-skeleton-overlay
-      onTransitionEnd={() => !visible && setMounted(false)}
-      className={`fixed inset-0 z-[100] overflow-hidden bg-page transition-opacity duration-500 ${
-        visible ? "opacity-100" : "pointer-events-none opacity-0"
-      }`}
-    >
+    <div data-skeleton-overlay className="fixed inset-0 z-[100] overflow-hidden bg-page">
       <PageSkeleton />
     </div>
   );

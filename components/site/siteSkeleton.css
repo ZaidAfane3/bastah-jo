@@ -44,6 +44,37 @@
 [data-site-skeleton] .sk-fill { background: var(--sk-fill); }
 /* the reveal on scroll (home.css [data-rv]) would hide parts of a loading screen: they show at once */
 [data-site-skeleton] [data-rv] { opacity: 1 !important; transform: none !important; transition: none !important; }
+/* parts only a phone's first screen reaches (SiteSkeleton.tsx) */
+@media (min-width: 640px) { [data-site-skeleton] .sk-phone { display: none !important; } [data-site-skeleton] .sk-tag { text-decoration-line: none !important; } }
+/* a phone: the small icons beside words keep their place as quiet blocks (the menu's three lines, the language's globe,
+   a question's plus, a list's marks), so no gap is left where one comes in; and the calligraphic word needs no bar of its
+   own: the title's runs through it, one even bar for the line */
+@media (max-width: 639.98px) {
+  [data-site-skeleton] :is(.burger, .lang, .faq summary, .ticks li, .pr-card li, .ct-way, .ct-faq) > svg {
+    visibility: visible !important;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--sk-bar) content-box;
+  }
+  [data-site-skeleton] svg > * { visibility: hidden; }
+  [data-site-skeleton] :is(.faq summary, .ticks li, .pr-card li) > svg { padding: 4px; }
+  [data-site-skeleton] :is(.lang, .ticks li) > svg { border-radius: 999px; }
+  [data-site-skeleton] .calli { position: relative; top: 0.44em; background: none; }
+  html[lang="en"] [data-site-skeleton] .calli { top: 0.14em; }
+  [data-site-skeleton] .ct-faq { background: var(--sk-fill); }
+  /* the Claude page's chat: its card, with the mark, the greeting's two lines and the message box */
+  [data-site-skeleton] .cl-wait {
+    position: relative;
+    border: 1px solid var(--sk-bar);
+    background: linear-gradient(var(--sk-bar) 0 0) 50% 178px / 150px 15px no-repeat, linear-gradient(var(--sk-bar) 0 0) 50% 209px / 174px 15px no-repeat;
+  }
+  [data-site-skeleton] .cl-wait::before { content: ""; position: absolute; top: 97px; left: calc(50% - 29px); width: 58px; height: 58px; border-radius: 14px; background: var(--sk-bar); }
+  [data-site-skeleton] .cl-wait::after { content: ""; position: absolute; top: 260px; inset-inline: 14px; height: 62px; border-radius: 22px; background: var(--sk-fill); }
+  /* the contact page's copy buttons */
+  [data-site-skeleton] .sk-copy { width: 34px; height: 34px; padding: 10px; border-radius: 14px; background: var(--sk-bar) content-box; }
+  /* its "waiting to be confirmed" tag */
+  [data-site-skeleton] .sk-tag { display: inline-flex; align-items: center; min-height: 27px; margin-top: 3px; padding-inline: 11px; border-radius: 999px; background: var(--sk-fill); font-size: 12.5px; line-height: 1; }
+}
 [data-site-skeleton] > * { animation: site-skeleton-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes site-skeleton-pulse {
   from { opacity: 1; }

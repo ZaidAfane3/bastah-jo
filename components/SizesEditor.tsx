@@ -102,7 +102,7 @@ export function SizesEditor({ id = "p-sizes", lang, kind, sizes, onChange, chart
               disabled={used || sizes.length >= SIZE_MAX.count}
               aria-pressed={used}
               onClick={() => { const order = change([...sizes, { name: n, quantity: "" }], [...keys.current, ++lastKey.current]); focusNew.current = { row: order.indexOf(sizes.length), box: 1 }; }}
-              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${used ? "cursor-default border-transparent bg-dk-tint text-dk-brand-ink" : "border-dk-line bg-white text-dk-ink-2 hover:border-dk-ink-2"}`}
+              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-200 max-sm:min-h-[40px] max-sm:min-w-[44px] max-sm:px-3.5 max-sm:text-[13px] ${used ? "cursor-default border-transparent bg-dk-tint text-dk-brand-ink" : "border-dk-line bg-white text-dk-ink-2 hover:border-dk-ink-2"}`}
               dir="ltr"
             >
               {n}
@@ -113,7 +113,7 @@ export function SizesEditor({ id = "p-sizes", lang, kind, sizes, onChange, chart
       </div>
       )}
       {sizes.length > 0 && (
-        <div className="mb-1.5 mt-3.5 grid grid-cols-[minmax(0,1fr)_minmax(0,150px)_32px] gap-2 text-[11.5px] text-dk-muted max-sm:grid-cols-[minmax(0,1fr)_minmax(0,110px)_32px]">
+        <div className="mb-1.5 mt-3.5 grid grid-cols-[minmax(0,1fr)_minmax(0,150px)_32px] gap-2 text-[11.5px] text-dk-muted max-sm:grid-cols-[minmax(0,1fr)_minmax(0,110px)_44px]">
           <span>{w.sizeName}</span>
           <span>{w.sizeQty}</span>
           <span />
@@ -121,7 +121,7 @@ export function SizesEditor({ id = "p-sizes", lang, kind, sizes, onChange, chart
       )}
       <div className="grid gap-2">
         {sizes.map((z, i) => (
-          <div key={keys.current[i]} data-size-row className="grid animate-[ppin_.3s_cubic-bezier(.22,1,.36,1)] grid-cols-[minmax(0,1fr)_minmax(0,150px)_32px] items-center gap-2 max-sm:grid-cols-[minmax(0,1fr)_minmax(0,110px)_32px]">
+          <div key={keys.current[i]} data-size-row className="grid animate-[ppin_.3s_cubic-bezier(.22,1,.36,1)] grid-cols-[minmax(0,1fr)_minmax(0,150px)_32px] items-center gap-2 max-sm:grid-cols-[minmax(0,1fr)_minmax(0,110px)_44px]">
             <input value={z.name} readOnly={lockedSizes} tabIndex={lockedSizes ? -1 : undefined} onChange={(e) => edit(i, { name: e.target.value })} onBlur={() => leaveName(i)} maxLength={SIZE_MAX.name} aria-label={w.sizeName} dir="auto" className={`${inputClass} h-10 ${lockedSizes ? "cursor-default !border-dk-line !bg-page !text-dk-muted" : ""}`} />
             <span className="relative block">
               <input value={lockedQty ? String(lockedQty[i] ?? 0) : z.quantity} readOnly={!!lockedQty} tabIndex={lockedQty ? -1 : undefined} onChange={(e) => edit(i, { quantity: typedCount(e.target.value).slice(0, 6) })} inputMode="numeric" dir="ltr" aria-label={`${w.sizeQty} ${z.name}`} className={`${inputClass} h-10 pe-16 text-start ${lockedQty ? "cursor-default !border-dk-line !bg-page !text-dk-muted" : ""}`} />
@@ -129,7 +129,7 @@ export function SizesEditor({ id = "p-sizes", lang, kind, sizes, onChange, chart
               {/* «نفد» once a quantity of 0 is written (not while the box is still empty), with room kept for it so it never covers the number */}
               {z.name.trim() && (lockedQty ? !((lockedQty[i] ?? 0) > 0) : z.quantity.trim() !== "" && !(Number(z.quantity) > 0)) && <em className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-dk-bad-tint px-[7px] py-1 text-[10.5px] font-semibold not-italic leading-none text-dk-bad">{p.soldOut}</em>}
             </span>
-            {lockedSizes ? <span /> : <button type="button" onClick={() => change(sizes.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))} aria-label={`${w.removeSize} ${z.name}`} title={w.removeSize} className="grid h-8 w-8 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
+            {lockedSizes ? <span /> : <button type="button" onClick={() => change(sizes.filter((_, j) => j !== i), keys.current.filter((_, j) => j !== i))} aria-label={`${w.removeSize} ${z.name}`} title={w.removeSize} className="grid h-8 w-8 place-items-center max-sm:h-[44px] max-sm:w-[44px] rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 7L17 17M17 7L7 17" /></svg>
             </button>}
           </div>
@@ -138,7 +138,7 @@ export function SizesEditor({ id = "p-sizes", lang, kind, sizes, onChange, chart
       {(error || twice) && <p role="alert" className="mt-1.5 text-[12.5px] text-dk-bad">{error || w.errSizesTwice(twice)}</p>}
       <div className="mt-3 flex items-center justify-between">
         {sizes.length < SIZE_MAX.count && !lockedSizes ? (
-          <button type="button" onClick={() => { const order = change([...sizes, { name: "", quantity: "" }], [...keys.current, ++lastKey.current]); focusNew.current = { row: order.indexOf(sizes.length), box: 0 }; }} className="text-[12.5px] font-semibold text-primary hover:underline">{w.addSize}</button>
+          <button type="button" onClick={() => { const order = change([...sizes, { name: "", quantity: "" }], [...keys.current, ++lastKey.current]); focusNew.current = { row: order.indexOf(sizes.length), box: 0 }; }} className="text-[12.5px] font-semibold text-primary hover:underline max-sm:min-h-[44px] max-sm:shrink-0 max-sm:pe-3 max-sm:text-sm">{w.addSize}</button>
         ) : <span />}
         <span className="text-[12.5px] text-dk-muted">
           {w.total}: <b className="font-semibold text-dk-ink">{p.pieces(total)}</b>

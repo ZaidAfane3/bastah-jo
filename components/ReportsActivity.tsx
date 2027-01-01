@@ -20,6 +20,7 @@ import { dayNumberStart, jordanDayNumber, jordanParts, dateText, monthName, week
 import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { EmptyState } from "./dash/EmptyState";
 import { calm } from "./playOnce";
+import { PHONE } from "./scrollLock";
 
 const DAY = 86_400_000;
 const MIX = [0, 28, 52, 76, 100];
@@ -385,10 +386,12 @@ export function ReportsActivity({ data, lang, campaignsHref, start = "calendar",
     } else {
       let prev = -1;
       let lastC = -9;
+      /* on a phone the columns are so thin that three of them are narrower than a month's name */
+      const apart = typeof window !== "undefined" && window.matchMedia(PHONE).matches ? Math.max(3, Math.ceil(44 / (m.cell + m.gap))) : 3;
       for (let c = 0; c < m.cols; c++) {
         const mo = new Date((m.first + c * 7) * DAY).getUTCMonth();
         if (mo !== prev) {
-          if ((prev !== -1 && c - lastC >= 3 && c <= m.cols - 2) || (prev === -1 && m.cols > 6)) {
+          if ((prev !== -1 && c - lastC >= apart && c <= m.cols - 2) || (prev === -1 && m.cols > 6)) {
             labels.push(label(m.gx(c) + (rtl ? m.cell : 0), 11, monthName(mo + 1, lang, true), rtl ? "end" : "start", 11));
             lastC = c;
           }
