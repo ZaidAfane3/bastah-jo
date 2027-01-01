@@ -5,12 +5,12 @@
    other test in it at the same time:
      LOCAL_PG=1 DATABASE_URL=postgres://.../bastah_whatsapp_test npx vitest run server/whatsappCodes.pg.test.ts */
 import { createHash } from "node:crypto";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mail = vi.hoisted(() => ({ sent: [] as { to: string; code: string }[], ip: "" }));
+const mail = vi.hoisted(() => ({ sent: [] as { to: string; code: string }[], notices: [] as { to: string; subject: string; text: string }[], ip: "" }));
 vi.mock("next/headers", async (real) => ({ ...(await real<object>()), headers: async () => new Headers({ "x-forwarded-for": mail.ip }) }));
-vi.mock("./email", async (real) => ({ ...(await real<object>()), emailOn: () => true, sendEmail: async (e: { to: string; code: string }) => void mail.sent.push(e) }));
+vi.mock("./email", async (real) => ({ ...(await real<object>()), emailOn: () => true, sendEmail: async (e: { to: string; code: string }) => void mail.sent.push(e), sendEmailSoon: (e: { to: string; subject: string; text: string }) => void mail.notices.push(e) }));
 
 const url = process.env.DATABASE_URL ?? "";
 const ok = (() => {
@@ -60,7 +60,7 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
     });
   };
   type Handler = (r: NextRequest) => Promise<Response>;
-  const routes = {} as Record<"signup" | "code" | "phone" | "account" | "save" | "request" | "verify" | "set" | "login" | "setup", Handler>;
+  const routes = {} as Record<"signup" | "code" | "phone" | "account" | "save" | "request" | "verify" | "set" | "login" | "setup" | "off", Handler>;
   const call = async (h: Handler, o: Parameters<typeof req>[1]) => {
     const r = await h(req("/x", o));
     return { status: r.status, body: (await r.json()) as Json, cookie: r.headers.getSetCookie().filter((c) => !/=;/.test(c)).map((c) => c.split(";")[0]).join("; ") };
@@ -68,7 +68,8 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
   const settle = () => new Promise((r) => setTimeout(r, 60));
 
   type Shop = { id: string; email: string; phone: string; cookie: string };
-  async function merchant(o: { checked?: boolean; twoStep?: string } = {}): Promise<Shop> {
+  /* `old`: made before the last hour, so the sign-up's own step is over */
+  async function merchant(o: { checked?: boolean; twoStep?: string; old?: boolean } = {}): Promise<Shop> {
     const k = ++n;
     const email = `w${k}@example.test`;
     const phone = `+96279${String(k).padStart(7, "0")}`;
@@ -79,11 +80,16 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
     const id = String(rows[0].id);
     const t = `open-${id}-${k}`;
     await pool.query(`INSERT INTO sessions (token_hash, account_id, expires_at) VALUES ($1, $2, now() + interval '30 minutes')`, [sha(t), id]);
+    if (o.old) await pool.query(`UPDATE accounts SET created_at = now() - interval '61 minutes' WHERE id = $1`, [id]);
     return { id, email, phone, cookie: `bastah-session=${t}` };
   }
   const isChecked = async (id: string) => (await import("./phoneCheck")).phoneChecked((await pool.query(`SELECT * FROM accounts WHERE id = $1`, [id])).rows[0]);
   const emails = (to: string) => mail.sent.filter((m) => m.to === to).map((m) => m.code);
   const messages = (to: string) => meta.got.filter((m) => m.to === to.slice(1)).map((m) => m.code);
+  /* what the owner was told of the number: the bell's rows, and the emails */
+  const bell = async (id: string) => (await pool.query(`SELECT kind, params FROM notifications WHERE account_id = $1 AND kind LIKE 'phone%' ORDER BY id`, [id])).rows.map((r) => [r.kind, r.params]);
+  const notices = (to: string) => mail.notices.filter((m) => m.to === to);
+  const hidden = (phone: string) => `+962 7• ••• •${phone.slice(-3)}`;
   const ask = (contact: string, more: Json = {}, ip?: string) => call(routes.request, { ip, body: { contact, lang: "en", ...more } });
 
   async function signUp() {
@@ -114,6 +120,7 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
       set: (await import("@/app/api/auth/reset/set/route")).POST,
       login: (await import("@/app/api/auth/login/route")).POST,
       setup: (await import("@/app/api/auth/totp/setup/route")).POST,
+      off: (await import("@/app/api/auth/totp/disable/route")).POST,
     });
     vi.stubGlobal("fetch", async (to: string | URL, init?: RequestInit) => {
       if (!String(to).startsWith("https://graph.facebook.com/")) throw new Error(`a real request in a test: ${new URL(String(to)).host}`);
@@ -130,6 +137,7 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
   beforeEach(async () => {
     meta.got = [];
     mail.sent = [];
+    mail.notices = [];
     said.length = 0;
     meta.answer = 200;
     keys(true);
@@ -168,6 +176,9 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
       await settle();
       expect(emails(m.email)).toHaveLength(3);
       expect(meta.got).toEqual([]);
+      /* a confirmed number changed: nothing is told, as before */
+      const save = await call(routes.save, { method: "PUT", cookie: m.cookie, body: { phone: `+96277${String(++n).padStart(7, "0")}`, password: PASSWORD } });
+      expect([save.body.result, await bell(m.id), notices(m.email)]).toEqual(["ok", [], []]);
     });
   });
 
@@ -248,6 +259,101 @@ describe.skipIf(!ok)("codes by WhatsApp", () => {
       expect((await call(routes.save, { method: "PUT", cookie: m.cookie, body: { name: "Sara", phone: other } })).body.phoneChecked).toBe(true);
       expect((await save(m.phone)).body.phoneChecked).toBe(false);
       expect((await save(other)).body.phoneChecked).toBe(false);
+    });
+    it("in Settings the password comes first: without it, or with a wrong one, no code is sent; a new account's own step needs none", async () => {
+      const m = await merchant({ old: true });
+      const ip = place();
+      const send = (body: Json = {}) => call(routes.phone, { ip, cookie: m.cookie, body: { send: true, lang: "en", ...body } });
+      for (const [body, result] of [[{}, "password-needed"], [{ password: "" }, "password-needed"], [{ password: 5 }, "password-needed"], [{ signup: true, created: "now" }, "password-needed"], [{ password: "not the password" }, "wrong-password"]] as [Json, string][])
+        expect(await send(body)).toMatchObject({ status: 403, body: { result } });
+      expect(meta.got).toEqual([]);
+      /* ...so no code could be right either */
+      expect((await call(routes.phone, { ip, cookie: m.cookie, body: { code: "123456" } })).body.result).toBe("expired");
+      expect((await send({ password: PASSWORD })).body).toEqual({ result: "ok", to: hidden(m.phone) });
+      expect((await call(routes.phone, { ip, cookie: m.cookie, body: { code: messages(m.phone)[0] } })).body.result).toBe("ok");
+      /* just made: not asked, yet one that is typed must be right */
+      const u = await signUp();
+      expect((await call(routes.phone, { cookie: u.cookie, body: { send: true, password: "not the password" } })).body.result).toBe("wrong-password");
+      expect((await call(routes.phone, { cookie: u.cookie, body: { send: true } })).body.result).toBe("ok");
+    });
+    it("wrong passwords here count with the account's other password checks, from any address", async () => {
+      const m = await merchant({ old: true });
+      const send = (password: string) => call(routes.phone, { cookie: m.cookie, body: { send: true, password } });
+      const { POST: change } = await import("@/app/api/account/password/route");
+      for (let i = 0; i < 5; i++) expect((await send("not the password")).body.result).toBe("wrong-password");
+      for (let i = 0; i < 5; i++) expect((await call(change, { cookie: m.cookie, body: { current: "not the password", next: "a brand new one" } })).body.result).toBe("wrong");
+      expect(await send(PASSWORD)).toEqual({ status: 429, body: { result: "slow-down" }, cookie: "" });
+      expect(meta.got).toEqual([]);
+    });
+    it("the owner is told once that a number was confirmed, and that a confirmed one was changed, never with the whole number", async () => {
+      const m = await merchant();
+      const ip = place();
+      await call(routes.phone, { ip, cookie: m.cookie, body: { send: true } });
+      await Promise.all([1, 2].map(() => call(routes.phone, { ip, cookie: m.cookie, body: { code: messages(m.phone)[0] } })));
+      expect(await bell(m.id)).toEqual([["phoneConfirmed", { to: hidden(m.phone) }]]);
+      await settle();
+      expect(notices(m.email)).toEqual([expect.objectContaining({ text: expect.stringContaining(hidden(m.phone)) })]);
+      const other = `+96277${String(++n).padStart(7, "0")}`;
+      const save = (body: Json) => call(routes.save, { method: "PUT", cookie: m.cookie, body: { password: PASSWORD, ...body } });
+      /* the same number saved again is no change */
+      await save({ name: "Sara", phone: m.phone });
+      await save({ phone: other });
+      expect((await bell(m.id)).slice(1)).toEqual([["phoneChanged", { from: hidden(m.phone), to: hidden(other) }]]);
+      /* one that was never confirmed: nothing more to tell */
+      await save({ phone: m.phone });
+      await settle();
+      expect([(await bell(m.id)).length, notices(m.email).length]).toEqual([2, 2]);
+      for (const x of notices(m.email)) for (const p of [m.phone, other]) expect(`${x.subject} ${x.text}`).not.toContain(p.slice(4));
+    });
+    it("a new number already confirmed for the account's 2-step codes: told too", async () => {
+      const two = `+96277${String(++n).padStart(7, "0")}`;
+      const m = await merchant({ twoStep: two });
+      await call(routes.save, { method: "PUT", cookie: m.cookie, body: { phone: two, password: PASSWORD } });
+      expect(await bell(m.id)).toEqual([["phoneConfirmed", { to: hidden(two) }]]);
+    });
+    it("a notice that can't be written never turns a confirmed or saved number into an error", async () => {
+      const m = await merchant({ checked: true });
+      await pool.query(`ALTER TABLE notifications ADD CONSTRAINT no_phone CHECK (kind NOT LIKE 'phone%') NOT VALID`);
+      try {
+        expect((await call(routes.save, { method: "PUT", cookie: m.cookie, body: { phone: `+96277${String(++n).padStart(7, "0")}`, password: PASSWORD } })).body).toMatchObject({ result: "ok", phoneChecked: false });
+      } finally {
+        await pool.query(`ALTER TABLE notifications DROP CONSTRAINT no_phone`);
+      }
+    });
+    it("Diwan's setting that can't be read: a saved profile is still answered as saved", async () => {
+      const m = await merchant();
+      const settings = await import("./settings");
+      const broken = vi.spyOn(settings, "readSetting").mockRejectedValue(new Error("the connection was lost"));
+      try {
+        expect((await call(routes.save, { method: "PUT", cookie: m.cookie, body: { name: "Sara Omar" } })).body).toMatchObject({ result: "ok", profile: { name: "Sara Omar" } });
+        const other = `+96277${String(++n).padStart(7, "0")}`;
+        expect((await call(routes.save, { method: "PUT", cookie: m.cookie, body: { phone: other, password: PASSWORD } })).body).toMatchObject({ result: "ok", profile: { phone: other } });
+        expect((await call(routes.account, { cookie: m.cookie })).body).toMatchObject({ result: "ok", profile: { name: "Sara Omar" } });
+      } finally {
+        broken.mockRestore();
+      }
+    });
+    it("2-step sign-in turned off, by the merchant or by Diwan: a number confirmed for it stays confirmed, another one doesn't become so", async () => {
+      const staff = String((await pool.query(`INSERT INTO staff (email, name, role, password_hash) VALUES ($1, 'Staff', 'owner', $2) RETURNING id`, [`st${++n}@example.test`, hash])).rows[0].id);
+      const res = NextResponse.json({});
+      await (await import("./staff")).startStaffSession(res, req("/", {}), staff, hash, true);
+      const cookie = res.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+      const { POST } = await import("@/app/api/diwan/shops/[id]/totp/route");
+      const byDiwan = (m: Shop) => call((r) => (POST as (r: NextRequest, c: object) => Promise<Response>)(r, { params: Promise.resolve({ id: m.id }) }), { cookie, body: { reason: "lost the phone", myPassword: PASSWORD } });
+      const byHim = async (m: Shop, two: string) => {
+        const ip = place();
+        await call(routes.off, { ip, cookie: m.cookie, body: { send: true } });
+        return call(routes.off, { ip, cookie: m.cookie, body: { code: messages(two).at(-1), password: PASSWORD } });
+      };
+      for (const own of [true, false])
+        for (const diwan of [false, true]) {
+          const two = own ? "" : `+96277${String(++n).padStart(7, "0")}`;
+          const m = await merchant({ twoStep: two });
+          await pool.query(`INSERT INTO shops (account_id, name, slug) VALUES ($1, 'T', $2)`, [m.id, `wa-${m.id}`]);
+          expect((await (diwan ? byDiwan(m) : byHim(m, two || m.phone))).body.result).toBe("ok");
+          expect((await pool.query(`SELECT totp_on FROM accounts WHERE id = $1`, [m.id])).rows[0].totp_on).toBe(false);
+          expect(await isChecked(m.id)).toBe(own);
+        }
     });
     it("confirmed for 2-step sign-in: counts only when it is the account's own number", async () => {
       expect(await isChecked((await merchant({ twoStep: "" })).id)).toBe(true);

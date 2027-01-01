@@ -7,6 +7,7 @@ import { sendTwoStepCode, sendTwoStepCodeByEmail, twoStepDest } from "@/server/t
 import { useRecoveryCode } from "@/server/recovery";
 import { logMerchant } from "@/server/merchantLog";
 import { notify } from "@/server/notify";
+import { CHECKED_COLS, KEEP_CHECKED, keptNumber } from "@/server/phoneCheck";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export const POST = guarded(async (req: NextRequest) => {
   const password = typeof body?.password === "string" && body.password.length <= 128 ? body.password : "";
   const typed = typeof body?.code === "string" ? latin(body.code).trim() : "";
   const pool = await db();
-  const { rows } = await pool.query(`SELECT password_hash, totp_on FROM accounts WHERE id = $1`, [a.id]);
+  const { rows } = await pool.query(`SELECT password_hash, totp_on, ${CHECKED_COLS} FROM accounts WHERE id = $1`, [a.id]);
   const r = rows[0];
   if (!r?.totp_on) return answer({ result: "ok", on: false });
   if (!password || !(await checkPassword(password, r.password_hash))) return answer({ result: "wrong-password" }, 400);
@@ -52,8 +53,8 @@ export const POST = guarded(async (req: NextRequest) => {
     const c = await checkCodeFor(ref, six);
     if (c.result !== "ok") return answer({ result: c.result === "wrong" ? "wrong-code" : c.result }, 400);
   } else if (!(await useRecoveryCode(a.id, typed))) return answer({ result: "wrong-code" }, 400);
-  /* only while still on: two requests at once turn it off (and tell the owner) once */
-  const { rowCount } = await pool.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on`, [a.id]);
+  /* only while still on: two requests at once turn it off (and tell the owner) once. A number confirmed for it stays so. */
+  const { rowCount } = await pool.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}', ${KEEP_CHECKED(2)} WHERE id = $1 AND totp_on`, [a.id, keptNumber(r)]);
   if (!rowCount) return answer({ result: "ok", on: false });
   await endWaitingSignIns(a.id);
   logMerchant(a.id, "twostep.off");

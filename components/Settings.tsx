@@ -392,6 +392,12 @@ export function Settings() {
     /* live false: its code could not be sent, or ran out: the box says so and "Send a new code" works at once */
     setEmailWait({ step, email: r.data.pending, to: typeof r.data.to === "string" ? r.data.to : r.data.pending, sent: r.data.live !== false });
   };
+  /* 2-step sign-in was turned on or off below: a phone confirmed for it can be the account's own (server/phoneCheck.ts) */
+  const readPhoneOk = async () => {
+    if (phoneOk === null) return;
+    const r = await merchantCall("/api/account", "GET");
+    if (r?.status === 200 && typeof r.data.phoneChecked === "boolean") setPhoneOk(r.data.phoneChecked);
+  };
   /* `shown`: the profile the fields started from. Each field he has not typed in follows the server's */
   const loadServer = async (shown: Profile, alive: () => boolean = () => true) => {
     setLoadFailed(false);
@@ -525,7 +531,9 @@ export function Settings() {
           if (r?.status === 429) return stopNote(l.slow);
           if (r?.status !== 200 || !r.data.profile) return stopNote(whyRefused(lang, r) || l.failed);
           clean = cleanProfile(r.data.profile);
+          /* (a new number the answer says nothing about: not the old one's "Confirmed") */
           if (typeof r.data.phoneChecked === "boolean") setPhoneOk(r.data.phoneChecked);
+          else if ("phone" in changes) setPhoneOk(null);
           if (before && clean.email !== before) takeEmail(before, clean.email);
           /* a new email waits for its code: the account (and these fields) keep the old one until then. The box asking
              for the code opens only when a code really waits (or can be sent again from it); a refused send says why. */
@@ -811,7 +819,7 @@ export function Settings() {
           {/* real account protection the mock-up does not draw: kept below the mock-up's two cards */}
           {/* a new number starts its card afresh */}
           {phoneOk !== null && <PhoneCheckCard key={wasP.phone} phone={wasP.phone} checked={phoneOk} onChecked={() => setPhoneOk(true)} className={card} />}
-          <TwoStepSettings email={keptEmail || undefined} />
+          <TwoStepSettings email={keptEmail || undefined} onChanged={() => void readPhoneOk()} />
           {/* last on the page: asking Bastah to close the account (the privacy policy and terms say he can) */}
           <CloseAccount email={keptEmail || undefined} />
         </div>

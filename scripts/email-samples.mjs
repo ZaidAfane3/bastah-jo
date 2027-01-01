@@ -42,6 +42,8 @@ const S = {
   /* server/emailVerify.ts maskEmail("ahmad.store@gmail.com") */
   masked: "ah••••••@gmail.com",
   phone: "+962 79 000 0000",
+  /* server/whatsapp.ts maskPhone */
+  maskedPhone: "+962 7• ••• •000",
   order: 1042,
   total: "48.75",
 };
@@ -114,6 +116,8 @@ const EMAILS = [
   [MERCHANTS, "2-step turned off by the merchant", "The merchant turned off 2-step sign-in himself.", notice((l) => W.twoStepOffEmail(l, true))],
   [MERCHANTS, "2-step turned on", "The merchant turned on 2-step sign-in: codes go to his email.", notice((l) => W.twoStepOnEmail(l))],
   [MERCHANTS, "2-step turned on, by WhatsApp", "The same, with the codes sent on WhatsApp.", notice((l) => W.twoStepOnEmail(l, S.phone))],
+  [MERCHANTS, "Mobile number confirmed", "The merchant confirmed his number with a code on WhatsApp.", notice((l) => W.phoneConfirmedEmail(l, S.maskedPhone))],
+  [MERCHANTS, "Confirmed mobile number changed", "The merchant changed a confirmed number in Settings.", notice((l) => W.phoneChangedEmail(l, S.maskedPhone, "+962 7• ••• •481"))],
   /* ---- his plan ---- */
   [MERCHANTS, "Free orders used", "A store with no plan got the last of its free orders.", notice((l) => W.freeUsedEmail(l, { orders: 5, days: 3 }))],
   [MERCHANTS, "New orders paused, no plan chosen", "The days to choose a plan ended with none chosen.", notice((l) => W.freePausedEmail(l))],

@@ -186,12 +186,12 @@ export type BellItem = { id: string; kind: AppNotification["kind"]; read: boolea
    news has the megaphone */
 const KIND_ICON: Record<AppNotification["kind"], DkIconName> = {
   orderPlaced: "order", orderCreated: "order", lowStock: "products", outOfStock: "products", storeBusy: "alert", freeUsed: "alert", freePaused: "alert", planEnding: "alert", planClosed: "alert", planLate: "alert", planPaused: "alert", returnRequested: "back", contactMessage: "reply",
-  documentStatus: "alert", shopSuspended: "alert", payOff: "alert", campaignStopped: "alert", twoStepOff: "alert", domainMoved: "alert",
+  documentStatus: "alert", shopSuspended: "alert", payOff: "alert", campaignStopped: "alert", twoStepOff: "alert", phoneChanged: "alert", domainMoved: "alert",
   paymentReceived: "pay", planPaymentRefused: "alert", extraDays: "done", themePaid: "done", themePaymentRefused: "alert", creditsAdded: "done", creditsRefused: "alert", creditsAdjusted: "image",
   reminderSent: "cart", remindAllSent: "cart",
   ticketReplied: "reply", ticketStatus: "reply", ticketCreated: "reply", supportViewed: "reply",
   shipDelivered: "shipped", shipFailed: "shipped", shipUndone: "shipped", askArrived: "shipped", shipCityGone: "shipped",
-  taskDone: "done", shopReactivated: "done", twoStepOn: "done",
+  taskDone: "done", shopReactivated: "done", twoStepOn: "done", phoneConfirmed: "done",
   couponCreated: "tag",
   announcement: "mega",
 };

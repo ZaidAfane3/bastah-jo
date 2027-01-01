@@ -14,6 +14,8 @@ it.each([
   ["documentStatus", { status: "waiting" }, "alert"],
   ["twoStepOn", { method: "email" }, "done"],
   ["twoStepOff", {}, "alert"],
+  ["phoneConfirmed", { to: "+962 7• ••• •123" }, "done"],
+  ["phoneChanged", { from: "+962 7• ••• •123", to: "+962 7• ••• •456" }, "alert"],
   ["domainMoved", { domain: "example.com" }, "alert"],
   ["planPaymentRefused", { plan: "growth", reason: "x" }, "alert"],
   ["extraDays", { days: "7", until: "2027-01-10" }, "done"],

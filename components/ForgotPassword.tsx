@@ -249,6 +249,13 @@ export function ForgotPassword({
     document.getElementById(step === "contact" ? "fp-contact" : step === "code" ? "fp-code" : "fp-password")?.focus();
   }, [step]);
 
+  /* the cursor back in its field after an answer: once the fields, held while it was on its way, were let go (focusing one
+     before that does nothing) */
+  const [cursor, setCursor] = useState<{ in: string } | null>(null);
+  useEffect(() => {
+    if (cursor) document.getElementById(cursor.in)?.focus();
+  }, [cursor]);
+
   /* the countdown to "Send a new code", only while it runs */
   useEffect(() => {
     if (step !== "code" || resendAt <= Date.now()) return;
@@ -299,7 +306,7 @@ export function ForgotPassword({
       setSentTo(typed);
       setCode("");
       setStep("code");
-    } else document.getElementById("fp-contact")?.focus();
+    } else setCursor({ in: "fp-contact" });
   };
 
   const submitCode = async (e: React.FormEvent) => {
@@ -318,7 +325,7 @@ export function ForgotPassword({
     if (!r) {
       lostCode.current = true;
       setError(w.noAnswer);
-      document.getElementById("fp-code")?.focus();
+      setCursor({ in: "fp-code" });
       return;
     }
     setCode("");
@@ -327,14 +334,14 @@ export function ForgotPassword({
     const expired = lostCode.current ? w.codeSpent : w.expired;
     lostCode.current = false;
     setError(r?.result === "wrong" ? w.wrongCode : r?.result === "expired" ? expired : r?.result === "too-many" ? w.tooManyTries : errorFor(r?.result));
-    document.getElementById("fp-code")?.focus();
+    setCursor({ in: "fp-code" });
   };
 
   const resend = async () => {
     if (busy || wait > 0) return;
     /* a new code that could not be sent leaves the one he typed: it may still work */
     if (await ask(sentTo)) setCode("");
-    document.getElementById("fp-code")?.focus();
+    setCursor({ in: "fp-code" });
   };
 
   /* the WhatsApp message never came: a new code to the account's email. Not held by the minute's wait (that is for the
@@ -345,7 +352,7 @@ export function ForgotPassword({
       setWay("email");
       setCode("");
     }
-    document.getElementById("fp-code")?.focus();
+    setCursor({ in: "fp-code" });
   };
 
   const submitPassword = async (e: React.FormEvent) => {
@@ -379,7 +386,7 @@ export function ForgotPassword({
       return;
     }
     setError(errorFor(r?.result));
-    document.getElementById("fp-password")?.focus();
+    setCursor({ in: "fp-password" });
   };
 
   const n = step === "contact" ? 1 : step === "code" ? 2 : 3;

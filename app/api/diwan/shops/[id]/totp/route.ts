@@ -1,6 +1,7 @@
 import { answer, endWaitingSignIns } from "@/server/auth";
 import { db } from "@/server/db";
 import { notify } from "@/server/notify";
+import { CHECKED_COLS, KEEP_CHECKED, keptNumber, type CheckedRow } from "@/server/phoneCheck";
 import { body, notFound, reasonOf, shopId, shopNameOf } from "@/server/shopActions";
 import { audit, staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
@@ -24,7 +25,9 @@ export const POST = staffRoute("shops.status", async (req, staff, ctx) => {
   if (refused) return refused;
   /* its line in the log is saved with it, or neither is */
   const done = await inTransaction(async (c) => {
-    const { rows } = await c.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}' WHERE id = $1 AND totp_on RETURNING id`, [id]);
+    /* a number of the account confirmed for its 2-step codes stays confirmed */
+    const was = (await c.query(`SELECT ${CHECKED_COLS} FROM accounts WHERE id = $1 FOR UPDATE`, [id])).rows[0] as CheckedRow | undefined;
+    const { rows } = await c.query(`UPDATE accounts SET totp_on = false, two_step_method = NULL, two_step_phone = NULL, totp_secret = NULL, totp_recovery = '{}', ${KEEP_CHECKED(2)} WHERE id = $1 AND totp_on RETURNING id`, [id, was ? keptNumber(was) : null]);
     if (!rows.length) return false;
     await endWaitingSignIns(id, c);
     await audit(req, staff.id, "shop.totp.off", { type: "shop", id }, reason, { store: await shopNameOf(id, c) }, c);

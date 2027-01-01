@@ -464,6 +464,25 @@ function leaveForSignIn(otherDevice = false) {
   } else if (path === "/") window.location.reload();
 }
 
+/** After a step that can stay open for long (the number's, as the account was just made): whether this tab and this browser
+    are still signed in as `email`, whatever other tabs did meanwhile. A server that doesn't answer soon never holds him:
+    then it is as the browser says. */
+export async function stillSignedInAs(email: string): Promise<boolean> {
+  const here = () => signedInAs() === email && [null, email].includes(browserAccount());
+  if (!here()) return false;
+  const me = await Promise.race([call("/api/auth/me", "GET"), new Promise<null>((r) => setTimeout(() => r(null), 5_000))]);
+  if (me?.status === 401 || (me?.status === 200 && me.reply.account?.email !== email)) return false;
+  return here();
+}
+/** ...and when it is not: nothing of that account stays in this tab, and the sign-in form opens afresh, saying he was
+    signed out. What the browser's other tabs are signed in to is left alone. */
+export function leaveSignup(email: string) {
+  const mark = browserAccount();
+  leaveForSignIn();
+  noteWhySignedOut(mark !== null && mark !== email);
+  window.location.replace("/signup?tab=login");
+}
+
 /* Where a tab leaving for sign-in goes: the sign-in form, which comes back to this page once signed in when it is a page
    of the dashboard (safe.ts pageAccess, the same list middleware.ts sends signed-out visitors to sign in from) */
 function signInPage(): string {

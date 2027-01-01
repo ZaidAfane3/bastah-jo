@@ -29,7 +29,7 @@ export type LocalKind = "taskDone" | "couponCreated" | "reminderSent" | "remindA
    sell after a plan ends since 29 Dec 2026); kept so older messages still read */
 type ServerKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested" | "domainMoved";
+  | "paymentReceived" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "supportViewed" | "announcement" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "askArrived" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "phoneConfirmed" | "phoneChanged" | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused" | "planEnding" | "planClosed" | "planLate" | "planPaused" | "returnRequested" | "domainMoved";
 export type NotificationKind = LocalKind | ServerKind;
 
 /** Which filter tab a notification belongs to (matches the tab order in content.ts). */
@@ -63,6 +63,8 @@ export const NOTIFICATION_TAB: Record<NotificationKind, 1 | 2 | 3 | 4 | 5> = {
   domainMoved: 1, /* his own domain went to another store that showed it is its */
   twoStepOff: 1, /* his 2-step sign-in was turned off (by Bastah, or by him in Settings) */
   twoStepOn: 1, /* 2-step sign-in was turned on in his Settings (by email, or by WhatsApp to a phone) */
+  phoneConfirmed: 1, /* his mobile was confirmed by a code on WhatsApp */
+  phoneChanged: 1, /* his confirmed mobile was changed in Settings */
   lowStock: 1, /* an order took a product down to his low-stock number */
   outOfStock: 1, /* an order took a product's last piece */
   campaignStopped: 1, /* Bastah stopped one of his marketing campaigns */
@@ -109,7 +111,7 @@ function localList(): AppNotification[] {
 
 /* ---------------- from the server ---------------- */
 
-const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "extraDays", "themePaid", "themePaymentRefused", "creditsAdded", "creditsRefused", "creditsAdjusted", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested", "domainMoved"]);
+const SERVER_KINDS = new Set<string>(["ticketReplied", "ticketStatus", "documentStatus", "shopSuspended", "shopReactivated", "paymentReceived", "planPaymentRefused", "extraDays", "themePaid", "themePaymentRefused", "creditsAdded", "creditsRefused", "creditsAdjusted", "supportViewed", "announcement", "orderPlaced", "shipDelivered", "shipFailed", "shipUndone", "askArrived", "shipCityGone", "payOff", "twoStepOff", "twoStepOn", "phoneConfirmed", "phoneChanged", "lowStock", "outOfStock", "campaignStopped", "storeBusy", "freeUsed", "freePaused", "planEnding", "planClosed", "planLate", "planPaused", "contactMessage", "returnRequested", "domainMoved"]);
 let serverList: AppNotification[] = [];
 /* the server's list has been answered at least once since the page loaded (an empty answer counts) */
 let serverAnswered = false;
@@ -286,6 +288,8 @@ export function notificationLink(item: AppNotification): string | null {
   if (item.kind === "payOff") return "/wallet#wl-methods"; /* the ways to pay live in the Wallet (owner, 16 Dec 2026) */
   /* his 2-step sign-in was turned off (Settings, where he turns it on again) or on (where he sees how) */
   if (item.kind === "twoStepOff" || item.kind === "twoStepOn") return "/settings#two-step";
+  /* his mobile was confirmed or changed: its card in Settings */
+  if (item.kind === "phoneConfirmed" || item.kind === "phoneChanged") return "/settings#phone-check";
   /* his own domain moved to another store: its card, with the record that brings it back */
   if (item.kind === "domainMoved") return "/store-link";
   /* a product running low or out: Products opens it, where he adds stock */
@@ -402,6 +406,10 @@ export function serverNotificationText(item: AppNotification, lang: Lang): strin
       return p.by === "self" ? w.twoStepOffSelf : w.twoStepOff;
     case "twoStepOn":
       return p.method === "phone" ? fill(w.twoStepOnPhone) : w.twoStepOnEmail;
+    case "phoneConfirmed":
+    case "phoneChanged":
+      /* the number stays on one line: broken over two, it reads out of order in an Arabic sentence */
+      return fill(w[item.kind]).replace(/\u2068[^\u2069]*\u2069/g, (n) => n.replace(/ /g, "\u00a0"));
     case "lowStock":
       return fill(w.lowStock);
     case "outOfStock":

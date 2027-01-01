@@ -8,7 +8,7 @@ import { db } from "@/server/db";
 import { emailOn } from "@/server/email";
 import { endCodes, pendingEmailChange, sendCodeEmail, verifyLang } from "@/server/emailVerify";
 import { logMerchant } from "@/server/merchantLog";
-import { phoneState } from "@/server/phoneCheck";
+import { CHECKED_COLS, phoneState, tellNumberChanged } from "@/server/phoneCheck";
 import { emailTaken, newRef, oldRef, pendingOldStep, sendOldStep, sentState } from "./emailSteps";
 import { PASSWORD } from "@/components/safe";
 
@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
    A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
    Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
    what was saved before is erased (server/schema.ts).
-   A new mobile is unchecked again (server/phoneCheck.ts). While WhatsApp codes are on, both answers add phoneChecked.
+   A new mobile is unchecked again, and the owner is told when the one before was checked (server/phoneCheck.ts). While WhatsApp codes are on, both answers add phoneChecked.
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
 /* all stored encrypted (server/crypto.ts) and opened by db() */
@@ -64,7 +64,7 @@ export const PUT = guarded(async (req: NextRequest) => {
 
   /* a new email or mobile: the password again first (a few wrong tries, then a wait, like signing in) */
   const pool = await db();
-  const cur = await pool.query(`SELECT email, email_hash, phone_hash, password_hash, name, city FROM accounts WHERE id = $1`, [a.id]);
+  const cur = await pool.query(`SELECT email, email_hash, phone, password_hash, name, city, ${CHECKED_COLS} FROM accounts WHERE id = $1`, [a.id]);
   if (!cur.rows[0]) return signedOut(req);
   const newEmail = sent("email") && cur.rows[0].email_hash !== emailKey(email);
   const newPhone = sent("phone") && cur.rows[0].phone_hash !== phoneKey(phone);
@@ -130,7 +130,10 @@ export const PUT = guarded(async (req: NextRequest) => {
     const was = cur.rows[0];
     if (newEmail && change) logMerchant(a.id, "email.change-asked", { to: email, sent: change.sent === "sent", step: change.step });
     else if (newEmail) logMerchant(a.id, "email.change", { from: String(was.email ?? ""), to: email });
-    if (newPhone) logMerchant(a.id, "phone.change");
+    if (newPhone) {
+      logMerchant(a.id, "phone.change");
+      await tellNumberChanged(a.id, cur.rows[0], phone);
+    }
     const fields = [
       ["name", "name", String(was.name ?? ""), name],
       ["city", "city", String(was.city ?? ""), city],

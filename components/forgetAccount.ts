@@ -18,7 +18,8 @@ import { UNSENT } from "./store/unsent";
    - "acct:..." keys there: the copy of a store that pages kept before 24 Dec 2026;
    - in this tab (sessionStorage): the sends held for "Undo" ("<key>:<email>", heldSend.tsx), that this tab asks no more
      how it heard about Bastah ("bastah-heard-checked:<email>", HeardAbout.tsx), that its welcome guide is running here
-     ("bastah-guide-step:<email>"), and the tab's own notes of the account below (its profile, the 2-step ask, that he just signed in, the bell
+     ("bastah-guide-step:<email>"), and the tab's own notes of the account below (its profile, the 2-step ask, that he just signed in, the
+     sign-up's last step, the bell
      and ticket lists of this tab).
    The language, the theme and the other device preferences are nobody's, and stay. So do Bastah's own copies (the
    theme catalog, the platform settings, the starter design) and the tab lease's id (the lease cookies themselves go
@@ -33,6 +34,7 @@ const TAB_NOTES = [
   "bastah-2fa-new",
   "bastah-2fa-back",
   "bastah-plan-ask",
+  "bastah-phone-step",
   "bastah-theme-back",
   "seen-notifications",
   "seen-tickets",

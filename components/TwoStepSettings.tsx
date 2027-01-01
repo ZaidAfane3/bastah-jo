@@ -283,8 +283,9 @@ export function useMinuteWait() {
 export type InAsk = { by: "email" | "phone"; onBack: () => void; onDone: () => void; onWay: (by: "email" | "phone") => void; onHold: (held: boolean) => void };
 
 /** The settings page section, or (`inAsk`) the same setup inside the page that asks. email: the account's address, named
-    when a code is sent to it. */
-export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAsk }) {
+    when a code is sent to it. onChanged: it was turned on or off (here, or found so): confirming a phone for it may have
+    confirmed the account's own number. */
+export function TwoStepSettings({ email, inAsk, onChanged }: { email?: string; inAsk?: InAsk; onChanged?: () => void }) {
   const { lang } = usePrefs();
   const w = words[lang];
   /* the page that asks knows it is off, so its form shows at once */
@@ -411,6 +412,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
     setOffAsked(false);
     setLeft(null);
     setState("off");
+    onChanged?.();
   };
   /* it was on already: from another tab or device, or by this page's own press whose answer was lost with its recovery
      codes (they are kept only scrambled, so they can't be shown again) */
@@ -422,6 +424,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
     setLeft(null);
     setState("on");
     setNote(lost ? w.codesLost : w.alreadyOn);
+    onChanged?.();
     /* how it is really on, and how many codes are left (not said about codes nobody saw) */
     void merchantCall("/api/auth/totp/setup", "GET").then((r) => {
       if (r?.status !== 200 || !r.data.on) return;
@@ -559,6 +562,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
       setMethod(r.data.method === "phone" ? "phone" : "email");
       reset();
       setState("on");
+      onChanged?.();
     } else nowOff();
     setNote(turnedOn ? w.nowOn : w.nowOff);
     if (turnedOn && Array.isArray(r.data.recoveryCodes)) {
