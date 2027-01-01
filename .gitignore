@@ -14,8 +14,13 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Licensed font files (thmanyah license forbids public redistribution)
+# Font files, except the five of Thmanyah Sans the site is built with: the owner decided to keep them here (1 Jan 2027)
 fonts/
+!/app/fonts/
+/app/fonts/*
+!/app/fonts/thmanyah/
+/app/fonts/thmanyah/*
+!/app/fonts/thmanyah/thmanyahsans-*.woff2
 *.otf
 *.ttf
 *.woff
