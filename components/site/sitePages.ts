@@ -70,10 +70,11 @@ export function sitePageOf(pathname: string): string | null {
 }
 
 /* Bastah's other public pages with an address per language, the English one under /en like the website's: signing up and in
-   (app/(signin)), the privacy policy and the terms (components/LegalPage.tsx). Their old English address, ?lang=en, is sent
+   (app/(signin)), the privacy policy and the terms (components/LegalPage.tsx), and the example store address, where a visitor
+   checks a store name (components/YourStore.tsx). Their old English address, ?lang=en, is sent
    on to it for good (middleware.ts). A page added here needs its page under en/, its address in the sitemaps
    (server/sitemaps.ts) and pageLanguages in its metadata. */
-export const TWIN_PAGES = ["/signup", "/privacy", "/terms"];
+export const TWIN_PAGES = ["/signup", "/privacy", "/terms", "/your-store"];
 const TWINS = new Set(TWIN_PAGES);
 
 /** One of TWIN_PAGES, in either language: gives its Arabic address, or null for any other page */

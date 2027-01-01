@@ -18,11 +18,12 @@ describe("the English address of sign-up, privacy and terms", () => {
     ["/signup?lang=en&tab=login", "/en/signup?tab=login"],
     ["/signup?tab=login&lang=en&next=%2Fconnect%3Frequest%3Dabc%26x%3D1", "/en/signup?tab=login&next=%2Fconnect%3Frequest%3Dabc%26x%3D1"],
     ["/privacy?lang=en", "/en/privacy"],
+    ["/your-store?lang=en", "/en/your-store"],
     ["/terms?lang=en&utm_source=x", "/en/terms?utm_source=x"],
   ])("%s goes to %s for good", async (from, to) => {
     expect(await open(from)).toEqual({ status: 301, to });
   });
-  it.each(["/signup", "/signup?tab=login", "/signup?lang=ar", "/en/signup", "/en/signup?tab=login", "/en/privacy", "/en/terms", "/privacy", "/your-store?lang=en"])("%s opens where it is", async (path) => {
+  it.each(["/signup", "/signup?tab=login", "/signup?lang=ar", "/en/signup", "/en/signup?tab=login", "/en/privacy", "/en/terms", "/privacy", "/your-store", "/en/your-store"])("%s opens where it is", async (path) => {
     expect((await open(path)).to).toBeNull();
   });
   it("a page that needs signing in leads to the form in his language", async () => {
@@ -40,10 +41,10 @@ describe("the English address of sign-up, privacy and terms", () => {
   it("is the sign-up page in both languages, and no store can take the name", () => {
     for (const p of ["/signup", "/en/signup", "/en/signup/"]) expect([isSignUpPage(p), isSitePage(p), pageAccess(p, "")]).toEqual([true, false, "anyone"]);
     for (const p of ["/signup-store", "/en/signups", "/ensignup"]) expect(isSignUpPage(p)).toBe(false);
-    for (const p of ["/privacy", "/en/privacy", "/terms", "/en/terms"]) expect(isSitePage(p)).toBe(true);
-    for (const name of ["en", "signup", "privacy", "terms"]) expect(isNewSlug(name)).toBe(false);
+    for (const p of ["/privacy", "/en/privacy", "/terms", "/en/terms", "/your-store", "/en/your-store"]) expect(isSitePage(p)).toBe(true);
+    for (const name of ["en", "signup", "privacy", "terms", "your-store", "yourstore"]) expect(isNewSlug(name)).toBe(false);
   });
   it("each names the other", () => {
-    for (const p of ["/signup", "/privacy", "/terms"]) expect([twinPath(p, "en"), twinPath(`/en${p}`, "ar")]).toEqual([`/en${p}`, p]);
+    for (const p of ["/signup", "/privacy", "/terms", "/your-store"]) expect([twinPath(p, "en"), twinPath(`/en${p}`, "ar")]).toEqual([`/en${p}`, p]);
   });
 });

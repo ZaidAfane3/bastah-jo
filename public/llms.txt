@@ -78,7 +78,7 @@
 - [Blog / المدونة](https://bastah.co/blog): practical articles for merchants in Jordan (preparing for the seasons, getting paid, moving from Instagram to a store, what an online store costs).
 - [How much does an online store cost in Jordan?](https://bastah.co/en/blog/online-store-cost-jordan) / [كم تكلفة المتجر الإلكتروني في الأردن؟](https://bastah.co/blog/online-store-cost-jordan): the monthly plans, what else a merchant pays for, and how to start for less.
 - [About / من نحن](https://bastah.co/about) and [Contact / تواصل معنا](https://bastah.co/contact): a form that reaches Bastah's team by email, no account needed. نموذج تصل رسالته إلى فريق بسطة بالبريد الإلكتروني، دون حساب.
-- [Your store / متجرك](https://bastah.co/your-store): the page at the example store address.
+- [Try your store name](https://bastah.co/en/your-store) / [جرّب اسم متجرك](https://bastah.co/your-store): type a store name and see right away if it is free, no account needed.
 - [Privacy policy](https://bastah.co/en/privacy) / [سياسة الخصوصية](https://bastah.co/privacy) and [Terms](https://bastah.co/en/terms) / [الشروط والأحكام](https://bastah.co/terms).
 - Home, Questions and answers, Pricing, Solutions, Payments, Shipping, Store design, Marketing, Bastah in Claude, Themes, Industries, About and Contact each have an English version under /en (for example https://bastah.co/en/solutions/payments).
 - [Sitemap](https://bastah.co/sitemap.xml): the website's pages.

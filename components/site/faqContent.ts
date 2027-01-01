@@ -33,6 +33,14 @@ export const CLAUDE_Q: SiteQuestion = {
   ),
 };
 
+/** Its last words lead to the page where a visitor checks a name (components/YourStore.tsx) */
+const NAME_LINK = bi("Try your store name.", "جرّب اسم متجرك.");
+export const NAME_Q: SiteQuestion = {
+  q: bi("How do I know if my store name is free?", "كيف أعرف إن كان اسم متجري متاحًا؟"),
+  a: bi(`Type the name and we'll tell you right away. ${NAME_LINK.en}`, `اكتب الاسم ونخبرك فورًا إن كان متاحًا. ${NAME_LINK.ar}`),
+  link: { words: NAME_LINK, href: "/your-store" },
+};
+
 /** Campaign results (components/CampaignResults.tsx) */
 const ADS_Q: SiteQuestion = {
   q: bi("Can I see which ad brings me sales?", "هل يمكنني معرفة أي إعلان يجلب لي المبيعات؟"),
@@ -74,6 +82,7 @@ export const FAQ_ITEMS: SiteQuestion[] = [
   TECHNICAL_Q,
   NO_ACCOUNT_Q,
   TRY_Q,
+  NAME_Q,
   ADS_Q,
   {
     q: bi("Is Bastah a registered company?", "هل بسطة شركة مسجّلة؟"),

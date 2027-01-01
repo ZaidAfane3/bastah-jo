@@ -69,7 +69,7 @@ const titles = (html: string) => [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].m
 describe("public pages, as they are sent", () => {
   it("finds the public pages, in Arabic and English", () => {
     for (const f of ["", "pricing", "faq", "about", "contact", "industries/[slug]", "solutions/themes", "blog", "blog/[slug]"]) expect(folders).toEqual(expect.arrayContaining([f, f ? `en/${f}` : "en"]));
-    expect(folders).toEqual(expect.arrayContaining(["(signin)/signup", "(signin)/en/signup", "privacy", "en/privacy", "terms", "en/terms", "your-store"]));
+    expect(folders).toEqual(expect.arrayContaining(["(signin)/signup", "(signin)/en/signup", "privacy", "en/privacy", "terms", "en/terms", "your-store", "en/your-store"]));
   });
 
   it.each(folders)("/%s has no loading screen over it", (folder) => {

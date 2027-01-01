@@ -50,7 +50,8 @@ export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLi
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
 type SiteTheme = { name: Bi; href: string; src: Bi; widths: number[]; width: number; height: number; alt: Bi };
 /** One question of the FAQ section (/#faq) and its answer */
-export type SiteQuestion = { q: Bi; a: Bi };
+/** `link`: the answer's last words lead somewhere (they stay in `a` too, for the structured data) */
+export type SiteQuestion = { q: Bi; a: Bi; link?: { words: Bi; href: string } };
 type PaymentLogo = { name: Bi; src: string; width: number; height: number };
 
 export type SiteContent = {

@@ -680,7 +680,7 @@ export const APP_PAGES = new Set([
     the terms and the example store address's page. Not a page of the merchant's dashboard: a signed-out tab is not sent from it to sign in (accounts.ts),
     and it never takes the account's one working tab (oneTab.ts). */
 export const isSitePage = (pathname: string): boolean =>
-  /^\/your-store\/*$/.test(pathname) || sitePageOf(pathname) !== null || ["/privacy", "/terms"].includes(twinPageOf(pathname) ?? "");
+  sitePageOf(pathname) !== null || ["/privacy", "/terms", "/your-store"].includes(twinPageOf(pathname) ?? "");
 
 /** The page for signing up and in, in either language (/signup, /en/signup) */
 export const isSignUpPage = (pathname: string): boolean => twinPageOf(pathname) === "/signup";

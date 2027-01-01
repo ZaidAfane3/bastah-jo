@@ -1,7 +1,7 @@
 /* The links at the end of the website's pages: each leads to a real page, in the page's own language, once. */
 import { describe, expect, it } from "vitest";
 import { pageLinks } from "./pageLinks";
-import { enPath, inLang, SITE_PAGES, sitePageOf } from "./sitePages";
+import { enPath, inLang, SITE_PAGES, sitePageOf, twinPageOf } from "./sitePages";
 
 const withLinks = SITE_PAGES.filter((p) => pageLinks(p.path).length).map((p) => p.path);
 
@@ -14,7 +14,7 @@ describe("the links between the website's pages", () => {
     const hrefs = pageLinks(path).map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     for (const l of pageLinks(path)) {
-      expect(sitePageOf(l.href)).toBe(l.href);
+      expect(sitePageOf(l.href) ?? twinPageOf(l.href)).toBe(l.href);
       expect(l.href).not.toBe(path);
       expect([inLang(l.href, "ar"), inLang(l.href, "en")]).toEqual([l.href, enPath(l.href)]);
       expect(l.label.en && l.label.ar).toBeTruthy();

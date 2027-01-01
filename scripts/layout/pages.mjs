@@ -47,7 +47,7 @@ export const PAGES = [
   { file: "(signin)/signup", en: "(signin)/en/signup", at: "/signup?tab=login", who: "visitor", press: 10 },
   { file: "privacy", at: "/privacy", en: "en/privacy", who: "visitor" },
   { file: "terms", at: "/terms", en: "en/terms", who: "visitor" },
-  { file: "your-store", at: "/your-store", who: "visitor", press: 5 },
+  { file: "your-store", at: "/your-store", en: "en/your-store", who: "visitor", press: 5 },
 
   { file: "connect", at: "/connect?error=1", who: "visitor" },
   { file: "connect", at: "/connect?request=wrong", who: "merchant" },

@@ -566,7 +566,7 @@ type Fold = HTMLDetailsElement & { _anim?: Animation | null };
 
 /** The questions (/#faq), each opening its answer. Plain <details>, so they read without any script (and for search
     engines); with it, an answer slides open and shut, and opening one folds the one that was open. */
-export function Faq({ items, title, id = "faq", all = true, open: first = false }: { items?: { q: string; a: string }[]; title?: string; id?: string; all?: boolean; open?: boolean } = {}) {
+export function Faq({ items, title, id = "faq", all = true, open: first = false }: { items?: { q: string; a: string; link?: { words: string; href: string } }[]; title?: string; id?: string; all?: boolean; open?: boolean } = {}) {
   const { s } = useSite();
   const homeLink = useHomeLink();
   /* the landing page's questions, or another page's own (components/site): its questions and title, in the language on
@@ -643,7 +643,14 @@ export function Faq({ items, title, id = "faq", all = true, open: first = false 
                 </Icon>
               </summary>
               <div className="ans">
-                {counted(x.a)}
+                {"link" in x && x.link ? (
+                  <>
+                    {counted(x.a.slice(0, -x.link.words.length))}
+                    <a href={homeLink(x.link.href)}>{x.link.words}</a>
+                  </>
+                ) : (
+                  counted(x.a)
+                )}
               </div>
             </details>
           ))}

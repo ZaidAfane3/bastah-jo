@@ -9,7 +9,7 @@ PostgreSQL.
 
 ## What is in it
 
-- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy and terms, in Arabic (right to left,
+- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, a page to check a store name (`/your-store`), privacy and terms, in Arabic (right to left,
   the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
   Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
   and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).

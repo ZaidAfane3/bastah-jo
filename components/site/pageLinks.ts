@@ -22,6 +22,7 @@ const ALL: Record<string, PageLink[]> = {
   "/solutions/store-design": [
     { label: bi("Browse ready themes", "تصفّح الثيمات الجاهزة"), href: "/solutions/themes" },
     { label: bi("Stores for your industry", "متاجر حسب مجالك"), href: "/industries" },
+    { label: bi("Try your store name", "جرّب اسم متجرك"), href: "/your-store" },
   ],
   "/solutions/themes": [
     { label: bi("Find a theme for your industry", "اختر ثيمًا يناسب مجالك"), href: "/industries" },

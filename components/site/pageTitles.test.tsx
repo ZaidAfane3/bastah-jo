@@ -39,9 +39,7 @@ async function open(address: string) {
   return { file, props, meta: file.metadata ?? (await file.generateMetadata?.(props)) ?? {} };
 }
 
-/* /your-store is one page in both languages, sent in Arabic: its English title is only in the open page */
-const ONE_ADDRESS = { "/your-store": () => createElement(YourStorePage) };
-const DRAWN: Record<string, () => ReturnType<typeof createElement>> = { ...ONE_ADDRESS, "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }) };
+const DRAWN: Record<string, () => ReturnType<typeof createElement>> = { "/your-store": () => createElement(YourStorePage), "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }) };
 const arabic = (address: string) => address.replace(/^\/en(?=\/)/, "");
 
 const paths = ["/", ...SITE_PAGES.map((p) => p.path), ...TWIN_PAGES];
@@ -67,7 +65,7 @@ async function tabOf(address: string, lang: "ar" | "en") {
 beforeEach(() => void Object.assign(page, { lang: "ar", path: "/", tab: "" }));
 
 describe("the public pages' titles", () => {
-  it.each([...addresses, ...Object.keys(ONE_ADDRESS).map((p) => [p, "ar"] as const)])("%s (%s): sent, open and shared with one title, our name last", async (address, lang) => {
+  it.each(addresses)("%s (%s): sent, open and shared with one title, our name last", async (address, lang) => {
     const { meta } = await open(address);
     const title = meta.title as string;
     expect(title.endsWith(brand[lang])).toBe(true);
@@ -78,7 +76,7 @@ describe("the public pages' titles", () => {
   });
 
   it.each(["ar", "en"] as const)("%s: every title is unique and under 60 letters", async (lang) => {
-    const all = [...addresses.filter((a) => a[1] === lang).map((a) => a[0]), ...Object.keys(ONE_ADDRESS)];
+    const all = addresses.filter((a) => a[1] === lang).map((a) => a[0]);
     const titles: string[] = [];
     for (const a of all) titles.push(await tabOf(a, lang));
     expect(new Set(titles).size).toBe(titles.length);
@@ -108,7 +106,7 @@ async function openDescription(address: string) {
 }
 
 describe("the public pages' descriptions", () => {
-  const all = [...addresses, ...Object.keys(ONE_ADDRESS).map((p) => [p, "ar"] as const)];
+  const all = addresses;
 
   it.each(all)("%s (%s): sent, open and shared with one description, under 160 letters", async (address, lang) => {
     const { meta } = await open(address);
