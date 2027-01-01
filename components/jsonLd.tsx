@@ -3,11 +3,14 @@ import { SITE_DEFAULTS } from "./siteContent";
 import { SITE_HOST } from "./siteAddress";
 import { blogShare, BLOG_META, type BlogPost } from "./site/blogContent";
 import { enPath } from "./site/sitePages";
+import { freeOrdersText } from "./site/freeOrders";
+import { PLANS_DEFAULT } from "./plans";
 import { keptMoney } from "./moneyText";
 
 /* Structured data (schema.org JSON-LD) that search engines and AI tools read from a page's server HTML:
    - the landing page: Bastah as an Organization, the app as a SoftwareApplication, and the FAQ section as an FAQPage
      (in the page's language: Arabic at /, English at /en, so the words match what a crawler sees);
+   - /faq and /pricing: the questions on the page, as an FAQPage, in the page's language;
    - a store's product address (/<link>?p=<id>): the Product, its Offer (the price a customer pays now, in JOD, and
      whether it can be bought) and a BreadcrumbList (store > category > product);
    - a store's category address (/<link>?category=<name>): a BreadcrumbList (store > category).
@@ -27,7 +30,7 @@ export function JsonLd({ data }: { data: Json }) {
 
 /** Bastah, its app and its FAQ, for the landing page. `email`: support's address as staff set it in Diwan. `lang`: the
     language of the address it is on (/ or /en), the FAQ's questions and answers are given in it */
-export function homeJsonLd(email: string, lang: "ar" | "en" = "ar"): Json {
+export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", freeOrders = PLANS_DEFAULT.freeOrders): Json {
   const s = SITE_DEFAULTS;
   const org = `${SITE_URL}/#organization`;
   const sameAs = s.social.map((x) => x.href).filter((h) => /^https?:\/\//.test(h));
@@ -60,19 +63,25 @@ export function homeJsonLd(email: string, lang: "ar" | "en" = "ar"): Json {
         description: s.seo.description.en,
         publisher: { "@id": org },
       },
-      ...(s.faq.items.length
-        ? [
-            {
-              "@type": "FAQPage",
-              "@id": `${SITE_URL}${lang === "en" ? "/en" : "/"}#faq`,
-              inLanguage: lang,
-              mainEntity: s.faq.items.map((x) => ({ "@type": "Question", name: x.q[lang], acceptedAnswer: { "@type": "Answer", text: x.a[lang] } })),
-            },
-          ]
-        : []),
+      ...(s.faq.items.length ? [faqLd(s.faq.items, "/", lang, freeOrders)] : []),
     ],
   };
 }
+
+type Questions = { q: Record<"ar" | "en", string>; a: Record<"ar" | "en", string> }[];
+const faqLd = (items: Questions, path: string, lang: "ar" | "en", freeOrders: number): Json => ({
+  "@type": "FAQPage",
+  "@id": `${SITE_URL}${lang === "en" ? enPath(path) : path}#faq`,
+  inLanguage: lang,
+  mainEntity: items.map((x) => ({
+    "@type": "Question",
+    name: freeOrdersText(x.q[lang], freeOrders),
+    acceptedAnswer: { "@type": "Answer", text: freeOrdersText(x.a[lang], freeOrders) },
+  })),
+});
+
+/** The questions a page of the website shows (/faq and /pricing), word for word. `freeOrders`: Diwan's number of them */
+export const faqJsonLd = (items: Questions, path: string, lang: "ar" | "en", freeOrders: number): Json => ({ "@context": "https://schema.org", ...faqLd(items, path, lang, freeOrders) });
 
 /** A post of the website's blog, in the language of the address it is on */
 export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {

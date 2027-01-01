@@ -89,7 +89,7 @@ A new setting must also be named under the app's `environment` in docker-compose
       the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
       `/robots.txt` never lead to it (that would list the stores again). A store that is closed, paused or suspended
       answers 404. To settle when building: how a merchant proves to Google that the store is his (his own tag in its pages).
-- [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
+- [ ] Check the Rich Results test on the home page (Organization, FAQPage), `/faq` and `/pricing` (FAQPage) and on one product address (`/<store>?p=<id>`).
 - [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
       while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
       `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.

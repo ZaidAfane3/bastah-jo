@@ -112,7 +112,8 @@ PostgreSQL.
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
-  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. A cash order counts when
+  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. The website, `/llms.txt`
+  (`public/llms.txt`, sent by `app/api/llms`) and `/SKILL.md` show Diwan's number of free orders (`server/websitePlans.ts`). A cash order counts when
   it is placed; a card or CliQ one once its payment is marked received or it is delivered, whichever comes first, and only
   once (`server/orderSql.ts` `FREE_START_ORDER`). Orders the merchant adds himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
   and the button to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
@@ -300,7 +301,7 @@ Put them in `.env.local` for local work. The main ones:
 app/          Next.js App Router: website pages, /diwan, public stores ([slug]), the API (app/api), and in app/(merchant) the
               merchant's own pages (dashboard, /design, sign-in, the tour): only they bring the merchant's code (components/Boot.tsx)
 components/   UI and shared logic: storefront/ (the store and its design JSON), designer/ (the store designer),
-              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages; what they all say about paying, delivery and order status is in `site/facts.ts`, and `site/publicWording.test.ts` fails when a page, `llms.txt` or `/SKILL.md` says something else), store/ (reading and changing a store's data), the tour, the theme store
+              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages; what they all say about paying, delivery and order status is in `site/facts.ts`, what happens after the free orders in `site/freeOrders.ts`, and `site/publicWording.test.ts` fails when a page, `llms.txt` or `/SKILL.md` says something else), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
 scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore

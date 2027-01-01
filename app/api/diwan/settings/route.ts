@@ -17,6 +17,7 @@ import { storePaysFrom } from "@/server/storeOrders";
 import { plainParams } from "@/server/crypto";
 import { sameFields } from "@/server/sameSetting";
 import { publishedPayState } from "@/server/wallet";
+import { redrawPlans } from "@/server/websitePlans";
 import { photoModelReady } from "@/server/photoModel";
 import { whatsappOn } from "@/server/whatsapp";
 import { isObj } from "@/components/isObj";
@@ -185,6 +186,7 @@ export const PUT = staffRoute("settings", async (req: NextRequest, me) => {
       console.error("[settings] website refresh", e);
     }
   }
+  if (key === "plans") redrawPlans();
   if (LOCKED.includes(key)) await forgetConfirmation(req);
   if (key === "dukkan_ship") await tellCityGone(out.before as BastahShip, moves);
   if (key === "payment_methods") await tellPayOff(payOff);

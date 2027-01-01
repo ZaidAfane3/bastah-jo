@@ -7,6 +7,8 @@ import { payPlanHref } from "@/components/planPay";
 import { isPlanId } from "@/components/plans";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
+import { AFTER_FREE } from "./freeOrders";
+import { useFreeOrdersText } from "./FreeOrdersSeed";
 import { PageCta, PageFaq } from "./parts";
 import { PLANS, PRICING_FAQ, PRICING_META, PRICING_WORDS, type PlanIcon } from "./pricingContent";
 import "./pricing.css";
@@ -118,6 +120,7 @@ function Offer({ text, children }: { text: string; children: React.ReactNode }) 
 /** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
 export function PricingSky() {
   const lang = useSiteLang();
+  const counted = useFreeOrdersText();
   /* signed in, a button opens the payment page with that plan picked (components/PayPlan.tsx), and the plan he is on
      opens his plan in Settings */
   const signedIn = useSignedIn();
@@ -146,7 +149,7 @@ export function PricingSky() {
             ))}
           </h1>
           <p>{w.lead[lang]}</p>
-          <p className="pr-start">{w.start[lang]}</p>
+          <p className="pr-start">{counted(w.start[lang])}</p>
         </div>
         <div className="pr-plans">
           {PLANS.map((p) => {
@@ -157,7 +160,7 @@ export function PricingSky() {
                   {p.main && <span className="pr-tag">{w.popular[lang]}</span>}
                 </div>
                 <p className="pr-price">
-                  {p.freeOrders && <span className="pr-then">{w.then[lang]} </span>}
+                  {p.free && <span className="pr-then">{w.then[lang]} </span>}
                   <b>
                     <bdi dir="ltr">{p.price}</bdi>
                   </b>
@@ -165,8 +168,8 @@ export function PricingSky() {
                     {w.currency[lang]} {w.per[lang]}
                   </span>
                 </p>
-                <p className="pr-blurb">{p.blurb[lang]}</p>
-                <a className={`pr-go dk-press${p.freeOrders ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
+                <p className="pr-blurb">{counted(p.blurb[lang])}</p>
+                <a className={`pr-go dk-press${p.free ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
                   {goOf(p).label[lang]}
                 </a>
                 <h3>{p.listTitle[lang]}</h3>
@@ -180,8 +183,8 @@ export function PricingSky() {
                 </ul>
               </article>
             );
-            return p.freeOrders ? (
-              <Offer key={p.id} text={w.free[lang].replace("{n}", String(p.freeOrders))}>
+            return p.free ? (
+              <Offer key={p.id} text={counted(w.free[lang])}>
                 {card}
               </Offer>
             ) : (
@@ -189,6 +192,7 @@ export function PricingSky() {
             );
           })}
         </div>
+        <p className="pr-after">{counted(AFTER_FREE[lang])}</p>
         <ZeroBalloons />
       </div>
     </section>

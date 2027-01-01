@@ -1,5 +1,6 @@
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
 import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
+import { AFTER_FREE_Q } from "./freeOrders";
 import { WAYS_TO_PAY } from "./facts";
 import { bi } from "./words";
 
@@ -63,6 +64,7 @@ export const ANALYTICS_Q: SiteQuestion = {
 export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,
   COST_Q,
+  AFTER_FREE_Q,
   PLAN_PAY_Q,
   PAID_Q,
   PLAN_END_Q,
@@ -95,3 +97,6 @@ export const FAQ_ITEMS: SiteQuestion[] = [
     ),
   },
 ];
+
+/** All of them, as the page shows them and as its structured data gives them */
+export const FAQ_ALL: SiteQuestion[] = [...FAQ_ITEMS, ANALYTICS_Q, PIXEL_Q, CLAUDE_Q];
