@@ -8,10 +8,12 @@ const page = vi.hoisted(() => ({ lang: "ar" as "en" | "ar" }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {}, replace: () => {}, prefetch: () => {} }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: page.lang, setLang: () => {} }) }));
 
-import { HappyWord } from "./Stall";
+import { DrawnTitle } from "./Stall";
 import { Experience, Headline, Industries } from "./Sections";
 import { IndustriesPage } from "./site/industries";
 import { SiteSkeleton } from "./site/SiteSkeleton";
+import { HAPPY_ART } from "./stallArt";
+import { CUSTOMER_ART, PLACES_EN, STALL_ART_EN } from "./stallArtEn";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
 const css = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -22,13 +24,13 @@ describe("the drawn sections", () => {
     const links = (lang: "en" | "ar") => {
       page.lang = lang;
       const html = renderToStaticMarkup(createElement(Industries));
-      expect(html.includes("bst-goods")).toBe(lang === "ar");
+      expect(html).toContain("bst-goods");
       return [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     };
     const ar = links("ar");
     expect(ar.length).toBe(SITE_DEFAULTS.industries.items.length + 1);
     expect(ar.at(-1)).toMatch(/\/industries$/);
-    /* the English cards lead to the same pages in the same order */
+    /* the English shelf leads to the same pages in the same order */
     expect(ar).toEqual(links("en").map((l) => l.replace(/^\/en/, "")));
   });
   /* Owner, 1 Jan 2027: the stall is on the industries page too; there it starts on the clothes and never changes by itself */
@@ -52,18 +54,45 @@ describe("the drawn sections", () => {
     page.lang = "ar";
     expect(wait()).toContain("bst-goods__stall");
   });
+  it("the English shelf carries the Arabic drawing's seven goods, moved and not redrawn", () => {
+    expect(PLACES_EN).toHaveLength(SITE_DEFAULTS.industries.items.length);
+    expect(STALL_ART_EN.match(/class="bst-drop/g)).toHaveLength(PLACES_EN.length);
+    expect(STALL_ART_EN.match(/<svg/g)).toHaveLength(1);
+    expect(STALL_ART_EN.endsWith("</svg>")).toBe(true);
+  });
+  it("«زبونك مبســـــوط» is whole without the script: every letter already stands in its place, and only the ب is purple", () => {
+    for (const id of ["Z", "T2", "S", "B2", "M", "W", "P1", "P2"]) expect(HAPPY_ART, id).toMatch(new RegExp(`data-l="${id}" transform="translate\\(`));
+    expect([...HAPPY_ART.matchAll(/data-l="(\w+)"[^>]*fill="#6D33D6"/g)].map((m) => m[1])).toEqual(["B2"]);
+  });
+  /* Owner, 1 Jan 2027: the word is whole first and then opens; «بســطة» no longer turns into it */
+  it("both titles start as one whole word: the line starts short and what stands after it starts beside the letter before it", () => {
+    for (const art of [HAPPY_ART, CUSTOMER_ART]) {
+      const line = art.match(/<rect class="bst-word__line"[^>]*>/)?.[0] ?? "";
+      const n = (name: string) => Number(line.match(new RegExp(` ${name}="([-\\d.]+)"`))?.[1]);
+      const from = Number(art.match(/class="bst-word__end" data-from="([-\d.]+)"/)?.[1]);
+      /* how far the end goes is how much the line grows, to a hair: no gap opens between them */
+      expect(Math.abs(Math.abs(from) - n("width") * (1 - n("data-from")))).toBeLessThan(2);
+      expect(n("data-from")).toBeLessThan(0.35);
+      expect(art.match(/class="bst-word__say"/g)).toHaveLength(1);
+    }
+    for (const gone of ["H", "T1", "B1"]) expect(HAPPY_ART).not.toContain(`data-l="${gone}"`);
+  });
+  /* The scripts read the texts and the direction once. Without this, switching to English left the Arabic line under the shelf */
+  it("start again in the other language when the visitor switches", () => {
+    expect([...css("Stall.tsx").matchAll(/return \(\) => s\.stop\(\);\s*(?:\/\*[^]*?\*\/\s*)?\}, \[([^\]]*)\]/g)].map((m) => m[1])).toEqual(["turns, english", "english"]);
+  });
   it("only the home page's stall goes on to the next good by itself", () => {
     expect(css("Sections.tsx")).toContain("turns={!here}");
     expect(css("Stall.tsx")).toContain("startStall(ref.current, turns)");
     expect(css("stallMotion.js")).toMatch(/function next\([^)]*\)\{\s*clearTimeout\(turn\);if\(still\|\|!turns/);
   });
   it("the big words are read once, as one heading", () => {
-    const html = renderToStaticMarkup(createElement(HappyWord, { title: "زبونك مبسوط" }));
+    const html = renderToStaticMarkup(createElement(DrawnTitle, { title: "زبونك مبسوط" }));
     expect(html.match(/<h2/g)?.length).toBe(1);
     expect(html).toContain('<span class="bst-sr">زبونك مبسوط</span>');
   });
   /* Owner, 1 Jan 2027: the drawn heading belongs to the phone's row, above its words, not in a band of its own */
-  it("the drawn heading opens the words beside the buying phone, in Arabic only", () => {
+  it("the drawn heading opens the words beside the buying phone, in both languages", () => {
     const first = (lang: "en" | "ar") => {
       page.lang = lang;
       const html = renderToStaticMarkup(createElement(Experience));
@@ -76,7 +105,8 @@ describe("the drawn sections", () => {
     expect(ar.indexOf("bst-mabsut")).toBeLessThan(ar.indexOf("eyebrow"));
     expect(ar.match(/<h2/g)?.length).toBe(1);
     const en = first("en");
-    expect(en).not.toContain("bst-mabsut");
+    expect(en).toMatch(/<div class="row"><div data-rv="r"><h2 class="bst-mabsut">/);
+    expect(en).toContain("A happy customer, from first tap to doorstep.</span>");
     expect(en.match(/<h2/g)?.length).toBe(1);
   });
 });
@@ -121,7 +151,7 @@ it("the soft light behind the mouse draws nothing over the page", () => {
 });
 
 it("the drawn stall fits a desktop whole, and waits unseen without keeping the keyboard from its links", () => {
-  expect(css("stall.css")).toMatch(/@media\(max-width:1139px\)\{\.bst-goods__stall\{min-width:1120px\}\}/);
+  expect(css("stall.css")).toMatch(/@media\(max-width:999px\)\{\.bst-goods__stall\{min-width:1120px\}\}/);
   expect(css("stall.css").match(/min-width:1120px/g)).toHaveLength(1);
   expect(css("stallMotion.js")).not.toContain("walk.style.visibility");
 });

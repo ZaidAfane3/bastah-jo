@@ -8,8 +8,8 @@
 .bst-goods__walk{position:relative;overflow:auto hidden;scrollbar-width:none;margin:-120px -40px 0;padding:120px 40px 8px;pointer-events:none}
 .bst-goods__walk::-webkit-scrollbar{display:none}
 .bst-goods__stall{position:relative;pointer-events:auto}
-/* where there is no room for it whole, it is walked along; from 1140px it fits, so the word is never cut */
-@media(max-width:1139px){.bst-goods__stall{min-width:1120px}}
+/* where there is no room for it whole, it is walked along; from 1000px it is drawn smaller instead, so the word is never cut */
+@media(max-width:999px){.bst-goods__stall{min-width:1120px}}
 .bst-item{position:absolute;top:0;bottom:0;width:9.9%;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:none;text-align:center;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;-webkit-tap-highlight-color:transparent}
 .bst-item>span:first-child{height:19.5%;max-width:6.4em;font-size:clamp(14px,1.16vw,17px);line-height:1.45;font-weight:700;transition:color .25s}
 .bst-item.bst-is-on>span:first-child{color:var(--purple)}
@@ -21,8 +21,9 @@
 .bst-goods__all:focus-visible{outline:3px solid var(--purple);outline-offset:4px;border-radius:6px}
 @media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding:48px 16px}.bst-goods__walk{margin:-120px -16px 0;padding:120px 16px 8px}}
 /* at the top of the buying row's words, as wide as their column. The row first: the site's own h2 rules set the margins */
-.lp .row .bst-mabsut{max-width:740px;margin:0 0 32px}
+.lp .row .bst-mabsut{max-width:330px;margin:0 0 32px}
 .bst-mabsut svg{display:block;width:100%;overflow:visible}
-.bst-mabsut [data-l=H] path,.bst-mabsut [data-l=T1] path,.bst-mabsut [data-l=B1] path{opacity:0}
 /* the site's own arrow points on, to the left in Arabic */
 .bst-goods__all .flip{scale:-1 1}
+.bst-word__say{font-family:var(--display);letter-spacing:0}
+html[lang=en] .bst-goods__all:hover svg{translate:5px 0}
