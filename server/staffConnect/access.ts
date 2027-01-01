@@ -73,11 +73,8 @@ export function allowedOn(h: Pick<Headers, "get">): AllowedOn {
   return { browser: of(BROWSERS), system: of(SYSTEMS), country: /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null };
 }
 /** A staff member's answer. Where they pressed Allow waits on the request for its connection (takeStaffCode). */
-export async function answerStaffRequest(req: NextRequest, id: string, staffId: string, allow: boolean, mark?: string): Promise<string | null> {
-  const to = await answerRequest(id, staffId, allow, SIDE, mark);
-  if (to && allow) await (await db()).query(`UPDATE staff_connect_requests SET allowed_on = $2 WHERE id_hash = $1`, [tokenHash(id), JSON.stringify(allowedOn(req.headers))]);
-  return to;
-}
+export const answerStaffRequest = (req: NextRequest, id: string, staffId: string, allow: boolean, mark?: string): Promise<string | null> =>
+  answerRequest(id, staffId, allow, SIDE, mark, allowedOn(req.headers));
 
 export const takeStaffCode = (req: NextRequest, r: Parameters<typeof takeCode>[0]): Promise<Connected | null> =>
   takeCode(r, side(req), async (c, k) => {

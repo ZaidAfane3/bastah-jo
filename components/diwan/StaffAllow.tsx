@@ -192,7 +192,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
     );
 
   const reads: [DkIconName, string][] = [
-    ["store", t("Stores: name, link, plan, status and counts. For one store you ask about, also its merchant's name, email and mobile.", "المتاجر: الاسم والرابط والباقة والحالة والأعداد. وعند السؤال عن متجر واحد: اسم تاجره وبريده وجواله أيضًا.")],
+    ["store", t("Stores: name, link, plan, status and counts. When you ask about a store's merchant, also their name, email and mobile.", "المتاجر: الاسم والرابط والباقة والحالة والأعداد. وعند السؤال عن تاجر متجر: اسمه وبريده وجواله أيضًا.")],
     ["card", t("Total sales, and what merchants paid Bastah.", "مجموع المبيعات، وما دفعه التجار لبسطة.")],
     ["chat", t("Ticket subjects, and what waits for the team.", "مواضيع التذاكر، وما ينتظر الفريق.")],
   ];

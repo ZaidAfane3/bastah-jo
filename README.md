@@ -234,7 +234,7 @@ PostgreSQL.
   and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
   Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
   known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and gets a merchant's
-  name, email and mobile only when asked about their one store. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
+  name, email and mobile only when they are asked for, one store at a time and 30 an hour, as the button in Diwan. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
   subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
   person's name typed there can reach Claude («تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه
   فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` in two steps (what it reads and where access goes, then the staff member's own password), lasts

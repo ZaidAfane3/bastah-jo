@@ -117,6 +117,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
   const list = async (m: Member) => (await said(await (await import("@/app/api/diwan/claude/route")).GET(req("/api/diwan/claude", { cookie: m.cookie }), {} as never))).body as { on: boolean; mine: StaffConnection[]; others: { id: string; who: { id: string } }[] | null };
   const disconnect = async (m: Member, id: string) => (await (await import("@/app/api/diwan/claude/route")).POST(req("/api/diwan/claude", { cookie: m.cookie, body: { disconnect: id } }), {} as never)).status;
   const logOf = async (staffId: string) => (await pool.query(`SELECT action, target_type, target_id, meta, staff_id::text FROM audit_log WHERE action LIKE 'claude.%' AND (staff_id = $1 OR (target_type = 'staff' AND target_id = $1::text)) ORDER BY id`, [staffId])).rows;
+  const contactsShownBy = async (staffId: string) => (await pool.query(`SELECT target_id, meta FROM audit_log WHERE action = 'shop.contacts' AND staff_id = $1 ORDER BY id`, [staffId])).rows;
   const patchStaff = async (by: Member, id: string, body: Json) =>
     (await (await import("@/app/api/diwan/staff/[id]/route")).PATCH(req(`/api/diwan/staff/${id}`, { method: "PATCH", cookie: by.cookie, body: { ...body, myPassword: PASSWORD } }), { params: Promise.resolve({ id }) } as never)).status;
 
@@ -466,9 +467,13 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     const one = await tool(t, "get_store", { store: `bastah.co/${s.slug}` });
     expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Growth", products: 4, first_opened: storeToday() });
     const own = (await pool.query(`SELECT email, phone FROM accounts WHERE id = $1`, [s.id])).rows[0];
-    expect(one.said.merchant).toEqual({ name: "Merchant Hidden", email: own.email, mobile: own.phone, last_visit: storeToday() });
+    /* not what was asked: only their last visit, so a question about many stores carries nobody's contacts */
+    expect(one.said.merchant).toEqual({ last_visit: storeToday() });
+    const whose = await tool(t, "get_store", { store: String(s.no), merchant: true });
+    expect(whose.said.merchant).toEqual({ name: "Merchant Hidden", email: own.email, mobile: own.phone, last_visit: storeToday() });
+    expect((await tool(t, "get_store", { store: String(s.no), merchant: "yes" })).bad).toBe(true);
     expect(own.email).toMatch(/^merchant\d+@example\.test$/);
-    expect((await tool(t, "get_store", { store: String(s.no) })).said.link).toBe(one.said.link);
+    expect(whose.said.link).toBe(one.said.link);
     const nobody = await tool(t, "get_store", { store: "no-such-store-here" });
     expect([nobody.bad, nobody.text]).toEqual([true, expect.stringContaining("No store has this")]);
 
@@ -487,18 +492,44 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     for (const x of [overview, found, one, waits, paid, tickets, trouble]) {
       expect([x.status, x.bad]).toEqual([200, false]);
       for (const secret of [...secrets, own.email, own.phone]) {
-        if (x === one && ["Merchant Hidden", "@example.test", own.email, own.phone].includes(secret)) continue;
         expect(x.text, secret).not.toContain(secret);
       }
     }
 
     /* the log: each question, its store when it is about one, a wrong one too; never what was typed or answered */
     const lines = (await logOf(m.id)).filter((r) => r.action === "claude.asked");
-    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
+    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
     for (const r of lines) expect([Object.keys(r.meta).sort(), r.target_id]).toEqual([["app", "tool"], ["get_store", "find_tickets"].includes(r.meta.tool) && r.target_id ? s.id : null]);
     expect(lines.filter((r) => r.target_id).length).toBe(3);
     expect(JSON.stringify(lines)).not.toMatch(/lamp|no-such-store|Merchant/i);
+    /* whose contacts were given is a line of its own, as the button's, and the store's history shows it */
+    expect(await contactsShownBy(m.id)).toEqual([{ target_id: s.id, meta: expect.objectContaining({ app: expect.stringContaining("Claude") }) }]);
   }, 90_000);
+
+  it("gives merchants' contacts within the limit of Diwan's own button, counted together", async () => {
+    const [m, s] = [await member(), await store()];
+    const t = (await connect(m)).access_token;
+    const { contactsPastLimit, CONTACTS_PER_HOUR } = await import("../contactLimit");
+    for (let i = 1; i < CONTACTS_PER_HOUR; i++) expect(contactsPastLimit(m.id)).toBe(false);
+    const [last, past] = [await tool(t, "get_store", { store: String(s.no), merchant: true }), await tool(t, "get_store", { store: String(s.no), merchant: true })];
+    expect(last.said.merchant).toHaveProperty("email");
+    expect(past.bad).toBe(false);
+    expect(Object.keys(past.said.merchant as Json)).toEqual(["not_given", "last_visit"]);
+    expect(await contactsShownBy(m.id)).toHaveLength(1);
+  }, 60_000);
+
+  it("Allow is saved in one step: one that could not be kept leaves the request waiting, and a second press works", async () => {
+    const m = await member();
+    const id = await askId();
+    await pool.query(`ALTER TABLE staff_connect_requests ADD CONSTRAINT no_where CHECK (allowed_on IS NULL) NOT VALID`);
+    try {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect((await press(m, id)).status).toBeGreaterThanOrEqual(500);
+    } finally {
+      await pool.query(`ALTER TABLE staff_connect_requests DROP CONSTRAINT no_where`);
+    }
+    expect((await press(m, id)).status).toBe(200);
+  }, 60_000);
 
   it("says who allowed each connection, when and where; nothing about where for one made before that was kept", async () => {
     const m = await member();
