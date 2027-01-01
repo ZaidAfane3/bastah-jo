@@ -4,9 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 const NOT_THERE: Record<string, string> = {
-  WHATSAPP_TOKEN: "WhatsApp codes are still off",
-  WHATSAPP_PHONE_ID: "WhatsApp codes are still off",
-  WHATSAPP_CODE_TEMPLATE: "WhatsApp codes are still off",
   OPENROUTER_API_KEY: "Improve photo is still off",
   OPENROUTER_URL: "tests with a fake service only",
   META_REDIRECT_BASE: "bastah.co when not set",

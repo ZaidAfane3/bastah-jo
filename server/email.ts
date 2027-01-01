@@ -135,7 +135,7 @@ export async function sendEmailBatch(list: Email[], key: string): Promise<number
    Only codes really sent count (noteCodeMail), so asking again while refused never uses the allowance up. Password reset
    codes are not counted here: they keep their own limits (passwordReset.ts).
    One visitor also has only a share of an address's day (visitorDay), so no one connection can use it all up. */
-export type CodeKind = "signup" | "login" | "change" | "twostep" | "change-old" | "close" | "staff-login" | "staff-change" | "staff-change-old" | "shopper-login" | "order-return";
+export type CodeKind = "signup" | "login" | "change" | "twostep" | "change-old" | "close" | "phone" | "staff-login" | "staff-change" | "staff-change-old" | "shopper-login" | "order-return";
 const CODE_LIMITS: Record<CodeKind, { visitorHour: number; visitorDay: number; hour: number; day: number }> = {
   /* every sign-in with 2-step on sends one */
   login: { visitorHour: 8, visitorDay: 24, hour: 20, day: 60 },
@@ -146,6 +146,8 @@ const CODE_LIMITS: Record<CodeKind, { visitorHour: number; visitorDay: number; h
   "change-old": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
   /* asking Bastah to close the account (app/api/account/close) */
   close: { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
+  /* checking the account's mobile, by WhatsApp: counted per number (server/phoneCheck.ts) */
+  phone: { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },
   /* Diwan staff (server/staffSignin.ts): every staff sign-in sends one; a new email in Diwan as "change" */
   "staff-login": { visitorHour: 8, visitorDay: 24, hour: 20, day: 60 },
   "staff-change": { visitorHour: 5, visitorDay: 8, hour: 8, day: 20 },

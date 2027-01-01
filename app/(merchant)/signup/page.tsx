@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SignupForm } from "@/components/SignupForm";
 import { shareMeta } from "@/components/shareMeta";
+import { whatsappCodesOn } from "@/server/phoneCheck";
 
 export const metadata: Metadata = {
   title: "بسطة | إنشاء حساب",
@@ -15,5 +16,7 @@ export const metadata: Metadata = {
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
   const login = q.tab === "login" || (q.next === "demo" && !q.tab);
-  return <SignupForm initialTab={login ? "login" : "create"} />;
+  /* a forgotten password's code may be asked for on WhatsApp too; off, or not known now: nothing is passed and nothing shows */
+  const whatsapp = await whatsappCodesOn().catch(() => false);
+  return <SignupForm initialTab={login ? "login" : "create"} {...(whatsapp ? { whatsapp } : {})} />;
 }

@@ -51,7 +51,8 @@ import { langOr } from "@/components/langs";
    By WhatsApp (added 15 Dec 2026): the 2-step sign-in codes ("login", "twostep") of a merchant who chose his phone
    for them go to that mobile instead (sendCodeWhatsApp, through server/whatsapp.ts), with every rule above: the same table,
    lifetime, tries, locks and caps. The row's email_hash then holds the mobile's fingerprint (crypto.ts phoneKey), so a
-   code works only for the number it went to, and the caps count per mobile as they count per address.
+   code works only for the number it went to, and the caps count per mobile as they count per address. "phone" ("pn:<account
+   id>", server/phoneCheck.ts) goes by WhatsApp only: it checks that the account's mobile is its owner's.
 
    A shopper's sign-in codes ("sh:<email fingerprint>", app/api/shopper/code and verify) can be asked for and typed by
    anyone who knows an email, so nothing a stranger does may keep its shopper out (16 Dec 2026):
@@ -93,7 +94,7 @@ const isShopperRef = (ref: string) => ref.startsWith("sh:") || ref.startsWith("r
 /* "close": asking Bastah to close the account (app/api/account/close), so a session someone else got hold of can't. */
 export type MerchantCodePurpose = "signup" | "login" | "change" | "twostep" | "change-old" | "close";
 /* "shopper-login": a shopper signing in to his account on the stores (server/shoppers.ts), by email, with its own words */
-export type CodePurpose = MerchantCodePurpose | "staff-login" | "staff-change" | "staff-change-old" | "shopper-login" | "order-return";
+export type CodePurpose = MerchantCodePurpose | "phone" | "staff-login" | "staff-change" | "staff-change-old" | "shopper-login" | "order-return";
 /** The approvals from the current email (merchants' and staff's): each code row names the new address it approves */
 const isApproval = (purpose: string) => purpose === "change-old" || purpose === "staff-change-old";
 /** An email's own words, for codes whose words aren't in codeWords */
@@ -380,8 +381,8 @@ async function sendNewCode(req: NextRequest, purpose: CodePurpose, ref: string, 
   );
   const id = String(rows[0].id);
   if (endOthers) await pool.query(`UPDATE email_codes SET used_at = now() WHERE ref = $1 AND used_at IS NULL AND id <> $2`, [ref, id]);
-  /* the staff codes always bring their words (server/staffSignin.ts) */
-  const w = words ?? codeWords(purpose as MerchantCodePurpose, lang, purpose === "change-old" ? approves : "");
+  /* the staff codes always bring their words (server/staffSignin.ts); a WhatsApp message's are Meta's template */
+  const w = dest.by === "phone" ? { subject: "", heading: "", text: "" } : words ?? codeWords(purpose as MerchantCodePurpose, lang, purpose === "change-old" ? approves : "");
   try {
     if (devConsole && dest.by === "phone") console.info(`[whatsapp] (dev, WhatsApp not set up) the ${purpose} code for ${email}: ${code}`);
     else if (devConsole) console.info(`[email] (dev, no email provider) the ${purpose} code for ${email}: ${code}`);

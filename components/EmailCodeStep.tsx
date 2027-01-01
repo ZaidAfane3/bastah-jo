@@ -21,7 +21,8 @@ import { CodeInput, codeField, RecoveryInput, recoveryReady } from "./TwoStepSet
    (server/twoStep.ts): the page then talks about the email and says WhatsApp could not be sent (`where`, read again
    after each new code). WhatsApp can also take a message the phone never gets, so a code that went to the phone comes
    with "Didn't get it on WhatsApp? Email me the code" (`onEmailInstead`): the same code's ref, to the account's own
-   email, and the page then names that email. */
+   email, and the page then names that email. The same page checks the account's number with a code by WhatsApp, at sign-up
+   and in Settings (phoneCheck.ts): there `hint` says that it can be left for later. */
 
 /* its countdown, also used by the other pages that send a code */
 export { secondsText };
@@ -185,6 +186,7 @@ export function EmailCodeStep({
   where,
   onEmailInstead,
   long: longNow,
+  hint,
 }: {
   title: string;
   /** the address the code went to (partly hidden at sign-in) */
@@ -212,6 +214,8 @@ export function EmailCodeStep({
   /** whether the newest code is a long one, of letters and digits (signing up: server/longCodes.ts), read again after
       each new code */
   long?: () => boolean;
+  /** a quiet line under the box (the number's check: what happens without it) */
+  hint?: string;
 }) {
   const { lang } = usePrefs();
   const at = where?.();
@@ -376,6 +380,7 @@ export function EmailCodeStep({
         <button type="button" onClick={onBack} className="font-semibold text-muted underline-offset-4 hover:text-fg hover:underline">
           {backLabel}
         </button>
+        {hint && <p className="text-xs text-muted">{hint}</p>}
         {!byRecovery && delivered && by === "email" && <p className="text-xs text-muted">{w.spam}</p>}
       </div>
     </div>

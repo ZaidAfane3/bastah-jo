@@ -28,7 +28,8 @@ export const dynamic = "force-dynamic";
    id>", with every rule of the emailed codes: 10 minutes, 5 tries, one use, locks and caps), answered with the number
    partly hidden. Asked again within a minute it sends nothing new: the code just sent still works.
    POST { method: "phone", phone, code, password }: the password and that code, for that same number (a code works only
-   for the number it went to): the phone is verified and saved (sealed) as where the codes go.
+   for the number it went to): the phone is verified and saved (sealed) as where the codes go. The account's own number is
+   then checked too (server/phoneCheck.ts).
    Either way, once right: on, and the answer carries 10 recovery codes, shown this once (for when the mailbox or phone
    can't be reached). The owner is told in the bell and by email (notify "twoStepOn", naming the way and the number
    partly hidden), so one who never asked for it (someone with the password set it to their own phone) knows at once. Answers "wrong-password", "wrong-code", "expired", "too-many", "locked", "bad-phone", "slow-down",
@@ -92,8 +93,9 @@ async function turnOn(req: NextRequest, a: { id: string; email: string; totpOn: 
     if (c.emailHash !== phoneKey(phone)) return answer({ result: "expired" }, 400);
     const { codes, hashes } = newRecoveryCodes(a.id);
     const { rowCount } = await pool.query(
-      `UPDATE accounts SET totp_on = true, two_step_method = 'phone', two_step_phone = $3, totp_secret = NULL, totp_recovery = $2 WHERE id = $1 AND NOT totp_on`,
-      [a.id, hashes, seal(phone)],
+      `UPDATE accounts SET totp_on = true, two_step_method = 'phone', two_step_phone = $3, totp_secret = NULL, totp_recovery = $2,
+              phone_checked_hash = CASE WHEN phone_hash = $4 THEN phone_hash ELSE phone_checked_hash END WHERE id = $1 AND NOT totp_on`,
+      [a.id, hashes, seal(phone), phoneKey(phone)],
     );
     if (!rowCount) return answer({ result: "already-on" }, 409);
     logMerchant(a.id, "twostep.on", { method: "phone" });

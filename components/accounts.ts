@@ -24,7 +24,7 @@ import { undosDone } from "./undo";
    The pages only call createAccount, logIn and logOut, and syncOnOpen runs on every page. */
 
 export type PublicAccount = { email: string; name: string; phone: string };
-type Reply = { result?: string; account?: PublicAccount; reason?: string; since?: string | null; email?: string; to?: string; method?: string; by?: string; instead?: boolean; sent?: boolean; why?: string; pending?: boolean; long?: boolean };
+type Reply = { result?: string; account?: PublicAccount; reason?: string; since?: string | null; email?: string; to?: string; method?: string; by?: string; instead?: boolean; sent?: boolean; why?: string; pending?: boolean; long?: boolean; phoneCheck?: boolean };
 
 /* Kept for this tab, as the sign-up form does, so setup and settings can show the account's name, email and number */
 function rememberProfile(a: PublicAccount) {
@@ -166,11 +166,15 @@ const codeAnswer = (result: unknown): CodeAnswer =>
    (after a refresh, the form no longer has what was typed) */
 let lastMade: PublicAccount | null = null;
 export const madeProfile = () => lastMade;
+/* the server can check the number of the account just made, with a code by WhatsApp (phoneCheck.ts) */
+let canCheckPhone = false;
+export const phoneCheckNow = () => canCheckPhone;
 
 /** Signing up, step 2: the code from the email. "ok": the account is made and signed in. */
 export async function signupCode(code: string): Promise<CodeAnswer> {
   const r = await step("/api/auth/signup/code", { code }, signupEmail);
   if (r?.reply.result !== "ok" || !r.reply.account) return codeAnswer(r?.reply.result);
+  canCheckPhone = r.reply.phoneCheck === true;
   lastMade = r.reply.account;
   madeAccount(r.reply.account);
   return "ok";

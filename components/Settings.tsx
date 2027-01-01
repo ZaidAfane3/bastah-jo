@@ -25,6 +25,7 @@ import { changesDone, reload } from "./store/memory";
 import { useSaveState } from "./saveState";
 import { StatefulButton } from "./StatefulButton";
 import { TwoStepSettings } from "./TwoStepSettings";
+import { PhoneCheckCard } from "./PhoneCheckCard";
 import { PageHead } from "./dash/PageHead";
 import { CloseAccount } from "./CloseAccount";
 import { EmailCodeStep, type StepAnswer } from "./EmailCodeStep";
@@ -331,6 +332,8 @@ export function Settings() {
   /* a new email waiting for its code (the account keeps its email until it is typed: app/api/account/email). step "old":
      2-step sign-in is on, and the current email (`to`) approves the change first; "new": the code went to the new email. */
   const [emailWait, setEmailWait] = useState<EmailWait | null>(null);
+  /* whether the saved mobile is confirmed; null: not known, or WhatsApp codes are off (the server then says nothing) */
+  const [phoneOk, setPhoneOk] = useState<boolean | null>(null);
   /* the note at the bottom: a new note ends the one before it, timer and all (an older timer never cuts a newer note short) */
   const toastTimer = useRef(0);
   const flash = (text: string, ms = 3000, ok = false) => {
@@ -396,6 +399,7 @@ export function Settings() {
     if (!alive() || savedOnce.current) return;
     if (r?.status !== 200 || !r.data.profile) return setLoadFailed(true);
     const fresh = cleanProfile(r.data.profile);
+    if (typeof r.data.phoneChecked === "boolean") setPhoneOk(r.data.phoneChecked);
     keepProfile(fresh);
     const view = forFields(fresh);
     setP((cur) => profileFollows(cur, shown, view));
@@ -521,6 +525,7 @@ export function Settings() {
           if (r?.status === 429) return stopNote(l.slow);
           if (r?.status !== 200 || !r.data.profile) return stopNote(whyRefused(lang, r) || l.failed);
           clean = cleanProfile(r.data.profile);
+          if (typeof r.data.phoneChecked === "boolean") setPhoneOk(r.data.phoneChecked);
           if (before && clean.email !== before) takeEmail(before, clean.email);
           /* a new email waits for its code: the account (and these fields) keep the old one until then. The box asking
              for the code opens only when a code really waits (or can be sent again from it); a refused send says why. */
@@ -804,6 +809,8 @@ export function Settings() {
             </section>
           )}
           {/* real account protection the mock-up does not draw: kept below the mock-up's two cards */}
+          {/* a new number starts its card afresh */}
+          {phoneOk !== null && <PhoneCheckCard key={wasP.phone} phone={wasP.phone} checked={phoneOk} onChecked={() => setPhoneOk(true)} className={card} />}
           <TwoStepSettings email={keptEmail || undefined} />
           {/* last on the page: asking Bastah to close the account (the privacy policy and terms say he can) */}
           <CloseAccount email={keptEmail || undefined} />

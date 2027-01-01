@@ -17,6 +17,7 @@ export type MerchantAction =
   | "email.change-asked"
   | "email.change"
   | "phone.change"
+  | "phone.checked"
   | "profile.change"
   | "twostep.on"
   | "twostep.off"
@@ -61,7 +62,7 @@ export type MerchantAction =
   | "domain.moved-here";
 
 export const MERCHANT_ACTIONS: readonly MerchantAction[] = [
-  "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "profile.change",
+  "signup", "signin", "signout", "password.change", "password.reset", "email.change-asked", "email.change", "phone.change", "phone.checked", "profile.change",
   "twostep.on", "twostep.off", "twostep.recovery-used",
   "store.setup-step", "store.setup-done", "store.ready", "store.opened", "store.live", "store.offline", "store.paused", "store.resumed", "store.name", "store.link",
   "store.theme", "store.delivery", "store.pays", "store.first-product", "store.first-order",

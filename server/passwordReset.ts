@@ -7,11 +7,13 @@ import { clearFailures, countTry, hashPassword, limitReached, lockSignIns, visit
 import { blind, emailKey, phoneKey } from "./crypto";
 import { db } from "./db";
 import { isLong, LONG_LEFT, LONG_MINUTES, newLongCode, shownLong } from "./longCodes";
+import { CHECKED_COLS, phoneChecked, type CheckedRow } from "./phoneCheck";
 import { canSendCode, phoneCodesByEmail, sendCode, type CodeChannel, type CodeLang } from "./sendCode";
 import { logMerchant } from "./merchantLog";
 import { freshSignInCodes } from "./emailVerify";
 import { cookieLang } from "./lang";
 import { sameHex, tokenHash } from "./tokenHash";
+import { sendWhatsAppCode } from "./whatsapp";
 import { langOf, langOr } from "@/components/langs";
 import { EMAIL_MAX } from "@/components/limits";
 
@@ -35,6 +37,11 @@ import { EMAIL_MAX } from "@/components/limits";
    for each code really used), and 70 guesses a day at 6-digit codes (10 codes x 5, and 20 shared): 1 chance in 14,000.
    A long code is one of 2^50. All counted in the table, under one lock per email or mobile, so nothing is lost by a
    restart and requests sent at once can't pass a limit together.
+   - By WhatsApp (owner, 1 Jan 2027), when asked for and on (server/phoneCheck.ts whatsappCodesOn): the 6-digit code goes
+     to the account's own number only when that number is CHECKED, whatever was typed. For an unchecked one it goes to the
+     account's email: a wrong number must never open the store. A message that fails (WhatsApp down, the day's cap) goes to
+     the email too, with the same code. A long code always goes by email: the WhatsApp template says a code works 10
+     minutes. Which of these happened is never answered: the page says the same words in every case.
    - A right code gives a reset token (32 random bytes; only its SHA-256 is kept) good for one password change within 15
      minutes. Changing the password ends every session of the account (on every device), and the sign-in that follows
      still asks for the 2-step code when the account has it on: nothing here signs anyone in. */
@@ -97,13 +104,13 @@ const notSent = new Set<string>();
 
 /** Makes a code for this email or mobile and sends it when an account has it. Gives back only which kind of code it is
     (`long`), decided the same way whether there is an account or not. */
-export async function requestCode(req: NextRequest, c: Contact, asked: CodeLang | null): Promise<{ long: boolean }> {
+export async function requestCode(req: NextRequest, c: Contact, asked: CodeLang | null, byWhatsApp = false): Promise<{ long: boolean }> {
   const col = c.channel === "phone" ? "phone_hash" : "email_hash";
   const { a, code, long, id } = await inTurn(c, async (q) => {
     /* the account row is read FOR SHARE, so a change of its email or mobile (app/api/account PUT) waits for this code to
        be written, and then ends it; or it went first, and this reads the new email or mobile */
-    const { rows } = await q.query(`SELECT id, email, phone, lang FROM accounts WHERE ${col} = $1 LIMIT 1 FOR SHARE`, [c.key]);
-    const a = rows[0] as { id: string; email: string; phone: string; lang: string | null } | undefined;
+    const { rows } = await q.query(`SELECT id, email, phone, lang, ${CHECKED_COLS} FROM accounts WHERE ${col} = $1 LIMIT 1 FOR SHARE`, [c.key]);
+    const a = rows[0] as ({ id: string; email: string; phone: string; lang: string | null } & CheckedRow) | undefined;
     const { rows: n } = await q.query(
       `SELECT count(*) FILTER (WHERE mine AND age < interval '15 minutes')::int AS my_quarter, count(*) FILTER (WHERE mine AND age < interval '1 hour')::int AS my_hour,
               count(*) FILTER (WHERE mine)::int AS my_day, count(*) FILTER (WHERE age < interval '1 hour')::int AS hour, count(*)::int AS day
@@ -139,7 +146,17 @@ export async function requestCode(req: NextRequest, c: Contact, asked: CodeLang 
      the language the account last used Bastah in, else the browser's own language, else Arabic */
   const first = (req.headers.get("accept-language") ?? "").trim().slice(0, 2).toLowerCase();
   const lang: CodeLang = asked ?? cookieLang(req) ?? langOf(a.lang) ?? (langOr(first));
-  void sendCode(byEmail ? "email" : c.channel, to, long ? shownLong(code) : code, lang, long ? LONG_MINUTES : CODE_MINUTES).catch((e) => {
+  const send = async () => {
+    if (byWhatsApp && !long && phoneChecked(a)) {
+      try {
+        return void (await sendWhatsAppCode(a.phone, code, lang));
+      } catch (e) {
+        console.error("[reset] the WhatsApp code could not be sent, so it goes by email:", (e as Error)?.message ?? e);
+      }
+    }
+    await sendCode(byEmail ? "email" : c.channel, to, long ? shownLong(code) : code, lang, long ? LONG_MINUTES : CODE_MINUTES);
+  };
+  void send().catch((e) => {
     if (long) {
       if (notSent.size > 1_000) notSent.clear();
       notSent.add(id);

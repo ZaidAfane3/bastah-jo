@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { emailOn } from "@/server/email";
 import { endCodes, pendingEmailChange, sendCodeEmail, verifyLang } from "@/server/emailVerify";
 import { logMerchant } from "@/server/merchantLog";
+import { phoneState } from "@/server/phoneCheck";
 import { emailTaken, newRef, oldRef, pendingOldStep, sendOldStep, sentState } from "./emailSteps";
 import { PASSWORD } from "@/components/safe";
 
@@ -29,6 +30,7 @@ export const dynamic = "force-dynamic";
    A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
    Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
    what was saved before is erased (server/schema.ts).
+   A new mobile is unchecked again (server/phoneCheck.ts). While WhatsApp codes are on, both answers add phoneChecked.
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
 /* all stored encrypted (server/crypto.ts) and opened by db() */
@@ -40,7 +42,7 @@ export const GET = guarded(async (req: NextRequest) => {
   if (!a) return signedOut(req);
   if (accountBusy(a.id, req)) return answer({ result: "slow-down" }, 429);
   const { rows } = await (await db()).query(`SELECT ${PROFILE} FROM accounts WHERE id = $1`, [a.id]);
-  return answer({ result: "ok", profile: shape(rows[0]) });
+  return answer({ result: "ok", profile: shape(rows[0]), ...(await phoneState(a.id)) });
 });
 
 export const PUT = guarded(async (req: NextRequest) => {
@@ -92,6 +94,7 @@ export const PUT = guarded(async (req: NextRequest) => {
   const set: [string, unknown][] = [
     ...(sent("name") ? ([["name", seal(name)], ["name_keys", nameKeys(name)], ["name_keys_v", NAME_KEYS_VERSION]] as [string, unknown][]) : []),
     ...(sent("phone") ? ([["phone", seal(phone)], ["phone_hash", phoneKey(phone)]] as [string, unknown][]) : []),
+    ...(newPhone ? ([["phone_checked_hash", null]] as [string, unknown][]) : []),
     ...(sent("city") ? ([["city", seal(city)]] as [string, unknown][]) : []),
     ...(setEmail ? ([["email", seal(email)], ["email_hash", emailKey(email)]] as [string, unknown][]) : []),
   ];
@@ -137,6 +140,7 @@ export const PUT = guarded(async (req: NextRequest) => {
       result: "ok",
       profile: shape(rows[0]),
       ...(change ? { emailChange: change } : {}),
+      ...(await phoneState(a.id)),
     });
   } catch (e) {
     const err = e as { code?: string; constraint?: string };
