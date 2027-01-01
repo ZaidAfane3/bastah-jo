@@ -25,7 +25,8 @@ export type BlogPost = {
   body: Bi;
   /** the day it was published (YYYY-MM-DD) */
   date: string;
-  /** the day its facts were last checked or changed (YYYY-MM-DD): shown in place of `date` at the top of the post */
+  /** the day its words were last changed, in Amman (YYYY-MM-DD): shown in place of `date` at the top of the post and given
+      to search engines. Set by hand with the words (searchData.test.tsx says when it was forgotten), never by a deploy */
   updated?: string;
   /** what the cover shows, for readers who can't see it */
   coverAlt: Bi;
@@ -173,6 +174,7 @@ Your store closes to customers after the last paid day. Nothing is deleted, and 
   "busy-season-checklist": {
     topic: bi("Seasons", "المواسم"),
     date: "2026-12-24",
+    updated: "2026-12-27",
     coverAlt: bi("Clothes hanging on a rail in a shop", "ملابس معلّقة على حامل في متجر"),
     summary: bi(
       "Every store in Jordan has busy seasons. What to prepare in your store before one starts, during it, and before the last delivery day.",
@@ -250,6 +252,7 @@ If you do not have a store yet, open one before your next season starts. [Try th
   "instagram-to-online-store": {
     topic: bi("Getting started", "البداية"),
     date: "2026-12-24",
+    updated: "2026-12-26",
     coverAlt: bi("Folded trousers beside a pair of glasses, photographed from above", "بنطال مطوي بجانب نظارة، مصوّر من الأعلى"),
     summary: bi(
       "You sell on Instagram and the messages keep growing. When a store of your own helps, and how to move without losing customers.",
@@ -327,6 +330,7 @@ On Bastah the setup takes you through six steps: your store's name and logo, you
   "cliq-or-cash-on-delivery": {
     topic: bi("Payments", "المدفوعات"),
     date: "2026-12-24",
+    updated: "2026-12-26",
     coverAlt: bi("A brown leather handbag", "حقيبة يد جلدية بنية"),
     summary: bi(
       "Each way to pay suits a different customer. When each one fits, and how to have fewer refused orders.",

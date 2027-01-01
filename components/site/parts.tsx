@@ -1,6 +1,9 @@
 "use client";
 
 import { Arrow, useAppLink, useMagnetic } from "@/components/Nav";
+import { usePathname } from "next/navigation";
+import { JsonLd } from "@/components/JsonLdScript";
+import { SITE_HOST } from "@/components/siteAddress";
 import { Faq as FaqBlock, Headline } from "@/components/Sections";
 import { linkAttrs } from "@/components/siteContent";
 import { useHomeLink, useSite, useSiteLang } from "@/components/useSiteContent";
@@ -59,8 +62,18 @@ export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions 
       {children}
     </div>
   );
+  const at = usePathname();
+  /* the same path for search engines: the same names and addresses, in the page's language */
+  const trail = [{ name: home[lang], path: homeLink("/") }, ...crumbs.map((c) => ({ name: c.label[lang], path: c.href ? homeLink(c.href) : at }))];
   return (
     <section className="phero pattern">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: `https://${SITE_HOST}${t.path}` })),
+        }}
+      />
       <div className="wrap" style={{ position: "relative" }}>
         <nav className={topic ? "crumbs crumbs--topic" : "crumbs"} aria-label={lang === "en" ? "Breadcrumb" : "مسار التنقل"}>
           <a href={homeLink("/")}>{home[lang]}</a>
