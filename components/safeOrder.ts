@@ -6,7 +6,7 @@
    it saves an order. No React and no browser APIs in this file, so the server can import it as it is. */
 
 import { isJordanMobile, jordanMobile } from "./phone";
-import { cleanLine, cleanMoney, cleanParagraph, cleanText, MONEY_MAX, visibleLength } from "./safe";
+import { cleanLine, cleanMoney, cleanParagraph, cleanText, MONEY_MAX, personName, visibleLength } from "./safe";
 import { lineNames, type LineNames } from "./productWords";
 import { roundFils } from "./moneyText";
 import { FAST_LEVELS, LEVEL_NAMES, type Bi, type DeliveryRules, type BastahShip, type ShipLevel } from "./diwan/platformSettings";
@@ -757,7 +757,7 @@ export type CheckoutValue = { customer: string; phone: string; email: string; fu
     (productShips), so no city, no address and no delivery choice are asked. */
 export function checkCheckout(f: Record<string, unknown>, opts: { pickup?: boolean; delivery?: boolean; pays?: readonly Payment[]; cities?: { en: readonly string[]; ar: readonly string[] }; ships?: boolean } = {}): { ok: true; value: CheckoutValue } | { ok: false; errors: CheckoutField[] } {
   const errors: CheckoutField[] = [];
-  const name = cleanText(f.name, ORDER_LIMITS.name).replace(/\s+/g, " ").trim();
+  const name = personName(cleanText(f.name, ORDER_LIMITS.name).replace(/\s+/g, " ").trim());
   if (visible(name) < 2) errors.push("name");
   const mobile = typeof f.phone === "string" ? jordanMobile(f.phone.trim()) : "";
   const email = visitorEmail(f.email);

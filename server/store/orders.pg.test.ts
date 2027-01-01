@@ -163,6 +163,21 @@ describe.skipIf(!ok)("his own orders on a local Postgres", () => {
     expect(await orders(s)).toHaveLength(1);
   }, 30_000);
 
+  it("its customer's name has its capitals, and a form sent again is the same order, also one kept before as it was typed", async () => {
+    const s = await store();
+    const id = form();
+    const sent = { id, value: { customer: "ali HASAN" } };
+    expect((await add(s, sent)).body.data).toEqual({ number: 1001 });
+    expect(await order(s, 1001)).toMatchObject({ customer: "Ali Hasan" });
+    expect((await move(s, 1001, "pending", "processing")).status).toBe(200);
+    for (const customer of ["Ali Hasan", "ali HASAN"]) {
+      await pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-orders'`, [s.id, JSON.stringify((await orders(s)).map((o) => ({ ...o, customer })))]);
+      await forget(s);
+      expect(await add(s, sent)).toMatchObject({ status: 200, body: { data: { number: 1001 } } });
+    }
+    expect(await orders(s)).toHaveLength(1);
+  }, 30_000);
+
   it("one form is one order: sent twice, sent again once its answer is forgotten, and with other words while it is new", async () => {
     const s = await store();
     const id = form();
