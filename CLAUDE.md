@@ -49,7 +49,7 @@ merged: don't copy it. "Huge" is a store with 2,000 products and 60,000 orders.
   pays is still worked out from the whole list, by the order.
 - **A store's page (`app/[slug]`) sends its products once,** and nothing slow is drawn a second time for the same data. What is
   kept in memory is found by a mark of what it was made from (a hash, a row's version) that is checked on each visit, never
-  by time alone (visitors of the same second may share one drawing, no longer), and has a limit in MB.
+  by time alone, and has a limit in MB.
 - **Nothing for one theme goes to every page.** No page or component outside the store, the designer and the previews imports the
   ready themes straight; use `dynamic()` or `import()` when they are shown. In `app/globals.css` a theme's rule always starts
   with its `[data-sf-fx~="name"]`.
@@ -57,14 +57,11 @@ merged: don't copy it. "Huge" is a store with 2,000 products and 60,000 orders.
   downloads the full photo, about 200 KB each.
 - **A list that can pass 100 rows doesn't draw them all at once,** and typing beside it doesn't draw it again: its rows are a
   `memo` component with steady props, and figures made from every order are in `useMemo`.
-- **A one-time repair in `server/schema.ts` runs once,** marked in `start_seeds`, not at every change of the
-  tables (how: `repairOnce`, pull request #132).
-- **Emails go as fast as Resend's answers allow** (they say how many more it takes now: `server/orderMail.ts`, pull request #133), not after a
-  fixed wait: the line is one for all of Bastah. Emails that don't each need their own answer go together (`sendEmailBatch`).
+- **Bulk email waits for its turn, and gives way.** Resend's limit is one for all of Bastah, sign-in codes too: order emails go quicker only
+  while its answers say there is room (`server/orderPace.ts`, pull request #133). Emails that don't each need their own answer go together
+  (`sendEmailBatch`).
 - **Heavy work gets a line with a limit.** The app is one process: what fills its main thread, or Node's few helper threads (passwords,
   compressing, pictures), stops every store (50 sign-ins at once: a page took 3 s; `server/passwordLine.ts`, pull request #157).
-- **A new live stream, timer or open connection must end when the server is asked to stop** (`server/quickStop.ts`, pull request #160): one open
-  tab kept all stores without a page for 15 s at each update.
 - **While the page scrolls or the mouse moves, change only the element that needs it:** no CSS variable or `style` on the store's outermost
   element, `<html>` or `<body>`, which styles everything inside again. What moves by itself moves with `transform`, never by its background.
 - **A new query on orders, history or the activity log is tried with `EXPLAIN (ANALYZE, BUFFERS)`** on a local database with at least
