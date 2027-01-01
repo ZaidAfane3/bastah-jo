@@ -388,6 +388,11 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **Closed months:** the first report opened after a long time can be slow (it closes every month back to the store's
       first).
 
-## Lamma's price on the website's Themes page (23 Dec 2026)
-- [ ] **Say one price for the Lamma theme everywhere.** The website's Themes page says its price is still to be confirmed,
-      while the theme store in the dashboard sells it for 39 JOD.
+## Free themes on the website's Themes page (SEO list, problem 26, owner, 2 Jan 2027)
+- [ ] **Show that most themes are free.** `/solutions/themes` shows prices for two themes only, both paid (Lamma 39 JOD, Misk
+      19.99 JOD), and says "Buy one". Yet the pricing page says every plan has free themes, and the industry pages show many
+      (checked 2 Jan 2027: 26 of the theme store's 28 are free in `components/themePrices.ts`). For the developer, in Arabic and
+      English:
+      - Add the free themes to the page, or one line with a link to them (the industry pages, `/industries`, already show them).
+      - Change the words that only speak of buying: the line under the title and the page's description for search engines
+        (`components/site/themesContent.ts`).
