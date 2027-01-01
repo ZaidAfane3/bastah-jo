@@ -82,6 +82,23 @@ it("a merchant's own domain: his store the same way, nothing else of it", async 
   expect(await open("/", { host, headers: { cookie: "bastah-shopper=1" } })).toBe(false);
 });
 
+it("a merchant's own domain, when Next asks this server again for the page: the second answer, the one he gets, is an open page too", async () => {
+  vi.stubEnv("CUSTOM_DOMAIN_TARGET", "connect.bastah.co");
+  const again = async (path: string, headers: Record<string, string> = {}) => {
+    const first = await answer(path, { host: "www.my-shop.com", headers });
+    const mark = first.headers.get("x-middleware-request-x-dukkan-store-checked") ?? "";
+    return open(`/yasmin${path.slice(1)}`, { host: "localhost", headers: { ...headers, "x-dukkan-store-checked": mark } });
+  };
+  expect(await again("/?p=3")).toBe(true);
+  expect(await again("/", { cookie: "bastah-shopper=1" })).toBe(false);
+  /* the store could not be looked up */
+  exists = () => { throw new Error("down"); };
+  expect(await again("/")).toBe(false);
+  /* the mark opens nothing else, nor does a plain one */
+  for (const p of ["/dashboard", "/invoice", "/diwan"]) expect(await open(p, { headers: { "x-dukkan-store-checked": "found", cookie: "" } }), p).toBe(false);
+  expect(await open("/yasmin", { headers: { "x-dukkan-store-checked": "1" } })).toBe(false);
+});
+
 it("PAGES_KEPT_FOR_BACK=off: no page is open, and nothing of it is sent", async () => {
   vi.stubEnv("PAGES_KEPT_FOR_BACK", "off");
   vi.stubEnv("CUSTOM_DOMAIN_TARGET", "connect.bastah.co");

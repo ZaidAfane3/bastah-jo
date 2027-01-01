@@ -18,7 +18,8 @@ import { LANG_COOKIE } from "@/server/lang";
    the server listens on 127.0.0.1 (Next calls it "localhost" in here, and the two don't match). That second visit comes
    back here, and without a mark it would be sent round again and again (until a 30 s timeout and a 500). So the rewrite
    marks the request (PASSED), and a marked one goes straight on to the page, which shows "store not found" itself.
-   A visitor sending the mark only skips the check: the page still shows the right thing.
+   A visitor sending the mark only skips the check: the page still shows the right thing. FOUND: the mark of a visit whose
+   store was found, so that the second visit, whose headers are the ones the visitor gets, names it an open page too.
 
    The rewrite's 404 alone is not kept: Next 16 sends the page it rewrites to with the page's own status (200), so a wrong
    link was a "soft 404" search engines could keep (QA SEO-009). So for a visitor's page load (GET or HEAD, not one of
@@ -26,6 +27,7 @@ import { LANG_COOKIE } from "@/server/lang";
    the same page, word for word (store not found, moved, or unavailable). Only when that can't be had in time is it the
    rewrite as before (the right page, with a 200). */
 const PASSED = "x-dukkan-store-checked";
+const FOUND = "found";
 
 /* Names at the top of the site that are not a store's link (a dot, a capital, too short: "favicon.ico", "wp-login.php",
    ".env") also fall into app/[slug], which drew "store not found" with a 200 for them (QA SEO-012). They get the
@@ -40,7 +42,7 @@ type StoreVisit = { path: string; host?: string };
 /* this visit's headers, marked PASSED, for the page itself */
 function passedOn(req: NextRequest, at?: StoreVisit): Headers {
   const headers = new Headers(req.headers);
-  headers.set(PASSED, "1");
+  headers.set(PASSED, storeFound.has(req) ? FOUND : "1");
   if (at?.host) headers.set(STORE_HOST, at.host);
   return headers;
 }
@@ -308,7 +310,7 @@ export async function middleware(req: NextRequest) {
     headers.set(DIWAN_PAGE, `${path}${req.nextUrl.search}`.slice(0, 2000));
     return NextResponse.next({ request: { headers } });
   }
-  if (req.headers.has(PASSED)) return NextResponse.next();
+  if (req.headers.has(PASSED)) return req.headers.get(PASSED) === FOUND && isStoreAddress(path) ? openPage(req, NextResponse.next()) : NextResponse.next();
   if (path === "/invoice") return invoicePage(req);
   if (isSitePage(path)) return openPage(req, NextResponse.next());
   if (!isStoreAddress(path)) {

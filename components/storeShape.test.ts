@@ -19,3 +19,12 @@ it("a closed store, another design, page, setting or list of products is not", (
   const others = [undefined, { status: "paused", name: "Yasmin" }, { status: "unavailable" }, store({ design: { ...design(), theme: { background: "#000000" } } }), store({ pages: [] }), store({ setup: { name: "Rose", slug: "yasmin" } }), store({ products: [{ id: 1 }] }), store({ onlyLang: "ar" })];
   for (const o of others) expect(storeShape(o as PublicStoreOpen | undefined)).not.toBe(was);
 });
+
+it("the page's copy at the merchant's own domain is the same store as the one read again there, though its parts are in another order", () => {
+  /* as app/[slug]/PublicStore.tsx makes it, and as it comes from the server */
+  const sent = { ...store(), ownHost: "www.my-shop.com" };
+  expect(storeShape(sent)).toBe(storeShape(store()));
+  /* an offer or a pause that was not there when he left comes in the middle */
+  const { setup, ...rest } = store();
+  expect(storeShape({ ordersPaused: true, discounts: [], ...rest, setup } as unknown as PublicStoreOpen)).toBe(storeShape(sent));
+});

@@ -109,8 +109,14 @@ export function salesRanks(products: Record<string, unknown>[]): Map<number, num
 /** All of a store but what an open page changes in its place (its products' prices, stock and words, its categories and
     offers, orders paused): which products there are, its design, pages and settings, and whether it is open. Another one
     needs the page loaded again (app/[slug]/PublicStore.tsx, back at a page the browser kept). A part of the design saved
-    with no `key` is given a new one each time it is read (safeDesign.ts), so keys are left out. */
+    with no `key` is given a new one each time it is read (safeDesign.ts), so keys are left out. The parts are put in one
+    order: the page's own copy has them in another (a merchant's own domain is added to it last). */
 export const storeShape = (s?: PublicStore): string =>
   s?.status !== "open"
     ? String(s?.status)
-    : JSON.stringify({ ...s, products: s.products.map((p) => p.id), categories: 0, freeDelivery: 0, discounts: 0, ordersPaused: 0, ownHost: 0 }, (k, v: unknown) => (k === "key" ? undefined : v));
+    : JSON.stringify(
+        Object.entries({ ...s, products: s.products.map((p) => p.id), categories: undefined, freeDelivery: undefined, discounts: undefined, ordersPaused: undefined, ownHost: undefined })
+          .filter(([, v]) => v !== undefined)
+          .sort(([a], [b]) => (a < b ? -1 : 1)),
+        (k, v: unknown) => (k === "key" ? undefined : v),
+      );

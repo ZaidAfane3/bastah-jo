@@ -1,12 +1,13 @@
 import { merchantHere } from "./accountMarks";
 import { isBastahHost } from "./customDomain";
-import { openSearch } from "./openPage";
+import { BOXES, openSearch, TYPED } from "./openPage";
 import { stopNotes } from "./pageStorage";
 import { isSitePage, isStoreAddress } from "./safe";
 
 /* A page of the website or a store that the browser kept whole when he left it (components/openPage.ts) comes back as he
    left it, with no load: nothing in it is read again by itself. So as he leaves, the page says whether it may come back
-   that way. It may only when all that is on it is the same for everyone: any doubt, and it is not kept and is loaded
+   that way. It may only when all that is on it is the same for everyone, but for words he typed in a plain form (a
+   message, his email for news), which the browser gave back on Back before too: any doubt, and it is not kept and is loaded
    again on Back, as every page was before. It is also loaded again when anything this browser keeps (his basket,
    language, sign-in, cookie choice...) was changed on another page meanwhile, or after ten minutes (Chrome's own limit;
    other browsers have longer ones). */
@@ -23,9 +24,70 @@ export function storeHere(s: StoreHere): () => void {
   };
 }
 
+/* What he typed on the page is carried over a load made here (openPage.ts: both are set by the page's first script), only on
+   an address anyone can open */
+type Box = HTMLInputElement | HTMLTextAreaElement;
+type FirstScript = { bastahFromDisk?: { (): void; on?: 1 }; bastahTyped?: () => void; bastahBoxes?: () => [name: string, box: Box][] };
+function mayCarry(): boolean {
+  const { hostname, pathname, search } = window.location;
+  return !merchantHere() && openSearch(search) && (!isBastahHost(hostname) || isSitePage(pathname) || isStoreAddress(pathname));
+}
+/* What is in the boxes now, in this visit's own entry of the tab's history. By the browser's own function: Next's would
+   take it for a move to another page */
+function saveTyped(): void {
+  try {
+    const { bastahText: before, ...state } = (window.history.state ?? {}) as { bastahText?: unknown };
+    const text = mayCarry() ? ((window as FirstScript).bastahBoxes?.() ?? []).filter(([, box]) => box.value).map(([name, box]) => [name, box.value]) : [];
+    if (before || text.length) History.prototype.replaceState.call(window.history, text.length ? { ...state, bastahText: text } : state, "");
+  } catch {
+    /* too many at once for the browser: the next one saves it */
+  }
+}
+/* A moment after he typed, and at once as he goes from the box to anything else (a link): a browser takes no more once he
+   is leaving for another site, and not one for every letter. What he sent is not kept */
+let saving: ReturnType<typeof setTimeout> | undefined;
+function onTyped(e: Event): void {
+  const at = window.location.href;
+  clearTimeout(saving);
+  if (e.type === "change") return saveTyped();
+  saving = setTimeout(() => window.location.href === at && saveTyped(), e.type === "submit" ? 3000 : 300);
+}
+function carryTyped(): void {
+  if (!mayCarry()) return;
+  (window as FirstScript).bastahTyped?.();
+}
+function putTypedBack(): void {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(TYPED) ?? "null") as { at: string; text: [name: string, value: string][] } | null;
+    if (!kept) return;
+    sessionStorage.removeItem(TYPED);
+    if (kept.at !== window.location.href) return;
+    /* for five seconds: a form can come a moment after the page, and one drawn again just then is empty again. It ends
+       at his first press: what he clears or sends is not filled again */
+    let tries = 0;
+    for (const e of ["pointerdown", "keydown"]) window.addEventListener(e, () => (tries = 20), { once: true, capture: true });
+    const put = () => {
+      if (tries++ >= 20) return;
+      const boxes = new Map((window as FirstScript).bastahBoxes?.());
+      for (const [name, value] of kept.text) {
+        const box = boxes.get(name);
+        if (!box || box.value) continue;
+        /* as if typed, so React hears it */
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")?.set?.call(box, value);
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      setTimeout(put, 250);
+    };
+    put();
+  } catch {
+    /* no storage, or not what was written */
+  }
+}
+
 /* covered: nobody sees what was on it, also in the moment the browser shows it before it is loaded again */
 const cover = () => void (document.documentElement.style.opacity = "0");
 export function loadAgain(): void {
+  carryTyped();
   cover();
   window.location.reload();
 }
@@ -61,17 +123,10 @@ function endPage(): void {
   navigator.sendBeacon = () => true;
 }
 
-/* he wrote or chose something in a form since the page was loaded (a search is in the address, or gone with nothing lost).
-   Once is enough, also when the form is closed since: what it brought (an order he looked up, a request he sent) may
-   still be on the page. `typed`: words the browser filled in by itself */
-let wrote = false;
-const onInput = (e: Event) => {
-  if ((e.target as Partial<HTMLInputElement> | null)?.type !== "search") wrote = true;
-};
-const typed = () => [...document.querySelectorAll<HTMLInputElement>('input:not([type]), input:is([type="text"], [type="email"], [type="tel"], [type="password"]), textarea')].some((x) => x.value !== "");
-
 function plain(): boolean {
-  if (wrote || merchantHere() || !openSearch(window.location.search) || typed()) return false;
+  if (merchantHere() || !openSearch(window.location.search)) return false;
+  /* words in a window over the page, or a password: gone on Back before, so not shown now either */
+  if ([...document.querySelectorAll<Box>(`${BOXES},input[type="password"]`)].some((b) => b.value !== "" && (b.type === "password" || b.closest('[role="dialog"]')))) return false;
   if (isBastahHost(window.location.hostname) && isSitePage(window.location.pathname)) return true;
   return store?.plain() ?? false;
 }
@@ -113,9 +168,13 @@ export function watchKeptPage(): void {
   /* the address the page was loaded at: a page opened inside it since (sign-up, the dashboard) has not changed how the browser keeps it */
   const { hostname, pathname } = new URL(load?.name || window.location.href, window.location.href);
   if (isBastahHost(hostname) && !isSitePage(pathname) && !isStoreAddress(pathname)) return;
-  document.addEventListener("input", onInput, true);
+  /* being loaded again already: what it carries is for the page that comes, not for this one */
+  if ((window as FirstScript).bastahFromDisk?.on) return;
+  for (const e of ["input", "change", "submit"]) document.addEventListener(e, onTyped, true);
+  putTypedBack();
+  if (load?.type !== "back_forward") saveTyped();
   window.addEventListener("pagehide", onLeave);
   window.addEventListener("pageshow", onShow);
-  /* Back drew it from the copy saved on the disk without asking the server (openPage.ts diskCopyScript, for browsers that say so only now) */
-  if (load?.type === "back_forward" && load.transferSize === 0 && load.decodedBodySize > 0) loadAgain();
+  /* Back drew it from the copy saved on the disk without asking the server (openPage.ts bastahFromDisk, for browsers that say so only now) */
+  if (load?.type === "back_forward" && load.transferSize === 0 && load.decodedBodySize > 0) (window as FirstScript).bastahFromDisk?.();
 }
