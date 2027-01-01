@@ -149,33 +149,42 @@ function ThemesPart() {
   );
 }
 
-/** /industries: a card for every industry, in English under the line on them (industries.tsx IndustriesPage) */
+/** /industries: in Arabic the first row of the themes under the stall, in English a card for every industry under the line on
+    them (industries.tsx IndustriesPage) */
 function CardsPart() {
   const { before, highlight, after } = SITE_DEFAULTS.industries.title;
   return (
-    <section className="sec" style={{ paddingTop: 0 }}>
-      <div className="wrap">
-        <Only lang="en">
-          <h2 className="h2" style={{ margin: "24px 0 32px" }}>
-            {before.en} <span className="calli">{highlight.en}</span>
-            {after.en}
-          </h2>
-        </Only>
-        <div className="inds inds--rows" style={{ marginTop: 0 }}>
-          {INDUSTRY_ORDER.map((slug) => (
-            <div key={slug} className="ind">
-              <span className="ind__ic" />
-              <b>
-                <W t={INDUSTRIES[slug].name} />
-              </b>
-              <span>
-                <W t={INDUSTRIES[slug].blurb} />
-              </span>
+    <>
+      <Only lang="ar">
+        <section className="sec thp-sec">
+          <div className="wrap">
+            <div className="thp-head">
+              <h2 className="h2">{THEMES_META.title.ar}</h2>
             </div>
-          ))}
-        </div>
-      </div>
-    </section>
+            <ThemeRow ids={THEMES_PAGE.list} />
+          </div>
+        </section>
+      </Only>
+      <Only lang="en">
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
+            <h2 className="h2" style={{ margin: "24px 0 32px" }}>
+              {before.en} <span className="calli">{highlight.en}</span>
+              {after.en}
+            </h2>
+            <div className="inds inds--rows" style={{ marginTop: 0 }}>
+              {INDUSTRY_ORDER.map((slug) => (
+                <div key={slug} className="ind">
+                  <span className="ind__ic" />
+                  <b>{INDUSTRIES[slug].name.en}</b>
+                  <span>{INDUSTRIES[slug].blurb.en}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </Only>
+    </>
   );
 }
 
