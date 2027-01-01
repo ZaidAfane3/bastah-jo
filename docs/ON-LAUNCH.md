@@ -118,8 +118,6 @@ A new setting must also be named under the app's `environment` in docker-compose
         everything. Change the sentence, or add roles.
       - It does not mention the shopper account: one account for each email, shared by all stores on Bastah,
         made with the first order that has it (name, mobile), and its sign-in cookie (bastah-shopper).
-      - It does not mention the Instagram connection: Bastah keeps the store's Instagram username, id and access key,
-        and reads its posts through Meta. This is also the page given to Meta for the app.
       - It says the browser keeps a light or dark choice. That choice no longer exists.
 - [ ] Staff-typed Diwan text that still says Dukkan (for example the "Store rules" page summary): staff fix it in
       Diwan > Pages, and check the other staff-written text on the live server (owner, 17 Dec 2026).
