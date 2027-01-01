@@ -16,7 +16,7 @@ import { STAFF_CLAUDE_DAYS, STAFF_CLAUDE_PAGE, type StaffConnectRequest } from "
 import { Btn, send, useApi, useT } from "./ui";
 
 /* The page where a staff member lets Claude read Diwan (app/diwan/allow), in two short steps as Google asks (owner,
-   1 Jan 2027): first who asks, for which account, what it reads and where access goes, with Cancel and Allow; then «أكّد أنك
+   1 Jan 2027): first who asks, for which account, what it reads, with Cancel and Allow; then «أكّد أنك
    أنت», their own password. Only the second step sends an Allow. Signed out, they sign in first and come back here
    (useApi). Their answer goes to the server, which gives Claude's address to go on to. */
 
@@ -225,9 +225,6 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
       <p className="text-[13px] leading-relaxed text-muted">
         {t(`It only reads, for ${STAFF_CLAUDE_DAYS} days. Every question is logged, and you can disconnect it in Diwan at any time.`, `يقرأ فقط، لمدة ${STAFF_CLAUDE_DAYS} يومًا. يُسجَّل كل سؤال، ويمكنك فصله من Diwan في أي وقت.`)}
       </p>
-      <p id="allow-goes" className="mt-3 text-[13px] font-medium leading-relaxed">
-        {t("Allow only if you started this yourself just now. Access goes to ", "اسمح فقط إذا بدأت الربط بنفسك الآن. يذهب إذن القراءة إلى ")}<bdi dir="ltr" className="inline-block max-w-full font-bold [overflow-wrap:anywhere]">{asked.host}</bdi>.
-      </p>
       {onThisComputer(asked.host) && (
         <p id="allow-here" className="mt-3 rounded-xl bg-amber-500/15 px-4 py-2.5 text-[13px] font-medium leading-relaxed text-amber-900">
           {t("This is a program on this computer. Allow only if you just started connecting from Claude Code.", "هذا برنامج على هذا الكمبيوتر. اسمح له فقط إذا بدأت الربط للتو من Claude Code.")}
@@ -236,7 +233,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
       {problem}
       <div className={buttons}>
         <Btn key="cancel" type="button" kind="ghost" className={button} disabled={!!busy} onClick={() => void answer(false)}>{busy === "cancel" ? t("Cancelling…", "جارٍ الإلغاء…") : t("Cancel", "إلغاء")}</Btn>
-        <Btn key="next" type="submit" className={button} disabled={!!busy} aria-describedby="allow-goes allow-here">{t("Allow", "السماح")}</Btn>
+        <Btn key="next" type="submit" className={button} disabled={!!busy} aria-describedby="allow-here">{t("Allow", "السماح")}</Btn>
       </div>
     </form>
   );

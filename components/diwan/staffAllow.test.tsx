@@ -68,11 +68,11 @@ beforeEach(() => {
 
 describe("letting Claude read Diwan", () => {
   it.each([
-    ["en", ["Claude wants to read Diwan", "Lina", "When you ask about a store's merchant, also their name, email and mobile", "what merchants paid Bastah", "Ticket subjects", "It only reads, for 30 days", "Allow only if you started this yourself just now", "What Claude can't see, and what we keep"], ["Claude never gets customers' names", "a person's name typed there can reach Claude", "We keep who allowed it, when, and on which browser, system and country"]],
-    ["ar", ["يريد Claude قراءة Diwan", "Lina", "وعند السؤال عن تاجر متجر: اسمه وبريده وجواله أيضًا", "ما دفعه التجار لبسطة", "مواضيع التذاكر", "يقرأ فقط، لمدة 30 يومًا", "اسمح فقط إذا بدأت الربط بنفسك الآن", "ما لا يراه Claude، وما نحفظه"], ["لا تصل إلى Claude أبدًا أسماء العملاء", "لكن اسم شخص كُتب هناك قد يصل إلى Claude", "نحفظ من سمح به ومتى، والمتصفح والنظام والبلد"]],
-  ] as const)("first says what it reads and where access goes, the rest behind one press (%s)", (lang, seen, folded) => {
+    ["en", ["Claude wants to read Diwan", "Lina", "When you ask about a store's merchant, also their name, email and mobile", "what merchants paid Bastah", "Ticket subjects", "It only reads, for 30 days", "What Claude can't see, and what we keep"], ["Claude never gets customers' names", "a person's name typed there can reach Claude", "We keep who allowed it, when, and on which browser, system and country"]],
+    ["ar", ["يريد Claude قراءة Diwan", "Lina", "وعند السؤال عن تاجر متجر: اسمه وبريده وجواله أيضًا", "ما دفعه التجار لبسطة", "مواضيع التذاكر", "يقرأ فقط، لمدة 30 يومًا", "ما لا يراه Claude، وما نحفظه"], ["لا تصل إلى Claude أبدًا أسماء العملاء", "لكن اسم شخص كُتب هناك قد يصل إلى Claude", "نحفظ من سمح به ومتى، والمتصفح والنظام والبلد"]],
+  ] as const)("first says what it reads, the rest behind one press (%s)", (lang, seen, folded) => {
     net.lang = lang;
-    for (const w of [...seen, "claude.ai"]) expect(inView()).toContain(w);
+    for (const w of seen) expect(inView()).toContain(w);
     for (const w of folded) {
       expect(inView()).not.toContain(w);
       expect(words(html())).toContain(w);
@@ -81,13 +81,14 @@ describe("letting Claude read Diwan", () => {
     expect(html()).not.toMatch(/<details[^>]* open/);
     expect(html()).not.toContain('type="password"');
     expect(words(html())).not.toMatch(/[\u2013\u2014]/);
+    /* the owner took this line out (2 Jan 2027) */
+    for (const w of ["Access goes to", "يذهب إذن القراءة", "started this yourself", "بدأت الربط بنفسك"]) expect(words(html())).not.toContain(w);
   });
 
   it("warns, in view, about a program on this computer", () => {
     expect(inView()).not.toContain("a program on this computer");
     host = "localhost:5123";
     expect(inView()).toContain("This is a program on this computer");
-    expect(inView()).toContain("localhost:5123");
   });
 
   it("the first Allow sends nothing: it asks for their password, and only that is sent", async () => {
