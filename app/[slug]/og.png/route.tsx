@@ -3,7 +3,11 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { tooMany } from "@/server/auth";
+import { db } from "@/server/db";
+import { shownMedia } from "@/server/media";
 import { publicStore } from "@/server/publicStore";
+import { ownLetters, shareCard, type DrawnCard } from "@/server/shareCards";
+import { MEDIA_ID } from "@/components/mediaRules";
 import { money, salePrice } from "@/components/safeOrder";
 import { productInLang } from "@/components/productWords";
 import { moneyText, currencyWord } from "@/components/moneyText";
@@ -15,14 +19,21 @@ import { BASTAH_B, BASTAH_B_IN_ICON } from "@/components/bastahLogoArt";
    (server/publicStore.ts): its colour, logo, name and product pictures; a product's card shows that product and its price.
    A store that can't be visited (unknown, suspended, paused, not open yet) gets Bastah's own card.
 
-   Two limits of the drawing engine (next/og) shape this file:
+   Three limits of the drawing engine (next/og) shape this file:
    - It does not lay out mixed right-to-left text: a run of Arabic words is drawn right, but "متجر Gifts 2026" comes out
      in the wrong order. So a line is cut into runs of one script each (bidiRuns), and the runs are placed by hand,
      right to left when the line starts in Arabic.
+   - It asks outside hosts for letters and emoji our font lacks, with no time limit and without saying how it went. A
+     card with any of those is drawn for each request and never kept, nor does it take a place other cards wait for
+     (server/shareCards.ts ownLetters).
    - It can't read WebP pictures (the store's uploads are WebP): each picture is made a small JPEG first with sharp, the
      image library Next itself installs. If that fails, the card is drawn without that picture rather than not at all.
    The file name ends in .png so the site's "no caching for pages" rule (next.config.mjs) doesn't apply: crawlers and a
-   CDN may keep a card for a day. Limited per visitor, as drawing one takes some work. */
+   CDN may keep a card for a day. Limited per visitor, as drawing one takes some work.
+
+   A card already drawn is kept and sent again (server/shareCards.ts), but the store is read afresh every time, and so is
+   whether each picture may still be shown. drawCard is given only the card's facts, the same ones the kept card is found
+   by: a new thing on the card has to be added to them, so it can't be drawn without also telling the cards apart. */
 
 export const dynamic = "force-dynamic";
 
@@ -64,11 +75,13 @@ function Line({ text, size, color, width }: { text: string; size: number; color:
   );
 }
 
-/* a picture of the store (/media/<id>) as a small JPEG data address, or null */
-async function picture(src: unknown, origin: string, size: number): Promise<string | null> {
-  if (typeof src !== "string" || !src.startsWith("/media/")) return null;
+/* a picture on a card: its id, and the hash of its bytes */
+type Pic = { id: string; sha: string };
+
+/* a picture of the store as a small JPEG data address, or null when it could not be read now */
+async function picture(pic: Pic, origin: string, size: number): Promise<string | null> {
   try {
-    const res = await fetch(origin + src, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${origin}/media/${pic.id}`, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return null;
     const bytes = Buffer.from(await res.arrayBuffer());
     const sharp = (await import("sharp")).default;
@@ -86,9 +99,9 @@ function shade(c: string, f: number): string {
   return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
 }
 
-async function bastahCard(origin: string) {
+async function bastahCard(origin: string, seconds = 3600) {
   const res = await fetch(`${origin}/opengraph-image.png`).catch(() => null);
-  return new Response(res?.ok ? await res.arrayBuffer() : null, { status: res?.ok ? 200 : 404, headers: { "content-type": "image/png", "cache-control": "public, max-age=3600" } });
+  return new Response(res?.ok ? await res.arrayBuffer() : null, { status: res?.ok ? 200 : 404, headers: { "content-type": "image/png", "cache-control": `public, max-age=${seconds}` } });
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
@@ -111,14 +124,46 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const product = saved && (l === "ar" || l === "en") ? productInLang(saved, l) : saved;
   const firstPic = (x: Record<string, unknown>) => (Array.isArray(x.images) ? x.images[0] : undefined);
 
-  const [logo, ...pics] = await Promise.all([
-    picture(store.setup.logo, origin, 160),
-    ...(product
-      ? [picture(firstPic(product), origin, 520)]
-      : store.products.filter((x) => firstPic(x)).slice(0, 3).map((x) => picture(firstPic(x), origin, 340))),
-  ]);
-  const shown = pics.filter((x): x is string => !!x);
-  const price = product ? salePrice(money(product.price), product.sale) ?? money(product.price) : null;
+  const idOf = (src: unknown) => (typeof src === "string" && src.startsWith("/media/") && MEDIA_ID.test(src.slice(7)) ? src.slice(7) : null);
+  const logoId = idOf(store.setup.logo);
+  const picIds = (product ? [product] : store.products.filter((x) => firstPic(x)).slice(0, 3)).map((x) => idOf(firstPic(x)));
+  const ids = [logoId, ...picIds].filter((x): x is string => !!x);
+  try {
+    /* asked before a kept card is looked for: one with a picture that is gone since is not found */
+    const live = ids.length ? await shownMedia(await db(), ids) : new Map<string, string>();
+    const pic = (id: string | null): Pic | null => {
+      const sha = id && live.get(id);
+      return id && sha ? { id, sha } : null;
+    };
+    const facts: Facts = {
+      color,
+      name,
+      address,
+      en,
+      logo: pic(logoId),
+      pics: picIds.map(pic).filter((x): x is Pic => !!x),
+      product: product ? { name: String(product.name ?? name), size: String(product.name ?? "").length > 22 ? 52 : 66, price: salePrice(money(product.price), product.sale) ?? money(product.price) } : null,
+    };
+    const draw = () => drawCard(facts, origin);
+    const own = [name, address, facts.product?.name ?? ""].every(ownLetters);
+    const { png, whole } = await (own ? shareCard(facts, draw) : draw());
+    /* one that lacks a picture which could not be read just now is not kept for long anywhere else either */
+    const cache = whole ? "public, max-age=3600, stale-while-revalidate=86400" : "public, max-age=60";
+    return new Response(new Uint8Array(png), { headers: { "content-type": "image/png", "cache-control": cache } });
+  } catch (e) {
+    console.error("[share card]", slug, (e as Error)?.message ?? e);
+    /* not for long: the next drawing may well succeed */
+    return bastahCard(origin, 60);
+  }
+}
+
+/* everything that is drawn on a card */
+type Facts = { color: string; name: string; address: string; en: boolean; logo: Pic | null; pics: Pic[]; product: { name: string; size: number; price: number | null } | null };
+
+async function drawCard({ color, name, address, en, logo: logoPic, pics, product }: Facts, origin: string): Promise<DrawnCard> {
+  const [logo, ...read] = await Promise.all([logoPic && picture(logoPic, origin, 160), ...pics.map((x) => picture(x, origin, product ? 520 : 340))]);
+  const shown = read.filter((x): x is string => !!x);
+  const whole = !!logo === !!logoPic && shown.length === pics.length;
   /* a blank name can't happen (it falls back to the link name); if it ever did, Bastah's «ب» */
   const initial = Array.from(name.trim())[0] ?? "ب";
 
@@ -157,13 +202,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
           <div style={{ width: 112, height: 112, borderRadius: 28, background: color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 60, border: "4px solid rgba(255,255,255,.9)" }}>{initial}</div>
         )}
         <div style={{ display: "flex", marginTop: 34 }}>
-          <Line text={product ? String(product.name ?? name) : name} size={(product ? String(product.name ?? "") : name).length > 22 ? 52 : 66} color="#fff" width={520} />
+          <Line text={product ? product.name : name} size={product ? product.size : name.length > 22 ? 52 : 66} color="#fff" width={520} />
         </div>
         {product ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", marginTop: 22 }}>
-            {price !== null && (
+            {product.price !== null && (
               <div style={{ display: "flex", flexDirection: en ? "row" : "row-reverse", gap: 14, alignItems: "baseline", fontSize: 54, color: "#dcc6ff" }}>
-                <span>{moneyText(price)}</span>
+                <span>{moneyText(product.price)}</span>
                 <span style={{ fontSize: 36 }}>{en ? currencyWord("en") : "دينار"}</span>
               </div>
             )}
@@ -199,12 +244,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     </div>
   );
 
-  try {
-    const res = new ImageResponse(card, { width: W, height: H, fonts: [{ name: "Readex", data: await font(), weight: 700 }] });
-    res.headers.set("cache-control", "public, max-age=3600, stale-while-revalidate=86400");
-    return res;
-  } catch (e) {
-    console.error("[share card]", slug, (e as Error)?.message ?? e);
-    return bastahCard(origin);
-  }
+  /* read whole here, so a drawing that fails is known before anything is answered or kept */
+  const png = Buffer.from(await new ImageResponse(card, { width: W, height: H, fonts: [{ name: "Readex", data: await font(), weight: 700 }] }).arrayBuffer());
+  if (!png.length) throw new Error("nothing was drawn");
+  return { png, whole };
 }
