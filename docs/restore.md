@@ -27,7 +27,11 @@ Two things to know first:
    ```bash
    docker compose exec -T db createdb -U dukkan dukkan_restored
    docker compose exec -T db pg_restore -U dukkan -d dukkan_restored --no-owner --exit-on-error < copy.dump
+   docker compose exec -T db psql -U dukkan -d dukkan_restored -c 'ANALYZE'
    ```
+
+   The last line counts what is in the tables, which a copy doesn't bring along. Without it a page that reads many orders
+   can be slow until the database has counted them by itself.
 
 4. **Swap them.** The old one is kept as `dukkan_old`, so what is in it can still be looked at.
 
