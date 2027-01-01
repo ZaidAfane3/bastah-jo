@@ -18,13 +18,12 @@ export function RunTabs({ view, setView, label }: { view: RunView; setView: (v: 
   const ask = useAskUnsaved("again");
   const tabs: [RunView, string][] = [["now", t("Live and scheduled", "الظاهرة والمجدولة")], ["past", t("Past", "السابقة")]];
   return (
-    <div role="tablist" aria-label={label} className="mb-10 flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="mb-10 flex flex-wrap gap-2">
       {tabs.map(([k, word]) => (
         <button
           key={k}
           type="button"
-          role="tab"
-          aria-selected={view === k}
+          aria-pressed={view === k}
           onClick={() => ask(() => setView(k))}
           className={chip(view === k)}
         >

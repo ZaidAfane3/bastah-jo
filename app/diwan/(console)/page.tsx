@@ -124,7 +124,7 @@ export default function OverviewPage() {
                     {t("Internal note: ", "ملاحظة داخلية: ")}
                     {d.note.store && <b dir="auto">«{d.note.store}» </b>}
                     <span dir="auto" className="whitespace-pre-line">{d.note.body}</span>
-                    {d.note.author && <span className="opacity-70"> - {d.note.author}</span>}
+                    {d.note.author && <span className="diwan-note-quiet"> - {d.note.author}</span>}
                   </Link>
                 )}
               </section>
@@ -205,8 +205,20 @@ function SalesBars({ bars, unit }: { bars: Overview["sales"]["bars"]; unit: "day
   const f = useFmt();
   const { lang } = usePrefs();
   const top = Math.max(0, ...bars.map((b) => Number(b.total)));
+  const caption = unit === "day" ? t("Sales by day", "المبيعات حسب اليوم") : t("Sales by month", "المبيعات حسب الشهر");
   return (
-    <div className="mt-4 flex h-[110px] items-end gap-[5px]" dir="ltr" role="img" aria-label={t("Sales by day", "المبيعات حسب اليوم")}>
+    <>
+    {/* the figures behind the bars, for screen readers: each day (or month) and its sales, which the bars only show by height */}
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead><tr><th scope="col">{unit === "day" ? t("Day", "اليوم") : t("Month", "الشهر")}</th><th scope="col">{t("Sales", "المبيعات")}</th></tr></thead>
+      <tbody>
+        {bars.map((b) => (
+          <tr key={b.at}><td>{dateText(b.at, lang, unit === "day" ? "dayMonthShort" : "monthShort")}</td><td>{f.jod(Number(b.total))}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <div className="mt-4 flex h-[110px] items-end gap-[5px]" dir="ltr" aria-hidden>
       {bars.map((b, i) => {
         const v = Number(b.total);
         const day = dateText(b.at, lang, unit === "day" ? "dayMonthShort" : "monthShort");
@@ -220,6 +232,7 @@ function SalesBars({ bars, unit }: { bars: Overview["sales"]["bars"]; unit: "day
         );
       })}
     </div>
+    </>
   );
 }
 

@@ -176,7 +176,7 @@ export function Select({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`h-10 rounded-xl border border-control bg-card px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 ${className}`}
+      className={`h-10 rounded-xl border border-control bg-card px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary ${className}`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

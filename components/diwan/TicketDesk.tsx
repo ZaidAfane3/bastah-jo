@@ -124,9 +124,9 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
       <ListTop s={s} none={false} skeleton={<TicketsBarSkeleton />}>
       <FilterBar
         tabs={
-          <div role="tablist" className="flex flex-wrap gap-2">
+          <div role="group" className="flex flex-wrap gap-2">
             {tabs.map((x) => (
-              <button key={x.key || "all"} role="tab" aria-selected={filters.status === x.key} onClick={() => set("status", x.key)} className={chip(filters.status === x.key)}>
+              <button key={x.key || "all"} aria-pressed={filters.status === x.key} onClick={() => set("status", x.key)} className={chip(filters.status === x.key)}>
                 {x.label}
               </button>
             ))}

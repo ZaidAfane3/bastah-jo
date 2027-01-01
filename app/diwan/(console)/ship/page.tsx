@@ -64,13 +64,12 @@ export default function ShipPage() {
             : t("Bastah's own delivery.", "خدمة التوصيل الخاصة ببسطة.")
         }
       />
-      <div role="tablist" aria-label={t("Bastah Ship", "شحن بسطة")} className="mb-6 flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Bastah Ship", "شحن بسطة")} className="mb-6 flex flex-wrap gap-2">
         {tabs.map((x) => (
           <button
             key={x.key}
             type="button"
-            role="tab"
-            aria-selected={tab === x.key}
+            aria-pressed={tab === x.key}
             onClick={() => tab !== x.key && askUnsaved(() => setTab(x.key === "orders" ? "" : x.key))}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${tab === x.key ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
           >

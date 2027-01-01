@@ -235,9 +235,9 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
             {/* the contact: the mobile hidden, a click shows and copies it after the staff member's own
                 password (security F08 stays: the owner decides about the mock-up's open number) */}
             <section aria-labelledby="shop-contact" className="mb-5">
-              <h3 id="shop-contact" className="mb-2 text-[14px] font-semibold">
+              <h2 id="shop-contact" className="mb-2 text-[14px] font-semibold">
                 {t("Contact", "التواصل")}
-              </h3>
+              </h2>
               <div className="flex flex-wrap items-center gap-x-1.5 text-[13px]">
                 <ContactCell shopId={id} owner={sh.owner} />
                 <span className="text-dk-muted">· {t("Full number after your password", "يظهر الرقم كاملًا بعد كلمة المرور")}</span>
@@ -403,7 +403,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {d.plan && <PlanInfo p={d.plan} />}
-              <Info title={t("Owner", "المالك")}>
+              <Info title={t("Owner", "المالك")} foot={t("Email and mobile: Contact the merchant, above.", "البريد والجوال: «التواصل مع التاجر» في الأعلى.")}>
                 <Line k={t("Name", "الاسم")} v={sh.owner} />
                 <Line k={t("Signed up", "التسجيل")} v={f.dateTime(sh.signed_up)} />
                 <Line k={t("Last sign-in", "آخر تسجيل دخول")} v={f.dateTime(sh.last_login_at)} />
@@ -415,7 +415,6 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   v={!sh.totp_on ? t("Off", "غير مفعّل") : sh.two_step_method === "phone" ? t("On, by WhatsApp to the phone", "مفعّل، عبر واتساب إلى الجوال") : t("On, by email", "مفعّل، عبر البريد الإلكتروني")}
                 />
                 <Line k={t("Heard about Bastah", "سمع عن بسطة")} v={heardText(t, sh)} />
-                <p className="pt-2 text-xs text-muted">{t("Email and mobile: Contact the merchant, above.", "البريد والجوال: «التواصل مع التاجر» في الأعلى.")}</p>
               </Info>
               <Info title={t("Store", "المتجر")}>
                 {/* the store's address at Bastah: Bastah's, followed by its link name (its own domain, if any, is the next line) */}
@@ -494,7 +493,10 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   </>
                 )}
               </Info>
-              <Info title={t("Status and numbers", "الحالة والأرقام")}>
+              <Info title={t("Status and numbers", "الحالة والأرقام")} foot={t(
+                    "Store page figures are counted by Bastah from the orders customers placed; added figures are the orders the merchant added himself, which Bastah can't check. Card and CliQ test orders are not counted, and sales are the paid orders (delivered, or marked paid when added by hand), without cancelled and refunded ones.",
+                    "أرقام صفحة المتجر تحسبها بسطة من الطلبات التي قدّمها العملاء، والأرقام المضافة هي طلبات أضافها التاجر بنفسه ولا تستطيع بسطة التحقق منها. الطلبات التجريبية بالبطاقة وكليك غير محسوبة، والمبيعات هي الطلبات المدفوعة (المُسلَّمة، أو المدفوعة إن أُضيفت يدويًا)، دون الملغاة والمستردة.",
+                  )}>
                 <Line k={t("Status", "الحالة")} v={<StatusBadge status={sh.status} />} />
                 <Line k={t("Products", "المنتجات")} v={f.num(sh.product_count)} />
                 {/* two figures, each labelled: what came through the store page (counted by Bastah's server) and what the
@@ -514,12 +516,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                   k={t("First order", "أول طلب")}
                   v={sh.first_order_at ? f.date(sh.first_order_at) : sh.order_count > 0 || (sh.storefront_orders ?? 0) > 0 ? t("Not recorded", "غير مسجّل") : t("No orders yet", "لا طلبات بعد")}
                 />
-                <p className="pt-2 text-xs text-muted">
-                  {t(
-                    "Store page figures are counted by Bastah from the orders customers placed; added figures are the orders the merchant added himself, which Bastah can't check. Card and CliQ test orders are not counted, and sales are the paid orders (delivered, or marked paid when added by hand), without cancelled and refunded ones.",
-                    "أرقام صفحة المتجر تحسبها بسطة من الطلبات التي قدّمها العملاء، والأرقام المضافة هي طلبات أضافها التاجر بنفسه ولا تستطيع بسطة التحقق منها. الطلبات التجريبية بالبطاقة وكليك غير محسوبة، والمبيعات هي الطلبات المدفوعة (المُسلَّمة، أو المدفوعة إن أُضيفت يدويًا)، دون الملغاة والمستردة.",
-                  )}
-                </p>
+
               </Info>
             </div>
 
@@ -764,9 +761,9 @@ function History({ merchant, staff }: { merchant: MerchantLine[]; staff: Activit
   };
   return (
     <section aria-labelledby="shop-history" className="mb-6">
-      <h3 id="shop-history" className="mb-2 text-[14px] font-semibold">
+      <h2 id="shop-history" className="mb-2 text-[14px] font-semibold">
         {t("History", "السجل")}
-      </h3>
+      </h2>
       {lines.length ? (
         <div className={`${card} max-w-[820px] py-1`}>
           {lines.map((l) => (
@@ -923,11 +920,13 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
   );
 }
 
-function Info({ title, children }: { title: string; children: React.ReactNode }) {
+/* `foot`: a note under the facts, outside the <dl> (which may hold only its terms and values) */
+function Info({ title, foot, children }: { title: string; foot?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className={card}>
       <h2 className="mb-3 font-bold">{title}</h2>
       <dl className="space-y-2 text-sm">{children}</dl>
+      {foot && <p className="pt-2 text-xs text-muted">{foot}</p>}
     </section>
   );
 }

@@ -39,12 +39,31 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
   const { counts, seen } = useBadges(path, items);
   const newWords = useNewWords();
   const allNew = items.reduce((sum, i) => sum + ((i.badge && counts[i.badge]) || 0), 0);
-  /* the phone menu closes with Escape, and on any page change */
+  /* the phone menu is a dialog: focus goes into it, Tab stays inside it, Escape closes it, and focus goes back to the
+     menu button when it closes (and it closes on any page change) */
+  const phoneMenu = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    if (!open) {
+      if (wasOpen.current) menuButton.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    const box = phoneMenu.current;
+    box?.querySelector<HTMLElement>("a[aria-current='page'], a, button")?.focus();
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpen(false);
+      if (e.key !== "Tab" || !box) return;
+      const all = [...box.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input, [tabindex]:not([tabindex='-1'])")];
+      if (!all.length) return;
+      const first = all[0], last = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
   }, [open]);
   useEffect(() => setOpen(false), [path]);
   /* the tab's title in the staff's language: the page's name (the menu's own words), then « · Diwan», the English word in
@@ -229,10 +248,15 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     <StaffContext.Provider value={staff}>
       {/* .diwan-frame (app/globals.css) turns the words Dark and the fonts to the mock-up's (Plex text, Readex titles) */}
       <div className="diwan-frame flex min-h-screen bg-white text-fg">
+        {/* the first thing Tab reaches: straight to the page, past the menu */}
+        <a href="#diwan-main" className="sr-only z-[60] rounded-full bg-fg text-sm font-semibold text-white focus:not-sr-only focus:px-4 focus:py-2 focus:fixed focus:start-3 focus:top-3 focus:outline-none focus:ring-2 focus:ring-ink">
+          {t("Skip to content", "انتقل إلى المحتوى")}
+        </a>
         {/* the sidebar: as tall as the window, it stays put while the page scrolls */}
         {/* a language switch slides it out past its own edge and in from the other one (data-lang-slide, Prefs.tsx) */}
         <aside
           id="diwan-sidebar"
+          aria-label={t("Diwan menu", "قائمة Diwan")}
           data-lang-slide
           className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-e border-dk-line bg-white py-[18px] transition-[width] duration-[350ms] [transition-timing-function:var(--dk-ease)] motion-reduce:transition-none lg:flex ${
             rail ? "w-[76px] px-3" : "w-[268px] px-3.5"
@@ -244,7 +268,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
         </aside>
         {open && (
           <div className="fixed inset-0 z-50 bg-fg/40 lg:hidden" onClick={() => setOpen(false)}>
-            <aside id="diwan-menu" className="flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white px-3.5 py-[18px] shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <aside ref={phoneMenu} id="diwan-menu" role="dialog" aria-modal="true" aria-label={t("Diwan menu", "قائمة Diwan")} className="flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-white px-3.5 py-[18px] shadow-xl" onClick={(e) => e.stopPropagation()}>
               {brand(false)}
               {nav(false, "diwan-phone")}
               {foot(false, false)}
@@ -258,8 +282,9 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
               /* on a narrow screen the menu is behind this button: while it is closed, it carries the red number of
                  everything new */
               <button
+                ref={menuButton}
                 data-nav-item
-                className="relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-ink lg:hidden"
+                className="relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border border-dk-line bg-white text-dk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
                 onClick={() => setOpen((v) => !v)}
                 aria-label={allNew && !open ? t(`Menu, ${newWords(allNew)}`, `القائمة، ${newWords(allNew)}`) : t("Menu", "القائمة")}
                 aria-expanded={open}
@@ -275,7 +300,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
             canAnnounce={items.some((i) => i.href === "/diwan/announcements")}
           />
           {/* the page, keyed by its address so its blocks rise in again on every page (.diwan-page, app/globals.css) */}
-          <main key={path} data-lang-fade className="diwan-page min-w-0 max-w-[1280px] px-4 pb-[60px] pt-[26px] sm:px-7">
+          <main key={path} id="diwan-main" tabIndex={-1} data-lang-fade className="diwan-page focus:outline-none min-w-0 max-w-[1280px] px-4 pb-[60px] pt-[26px] sm:px-7">
             {children}
           </main>
           {/* the text typed before the session ended, put back after signing in again */}

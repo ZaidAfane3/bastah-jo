@@ -27,6 +27,7 @@ export function EmptyState({
   compact = false,
   className = "",
   live = false,
+  level = 3,
 }: {
   icon?: DkIconName | React.ReactElement;
   title?: React.ReactNode;
@@ -36,6 +37,8 @@ export function EmptyState({
   className?: string;
   /** announce it to screen readers when it appears in place of results (a search or a filter with nothing) */
   live?: boolean;
+  /** its title's heading level: 3 under a card's title, 2 where it stands straight under the page's h1 */
+  level?: 2 | 3;
 }) {
   let button: React.ReactNode = null;
   if (action && isValidElement(action)) button = action;
@@ -55,7 +58,7 @@ export function EmptyState({
   return (
     <div className={`dk-empty${compact ? " dk-empty--compact" : ""}${className ? ` ${className}` : ""}`} role={live ? "status" : undefined}>
       {icon && <span className="dk-empty-icon">{typeof icon === "string" ? <DkIcon name={icon as DkIconName} size={compact ? 32 : 48} /> : icon}</span>}
-      {title && <h3>{title}</h3>}
+      {title && (level === 2 ? <h2>{title}</h2> : <h3>{title}</h3>)}
       {hint && <p>{hint}</p>}
       {button}
     </div>

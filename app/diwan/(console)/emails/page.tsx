@@ -51,8 +51,10 @@ function AllStores({ onOpen }: { onOpen: (id: string) => void }) {
   useListScroll(s);
   const name = (x: (typeof SHOWN)[number]) => ({ all: t("All", "الكل"), failed: t("Failed", "فشلت"), waiting: t("Waiting", "تنتظر") })[x];
   const open = (r: Store) => (
-    <button type="button" onClick={() => onOpen(r.id)} className="dk-link whitespace-nowrap text-[13px]" aria-label={t(`See the emails of ${r.shopName || r.ownerName}`, `اعرض رسائل ${r.shopName || r.ownerName}`)}>
+    <button type="button" onClick={() => onOpen(r.id)} className="dk-link whitespace-nowrap text-[13px]">
+      {/* the name starts with the words on screen (WCAG 2.5.3); the store's name is added for screen readers only */}
       {t("See emails", "اعرض الرسائل")}
+      <span className="sr-only"> {t(`of ${r.shopName || r.ownerName}`, `لـ ${r.shopName || r.ownerName}`)}</span>
     </button>
   );
   const total = (x: (typeof SHOWN)[number]) => (s.data && x !== "all" ? ` ${f.num(s.data[x])}` : "");

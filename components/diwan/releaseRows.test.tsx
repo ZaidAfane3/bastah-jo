@@ -223,7 +223,7 @@ describe("a document and a store report opened under their rows", () => {
 it("the tabs over Announcements and Pop-ups leave room for the saved line above the list", async () => {
   const { RunTabs } = await vi.importActual<typeof import("./pastRuns")>("./pastRuns");
   /* the line is up to 25px tall and 8px above the list: the 16px of mb-4 put it over the tabs */
-  expect(renderToStaticMarkup(createElement(RunTabs, { view: "now", setView: () => {}, label: "x" }))).toMatch(/role="tablist"[^>]* class="mb-10 /);
+  expect(renderToStaticMarkup(createElement(RunTabs, { view: "now", setView: () => {}, label: "x" }))).toMatch(/role="group"[^>]* class="mb-10 /);
 });
 
 describe("a theme", () => {

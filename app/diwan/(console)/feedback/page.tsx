@@ -119,7 +119,7 @@ export default function FeedbackPage() {
                   {!!r.pictures.length && (
                     <div className="flex flex-wrap gap-2">
                       {r.pictures.map((p) => (
-                        <Link key={p} href={`/diwan/feedback/${r.number}`} className="overflow-hidden rounded-lg ring-1 ring-fg/15">
+                        <Link key={p} href={`/diwan/feedback/${r.number}`} aria-label={t(`Open feedback #${r.number} and its screenshot`, `فتح الملاحظة #${r.number} ولقطة الشاشة`)} className="overflow-hidden rounded-lg ring-1 ring-fg/15">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={ticketPicture(r.number, p)} alt="" loading="lazy" className="h-20 w-28 object-cover" />
                         </Link>
@@ -130,7 +130,7 @@ export default function FeedbackPage() {
                     <ShopAndOwner id={r.accountId} shop={r.shop} owner={r.owner} truncate className="min-w-0 flex-1 text-xs" />
                     <select
                       aria-label={t("Status", "الحالة")}
-                      className="h-8 rounded-full border border-dk-line bg-white px-2.5 text-xs outline-none focus:border-brand"
+                      className="h-8 rounded-full border border-control bg-white px-2.5 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary"
                       value={r.status}
                       disabled={busy === r.number}
                       onChange={(e) => void setStatusOf(r.number, e.target.value)}

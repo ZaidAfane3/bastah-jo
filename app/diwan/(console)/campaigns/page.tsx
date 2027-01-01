@@ -150,7 +150,7 @@ export default function CampaignsPage() {
       <ListTop s={s} none={status === "" && s.data?.total === 0} skeleton={<CampaignsBarSkeleton />}>
       <div className="mb-5 flex flex-wrap gap-2">
         {STATUSES.map((x) => (
-          <button key={x || "all"} onClick={() => setList({ status: x })} className={chip(status === x)}>
+          <button key={x || "all"} type="button" aria-pressed={status === x} onClick={() => setList({ status: x })} className={chip(status === x)}>
             {x ? t(STATUS[x].en, STATUS[x].ar) : t("All", "الكل")}
           </button>
         ))}

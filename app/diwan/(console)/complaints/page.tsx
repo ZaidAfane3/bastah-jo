@@ -187,12 +187,11 @@ function ReportRow({ row, statusName, open, onToggle, onDone }: { row: Row; stat
     <>
       <tr
         onClick={onToggle}
-        aria-expanded={open}
         className={`cursor-pointer transition-colors hover:bg-dk-soft ${open ? "bg-dk-soft" : ""}`}
       >
         <td className={`${td} max-w-[16rem]`}>
           {/* the name opens the report under it like the rest of the row; the store's page is linked inside */}
-          <button type="button" onClick={(e) => { e.stopPropagation(); onToggle(); }} aria-controls={`rf-${row.id}`} className="block max-w-full truncate text-start font-bold" dir="auto">
+          <button type="button" onClick={(e) => { e.stopPropagation(); onToggle(); }} aria-expanded={open} aria-controls={open ? `rf-${row.id}` : undefined} className="block max-w-full truncate rounded text-start font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="auto">
             {row.shopName || row.ownerName}
           </button>
         </td>

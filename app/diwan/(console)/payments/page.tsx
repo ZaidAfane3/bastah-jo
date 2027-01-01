@@ -220,13 +220,12 @@ export default function PaymentsPage() {
       <ListTop s={s} none={nothingAtAll} skeleton={<PaymentsBarSkeleton />}>
       <FilterBar
         tabs={
-          <div role="tablist" aria-label={t("Kind of payment", "نوع الدفعة")} className="flex flex-wrap gap-2">
+          <div role="group" aria-label={t("Kind of payment", "نوع الدفعة")} className="flex flex-wrap gap-2">
             {TABS.map((x) => (
               <button
                 key={x || "all"}
                 type="button"
-                role="tab"
-                aria-selected={tab === x}
+                aria-pressed={tab === x}
                 onClick={() => setTab(x)}
                 className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tab === x ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
               >

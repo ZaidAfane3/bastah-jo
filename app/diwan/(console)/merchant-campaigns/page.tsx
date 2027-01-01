@@ -193,9 +193,9 @@ export default function MerchantCampaignsPage() {
         </p>
       )}
 
-      <div role="tablist" aria-label={t("Which campaigns", "أي الحملات")} className="mb-4 flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Which campaigns", "أي الحملات")} className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([k, word]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => askUnsub(() => setView(k))}
+          <button key={k} type="button" aria-pressed={view === k} onClick={() => askUnsub(() => setView(k))}
             className={chip(view === k)}>
             {word}
           </button>

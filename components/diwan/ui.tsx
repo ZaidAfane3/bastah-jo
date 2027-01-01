@@ -186,10 +186,11 @@ export function useFmt() {
    Dark shadow under the pointer (.card.hov), for cards in a grid. */
 export const card = "rounded-[18px] border border-dk-line bg-white p-5";
 export const cardHov = "transition-[box-shadow,transform] duration-[350ms] [transition-timing-function:var(--dk-ease)] hover:-translate-y-[3px] hover:shadow-[var(--dk-shadow)] motion-reduce:transform-none";
+/* focus: a solid 2px Purple ring (a 25% one was under 3:1 against white); placeholders in Muted text, 4.5:1 */
 export const field =
-  "h-10 w-full rounded-xl border border-control bg-card px-3 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
+  "h-10 w-full rounded-xl border border-control bg-card px-3 text-sm outline-none transition placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary";
 export const area =
-  "w-full rounded-xl border border-control bg-card px-3 py-2 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
+  "w-full rounded-xl border border-control bg-card px-3 py-2 text-sm outline-none transition placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary";
 
 /** The one warm colour: saffron, only for what needs someone (open tickets, new reports). Calm things have no colour. */
 const ATTENTION = "text-amber-700";
@@ -322,13 +323,12 @@ export const segTab = (on: boolean) =>
     period («7 أيام / 30 يومًا / الكل»). */
 export function Seg<V extends string>({ value, options, onChange, label }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className={segBox}>
+    <div role="group" aria-label={label} className={segBox}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          role="tab"
-          aria-selected={value === o.value}
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={segTab(value === o.value)}
         >
@@ -414,6 +414,8 @@ export function Empty({ icon, title, sub, action, compact = false }: { icon?: Dk
       hint={sub || undefined}
       action={action ? <>{action}</> : undefined}
       compact={compact}
+      /* a page's empty list stands under its h1: an h2 keeps the headings in order; a small one sits in a card */
+      level={compact ? 3 : 2}
     />
   );
 }
@@ -457,6 +459,7 @@ export function SaveBtn({ kind = "primary", className = "", ...p }: StatefulButt
     list has no rows; pass it only then (false otherwise). compactEmpty: the small form, for a table inside a detail page. */
 /** opens: some of its rows are followed by an UnderRow */
 export function DataTable({ head, children, empty, dense = false, fit = false, compactEmpty = false, opens = false }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string | false; dense?: boolean; fit?: boolean; compactEmpty?: boolean; opens?: boolean }) {
+  const t = useT();
   if (empty) return <Empty title={empty} compact={compactEmpty} />;
   return (
     <div className={`${card} overflow-x-auto p-0 ${opens ? opensRows : ""}`}>
@@ -465,7 +468,8 @@ export function DataTable({ head, children, empty, dense = false, fit = false, c
           <tr className="border-b border-dk-line text-start text-[12px] text-dk-muted">
             {head.map((h, i) => (
               <th key={i} className={`${dense ? "whitespace-nowrap px-3" : "px-5"} py-3.5 text-start font-medium`}>
-                {h}
+                {/* the buttons' column has no word on screen; a screen reader still hears what it holds */}
+                {h === "" || h == null ? <span className="sr-only">{t("Actions", "الإجراءات")}</span> : h}
               </th>
             ))}
           </tr>
@@ -482,9 +486,9 @@ export const td = "px-5 py-4 align-top";
 export const opensRows = "[container-type:inline-size]";
 /** What opens under a table's row (a question, a report, a document): as wide as what is visible of the table, and in view
     however far it is scrolled sideways on a phone. `className`: the cell's, `pad`: the room around what is in it. */
-export function UnderRow({ cols, className = "", pad, children }: { cols: number; className?: string; pad: string; children: React.ReactNode }) {
+export function UnderRow({ cols, className = "", pad, id, children }: { cols: number; className?: string; pad: string; id?: string; children: React.ReactNode }) {
   return (
-    <tr>
+    <tr id={id}>
       <td colSpan={cols} className={`p-0 ${className}`}>
         <div className={`sticky start-0 w-[100cqw] ${pad}`}>{children}</div>
       </td>

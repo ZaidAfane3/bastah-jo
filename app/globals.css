@@ -509,6 +509,12 @@ body:has(.diwan-frame) { --icon-tint: rgb(var(--lavender)); }
 .diwan-pattern { position: relative; isolation: isolate; overflow: hidden; }
 .diwan-pattern::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .09; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke='%23fff' stroke-width='1'%3E%3Cg transform='translate(36 36)'%3E%3Crect x='-14' y='-14' width='28' height='28'/%3E%3Crect x='-14' y='-14' width='28' height='28' transform='rotate(45)'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cpath d='M0 36h16M56 36h16M36 0v16M36 56v16M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/%3E%3C/svg%3E") center/72px repeat; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 20%, transparent 80%); mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 20%, transparent 80%); }
 /* Diwan's internal note: pale yellow paper, dark yellow words, a soft shadow, tilted a little */
+/* Diwan's fallback focus ring, for any control that brings none of its own: 2px Purple text on light, Lavender on the
+   dark cards. :where() keeps it weaker than a control's own focus classes, so those still win. */
+:where(.diwan-frame) :where(a[href], button, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+:where(.diwan-frame .bg-dk-ink, .diwan-frame .bg-fg) :where(a[href], button, summary):focus-visible { outline-color: rgb(var(--brand)); }
+/* .diwan-note-quiet: who wrote it and when, lighter than the words but still 5.5:1 on the paper (an opacity fell under 4.5:1) */
+.diwan-note-quiet { color: #73621c; }
 .diwan-note { background: #fff6c9; color: #5c4a00; border-radius: 4px 14px 14px 14px; padding: 12px 14px; font-size: 13px; box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .3); transform: rotate(-.6deg); }
 /* a soft card's message bubbles pop in */
 .diwan-pop { animation: dk-pop .45s var(--dk-spring) both; }
@@ -794,14 +800,14 @@ html[lang=en] .sp-calli { font-family: var(--font-elegant-ar), Georgia, serif; f
 .dk-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; width: 100%; padding: 48px 24px 52px; border-radius: 28px; background: rgb(var(--silver)); color: rgb(var(--dk-ink)); }
 .dk-empty-icon { display: inline-flex; margin-bottom: 6px; }
 .dk-empty-icon > svg { width: 48px; height: 48px; }
-.dk-empty h3 { font: 700 16px/1.4 var(--font-sans), system-ui, sans-serif; margin: 0; color: rgb(var(--dk-ink)); }
+.dk-empty h2, .dk-empty h3 { font: 700 16px/1.4 var(--font-sans), system-ui, sans-serif; margin: 0; color: rgb(var(--dk-ink)); }
 .dk-empty p { margin: 0 0 10px; max-width: 46ch; color: rgb(var(--dk-muted)); font-size: 14px; line-height: 1.7; }
-.dk-empty h3 + p { margin-top: -4px; }
+.dk-empty :is(h2, h3) + p { margin-top: -4px; }
 .dk-empty > p:last-child { margin-bottom: 0; }
 .dk-empty--compact { gap: 6px; padding: 24px 16px; border-radius: 18px; }
 .dk-empty--compact .dk-empty-icon { margin-bottom: 2px; }
 .dk-empty--compact .dk-empty-icon > svg { width: 32px; height: 32px; }
-.dk-empty--compact h3 { font-size: 14px; }
+.dk-empty--compact :is(h2, h3) { font-size: 14px; }
 .dk-empty--compact p { font-size: 13px; line-height: 1.6; margin-bottom: 6px; }
 
 @media (prefers-reduced-motion: reduce) {

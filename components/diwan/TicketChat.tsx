@@ -346,7 +346,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
               ))}
             </div>
           )}
-          <small className="mt-1 block text-[11px] opacity-60">
+          <small className={`mt-1 block text-[12px] ${m.internal ? "diwan-note-quiet" : staffSide ? "text-white/75" : "text-dk-muted"}`}>
             <bdi className="whitespace-nowrap">{time(m.at)}</bdi>
             {staffSide && !m.internal && <> · <bdi>{who}</bdi></>}
           </small>
@@ -417,7 +417,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
           {d.staff.map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === d.me ? t(" (me)", " (أنا)") : ""}</option>)}
         </select>
         {shown.assignee !== d.me && (
-          <button type="button" disabled={!!saving} onClick={() => void change("assignee", d.me)} className="mt-1 text-xs font-semibold text-primary hover:underline">
+          <button type="button" disabled={!!saving} onClick={() => void change("assignee", d.me)} className="mt-1 inline-flex min-h-6 items-center rounded text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {t("Assign to me", "أسندها إليّ")}
           </button>
         )}
@@ -517,7 +517,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
           {cannedBox}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4" aria-label={t("Ticket details", "تفاصيل التذكرة")}>
           <section className={card}>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Store", "المتجر")}</p>
             <ShopAndOwner id={tk.shop.accountId} shop={tk.shop.name} owner={tk.shop.owner} className="mt-1 text-lg" />
@@ -672,7 +672,8 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
 
   const ibtn = (on = false) =>
     `relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border transition-colors focus-within:ring-2 focus-within:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
-      on ? "border-amber-500 bg-[#fff6c9] text-amber-900" : "border-dk-line bg-white text-dk-muted hover:border-brand hover:text-dk-ink"
+      /* a control's edge: 3:1 on white (Control border), as WCAG 1.4.11 asks; Silver was 1.2:1 */
+      on ? "border-amber-700 bg-[#fff6c9] text-amber-900" : "border-control bg-white text-dk-muted hover:border-primary hover:text-dk-ink"
     }`;
 
   /* The mock-up's composer: one pill «اكتب ردًا واضغط إرسال…» and a black «إرسال»; Enter
@@ -768,9 +769,9 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
           maxLength={STAFF_TEXT.ticketReply}
           aria-label={note ? t("Internal note", "ملاحظة داخلية") : t("Reply to merchant", "الرد على التاجر")}
           placeholder={note ? t("Write a note for the team…", "اكتب ملاحظة للفريق…") : t("Write a reply and press Send…", "اكتب ردًا واضغط إرسال…")}
-          className={`min-h-[38px] min-w-0 flex-1 resize-none border px-3.5 py-[8px] text-[14px] leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--brand)/.2)] ${
+          className={`min-h-[38px] min-w-0 flex-1 resize-none border px-3.5 py-[8px] text-[14px] leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:ring-2 focus:ring-primary ${
             tall ? "rounded-[18px]" : "rounded-full"
-          } ${note ? "border-amber-400 bg-[#fff6c9] text-[#5c4a00]" : "border-dk-line bg-white"}`}
+          } ${note ? "border-amber-700 bg-[#fff6c9] text-[#5c4a00]" : "border-control bg-white"}`}
         />
         {note ? (
           <StatefulButton

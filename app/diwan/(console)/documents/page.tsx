@@ -147,7 +147,7 @@ export default function DocumentsPage() {
                 <thead>
                   <tr className="border-b border-dk-line">
                     {[t("Store", "المتجر"), t("Document", "المستند"), t("Status", "الحالة"), ""].map((h, i) => (
-                      <th key={i} className="px-5 py-3.5 text-start text-[12px] font-medium text-dk-muted">{h}</th>
+                      <th key={i} className="px-5 py-3.5 text-start text-[12px] font-medium text-dk-muted">{h || <span className="sr-only">{t("Open", "فتح")}</span>}</th>
                     ))}
                   </tr>
                 </thead>
@@ -184,9 +184,10 @@ function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
   const td = "px-5 py-[11px] align-middle";
   return (
     <>
-      <tr id={`doc-${row.id}`} onClick={onPick} aria-expanded={picked} className={`scroll-mt-24 cursor-pointer transition-colors hover:bg-dk-soft ${picked ? "bg-dk-soft" : ""}`}>
+      <tr id={`doc-${row.id}`} onClick={onPick} className={`scroll-mt-24 cursor-pointer transition-colors hover:bg-dk-soft ${picked ? "bg-dk-soft" : ""}`}>
         <td className={`${td} max-w-[16rem]`}>
-          <button type="button" onClick={(e) => { e.stopPropagation(); onPick(); }} dir="auto" className="block max-w-full truncate text-start font-bold">
+          {/* a row is not a control: the store's name is the button that opens what is under the row, and says so */}
+          <button type="button" onClick={(e) => { e.stopPropagation(); onPick(); }} aria-expanded={picked} aria-controls={picked ? `docd-${row.id}` : undefined} dir="auto" className="block max-w-full truncate rounded text-start font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {row.shopName || row.ownerName}
           </button>
           {row.shopSlug && <div dir="ltr" className="truncate text-[11.5px] text-dk-muted rtl:text-end">/{row.shopSlug}</div>}
@@ -217,7 +218,7 @@ function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
         </td>
       </tr>
       {picked && (
-        <UnderRow cols={4} className="bg-dk-soft/60" pad="px-5 pb-4 pt-1">
+        <UnderRow id={`docd-${row.id}`} cols={4} className="bg-dk-soft/60" pad="px-5 pb-4 pt-1">
           <DocCard row={row} statusName={statusName} kindName={kindName} onDone={onDone} onGone={onGone} />
         </UnderRow>
       )}

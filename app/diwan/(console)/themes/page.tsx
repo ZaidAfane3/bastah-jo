@@ -108,9 +108,9 @@ export default function ThemesPage() {
           return (
             <div className="space-y-10">
               <section>
-                <div className="mb-3 flex flex-wrap gap-2" role="tablist">
+                <div className="mb-3 flex flex-wrap gap-2" role="group">
                   {(["all", "live", "hidden"] as Filter[]).map((f) => (
-                    <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
+                    <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
                       {{ all: t("All", "الكل"), live: t("Live", "منشورة"), hidden: t("Hidden", "مخفية") }[f]}
                     </button>
                   ))}
@@ -453,9 +453,9 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
             {row.featured && <Badge tone="primary">★ {t("Featured", "مميّز")}</Badge>}
             <Badge tone={row.source === "design" ? "blue" : "grey"}>{row.source === "design" ? t("Made in Diwan", "صُنع في Diwan") : t("In Bastah's code", "في كود بسطة")}</Badge>
           </div>
-          <div className="mx-5 mt-4 flex gap-1 rounded-xl bg-soft p-1" role="tablist">
+          <div className="mx-5 mt-4 flex gap-1 rounded-xl bg-soft p-1" role="group">
             {(["release", "details"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-8 flex-1 rounded-lg text-sm font-semibold transition ${tab === k ? "bg-card shadow-sm" : "text-muted hover:text-fg"}`}>
+              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`h-8 flex-1 rounded-lg text-sm font-semibold transition ${tab === k ? "bg-card shadow-sm" : "text-muted hover:text-fg"}`}>
                 {k === "release" ? t("Release", "النشر") : t("Details", "التفاصيل")}
               </button>
             ))}

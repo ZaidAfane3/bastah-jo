@@ -147,13 +147,12 @@ export function ShipOrders() {
       <ListTop s={s} none={nothingAtAll} skeleton={<SkelBar tabs={[96, 94, 122, 156, 45]} chips={false} search="w-72" filters={false} className="mb-4" />}>
       <ListBar
         tabs={
-          <div role="tablist" aria-label={t("Delivery state", "حالة التوصيل")} className="flex flex-wrap gap-2">
+          <div role="group" aria-label={t("Delivery state", "حالة التوصيل")} className="flex flex-wrap gap-2">
             {TABS.map((k) => (
               <button
                 key={k}
                 type="button"
-                role="tab"
-                aria-selected={tab === k}
+                aria-pressed={tab === k}
                 onClick={() => (setTab(k), setOpen(null))}
                 className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${tab === k ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
               >

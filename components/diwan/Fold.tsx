@@ -91,8 +91,8 @@ export function Fold({ id, title, sub, word, good = false, needs, soon = false, 
             data-fold
             aria-expanded={open}
             aria-controls={`${id}-body`}
-            aria-labelledby={`${id}-name ${id}-state`}
-            aria-describedby={sub ? `${id}-sub` : undefined}
+            /* named by all it shows (title, state, line under it): a name made of only some of the words it shows
+               fails WCAG 2.5.3, as voice control users say what they see */
             onClick={flip}
             className="flex w-full items-start gap-3 rounded-[18px] p-5 text-start transition hover:bg-fg/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
