@@ -83,6 +83,8 @@ export const THEMES_PAGE = {
       "تصاميم جاهزة لمتجرك. اشترِ واحدًا، واستخدمه، ثم اجعله لك في مصمّم المتجر.",
     ),
   },
-  /** The themes shown, in this order (owner, 27 Dec 2026: only these seven) */
+  /** `list`: the themes shown, in this order (owner, 27 Dec 2026: only these seven); on /industries they come mixed. `all`: the
+      way back to them there, after an industry was picked (industries.tsx) */
+  all: bi("All themes", "كل الثيمات"),
   list: ["atyab", "raneen", "wishah", "majlis", "hadiya", "lamma", "wahj"] satisfies ThemeId[] as ThemeId[],
 };

@@ -20,3 +20,10 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.lp .thp__card:hover img{transform:translateY(calc(100cqh - 100%));transition:transform var(--run) linear .15s}}
 @media(max-width:720px){.lp .thp{grid-template-columns:minmax(0,1fr);gap:56px}
 .lp .thp>li:last-child:nth-child(odd) .thp__pic{aspect-ratio:1}}
+/* /industries: the title over the themes, and beside it, once an industry is picked, the way to its page and back to them all */
+.lp .thp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 28px;margin-bottom:36px}
+.lp .thp-head .h2{margin:0;outline:none}
+.lp .thp-ways{display:flex;flex-wrap:wrap;gap:0 24px;margin:0}
+.lp .thp-ways>*{display:inline-flex;align-items:center;min-height:44px;margin-block:-8px;padding:0;border:0;background:none;cursor:pointer;font:600 16px/1.5 var(--display);color:var(--brand-deep);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:6px;transition:text-decoration-color .2s}
+.lp .thp-ways>:is(:hover,:focus-visible){text-decoration-color:currentColor}
+@media(prefers-reduced-motion:no-preference){.lp .thp-in{animation:thp-in .35s var(--ease)}@keyframes thp-in{from{opacity:0;transform:translateY(12px)}}}
