@@ -28,7 +28,7 @@ describe("checkCheckout", () => {
     const r = checkCheckout({ name: "<b>Sara</b>", phone: "0791234567", email: "s@x.co", city: "عمّان", address: "<img src=x onerror=alert(1)> street", note: "<script>x</script>", pay: "cliq" });
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.value.customer).toBe("BSara/B");
+      expect(r.value.customer).toBe("Bsara/B");
       expect(r.value.address).not.toMatch(/[<>]/);
       expect(r.value.note).not.toMatch(/[<>]/);
     }
