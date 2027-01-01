@@ -455,7 +455,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
       {/* Form column */}
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
-          <Logo />
+          <Logo lang={lang} />
           <div className="flex items-center gap-2">
             <LangSwitch twin />
           </div>

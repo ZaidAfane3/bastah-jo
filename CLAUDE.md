@@ -8,7 +8,7 @@ landing page, `components/site/` pages, privacy/terms, any page anyone can open 
 a plan, a price, a limit or a setup step that changed. Before a pull request, go through this list:
 
 - `server/sitemaps.ts`: the page's address in `/sitemap_ar.xml` and its `/en` twin in `/sitemap_en.xml` (`/sitemap.xml` lists
-  the lists). Never a merchant's store (owner, 29 Dec 2026). Website pages come from `components/site/sitePages.ts` (`SITE_PAGES`): add the page there and both follow. The
+  the lists). Never a merchant's store (owner, 29 Dec 2026). Website pages come from `components/site/sitePages.ts` (`SITE_PAGES`; sign-up, privacy and terms: `TWIN_PAGES`): add the page there and both follow. The
   language alternates live in each page's own metadata, not in the sitemap.
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.

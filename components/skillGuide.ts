@@ -65,7 +65,7 @@ Ask which one they need, unless they already said:
 
 ## 2. A new store
 
-You cannot create the store yourself. Explain the steps, then send the person to ${SITE}/signup to do them:
+You cannot create the store yourself. Explain the steps, then send the person to ${SITE}/signup (in English: ${SITE}/en/signup) to do them:
 
 1. Create an account on that page.
 2. Follow the guided setup: store name and logo, customer service number, store link, first product, delivery and payment, store design.
@@ -101,6 +101,6 @@ ${EXISTING}
 - Facts for AI apps: ${SITE}/llms.txt
 - Plans and prices: ${SITE}/pricing
 - Questions and answers: ${SITE}/faq
-- Privacy policy: ${SITE}/privacy
+- Privacy policy: ${SITE}/en/privacy (in Arabic: ${SITE}/privacy)
 - Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
 `;

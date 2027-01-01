@@ -241,7 +241,7 @@ PostgreSQL.
   فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` with the staff member's own password, lasts
   30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
-- **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
+- **Privacy policy and terms** (`/privacy`, `/terms`, in English `/en/privacy`, `/en/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
   over a soft fill, last month's in pale dashes, a day's amounts under the pointer, a name pressed in the legend, and for more than six weeks a strip
