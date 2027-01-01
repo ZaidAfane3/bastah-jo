@@ -7,7 +7,7 @@ import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite } from "./useSiteContent";
-import { useFreeOrdersText } from "./site/FreeOrdersSeed";
+import { usePlansText } from "./site/PlansSeed";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
@@ -572,7 +572,7 @@ export function Faq({ items, title, id = "faq", all = true, open: first = false 
   /* the landing page's questions, or another page's own (components/site): its questions and title, in the language on
      screen, with or without the "All questions" link */
   const c = { ...s.faq, ...(items ? { items } : {}), ...(title ? { title } : {}), all: all ? s.faq.all : { ...s.faq.all, href: "" } };
-  const counted = useFreeOrdersText();
+  const counted = usePlansText();
   const box = useRef<HTMLDivElement>(null);
 
   const finish = (d: Fold) => {

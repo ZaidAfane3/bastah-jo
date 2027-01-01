@@ -4,11 +4,13 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createElement, type ComponentType } from "react";
 import { prerender } from "react-dom/static";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ArHome from "@/app/page";
 import EnHome from "@/app/en/page";
 import ArPricing from "@/app/pricing/page";
 import EnPricing from "@/app/en/pricing/page";
+import ArFaq from "@/app/faq/page";
+import EnFaq from "@/app/en/faq/page";
 import ArIndustry from "@/app/industries/[slug]/page";
 import EnIndustry from "@/app/en/industries/[slug]/page";
 import ArPost from "@/app/blog/[slug]/page";
@@ -16,14 +18,15 @@ import EnPost from "@/app/en/blog/[slug]/page";
 import ArShipping from "@/app/solutions/shipping/page";
 import EnShipping from "@/app/en/solutions/shipping/page";
 import { GET as llms } from "@/app/api/llms/route";
-import { PLANS_DEFAULT } from "@/components/plans";
+import { moneyText } from "@/components/moneyText";
+import { PLAN_IDS, PLANS_DEFAULT, type PlansSetting } from "@/components/plans";
 import { PrefsProvider } from "@/components/Prefs";
 import { blogPost } from "./blogContent";
-import { PLANS } from "./pricingContent";
+import { planCards } from "./pricingContent";
 import { BLOG_SLUGS, type BlogSlug } from "./sitePages";
 
-const at = vi.hoisted(() => ({ path: "/" }));
-vi.mock("@/server/settings", () => ({ readSetting: async (key: string) => (key === "plans" ? PLANS_DEFAULT : { email: "", phone: "", whatsapp: "", hours: { en: "", ar: "" } }) }));
+const at = vi.hoisted(() => ({ path: "/", plans: null as unknown }));
+vi.mock("@/server/settings", () => ({ readSetting: async (key: string) => (key === "plans" ? (at.plans ?? PLANS_DEFAULT) : { email: "", phone: "", whatsapp: "", hours: { en: "", ar: "" } }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => at.path, useRouter: () => ({}), useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("404"); } }));
 
 type Json = Record<string, unknown> & { "@type"?: string };
@@ -60,16 +63,18 @@ describe("the path at the top of a page", () => {
 });
 
 describe("the plans' prices", () => {
-  const was = PLANS.map((p) => p.price);
-  afterEach(() => PLANS.forEach((p, i) => (p.price = was[i])));
+  const { basic, growth, pro } = PLANS_DEFAULT.plans;
+  /* as staff save them in Diwan > Settings > Plans */
+  const CHANGED: PlansSetting = { ...PLANS_DEFAULT, plans: { basic: { ...basic, price: 12.5, products: 150 }, growth: { ...growth, price: 25, products: 1_500, campaignEmails: 6_000 }, pro: { ...pro, price: 45.25, products: 2_005, campaignEmails: 50_000 } } };
+  beforeEach(() => void (at.plans = null));
   const cards = (html: string) => [...html.matchAll(/<article class="pr-card.*?<h2[^>]*>(.*?)<\/h2>.*?<bdi dir="ltr">(.*?)<\/bdi>/g)].map((m) => [m[1], Number(m[2])]);
 
-  it.each([["ar", ArHome, ArPricing, ""], ["en", EnHome, EnPricing, "/en"]] as const)("%s: the home and pricing pages give what the Pricing page shows, and follow it", async (_, home, pricing, prefix) => {
-    for (const change of [0, 1.5]) {
-      PLANS.forEach((p, i) => (p.price = was[i] + change));
+  it.each([["ar", ArHome, ArPricing, ""], ["en", EnHome, EnPricing, "/en"]] as const)("%s: the Pricing page shows Diwan's, and its search data and the home page's give the same", async (_, home, pricing, prefix) => {
+    for (const now of [PLANS_DEFAULT, CHANGED]) {
+      at.plans = now;
       const page = await sent(pricing, `${prefix}/pricing`);
       const shown = cards(page.html);
-      expect(shown.map((x) => x[1])).toEqual(PLANS.map((p) => p.price));
+      expect(shown.map((x) => x[1])).toEqual(PLAN_IDS.map((p) => now.plans[p].price));
       for (const { of } of [page, await sent(home, prefix || "/")]) {
         const [app] = of("SoftwareApplication") as { offers: { name: string; price: number; priceCurrency: string; priceSpecification: { price: number } }[] }[];
         expect(app.offers.map((o) => [o.name, o.price])).toEqual(shown);
@@ -79,31 +84,36 @@ describe("the plans' prices", () => {
       }
     }
   });
+  it("no page keeps an old price or limit once Diwan has new ones", async () => {
+    at.plans = CHANGED;
+    const all = [await (await llms()).text()];
+    for (const [page, path] of [[ArHome, "/"], [EnHome, "/en"], [ArPricing, "/pricing"], [EnPricing, "/en/pricing"], [ArFaq, "/faq"], [EnFaq, "/en/faq"]] as const) all.push((await sent(page, path)).html);
+    /* (the Misk theme costs 19.99 too: a theme's price, not a plan's) */
+    for (const t of all) expect(t.replace(/Misk theme is 19\.99|«مِسك» سعره 19\.99/g, "")).not.toMatch(/(?<!\d)(9|19|39)\.99|1,000 |2,000 |(?<!\d)5,000|40,000|(?<!\d)100 (products|منتج)/);
+    expect(all.filter((t) => /plans start at 12\.50? JOD|تبدأ الباقات من 12\.50? د\.أ/.test(t))).toHaveLength(4);
+  });
+  it("the cards count in Arabic too, and a plan with no campaign emails has no line for them", () => {
+    const with_ = (products: number, campaignEmails: number) => planCards({ ...PLANS_DEFAULT, plans: { ...PLANS_DEFAULT.plans, growth: { ...growth, products, campaignEmails } } })[1].points.map((x) => x.text);
+    expect(with_(1, 1).slice(0, 2)).toEqual([{ en: "Up to 1 product", ar: "حتى منتج واحد" }, { en: "1 campaign email a month", ar: "رسالة حملات واحدة شهريًا" }]);
+    expect(with_(2_005, 3).slice(0, 2).map((x) => x.ar)).toEqual(["حتى 2,005 منتجات", "3 رسائل حملات شهريًا"]);
+    expect(JSON.stringify(with_(10, 0))).not.toContain("campaign");
+  });
 
-  it("llms.txt gives the prices and limits of the Pricing page, in both languages, and follows it", async () => {
-    PLANS.forEach((p, i) => (p.price = was[i] + 1));
+  it("llms.txt gives the prices and limits of the Pricing page, in both languages", async () => {
+    at.plans = CHANGED;
     const file = await (await llms()).text();
     expect(file).not.toMatch(/\{[a-z]+\.[a-z.]+\}/);
-    for (const p of PLANS) {
+    for (const p of planCards(CHANGED)) {
       const limits = p.points.filter((x) => x.icon === "box" || x.icon === "mail").map((x) => x.text);
       expect(limits.length).toBe(p.id === "basic" ? 1 : 2);
-      expect(file).toContain(`${p.name.en} ${p.price}`);
-      expect(file).toContain(`${p.name.ar} ${p.price}`);
+      expect(file).toContain(`${p.name.en} ${moneyText(p.price)}`);
+      expect(file).toContain(`${p.name.ar} ${moneyText(p.price)}`);
       expect(file).toContain(`${p.name.en}: ${limits.map((l) => l.en).join(", ").replace(/^U/, "u")}.`);
       expect(file).toContain(`${p.name.ar}: ${limits.map((l) => l.ar).join("، ")}.`);
     }
   });
-  it("the file types none of them by hand", () => {
-    expect(readFileSync("public/llms.txt", "utf8")).not.toMatch(/\d\.99|1,000|2,000|5,000|40,000/);
-  });
-  it("the Pricing page says what a new setup of the app starts with (Diwan > Settings > Plans)", () => {
-    const { plans } = PLANS_DEFAULT;
-    for (const p of PLANS) {
-      const n = plans[p.id as keyof typeof plans];
-      expect(p.price).toBe(n.price);
-      expect(p.points.find((x) => x.icon === "box")?.text.en).toBe(`Up to ${n.products.toLocaleString("en-US")} products`);
-      if (n.campaignEmails) expect(p.points.find((x) => x.icon === "mail")?.text.en).toBe(`${n.campaignEmails.toLocaleString("en-US")} campaign emails a month`);
-    }
+  it("neither llms.txt nor the Pricing page's words type any of them by hand", () => {
+    for (const f of ["public/llms.txt", "components/site/pricingContent.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/\d\.99|1,000|2,000|5,000|40,000/);
   });
 });
 

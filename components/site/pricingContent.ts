@@ -1,11 +1,14 @@
+import { arCount, countNum } from "@/components/arCount";
+import type { PlanId, PlansSetting } from "@/components/plans";
 import { AFTER_FREE_Q } from "./freeOrders";
 import { WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { PLAN_END_Q, PLAN_PAY_Q } from "./questions";
 import { bi, type Bi } from "./words";
 
-/* The words and prices of the pricing page (/pricing, components/site/pricing.tsx), in both languages.
+/* The words of the pricing page (/pricing, components/site/pricing.tsx), in both languages.
 
-   The plans, their prices and what each one holds are the split the owner approved (22 Dec 2026), shortened to five lines a
+   The prices, and how many products and campaign emails a plan holds, are never typed here: planCards() takes them from Diwan
+   (server/websitePlans.ts; owner, 2 Jan 2027), the ones merchants are charged. Which lines each card holds are the split the owner approved (22 Dec 2026), shortened to five lines a
    card (Growth has three more: Claude, owner, 27 Dec 2026, Meta Pixel, 28 Dec, and Google Analytics, 29 Dec). (Soon) / (قريبًا): not ready in the app yet. */
 
 export const PRICING_META = {
@@ -35,20 +38,25 @@ export const PRICING_WORDS = {
 };
 
 export type PlanIcon = "store" | "box" | "cash" | "truck" | "tag" | "mail" | "cart" | "chart" | "globe" | "headset" | "setup" | "file" | "spark" | "target" | "trend";
-export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean; free?: true };
+export type Plan = { id: PlanId; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean; free?: true };
 
-export const PLANS: Plan[] = [
+const products = (n: number) => bi(`Up to ${countNum(n)} ${n === 1 ? "product" : "products"}`, `حتى ${arCount(n, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })}`);
+const emails = (n: number) =>
+  bi(`${countNum(n)} campaign ${n === 1 ? "email" : "emails"} a month`, `${arCount(n, { one: "رسالة حملات واحدة", two: "رسالتا حملات", few: "رسائل حملات", many: "رسالة حملات" })} شهريًا`);
+
+/** The plans' cards, with the prices and limits of `s`: Diwan's, as the server read them */
+export const planCards = ({ plans: now }: PlansSetting): Plan[] => [
   {
     id: "basic",
     name: bi("Basic", "الأساسية"),
-    price: 9.99,
+    price: now.basic.price,
     free: true,
     blurb: bi("Try 5 orders for free, then subscribe.", "جرّب 5 طلبات مجانًا، ثم اشترك."),
     go: bi("Start free", "ابدأ مجانًا"),
     listTitle: bi("Basic includes:", "تشمل الأساسية:"),
     points: [
       { icon: "store", text: bi("Your store in Arabic and English", "متجرك بالعربية والإنجليزية") },
-      { icon: "box", text: bi("Up to 100 products", "حتى 100 منتج") },
+      { icon: "box", text: products(now.basic.products) },
       { icon: "cash", text: WAYS_TO_PAY },
       { icon: "truck", text: WAYS_TO_DELIVER },
       { icon: "tag", text: bi("Coupons and free delivery offers", "كوبونات وعروض توصيل مجاني") },
@@ -57,14 +65,14 @@ export const PLANS: Plan[] = [
   {
     id: "growth",
     name: bi("Growth", "النمو"),
-    price: 19.99,
+    price: now.growth.price,
     main: true,
     blurb: bi("For a store that sells every day and wants more customers.", "لمتجر يبيع كل يوم ويريد عملاء أكثر."),
     go: bi("Choose Growth", "اختر النمو"),
     listTitle: bi("Everything in Basic, plus:", "كل ما في الأساسية، بالإضافة إلى:"),
     points: [
-      { icon: "box", text: bi("Up to 1,000 products", "حتى 1,000 منتج") },
-      { icon: "mail", text: bi("5,000 campaign emails a month", "5,000 رسالة حملات شهريًا") },
+      { icon: "box", text: products(now.growth.products) },
+      ...(now.growth.campaignEmails ? [{ icon: "mail" as const, text: emails(now.growth.campaignEmails) }] : []),
       { icon: "cart", text: bi("Automatic cart reminders", "تذكير تلقائي بالسلات المتروكة") },
       { icon: "chart", text: bi("Full reports, profit and files", "تقارير كاملة مع الأرباح والملفات") },
       { icon: "spark", text: bi("Ask Claude about your store", "اسأل Claude عن متجرك") },
@@ -76,13 +84,13 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: bi("Pro", "الاحترافية"),
-    price: 39.99,
+    price: now.pro.price,
     blurb: bi("For a busy store that wants Bastah's team close by.", "لمتجر نشيط يريد فريق بسطة إلى جانبه."),
     go: bi("Choose Pro", "اختر الاحترافية"),
     listTitle: bi("Everything in Growth, plus:", "كل ما في النمو، بالإضافة إلى:"),
     points: [
-      { icon: "box", text: bi("Up to 2,000 products", "حتى 2,000 منتج") },
-      { icon: "mail", text: bi("40,000 campaign emails a month", "40,000 رسالة حملات شهريًا") },
+      { icon: "box", text: products(now.pro.products) },
+      ...(now.pro.campaignEmails ? [{ icon: "mail" as const, text: emails(now.pro.campaignEmails) }] : []),
       { icon: "headset", text: bi("Priority support", "أولوية في الدعم") },
       { icon: "setup", text: bi("We set up your store with you (soon)", "نجهّز متجرك معك (قريبًا)") },
       { icon: "file", text: bi("A monthly review of your sales (soon)", "مراجعة شهرية لمبيعاتك (قريبًا)") },

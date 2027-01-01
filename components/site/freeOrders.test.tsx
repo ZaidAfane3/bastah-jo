@@ -70,8 +70,9 @@ it("llms.txt and SKILL.md say it in both languages, with Diwan's number", async 
     }
   }
   expect((await llms()).headers.get("content-type")).toBe("text/plain; charset=utf-8");
+  /* the settings can't be read for a moment: the last ones, not the code's */
   diwan.down = true;
-  expect(await (await llms()).text()).toBe(withPlanFacts(readFileSync("public/llms.txt", "utf8")));
+  expect(await (await llms()).text()).toBe(freeOrdersText(withPlanFacts(readFileSync("public/llms.txt", "utf8"), PLANS_DEFAULT), 12));
 });
 
 it("no page keeps the old number when staff change it", async () => {

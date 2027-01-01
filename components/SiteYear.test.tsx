@@ -34,6 +34,6 @@ describe("the footer's year", () => {
       .map((f) => `app/${f.replaceAll("\\", "/")}`)
       .filter((f) => /\/page\.tsx$/.test(f) && existsSync(f) && !/^app\/(\(|diwan|\[slug\]|connect|invoice|return|unsubscribe)/.test(f));
     expect(shows.length).toBeGreaterThan(25);
-    for (const f of shows) expect(readFileSync(f, "utf8"), f).toMatch(/export const revalidate = 3600;/);
+    for (const f of shows) expect(readFileSync(f, "utf8"), f).toMatch(/export const revalidate = (3600|60);/);
   });
 });

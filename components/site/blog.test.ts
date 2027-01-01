@@ -5,7 +5,7 @@ import { PLAN_IDS, PLAN_NAMES, PLANS_DEFAULT } from "../plans";
 import { APP_PAGES, isSitePage, isSlug } from "../safe";
 import { blogCards, blogCover, blogPost, blogShare, readTime, type BlogPost } from "./blogContent";
 import { withPlans } from "./blogPlans";
-import { PLANS } from "./pricingContent";
+import { planCards } from "./pricingContent";
 import { BLOG_SLUGS, SITE_PAGES } from "./sitePages";
 
 const post = (slug: string): BlogPost => {
@@ -52,7 +52,7 @@ describe("the blog", () => {
       expect(body[lang]).not.toMatch(/[{}]/);
       for (const id of PLAN_IDS) {
         const row = body[lang].split("\n").find((l) => l.startsWith(`| ${PLAN_NAMES[id][lang]} |`));
-        expect(row).toContain(`| ${PLANS.find((p) => p.id === id)?.price} `);
+        expect(row).toContain(`| ${planCards(PLANS_DEFAULT).find((p) => p.id === id)?.price} `);
         expect(row).toContain(` ${PLANS_DEFAULT.plans[id].products.toLocaleString("en-US")} |`);
       }
       for (const year of ["119.88", "239.88", "479.88"]) expect(body[lang]).toContain(`| ${year} `);

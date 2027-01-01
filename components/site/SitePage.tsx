@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { FreeOrdersSeed } from "./FreeOrdersSeed";
+import { plansSaid } from "./freeOrders";
+import { PlansSeed } from "./PlansSeed";
 import { faqJsonLd, JsonLd } from "@/components/jsonLd";
 import { websitePlans } from "@/server/websitePlans";
 import { SupportSeed } from "@/components/SupportSeed";
@@ -17,20 +18,21 @@ import "@/components/home.css";
    landing page's nav and footer, its styles (components/home.css, all inside .lp) and what it draws from Diwan from the
    start (HomePage.tsx siteContact), around the page's own sections. `lang="en"` for the English twin under /en: drawn in
    English from the server on, without changing the visitor's saved choice (components/PageLang.tsx), like /en itself.
-   `questions`: the ones the page shows, for its structured data. The number of free orders is Diwan's (./freeOrders.ts). */
+   `questions`: the ones the page shows, for its structured data. The number of free orders and the price plans start at are Diwan's (./freeOrders.ts). */
 
 type Bi = { en: string; ar: string };
 
 export async function SitePage({ lang, title, description, questions, children }: { lang?: "en"; title: Bi; description: Bi; questions?: { path: string; items: { q: Bi; a: Bi }[] }; children: React.ReactNode }) {
-  const [contact, { freeOrders }] = await Promise.all([siteContact(), websitePlans()]);
+  const [contact, plans] = await Promise.all([siteContact(), websitePlans()]);
+  const said = plansSaid(plans);
   const page = (
     <SupportSeed value={contact}>
-      {questions && <JsonLd data={faqJsonLd(questions.items, questions.path, lang ?? "ar", freeOrders)} />}
+      {questions && <JsonLd data={faqJsonLd(questions.items, questions.path, lang ?? "ar", said)} />}
       <SitePageHead name={title} description={description} />
       <div className="lp lp--page">
         <Nav />
         <main id="main" data-lang-fade>
-          <FreeOrdersSeed value={freeOrders}>{children}</FreeOrdersSeed>
+          <PlansSeed value={said}>{children}</PlansSeed>
         </main>
         <Footer />
         <Reveals />

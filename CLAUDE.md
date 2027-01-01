@@ -13,7 +13,8 @@ a plan, a price, a limit or a setup step that changed. Before a pull request, go
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.
 - `public/llms.txt`, in English and Arabic: the "Key links" list, and the facts above it (features, plans, prices, steps). Plan names,
-  prices and limits are never typed there: `{growth.price}` is filled from the Pricing page (`components/site/planFacts.ts`).
+  prices and limits are never typed there: `{growth.price}` is filled from the Pricing page (`components/site/planFacts.ts`),
+  whose prices and limits are Diwan's (`planCards`). When the owner changes them in Diwan, `PLANS_DEFAULT` (`components/plans.ts`) gets the same ones.
 - `components/skillGuide.ts` (`/SKILL.md`, the guide AI apps follow): the steps to start a store, the steps to connect
   Claude, the tools of `/api/mcp` (`server/connect/tools.ts`), the plans it names and its links.
 - Each page's own title, description, canonical address and language alternates (its `metadata` / `generateMetadata`), in

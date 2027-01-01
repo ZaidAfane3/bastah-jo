@@ -3,9 +3,9 @@ import { SITE_DEFAULTS } from "./siteContent";
 import { SITE_HOST } from "./siteAddress";
 import { blogShare, type BlogPost } from "./site/blogContent";
 import { enPath } from "./site/sitePages";
-import { PLANS } from "./site/pricingContent";
-import { freeOrdersText } from "./site/freeOrders";
-import { PLANS_DEFAULT } from "./plans";
+import { planCards } from "./site/pricingContent";
+import { plansSaid, plansText, type PlansSaid } from "./site/freeOrders";
+import { PLANS_DEFAULT, type PlansSetting } from "./plans";
 import { keptMoney } from "./moneyText";
 
 /* Structured data (schema.org JSON-LD) that search engines and AI tools read from a page's server HTML:
@@ -29,7 +29,7 @@ export { JsonLd } from "./JsonLdScript";
 
 /** Bastah, its app and its FAQ, for the landing page. `email`: support's address as staff set it in Diwan. `lang`: the
     language of the address it is on (/ or /en), the FAQ's questions and answers are given in it */
-export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", freeOrders = PLANS_DEFAULT.freeOrders): Json {
+export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: PlansSetting = PLANS_DEFAULT): Json {
   const s = SITE_DEFAULTS;
   const org = `${SITE_URL}/#organization`;
   const sameAs = s.social.map((x) => x.href).filter((h) => /^https?:\/\//.test(h));
@@ -50,15 +50,15 @@ export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", freeOrders =
           : {}),
         ...(sameAs.length ? { sameAs } : {}),
       },
-      appLd(lang, { "@id": org }),
-      ...(s.faq.items.length ? [faqLd(s.faq.items, "/", lang, freeOrders)] : []),
+      appLd(lang, plans, { "@id": org }),
+      ...(s.faq.items.length ? [faqLd(s.faq.items, "/", lang, plansSaid(plans))] : []),
     ],
   };
 }
 
-/* Bastah's app with its three monthly plans. Their names and prices are the Pricing page's own (pricingContent.ts PLANS), never
-   typed here. No ratings: there are none to show. */
-const appLd = (lang: "ar" | "en", publisher: Json): Json => ({
+/* Bastah's app with its three monthly plans. Their names and prices are the Pricing page's own (pricingContent.ts
+   planCards: Diwan's prices), never typed here. No ratings: there are none to show. */
+const appLd = (lang: "ar" | "en", plans: PlansSetting, publisher: Json): Json => ({
   "@type": "SoftwareApplication",
   "@id": `${SITE_URL}/#app`,
   name: "Bastah",
@@ -69,7 +69,7 @@ const appLd = (lang: "ar" | "en", publisher: Json): Json => ({
   inLanguage: ["ar", "en"],
   description: SITE_DEFAULTS.seo.description.en,
   publisher,
-  offers: PLANS.map((p) => ({
+  offers: planCards(plans).map((p) => ({
     "@type": "Offer",
     name: p.name[lang],
     price: p.price,
@@ -81,22 +81,22 @@ const appLd = (lang: "ar" | "en", publisher: Json): Json => ({
 const orgLd = (lang: "ar" | "en"): Json => ({ "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: lang === "ar" ? "بسطة" : "Bastah", url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg` });
 
 /** Bastah's app and its plans, for the pricing page */
-export const appJsonLd = (lang: "ar" | "en"): Json => ({ "@context": "https://schema.org", ...appLd(lang, orgLd(lang)) });
+export const appJsonLd = (lang: "ar" | "en", plans: PlansSetting): Json => ({ "@context": "https://schema.org", ...appLd(lang, plans, orgLd(lang)) });
 
 type Questions = { q: Record<"ar" | "en", string>; a: Record<"ar" | "en", string> }[];
-const faqLd = (items: Questions, path: string, lang: "ar" | "en", freeOrders: number): Json => ({
+const faqLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSaid): Json => ({
   "@type": "FAQPage",
   "@id": `${SITE_URL}${lang === "en" ? enPath(path) : path}#faq`,
   inLanguage: lang,
   mainEntity: items.map((x) => ({
     "@type": "Question",
-    name: freeOrdersText(x.q[lang], freeOrders),
-    acceptedAnswer: { "@type": "Answer", text: freeOrdersText(x.a[lang], freeOrders) },
+    name: plansText(x.q[lang], said),
+    acceptedAnswer: { "@type": "Answer", text: plansText(x.a[lang], said) },
   })),
 });
 
-/** The questions a page of the website shows (/faq and /pricing), word for word. `freeOrders`: Diwan's number of them */
-export const faqJsonLd = (items: Questions, path: string, lang: "ar" | "en", freeOrders: number): Json => ({ "@context": "https://schema.org", ...faqLd(items, path, lang, freeOrders) });
+/** The questions a page of the website shows (/faq and /pricing), word for word. `said`: what they say of the plans, Diwan's */
+export const faqJsonLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSaid): Json => ({ "@context": "https://schema.org", ...faqLd(items, path, lang, said) });
 
 /** A post of the website's blog, in the language of the address it is on */
 export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {

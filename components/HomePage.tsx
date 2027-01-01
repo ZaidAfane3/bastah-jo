@@ -2,7 +2,8 @@ import { AgentButton } from "@/components/AgentButton";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { SiteMeta } from "@/components/useSiteContent";
 import { homeJsonLd, JsonLd } from "@/components/jsonLd";
-import { FreeOrdersSeed } from "@/components/site/FreeOrdersSeed";
+import { plansSaid } from "@/components/site/freeOrders";
+import { PlansSeed } from "@/components/site/PlansSeed";
 import { websitePlans } from "@/server/websitePlans";
 import { SupportSeed } from "@/components/SupportSeed";
 import { PageLang } from "@/components/PageLang";
@@ -35,11 +36,11 @@ export async function siteContact() {
 }
 
 export async function HomePage({ lang }: { lang?: "en" }) {
-  const [contact, { freeOrders }] = await Promise.all([siteContact(), websitePlans()]);
+  const [contact, plans] = await Promise.all([siteContact(), websitePlans()]);
   const email = contact?.email ?? SETTING_DEFAULTS.support_contact.email;
   const page = (
     <SupportSeed value={contact}>
-      <JsonLd data={homeJsonLd(email, lang ?? "ar", freeOrders)} />
+      <JsonLd data={homeJsonLd(email, lang ?? "ar", plans)} />
       <SiteMeta />
       <div className="lp is-home">
         <Nav />
@@ -51,9 +52,9 @@ export async function HomePage({ lang }: { lang?: "en" }) {
           <Themes />
           <Industries />
           <Trust />
-          <FreeOrdersSeed value={freeOrders}>
+          <PlansSeed value={plansSaid(plans)}>
             <Faq />
-          </FreeOrdersSeed>
+          </PlansSeed>
           <FinalCta />
         </main>
         <Footer />

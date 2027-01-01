@@ -2,7 +2,7 @@
 
 import { Icon, menuIcons } from "@/components/Nav";
 import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
-import { useFreeOrdersText } from "./FreeOrdersSeed";
+import { usePlansText } from "./PlansSeed";
 import { PageCta, PageHero } from "./parts";
 import { SOLUTION_CARDS, SOLUTIONS_PAGE } from "./solutionsContent";
 
@@ -18,7 +18,7 @@ const icons = {
 export function SolutionsPage() {
   const lang = useSiteLang();
   const homeLink = useHomeLink();
-  const counted = useFreeOrdersText();
+  const counted = usePlansText();
   const p = SOLUTIONS_PAGE;
   return (
     <>

@@ -12,7 +12,8 @@ import { AGENT_PROMPT, CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
 import { FaqPage } from "./site/faq";
 import { CLAUDE_Q } from "./site/faqContent";
 import { PricingSky } from "./site/pricing";
-import { PLANS } from "./site/pricingContent";
+import { PLANS_DEFAULT } from "./plans";
+import { planCards } from "./site/pricingContent";
 
 const button = () => renderToStaticMarkup(createElement(AgentButton));
 beforeEach(() => void (page.lang = "en"));
@@ -34,7 +35,7 @@ describe("the button", () => {
 describe("the pricing page and the FAQ", () => {
   it.each([["en", "Ask Claude about your store"], ["ar", "اسأل Claude عن متجرك"]] as const)("%s: Growth has the line, as something there now", (lang, line) => {
     page.lang = lang;
-    expect(PLANS.filter((p) => p.points.some((x) => x.text[lang] === line)).map((p) => p.id)).toEqual(["growth"]);
+    expect(planCards(PLANS_DEFAULT).filter((p) => p.points.some((x) => x.text[lang] === line)).map((p) => p.id)).toEqual(["growth"]);
     expect(renderToStaticMarkup(createElement(PricingSky))).toContain(`${line}</li>`);
   });
 

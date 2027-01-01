@@ -1,12 +1,13 @@
 import { arCount, arForm, countNum } from "@/components/arCount";
-import { PLANS_DEFAULT } from "@/components/plans";
+import { jodText } from "@/components/moneyText";
+import { PLANS_DEFAULT, type PlansSetting } from "@/components/plans";
 import type { Bi } from "@/components/siteContent";
 
 /* What happens after a new store's free orders, and how many they are (owner, 1 Jan 2027).
 
    Staff change the number in Diwan > Settings > Plans. The website's words, public/llms.txt and the guide for AI apps are
    written with the starting one (5), and freeOrdersText() puts Diwan's number in them when they are shown
-   (./FreeOrdersSeed.tsx, components/jsonLd.tsx, app/api/llms, app/SKILL.md). A sentence that names the number must use one
+   (./PlansSeed.tsx, components/jsonLd.tsx, app/api/llms, app/SKILL.md). A sentence that names the number must use one
    of PHRASES, or it stays at 5: freeOrders.test.ts fails on any other. */
 
 const WRITTEN = PLANS_DEFAULT.freeOrders;
@@ -29,6 +30,15 @@ const PHRASES: ((n: number) => string)[] = [
 
 /** A text of the website with Diwan's number of free orders in it */
 export const freeOrdersText = (text: string, n: number): string => (n === WRITTEN ? text : PHRASES.reduce((t, p) => t.replaceAll(p(WRITTEN), p(n)), text));
+
+/** What the website's sentences say of the plans: the number of free orders, and the cheapest plan's price */
+export type PlansSaid = { freeOrders: number; from: number };
+export const plansSaid = (s: PlansSetting): PlansSaid => ({ freeOrders: s.freeOrders, from: s.plans.basic.price });
+/* "plans start at 9.99 JOD a month": written with the starting price, as the free orders are with theirs */
+const FROM: ((price: number) => string)[] = [(p) => `plans start at ${jodText(p, "en")}`, (p) => `تبدأ الباقات من ${jodText(p, "ar")}`];
+/** A text of the website with Diwan's number of free orders and its cheapest price in it */
+export const plansText = (text: string, { freeOrders, from }: PlansSaid): string =>
+  FROM.reduce((t, p) => t.replaceAll(p(PLANS_DEFAULT.plans.basic.price), p(from)), freeOrdersText(text, freeOrders));
 
 /** The same sentence on Pricing, the FAQ, llms.txt and SKILL.md */
 export const AFTER_FREE: Bi = {

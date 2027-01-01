@@ -12,13 +12,14 @@ import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { INDUSTRIES } from "./industriesContent";
 import { PAYMENTS, PAYMENTS_META } from "./paymentsContent";
 import { withPlanFacts } from "./planFacts";
-import { PLANS } from "./pricingContent";
+import { PLANS_DEFAULT } from "@/components/plans";
+import { planCards } from "./pricingContent";
 import { SHIPPING } from "./shippingContent";
 
 const LANGS = ["en", "ar"] as const;
 type Lang = (typeof LANGS)[number];
 const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
-const LLMS = withPlanFacts(read("public/llms.txt"));
+const LLMS = withPlanFacts(read("public/llms.txt"), PLANS_DEFAULT);
 const SHARE_CARD = read("docs/share-card/bastah-card.html");
 
 type Text = { at: string; lang: Lang; text: string };
@@ -85,7 +86,7 @@ describe("the same sentence on every page", () => {
     ["the Payments page", (l) => says(PAYMENTS, l), { pay: true }],
     ["the Payments page's description", (l) => PAYMENTS_META.description[l], { pay: true }],
     ["the Shipping page", (l) => says(SHIPPING, l), { deliver: true, follow: true }],
-    ["the Pricing page", (l) => says(PLANS, l), { pay: true, deliver: true }],
+    ["the Pricing page", (l) => says(planCards(PLANS_DEFAULT), l), { pay: true, deliver: true }],
     ["the FAQ", (l) => says(FAQ_ITEMS, l), { pay: true, deliver: true, follow: true }],
     ...Object.entries(INDUSTRIES).map(([k, d]) => [`/industries/${k}`, (l: Lang) => says(d, l), { pay: true, deliver: true }] as (typeof PLACES)[number]),
     ["llms.txt", () => LLMS, { pay: true, deliver: true, follow: true }],
