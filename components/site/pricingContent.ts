@@ -1,3 +1,4 @@
+import { AFTER_FREE_Q } from "./freeOrders";
 import { WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { PLAN_END_Q, PLAN_PAY_Q } from "./questions";
 import { bi, type Bi } from "./words";
@@ -21,9 +22,9 @@ export const PRICING_WORDS = {
   start: bi("Start free. Your first 5 orders are free.", "ابدأ مجانًا، وأول 5 طلبات مجانية."),
   currency: bi("JOD", "د.أ"),
   per: bi("/ month", "/ شهريًا"),
-  /* a plan's free first orders (Plan.freeOrders), on the green sheet behind its card, and the word before the price that
-     comes after them. "طلبات" is right for 3 to 10 */
-  free: bi("First {n} orders free", "أول {n} طلبات مجانًا"),
+  /* a plan's free first orders (Plan.free; Diwan's number: freeOrders.ts), on the green sheet behind its card, and the word before the price that
+     comes after them */
+  free: bi("First 5 orders free", "أول 5 طلبات مجانًا"),
   then: bi("then", "ثم"),
   popular: bi("Most popular", "الأكثر اختيارًا"),
   /* a signed-in merchant's buttons: Basic is a choice for him, not a start, and the plan he is on says so */
@@ -34,14 +35,14 @@ export const PRICING_WORDS = {
 };
 
 export type PlanIcon = "store" | "box" | "cash" | "truck" | "tag" | "mail" | "cart" | "chart" | "globe" | "headset" | "setup" | "file" | "spark" | "target" | "trend";
-export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean; freeOrders?: number };
+export type Plan = { id: string; name: Bi; price: number; blurb: Bi; go: Bi; listTitle: Bi; points: { icon: PlanIcon; text: Bi }[]; main?: boolean; free?: true };
 
 export const PLANS: Plan[] = [
   {
     id: "basic",
     name: bi("Basic", "الأساسية"),
     price: 9.99,
-    freeOrders: 5,
+    free: true,
     blurb: bi("Try 5 orders for free, then subscribe.", "جرّب 5 طلبات مجانًا، ثم اشترك."),
     go: bi("Start free", "ابدأ مجانًا"),
     listTitle: bi("Basic includes:", "تشمل الأساسية:"),
@@ -94,6 +95,7 @@ export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
     q: bi("Do you take a commission on my sales?", "هل تأخذون عمولة على مبيعاتي؟"),
     a: bi("No. You pay your plan's fixed price, whatever you sell.", "لا. تدفع سعر باقتك الثابت مهما بلغت مبيعاتك."),
   },
+  AFTER_FREE_Q,
   PLAN_PAY_Q,
   PLAN_END_Q,
   {

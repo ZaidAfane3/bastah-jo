@@ -50,6 +50,10 @@ const nextConfig = {
       { source: "/from-dukkan/:slug", destination: "/from-bastah/:slug", permanent: true },
     ];
   },
+  /* /llms.txt is the file in public/ with Diwan's number of free orders in it (app/api/llms) */
+  async rewrites() {
+    return { beforeFiles: [{ source: "/llms.txt", destination: "/api/llms" }] };
+  },
   async headers() {
     return [
       {
