@@ -872,9 +872,13 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
   Now a page where the cart, checkout, "Buy it now" or the account was used is not kept at all, so Back to it is as slow as before. The name: 98 of 98 checks clean, every drawn frame searched.
 - **A fault that is on `main` too, not fixed here:** leaving "Buy it now" in the moment the answer arrives, then Back and pressing again, made two orders in 44 of 100 tries on `main` and 34 of 100 here (10 and 10 when it arrives just before).
   Its own fix, a bug fix and not a win, is [#168](https://github.com/ZaidAfane3/bastah-jo/pull/168); it is being corrected after a review.
-- **Found by a review, and fixed on 1 Jan:** (1) words typed in the contact form were gone on Back, where `main` keeps them: 0 of 4, now 4 of 4, also when the page has to load again. (2) At a merchant's own domain the page always loaded again: kept 0 of 20, now 28 of 28.
-- **A switch:** `PAGES_KEPT_FOR_BACK=off` turns it all off.
-- **Why medium:** Safari was never tried. Ten minutes on an iPhone would settle it.
+- **Found by a review, and fixed on 1 Jan:** (1) words typed in the contact form were gone on Back, where `main` keeps them: 0 of 4, now 4 of 4. (2) At a merchant's own domain the page always loaded again: kept 0 of 20, now 28 of 28.
+- **Found by a second review the same day, in the first fix above, and fixed:** (1) the typed words were carried in the tab's history, so after signing out the next person at a shared computer could see them with Back (8 of 8 cases; now 0 of 8, as on `main`). That carrying is taken out: a store page with typed words is no longer kept, and the browser gives the words back by itself.
+  (2) When the browser had not kept the page, Back loaded it twice and was slower than `main`. An open page now also says `Vary: *`, so it loads once: old phone, never kept, 1,036 → 1,034 ms; a cart opened, 972 → 957 ms. (3) A visit could count twice.
+- **Still slower than `main`:** a kept page where his basket, language or sign-in changed meanwhile wakes first and then loads: old phone, a store 1,024 → 1,119 ms, `/pricing` 330 → 452 ms.
+- **A first test that missed the privacy fault:** it routed the browser's requests, which turns its disk copies off, so it passed the faulty version too. It was written again until it failed there.
+- **A switch:** `PAGES_KEPT_FOR_BACK=off` turns it all off, also the new code in the browser.
+- **Why medium:** it touches every public page, and Safari was never tried. Ten minutes on an iPhone would settle it.
 - **Did not hold:** "55 requests become 1". It was 3 to 6 before and is 2 to 5 after, as most files were already kept.
 - **Bad conditions:** price, stock, design, closing, cart, language and sign-in changed meanwhile; a shopper signed out; files of an older version gone; the kept page thrown away by the browser.
 - **Not tested:** Safari, real phones, the live site behind Cloudflare, a merchant's real own domain (two made-up ones were).
