@@ -89,6 +89,7 @@ export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {
         description: post.summary[lang],
         image: abs(blogShare(post.slug)),
         datePublished: post.date,
+        ...(post.updated ? { dateModified: post.updated } : {}),
         inLanguage: lang,
         mainEntityOfPage: url,
         author: org,

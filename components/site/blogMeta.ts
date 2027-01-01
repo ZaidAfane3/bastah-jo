@@ -6,5 +6,5 @@ import { sitePageMeta } from "./SitePage";
 export function blogPostMeta(post: BlogPost, lang: "ar" | "en"): Metadata {
   const m = sitePageMeta(`/blog/${post.slug}`, lang, post.title, post.summary);
   const images = [{ url: blogShare(post.slug), width: 1200, height: 630, alt: post.coverAlt[lang] }];
-  return { ...m, openGraph: { ...m.openGraph, type: "article", publishedTime: post.date, images }, twitter: { ...m.twitter, images } };
+  return { ...m, openGraph: { ...m.openGraph, type: "article", publishedTime: post.date, ...(post.updated ? { modifiedTime: post.updated } : {}), images }, twitter: { ...m.twitter, images } };
 }
