@@ -2313,6 +2313,38 @@ export const DIWAN_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS blog_posts_live ON blog_posts (published_on DESC, published_at DESC, id DESC) WHERE status = 'live';
 
+  /* blog_ideas: titles Claude suggests for the blog (server/blogIdeas.ts), in both languages, with the search each
+     answers. suggested → writing (staff approved it; Claude writes the whole article) → written (the article is a
+     blog post awaiting review, post_id) or failed (problem; approving again retries); suggested → declined.
+     blog_idea_runs: every call to Claude, for the daily limits, the weekly suggestions and what they used (tokens). */
+  CREATE TABLE IF NOT EXISTS blog_ideas (
+    id          BIGSERIAL PRIMARY KEY,
+    title_en    TEXT NOT NULL,
+    title_ar    TEXT NOT NULL,
+    keyword     TEXT NOT NULL DEFAULT '',
+    angle_en    TEXT NOT NULL DEFAULT '',
+    angle_ar    TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested', 'writing', 'written', 'declined', 'failed')),
+    post_id     BIGINT REFERENCES blog_posts (id) ON DELETE SET NULL,
+    problem     TEXT NOT NULL DEFAULT '',
+    decided_by  BIGINT REFERENCES staff (id),
+    decided_at  TIMESTAMPTZ,
+    written_at  TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS blog_ideas_created ON blog_ideas (created_at DESC);
+  CREATE TABLE IF NOT EXISTS blog_idea_runs (
+    id          BIGSERIAL PRIMARY KEY,
+    kind        TEXT NOT NULL CHECK (kind IN ('titles', 'article')),
+    ok          BOOLEAN NOT NULL,
+    auto        BOOLEAN NOT NULL DEFAULT false,
+    tokens_in   INTEGER NOT NULL DEFAULT 0,
+    tokens_out  INTEGER NOT NULL DEFAULT 0,
+    problem     TEXT NOT NULL DEFAULT '',
+    at          TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS blog_idea_runs_at ON blog_idea_runs (kind, at DESC);
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

@@ -45,6 +45,9 @@ export async function register() {
     /* the sign-ins, codes and unfinished sign-ups that have ended are deleted, now and once a day (server/endedRows.ts) */
     const { kickEndedRows } = await import("./server/endedRows");
     setTimeout(kickEndedRows, 60_000);
+    /* the blog's weekly titles by Claude, when ANTHROPIC_API_KEY is set: a look every hour (server/blogIdeas.ts) */
+    const { kickBlogIdeas } = await import("./server/blogIdeas");
+    setTimeout(kickBlogIdeas, 90_000);
     const { prepareShops } = await import("./server/shops");
     /* not awaited: the server takes requests meanwhile */
     void (async () => {

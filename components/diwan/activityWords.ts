@@ -104,6 +104,9 @@ const W: Record<string, [en: string, ar: string]> = {
   "blog.edit": ["Edited a blog post", "عدّل مقالًا في المدونة"],
   "blog.status": ["Changed a blog post's status", "غيّر حالة مقال في المدونة"],
   "blog.delete": ["Deleted a blog post", "حذف مقالًا من المدونة"],
+  "blog.ideas": ["Asked Claude for blog titles", "طلب من Claude عناوين للمدونة"],
+  "blog.idea_approve": ["Approved a blog title for Claude to write", "اعتمد عنوانًا ليكتبه Claude"],
+  "blog.idea_decline": ["Declined a blog title", "رفض عنوانًا مقترحًا للمدونة"],
   /* no longer written (the website's copy lives in code); kept so older log lines still read in words */
   "website.change": ["Changed the website", "عدّل الموقع"],
   "website.reset": ["Reset part of the website", "أعاد جزءًا من الموقع لأصله"],

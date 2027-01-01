@@ -14,6 +14,7 @@ import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { BLOG_COVER, BLOG_LIMITS, BLOG_NEXT, BLOG_SLUG, blogCover, type BlogStatus } from "@/components/site/blogRules";
 import { readTime } from "@/components/site/blogContent";
 import { usePrefs } from "@/components/Prefs";
+import { Ideas } from "./Ideas";
 
 /* The website's blog (/blog and /en/blog), written here in English and Arabic: draft → live → hidden
    (components/site/blogRules.ts). A published post shows on the website at once (server/blogPosts.ts), and in its
@@ -107,6 +108,16 @@ export default function BlogAdminPage() {
       <Loaded s={s} skeleton={<PagesSkeleton />}>
         {(d) => (
           <>
+            {!form && (
+              <Ideas
+                onWritten={s.follow}
+                onOpen={(postId) => {
+                  const r = d.posts.find((x) => x.id === postId);
+                  if (r) askUnsaved(() => edit(r));
+                  else s.reload();
+                }}
+              />
+            )}
             {form && <Editor key={opened} form={form} setForm={setForm} onLoad={edit} onSaved={(id, b, row) => saved(d, id, b, row)} onGone={s.reload} />}
             <div className="relative">
               <SavedNote note={form ? null : js.note} />

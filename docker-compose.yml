@@ -45,6 +45,9 @@ services:
       # whole JSON key of a service account that is a user of the property, and the property (sc-domain:bastah.co if empty).
       GOOGLE_SEARCH_CONSOLE_KEY: ${GOOGLE_SEARCH_CONSOLE_KEY:-}
       GOOGLE_SEARCH_CONSOLE_SITE: ${GOOGLE_SEARCH_CONSOLE_SITE:-}
+      # Optional. Claude's blog suggestions in Diwan > Website blog (docs/ON-LAUNCH.md "Blog suggestions by Claude"): an
+      # Anthropic API key. Without it the blog has no suggestions.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

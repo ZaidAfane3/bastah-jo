@@ -77,6 +77,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       Cloudflare steps in "Custom domains". Until all three are set, no domain can be connected and the card says so.
 - [ ] **Google search in Diwan** (optional, 1 Jan 2027): `GOOGLE_SEARCH_CONSOLE_KEY`, after the steps in "Google Search
       Console" below. Until it is set, Diwan > Website visitors shows those steps instead of Google's numbers.
+- [ ] **Blog suggestions by Claude** (optional, 1 Jan 2027): `ANTHROPIC_API_KEY`, after the steps in "Blog suggestions by
+      Claude" below.
 - [ ] After changing the `.env`, make the app's container again on the version that is running (a plain restart keeps the
       old values, and `docker compose up -d` alone may start another version, the server's own copy of `latest`):
       `IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://') docker compose up -d --no-build app`
@@ -386,4 +388,26 @@ late, so a period ends 3 days before today (Pacific time, as Google counts).
    not the Domain property of bastah.co, `GOOGLE_SEARCH_CONSOLE_SITE` (e.g. `https://bastah.co/`). Redeploy.
 5. Open Diwan > Website visitors: "Google search" shows the numbers, or what Google refused. A new property has no
    numbers for its first days.
+
+## Blog suggestions by Claude: «مقترحات Claude» in Diwan > Website blog (owner, 1 Jan 2027)
+
+Built in the app: server/blogWriter.ts (the two calls to Claude), server/blogIdeas.ts (the ideas, the weekly run, the
+daily limits), the tables blog_ideas and blog_idea_runs, the routes app/api/diwan/blog/ideas, and the panel at the top of
+the Website blog page (app/diwan/(console)/blog/Ideas.tsx).
+
+How it works: every week Claude suggests 5 titles (and whenever staff press "Suggest titles now"). Staff approve the ones
+worth writing and decline the rest. An approved title is written by Claude in Arabic and English, in a minute or two, and
+becomes a blog post "Awaiting review" without a cover. Staff read and edit it, add a cover and publish it, or decline it.
+Claude never publishes. Facts about Bastah come only from public/llms.txt, so keep that file true.
+
+1. In the Anthropic Console (platform.claude.com): an organization with billing, and a **spending limit** on it.
+2. The model is Claude Opus 5.6, which needs the organization's standard 30-day data retention (not zero data retention).
+   Only public text is sent: llms.txt, the blog's titles and, if Search Console is connected, the searches that bring
+   people to bastah.co.
+3. Make an API key, and put it on Railway as `ANTHROPIC_API_KEY` (never in the code or a chat). Redeploy.
+4. The first titles come a few minutes after the server starts, then weekly. Limits: 3 title suggestions and 5 articles a day.
+
+Cost, estimated from Opus 5.6's prices ($4 per million input tokens, $20 per million output tokens) and the size of the
+texts, not yet measured: about $0.05 a set of titles and about $0.30 to $0.50 an article. Each call's tokens are kept in
+blog_idea_runs.
 
