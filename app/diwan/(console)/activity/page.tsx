@@ -8,7 +8,7 @@ import { actionWords } from "@/components/diwan/activityWords";
 import { STAFF_GROUPS } from "@/components/diwan/logGroups";
 import { LOG_FIELDS, logLabel, LogPage, useLog } from "@/components/diwan/LogPage";
 import { ShopLink } from "@/components/diwan/shopBits";
-import { field, useT } from "@/components/diwan/ui";
+import { field, useFmt, useT } from "@/components/diwan/ui";
 import { shaped } from "@/components/diwan/useListState";
 
 /* The activity log: Diwan's own staff, when they signed in and what they changed, newest first. What they only opened is
@@ -20,6 +20,7 @@ const LIST = { staff: shaped(/^[0-9]{1,12}$/), ...LOG_FIELDS };
 
 export default function ActivityPage() {
   const t = useT();
+  const f = useFmt();
   const log = useLog<Data, "staff">("/api/diwan/activity", LIST);
   const { s, draft, setDraft } = log;
   /* the choices stay while new lines load */
@@ -32,6 +33,12 @@ export default function ActivityPage() {
     <LogPage
       bar={<ActivityBarSkeleton />}
       title={t("Staff log", "سجل الفريق")}
+      searchHint={t("Staff name, reason, or a kind of line", "اسم عضو الفريق أو السبب أو نوع السطر")}
+      csv={{
+        name: "bastah-staff-log",
+        head: [t("When", "الوقت"), t("Team member", "العضو"), t("What", "ماذا"), t("Store", "المتجر"), t("Reason", "السبب")],
+        row: (r) => [f.dateTime(r.at), r.staffName ?? "", actionWords(t, r.action), r.shop?.name ?? "", r.reason ?? ""],
+      }}
       href="/diwan/activity"
       id="ac"
       log={log}

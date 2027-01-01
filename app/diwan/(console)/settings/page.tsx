@@ -39,6 +39,16 @@ type Data = {
   photoKey: boolean;
 };
 
+/* the groups below, in their order, for the side menu */
+const SETTING_GROUPS = [
+  { id: "pay", en: "Payments and plans", ar: "الدفع والباقات" },
+  { id: "stores", en: "Stores", ar: "المتاجر" },
+  { id: "signin", en: "Merchants' sign-in", ar: "دخول التجار" },
+  { id: "support", en: "Support", ar: "الدعم" },
+  { id: "team", en: "Diwan's team", ar: "فريق Diwan" },
+  { id: "legal", en: "Legal", ar: "الشؤون القانونية" },
+];
+
 export default function SettingsPage() {
   const t = useT();
   const s = useApi<Data>("/api/diwan/settings");
@@ -47,15 +57,29 @@ export default function SettingsPage() {
       <PageHead title={t("Platform settings", "إعدادات المنصة")} sub={t("What every store on Bastah starts with and can choose from.", "ما تبدأ به كل المتاجر في بسطة وما تستطيع الاختيار منه.")} />
       <Loaded s={s} skeleton={<SettingsSkeleton />}>
         {(d) => (
-          <div className="grid gap-8">
-            <FoldGroup title={t("Payments and plans", "الدفع والباقات")}>
+          /* the groups as a side menu on a wide screen (a row of links on a narrow one), so a setting is one click away
+             and not a long scroll through 17 cards */
+          <div className="grid gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
+            <nav aria-label={t("Settings groups", "مجموعات الإعدادات")} className="lg:sticky lg:top-24 lg:self-start">
+              <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+                {SETTING_GROUPS.map((g) => (
+                  <li key={g.id}>
+                    <a href={`#set-${g.id}`} className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm text-dk-ink-2 transition-colors hover:bg-dk-soft hover:text-dk-ink lg:flex">
+                      {t(g.en, g.ar)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          <div className="grid min-w-0 gap-8">
+            <FoldGroup id="set-pay" title={t("Payments and plans", "الدفع والباقات")}>
               <Payments e={d.settings.payment_methods} />
               {/* the three plans: their prices and limits, the free start and what happens after "paid until" */}
               <PlansCard e={d.settings.plans} />
               {/* the CliQ name the plans and themes are paid to, changed only by an owner with his password */}
               <PlanCliqCard e={d.settings.plan_cliq} legal={d.legal} />
             </FoldGroup>
-            <FoldGroup title={t("Stores", "المتاجر")}>
+            <FoldGroup id="set-stores" title={t("Stores", "المتاجر")}>
               <TemplateCard info={d.template} onChange={s.reload} />
               <InstagramImport e={d.settings.instagram_import} />
               <PhotoAiCard e={d.settings.photo_ai} ready={d.photoKey} />
@@ -64,21 +88,22 @@ export default function SettingsPage() {
               <GoogleAnalyticsSetting e={d.settings.google_analytics} />
               <MetaPixelSetting e={d.settings.meta_pixel} />
             </FoldGroup>
-            <FoldGroup title={t("Merchants' sign-in", "دخول التجار")}>
+            <FoldGroup id="set-signin" title={t("Merchants' sign-in", "دخول التجار")}>
               <TwoStepPhone e={d.settings.two_step_phone} soon={!d.whatsapp} />
               <SmsDailyCap e={d.settings.sms_daily_cap} soon={!d.whatsapp} />
             </FoldGroup>
             {/* how merchants reach support */}
-            <FoldGroup title={t("Support", "الدعم")}>
+            <FoldGroup id="set-support" title={t("Support", "الدعم")}>
               <Support e={d.settings.support_contact} />
             </FoldGroup>
-            <FoldGroup title={t("Diwan's team", "فريق Diwan")}>
+            <FoldGroup id="set-team" title={t("Diwan's team", "فريق Diwan")}>
               <StaffClaudeSetting e={d.settings.staff_claude} />
             </FoldGroup>
-            <FoldGroup title={t("Legal", "الشؤون القانونية")}>
+            <FoldGroup id="set-legal" title={t("Legal", "الشؤون القانونية")}>
               {/* one store file taken down for good (an ID card uploaded by mistake): components/diwan/MediaTakedown.tsx */}
               <MediaTakedown />
             </FoldGroup>
+          </div>
           </div>
         )}
       </Loaded>

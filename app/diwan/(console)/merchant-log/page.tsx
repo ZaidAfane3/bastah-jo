@@ -7,7 +7,7 @@ import { MERCHANT_GROUPS } from "@/components/diwan/logGroups";
 import { LOG_FIELDS, LogPage, useLog } from "@/components/diwan/LogPage";
 import { MerchantLineText, merchantActionWords, type MerchantLine } from "@/components/diwan/merchantLogWords";
 import { ShopLink } from "@/components/diwan/shopBits";
-import { useT } from "@/components/diwan/ui";
+import { useFmt, useT } from "@/components/diwan/ui";
 
 /* The merchant log: what merchants did with their accounts and stores (signing up and in, their password, email,
    mobile and 2-step, their setup steps, going live, their store's name, link, theme, delivery and ways to pay), newest first. Never
@@ -17,6 +17,7 @@ type Data = { rows: MerchantLine[]; next: string | null; actions: string[]; shop
 
 export default function MerchantLogPage() {
   const t = useT();
+  const f = useFmt();
   const { lang } = usePrefs();
   const log = useLog<Data>("/api/diwan/merchant-log", LOG_FIELDS);
   /* the choices stay while new lines load */
@@ -29,6 +30,12 @@ export default function MerchantLogPage() {
     <LogPage
       bar={<MerchantLogBarSkeleton />}
       title={t("Merchant log", "سجل التجار")}
+      searchHint={t("Store or owner name, or a kind of line", "اسم المتجر أو المالك، أو نوع السطر")}
+      csv={{
+        name: "bastah-merchant-log",
+        head: [t("When", "الوقت"), t("Store", "المتجر"), t("What", "ماذا")],
+        row: (r) => [f.dateTime(r.at), r.shop?.name ?? "", merchantActionWords(t, r.action)],
+      }}
       href="/diwan/merchant-log"
       id="ml"
       log={log}

@@ -241,6 +241,19 @@ function Row({ r, on, href }: { r: TicketRow; on: boolean; href: string }) {
         {(r.priority === "urgent" || r.priority === "high") && <Badge tone={pr.tone}>{t(pr.en, pr.ar)}</Badge>}
         <span dir="ltr" className="text-xs text-dk-muted">#{r.number}</span>
       </div>
+      {/* who has it and how old it is, so the queue can be shared out without opening each one; "waiting for us" when the
+          merchant wrote last on a ticket still open */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dk-muted">
+        <span className={r.assignee ? "text-dk-ink" : ""}>{r.assignee ? <bdi>{r.assignee.name}</bdi> : t("Not assigned", "غير مسندة")}</span>
+        <span aria-hidden>·</span>
+        <span title={f.dateTime(r.created)}>{t(`Opened ${f.ago(r.created)}`, `فُتحت ${f.ago(r.created)}`)}</span>
+        {r.lastAuthor === "merchant" && r.status !== "resolved" && r.status !== "closed" && (
+          <>
+            <span aria-hidden>·</span>
+            <span className="font-semibold text-amber-800">{t("Merchant wrote last", "التاجر كتب آخرًا")}</span>
+          </>
+        )}
+      </div>
     </Link>
   );
 }

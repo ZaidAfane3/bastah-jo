@@ -5,8 +5,10 @@ import { askConfirm, Dialog, tell } from "@/components/diwan/dialogs";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { BACKGROUND } from "@/components/diwan/signInAgain";
 import { CampaignsBarSkeleton, CampaignsSkeleton } from "@/components/diwan/skeletons";
-import { ListTop, Accent, Badge, Btn, DataTable, Loaded, LoadMore, PageHead, refusedWords, send, td, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
-import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
+import { ListTop, Accent, Badge, Btn, DataTable, field, Loaded, LoadMore, PageHead, refusedWords, send, td, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { oneOf, shaped, useListScroll, useListState } from "@/components/diwan/useListState";
+import { FilterBar } from "@/components/diwan/Filters";
+import { SEARCH_BOX_MAX } from "@/components/limits";
 import { timeoutSignal } from "@/components/timeoutSignal";
 
 /* The marketing campaigns stores send their customers (server/campaigns.ts), live from the database: what each said, to
@@ -16,7 +18,7 @@ import { timeoutSignal } from "@/components/timeoutSignal";
 type Row = {
   id: string; accountId: string; shop: string; slug: string; owner: string; channel: "email" | "mobile";
   status: "sending" | "sent" | "failed" | "stopped"; subject: string; preview: string;
-  recipients: number; sent: number; failed: number; skipped: number; note: string | null; stoppedBy: string | null;
+  recipients: number; sent: number; failed: number; skipped: number; opened: number | null; clicked: number | null; note: string | null; stoppedBy: string | null;
   createdAt: string; startedAt: string | null; finishedAt: string | null;
   audience: { who: string; days: number; minOrders: number };
 };
@@ -35,10 +37,12 @@ async function readOne(id: string): Promise<Full | null> {
 }
 
 const STATUSES = ["", "sending", "sent", "stopped", "failed"] as const;
-const LIST = { status: oneOf(STATUSES) };
+const CHANNELS = ["", "email", "mobile"] as const;
+const LIST = { status: oneOf(STATUSES), channel: oneOf(CHANNELS), q: shaped(/^[^\n\r]{1,100}$/) };
 const STATUS: Record<Row["status"], { en: string; ar: string; tone: Tone }> = {
   /* the mock-up's words and pills: «قيد الإرسال» pale yellow, «أُرسلت» pale green */
-  sending: { en: "Sending", ar: "قيد الإرسال", tone: "amber" },
+  /* still going: blue, as on Campaigns to merchants; stopped is the amber one, so the two are never mistaken */
+  sending: { en: "Sending", ar: "جارٍ الإرسال", tone: "blue" },
   sent: { en: "Sent", ar: "أُرسلت", tone: "green" },
   failed: { en: "Failed", ar: "فشلت", tone: "red" },
   stopped: { en: "Stopped", ar: "أُوقفت", tone: "amber" },
@@ -55,8 +59,10 @@ export default function CampaignsPage() {
     const p = new URLSearchParams();
     if (status) p.set("status", status);
     if (shop) p.set("shop", shop);
+    if (list.channel) p.set("channel", list.channel);
+    if (list.q.trim()) p.set("q", list.q.trim());
     return `/api/diwan/campaigns?${p}`;
-  }, [status, shop]);
+  }, [status, shop, list.channel, list.q]);
   const s = useMore<Data>(url, (d, n) => (n * d.pageSize < d.total ? `page=${n + 1}` : null));
   useListScroll(s);
   const [open, setOpen] = useState<Full | null>(null);
@@ -147,14 +153,41 @@ export default function CampaignsPage() {
       <ShopOnly id={shop} name={s.data?.rows[0] ? s.data.rows[0].shop || s.data.rows[0].owner : null} onClear={() => setShop("")} />
       {/* no campaign at all ("All" chosen and none): the chips hide until there is
           one (owner, 16 Dec 2026: nothing to filter, only the empty state) */}
-      <ListTop s={s} none={status === "" && s.data?.total === 0} skeleton={<CampaignsBarSkeleton />}>
-      <div className="mb-5 flex flex-wrap gap-2">
-        {STATUSES.map((x) => (
-          <button key={x || "all"} type="button" aria-pressed={status === x} onClick={() => setList({ status: x })} className={chip(status === x)}>
-            {x ? t(STATUS[x].en, STATUS[x].ar) : t("All", "الكل")}
-          </button>
-        ))}
-      </div>
+      <ListTop s={s} none={status === "" && !list.channel && !list.q && s.data?.total === 0} skeleton={<CampaignsBarSkeleton />}>
+      <FilterBar
+        count={list.channel ? 1 : 0}
+        onClear={() => setList({ channel: "" })}
+        tabs={
+          <div role="group" aria-label={t("Status", "الحالة")} className="flex flex-wrap gap-2">
+            {STATUSES.map((x) => (
+              <button key={x || "all"} type="button" aria-pressed={status === x} onClick={() => setList({ status: x })} className={chip(status === x)}>
+                {x ? t(STATUS[x].en, STATUS[x].ar) : t("All", "الكل")}
+              </button>
+            ))}
+          </div>
+        }
+        searchIcon={{ label: t("Search campaigns", "البحث في الحملات"), typed: !!list.q }}
+        search={
+          <input
+            type="search"
+            maxLength={SEARCH_BOX_MAX}
+            value={list.q}
+            onChange={(e) => setList({ q: e.target.value })}
+            placeholder={t("Store, owner or subject", "المتجر أو المالك أو العنوان")}
+            aria-label={t("Search campaigns", "البحث في الحملات")}
+            className={field}
+          />
+        }
+      >
+        <label className="block max-w-xs text-sm">
+          <span className="mb-1 block text-muted">{t("Sent by", "أُرسلت عبر")}</span>
+          <select value={list.channel} onChange={(e) => setList({ channel: e.target.value })} className={field}>
+            <option value="">{t("Email and mobile", "البريد والجوال")}</option>
+            <option value="email">{t("Email", "البريد الإلكتروني")}</option>
+            <option value="mobile">{t("Mobile (SMS or WhatsApp)", "الجوال (رسالة أو واتساب)")}</option>
+          </select>
+        </label>
+      </FilterBar>
       </ListTop>
 
       <Loaded s={s} skeleton={<CampaignsSkeleton />}>
@@ -163,7 +196,7 @@ export default function CampaignsPage() {
             <DataTable
               /* the mock-up's four columns first, «المتجر / الحملة / المستلمون / الحالة»; what the app adds
                  (sent and failed, when it started, Open) after them */
-              head={[t("Store", "المتجر"), t("Campaign", "الحملة"), t("Recipients", "المستلمون"), t("Status", "الحالة"), t("Sent / failed", "أُرسلت / فشلت"), t("Started", "بدأت"), ""]}
+              head={[t("Store", "المتجر"), t("Campaign", "الحملة"), t("Recipients", "المستلمون"), t("Status", "الحالة"), t("Sent / failed", "أُرسلت / فشلت"), t("Open rate", "نسبة الفتح"), t("Started", "بدأت"), ""]}
               empty={d.rows.length === 0 && t("No campaigns here.", "لا توجد حملات هنا.")}
             >
               {rows.map((r) => (
@@ -189,10 +222,14 @@ export default function CampaignsPage() {
                   <td className={`${td} tabular-nums`}>
                     {f.num(r.sent)} / {f.num(r.failed)}
                   </td>
+                  {/* readers who opened it, of those it reached; "-" when it carries no counting (mobile, or counting off) */}
+                  <td className={`${td} tabular-nums`} title={r.opened == null ? undefined : t(`${f.num(r.opened)} opened, ${f.num(r.clicked ?? 0)} pressed its button`, `فتحها ${f.num(r.opened)}، وضغط زرها ${f.num(r.clicked ?? 0)}`)}>
+                    {r.opened == null || !r.sent ? "-" : `${Math.round((r.opened / r.sent) * 100)}%`}
+                  </td>
                   <td className={`${td} whitespace-nowrap text-muted`}>{f.dateTime(r.startedAt)}</td>
                   <td className={`${td} text-end`}>
                     <Btn kind="ghost" className="dk-btn--sm" onClick={() => void show(r.id)} disabled={opening === r.id}>
-                      {t("Open", "فتح")}
+                      {t("View", "عرض")}
                     </Btn>
                   </td>
                 </tr>

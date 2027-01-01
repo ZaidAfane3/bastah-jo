@@ -6,7 +6,7 @@ import { answer } from "@/server/auth";
 import { aboutShopSql, describeActivity } from "@/server/activityDetail";
 import { db } from "@/server/db";
 import { staffRoute } from "@/server/staff";
-import { addDays, ID, PAGE, shopName } from "../logFilters";
+import { addDays, ID, logSearch, PAGE, shopName } from "../logFilters";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +30,13 @@ export const GET = staffRoute("audit.read", async (req: NextRequest) => {
   if (action) add("a.action = ?", action);
   else if (groups.length) add("a.action = ANY(?)", LOGGED_ACTIONS.filter((a) => groups.includes(groupOf(STAFF_GROUPS, a) ?? "")));
   if (!addDays(q, "a.at", add)) return answer({ result: "invalid" }, 400);
+  /* ?q=: who did it, the reason given, the kind of line or what it was done to */
+  const find = logSearch(q);
+  if (find) {
+    params.push(find);
+    const n = `$${params.length}`;
+    where.push(`(s.name ILIKE ${n} OR a.reason ILIKE ${n} OR a.action ILIKE ${n} OR a.target_id::text ILIKE ${n})`);
+  }
   /* one store's lines only: the store itself, its tickets, the reports about it and its documents (?shop=, its page's
      "See all") */
   const shop = q.get("shop") ?? "";

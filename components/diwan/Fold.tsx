@@ -127,10 +127,10 @@ export function Fold({ id, title, sub, word, good = false, needs, soon = false, 
 }
 
 /** Cards about one thing, under its heading */
-export function FoldGroup({ title, children }: { title: string; children: ReactNode }) {
+export function FoldGroup({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0">
-      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className="min-w-0 scroll-mt-24">
+      <h2 id={id ? `${id}-title` : undefined} className="mb-3 text-lg font-bold">{title}</h2>
       <div className="grid gap-3">{children}</div>
     </section>
   );

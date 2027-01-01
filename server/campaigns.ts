@@ -5,6 +5,7 @@ import {
   UNSUB_REASONS, unsubReason,
   type CampaignAudience, type CampaignChannel, type CampaignContent, type CampaignProblem, type UnsubReason,
 } from "@/components/campaignRules";
+import { SEARCH_BOX_MAX } from "@/components/limits";
 import { savedMobile } from "@/components/phone";
 import { cleanSetup } from "@/components/safeAccount";
 import { cutText } from "@/components/safe";
@@ -1010,7 +1011,7 @@ async function resumeStale(pool: Pool): Promise<void> {
 const STAFF_PAGE = 25;
 export type StaffCampaignRow = CampaignRow & { accountId: string; shop: string; slug: string; owner: string; stoppedBy: string | null };
 
-const STAFF_COLUMNS = `c.id, c.account_id, c.channel, c.status, c.subject, c.body, c.audience, c.recipients, c.sent, c.failed, c.skipped, c.note,
+const STAFF_COLUMNS = `c.id, c.account_id, c.channel, c.status, c.subject, c.body, c.audience, c.recipients, c.sent, c.failed, c.skipped, c.note, c.tracked, c.opened, c.clicked,
                        c.created_at, c.updated_at, c.started_at, c.finished_at, s.name AS shop, s.slug, a.name AS owner, st.name AS stopped_by_name`;
 const STAFF_FROM = `FROM store_campaigns c JOIN accounts a ON a.id = c.account_id LEFT JOIN shops s ON s.account_id = c.account_id LEFT JOIN staff st ON st.id = c.stopped_by`;
 const staffRow = (r: Record<string, unknown>): StaffCampaignRow => ({
@@ -1031,13 +1032,21 @@ export async function staffCampaigns(sp: URLSearchParams) {
   if (["sending", "sent", "failed", "stopped"].includes(status)) where.push(`c.status = $${params.push(status)}`);
   const shop = sp.get("shop") ?? "";
   if (/^\d{1,15}$/.test(shop)) where.push(`c.account_id = $${params.push(shop)}`);
+  /* ?channel=: email or mobile; ?q=: words in the store's name, its owner's, or the campaign's subject */
+  const channel = sp.get("channel") ?? "";
+  if (channel === "email" || channel === "mobile") where.push(`c.channel = $${params.push(channel)}`);
+  const q = (sp.get("q") ?? "").trim().slice(0, SEARCH_BOX_MAX);
+  if (q) {
+    const n = params.push(`%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+    where.push(`(s.name ILIKE $${n} OR a.name ILIKE $${n} OR c.subject ILIKE $${n})`);
+  }
   const page = Math.max(1, Math.min(10_000, Number.parseInt(sp.get("page") ?? "1", 10) || 1));
   const pool = await db();
   const { rows } = await pool.query(
     `SELECT ${STAFF_COLUMNS} ${STAFF_FROM} WHERE ${where.join(" AND ")} ORDER BY c.started_at DESC NULLS LAST, c.id DESC LIMIT ${STAFF_PAGE} OFFSET ${(page - 1) * STAFF_PAGE}`,
     params,
   );
-  const total = await pool.query(`SELECT count(*)::int AS n FROM store_campaigns c WHERE ${where.join(" AND ")}`, params);
+  const total = await pool.query(`SELECT count(*)::int AS n ${STAFF_FROM} WHERE ${where.join(" AND ")}`, params);
   return { rows: rows.map(staffRow), total: Number(total.rows[0]?.n) || 0, page, pageSize: STAFF_PAGE };
 }
 

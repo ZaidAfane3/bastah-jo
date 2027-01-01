@@ -1,3 +1,4 @@
+import { SEARCH_BOX_MAX } from "@/components/limits";
 import { db } from "@/server/db";
 import { jordanMoment } from "@/server/jordanSql";
 
@@ -21,6 +22,12 @@ export function addDays(q: URLSearchParams, at: string, add: (sql: string, v: un
   if (from) add(`${at} >= ${jordanMoment("?::date")}`, from);
   if (to) add(`${at} < ${jordanMoment("?::date + 1")}`, to);
   return true;
+}
+
+/** ?q=: words to find in a log, as an ILIKE pattern (its own % and _ taken literally), or "" */
+export function logSearch(q: URLSearchParams): string {
+  const v = (q.get("q") ?? "").trim().slice(0, SEARCH_BOX_MAX);
+  return v ? `%${v.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : "";
 }
 
 /** The name of the store a log is narrowed to (?shop=), or null */

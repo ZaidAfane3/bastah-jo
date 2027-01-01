@@ -7,7 +7,10 @@ import { shownGroups, type LogGroups } from "./logGroups";
 import { DIWAN_NAV } from "./nav";
 import { ShopOnly, useUrlParam } from "./shopBits";
 import { ActivitySkeleton } from "./skeletons";
-import { ListTop, Accent, Btn, chip, field, Loaded, LoadMore, PageHead, segBox, segTab, Timeline, useMore, useT, type MoreState } from "./ui";
+import { storeToday } from "../jordanTime";
+import { SEARCH_BOX_MAX } from "../limits";
+import { tell } from "./dialogs";
+import { ListTop, Accent, Btn, chip, downloadCsv, field, Loaded, LoadMore, PageHead, segBox, segTab, Timeline, useMore, useT, type MoreState } from "./ui";
 import { shaped, useListScroll, useListState, type ListField } from "./useListState";
 
 /* What Diwan's two logs share (Staff log, Merchant log): the chips for what to see (?show=, several at once, applied at
@@ -19,11 +22,12 @@ import { shaped, useListScroll, useListState, type ListField } from "./useListSt
 type LogData = { rows: { id: string; at: string }[]; next: string | null; shopName: string | null };
 type Days = "from" | "to";
 /* in every log's list: LOG_FIELDS */
-type Shared = Days | "show" | "action";
+type Shared = Days | "show" | "action" | "q";
 type Line = React.ComponentProps<typeof Timeline>["rows"][number];
 
 const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-export const LOG_FIELDS: Record<Shared, ListField> = { show: shaped(/^[a-z]{1,20}(,[a-z]{1,20}){0,19}$/), action: shaped(/^[\w.:-]{1,80}$/), from: shaped(DAY), to: shaped(DAY) };
+/* q: words to find in the lines (who, the store, the kind of line), applied as typed, as the other lists' search boxes */
+export const LOG_FIELDS: Record<Shared, ListField> = { show: shaped(/^[a-z]{1,20}(,[a-z]{1,20}){0,19}$/), action: shaped(/^[\w.:-]{1,80}$/), from: shaped(DAY), to: shaped(DAY), q: shaped(/^[^\n\r]{1,100}$/) };
 
 export const logLabel = "mb-1 block text-xs font-medium text-muted";
 
@@ -61,24 +65,35 @@ export function useLog<D extends LogData, K extends string = never>(address: str
     setDraft({ ...draft, show, action: "" });
     setFilters({ ...filters, show, action: "" });
   };
+  const setQ = (q: string) => {
+    setDraft({ ...draft, q });
+    setFilters({ ...filters, q });
+  };
   const apply = () => {
     const next = draft.action ? { ...draft, show: "" } : { ...draft, show: filters.show };
     setDraft(next);
     setFilters(next);
   };
   /* the chips show by themselves which are chosen, so they are not in the button's number */
-  const on = Object.entries<string>(filters).filter(([k, v]) => k !== "show" && v.trim()).length;
-  return { s, draft, setDraft, pick, setShow, show: filters.show as string, action: filters.action as string, apply, clear, on, shop, setShop };
+  const on = Object.entries<string>(filters).filter(([k, v]) => k !== "show" && k !== "q" && v.trim()).length;
+  return { s, draft, setDraft, pick, setShow, show: filters.show as string, action: filters.action as string, q: filters.q as string, setQ, apply, clear, on, shop, setShop, url };
 }
 
 type Log<D extends LogData> = {
   s: MoreState<D>; draft: Record<Days | "action", string>; pick: (k: Days | "action", v: string) => void; setShow: (v: string) => void; show: string; action: string;
-  apply: () => void; clear: () => void; on: number; shop: string; setShop: (v: string) => void;
+  apply: () => void; clear: () => void; on: number; shop: string; setShop: (v: string) => void; q: string; setQ: (v: string) => void; url: string;
 };
 
 /** `href`: the log's own page, its tab; `id`: starts the boxes' ids; `groups`: the chips; `hides`: the group left out until it is asked for;
     `actions`: the exact kinds of line, with their words; `choices`: the page's own lists, first; `buttons`: the place of Show and Clear */
-export function LogPage<D extends LogData>({ title, href, id, log, groups, hides, actions, choices, buttons = "", line, bar }: {
+/* the most lines one file holds: 40 reads of 50, newest first, with the filters and search on the page */
+const CSV_MOST = 2000;
+
+export function LogPage<D extends LogData>({ title, href, id, log, groups, hides, actions, choices, buttons = "", line, bar, searchHint, csv }: {
+  /** what the search box finds, in its placeholder */
+  searchHint: string;
+  /** the file's name, its first row and each line's cells, for "Export CSV" */
+  csv: { name: string; head: string[]; row: (row: D["rows"][number]) => (string | number | null | undefined)[] };
   title: string; href: string; id: string; log: Log<D>; groups: LogGroups; hides?: string; actions: { value: string; label: string }[]; choices?: React.ReactNode; buttons?: string;
   /** the filters' row in grey, while the page doesn't know yet whether the log has a line */
   bar: React.ReactNode;
@@ -98,6 +113,30 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
   if (!used && (!!s.data?.rows.length || !!log.on || !!log.show)) setUsed(true);
   const plain = !log.action && !shown.length;
   const hidden = hides ? groups[hides] : undefined;
+  /* every line the filters and search find, up to CSV_MOST, read page by page as "Load more" does */
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    const rows: D["rows"] = [];
+    let before = "";
+    let more = true;
+    try {
+      while (more && rows.length < CSV_MOST) {
+        const r = await fetch(`${log.url}${before ? `&before=${before}` : ""}`, { cache: "no-store" });
+        if (!r.ok) throw new Error(String(r.status));
+        const d = (await r.json()) as D;
+        rows.push(...d.rows);
+        more = !!d.next;
+        before = d.next ?? "";
+      }
+    } catch {
+      setExporting(false);
+      return void tell({ title: t("Not exported", "لم يتم التصدير"), body: t("The log didn't load. Try again.", "لم يُحمَّل السجل. حاول مجددًا.") });
+    }
+    setExporting(false);
+    downloadCsv(`${csv.name}-${storeToday()}.csv`, [csv.head, ...rows.slice(0, CSV_MOST).map(csv.row)]);
+    if (more) await tell({ title: t(`The file holds the newest ${CSV_MOST} lines`, `يحوي الملف أحدث ${CSV_MOST} سطر`), body: t("Narrow the days or the search for older ones.", "ضيّق الأيام أو البحث لترى الأقدم.") });
+  };
   const day = (k: Days, label: string) => (
     <div>
       <label htmlFor={`${id}-${k}`} className={logLabel}>{label}</label>
@@ -113,6 +152,11 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
             {t("What ", "ماذا ")}
             <Accent>{t("happened", "حدث")}</Accent>
           </>
+        }
+        actions={
+          <Btn kind="ghost" onClick={() => void exportCsv()} disabled={exporting || !s.data?.rows.length}>
+            {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}
+          </Btn>
         }
       />
 
@@ -132,6 +176,18 @@ export function LogPage<D extends LogData>({ title, href, id, log, groups, hides
         <FilterBar
           count={log.on}
           onClear={log.clear}
+          searchIcon={{ label: t("Search the log", "البحث في السجل"), typed: !!log.q }}
+          search={
+            <input
+              type="search"
+              maxLength={SEARCH_BOX_MAX}
+              value={log.q}
+              onChange={(e) => log.setQ(e.target.value)}
+              placeholder={searchHint}
+              aria-label={t("Search the log", "البحث في السجل")}
+              className={field}
+            />
+          }
           tabs={
             <div role="group" aria-label={t("What to show", "ما الذي يظهر")} className="flex flex-wrap gap-2">
               {hidden && pill(t(`All but ${hidden.en.toLowerCase()}`, `الكل عدا ${hidden.ar}`), plain && log.show !== "all", () => log.setShow(""))}

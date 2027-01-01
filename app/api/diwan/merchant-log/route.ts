@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { MERCHANT_ACTIONS } from "@/server/merchantLog";
 import { MERCHANT_LOG_SELECT, merchantLines } from "@/server/merchantLogRead";
 import { staffRoute } from "@/server/staff";
-import { addDays, ID, PAGE, shopName } from "../logFilters";
+import { addDays, ID, logSearch, PAGE, shopName } from "../logFilters";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +31,13 @@ export const GET = staffRoute("shops.read", async (req: NextRequest) => {
   else if (groups.length) add("l.action = ANY(?)", MERCHANT_ACTIONS.filter((a) => groups.includes(groupOf(MERCHANT_GROUPS, a) ?? "")));
   else if (show !== "all") add("l.action <> ALL(?)", MERCHANT_ACTIONS.filter((a) => groupOf(MERCHANT_GROUPS, a) === "signin"));
   if (!addDays(q, "l.at", add)) return answer({ result: "invalid" }, 400);
+  /* ?q=: the store's name, its owner's, or the kind of line */
+  const find = logSearch(q);
+  if (find) {
+    params.push(find);
+    const n = `$${params.length}`;
+    where.push(`(s.name ILIKE ${n} OR a.name ILIKE ${n} OR l.action ILIKE ${n})`);
+  }
   const before = q.get("before") ?? "";
   if (ID.test(before)) add("l.id < ?", before);
 

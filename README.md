@@ -215,7 +215,11 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with its name as its title and a "?" beside it that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  Lists with a number in the menu reload by themselves when something new comes in, and each page says when it was last
+  read, with a Refresh button. The search at the top (Ctrl K) opens a matching store straight away. Both logs have a search
+  box and "Export CSV" (up to 2,000 lines for the filters on the page); Store campaigns can be searched by store or subject
+  and filtered by email or mobile, with each campaign's open rate; Platform settings has a side menu of its groups.
   Diwan > Emails (`/diwan/emails`, `server/emailTrouble.ts`) lists the stores with emails that wait or never went in the last 30 days
   (`email_failures`: the kind, the order and why, never who it was for). Diwan > Blocked sign-ins (`/diwan/signins`,
   `server/signinBlocks.ts`) lists who must wait after too many wrong passwords, with a button that lets them try again at once

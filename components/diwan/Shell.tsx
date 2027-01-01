@@ -464,13 +464,41 @@ function TopSearch() {
   }, []);
   const text = q.trim();
   const num = /^#?\s*(\d{1,12})$/.exec(latin(text))?.[1];
+  /* the stores that match, read as he types (a quarter second after the last key), so a store opens in one step; the
+     list's own search (name, link, number, the owner's name, the full email or mobile). None for a staff member who may
+     not read stores: the answer is refused and nothing shows. */
+  const [stores, setStores] = useState<{ q: string; rows: { id: string; name: string; store_number: number | null; owner: string }[] }>({ q: "", rows: [] });
+  useEffect(() => {
+    if (text.length < 2) return;
+    const stop = new AbortController();
+    const wait = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/diwan/shops?q=${encodeURIComponent(text)}`, { signal: stop.signal, cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        setStores({ q: text, rows: (Array.isArray(d.rows) ? d.rows : []).slice(0, 4) });
+      } catch {
+        /* stopped by the next key, or offline: the "Stores matching" line still searches */
+      }
+    }, 250);
+    return () => {
+      clearTimeout(wait);
+      stop.abort();
+    };
+  }, [text]);
+  const found = stores.q === text ? stores.rows : [];
   const results: { href: string; label: string; icon: import("../dash/Icon").DkIconName }[] = text
     ? [
         ...(num ? [{ href: `/diwan/tickets/${num}`, label: t(`Open ticket #${num}`, `افتح التذكرة #${num}`), icon: "chat" as const }] : []),
+        ...found.map((r) => ({
+          href: `/diwan/shops/${r.id}`,
+          label: [r.name || t("(no name yet)", "(بلا اسم بعد)"), r.store_number ? `#${r.store_number}` : "", r.owner].filter(Boolean).join(" · "),
+          icon: "store" as const,
+        })),
         ...DIWAN_NAV.filter((i) => searchMatches([i.en, i.ar], text)).map((i) => ({ href: i.href, label: t(i.en, i.ar), icon: i.icon })),
         { href: `/diwan/shops?q=${encodeURIComponent(text)}`, label: t(`Stores matching “${text}”`, `المتاجر: «${text}»`), icon: "store" as const },
         { href: `/diwan/tickets?q=${encodeURIComponent(text)}&status=`, label: t(`Tickets matching “${text}”`, `التذاكر: «${text}»`), icon: "chat" as const },
-      ].slice(0, 7)
+      ].slice(0, 9)
     : [];
   const go = (href: string) => {
     setQ("");
