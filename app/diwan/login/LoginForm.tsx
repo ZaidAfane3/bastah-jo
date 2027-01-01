@@ -30,8 +30,8 @@ const post = (url: string, body: unknown) => sendChange(url, "POST", body);
 
 /* Diwan's field, a little taller for a sign-in; 16px text on phones so the page does not zoom in on a tap */
 const input = `${field} h-11 text-base sm:text-sm`;
-const label = "mb-1.5 block text-sm font-medium";
-const hint = "mt-1.5 text-xs text-muted";
+const label = "mb-2 block text-sm font-medium";
+const hint = "mt-2 text-xs text-muted";
 
 export function LoginForm() {
   const t = useT();
@@ -199,7 +199,7 @@ export function LoginForm() {
   const back = () => { setStep("password"); setError(null); setNote(null); };
 
   /* the one place a problem is shown, just above the button; role="alert" reads it out as soon as it appears */
-  const problem = error ? <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-sm leading-relaxed text-red-700">{t(error.en, error.ar)}</p> : null;
+  const problem = error ? <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm leading-relaxed text-red-700">{t(error.en, error.ar)}</p> : null;
 
   const codeField = (
     <div>
@@ -279,9 +279,9 @@ export function LoginForm() {
         <div>
           <div className="rounded-2xl bg-card p-6 shadow-[0_1px_2px_rgb(var(--dark)/0.04),0_12px_32px_-16px_rgb(var(--dark)/0.18)] ring-1 ring-fg/[0.08] sm:p-7">
             <h1 className="text-xl font-bold tracking-tight">{title}</h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">{sub}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{sub}</p>
 
-            {note && <p role="status" className="mt-5 rounded-xl bg-success-tint px-3.5 py-2.5 text-sm text-success">{t(note.en, note.ar)}</p>}
+            {note && <p role="status" className="mt-5 rounded-xl bg-success-tint px-4 py-3 text-sm text-success">{t(note.en, note.ar)}</p>}
 
             {step === "password" && (
               <form onSubmit={signIn} className="mt-6 space-y-5">

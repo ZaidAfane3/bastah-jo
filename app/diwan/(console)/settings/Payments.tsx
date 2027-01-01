@@ -82,7 +82,7 @@ export function Payments({ e }: { e: Entry<"payment_methods"> }) {
                 </div>
                 <Switch on={on} label={name} onFlip={() => set(m, { on: !on })} />
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {look.store && <Badge tone={on ? "green" : "grey"}>{t("Store checkout", "الدفع في المتاجر")}</Badge>}
                 {look.themes && <Badge tone={on ? "green" : "grey"}>{t("Buying themes", "شراء الثيمات")}</Badge>}
               </div>
@@ -128,7 +128,7 @@ export function Payments({ e }: { e: Entry<"payment_methods"> }) {
               {/* one box written and the other empty (a note saved before notes had two languages comes in this way):
                   customers of the other language read it as it is */}
               {!s.value[m].note.en.trim() !== !s.value[m].note.ar.trim() && (
-                <p className="mt-1.5 text-xs text-amber-700">
+                <p className="mt-2 text-xs text-amber-700">
                   {t("Only one language saved so far: customers of the other language see this text as it is.", "حُفظت لغة واحدة فقط حتى الآن: يرى عملاء اللغة الأخرى هذا النص كما هو.")}
                 </p>
               )}

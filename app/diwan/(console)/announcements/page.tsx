@@ -398,10 +398,10 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
   const dirty = !!(form.id || form.titleEn || form.titleAr || form.bodyEn || form.bodyAr);
   const published = !!form.id && !form.draft;
   return (
-    <form ref={hold} onSubmit={(e) => void save(e)} className="mb-8 grid gap-[18px] xl:grid-cols-2">
+    <form ref={hold} onSubmit={(e) => void save(e)} className="mb-8 grid gap-5 xl:grid-cols-2">
       {/* the form */}
       <section className={`${card} min-w-0 space-y-4`}>
-          {form.id && <h2 className="text-[16px] font-semibold">{form.draft ? t("Edit draft", "تعديل المسودة") : t("Edit announcement", "تعديل الإعلان")}</h2>}
+          {form.id && <h2 className="text-base font-semibold">{form.draft ? t("Edit draft", "تعديل المسودة") : t("Edit announcement", "تعديل الإعلان")}</h2>}
           {/* both languages, the staff member's own first (the mock-up draws one language only) */}
           <div className="grid gap-4">
             <div dir="ltr" lang="en" className={t("", "order-2")}>
@@ -444,12 +444,12 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
           </div>
       </section>
 
-      <div className="min-w-0 space-y-[18px] xl:sticky xl:top-20 xl:self-start">
+      <div className="min-w-0 space-y-5 xl:sticky xl:top-20 xl:self-start">
         {/* «هكذا يراها التاجر:»: the soft card with one white bell card, changing as you type */}
         <section className="rounded-[18px] bg-dk-soft p-5" aria-live="polite">
-          <p className="mb-2.5 text-[12px] text-dk-muted">{t("How merchants see it:", "هكذا يراها التاجر:")}</p>
+          <p className="mb-3 text-xs text-dk-muted">{t("How merchants see it:", "هكذا يراها التاجر:")}</p>
           <div dir={L === "ar" ? "rtl" : "ltr"} lang={L} className="max-w-[360px] rounded-[16px] bg-white p-4 shadow-[var(--dk-shadow)] [--icon-tint:rgb(var(--lavender-tint))]">
-            <div className="flex gap-2.5">
+            <div className="flex gap-3">
               <DkIcon name="bell" size={22} />
               <div className="min-w-0">
                 <b className="block break-words font-display">{bellTitle}</b>

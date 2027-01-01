@@ -229,17 +229,17 @@ function Row({ r, on, href }: { r: TicketRow; on: boolean; href: string }) {
       replace
       scroll={false}
       aria-current={on ? "true" : undefined}
-      className={`block border-b border-dk-line px-4 py-3.5 text-start transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${on ? "bg-dk-tint" : "hover:bg-dk-soft"}`}
+      className={`block border-b border-dk-line px-4 py-4 text-start transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${on ? "bg-dk-tint" : "hover:bg-dk-soft"}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <b dir="auto" className="min-w-0 truncate font-display text-[13px] font-semibold">{r.shop || r.owner}</b>
-        <span className="shrink-0 text-[11px] text-dk-muted">{f.ago(r.updated)}</span>
+        <span className="shrink-0 text-xs text-dk-muted">{f.ago(r.updated)}</span>
       </div>
-      <div dir="auto" className="mb-1.5 mt-0.5 line-clamp-2 text-[13px] [overflow-wrap:anywhere] ltr:text-left rtl:text-right">{r.subject}</div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div dir="auto" className="mb-2 mt-0.5 line-clamp-2 text-[13px] [overflow-wrap:anywhere] ltr:text-left rtl:text-right">{r.subject}</div>
+      <div className="flex flex-wrap items-center gap-2">
         <Badge tone={st.tone}>{t(st.en, st.ar)}</Badge>
         {(r.priority === "urgent" || r.priority === "high") && <Badge tone={pr.tone}>{t(pr.en, pr.ar)}</Badge>}
-        <span dir="ltr" className="text-[11px] text-dk-muted">#{r.number}</span>
+        <span dir="ltr" className="text-xs text-dk-muted">#{r.number}</span>
       </div>
     </Link>
   );

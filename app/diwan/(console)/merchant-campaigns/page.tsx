@@ -258,14 +258,14 @@ function CampaignTable({ rows, actions }: { rows: Campaign[]; actions: (c: Campa
     <DataTable head={[t("Campaign", "الحملة"), t("Recipients", "المستلمون"), t("Opened", "فتح"), ""]}>
       {rows.map((c) => (
         <tr key={c.id}>
-          <td className="px-5 py-3.5 align-top">
+          <td className="px-5 py-4 align-top">
             <Summary c={c} />
           </td>
-          <td className="whitespace-nowrap px-5 py-3.5 align-top tabular-nums">{c.status === "draft" ? "-" : f.num(c.recipients)}</td>
-          <td className="whitespace-nowrap px-5 py-3.5 align-top tabular-nums">
+          <td className="whitespace-nowrap px-5 py-4 align-top tabular-nums">{c.status === "draft" ? "-" : f.num(c.recipients)}</td>
+          <td className="whitespace-nowrap px-5 py-4 align-top tabular-nums">
             <OpenRate c={c} />
           </td>
-          <td className="px-5 py-3.5 text-end align-top">
+          <td className="px-5 py-4 text-end align-top">
             <div className="flex flex-wrap justify-end gap-2">{actions(c)}</div>
           </td>
         </tr>
@@ -304,7 +304,7 @@ function Summary({ c }: { c: Campaign }) {
         <Badge tone={STATUS[c.status].tone}>{label}</Badge>
         <span className="text-xs text-dk-muted">{who}</span>
       </div>
-      <p className="mt-1.5 text-xs text-dk-muted">
+      <p className="mt-2 text-xs text-dk-muted">
         {c.status !== "draft" && c.startedAt
           ? `${t("Started", "بدأت")} ${f.dateTime(c.startedAt)}${c.startedBy ? ` · ${t("by", "بواسطة")} ${c.startedBy}` : ""}${c.finishedAt ? ` · ${t("finished", "انتهت")} ${f.dateTime(c.finishedAt)}` : ""}`
           : `${t("Saved", "حُفظت")} ${f.dateTime(c.updatedAt)}${c.createdBy ? ` · ${t("by", "بواسطة")} ${c.createdBy}` : ""}`}
@@ -316,7 +316,7 @@ function Summary({ c }: { c: Campaign }) {
         </p>
       )}
       {c.status === "sending" && (
-        <div className="mt-2.5 max-w-xs" aria-label={t("Progress", "التقدّم")}>
+        <div className="mt-3 max-w-xs" aria-label={t("Progress", "التقدّم")}>
           <div className="h-2 overflow-hidden rounded-full bg-dk-soft">
             <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </div>
@@ -587,7 +587,7 @@ function Editor({ form, setForm, onDone, onSaved, onGone }: { form: Form; setFor
               <p className="whitespace-pre-line break-words text-sm leading-relaxed">{pv.body || (P ? "نص الرسالة هنا" : "Your message here")}</p>
               {pv.button && form.buttonUrl && <span className="mt-3 inline-block rounded-lg bg-ink px-4 py-2 text-sm font-bold text-onink">{pv.button}</span>}
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-muted">
+            <p className="mt-3 text-xs leading-relaxed text-muted">
               <u>{P ? "إيقاف رسائل بسطة التسويقية" : "Stop Bastah's marketing emails"}</u>
             </p>
           </div>
@@ -678,7 +678,7 @@ function UnsubPage() {
             <h3 className="mt-5 text-sm font-semibold">{t("Why (as they picked it)", "السبب (كما اختاروه)")}</h3>
             <ul className="mt-2 max-w-sm divide-y divide-fg/10 text-sm">
               {[...UNSUB_REASONS, "none" as const].map((r) => (
-                <li key={r} className="flex justify-between gap-3 py-1.5">
+                <li key={r} className="flex justify-between gap-3 py-2">
                   <span>{r === "none" ? t("No reason given", "بلا سبب") : t(UNSUB_REASON_WORDS[r].en, UNSUB_REASON_WORDS[r].ar)}</span>
                   <span className="font-semibold tabular-nums">{f.num(d.stats.reasons[r] ?? 0)}</span>
                 </li>

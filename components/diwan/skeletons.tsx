@@ -16,7 +16,7 @@ const w = (...ws: number[]) => ws;
 export const ActivitySkeleton = () => (
   <div className={`${card} max-w-[820px] space-y-0 py-2`}>
     {Array.from({ length: 9 }, (_, i) => (
-      <div key={i} className="grid grid-cols-[70px_18px_1fr] gap-2.5 border-b border-dk-line py-3 last:border-0">
+      <div key={i} className="grid grid-cols-[70px_18px_1fr] gap-3 border-b border-dk-line py-3 last:border-0">
         <Bone className="h-3 w-10" />
         <span aria-hidden className="mt-0.5 h-2.5 w-2.5 rotate-45 bg-fg/10" />
         <Bone className={`h-3 ${i % 3 === 0 ? "w-2/3" : i % 3 === 1 ? "w-1/2" : "w-3/4"}`} />
@@ -40,19 +40,19 @@ export const PhotosSkeleton = ({ table = 0 }: { /** the columns of the stores' o
 /** Staff: one card per member, four in a row: the round initial, the name and email, the labels, the last sign-in, then
     the member's buttons one under the other at the card's foot */
 export const StaffSkeleton = () => (
-  <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
+  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
     {Array.from({ length: 4 }, (_, i) => (
       <div key={i} className={`${card} flex min-h-[341px] flex-col items-center`}>
-        <Bone className="mb-2.5 h-14 w-14 !rounded-full" />
+        <Bone className="mb-3 h-14 w-14 !rounded-full" />
         <div className="flex h-[21px] items-center"><Bone className="h-4 w-24" /></div>
-        <Bone className="mt-1.5 h-3 w-32" />
-        <div className="mt-3.5 flex gap-1.5">
+        <Bone className="mt-2 h-3 w-32" />
+        <div className="mt-4 flex gap-2">
           <Bone className="h-[21px] w-12" />
           <Bone className="h-[21px] w-28" />
         </div>
-        <Bone className="mt-3.5 h-3 w-36" />
+        <Bone className="mt-4 h-3 w-36" />
         <Bone className="mt-2 h-3 w-16" />
-        <div className="mt-auto flex flex-col items-center gap-1.5 pt-3">
+        <div className="mt-auto flex flex-col items-center gap-2 pt-3">
           <Bone className="h-8 w-32" />
           <Bone className="h-8 w-44" />
           <Bone className="h-8 w-28" />
@@ -153,7 +153,7 @@ export const ThemesSkeleton = () => (
           <div key={i} className="min-w-0">
             <div aria-hidden className="aspect-[4/3] rounded-[18px] bg-fg/10" />
             <Bone className="ms-1 mt-2 h-[21px] w-12" />
-            <Bone className="ms-1 mt-1.5 h-3 w-40" />
+            <Bone className="ms-1 mt-2 h-3 w-40" />
           </div>
         ))}
       </div>
@@ -179,7 +179,7 @@ export const ThemeStepsSkeleton = () => (
     Bastah" with its answers' bars */
 export const FunnelSkeleton = () => (
   <div className="max-w-[760px] space-y-3">
-    <div className={`${card} grid gap-2.5`}>
+    <div className={`${card} grid gap-3`}>
       {[62, 42, 32, 21, 13].map((x) => (
         <div key={x} className="flex items-center gap-3">
           <Bone className="h-10 !rounded-[10px]" style={{ width: `${x}%` }} />
@@ -189,13 +189,13 @@ export const FunnelSkeleton = () => (
     </div>
     <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
       {[0, 1, 2, 3].map((i) => (
-        <SkelLine key={i} text="text-[12px] leading-[18px]" bar="h-2.5 w-48" className={i < 2 ? "min-h-[37px]" : ""} />
+        <SkelLine key={i} text="text-xs leading-[18px]" bar="h-2.5 w-48" className={i < 2 ? "min-h-[37px]" : ""} />
       ))}
     </div>
     <section className={`${card} !mt-6`}>
       <SkelLine text="text-base font-bold" bar="h-4 w-52" />
       <SkelLine text="mt-0.5 text-sm" bar="h-3 w-80 max-w-full" />
-      <div className="mt-4 space-y-2.5">
+      <div className="mt-4 space-y-3">
         {[70, 52, 38, 24, 12].map((x) => (
           <div key={x}>
             <div className="flex justify-between">
@@ -225,7 +225,7 @@ export const PaymentsSkeleton = () => (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className={`${card} !p-4`}>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <div aria-hidden className="h-9 w-14 rounded-lg bg-fg/10" />
               <Bone className="h-3.5 w-16" />
             </div>
@@ -319,7 +319,7 @@ export const ShipRouteSkeleton = () => (
         <SkelLine text="text-base font-bold" bar="h-4 w-36" />
         <SkelLine text="mt-0.5 text-sm" bar="h-3 w-60" />
       </div>
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         {w(46, 87, 79, 91).map((x, i) => (
           <Bone key={i} className="h-9" style={{ width: x }} />
         ))}
@@ -340,40 +340,40 @@ export const NotesSkeleton = () => <div aria-hidden className="h-[107px] rounded
 export const ShopSkeleton = () => (
   <>
     <Bone className="h-[29px] w-24" />
-    <div className="mb-[18px] mt-2.5 flex items-center gap-3 border-b border-dk-line pb-4">
+    <div className="mb-5 mt-3 flex items-center gap-3 border-b border-dk-line pb-4">
       <Bone className="h-11 w-11 shrink-0 !rounded-full" />
       <div className="min-w-0 flex-1">
-        <SkelLine text="font-display text-[24px] font-bold leading-tight" bar="h-6 w-48" />
-        <SkelLine text="text-[12px]" bar="h-2.5 w-44" />
-        <SkelLine text="text-[12px]" bar="h-2.5 w-24" />
+        <SkelLine text="font-display text-2xl font-bold leading-tight" bar="h-6 w-48" />
+        <SkelLine text="text-xs" bar="h-2.5 w-44" />
+        <SkelLine text="text-xs" bar="h-2.5 w-24" />
       </div>
       <Bone className="h-[21px] w-12" />
     </div>
-    <div className="mb-5 grid grid-cols-3 gap-2.5">
+    <div className="mb-5 grid grid-cols-3 gap-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} aria-hidden className="rounded-[18px] bg-dk-soft p-3.5">
-          <SkelLine text="text-[12px]" bar="h-3 w-16" />
-          <SkelLine text="font-display text-[22px] font-bold" bar="h-5 w-10" />
+        <div key={i} aria-hidden className="rounded-[18px] bg-dk-soft p-4">
+          <SkelLine text="text-xs" bar="h-3 w-16" />
+          <SkelLine text="font-display text-2xl font-bold" bar="h-5 w-10" />
         </div>
       ))}
     </div>
     <section className="mb-5">
-      <SkelLine text="mb-2 text-[14px] font-semibold" bar="h-3.5 w-16" />
+      <SkelLine text="mb-2 text-sm font-semibold" bar="h-3.5 w-16" />
       <SkelLine text="text-[13px] leading-[21px]" bar="h-3 w-60" />
     </section>
     <section className="mb-6">
-      <SkelLine text="mb-2 text-[14px] font-semibold" bar="h-3.5 w-24" />
+      <SkelLine text="mb-2 text-sm font-semibold" bar="h-3.5 w-24" />
       <NotesSkeleton />
       <div className="mt-3 flex items-end gap-2">
         <div aria-hidden className="h-[58px] min-w-0 flex-1 rounded-xl bg-fg/10" />
-        <Bone className="mb-[6px] h-10 w-24" />
+        <Bone className="mb-2 h-10 w-24" />
       </div>
     </section>
     <section className="mb-6">
-      <SkelLine text="mb-2 text-[14px] font-semibold" bar="h-3.5 w-16" />
+      <SkelLine text="mb-2 text-sm font-semibold" bar="h-3.5 w-16" />
       <div className={`${card} max-w-[820px] py-1`}>
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="grid h-[41px] grid-cols-[70px_18px_1fr] items-center gap-2.5 border-b border-dk-line last:border-0">
+          <div key={i} className="grid h-[41px] grid-cols-[70px_18px_1fr] items-center gap-3 border-b border-dk-line last:border-0">
             <Bone className="h-3 w-16" />
             <span aria-hidden className="h-2.5 w-2.5 rotate-45 bg-fg/10" />
             <Bone className={`h-3 ${i % 2 ? "w-1/3" : "w-1/2"}`} />
@@ -387,9 +387,9 @@ export const ShopSkeleton = () => (
     </div>
     <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className={`${card} flex min-h-[97px] gap-3.5 !p-4`}>
+        <div key={i} className={`${card} flex min-h-[97px] gap-4 !p-4`}>
           <Bone className="h-10 w-10 shrink-0 !rounded-[12px]" />
-          <div className="flex-1 space-y-2.5 pt-1">
+          <div className="flex-1 space-y-3 pt-1">
             <Bone className="h-4 w-40" />
             <Bone className="h-3 w-full" />
           </div>
@@ -402,20 +402,20 @@ export const ShopSkeleton = () => (
 /** Diwan's home (the mock-up's dhome): the four waiting tiles, then new stores beside the funnel, then sales beside the
     latest tickets */
 export const HomeSkeleton = () => (
-  <div className="space-y-[18px]">
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+  <div className="space-y-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className={`${card} !p-4 flex min-h-[88px] flex-col justify-center gap-2.5`}>
+        <div key={i} className={`${card} !p-4 flex min-h-[88px] flex-col justify-center gap-3`}>
           <Bone className="h-7 w-10" />
           <Bone className="h-3 w-28" />
         </div>
       ))}
     </div>
-    <div className="grid grid-cols-1 gap-[18px] xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
       <div className="min-w-0 xl:col-span-8 [&>*]:min-h-[403px]">
         <SkelTable cols={5} rows={4} />
       </div>
-      <div className={`${card} min-h-[403px] space-y-2.5 xl:col-span-4`}>
+      <div className={`${card} min-h-[403px] space-y-3 xl:col-span-4`}>
         {[62, 42, 32, 21, 13].map((x) => (
           <Bone key={x} className="h-10 !rounded-[10px]" style={{ width: `${x}%` }} />
         ))}
@@ -435,7 +435,7 @@ export const PeriodSkeleton = () => <Bone className="h-[35px] w-[186px]" />;
     who sees it, the dates, the banner, the buttons), how merchants see it on the other (the bell's card, then the whole
     dashboard's preview) */
 export const AnnounceEditorSkeleton = () => (
-  <div className="mb-8 grid gap-[18px] xl:grid-cols-2">
+  <div className="mb-8 grid gap-5 xl:grid-cols-2">
     <div className={`${card} min-w-0 space-y-4`}>
       {[0, 1].map((i) => (
         <div key={i} className="h-[204px] space-y-2 rtl:h-[236px]">
@@ -467,12 +467,12 @@ export const AnnounceEditorSkeleton = () => (
         <SkelBtn w="w-24" />
       </div>
     </div>
-    <div className="min-w-0 space-y-[18px]">
+    <div className="min-w-0 space-y-5">
       <div aria-hidden className="h-[150px] rounded-[18px] bg-dk-soft p-5 rtl:h-[155px]">
         <Bone className="h-3 w-32" />
-        <div className="mt-2.5 h-[82px] max-w-[360px] rounded-[16px] bg-white p-4">
+        <div className="mt-3 h-[82px] max-w-[360px] rounded-[16px] bg-white p-4">
           <Bone className="h-3.5 w-40" />
-          <Bone className="mt-2.5 h-3 w-56" />
+          <Bone className="mt-3 h-3 w-56" />
         </div>
       </div>
       <div aria-hidden className="h-[432px] rounded-2xl bg-soft/60 p-3 ring-1 ring-fg/10 rtl:h-[423px]">
@@ -497,13 +497,13 @@ export function TicketListSkeleton() {
   return (
     <div aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="h-[99px] space-y-2.5 border-b border-dk-line px-4 py-3.5">
+        <div key={i} className="h-[99px] space-y-3 border-b border-dk-line px-4 py-4">
           <div className="flex justify-between">
             <Bone className="h-3.5 w-28" />
             <Bone className="h-3 w-12" />
           </div>
           <Bone className="h-3.5 w-44" />
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             <Bone className="h-[21px] w-12" />
             <Bone className="h-3 w-10 self-center" />
           </div>
@@ -519,7 +519,7 @@ export function TicketListSkeleton() {
 export function ChatPaneSkeleton() {
   return (
     <div aria-hidden className="flex h-[558px] min-h-0 flex-1 flex-col min-[1100px]:h-[calc(max(560px,min(760px,100dvh_-_300px))_-_2px)]">
-      <div className="flex h-[69px] shrink-0 items-center gap-2.5 border-b border-dk-line px-[18px]">
+      <div className="flex h-[69px] shrink-0 items-center gap-3 border-b border-dk-line px-5">
         <Bone className="h-7 w-7 shrink-0 !rounded-[8px]" />
         <div className="min-w-0 flex-1 space-y-2">
           <Bone className="h-3.5 w-28" />

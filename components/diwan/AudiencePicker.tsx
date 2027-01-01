@@ -88,7 +88,7 @@ export function AudiencePicker({ value, onChange, name }: { value: AudienceForm;
         <div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
             {value.shops.map((x) => (
-              <span key={x.id} className="inline-flex items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-xs font-semibold">
+              <span key={x.id} className="inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-xs font-semibold">
                 {x.name}
                 <button type="button" onClick={() => set({ shops: value.shops.filter((y) => y.id !== x.id) })} aria-label={t("Remove", "إزالة")} className="text-muted hover:text-red-600">×</button>
               </span>

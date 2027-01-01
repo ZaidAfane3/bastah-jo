@@ -146,7 +146,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
     >
       {step === "email" ? (
         <>
-          <label htmlFor="st-new-email" className="mb-1.5 block text-sm font-medium">{t("New email", "البريد الجديد")}</label>
+          <label htmlFor="st-new-email" className="mb-2 block text-sm font-medium">{t("New email", "البريد الجديد")}</label>
           <input id="st-new-email" type="email" dir="ltr" className={field} required maxLength={EMAIL_MAX} value={email} onChange={(e) => (setEmail(e.target.value), setErr(""))} data-autofocus />
           <div className="mt-4">
             <OwnPasswordField t={t} value={myPassword} onChange={(x) => (setMyPassword(x), setErr(""))} />
@@ -154,7 +154,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
         </>
       ) : (
         <>
-          <label htmlFor="st-email-code" className="mb-1.5 block text-sm font-medium">{t("6-digit code", "الرمز المكوّن من 6 أرقام")}</label>
+          <label htmlFor="st-email-code" className="mb-2 block text-sm font-medium">{t("6-digit code", "الرمز المكوّن من 6 أرقام")}</label>
           <input
             key={step}
             id="st-email-code"

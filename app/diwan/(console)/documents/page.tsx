@@ -90,8 +90,8 @@ export default function DocumentsPage() {
         fresh={s}
         headline={
           <>
-            {t("Documents ", "مستندات ")}
-            <Accent>{t("to review", "للمراجعة")}</Accent>
+            {t("Checked ", "تُراجع ")}
+            <Accent>{t("before they count", "قبل أن تُعتمد")}</Accent>
           </>
         }
       />
@@ -143,11 +143,11 @@ export default function DocumentsPage() {
                document's details and «قبول / رفض» under it; the link named in the address (#doc-<id>) starts open. */
             <>
             <div className={`${card} overflow-x-auto p-0 ${opensRows}`}>
-              <table className="w-full min-w-[640px] text-[13px]">
+              <table className="w-full text-[13px] sm:min-w-[640px]">
                 <thead>
                   <tr className="border-b border-dk-line">
                     {[t("Store", "المتجر"), t("Document", "المستند"), t("Status", "الحالة"), ""].map((h, i) => (
-                      <th key={i} className="px-5 py-3.5 text-start text-[12px] font-medium text-dk-muted">{h || <span className="sr-only">{t("Open", "فتح")}</span>}</th>
+                      <th key={i} className={`px-5 py-4 text-start text-xs font-medium text-dk-muted ${i ? "hidden sm:table-cell" : ""}`}>{h || <span className="sr-only">{t("Open", "فتح")}</span>}</th>
                     ))}
                   </tr>
                 </thead>
@@ -181,7 +181,7 @@ function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
   row: Row; picked: boolean; onPick: () => void; statusName: (x: Status) => string; kindName: (k: Kind) => string; onDone: () => void; onGone: (message: string) => void;
 }) {
   const t = useT();
-  const td = "px-5 py-[11px] align-middle";
+  const td = "px-5 py-3 align-middle";
   return (
     <>
       <tr id={`doc-${row.id}`} onClick={onPick} className={`scroll-mt-24 cursor-pointer transition-colors hover:bg-dk-soft ${picked ? "bg-dk-soft" : ""}`}>
@@ -190,18 +190,24 @@ function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
           <button type="button" onClick={(e) => { e.stopPropagation(); onPick(); }} aria-expanded={picked} aria-controls={picked ? `docd-${row.id}` : undefined} dir="auto" className="block max-w-full truncate rounded text-start font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {row.shopName || row.ownerName}
           </button>
-          {row.shopSlug && <div dir="ltr" className="truncate text-[11.5px] text-dk-muted rtl:text-end">/{row.shopSlug}</div>}
+          {row.shopSlug && <div dir="ltr" className="truncate text-xs text-dk-muted rtl:text-end">/{row.shopSlug}</div>}
+          {/* on a phone the row is one card: the document and its state under the store, no sideways scrolling */}
+          <div className="mt-2 flex flex-wrap items-center gap-2 sm:hidden">
+            <span>{kindName(row.kind)} <span dir="ltr" className="text-dk-muted">#{String(row.seq).padStart(3, "0")}</span></span>
+            <Badge tone={tone[row.status]}>{statusName(row.status)}</Badge>
+            {row.removedAt && <Badge tone="grey">{t("Removed by the merchant", "حذفه التاجر")}</Badge>}
+          </div>
         </td>
-        <td className={td}>
+        <td className={`${td} hidden sm:table-cell`}>
           {kindName(row.kind)} <span dir="ltr" className="text-dk-muted">#{String(row.seq).padStart(3, "0")}</span>
         </td>
-        <td className={td}>
-          <span className="inline-flex flex-wrap gap-1.5">
+        <td className={`${td} hidden sm:table-cell`}>
+          <span className="inline-flex flex-wrap gap-2">
             <Badge tone={tone[row.status]}>{statusName(row.status)}</Badge>
             {row.removedAt && <Badge tone="grey">{t("Removed by the merchant", "حذفه التاجر")}</Badge>}
           </span>
         </td>
-        <td className={`${td} text-end`}>
+        <td className={`${td} hidden text-end sm:table-cell`}>
           {!row.removedAt && row.hasFile && (
             /* the mock-up's «عرض →»: a picture opens in a new tab, a PDF downloads (its title says which) */
             <a
@@ -327,7 +333,7 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
               href={documentFile(row.id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ms-2 text-sm font-semibold text-primary hover:bg-primary/10"
+              className="mt-2 inline-flex items-center gap-2 rounded-lg px-2 py-1 -ms-2 text-sm font-semibold text-primary hover:bg-primary/10"
             >
               {row.mime === "application/pdf" ? t("Download file (PDF)", "تنزيل الملف (PDF)") : t("View file", "عرض الملف")}
             </a>

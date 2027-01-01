@@ -77,8 +77,8 @@ export function PlanTransfers({ onRecorded }: { onRecorded: () => void }) {
           <table className="block w-full text-sm xl:table xl:table-fixed">
             <colgroup>{WIDTHS.map((w, i) => <col key={i} style={w ? { width: w } : undefined} />)}</colgroup>
             <thead className="hidden xl:table-header-group">
-              <tr className="border-b border-dk-line text-[12px] text-dk-muted">
-                {heads.map((h, i) => <th key={i} className="px-4 py-3.5 text-start font-medium first:ps-5 last:pe-5">{h}</th>)}
+              <tr className="border-b border-dk-line text-xs text-dk-muted">
+                {heads.map((h, i) => <th key={i} className="px-4 py-4 text-start font-medium first:ps-5 last:pe-5">{h}</th>)}
               </tr>
             </thead>
             <tbody className="block divide-y divide-dk-line xl:table-row-group">
@@ -307,9 +307,9 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
         )}
         {!confirm && (
           <div>
-            <label htmlFor={reasonId} className="mb-1.5 block text-sm font-medium">{t("Reason, shown to the merchant as you write it *", "السبب، ويظهر للتاجر كما تكتبه *")}</label>
+            <label htmlFor={reasonId} className="mb-2 block text-sm font-medium">{t("Reason, shown to the merchant as you write it *", "السبب، ويظهر للتاجر كما تكتبه *")}</label>
             {/* the ready ones: written in the merchant's own language, shown here in the staff member's */}
-            <div role="group" aria-label={t("Ready reasons", "أسباب جاهزة")} className="mb-2 flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t("Ready reasons", "أسباب جاهزة")} className="mb-2 flex flex-wrap gap-2">
               {REFUSE_REASONS.map((r) => (
                 <button key={r.en} type="button" aria-pressed={reason === r[row.lang]} onClick={() => setReason(r[row.lang])} className={`${chip(reason === r[row.lang])} max-w-full !whitespace-normal text-start`}>
                   {t(r.en, r.ar)}
@@ -320,7 +320,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
           </div>
         )}
         {found.length > 0 && !gone && (
-          <div role="alert" className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-500/30">
+          <div role="alert" className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-3 text-sm text-amber-900 ring-1 ring-amber-500/30">
             {found.map((p) => <p key={p.id} className="font-semibold">{foundWords(t, f, p)}</p>)}
             {mayBe && owns.length > 1 && <p>{t(`“It is this payment” is about this one only: ${whichPayment(t, f, own)}.`, `«هي الدفعة نفسها» تعني هذه الدفعة وحدها: ${whichPayment(t, f, own)}.`)}</p>}
             <p>

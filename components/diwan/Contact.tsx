@@ -93,7 +93,7 @@ export function ContactDialog({ info, onClose }: { info: ContactInfo; onClose: (
     >
       <span className="flex items-center justify-between gap-3 text-xs font-medium text-muted">
         {label}
-        <span className={`inline-flex items-center gap-1.5 ${stateOf(key) === "idle" ? "" : "font-semibold text-fg"}`}>
+        <span className={`inline-flex items-center gap-2 ${stateOf(key) === "idle" ? "" : "font-semibold text-fg"}`}>
           <CopyWords state={stateOf(key)} idle={t("Click to copy", "انقر للنسخ")} copied={t("Copied", "نُسخ")} failed={t(copyWords.en.failed, copyWords.ar.failed)} className="justify-items-end" />
           <CopyGlyph state={stateOf(key)} pulse={copied.pulse} size={18} />
         </span>
@@ -150,11 +150,11 @@ export function ContactCell({ shopId, owner }: { shopId: string; owner?: string 
       onClick={(e) => void press(e)}
       disabled={busy}
       title={shown ? t("Click to copy", "انقر للنسخ") : t("Full number after your password", "يظهر الرقم كاملًا بعد كلمة المرور")}
-      className="inline-flex items-center gap-1.5 border-b border-dashed border-dk-muted text-start [cursor:copy] disabled:opacity-60"
+      className="inline-flex items-center gap-2 border-b border-dashed border-dk-muted text-start [cursor:copy] disabled:opacity-60"
     >
       <span dir="ltr">{shown ?? "07••• ••••"}</span>
       {copied.state !== "idle" && (
-        <span className="text-[11px] font-semibold text-dk-good">{copied.state === "copied" ? t("Copied", "تم النسخ") : t(copyWords.en.failed, copyWords.ar.failed)}</span>
+        <span className="text-xs font-semibold text-dk-good">{copied.state === "copied" ? t("Copied", "تم النسخ") : t(copyWords.en.failed, copyWords.ar.failed)}</span>
       )}
     </button>
   );

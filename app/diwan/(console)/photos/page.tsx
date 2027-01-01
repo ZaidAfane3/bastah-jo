@@ -203,7 +203,7 @@ function Side({ r, which }: { r: PhotoRow; which: "original" | "result" }) {
           <img src={src} alt="" loading="lazy" onError={() => setGone(true)} className="aspect-square w-full rounded-xl bg-dk-soft object-contain" />
         </a>
       )}
-      <figcaption className="mt-1.5 text-center text-xs text-dk-muted">{name}</figcaption>
+      <figcaption className="mt-2 text-center text-xs text-dk-muted">{name}</figcaption>
     </figure>
   );
 }
@@ -229,7 +229,7 @@ function PhotoCard({ r }: { r: PhotoRow }) {
           <ShopAndOwner id={r.shopId} shop={r.shop} owner={r.owner} number={r.storeNumber} className="min-w-0 text-sm" />
           <Badge tone={TONE[r.fate]}>{fate(r.fate)}</Badge>
         </div>
-        <dl className="grid gap-1.5">
+        <dl className="grid gap-2">
           {line(t("Product", "المنتج"), r.product ? <bdi dir="auto">{r.product}</bdi> : t("(no name yet)", "(لا اسم بعد)"))}
           {line(t("Style", "النمط"), t(PHOTO_STYLE_WORDS[r.style].name.en, PHOTO_STYLE_WORDS[r.style].name.ar))}
           {line(t("When", "الوقت"), f.dateTime(r.at))}

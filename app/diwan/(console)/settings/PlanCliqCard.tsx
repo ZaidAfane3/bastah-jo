@@ -81,7 +81,7 @@ export function PlanCliqCard({ e, legal }: { e: Entry<"plan_cliq">; legal: { own
           </p>
         </fieldset>
       ) : kept.cliq ? (
-        <dl className="mt-4 grid gap-3 rounded-xl bg-soft px-3 py-2.5 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-3 rounded-xl bg-soft px-3 py-3 text-sm sm:grid-cols-2">
           {boxes.map((b) => (
             <div key={b.k} className="min-w-0">
               <dt className="text-xs text-muted">{b.label}</dt>

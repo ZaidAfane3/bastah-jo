@@ -71,7 +71,7 @@ export default function ShipPage() {
             type="button"
             aria-pressed={tab === x.key}
             onClick={() => tab !== x.key && askUnsaved(() => setTab(x.key === "orders" ? "" : x.key))}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${tab === x.key ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === x.key ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
           >
             {x.label}
           </button>
@@ -251,7 +251,7 @@ function PriceCard({ d, onSaved }: { d: Data; onSaved: () => void }) {
       {history.length ? (
         <ul className="mt-2 divide-y divide-fg/[0.06] text-sm">
           {history.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
+            <li key={h.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
               <span className="font-semibold tabular-nums">
                 {/* one arrow, read out as "to" (never the arrow and the word both) */}
                 {f.jod(h.from)} <span role="img" aria-label={t("to", "إلى")} className="text-muted rtl:inline-block rtl:-scale-x-100">→</span> {f.jod(h.to)}
@@ -615,7 +615,7 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
       setLogged(dateText(Date.now(), "en", "time24"));
     });
   };
-  const label = "grid gap-1.5 text-[11.5px] font-semibold text-muted";
+  const label = "grid gap-2 text-xs font-semibold text-muted";
   const box = `${field} !h-10 text-[13px] text-fg`;
   return (
     <section id="ship-speeds" className={`${card} grid gap-4 p-6 sm:px-7`}>
@@ -629,13 +629,13 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
             )}
           </p>
         </div>
-        <span className="flex items-center gap-2.5 whitespace-nowrap rounded-full bg-soft py-2 pe-2 ps-3.5 text-[13px] font-semibold">
+        <span className="flex items-center gap-3 whitespace-nowrap rounded-full bg-soft py-2 pe-2 ps-4 text-[13px] font-semibold">
           {t("Delivery speeds", "سرعات التوصيل")}
           <Switch on={draft.on} label={t("Delivery speeds", "سرعات التوصيل")} onChange={(v) => setDraft((x) => ({ ...x, on: v }))} />
         </span>
       </div>
       {!draft.on && (
-        <p role="status" className="rounded-xl bg-lavender-tint/55 px-3.5 py-2.5 text-[12.5px] font-semibold text-brand-ink">
+        <p role="status" className="rounded-xl bg-lavender-tint/55 px-4 py-3 text-[13px] font-semibold text-brand-ink">
           {t("Speeds are off: merchants don't see the speeds section, and customers pay the standard delivery price only.", "السرعات متوقفة: التجار لا يرون قسم السرعات، والعملاء يدفعون سعر التوصيل العادي فقط.")}
         </p>
       )}
@@ -654,16 +654,16 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
             <div key={k} className={`grid gap-4 rounded-[18px] border border-fg/10 p-4 transition-colors duration-300 md:grid-cols-[200px_minmax(0,1fr)] ${on ? "bg-white" : "bg-soft"}`}>
               <div className="grid content-start gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <b className="text-[15px] font-bold">{name}</b>
+                  <b className="text-base font-bold">{name}</b>
                   {fast ? (
                     <Switch on={on} label={name} onChange={(v) => set(fast, { on: v })} />
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-fg/10 bg-soft px-2 py-0.5 text-[11px] font-semibold text-muted"><LockMark />{t("Always on", "مفعّل دائمًا")}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-fg/10 bg-soft px-2 py-0.5 text-xs font-semibold text-muted"><LockMark />{t("Always on", "مفعّل دائمًا")}</span>
                   )}
                 </div>
                 <SpeedArt level={k} width={72} />
               </div>
-              <div className={`grid gap-2.5 transition-opacity duration-300 sm:grid-cols-3 ${on ? "" : "opacity-50"}`}>
+              <div className={`grid gap-3 transition-opacity duration-300 sm:grid-cols-3 ${on ? "" : "opacity-50"}`}>
                 <label className={label}>
                   {t("Price (JOD)", "السعر (د.أ)")}
                   <input
@@ -693,14 +693,14 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
                   </label>
                 ))}
                 <div className="sm:col-span-3">
-                  <p className="mb-1.5 text-[11.5px] font-semibold text-muted">{t("Cities", "المدن")}{!fast && ` · ${t("Every Bastah Ship city", "كل مدن شحن بسطة")}`}</p>
+                  <p className="mb-2 text-xs font-semibold text-muted">{t("Cities", "المدن")}{!fast && ` · ${t("Every Bastah Ship city", "كل مدن شحن بسطة")}`}</p>
                   <div
                     role="group"
                     tabIndex={-1}
                     aria-label={`${name}: ${t("Cities", "المدن")}`}
                     aria-invalid={tried && noCity(k)}
                     aria-describedby={tried && noCity(k) ? `speed-${k}-cities-e` : undefined}
-                    className="flex flex-wrap gap-1.5 outline-none"
+                    className="flex flex-wrap gap-2 outline-none"
                   >
                     {served.map((c) => {
                       const pressed = list.includes(c.en);
@@ -725,7 +725,7 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
                     })}
                   </div>
                   {tried && noCity(k) && (
-                    <p id={`speed-${k}-cities-e`} className="mt-1.5 text-[11.5px] font-medium text-red-600">
+                    <p id={`speed-${k}-cities-e`} className="mt-2 text-xs font-medium text-red-600">
                       {t("Choose at least one city for this speed, or switch it off.", "اختر مدينة واحدة على الأقل لهذه السرعة، أو أوقفها.")}
                     </p>
                   )}
@@ -743,7 +743,7 @@ function Speeds({ d, onSaved }: { d: Data; onSaved: () => void }) {
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-4">
         <SaveBtn onClick={save} state={s.button}>{t("Save", "حفظ")}</SaveBtn>
         <NotSaved state={s.state} />
         {/* refused by the server: the list of cities changed meanwhile and a speed that is on has none left */}
@@ -802,13 +802,13 @@ function Rules({ d, onSaved }: { d: Data; onSaved: () => void }) {
       <div className="grid gap-2">
         <p className="text-[13px] font-semibold">{t("Covered by default", "المشمول افتراضيًا")}</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-fg/10 p-3">
-          <label className="flex cursor-not-allowed items-center gap-2.5 text-sm">
+          <label className="flex cursor-not-allowed items-center gap-3 text-sm">
             <input type="checkbox" checked disabled className={box} />
             {t(LEVEL_NAMES.standard.en, LEVEL_NAMES.standard.ar)}
-            <span className="inline-flex items-center gap-1 rounded-full border border-fg/10 bg-soft px-2 py-0.5 text-[11px] font-semibold text-muted"><LockMark />{t("Always", "دائمًا")}</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-fg/10 bg-soft px-2 py-0.5 text-xs font-semibold text-muted"><LockMark />{t("Always", "دائمًا")}</span>
           </label>
           {(["own"] as const).map((k) => (
-            <label key={k} className="flex cursor-pointer items-center gap-2.5 text-sm">
+            <label key={k} className="flex cursor-pointer items-center gap-3 text-sm">
               <input type="checkbox" checked={draft.freeDefault[k]} onChange={(e) => setDraft((x) => ({ ...x, freeDefault: { ...x.freeDefault, [k]: e.target.checked } }))} className={box} />
               {t("Own-courier options", "خيارات المندوب الخاص")}
             </label>
@@ -817,8 +817,8 @@ function Rules({ d, onSaved }: { d: Data; onSaved: () => void }) {
       </div>
       <div className="flex items-start justify-between gap-4 rounded-[18px] border border-fg/10 p-4">
         <div className="min-w-0">
-          <b className="text-[14px] font-bold">{t("Merchants choose", "التاجر يختار")}</b>
-          <p className="mt-0.5 text-[12.5px] text-muted">
+          <b className="text-sm font-bold">{t("Merchants choose", "التاجر يختار")}</b>
+          <p className="mt-0.5 text-[13px] text-muted">
             {draft.freeChoice
               ? t("A merchant with his own courier picks which of his options his free delivery covers, on his Delivery page. A store that hasn't picked gets the default above.", "يختار التاجر الذي يوصّل بمندوبه الخاص من صفحة التوصيل الخيارات التي يشملها توصيله المجاني. المتجر الذي لم يختر يأخذ الافتراضي أعلاه.")
               : t("Off: the default above holds for every store, whatever a merchant picked (his pick is kept for when this is on again).", "متوقف: يسري الافتراضي أعلاه على كل المتاجر مهما اختار التاجر (يُحفظ اختياره لحين التشغيل مجددًا).")}
@@ -829,8 +829,8 @@ function Rules({ d, onSaved }: { d: Data; onSaved: () => void }) {
       <div className="grid gap-3 rounded-[18px] border border-fg/10 p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <b className="text-[14px] font-bold">{t("Own-courier speeds", "سرعات المندوب الخاص")}</b>
-            <p className="mt-0.5 text-[12.5px] text-muted">
+            <b className="text-sm font-bold">{t("Own-courier speeds", "سرعات المندوب الخاص")}</b>
+            <p className="mt-0.5 text-[13px] text-muted">
               {draft.ownSpeeds
                 ? t("A merchant with his own courier can add his own delivery options (name, price and time he writes) beside his fee. Optional for him. Bastah Ship's speeds stay the ones above.", "يستطيع التاجر الذي يوصّل بمندوبه الخاص إضافة خيارات توصيل خاصة به (اسم وسعر ومدة يكتبها بنفسه) إلى جانب رسومه. اختياري له. تبقى سرعات شحن بسطة كما في الأعلى.")
                 : t("Off: a store with its own courier offers its one fee only, and the server refuses any other option (merchants' options stay saved).", "متوقف: المتجر الذي يوصّل بمندوبه الخاص يعرض رسومه فقط، ويرفض الخادم أي خيار آخر (تبقى خيارات التجار محفوظة).")}
@@ -838,7 +838,7 @@ function Rules({ d, onSaved }: { d: Data; onSaved: () => void }) {
           </div>
           <Switch on={draft.ownSpeeds} label={t("Own-courier speeds", "سرعات المندوب الخاص")} onChange={(v) => setDraft((x) => ({ ...x, ownSpeeds: v }))} />
         </div>
-        <label className={`grid w-fit gap-1.5 text-[11.5px] font-semibold text-muted transition-opacity ${draft.ownSpeeds ? "" : "opacity-50"}`}>
+        <label className={`grid w-fit gap-2 text-xs font-semibold text-muted transition-opacity ${draft.ownSpeeds ? "" : "opacity-50"}`}>
           {t("Most options per store", "أقصى عدد خيارات للمتجر")}
           <input
             id="rules-own-max"

@@ -146,16 +146,16 @@ function ReportTable({ reports, statusName, onDone }: { reports: Row[]; statusNa
   const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
   const ask = useAskUnsaved("report");
-  const th = "px-5 py-3.5 text-start text-[12px] font-medium text-dk-muted";
+  const th = "px-5 py-4 text-start text-xs font-medium text-dk-muted";
   return (
     <div className={`${card} overflow-x-auto p-0 ${opensRows}`}>
-      <table className="w-full min-w-[640px] text-[13px]">
+      <table className="w-full text-[13px] sm:min-w-[640px]">
         <thead>
           <tr className="border-b border-dk-line">
             <th className={th}>{t("Store", "المتجر")}</th>
-            <th className={th}>{t("Reason", "السبب")}</th>
-            <th className={th}>{t("Status", "الحالة")}</th>
-            <th className={th}>{t("When", "متى")}</th>
+            <th className={`${th} hidden sm:table-cell`}>{t("Reason", "السبب")}</th>
+            <th className={`${th} hidden sm:table-cell`}>{t("Status", "الحالة")}</th>
+            <th className={`${th} hidden sm:table-cell`}>{t("When", "متى")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-dk-line">
@@ -182,7 +182,7 @@ function ReportRow({ row, statusName, open, onToggle, onDone }: { row: Row; stat
   const t = useT();
   const f = useFmt();
   const suspended = row.shopStatus === "suspended";
-  const td = "px-5 py-[11px] align-middle";
+  const td = "px-5 py-3 align-middle";
   return (
     <>
       <tr
@@ -194,17 +194,23 @@ function ReportRow({ row, statusName, open, onToggle, onDone }: { row: Row; stat
           <button type="button" onClick={(e) => { e.stopPropagation(); onToggle(); }} aria-expanded={open} aria-controls={open ? `rf-${row.id}` : undefined} className="block max-w-full truncate rounded text-start font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="auto">
             {row.shopName || row.ownerName}
           </button>
+          {/* on a phone the row is one card: the reason, the state and the day under the store, no sideways scrolling */}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-dk-muted sm:hidden">
+            <span className="text-dk-ink">{t(REASON_WORDS[row.reason].en, REASON_WORDS[row.reason].ar)}</span>
+            <Badge tone={tone[row.status]}>{statusName(row.status)}</Badge>
+            <span title={f.dateTime(row.createdAt)}>{f.day(row.createdAt)}</span>
+          </div>
         </td>
-        <td className={td}>{t(REASON_WORDS[row.reason].en, REASON_WORDS[row.reason].ar)}</td>
-        <td className={td}>
+        <td className={`${td} hidden sm:table-cell`}>{t(REASON_WORDS[row.reason].en, REASON_WORDS[row.reason].ar)}</td>
+        <td className={`${td} hidden sm:table-cell`}>
           <Badge tone={tone[row.status]}>{statusName(row.status)}</Badge>
         </td>
-        <td className={`${td} whitespace-nowrap text-dk-muted`} title={f.dateTime(row.createdAt)}>{f.day(row.createdAt)}</td>
+        <td className={`${td} hidden whitespace-nowrap text-dk-muted sm:table-cell`} title={f.dateTime(row.createdAt)}>{f.day(row.createdAt)}</td>
       </tr>
       {open && (
         <UnderRow cols={4} className="bg-dk-soft/60" pad="px-5 pb-4 pt-1">
           <div id={`rf-${row.id}`} className="grid grid-cols-[minmax(0,1fr)] gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-dk-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dk-muted">
               <ShopAndOwner id={row.shopId} shop={row.shopName} owner={row.ownerName} />
               {row.shopSlug && <span dir="ltr">{storeAddress(row.shopSlug)}</span>}
               <span>
@@ -214,7 +220,7 @@ function ReportRow({ row, statusName, open, onToggle, onDone }: { row: Row; stat
               {row.shopReports > 1 && <span>{f.count(row.shopReports, ["report", "reports"], { one: "بلاغ واحد", two: "بلاغان", few: "بلاغات", many: "بلاغًا" })} {t("about this store in all", "عن هذا المتجر في المجموع")}</span>}
               {suspended && <Badge tone="red">{t("Store suspended", "المتجر موقوف")}</Badge>}
               {/* the link says what can still be done there: suspend it, or nothing more when it is already suspended */}
-              <ShopLink id={row.shopId} className="dk-link text-[12.5px]">
+              <ShopLink id={row.shopId} className="dk-link text-[13px]">
                 {suspended ? t("Open the store (already suspended)", "افتح المتجر (موقوف بالفعل)") : t("Open the store (suspend it there)", "افتح المتجر (الإيقاف من هناك)")}
               </ShopLink>
             </div>
@@ -275,7 +281,7 @@ function ReportForm({ row, statusName, onClose, onDone }: { row: Row; statusName
     <form ref={saving.hold} onSubmit={save} className="rounded-xl border border-dk-line bg-white p-3">
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <div>
-          <label htmlFor={`rs-${row.id}`} className="mb-1.5 block text-sm font-medium">{t("Status", "الحالة")}</label>
+          <label htmlFor={`rs-${row.id}`} className="mb-2 block text-sm font-medium">{t("Status", "الحالة")}</label>
           <select id={`rs-${row.id}`} className={field} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
             {(["new", "checking", "closed"] as Status[]).map((x) => (
               <option key={x} value={x}>{statusName(x)}</option>
@@ -284,7 +290,7 @@ function ReportForm({ row, statusName, onClose, onDone }: { row: Row; statusName
           {row.handler && <p className="mt-2 text-xs text-muted">{t(`Handled by ${row.handler}`, `يتابعه ${row.handler}`)} · {f.ago(row.updatedAt)}</p>}
         </div>
         <div>
-          <label htmlFor={`rn-${row.id}`} className="mb-1.5 block text-sm font-medium">{t("Staff notes (only Bastah sees these)", "ملاحظات الفريق (لا يراها إلا بسطة)")}</label>
+          <label htmlFor={`rn-${row.id}`} className="mb-2 block text-sm font-medium">{t("Staff notes (only Bastah sees these)", "ملاحظات الفريق (لا يراها إلا بسطة)")}</label>
           <textarea id={`rn-${row.id}`} dir="auto" className={area} rows={2} maxLength={STAFF_TEXT.complaintNotes} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       </div>
@@ -323,7 +329,7 @@ function AddReport({ onDone }: { onDone: (added: boolean) => void }) {
           : saveFailWords(t, saveFail(r)),
       );
   };
-  const label = "mb-1.5 block text-sm font-medium";
+  const label = "mb-2 block text-sm font-medium";
 
   return (
     <form ref={adding.hold} onSubmit={submit} className={`${card} mb-4 space-y-4`}>

@@ -240,7 +240,7 @@ export function ShopOnly({ id, name, number, onClear }: { id: string; name?: str
   const t = useT();
   if (!id) return null;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-primary/[0.07] px-4 py-2.5 text-sm ring-1 ring-primary/20">
+    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-primary/[0.07] px-4 py-3 text-sm ring-1 ring-primary/20">
       <span className="text-muted">{t("Only this store:", "هذا المتجر فقط:")}</span>
       {/* a store with no name yet is named by its store number (StoreNo), never its id */}
       <ShopLink id={id}>{name || (number ? t(`Store ${number}`, `المتجر ${number}`) : t("(no store name yet)", "(لا اسم للمتجر بعد)"))}</ShopLink>

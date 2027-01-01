@@ -228,7 +228,7 @@ export function PageHelp() {
         className="pointer-events-none invisible absolute start-0 top-full z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-dk-line bg-white p-4 text-start opacity-0 shadow-[var(--dk-shadow-lg)] transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none"
       >
         <b className="block text-sm font-bold text-dk-ink">{name}</b>
-        <span className="mt-1.5 block text-sm leading-relaxed text-dk-muted">{words}</span>
+        <span className="mt-2 block text-sm leading-relaxed text-dk-muted">{words}</span>
       </span>
     </span>
   );
@@ -238,22 +238,22 @@ export function PageHelp() {
     then the big headline with one accent word (`headline`, built with Accent; the plain `title` when there is none), the "?" that says what the
     page is for, an optional short line, and the page's buttons at the end. `eyebrow` replaces the pill's words (Overview: the date). */
 export function PageHead({ title, headline, sub, actions, eyebrow, fresh }: { title: string; headline?: React.ReactNode; sub?: string; actions?: React.ReactNode; eyebrow?: string; fresh?: Pick<ApiState<unknown>, "at" | "loading" | "reload" | "follow"> }) {
-  const t = useT();
   const path = usePathname() ?? "";
   const item = navItemFor(path);
-  const pill = eyebrow ?? (item ? t(item.en, item.ar) : title);
+  /* the title is the page's name, as the menu and the tab call it, so staff always know where they are; the page's line
+     (headline: «كل متجر في مكان واحد») is the lead under it, then what the page is for (sub). A pill above only when the
+     page gives one (the date on Overview). */
   return (
     <>
-      <span className="dk-eyebrow">
-        {item && <DkIcon name={item.icon} size={15} />}
-        {pill}
-      </span>
+      {eyebrow && <span className="dk-eyebrow">{eyebrow}</span>}
       <div className="dk-phead">
         <div className="min-w-0">
-          <div className="relative flex items-center gap-2.5">
-            <h1 className="min-w-0 break-words">{headline ?? title}</h1>
+          <div className="relative flex items-center gap-2">
+            {item && <DkIcon name={item.icon} size={28} />}
+            <h1 className="min-w-0 break-words">{title}</h1>
             <PageHelp />
           </div>
+          {headline && <p className="dk-phead-lead">{headline}</p>}
           {sub && <p>{sub}</p>}
           {fresh && (
             <div className="mt-1">
@@ -308,14 +308,14 @@ export function ListBar({ tabs, filters, className = "mb-4", bottom = false }: {
 /** A filter chip (the mock-up's .chip): a white pill with a thin line, its border turning Lavender under the
     pointer; the chosen one Dark with white words. */
 export const chip = (on: boolean) =>
-  `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-[5px] text-[12.5px] transition-[background-color,border-color,color] duration-[250ms] [transition-timing-function:var(--dk-ease)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+  `inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[13px] transition-[background-color,border-color,color] duration-[250ms] [transition-timing-function:var(--dk-ease)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
     on ? "border-dk-ink bg-dk-ink text-white" : "border-dk-line bg-white text-dk-ink-2 hover:border-brand"
   }`;
 
 /** The soft pill of Seg and one of its tabs, for tabs that are links to other pages (LogPage) */
-export const segBox = "inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-[3px]";
+export const segBox = "inline-flex flex-wrap gap-0.5 rounded-full bg-dk-soft p-1";
 export const segTab = (on: boolean) =>
-  `rounded-full px-[13px] py-[5px] text-[12.5px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+  `rounded-full px-3 py-1 text-[13px] transition-[background-color,color,box-shadow] duration-[250ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
     on ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-dk-muted hover:text-dk-ink"
   }`;
 
@@ -349,7 +349,7 @@ export function Figures({ items }: { items: Figure[] }) {
       {items.map((f, i) => (
         <div key={i} className="min-w-0 px-1 sm:px-4 lg:flex-1 lg:px-6 lg:first:ps-0 lg:last:pe-0">
           <dt className="text-[13px] text-muted">{f.label}</dt>
-          <dd className={`mt-1 text-[34px] font-extrabold leading-none tabular-nums tracking-tight sm:text-[40px] ${f.attention ? ATTENTION : ""}`}>{f.value}</dd>
+          <dd className={`mt-1 text-[32px] font-extrabold leading-none tabular-nums tracking-tight sm:text-[40px] ${f.attention ? ATTENTION : ""}`}>{f.value}</dd>
           {f.note && <dd className="mt-2 text-xs leading-snug text-muted">{f.note}</dd>}
           {f.extra}
         </div>
@@ -380,10 +380,10 @@ export function Timeline({ rows, empty, className = "max-w-[820px]", compact = f
         lastDay = day;
         return (
           <div key={r.id}>
-            {head && <p className="pb-1 pt-3 text-[11px] font-semibold text-dk-muted">{day}</p>}
-            <div className="grid grid-cols-[70px_18px_1fr] gap-2.5 border-b border-dk-line py-2.5 text-[13px] last:border-0">
+            {head && <p className="pb-1 pt-3 text-xs font-semibold text-dk-muted">{day}</p>}
+            <div className="grid grid-cols-[70px_18px_1fr] gap-3 border-b border-dk-line py-3 text-[13px] last:border-0">
               <span className="text-dk-muted tabular-nums" title={f.dateTime(r.at)}>{f.time(r.at)}</span>
-              <i aria-hidden className="mt-[5px] h-2.5 w-2.5 rotate-45 bg-brand" />
+              <i aria-hidden className="mt-1 h-2.5 w-2.5 rotate-45 bg-brand" />
               <div className="min-w-0 break-words">
                 {r.who && (
                   <>
@@ -392,7 +392,7 @@ export function Timeline({ rows, empty, className = "max-w-[820px]", compact = f
                   </>
                 )}
                 {r.what}
-                {r.more && <div className="mt-0.5 text-[12px] text-dk-muted">{r.more}</div>}
+                {r.more && <div className="mt-0.5 text-xs text-dk-muted">{r.more}</div>}
               </div>
             </div>
           </div>
@@ -432,7 +432,7 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 export function Badge({ tone = "grey", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11px] font-semibold leading-[1.55] ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold leading-[1.55] ${tones[tone]}`}>{children}</span>;
 }
 
 /* Diwan's buttons are the mock-up's pills (the shared .dk-btn): the main action black, the second white with
@@ -465,9 +465,9 @@ export function DataTable({ head, children, empty, dense = false, fit = false, c
     <div className={`${card} overflow-x-auto p-0 ${opens ? opensRows : ""}`}>
       <table className={`w-full text-sm ${fit ? "" : "min-w-[640px]"}`}>
         <thead>
-          <tr className="border-b border-dk-line text-start text-[12px] text-dk-muted">
+          <tr className="border-b border-dk-line text-start text-xs text-dk-muted">
             {head.map((h, i) => (
-              <th key={i} className={`${dense ? "whitespace-nowrap px-3" : "px-5"} py-3.5 text-start font-medium`}>
+              <th key={i} className={`${dense ? "whitespace-nowrap px-3" : "px-5"} py-4 text-start font-medium`}>
                 {/* the buttons' column has no word on screen; a screen reader still hears what it holds */}
                 {h === "" || h == null ? <span className="sr-only">{t("Actions", "الإجراءات")}</span> : h}
               </th>
@@ -611,7 +611,7 @@ function SkelHead({ actions = false, sub = true, accent = true }: { actions?: bo
       <div className="dk-phead">
         <div className="min-w-0 flex-1">
           <SkelLine text="font-display text-[32px] font-bold leading-[1.2] rtl:leading-[1.35]" bar="h-8 w-72 max-w-full" accent={accent} />
-          {sub && <SkelLine text="mt-1.5 text-[14px] leading-[1.55]" bar="h-3.5 w-80 max-w-full" />}
+          {sub && <SkelLine text="mt-2 text-sm leading-[1.55]" bar="h-3.5 w-80 max-w-full" />}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions === true ? <SkelBtn /> : actions}</div>}
       </div>
@@ -742,14 +742,14 @@ export function SkelBlock({ lines = 5 }: { lines?: number }) {
 export function SkelTable({ cols, rows = 8, dense = false }: { cols: number | React.ReactNode[]; rows?: number; dense?: boolean }) {
   const head = typeof cols === "number" ? null : cols;
   const n = typeof cols === "number" ? cols : cols.length;
-  const cell = dense ? "px-3 py-3.5" : "px-5 py-4";
+  const cell = dense ? "px-3 py-4" : "px-5 py-4";
   return (
     <div className={`${card} overflow-x-auto p-0`}>
       <table className="w-full min-w-[640px] text-sm">
         <thead>
-          <tr className="border-b border-dk-line text-start text-[12px] text-dk-muted">
+          <tr className="border-b border-dk-line text-start text-xs text-dk-muted">
             {Array.from({ length: n }, (_, i) => (
-              <th key={i} className={`${dense ? "whitespace-nowrap px-3" : "px-5"} py-3.5 text-start font-medium`}>
+              <th key={i} className={`${dense ? "whitespace-nowrap px-3" : "px-5"} py-4 text-start font-medium`}>
                 {head ? head[i] : <Bone className="h-3 w-16" />}
               </th>
             ))}
@@ -956,7 +956,7 @@ export function SavedNote({ note }: { note: SavedNoteState | null }) {
   return (
     <p
       role="status"
-      className={`pointer-events-none absolute bottom-full start-0 mb-2 flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-success transition-opacity duration-500 motion-reduce:transition-none ${note && note.step < 2 ? "opacity-100" : "opacity-0"}`}
+      className={`pointer-events-none absolute bottom-full start-0 mb-2 flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-success transition-opacity duration-500 motion-reduce:transition-none ${note && note.step < 2 ? "opacity-100" : "opacity-0"}`}
     >
       {note && (
         <>

@@ -3,7 +3,7 @@
 import { useNews } from "@/components/diwan/badges";
 import { useEffect, useId, useState } from "react";
 import { Select, statusOptions, storeLink } from "@/components/diwan/shopBits";
-import { Accent, downloadCsv, Empty, Fresh, ListTop, Loaded, LoadMore, PageHelp, send, useFmt, useMore, useT } from "@/components/diwan/ui";
+import { Accent, downloadCsv, Empty, ListTop, Loaded, LoadMore, PageHead, send, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
 import { PLAN_STATES } from "@/components/plans";
@@ -130,21 +130,14 @@ export default function ShopsPage() {
   const narrowed = !!q || chosen > (filters.status ? 1 : 0);
   return (
     <div className="stores">
-      <div className="stores__top">
-        <div>
-          <div className="relative flex items-center gap-2.5">
-            <h1>
-              {t("Every ", "كل ")}
-              <Accent>{t("store", "متجر")}</Accent>
-              {t(" in one place", " في مكان واحد")}
-            </h1>
-            <PageHelp />
-          </div>
-          <p>{t("Click a store to see its history and notes.", "انقر على متجر لترى سجله وملاحظاته.")}</p>
-          <div className="mt-1">
-            <Fresh s={s} />
-          </div>
-        </div>
+      {/* the same head as every Diwan page: its name, its line, what it is for, when it was read */}
+      <PageHead
+        title={t("Stores", "المتاجر")}
+        headline={<>{t("Every ", "كل ")}<Accent>{t("store", "متجر")}</Accent>{t(" in one place", " في مكان واحد")}</>}
+        sub={t("Click a store to see its history and notes.", "انقر على متجر لترى سجله وملاحظاته.")}
+        fresh={s}
+        actions={
+          <>
         {(!s.data || s.data.canExport) && (
           <button type="button" className="plain" onClick={exportCsv} disabled={exporting || !s.data?.total}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -153,7 +146,9 @@ export default function ShopsPage() {
             {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}
           </button>
         )}
-      </div>
+          </>
+        }
+      />
 
       <ListTop s={s} none={nothingAtAll} skeleton={<StoreTotalsSkeleton />}>
       {s.data && <StoreTotals totals={s.data.totals} value={filters.status} onPick={setFilter("status")} />}
@@ -172,7 +167,7 @@ export default function ShopsPage() {
         <button type="button" className="plain" aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
           <FilterGlyph size={19} />
           {t("Filters", "التصفية")}
-          {chosen > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold tabular-nums text-onink">{chosen}</span>}
+          {chosen > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-2 text-xs font-bold tabular-nums text-onink">{chosen}</span>}
         </button>
         {chosen > 0 && (
           <button type="button" className="plain" onClick={() => setList({ status: "", setup: "", published: "", ship: "", plan: "" })}>

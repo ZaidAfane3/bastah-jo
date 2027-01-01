@@ -20,11 +20,11 @@ export default function Loading() {
         </div>
         <div className="rounded-2xl bg-card p-6 ring-1 ring-fg/[0.08] sm:p-7">
           <span className={`${bone} h-5 w-32`} />
-          <span className={`${bone} mt-2.5 h-3.5 w-full`} />
+          <span className={`${bone} mt-3 h-3.5 w-full`} />
           <div className="mt-6 space-y-5">
             {[0, 1].map((i) => (
               <div key={i}>
-                <span className={`${bone} mb-2.5 h-3 w-20`} />
+                <span className={`${bone} mb-3 h-3 w-20`} />
                 <span className="block h-11 w-full rounded-xl bg-fg/10" />
               </div>
             ))}

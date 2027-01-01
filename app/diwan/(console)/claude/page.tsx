@@ -39,20 +39,20 @@ export default function StaffClaudePage() {
     s.reload();
   }
 
-  const heading = "mb-3 mt-7 text-[15px] font-bold";
+  const heading = "mb-3 mt-7 text-base font-bold";
   return (
     <div>
       <PageHead
         title={t("Diwan in Claude", "Diwan في Claude")}
-        headline={<>{t("Diwan in ", "Diwan في ")}<Accent>Claude</Accent></>}
+        headline={<>{t("Ask in ", "اسأل ")}<Accent>{t("your own words", "بكلماتك")}</Accent></>}
         sub={t("Ask Claude about the platform in your own words. It only reads.", "اسأل Claude عن المنصة بكلماتك. يقرأ فقط.")}
       />
       <Loaded s={s} skeleton={<ClaudeSkeleton />}>
         {(d) => (
           <>
             <section className={`${card} max-w-[820px]`}>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-[15px] font-bold">{t("Connect Claude to Diwan", "اربط Claude بـ Diwan")}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-base font-bold">{t("Connect Claude to Diwan", "اربط Claude بـ Diwan")}</h2>
                 <Badge tone={d.on ? "green" : "grey"}>{d.on ? t("On", "مفعّل") : t("Off", "متوقف")}</Badge>
               </div>
               {!d.on && (
@@ -61,10 +61,10 @@ export default function StaffClaudePage() {
                   <Link href="/diwan/settings#diwan-claude" className={link}>{t("Platform settings", "إعدادات المنصة")}</Link>.
                 </p>
               )}
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] bg-dk-soft px-3.5 py-3">
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] bg-dk-soft px-4 py-3">
                 <div className="min-w-0 flex-1 basis-[200px]">
                   <p className="text-xs font-semibold text-dk-muted">{t("Diwan's address for Claude", "عنوان Diwan في Claude")}</p>
-                  <p dir="ltr" className="mt-0.5 break-all font-mono text-[13.5px] font-semibold rtl:text-right">{STAFF_MCP_ADDRESS}</p>
+                  <p dir="ltr" className="mt-0.5 break-all font-mono text-sm font-semibold rtl:text-right">{STAFF_MCP_ADDRESS}</p>
                 </div>
                 <CopyButton value={STAFF_MCP_ADDRESS} label={t("Copy the address", "نسخ العنوان")} />
               </div>
@@ -80,7 +80,7 @@ export default function StaffClaudePage() {
                   </li>
                 ))}
               </ol>
-              <ul className="mt-5 grid list-disc gap-1.5 ps-5 text-[13px] leading-relaxed text-dk-muted">
+              <ul className="mt-5 grid list-disc gap-2 ps-5 text-[13px] leading-relaxed text-dk-muted">
                 <li>{t("It gives store names, plans, totals and ticket subjects. Never the details in a merchant's account, a store's customer list, the messages inside a ticket, receipts or passwords.", "يعطي أسماء المتاجر وباقاتها والمجاميع ومواضيع التذاكر. ولا يعطي أبدًا بيانات حساب التاجر، أو قائمة عملاء المتجر، أو الرسائل داخل التذاكر، أو الإيصالات، أو كلمات المرور.")}</li>
                 <li>{t("Store names and ticket subjects are shown as merchants wrote them. Emails and phone numbers in them are hidden where we can spot them, but a person's name typed there can reach Claude.", "تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude.")}</li>
                 <li>{t("The answers go to Claude and stay in your chat there. Keep that chat to yourself.", "تذهب الإجابات إلى Claude وتبقى في محادثتك هناك. لا تشاركها مع أحد.")}</li>

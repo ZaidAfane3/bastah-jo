@@ -72,7 +72,7 @@ export default function FunnelPage() {
                   "كل مرحلة تعد المتاجر التي وصلتها بغض النظر عن الترتيب، لذا قد تكون مرحلة لاحقة أعلى من سابقتها.",
                 )}
               </p>
-              <ul className="grid gap-x-4 gap-y-1 text-[12px] text-dk-muted sm:grid-cols-2">
+              <ul className="grid gap-x-4 gap-y-1 text-xs text-dk-muted sm:grid-cols-2">
                 {steps.slice(1).map((st) => (
                   <li key={st.label}>
                     <b className="font-semibold text-dk-ink">{st.label}</b>: {pct(st.n, d.signed_up)} {t("of sign-ups", "من التسجيلات")}
@@ -102,7 +102,7 @@ function HeardCard({ h }: { h: Heard }) {
       <p className="mt-0.5 text-sm text-muted">
         {t("What new merchants answered after signing in. One answer each.", "ما أجاب به التجار الجدد بعد تسجيل دخولهم. إجابة واحدة لكل تاجر.")}
       </p>
-      <ul className="mt-4 space-y-2.5">
+      <ul className="mt-4 space-y-3">
         {h.choices.map((c, i) => {
           const label = c.label ? t(c.label.en, c.label.ar) : c.id === "other" ? t("Other", "أخرى") : t(`${c.id} (removed)`, `${c.id} (محذوف)`);
           const share = answered ? c.n / answered : 0;
@@ -137,8 +137,8 @@ function OtherNotes({ notes }: { notes: Heard["notes"] }) {
   const [all, setAll] = useState(false);
   if (!notes.length) return null;
   return (
-    <div className="mt-2.5">
-      <ul className="space-y-1.5">
+    <div className="mt-3">
+      <ul className="space-y-2">
         {(all ? notes : notes.slice(0, NOTES_FIRST)).map((n) => (
           <li key={n.id} className="rounded-xl bg-soft/70 px-3 py-2 text-sm">
             <p dir="auto" className="[overflow-wrap:anywhere] ltr:text-left rtl:text-right">{n.note}</p>

@@ -108,8 +108,8 @@ export default function PagesPage() {
         title={t("Articles for merchants", "مقالات للتجار")}
         headline={
           <>
-            {t("Articles for ", "مقالات ")}
-            <Accent>{t("merchants", "للتجار")}</Accent>
+            {t("Guides merchants ", "أدلة ")}
+            <Accent>{t("read", "يقرؤها التجار")}</Accent>
           </>
         }
         actions={!form && <Btn onClick={() => setForm(blank())}>{t("New article", "مقال جديد")}</Btn>}
@@ -180,7 +180,7 @@ function PageRow({ r, d, ring, onEdit, beforeDelete, onDeleted, reload }: {
     );
   };
 
-  const cell = "px-5 py-3.5 align-top";
+  const cell = "px-5 py-4 align-top";
   return (
     <>
       <tr id={`row-${r.id}`} className={ring}>
@@ -341,7 +341,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
   );
   const opened = (
     <>
-      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted"><span aria-hidden className="rtl:-scale-x-100">←</span>{w.back}</span>
+      <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted"><span aria-hidden className="rtl:-scale-x-100">←</span>{w.back}</span>
       <PageArticle page={page} lang={L} />
     </>
   );

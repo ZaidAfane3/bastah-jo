@@ -87,8 +87,8 @@ export default function ThemesPage() {
         title={t("Themes", "الثيمات")}
         headline={
           <>
-            {t("Bastah ", "ثيمات ")}
-            <Accent>{t("themes", "بسطة")}</Accent>
+            {t("How stores ", "كيف ")}
+            <Accent>{t("look", "تبدو المتاجر")}</Accent>
           </>
         }
         actions={
@@ -200,21 +200,21 @@ function ThemeCard({ theme: th, row, nums: n, onOpen }: { theme: ThemeInfo; row?
         <div className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] [transition-timing-function:var(--dk-ease)] group-hover:scale-[1.04] motion-reduce:transform-none" aria-hidden="true">
           <ThemePreview theme={th} height="100%" sample />
         </div>
-        <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-[12px] bg-fg/70 px-3 py-2.5 text-white backdrop-blur-[10px]">
+        <div className="absolute inset-x-2.5 bottom-3 flex items-center justify-between gap-2 rounded-[12px] bg-fg/70 px-3 py-3 text-white backdrop-blur-[10px]">
           <div className="min-w-0">
             <b dir="auto" className="block max-w-full truncate font-display font-bold">{t(th.name.en, th.name.ar)}</b>
-            <small className="block text-[12px] text-[rgb(var(--muted-on-dark))]">{th.price > 0 ? f.jod(th.price) : t("Free", "مجاني")}</small>
+            <small className="block text-xs text-[rgb(var(--muted-on-dark))]">{th.price > 0 ? f.jod(th.price) : t("Free", "مجاني")}</small>
           </div>
           <span aria-hidden className="rtl:-scale-x-100">→</span>
         </div>
         <button type="button" onClick={onOpen} aria-label={t(th.name.en, th.name.ar)} className="absolute inset-0 z-10 rounded-[18px] focus-visible:outline-none" />
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
+      <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
         {row ? <Badge tone={statusTone[row.status]}>{w.status(row.status)}</Badge> : <Badge tone="grey">{t("Free for every store", "مجاني لكل متجر")}</Badge>}
         {row?.featured && <Badge tone="primary">★ {t("Featured", "مميّز")}</Badge>}
         {row?.source === "design" && <Badge tone="blue">{t("Made in Diwan", "صُنع في Diwan")}</Badge>}
       </div>
-      <p className="mt-1.5 px-1 text-xs text-muted">
+      <p className="mt-2 px-1 text-xs text-muted">
         {f.count(n.stores, ["store uses it", "stores use it"], { one: "يستخدمه متجر واحد", two: "يستخدمه متجران", few: "متاجر تستخدمه", many: "متجرًا يستخدمه" })}
         {row && ` · ${t(`${f.num(n.bought)} bought`, `اشتراه ${f.num(n.bought)}`)}`}
         {row && ` · ${t("place", "الترتيب")} ${f.num(row.sort)}`}
@@ -273,7 +273,7 @@ function Num({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-xl bg-soft px-2 py-3 text-center">
       <p className="text-lg font-bold tabular-nums">{value}</p>
-      <p className="text-[11px] text-muted">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
     </div>
   );
 }
@@ -343,7 +343,7 @@ function OrderThemes({ entries, rows, reload, onClose }: { entries: Entry[]; row
           return (
             <OrderRow key={id} value={id} first={still || i === 0} last={still || i === ids.length - 1} onUp={() => move(i, -1)} onDown={() => move(i, 1)} words={{ drag: t(`Drag ${name}`, `اسحب ${name}`), up: t(`Move ${name} up`, `انقل ${name} للأعلى`), down: t(`Move ${name} down`, `انقل ${name} للأسفل`) }}>
               <span className="w-7 shrink-0 text-center text-xs tabular-nums text-muted">{f.num(from + i + 1)}</span>
-              <b dir="auto" className="min-w-0 flex-1 truncate py-2.5 text-start text-sm font-semibold">{name}</b>
+              <b dir="auto" className="min-w-0 flex-1 truncate py-3 text-start text-sm font-semibold">{name}</b>
               {e && e.row.status !== "live" && <Badge tone={statusTone[e.row.status]}>{w.status(e.row.status)}</Badge>}
               {e && <span className="shrink-0 px-1 text-xs text-muted">{e.row.price > 0 ? f.jod(e.row.price) : t("Free", "مجاني")}</span>}
             </OrderRow>
@@ -447,7 +447,7 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
           <ThemePreview theme={th} height="min(70vh, 640px)" scroll sample />
         </div>
         <div className="border-t border-fg/10 lg:min-h-0 lg:overflow-y-auto lg:border-s lg:border-t-0">
-          <div className="flex flex-wrap items-center gap-1.5 px-5 pt-4">
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
             <Badge tone={statusTone[row.status]}>{w.status(row.status)}</Badge>
             <PriceBadge price={row.price} />
             {row.featured && <Badge tone="primary">★ {t("Featured", "مميّز")}</Badge>}
@@ -635,7 +635,7 @@ function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row
 
   /* no maxLength: a browser cuts a pasted text at it without a word; Save says what is too long (listingProblem) */
   const Pair = ({ label, v, set, ml = false, phv }: { label: string; v: { en: string; ar: string }; set: (x: { en: string; ar: string }) => void; ml?: boolean; phv?: { en: string; ar: string } }) => (
-    <fieldset className="space-y-1.5">
+    <fieldset className="space-y-2">
       <legend className="mb-1 text-sm font-semibold">{label}</legend>
       {(["en", "ar"] as const).map((l) =>
         ml ? (
@@ -784,7 +784,7 @@ function NewTheme({ from, taken, onClose, onMade }: { from: ThemeInfo[]; taken: 
     <Modal label={t("New theme", "ثيم جديد")} onClose={close} wide={false}>
       <form onSubmit={make} className="space-y-4 overflow-y-auto p-5">
         <p className="text-sm text-muted">{t("It starts hidden: only staff see it. Then change its look in the designer, write its details, and put it in the store.", "يبدأ مخفيًا يراه الفريق فقط. بعدها غيّر شكله في المصمّم، واكتب تفاصيله، ثم انشره في المتجر.")}</p>
-        <fieldset disabled={busy} className="space-y-1.5">
+        <fieldset disabled={busy} className="space-y-2">
           <legend className="mb-1 text-sm font-semibold">{t("Name", "الاسم")}</legend>
           <input dir="ltr" lang="en" className={field} placeholder="In English" aria-label={t("Name in English", "الاسم بالإنجليزية")} value={name.en} onChange={(e) => setName({ ...name, en: e.target.value })} autoFocus />
           <input dir="rtl" lang="ar" className={field} placeholder="بالعربية" aria-label={t("Name in Arabic", "الاسم بالعربية")} value={name.ar} onChange={(e) => setName({ ...name, ar: e.target.value })} />

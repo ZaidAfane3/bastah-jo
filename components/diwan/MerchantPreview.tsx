@@ -54,7 +54,7 @@ export function PreviewPanel({ look, setLook, caption, tools, children }: {
     <section aria-label={t("How merchants see it", "كيف يراه التجار")} className="rounded-2xl bg-soft/60 p-3 ring-1 ring-fg/10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold">{t("How merchants see it", "كيف يراه التجار")}</p>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {tools}
           <div className="flex gap-0.5 rounded-lg bg-fg/[0.06] p-0.5" role="group" aria-label={t("Preview language", "لغة المعاينة")}>
             {(["ar", "en"] as const).map((l) => (

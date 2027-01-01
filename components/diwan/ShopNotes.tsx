@@ -59,7 +59,7 @@ export function ShopNotes({ shopId }: { shopId: string }) {
 
   return (
     <section aria-labelledby="shop-notes" className="mb-6">
-      <h3 id="shop-notes" className="mb-2 text-[14px] font-semibold">
+      <h3 id="shop-notes" className="mb-2 text-sm font-semibold">
         {t("Internal notes", "ملاحظات داخلية")}
       </h3>
       {s.error && !notes.length ? (
@@ -72,7 +72,7 @@ export function ShopNotes({ shopId }: { shopId: string }) {
                 {n.body}
               </span>
               {n.author && <span className="diwan-note-quiet"> - <bdi>{n.author}</bdi></span>}
-              <span className="diwan-note-quiet mt-1.5 block text-[12px]">{f.dateTime(n.created_at)}</span>
+              <span className="diwan-note-quiet mt-2 block text-xs">{f.dateTime(n.created_at)}</span>
             </StickyNote>
           ))}
         </div>
@@ -99,7 +99,7 @@ export function ShopNotes({ shopId }: { shopId: string }) {
         </SaveBtn>
       </div>
       {err && (
-        <p role="alert" className="mt-1.5 text-[12.5px] text-dk-bad">
+        <p role="alert" className="mt-2 text-[13px] text-dk-bad">
           {err}
         </p>
       )}

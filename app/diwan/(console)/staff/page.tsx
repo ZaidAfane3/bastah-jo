@@ -194,17 +194,17 @@ export default function StaffPage() {
                 the app adds: the email, access, whether the email is confirmed, the last sign-in and the buttons. No role and
                 no 2-step pill: Diwan has no roles (19 Nov) and staff 2-step is off (23 Nov), so the owner decides those. */}
             {d.staff.length === 0 && <Empty title={t("No staff yet.", "لا يوجد فريق بعد.")} />}
-            <div className="diwan-stagger grid grid-cols-1 gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
+            <div className="diwan-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {d.staff.map((m) => {
                 const self = m.id === d.me;
                 return (
                   <section key={m.id} className={`${card} ${cardHov} flex flex-col items-center text-center ${m.active ? "" : "opacity-60"}`}>
-                    <span aria-hidden className="mb-2.5 grid h-14 w-14 place-items-center rounded-full bg-dk-soft text-[20px] font-bold">
+                    <span aria-hidden className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-dk-soft text-xl font-bold">
                       {(m.name || m.email || "?").trim().charAt(0).toUpperCase()}
                     </span>
-                    <b className="font-display font-semibold">{m.name}{self && <span className="ms-1.5 text-xs font-normal text-muted">{t("(you)", "(أنت)")}</span>}</b>
-                    <HiddenEmail lang={lang} email={m.email} className="text-[12.5px] text-dk-muted" />
-                    <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+                    <b className="font-display font-semibold">{m.name}{self && <span className="ms-2 text-xs font-normal text-muted">{t("(you)", "(أنت)")}</span>}</b>
+                    <HiddenEmail lang={lang} email={m.email} className="text-[13px] text-dk-muted" />
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
                       {m.active ? <Badge tone="green">{t("Active", "نشط")}</Badge> : <Badge tone="red">{t("No access", "بلا دخول")}</Badge>}
                       {/* confirmed: a code sent to it was typed (at a sign-in, or when it was changed) */}
                       {m.emailConfirmed ? <Badge tone="green">{t("Email confirmed", "البريد مؤكَّد")}</Badge> : <Badge tone="amber">{t("Email not confirmed yet", "البريد غير مؤكَّد بعد")}</Badge>}
@@ -216,7 +216,7 @@ export default function StaffPage() {
                       {m.sessions > 0 && <> · {f.count(m.sessions, ["open session", "open sessions"], { one: "جلسة مفتوحة واحدة", two: "جلستان مفتوحتان", few: "جلسات مفتوحة", many: "جلسة مفتوحة" })}</>}
                     </p>
                     <div className="mt-auto pt-3">
-                      <div className="flex flex-wrap justify-center gap-1.5">
+                      <div className="flex flex-wrap justify-center gap-2">
                         {!self && (m.active ? (
                           <Btn
                             kind="ghost"
@@ -368,7 +368,7 @@ function FixEmailDialog({ m, why, onClose, onSaved }: { m: Member; why: (r: { st
       }
     >
       <div ref={saving.hold}>
-      <label htmlFor="st-fix-email" className="mb-1.5 block text-sm font-medium">{t("The right email", "البريد الصحيح")}</label>
+      <label htmlFor="st-fix-email" className="mb-2 block text-sm font-medium">{t("The right email", "البريد الصحيح")}</label>
       <input id="st-fix-email" type="email" dir="ltr" className={field} required maxLength={EMAIL_MAX} value={email} onChange={(e) => setEmail(e.target.value)} data-autofocus />
       <div className="mt-4">
         <OwnPasswordField t={t} value={myPassword} onChange={setMyPassword} />
@@ -404,7 +404,7 @@ function AddForm({ onDone, why }: { onDone: (text: string, added: Shown) => void
       );
     else setErr(why(r));
   };
-  const label = "mb-1.5 block text-sm font-medium";
+  const label = "mb-2 block text-sm font-medium";
   return (
     <form ref={adding.hold} onSubmit={submit} className={`${card} mb-6 grid gap-4 sm:grid-cols-2`}>
       <div>

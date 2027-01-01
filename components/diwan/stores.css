@@ -7,11 +7,10 @@
 .diwan-page:has(.stores) { max-width: 1654px; }
 
 .stores { container-type: inline-size; color: rgb(var(--dk-ink)); font-size: 16px; line-height: 1.6; --ease: cubic-bezier(.22, .8, .25, 1); }
-.stores :is(h1, h2, p, ul) { margin: 0; padding: 0; }
+.stores :is(h1, h2, p, ul):not(.dk-phead *) { margin: 0; padding: 0; }
 .stores ul { list-style: none; }
 
 .stores__top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
-.stores h1 { font-size: 42px; line-height: 62px; font-weight: 700; }
 .stores__top p { color: rgb(var(--dk-muted)); }
 .stores .plain { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0; border: 0; border-radius: 6px; background: none; font-weight: 700; cursor: pointer; }
 .stores .plain:hover:not(:disabled), .stores .plain[aria-expanded="true"] { color: rgb(var(--primary)); }

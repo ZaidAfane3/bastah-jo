@@ -178,7 +178,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
               <h3 className="mb-2 text-sm font-semibold">{t("History", "السجل")}</h3>
               <ol className="space-y-2 text-sm">
                 {history.map((h, i) => (
-                  <li key={i} className="rounded-lg bg-fg/[0.03] p-2.5">
+                  <li key={i} className="rounded-lg bg-fg/[0.03] p-3">
                     <p className="text-xs text-muted">
                       {f.dateTime(h.at)} · {h.by ?? t("a former staff member", "عضو سابق")}
                     </p>

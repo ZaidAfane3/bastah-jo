@@ -115,7 +115,7 @@ export default function FeedbackPage() {
                     <span dir="ltr">#{r.number}</span> <bdi>{r.subject}</bdi>
                   </Link>
                   <p dir="auto" className="line-clamp-4 whitespace-pre-wrap break-words text-sm ltr:text-left rtl:text-right">{r.preview}</p>
-                  {r.where && <p className="rounded-lg bg-soft px-2.5 py-1.5 text-xs text-muted"><span className="font-semibold">{t("Where: ", "المكان: ")}</span>{r.where}</p>}
+                  {r.where && <p className="rounded-lg bg-soft px-3 py-2 text-xs text-muted"><span className="font-semibold">{t("Where: ", "المكان: ")}</span>{r.where}</p>}
                   {!!r.pictures.length && (
                     <div className="flex flex-wrap gap-2">
                       {r.pictures.map((p) => (
@@ -130,7 +130,7 @@ export default function FeedbackPage() {
                     <ShopAndOwner id={r.accountId} shop={r.shop} owner={r.owner} truncate className="min-w-0 flex-1 text-xs" />
                     <select
                       aria-label={t("Status", "الحالة")}
-                      className="h-8 rounded-full border border-control bg-white px-2.5 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                      className="h-8 rounded-full border border-control bg-white px-3 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary"
                       value={r.status}
                       disabled={busy === r.number}
                       onChange={(e) => void setStatusOf(r.number, e.target.value)}

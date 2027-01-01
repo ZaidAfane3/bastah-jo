@@ -36,7 +36,7 @@ export function OwnPasswordField({ t, value, onChange }: { t: T; value: string; 
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
         {t("Your own password, to confirm *", "كلمة مرورك أنت، للتأكيد *")}
       </label>
       <input

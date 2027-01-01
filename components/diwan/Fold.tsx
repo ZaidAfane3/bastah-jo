@@ -97,7 +97,7 @@ export function Fold({ id, title, sub, word, good = false, needs, soon = false, 
             className="flex w-full items-start gap-3 rounded-[18px] p-5 text-start transition hover:bg-fg/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {mark}
                 <span id={`${id}-name`} className={`text-base font-bold ${soon ? "text-muted" : ""}`}>{title}</span>
                 <span id={`${id}-state`} className="flex flex-wrap items-center gap-2">

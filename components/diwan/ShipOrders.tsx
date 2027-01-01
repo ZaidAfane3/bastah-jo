@@ -124,16 +124,16 @@ export function ShipOrders() {
         </div>
         {/* the speed filter: every order, or one speed (beside the heading, as the mock-up has it) */}
         {!s.data && !s.error ? (
-          <Busy className="flex gap-1.5">{[46, 87, 79, 91].map((w) => <Bone key={w} className="h-9" style={{ width: w }} />)}</Busy>
+          <Busy className="flex gap-2">{[46, 87, 79, 91].map((w) => <Bone key={w} className="h-9" style={{ width: w }} />)}</Busy>
         ) : !nothingAtAll && (
-        <div role="group" aria-label={t("Speed", "السرعة")} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t("Speed", "السرعة")} className="flex flex-wrap gap-2">
           {(["all", ...SHIP_LEVELS] as const).map((k) => (
             <button
               key={k}
               type="button"
               aria-pressed={speed === k}
               onClick={() => (setSpeed(k), setOpen(null))}
-              className={`h-9 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${speed === k ? "border-dk-ink bg-dk-ink text-white" : "border-fg/15 bg-card hover:bg-soft"}`}
+              className={`h-9 rounded-full border px-4 text-[13px] font-medium transition-colors ${speed === k ? "border-dk-ink bg-dk-ink text-white" : "border-fg/15 bg-card hover:bg-soft"}`}
             >
               {k === "all" ? t("All", "الكل") : t(LEVEL_NAMES[k].en, LEVEL_NAMES[k].ar)}
             </button>
@@ -154,7 +154,7 @@ export function ShipOrders() {
                 type="button"
                 aria-pressed={tab === k}
                 onClick={() => (setTab(k), setOpen(null))}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${tab === k ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? "bg-ink text-onink" : "bg-card ring-1 ring-fg/10 hover:bg-soft"}`}
               >
                 {t(STATE[k].en, STATE[k].ar)}
               </button>
@@ -174,7 +174,7 @@ export function ShipOrders() {
       />
       </ListTop>
 
-      {done && <p role="status" className="mb-3 rounded-xl bg-success-tint px-4 py-2.5 text-sm text-success ring-1 ring-success/25">{done}</p>}
+      {done && <p role="status" className="mb-3 rounded-xl bg-success-tint px-4 py-3 text-sm text-success ring-1 ring-success/25">{done}</p>}
 
       <Loaded s={s} skeleton={<ShipOrderCardsSkeleton />}>
         {(d) =>
@@ -225,7 +225,7 @@ function OrderCard({ o, open, onToggle, onChanged, onStale }: { o: ShipOrder; op
         }}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span dir="ltr" className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-[13px] font-bold text-primary ring-1 ring-primary/20">#{o.number}</span>
+          <span dir="ltr" className="rounded-lg bg-primary/10 px-3 py-1 font-mono text-[13px] font-bold text-primary ring-1 ring-primary/20">#{o.number}</span>
           <Badge tone={st.tone}>{t(st.en, st.ar)}</Badge>
           <SpeedBadge level={o.level} lang={lang} />
           {/* the speed's delivery fee beside its badge, as the mock-up's list has it (the details below keep it too) */}
@@ -331,7 +331,7 @@ function Details({ o }: { o: ShipOrder }) {
         {o.items.length ? (
           <ul className="divide-y divide-fg/[0.06]">
             {o.items.map((x, i) => (
-              <li key={i} className="flex gap-2 py-1.5">
+              <li key={i} className="flex gap-2 py-2">
                 <span dir="ltr" className="shrink-0 font-semibold tabular-nums">{f.num(x.qty)} ×</span>
                 <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">
                   {x.name}

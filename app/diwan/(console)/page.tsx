@@ -70,9 +70,9 @@ export default function OverviewPage() {
       />
       <Loaded s={s} skeleton={<HomeSkeleton />}>
         {(d) => (
-          <div className="space-y-[18px]">
+          <div className="space-y-5">
             {/* what waits for the team: three tiles in one row, the first dark, each opening its page */}
-            <div className="diwan-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+            <div className="diwan-stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 { n: d.waiting.proofs, label: t("Courier proofs to review", "إثباتات توصيل للمراجعة"), href: "/diwan/documents", hot: true },
                 { n: d.waiting.tickets, label: t("Open tickets", "تذاكر مفتوحة"), href: "/diwan/tickets" },
@@ -81,12 +81,12 @@ export default function OverviewPage() {
                 <Link
                   key={q.href}
                   href={q.href}
-                  className={`flex flex-col gap-1.5 rounded-[18px] border p-4 text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--dk-ease)] hover:-translate-y-0.5 hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none ${
+                  className={`flex flex-col gap-2 rounded-[18px] border p-4 text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--dk-ease)] hover:-translate-y-0.5 hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none ${
                     q.hot ? "border-dk-ink bg-dk-ink text-white" : "border-dk-line bg-white"
                   }`}
                 >
-                  <span className={`font-display text-[30px] font-bold leading-none tabular-nums ${q.hot ? "text-brand" : ""}`}>{f.num(q.n)}</span>
-                  <span className={`text-[12px] ${q.hot ? "text-[rgb(var(--muted-on-dark))]" : "text-dk-muted"}`}>{q.label}</span>
+                  <span className={`font-display text-[32px] font-bold leading-none tabular-nums ${q.hot ? "text-brand" : ""}`}>{f.num(q.n)}</span>
+                  <span className={`text-xs ${q.hot ? "text-[rgb(var(--muted-on-dark))]" : "text-dk-muted"}`}>{q.label}</span>
                 </Link>
               ))}
             </div>
@@ -96,31 +96,31 @@ export default function OverviewPage() {
                 href="/diwan/payments"
                 className="flex items-center gap-3 rounded-[18px] border border-dk-line bg-white px-4 py-3 text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--dk-ease)] hover:-translate-y-0.5 hover:shadow-[var(--dk-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none"
               >
-                <span className="font-display text-[20px] font-bold leading-none tabular-nums">{f.num(d.waiting.transfers)}</span>
-                <span className="text-[12px] text-dk-muted">{t("Transfers to confirm", "تحويلات بانتظار التأكيد")}</span>
+                <span className="font-display text-xl font-bold leading-none tabular-nums">{f.num(d.waiting.transfers)}</span>
+                <span className="text-xs text-dk-muted">{t("Transfers to confirm", "تحويلات بانتظار التأكيد")}</span>
               </Link>
             )}
 
-            <div className="diwan-stagger grid grid-cols-1 gap-[18px] xl:grid-cols-12">
+            <div className="diwan-stagger grid grid-cols-1 gap-5 xl:grid-cols-12">
               {/* the newest stores: a click on a row opens the store */}
               <section className={`${card} min-w-0 xl:col-span-8`}>
-                <div className="mb-3.5 flex items-center justify-between gap-2.5">
-                  <h2 className="text-[16px] font-semibold">{t("New stores", "متاجر جديدة")}</h2>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">{t("New stores", "متاجر جديدة")}</h2>
                   <TextLink href="/diwan/shops">{t("All stores", "كل المتاجر")}</TextLink>
                 </div>
                 <StoresTable rows={d.newest} onOpen={(id) => router.push(`/diwan/shops/${id}`)} />
               </section>
               {/* the onboarding funnel and, under it, the team's latest internal note about a store */}
               <section className={`${card} min-w-0 xl:col-span-4`}>
-                <div className="mb-3.5 flex items-center justify-between gap-2.5">
-                  <h2 className="text-[16px] font-semibold">{t("Onboarding funnel", "مراحل البدء")}</h2>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">{t("Onboarding funnel", "مراحل البدء")}</h2>
                   <TextLink href="/diwan/funnel">{t("Details", "التفاصيل")}</TextLink>
                 </div>
                 <Loaded s={funnel} skeleton={<div className="h-[240px] animate-pulse rounded-[10px] bg-dk-soft motion-reduce:animate-none" />}>
                   {(fd) => <FunnelBars d={fd} />}
                 </Loaded>
                 {d.note && (
-                  <Link href={`/diwan/shops/${d.note.shop}`} className="diwan-note mt-[18px] block">
+                  <Link href={`/diwan/shops/${d.note.shop}`} className="diwan-note mt-5 block">
                     {t("Internal note: ", "ملاحظة داخلية: ")}
                     {d.note.store && <b dir="auto">«{d.note.store}» </b>}
                     <span dir="auto" className="whitespace-pre-line">{d.note.body}</span>
@@ -131,23 +131,23 @@ export default function OverviewPage() {
 
               {/* sales across all stores: the dark patterned card, the total and one bar a day (a month for All) */}
               <section className="diwan-pattern min-w-0 rounded-[18px] border border-dk-ink bg-dk-ink p-5 text-white xl:col-span-6">
-                <div className="mb-3.5 flex items-center justify-between gap-2.5">
-                  <h2 className="text-[16px] font-semibold">{t("Sales across all stores", "مبيعات كل المتاجر")}</h2>
-                  <span className="text-[12px] text-[rgb(var(--muted-on-dark))]">{periodWord}</span>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">{t("Sales across all stores", "مبيعات كل المتاجر")}</h2>
+                  <span className="text-xs text-[rgb(var(--muted-on-dark))]">{periodWord}</span>
                 </div>
                 {/* what is counted: orders placed on store pages (server/orderSql.ts SALE_MOVES_SQL), not the ones merchants add by
                     hand, so it is smaller than the Stores list's totals */}
-                <p className="-mt-2 mb-2 text-[12px] text-[rgb(var(--muted-on-dark))]">{t("Orders placed on store pages", "الطلبات من صفحات المتاجر")}</p>
+                <p className="-mt-2 mb-2 text-xs text-[rgb(var(--muted-on-dark))]">{t("Orders placed on store pages", "الطلبات من صفحات المتاجر")}</p>
                 <b className="font-display text-[40px] font-semibold text-white [unicode-bidi:isolate]">
-                  <Jod n={Number(d.sales.total)} lang={lang} fixed curClass="text-[14px] text-[rgb(var(--muted-on-dark))]" />
+                  <Jod n={Number(d.sales.total)} lang={lang} fixed curClass="text-sm text-[rgb(var(--muted-on-dark))]" />
                 </b>
                 <SalesBars bars={d.sales.bars} unit={d.sales.unit} />
               </section>
 
               {/* the latest tickets: number, subject, status, time ago; a row opens the ticket */}
               <section className={`${card} min-w-0 xl:col-span-6`}>
-                <div className="mb-3.5 flex items-center justify-between gap-2.5">
-                  <h2 className="text-[16px] font-semibold">{t("Latest tickets", "أحدث التذاكر")}</h2>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold">{t("Latest tickets", "أحدث التذاكر")}</h2>
                   <TextLink href="/diwan/tickets">{t("All tickets", "كل التذاكر")}</TextLink>
                 </div>
                 {d.tickets.length ? (
@@ -157,18 +157,18 @@ export default function OverviewPage() {
                         const st = TICKET_STATUS[x.status] ?? TICKET_STATUS.open;
                         return (
                           <tr key={x.number} onClick={() => router.push(`/diwan/tickets/${x.number}`)} className="cursor-pointer border-b border-dk-line transition-colors last:border-0 hover:bg-dk-soft">
-                            <td className="px-1.5 py-[11px] text-dk-muted">
+                            <td className="px-2 py-3 text-dk-muted">
                               <Link href={`/diwan/tickets/${x.number}`} onClick={(e) => e.stopPropagation()}>#{x.number}</Link>
                             </td>
-                            <td className="w-full max-w-0 px-1.5 py-[11px]">
+                            <td className="w-full max-w-0 px-2 py-3">
                               <span dir="auto" className="cut-end">{x.subject}</span>
                               {/* on a phone the status is under the subject: beside it, the subject had no room at all */}
                               <span className="mt-1 block sm:hidden"><Badge tone={st.tone}>{t(st.en, st.ar)}</Badge></span>
                             </td>
-                            <td className="px-1.5 py-[11px] max-sm:hidden">
+                            <td className="px-2 py-3 max-sm:hidden">
                               <Badge tone={st.tone}>{t(st.en, st.ar)}</Badge>
                             </td>
-                            <td className="whitespace-nowrap px-1.5 py-[11px] text-end text-dk-muted">{f.ago(x.updated_at)}</td>
+                            <td className="whitespace-nowrap px-2 py-3 text-end text-dk-muted">{f.ago(x.updated_at)}</td>
                           </tr>
                         );
                       })}
@@ -218,7 +218,7 @@ function SalesBars({ bars, unit }: { bars: Overview["sales"]["bars"]; unit: "day
         ))}
       </tbody>
     </table>
-    <div className="mt-4 flex h-[110px] items-end gap-[5px]" dir="ltr" aria-hidden>
+    <div className="mt-4 flex h-[110px] items-end gap-1" dir="ltr" aria-hidden>
       {bars.map((b, i) => {
         const v = Number(b.total);
         const day = dateText(b.at, lang, unit === "day" ? "dayMonthShort" : "monthShort");

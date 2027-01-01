@@ -57,7 +57,7 @@ export function PasswordField({
   const problem = value || checked ? problemOf(value) : null;
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">{label}</label>
       <div className="flex gap-2">
         {/* a password reads left to right in both languages; the field and its Show button follow it, so the button
             sits on the side the padding is kept for */}
@@ -81,7 +81,7 @@ export function PasswordField({
             aria-pressed={show}
             aria-controls={id}
             aria-label={show ? t("Hide the password", "إخفاء كلمة المرور") : t("Show the password", "إظهار كلمة المرور")}
-            className="absolute inset-y-1 end-1 rounded-lg px-2.5 text-xs font-semibold text-muted transition-colors hover:bg-fg/[0.05] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="absolute inset-y-1 end-1 rounded-lg px-3 text-xs font-semibold text-muted transition-colors hover:bg-fg/[0.05] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {show ? t("Hide", "إخفاء") : t("Show", "إظهار")}
           </button>
@@ -123,7 +123,7 @@ export function ShowPasswordOnce({ name, password, onClose }: { name: string; pa
       wide
       footer={<Btn type="submit">{t("Done", "تم")}</Btn>}
     >
-      <label htmlFor={boxId} className="mb-1.5 block text-sm font-medium">{t("Temporary password", "كلمة مرور مؤقتة")}</label>
+      <label htmlFor={boxId} className="mb-2 block text-sm font-medium">{t("Temporary password", "كلمة مرور مؤقتة")}</label>
       <div className="flex gap-2">
         <input
           ref={box}

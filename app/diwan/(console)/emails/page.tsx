@@ -85,7 +85,7 @@ function AllStores({ onOpen }: { onOpen: (id: string) => void }) {
                     {/* on a phone the way in stands under the name: the last column is past the table's edge there */}
                     <td className={`${td} max-w-[16rem]`}>
                       <ShopAndOwner id={r.id} shop={r.shopName} owner={r.ownerName} truncate />
-                      <span className="mt-1.5 block sm:hidden">{open(r)}</span>
+                      <span className="mt-2 block sm:hidden">{open(r)}</span>
                     </td>
                     <td className={td}>{r.failed ? <Count tone="red" n={r.failed} note={t(`last ${f.ago(r.lastFailed)}`, `آخرها ${f.ago(r.lastFailed)}`)} /> : <None />}</td>
                     <td className={td}>{r.waiting ? <Count tone="amber" n={r.waiting} note={t(`oldest ${f.ago(r.oldest)}`, `أقدمها ${f.ago(r.oldest)}`)} /> : <None />}</td>
@@ -124,7 +124,7 @@ function OneStore({ id, onClear }: { id: string; onClear: () => void }) {
       {x.count > 1 && <span className="block text-xs text-dk-muted">{f.count(x.count, ["email", "emails"], { one: "رسالة واحدة", two: "رسالتان", few: "رسائل", many: "رسالة" })}</span>}
     </>
   );
-  const heading = "mb-2 mt-6 text-[15px] font-bold";
+  const heading = "mb-2 mt-6 text-base font-bold";
   return (
     <>
       <ShopOnly id={id} name={s.data ? s.data.shopName || s.data.ownerName : null} onClear={onClear} />

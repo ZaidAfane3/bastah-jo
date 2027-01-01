@@ -263,7 +263,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
     const day = jordanDayKey(new Date(m.at).getTime());
     if (day !== lastDay)
       items.push(
-        <div key={`day-${m.id}`} className="my-2 flex items-center gap-3 text-[11px] font-semibold text-muted">
+        <div key={`day-${m.id}`} className="my-2 flex items-center gap-3 text-xs font-semibold text-muted">
           <span className="h-px flex-1 bg-fg/10" />
           {f.date(m.at)}
           <span className="h-px flex-1 bg-fg/10" />
@@ -288,12 +288,12 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
           return n;
         });
       items.push(
-        <div key={`run-${m.id}`} className="space-y-1.5">
+        <div key={`run-${m.id}`} className="space-y-2">
           <button
             type="button"
             onClick={toggle}
             aria-expanded={open}
-            className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-fg/[0.05] px-3 py-1 text-xs font-medium text-muted transition hover:bg-fg/[0.09] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="mx-auto flex w-fit items-center gap-2 rounded-full bg-fg/[0.05] px-3 py-1 text-xs font-medium text-muted transition hover:bg-fg/[0.09] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {t(`${f.num(run.length)} changes`, arCount(run.length, { one: "تغيير واحد", two: "تغييران", few: "تغييرات", many: "تغييرًا" }))}
             {/* one time when the run began and ended in the same minute; a range only when they differ. Each time is
@@ -322,22 +322,22 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
        merchant's name is in the conversation's header, so his bubbles carry only the time. An internal note is the
        yellow sticky note in the middle (app/globals.css), never a bubble. */
     const bubble = m.internal
-      ? "diwan-note self-center max-w-[80%] !px-3.5 !py-2.5"
+      ? "diwan-note self-center max-w-[80%] !px-4 !py-3"
       : staffSide
         ? "diwan-pop self-end max-w-[72%] rounded-[18px] border border-dk-ink bg-dk-ink text-white"
         : "diwan-pop self-start max-w-[72%] rounded-[18px] border border-dk-line bg-white";
     items.push(
       <div key={m.id} data-msg={m.id} className="flex flex-col">
-        <div className={`min-w-0 px-3.5 py-2.5 ${bubble}`}>
+        <div className={`min-w-0 px-4 py-3 ${bubble}`}>
           {m.internal && (
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
+            <p className="mb-1 flex items-center gap-2 text-xs font-bold text-amber-800">
               {lockIcon}
               {t(`Internal note · ${who}`, `ملاحظة داخلية · ${who}`)}
             </p>
           )}
-          {m.body && <p dir="auto" className="whitespace-pre-wrap break-words text-start text-[14px]">{m.body}</p>}
+          {m.body && <p dir="auto" className="whitespace-pre-wrap break-words text-start text-sm">{m.body}</p>}
           {!!m.pictures.length && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               {m.pictures.map((p) => (
                 <button key={p} type="button" onClick={() => setBig(ticketPicture(tk.number, p))} title={t("Open the picture", "فتح الصورة")} aria-label={t("Open the picture", "فتح الصورة")} className="overflow-hidden rounded-lg ring-1 ring-fg/15 transition hover:ring-primary">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -346,7 +346,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
               ))}
             </div>
           )}
-          <small className={`mt-1 block text-[12px] ${m.internal ? "diwan-note-quiet" : staffSide ? "text-white/75" : "text-dk-muted"}`}>
+          <small className={`mt-1 block text-xs ${m.internal ? "diwan-note-quiet" : staffSide ? "text-white/75" : "text-dk-muted"}`}>
             <bdi className="whitespace-nowrap">{time(m.at)}</bdi>
             {staffSide && !m.internal && <> · <bdi>{who}</bdi></>}
           </small>
@@ -438,7 +438,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
   if (embedded)
     return (
       <div className="flex min-h-0 flex-1 flex-col" aria-label={t("Conversation", "المحادثة")}>
-        <header className="flex flex-wrap items-center gap-2.5 border-b border-dk-line px-[18px] py-3.5">
+        <header className="flex flex-wrap items-center gap-3 border-b border-dk-line px-5 py-4">
           <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-dk-ink text-[13px] font-bold text-white">
             {initial(merchantName)}
           </span>
@@ -446,13 +446,13 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
           <div className="min-w-[8rem] flex-1">
             <b dir="auto" className="cut-end">{merchantName}</b>
             {/* the whole subject on a phone, on as many lines as it needs; one line where the buttons stand beside it */}
-            <div className="flex gap-1 text-[12px] text-dk-muted">
+            <div className="flex gap-1 text-xs text-dk-muted">
               <span className="shrink-0"><span dir="ltr">#{tk.number}</span> ·</span>
               <bdi className="cut-end max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]">{tk.subject}</bdi>
             </div>
           </div>
           {closedNote && (
-            <span role="status" className="text-[12px] font-semibold text-dk-good">{t("Ticket closed", "أُغلقت التذكرة")}</span>
+            <span role="status" className="text-xs font-semibold text-dk-good">{t("Ticket closed", "أُغلقت التذكرة")}</span>
           )}
           <button
             type="button"
@@ -468,9 +468,9 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
             </button>
           )}
         </header>
-        {err && <p role="alert" className="border-b border-dk-line px-[18px] py-2 text-xs text-red-600">{err}</p>}
+        {err && <p role="alert" className="border-b border-dk-line px-5 py-2 text-xs text-red-600">{err}</p>}
         {details && (
-          <div className="border-b border-dk-line px-[18px] py-3.5">
+          <div className="border-b border-dk-line px-5 py-4">
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
               <ShopAndOwner id={tk.shop.accountId} shop={tk.shop.name} owner={tk.shop.owner} />
               {tk.shop.status === "suspended" && <Badge tone="red">{t("Suspended", "موقوف")}</Badge>}
@@ -494,7 +494,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
       <Link href={back.href} className="text-sm font-medium text-primary hover:underline"><span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {back.label}</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-start gap-3">
         {/* what it is and its number: "Ticket #1001", "Bug report #1003", "Idea #1004" */}
-        <span className="mt-0.5 whitespace-nowrap rounded-xl bg-primary/10 px-3 py-1.5 text-lg font-extrabold text-primary ring-1 ring-primary/25">
+        <span className="mt-0.5 whitespace-nowrap rounded-xl bg-primary/10 px-3 py-2 text-lg font-extrabold text-primary ring-1 ring-primary/25">
           {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="font-mono">#{tk.number}</span>
         </span>
         <div className="min-w-0 flex-1">
@@ -683,7 +683,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
   return (
     <form onSubmit={submit} className={`border-t border-dk-line p-3 transition-colors ${note ? "bg-[#fffbe6]" : "bg-white"}`}>
       {note && (
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-amber-900">
           {lockIcon}
           {t("Internal note: only Bastah staff see it. The merchant is not told.", "ملاحظة داخلية: لا يراها إلا فريق بسطة. لا يُبلَّغ التاجر.")}
         </p>
@@ -769,7 +769,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
           maxLength={STAFF_TEXT.ticketReply}
           aria-label={note ? t("Internal note", "ملاحظة داخلية") : t("Reply to merchant", "الرد على التاجر")}
           placeholder={note ? t("Write a note for the team…", "اكتب ملاحظة للفريق…") : t("Write a reply and press Send…", "اكتب ردًا واضغط إرسال…")}
-          className={`min-h-[38px] min-w-0 flex-1 resize-none border px-3.5 py-[8px] text-[14px] leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:ring-2 focus:ring-primary ${
+          className={`min-h-[38px] min-w-0 flex-1 resize-none border px-4 py-2 text-sm leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:ring-2 focus:ring-primary ${
             tall ? "rounded-[18px]" : "rounded-full"
           } ${note ? "border-amber-700 bg-[#fff6c9] text-[#5c4a00]" : "border-control bg-white"}`}
         />

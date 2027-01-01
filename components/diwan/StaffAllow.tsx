@@ -117,7 +117,7 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
     setErr(passwordAgainWords(t, r.data) ?? saveFailWords(t, saveFail(r)));
   };
 
-  const list = "mt-2 grid list-disc gap-1.5 ps-5 text-[13px] leading-relaxed";
+  const list = "mt-2 grid list-disc gap-2 ps-5 text-[13px] leading-relaxed";
   return (
     <form
       onSubmit={(e) => {
@@ -138,7 +138,7 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
         <li>{t("The total sales of all stores, and what merchants paid Bastah.", "مجموع مبيعات كل المتاجر، وما دفعه التجار لبسطة.")}</li>
         <li>{t("What waits for the team, and tickets by subject and status.", "ما ينتظر الفريق، والتذاكر بموضوعها وحالتها.")}</li>
       </ul>
-      <div className="mt-4 rounded-2xl bg-soft px-4 py-3.5">
+      <div className="mt-4 rounded-2xl bg-soft px-4 py-4">
         <h2 className="text-sm font-semibold">{t("It never gets:", "لا يصله أبدًا:")}</h2>
         <ul className={list}>
           <li>{t("The name, email, mobile and address in a merchant's account.", "الاسم والبريد والجوال والعنوان المسجّلة في حساب التاجر.")}</li>
@@ -156,7 +156,7 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
       </p>
 
       {onThisComputer(asked.host) && (
-        <p className="mt-4 rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-medium leading-relaxed text-amber-900">
+        <p className="mt-4 rounded-xl bg-amber-500/15 px-4 py-3 text-sm font-medium leading-relaxed text-amber-900">
           {t("This is a program on this computer. Allow only if you just started connecting from Claude Code.", "هذا برنامج على هذا الكمبيوتر. اسمح له فقط إذا بدأت الربط للتو من Claude Code.")}
         </p>
       )}

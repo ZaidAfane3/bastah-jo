@@ -16,8 +16,8 @@ export type Funnel = { signed_up: number; setup: number; product: number; publis
 export function StoresTable({ rows, onOpen, empty }: { rows: NewStore[]; onOpen: (id: string) => void; empty?: string }) {
   const t = useT();
   if (!rows.length) return <Empty title={empty ?? t("No new stores in this period.", "لا متاجر جديدة في هذه الفترة.")} compact />;
-  const th = "whitespace-nowrap border-b border-dk-line px-1.5 py-2 text-start text-[12px] font-medium text-dk-muted";
-  const td = "border-b border-dk-line px-1.5 py-[11px] align-middle";
+  const th = "whitespace-nowrap border-b border-dk-line px-2 py-2 text-start text-xs font-medium text-dk-muted";
+  const td = "border-b border-dk-line px-2 py-3 align-middle";
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[520px] text-[13px]">
@@ -38,7 +38,7 @@ export function StoresTable({ rows, onOpen, empty }: { rows: NewStore[]; onOpen:
                   {r.name || t("(no name yet)", "(بلا اسم بعد)")}
                 </Link>
                 {r.slug && (
-                  <div dir="ltr" className="truncate text-[11.5px] text-dk-muted rtl:text-end" title={storeLink(r.slug)}>
+                  <div dir="ltr" className="truncate text-xs text-dk-muted rtl:text-end" title={storeLink(r.slug)}>
                     /{r.slug}
                   </div>
                 )}
@@ -78,7 +78,7 @@ export function FunnelBars({ d }: { d: Funnel }) {
   const top = Math.max(1, d.signed_up);
   const shades = ["bg-brand text-onink", "bg-brand/80 text-onink", "bg-brand/60 text-fg", "bg-lavender-tint text-fg", "bg-lavender-wash-2 text-fg"];
   return (
-    <div className="grid gap-2.5">
+    <div className="grid gap-3">
       {steps.map(([label, n], i) => (
         <div key={label} className="flex items-center gap-3">
           <div
@@ -87,7 +87,7 @@ export function FunnelBars({ d }: { d: Funnel }) {
           >
             {f.num(n)}
           </div>
-          <span className="text-[12.5px] text-dk-muted">{label}</span>
+          <span className="text-[13px] text-dk-muted">{label}</span>
         </div>
       ))}
     </div>

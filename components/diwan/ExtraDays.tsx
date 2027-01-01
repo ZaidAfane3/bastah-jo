@@ -114,7 +114,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-sm font-medium">{t("How many days *", "عدد الأيام *")}</p>
+        <p className="mb-2 text-sm font-medium">{t("How many days *", "عدد الأيام *")}</p>
         <div className="flex flex-wrap items-center gap-2">
           {(back ? [most] : EXTRA_DAYS).map((x) => (
             <button
@@ -134,7 +134,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
             </span>
           </label>
         </div>
-        {days && !n && <p role="alert" className="mt-1.5 text-sm text-red-600">{back ? t(`At most ${daysGivenText(most, "en")}.`, `${daysGivenText(most, "ar")} على الأكثر.`) : t(`From 1 to ${EXTRA_DAYS_MAX} days.`, `من يوم واحد إلى ${EXTRA_DAYS_MAX} يومًا.`)}</p>}
+        {days && !n && <p role="alert" className="mt-2 text-sm text-red-600">{back ? t(`At most ${daysGivenText(most, "en")}.`, `${daysGivenText(most, "ar")} على الأكثر.`) : t(`From 1 to ${EXTRA_DAYS_MAX} days.`, `من يوم واحد إلى ${EXTRA_DAYS_MAX} يومًا.`)}</p>}
       </div>
 
       {/* what it gives, before anything is saved */}

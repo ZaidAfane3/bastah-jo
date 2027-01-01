@@ -100,7 +100,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
           <button type="button" aria-pressed={remove} onClick={() => (setRemove(true), setError(""))} className={chip(remove)}>{t("Remove", "خصم")}</button>
         </div>
         <div>
-          <label htmlFor={`${id}-n`} className="mb-1.5 block text-sm font-medium">{t("How many photos *", "عدد الصور *")}</label>
+          <label htmlFor={`${id}-n`} className="mb-2 block text-sm font-medium">{t("How many photos *", "عدد الصور *")}</label>
           <input
             id={`${id}-n`}
             data-autofocus
@@ -131,7 +131,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
           </p>
         )}
         <div>
-          <label htmlFor={`${id}-why`} className="mb-1.5 block text-sm font-medium">{t("Reason, the merchant doesn't see it *", "السبب، لا يراه التاجر *")}</label>
+          <label htmlFor={`${id}-why`} className="mb-2 block text-sm font-medium">{t("Reason, the merchant doesn't see it *", "السبب، لا يراه التاجر *")}</label>
           <textarea id={`${id}-why`} rows={2} dir="auto" maxLength={STAFF_TEXT.reason} value={reason} onChange={(e) => setReason(e.target.value)} className={area} />
         </div>
         <OwnPasswordField t={t} value={myPassword} onChange={setMyPassword} />

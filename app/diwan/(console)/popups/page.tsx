@@ -279,7 +279,7 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
           ].map(([v, l], i) => (
             <div key={i} className="min-w-[4.5rem] rounded-xl bg-soft px-2 py-3">
               <p className="text-lg font-bold leading-tight tabular-nums">{v}</p>
-              <p className="mt-0.5 whitespace-nowrap text-[11px] text-muted">{l}</p>
+              <p className="mt-0.5 whitespace-nowrap text-xs text-muted">{l}</p>
             </div>
           ))}
         </div>

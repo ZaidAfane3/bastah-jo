@@ -71,18 +71,18 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr>
-              <th className="py-1.5" />
+              <th className="py-2" />
               {PLAN_IDS.map((p) => (
-                <th key={p} className="px-1.5 py-1.5 text-start text-xs font-semibold text-muted">{name(p)}</th>
+                <th key={p} className="px-2 py-2 text-start text-xs font-semibold text-muted">{name(p)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {PLAN_ROWS.map((r) => (
               <tr key={r.k}>
-                <th scope="row" className="py-1.5 pe-2 text-start text-xs font-semibold text-muted">{t(r.en, r.ar)}</th>
+                <th scope="row" className="py-2 pe-2 text-start text-xs font-semibold text-muted">{t(r.en, r.ar)}</th>
                 {PLAN_IDS.map((p) => (
-                  <td key={p} className="px-1.5 py-1.5">
+                  <td key={p} className="px-2 py-2">
                     <input
                       dir="ltr"
                       type="text"

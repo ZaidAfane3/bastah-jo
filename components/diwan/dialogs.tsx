@@ -183,7 +183,7 @@ export function Dialog({
           )}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-lg font-bold leading-snug tracking-tight">{title}</h2>
-            {body && <div id={bodyId} className="mt-1.5 text-[15px] leading-relaxed text-muted">{body}</div>}
+            {body && <div id={bodyId} className="mt-2 text-base leading-relaxed text-muted">{body}</div>}
           </div>
         </div>
         {children && <div ref={hold} className="mt-5">{children}</div>}
@@ -275,7 +275,7 @@ function TextDialog({ a }: { a: Extract<Ask, { kind: "text" }> }) {
         </>
       }
     >
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium">
+      <label htmlFor={inputId} className="mb-2 block text-sm font-medium">
         {o.label}
         {o.optional && <span className="ms-1 font-normal text-muted">{t("(optional)", "(اختياري)")}</span>}
       </label>

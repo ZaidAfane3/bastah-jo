@@ -197,20 +197,20 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
             {/* the head of the mock-up's store panel: the store's initial on a dark tile, its name, its address
                 and its state on the far side. The app keeps a whole page for a store (its history, payments, documents
                 and actions don't fit a side panel), so the head opens the page. */}
-            <header className="mb-[18px] mt-2.5 flex items-center gap-3 border-b border-dk-line pb-4">
-              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-dk-ink font-display text-[18px] font-bold text-white">
+            <header className="mb-5 mt-3 flex items-center gap-3 border-b border-dk-line pb-4">
+              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-dk-ink font-display text-lg font-bold text-white">
                 {(sh.name || "?").trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
-                <h1 dir="auto" className="cut-end font-display text-[24px] font-bold leading-tight">
+                <h1 dir="auto" className="cut-end font-display text-2xl font-bold leading-tight">
                   {sh.name || t("(no store name yet)", "(لا اسم للمتجر بعد)")}
                 </h1>
-                <div dir="ltr" className="truncate text-[12px] text-dk-muted rtl:text-end">
+                <div dir="ltr" className="truncate text-xs text-dk-muted rtl:text-end">
                   {sh.slug ? storeLink(sh.slug) : t("No store link chosen yet", "لم يُختر رابط المتجر بعد")}
                 </div>
-                <StoreNo n={sh.store_number} className="block text-[12px] text-dk-muted" />
+                <StoreNo n={sh.store_number} className="block text-xs text-dk-muted" />
               </div>
-              <span className="flex flex-wrap items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-2">
                 {/* its free start ended with no plan: the store is open, but takes no new orders */}
                 {d.plan?.free?.paused && <Badge tone="red">{t("Orders paused", "الطلبات متوقفة")}</Badge>}
                 <StatusBadge status={sh.status} />
@@ -219,15 +219,15 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
 
             {/* three soft tiles: orders (through the store page, the figure Bastah counts itself), products and
                 setup steps */}
-            <div className="mb-5 grid grid-cols-3 gap-2.5">
+            <div className="mb-5 grid grid-cols-3 gap-3">
               {[
                 { label: t("Orders", "طلبات"), value: f.num(sh.store_orders ?? 0) },
                 { label: t("Products", "منتجات"), value: f.num(sh.product_count) },
                 { label: t("Steps", "الخطوات"), value: <span dir="ltr">{sh.setup_done}/6</span> },
               ].map((x) => (
-                <div key={x.label} className="rounded-[18px] bg-dk-soft p-3.5">
-                  <div className="text-[12px] text-dk-muted">{x.label}</div>
-                  <b className="font-display text-[22px] tabular-nums">{x.value}</b>
+                <div key={x.label} className="rounded-[18px] bg-dk-soft p-4">
+                  <div className="text-xs text-dk-muted">{x.label}</div>
+                  <b className="font-display text-2xl tabular-nums">{x.value}</b>
                 </div>
               ))}
             </div>
@@ -235,10 +235,10 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
             {/* the contact: the mobile hidden, a click shows and copies it after the staff member's own
                 password (security F08 stays: the owner decides about the mock-up's open number) */}
             <section aria-labelledby="shop-contact" className="mb-5">
-              <h2 id="shop-contact" className="mb-2 text-[14px] font-semibold">
+              <h2 id="shop-contact" className="mb-2 text-sm font-semibold">
                 {t("Contact", "التواصل")}
               </h2>
-              <div className="flex flex-wrap items-center gap-x-1.5 text-[13px]">
+              <div className="flex flex-wrap items-center gap-x-2 text-[13px]">
                 <ContactCell shopId={id} owner={sh.owner} />
                 <span className="text-dk-muted">· {t("Full number after your password", "يظهر الرقم كاملًا بعد كلمة المرور")}</span>
               </div>
@@ -282,7 +282,7 @@ export default function ShopPage(props: { params: Promise<{ id: string }> }) {
                     <StatusIcon status={key} className="h-6 w-6" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-bold">{line}</p>
+                    <p className="text-base font-bold">{line}</p>
                     {key === "suspended" && sh.suspend_reason && <p className="mt-0.5 break-words text-sm opacity-90">{sh.suspend_reason}</p>}
                     {/* the store can't take an order: no way to pay is on, or customers have no way to get their orders */}
                     {!!sh.not_ready?.length && (
@@ -761,15 +761,15 @@ function History({ merchant, staff }: { merchant: MerchantLine[]; staff: Activit
   };
   return (
     <section aria-labelledby="shop-history" className="mb-6">
-      <h2 id="shop-history" className="mb-2 text-[14px] font-semibold">
+      <h2 id="shop-history" className="mb-2 text-sm font-semibold">
         {t("History", "السجل")}
       </h2>
       {lines.length ? (
         <div className={`${card} max-w-[820px] py-1`}>
           {lines.map((l) => (
-            <div key={l.key} className="grid grid-cols-[70px_18px_1fr] gap-2.5 border-b border-dk-line py-2.5 text-[13px] last:border-0">
+            <div key={l.key} className="grid grid-cols-[70px_18px_1fr] gap-3 border-b border-dk-line py-3 text-[13px] last:border-0">
               <span className="whitespace-nowrap text-dk-muted">{when(l.at)}</span>
-              <i aria-hidden className="mt-[5px] h-2.5 w-2.5 rotate-45 bg-brand" />
+              <i aria-hidden className="mt-1 h-2.5 w-2.5 rotate-45 bg-brand" />
               <div className="min-w-0">{l.what}</div>
             </div>
           ))}
@@ -845,7 +845,7 @@ function ActionCard({ icon, title, line, onClick, danger = false, off = false }:
       onClick={onClick}
       /* the mock-up's card: white, a thin Silver line, 18px corners, lifting 3px under the pointer; the
          suspend card in the soft red of the mock-up's «إيقاف المتجر» button (.btn--bad) */
-      className={`group flex min-h-[5.5rem] items-start gap-3.5 rounded-[18px] border bg-white p-4 text-start transition-[transform,box-shadow,border-color] duration-[350ms] [transition-timing-function:var(--dk-ease)] ${off ? "cursor-default opacity-70" : "hover:-translate-y-[3px] hover:shadow-[var(--dk-shadow)]"} focus-visible:outline-none focus-visible:ring-2 motion-reduce:hover:translate-y-0 ${
+      className={`group flex min-h-[5.5rem] items-start gap-4 rounded-[18px] border bg-white p-4 text-start transition-[transform,box-shadow,border-color] duration-[350ms] [transition-timing-function:var(--dk-ease)] ${off ? "cursor-default opacity-70" : "hover:-translate-y-[3px] hover:shadow-[var(--dk-shadow)]"} focus-visible:outline-none focus-visible:ring-2 motion-reduce:hover:translate-y-0 ${
         danger ? "border-dk-bad/30 hover:border-dk-bad/60 focus-visible:ring-dk-bad" : `border-dk-line focus-visible:ring-primary ${off ? "" : "hover:border-brand/50"}`
       }`}
     >
@@ -855,7 +855,7 @@ function ActionCard({ icon, title, line, onClick, danger = false, off = false }:
         </svg>
       </span>
       <span className="min-w-0">
-        <span className={`block text-[15px] font-bold ${danger ? "text-dk-bad" : ""}`}>{title}</span>
+        <span className={`block text-base font-bold ${danger ? "text-dk-bad" : ""}`}>{title}</span>
         <span className="mt-0.5 block text-sm leading-snug text-dk-muted">{line}</span>
       </span>
     </button>
@@ -882,7 +882,7 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
             <Line
               k={p.free.paused ? t("New orders", "الطلبات الجديدة") : t("Time to choose a plan", "المدة لاختيار باقة")}
               v={
-                <span className="inline-flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-2">
                   <Badge tone={p.free.paused ? "red" : "amber"}>{p.free.paused ? t("Paused", "متوقفة مؤقتًا") : timeLeftText(t, p.free.endsAt)}</Badge>
                   {p.free.endsAt && f.dateTime(p.free.endsAt)}
                 </span>
@@ -897,7 +897,7 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
           <Line
             k={t("Paid until", "مدفوعة حتى")}
             v={
-              <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex flex-wrap items-center gap-2">
                 {p.paidUntil ? f.date(p.paidUntil) : t("Not set", "غير محدد")}
                 {p.renewal?.state === "ending" && <Badge tone="amber">{t("Ending soon", "تنتهي قريبًا")}</Badge>}
                 {p.renewal?.state === "closed" && <Badge tone="red">{t("Ended, store closed", "انتهت، والمتجر مغلق")}</Badge>}
@@ -1005,7 +1005,7 @@ function Part({ title, count, note, all, empty, wide, children }: { title: strin
   const f = useFmt();
   return (
     <section className={`${card} flex flex-col p-0 ${wide ? "lg:col-span-2" : ""}`}>
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-fg/[0.07] px-5 py-3.5">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-fg/[0.07] px-5 py-4">
         <h3 className="font-bold">{title}</h3>
         <span className="rounded-full bg-fg/[0.06] px-2 py-0.5 text-xs font-semibold tabular-nums text-muted">{f.num(count)}</span>
         {note && <span className="text-xs text-muted">{note}</span>}

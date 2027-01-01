@@ -46,7 +46,7 @@ export default function SigninsPage() {
   /* on a phone the button stands where the table is in view, not past its edge */
   const phone = (b: React.ReactNode) => <span className="mt-2 block sm:hidden">{b}</span>;
   const wide = `${td} hidden text-end sm:table-cell`;
-  const heading = "mb-2 mt-6 text-[15px] font-bold";
+  const heading = "mb-2 mt-6 text-base font-bold";
 
   return (
     <div>
