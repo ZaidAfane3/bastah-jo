@@ -5,7 +5,7 @@ import { landingPicture } from "@/components/landingPicture";
 import { Shot } from "@/components/Sections";
 import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type IndustryPicture } from "./industriesContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
@@ -137,6 +137,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
           </div>
         </div>
       </section>
+      <PageLinks path={`/industries/${slug}`} />
       <PageCta />
     </>
   );

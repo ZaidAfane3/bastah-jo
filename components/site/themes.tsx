@@ -3,7 +3,7 @@
 import { landingPicture } from "@/components/landingPicture";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageHero } from "./parts";
+import { PageCta, PageHero, PageLinks } from "./parts";
 import { FloatPhone, Pic, RowText } from "./solutionsB";
 import { ThemePrice, type ThemePrices } from "./themeCards";
 import { THEMES_META, THEMES_PAGE as C } from "./themesContent";
@@ -68,6 +68,7 @@ export function ThemesPage({ prices }: { prices: ThemePrices }) {
           </div>
         </div>
       </section>
+      <PageLinks path="/solutions/themes" />
       <PageCta />
     </>
   );

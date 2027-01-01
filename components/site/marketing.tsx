@@ -2,7 +2,7 @@
 
 import { useSiteLang } from "@/components/useSiteContent";
 import { MARKETING as C, MARKETING_META } from "./marketingContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import { BrowserShot, Pic, RowText } from "./solutionsB";
 import { CouponsCard, HeroArt } from "./solutionsBLive";
 
@@ -39,6 +39,7 @@ export function MarketingPage() {
         </div>
       </section>
       <PageFaq items={C.faq} />
+      <PageLinks path="/solutions/marketing" />
       <PageCta />
     </>
   );

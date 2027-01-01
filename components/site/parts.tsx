@@ -8,7 +8,9 @@ import { useHomeLink, useSite, useSiteLang } from "@/components/useSiteContent";
 /* The parts every page of the website shares (components/site/SitePage.tsx is their frame). Words come in both
    languages ({ en, ar }) and are drawn in the language on screen; the styles are the landing page's (components/home.css). */
 
+import { pageLinks } from "./pageLinks";
 import { bi, type Bi } from "./words";
+import "./pageLinks.css";
 export { type Bi };
 
 /** The top of a page: the way back to the home page (breadcrumbs), a small label, the big title with its purple word,
@@ -87,6 +89,25 @@ export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions 
 export function PageFaq({ items, title, open }: { items: { q: Bi; a: Bi }[]; title?: Bi; open?: boolean }) {
   const lang = useSiteLang();
   return <FaqBlock open={open} items={items.map((x) => ({ q: x.q[lang], a: x.a[lang] }))} title={(title ?? bi("Common questions", "أسئلة شائعة"))[lang]} />;
+}
+
+/** Near the end of a page's content, before the last banner: links to the pages that go with it (pageLinks.ts), in the
+    language on screen. Plain links, as quiet as the site's other text links (home.css .textlink). */
+export function PageLinks({ path }: { path: string }) {
+  const lang = useSiteLang();
+  const homeLink = useHomeLink();
+  const links = pageLinks(path);
+  if (!links.length) return null;
+  return (
+    <nav className="wrap plinks" aria-label={lang === "en" ? "Related pages" : "صفحات ذات صلة"}>
+      {links.map((l) => (
+        <a key={l.href} className="textlink" href={homeLink(l.href)}>
+          {l.label[lang]}
+          <Arrow />
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 export { FinalCta as PageCta } from "@/components/Sections";

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Nav";
 import { jodText } from "@/components/moneyText";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import { PAYMENTS } from "./paymentsContent";
 import { PaymentsReceipt } from "./PaymentsReceipt";
 import { PayArt, ShotBrowser, SiteRows, TextRow } from "./solutionsAParts";
@@ -221,6 +221,7 @@ export function PaymentsPage() {
         </div>
       </SiteRows>
       <PageFaq items={p.faq} />
+      <PageLinks path="/solutions/payments" />
       <PageCta />
     </>
   );
