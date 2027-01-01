@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { demoActive, signedInAs } from "./demoSandbox";
 import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
-import { supportLinks, useSupportContact } from "./platformPublic";
+import { supportLinks, usePublicSettings, useSupportContact } from "./platformPublic";
 import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
 import { CLAUDE_PAGE, twinPath } from "./site/sitePages";
 import { BastahLogo } from "./BastahLogo";
@@ -303,7 +303,9 @@ export function Nav() {
   }, [sheet]);
 
   const start = nav.start.href && { ...nav.start, href: appLink(nav.start.href), label: signedIn ? nav.dashboard : nav.start.label };
-  const login = !signedIn && nav.login.href ? nav.login : null;
+  /* no "Log in" while Diwan's Waitlist mode is on (owner, 1 Jan 2027: back at the launch, docs/ON-LAUNCH.md) */
+  const waitlist = usePublicSettings().waitlist.on;
+  const login = !signedIn && !waitlist && nav.login.href ? nav.login : null;
   const closeSheet = () => setSheet(false);
   const soon = (l: { soon?: boolean }) => (l.soon ? { "data-pricing": "" } : {});
 

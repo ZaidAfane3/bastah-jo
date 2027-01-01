@@ -60,6 +60,15 @@ export const FORMS = {
     took: z.union([z.number(), z.string().max(20)]).optional(),
   }),
   /* the form on Bastah's own Contact page: app/api/site-contact */
+  waitlist: z.looseObject({
+    name: typed(2_000).optional(),
+    email: contact.optional(),
+    phone: z.string().max(40).optional(),
+    sells: typed(2_000).optional(),
+    lang,
+    website: z.string().max(500).optional(),
+    took: z.number().optional(),
+  }),
   siteContact: z.looseObject({
     name: typed(2_000).optional(),
     email: contact.optional(),

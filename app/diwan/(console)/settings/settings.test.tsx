@@ -24,9 +24,9 @@ const cards = (html: string) => [...html.matchAll(/<button[^>]*data-fold[^>]*ari
 beforeEach(() => void (now.lang = "en"));
 
 describe("Diwan's settings page", () => {
-  it("has the ten switches and no other", async () => {
+  it("has the eleven switches and no other", async () => {
     const names = [...(await page()).matchAll(/role="switch"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Diwan in Claude", "Google Analytics in stores", "Import from Instagram", "Improve photo", "Meta Pixel"].sort());
+    expect(names.sort()).toEqual(["2-step codes by WhatsApp", "Card", "Cash on delivery", "CliQ", "Connect your own domain", "Diwan in Claude", "Google Analytics in stores", "Import from Instagram", "Improve photo", "Meta Pixel", "Waitlist mode"].sort());
     expect(names).toHaveLength(DIWAN_SWITCHES.length);
   });
 

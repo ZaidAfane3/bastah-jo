@@ -32,6 +32,7 @@ import { SignupPanel } from "./signup/SignupPanel";
 import { useSaveHold } from "./saveHold";
 import { LEGAL_WORDS } from "./legalContent";
 import { EMAIL_MAX } from "./limits";
+import { WAITLIST_WORDS, WaitlistForm } from "./WaitlistForm";
 
 type Tab = "create" | "login";
 
@@ -160,7 +161,10 @@ const tr =
     f(content[l].signup, words[l], l);
 type Errors = { name?: Msg; email?: Msg; phone?: Msg; password?: Msg; loginId?: Msg };
 
-export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {}) {
+/* `waitlist`: Diwan's Waitlist mode is on (server/waitlist.ts): the page is the waitlist form (WaitlistForm.tsx) alone,
+   with no "Sign in" tab and no Google button (owner, 1 Jan 2027: both back at the launch, docs/ON-LAUNCH.md), and no
+   account can be made. Guest mode stays, to look around. */
+export function SignupForm({ initialTab = "create", waitlist = false }: { initialTab?: Tab; waitlist?: boolean } = {}) {
   const { lang } = usePrefs();
   const c = content[lang].signup;
   const w = words[lang];
@@ -175,7 +179,13 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>(waitlist ? "create" : initialTab);
+  /* turned on too when the server refuses an account because Waitlist mode was switched on after the page loaded, and
+     off when the waitlist answers that sign-up is open again */
+  const [wl, setWl] = useState(waitlist);
+  /* a link to the sign-in tab (?tab=login, the dashboard sending him to sign in) opens the waitlist while it is on */
+  const wlAtStart = useRef(waitlist);
+  const tabName = (id: Tab) => (id === "create" && wl ? WAITLIST_WORDS[lang].tab : c.tabs[id]);
   /* the fields' height, followed so the form eases to the other tab's height instead of jumping. A callback ref, so
      every box that is drawn is followed: the other tab's, and the fields drawn again after the code page or the
      password reset gave the form its place back (an effect on [tab] missed those and left the box cut short). */
@@ -237,14 +247,14 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
   const [nextPage, setNextPage] = useState<string | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("tab") === "login") setTab("login");
+    if (q.get("tab") === "login" && !wlAtStart.current) setTab("login");
     /* Signing in or up ends the platform tour: otherwise his store would be saved into the tour's made-up perfume store
        (the tour lives in this tab). The page opens again with his real data, the same address (and ?next=). */
     if (demoActive()) endDemo(window.location.pathname + window.location.search);
     /* "Try the platform" needs an account first: he signs in (or up) for real, and goes to the tour after */
     else if (q.get("next") === "demo") {
       setTour(true);
-      setTab((t) => (q.get("tab") ? t : "login"));
+      setTab((t) => (q.get("tab") || wlAtStart.current ? t : "login"));
     }
     else {
       setNextPage(dashboardNext(q.get("next")));
@@ -269,7 +279,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     }
   }, []);
 
-  usePageTitle(`${brandName(lang)} | ${forgot ? w.resetTitle : tab === "create" ? c.tabs.create : c.tabs.login}`);
+  usePageTitle(`${brandName(lang)} | ${forgot ? w.resetTitle : tabName(tab)}`);
 
   /* The create form is checked when he presses the button, each mistake shown under its field */
   const check = (): Errors => {
@@ -327,6 +337,10 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
       }
       setBusy(false);
       if (r === "cancel") return;
+      if (r === "waitlist") {
+        setWl(true);
+        return;
+      }
       if (r === "slow-down" || r === "email-slow-down" || r === "locked") {
         /* not about one field: said under the button, where he is looking */
         setFormErr(() => tr((c, w) => (r === "slow-down" ? c.errSignupMany : r === "locked" ? w.locked : w.emailSlow)));
@@ -542,9 +556,10 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
           <>
           <div ref={hold} className="flex flex-col">
           {/* the page's own heading for readers and search engines; the tabs below already say it on screen */}
-          <h1 className="sr-only">{c.tabs[tab]}</h1>
+          <h1 className="sr-only">{tabName(tab)}</h1>
           {/* switching between Sign in and Create account glides (owner, 18 Dec 2026: "should have nice switching"): the
               chosen tab's fill slides across, the form's height eases to the new fields, and they fade in */}
+          {!wl && (
           <div role="tablist" className="relative grid grid-cols-2 overflow-hidden rounded-xl border border-primary/30">
             <span
               aria-hidden
@@ -559,13 +574,17 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                 onClick={() => changeTab(id)}
                 className={`relative h-12 text-sm font-semibold transition-colors ${tab === id ? "text-fg" : "text-muted hover:text-fg"}`}
               >
-                {c.tabs[id]}
+                {tabName(id)}
               </button>
             ))}
           </div>
+          )}
 
           {/* method post and no named fields: even a send before the page is ready never puts what he typed (the password)
               into the address */}
+          {wl && tab === "create" ? (
+            <WaitlistForm lang={lang} onOpen={() => setWl(false)} />
+          ) : (
           <form method="post" action="#" onSubmit={onSubmit} className="mt-8 space-y-5 max-sm:mt-6 max-sm:flex max-sm:flex-col" noValidate>
             <RequiredNote text={requiredNote[lang]} show={hasErrors(errors)} />
             {notice && tab === "login" && (
@@ -658,6 +677,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             {formErr && <p role="alert" className="text-center text-sm text-rose-600">{formErr(lang)}</p>}
 
           </form>
+          )}
 
           {/* Kept for the team's testing (owner, 4 Dec): go in without an account, also into the platform tour. The
               dashboard is then an empty store kept in this browser only; the server gives a guest nothing (guest.ts).
@@ -667,6 +687,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             {c.or}
             <span className="h-px flex-1 bg-fg/15" />
           </div>
+          {!wl && (
           <button
             type="button"
             onClick={() => setGoogleSoon(true)}
@@ -681,7 +702,8 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
             </svg>
             {c.google}
           </button>
-          {googleSoon && <p role="status" className="mt-2 text-center text-xs font-semibold text-primary">{c.googleSoon}</p>}
+          )}
+          {googleSoon && !wl && <p role="status" className="mt-2 text-center text-xs font-semibold text-primary">{c.googleSoon}</p>}
           <button
             type="button"
             onClick={() =>

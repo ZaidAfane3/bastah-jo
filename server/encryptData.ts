@@ -31,6 +31,8 @@ const SEALED: { table: string; key: string[]; cols: string[] }[] = [
   /* a closed month's saved figures and files (server/closedMonths.ts): sealed when written, they hold customers' names */
   { table: "closed_months", key: ["account_id", "month"], cols: ["data"] },
   { table: "closed_month_files", key: ["account_id", "month", "part"], cols: ["data"] },
+  /* who joined the waitlist (server/waitlist.ts): sealed when written; listed so none is ever left plain */
+  { table: "waitlist", key: ["id"], cols: ["email", "name", "phone", "sells"] },
 ];
 
 /** What this file seals, as text: db() runs the start-up setup again whenever it changes (server/db.ts SETUP_KEY) */

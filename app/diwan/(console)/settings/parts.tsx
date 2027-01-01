@@ -209,7 +209,7 @@ export function Switch({ on, label, labelledBy, disabled, onFlip }: { on: boolea
 export const onOffWord = (t: ReturnType<typeof useT>, on: boolean, feminine = false) => (on ? t("On", feminine ? "مفعّلة" : "مفعّل") : t("Off", feminine ? "متوقفة" : "متوقف"));
 
 /* One platform switch with its own save button and audit line (the same save pattern as the other settings) */
-export function OnOffSetting<K extends "two_step_phone" | "custom_domains" | "instagram_import" | "google_analytics" | "meta_pixel" | "staff_claude">({ k, e, id, name, sub, feminine = false, soon = false }: { k: K; e: Entry<K>; id: string; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
+export function OnOffSetting<K extends "two_step_phone" | "custom_domains" | "instagram_import" | "google_analytics" | "meta_pixel" | "staff_claude" | "waitlist">({ k, e, id, name, sub, feminine = false, soon = false }: { k: K; e: Entry<K>; id: string; name: string; sub: string; feminine?: boolean; soon?: boolean }) {
   const t = useT();
   const s = useSaver(k, e);
   /* what can't work yet shows off, whatever was saved */

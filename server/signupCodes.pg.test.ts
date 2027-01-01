@@ -6,6 +6,8 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mail = vi.hoisted(() => ({ codes: [] as { to: string; code: string }[], fail: false, ip: "" }));
+/* sign-up is open in these tests: Waitlist mode starts on (server/waitlist.ts; waitlist.pg.test.ts tests it) */
+vi.mock("./waitlist", async (real) => ({ ...(await real<typeof import("./waitlist")>()), waitlistOn: async () => false }));
 vi.mock("next/headers", async (real) => ({ ...(await real<object>()), headers: async () => new Headers({ "x-forwarded-for": mail.ip }) }));
 vi.mock("./email", async (real) => ({
   ...(await real<object>()),

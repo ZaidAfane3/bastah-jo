@@ -76,6 +76,8 @@ const ONCE_BY_ITSELF = [
   "POST shopper/rating",
   "POST public/store/[slug]/back-in-stock",
   "POST public/store/[slug]/cart",
+  /* one row by the email's fingerprint: joining the waitlist again updates it (server/waitlist.ts) */
+  "POST waitlist",
   /* the same file is known by its bytes (server/media.ts) */
   "POST media",
   /* a post is imported once by its Instagram id */

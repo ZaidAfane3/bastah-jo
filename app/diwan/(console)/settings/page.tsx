@@ -17,7 +17,7 @@ import { PlansCard } from "./PlansCard";
 import { type Entry, Section, useBox, useSaver } from "./parts";
 import { PhotoAiCard } from "./PhotoAiCard";
 import { PhotoCreditsCard } from "./PhotoCreditsCard";
-import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, StaffClaudeSetting, TwoStepPhone } from "./switchCards";
+import { CustomDomains, GoogleAnalyticsSetting, InstagramImport, MetaPixelSetting, StaffClaudeSetting, TwoStepPhone, WaitlistSetting } from "./switchCards";
 
 /* Platform settings (owners): the ways to pay, how merchants reach Bastah support, the
    starter template (edited in the store designer) and the few features that can be switched off (owner, 29 Dec 2026: only
@@ -65,6 +65,7 @@ export default function SettingsPage() {
               <MetaPixelSetting e={d.settings.meta_pixel} />
             </FoldGroup>
             <FoldGroup title={t("Merchants' sign-in", "دخول التجار")}>
+              <WaitlistSetting e={d.settings.waitlist} />
               <TwoStepPhone e={d.settings.two_step_phone} soon={!d.whatsapp} />
               <SmsDailyCap e={d.settings.sms_daily_cap} soon={!d.whatsapp} />
             </FoldGroup>

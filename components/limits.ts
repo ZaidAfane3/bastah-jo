@@ -13,6 +13,8 @@ export const SEARCH_BOX_MAX = 100;
 export const SHOPPER_NAME_MAX = 40;
 /** The store page's contact form, and the one on Bastah's own Contact page */
 export const CONTACT_LIMITS = { name: 80, email: 120, phone: ANY_PHONE_MAX, message: 1500 } as const;
+/** The waitlist form on the sign-up page while Waitlist mode is on (server/waitlist.ts) */
+export const WAITLIST_LIMITS = { name: 80, email: 120, sells: 200 } as const;
 /** Faster than this from showing a contact form to sending it is a script (ms) */
 export const CONTACT_HUMAN_MS = 3000;
 

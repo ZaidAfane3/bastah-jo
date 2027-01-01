@@ -4,6 +4,11 @@
 
 > بسطة منصة لإنشاء المتاجر الإلكترونية للتجّار في الأردن. ينشئ التاجر متجره بالعربية أو بالإنجليزية أو باللغتين، ويضيف منتجاته، ويستقبل الطلبات، وينظّم التوصيل، كل ذلك من لوحة تحكم واحدة ودون برمجة.
 
+## Opening soon / تفتح قريبًا
+
+- Bastah is not open to new merchants yet. New accounts can't be created for now: the sign-up page (https://bastah.co/signup) has a waitlist form (name, email, an optional mobile, and what they sell), and Bastah's team emails everyone on it when stores can be opened. Anyone can already browse the website, see the themes and prices, and try the demo store.
+- بسطة لم تفتح للتجّار الجدد بعد، ولا يمكن إنشاء حسابات جديدة حاليًا: في صفحة التسجيل (https://bastah.co/signup) نموذج لقائمة الانتظار (الاسم والبريد الإلكتروني ورقم جوال اختياري وما يبيعه الشخص)، ويراسل فريق بسطة كل من فيها عندما يصبح فتح المتاجر متاحًا. ويستطيع أي شخص من الآن تصفّح الموقع ورؤية الثيمات والأسعار وتجربة المتجر التجريبي.
+
 ## Who it is for
 
 - Merchants and small businesses in Jordan who want their own online store: fashion, perfumes, jewelry, beauty, electronics, home goods, digital products and more.
@@ -59,7 +64,7 @@
 ## Key links / روابط مهمة
 
 - [Home / الرئيسية](https://bastah.co/): what Bastah offers.
-- [Create a store / أنشئ متجرك](https://bastah.co/signup): sign up or log in.
+- [Join the waitlist / قائمة الانتظار](https://bastah.co/signup): join the waitlist to be told when stores can be opened. انضم إلى قائمة الانتظار لنخبرك عند إتاحة فتح المتاجر.
 - [Guide for AI apps / دليل لتطبيقات الذكاء الاصطناعي](https://bastah.co/SKILL.md): how an AI app helps a merchant start a store or connect an existing one. كيف يساعد تطبيق ذكاء اصطناعي التاجر على فتح متجر أو ربط متجر قائم.
 - [Questions and answers / الأسئلة الشائعة](https://bastah.co/faq): common questions from merchants.
 - [Pricing / الأسعار](https://bastah.co/pricing): the monthly plans, with no commission on sales.

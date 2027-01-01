@@ -154,7 +154,9 @@ const RESOURCES = [
   menu("Contact", "تواصل معنا", "/contact", bi("Write to us at any time.", "راسلنا في أي وقت."), "mail"),
 ];
 const START = link("Start free", "ابدأ مجانًا", "/signup");
-const LOGIN = link("Log in", "تسجيل الدخول", "/signup?tab=login");
+/** The website's "Log in" address (hidden while Diwan's Waitlist mode is on: Nav.tsx, Sections.tsx Footer) */
+export const SIGN_IN_LINK = "/signup?tab=login";
+const LOGIN = link("Log in", "تسجيل الدخول", SIGN_IN_LINK);
 const CREATE = link("Create your store for free", "أنشئ متجرك مجانًا", "/signup");
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
@@ -164,6 +166,16 @@ const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/cl
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */
+/** While Diwan's Waitlist mode is on (server/waitlist.ts; on until the launch, docs/ON-LAUNCH.md): no new accounts, a
+    waitlist instead. Asked right after "What is Bastah?" on the landing page and the FAQ; taken out at the launch. */
+export const WAITLIST_Q = {
+  q: bi("Can I open my store now?", "هل أستطيع فتح متجري الآن؟"),
+  a: bi(
+    "Not yet: Bastah opens soon. Join the waitlist on the sign-up page with your name, your email and what you sell, and we'll email you as soon as you can open your store. Meanwhile, look around the website and try the demo.",
+    "ليس بعد: بسطة تفتح قريبًا. انضم إلى قائمة الانتظار من صفحة التسجيل باسمك وبريدك الإلكتروني وما تبيعه، وسنراسلك فور أن تستطيع فتح متجرك. وإلى ذلك الحين، تصفّح الموقع وجرّب المنصة.",
+  ),
+};
+
 export const WHAT_Q = {
   q: bi("What is Bastah?", "ما هي بسطة؟"),
   a: bi(
@@ -395,6 +407,7 @@ export const SITE_DEFAULTS: SiteContent = {
     title: bi("Straight answers before you start.", "إجابات مباشرة قبل أن تبدأ."),
     items: [
       WHAT_Q,
+      WAITLIST_Q,
       {
         q: bi("Do I need technical skills?", "هل أحتاج إلى خبرة تقنية؟"),
         a: bi(
