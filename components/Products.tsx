@@ -45,7 +45,7 @@ import { RudeNote } from "./RudeNote";
 import { StockChoice } from "./StockChoice";
 import { CardPreview } from "./CardPeek";
 import { KIND_ICONS } from "./kindIcons";
-import { PIC_SIZES } from "./picture";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { noPhotoHue, ProductPhoto } from "./storefront/NoPhoto";
 import { categoryOfLink, designLinksTo, productOfLink } from "./storefront/categoryLinks";
 import { categoryItemOf, categoryRenames, categorySearchNames, matchCategory, renamedCategory, shownCategory, storeCategories, withCategoryNames, type CategoryItem, type CategoryRenames } from "./storefront/categories";
@@ -1530,7 +1530,7 @@ export function Products() {
                           <div key={u} className={`pp-img ${demoActive() ? "" : "crop"}`}>
                             {/* clicking the picture crops it, any picture (owner, 15 Dec); the crop button does the same from the keyboard */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={i === cropAt && photoLive ? photoLive : u} alt="" title={demoActive() ? undefined : p.cropBtn} onClick={demoActive() ? undefined : () => { setPhotoLive(null); setCropAt(i); }} onError={() => setBroken((b) => (b.includes(u) ? b : [...b, u]))} onLoad={() => setBroken((b) => b.filter((x) => x !== u))} />
+                            <img {...pictureProps(i === cropAt && photoLive ? photoLive : u, PIC_SIZES.small)} alt="" title={demoActive() ? undefined : p.cropBtn} onClick={demoActive() ? undefined : () => { setPhotoLive(null); setCropAt(i); }} onError={() => setBroken((b) => (b.includes(u) ? b : [...b, u]))} onLoad={() => setBroken((b) => b.filter((x) => x !== u))} />
                             {broken.includes(u) && <span className="pp-broken">{p.imageBroken}</span>}
                             {i === 0 && <span className="pp-main">{p.primary}</span>}
                             <button type="button" className="pp-imx" onClick={() => { if (cropAt === i) closeCrop(); setPhotos((cur) => cur.filter((x) => x !== u)); }} title={p.removeImage} aria-label={p.removeImage}><XIcon /></button>
