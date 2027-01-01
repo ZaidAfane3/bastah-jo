@@ -11,6 +11,7 @@ vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), useP
 import { HappyWord } from "./Stall";
 import { Experience, Headline, Industries } from "./Sections";
 import { IndustriesPage } from "./site/industries";
+import { SiteSkeleton } from "./site/SiteSkeleton";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
 const css = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -44,6 +45,12 @@ describe("the drawn sections", () => {
     const en = html("en");
     expect(en).not.toContain("bst-goods");
     expect(en).toContain(SITE_DEFAULTS.industries.title.before.en);
+    /* its loading screen keeps the same places */
+    const wait = () => renderToStaticMarkup(createElement(SiteSkeleton, { page: "/industries" }));
+    expect(wait()).not.toContain("bst-goods");
+    expect(wait()).toContain(SITE_DEFAULTS.industries.title.before.en);
+    page.lang = "ar";
+    expect(wait()).toContain("bst-goods__stall");
   });
   it("only the home page's stall goes on to the next good by itself", () => {
     expect(css("Sections.tsx")).toContain("turns={!here}");
