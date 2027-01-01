@@ -41,11 +41,11 @@ describe.skipIf(!ok)("the plans on the website", () => {
   afterEach(() => (revalidatePath.mockClear(), vi.unstubAllEnvs()));
   afterAll(async () => void (await pool.query(`DELETE FROM platform_settings WHERE key = 'plans'`)));
 
-  it("follow a limit saved in Diwan, and its page is drawn again at once in both languages", async () => {
+  it("follow a limit saved in Diwan, and the pages are drawn again at once in both languages", async () => {
     expect(await now()).toEqual(PLANS_DEFAULT);
     expect(await save(more, PLANS_DEFAULT)).toBe(200);
     expect(await now()).toEqual(more);
-    expect(revalidatePath.mock.calls.map(([p]) => p)).toEqual(["/blog/online-store-cost-jordan", "/en/blog/online-store-cost-jordan"]);
+    expect(revalidatePath.mock.calls.map(([p]) => p)).toEqual(expect.arrayContaining(["/", "/en", "/pricing", "/en/pricing", "/faq", "/en/faq", "/blog/online-store-cost-jordan", "/en/blog/online-store-cost-jordan"]));
   });
   it("stay when the save is refused", async () => {
     expect(await save({ ...more, freeOrders: 0 }, more)).toBe(400);
