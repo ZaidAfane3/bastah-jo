@@ -110,3 +110,21 @@ export function StaffClaudeSetting({ e }: { e: Entry<"staff_claude"> }) {
     />
   );
 }
+
+/* Waitlist mode (owner, 1 Jan 2027): on until the launch. On: nobody can open an account; the sign-up page's "Create
+   account" tab is a waitlist form and Diwan > Waitlist lists who joined. Off: sign-up opens again. */
+export function WaitlistSetting({ e }: { e: Entry<"waitlist"> }) {
+  const t = useT();
+  return (
+    <OnOffSetting
+      k="waitlist"
+      e={e}
+      id="waitlist"
+      name={t("Waitlist mode", "وضع قائمة الانتظار")}
+      sub={t(
+        "On: nobody can open a new account. The sign-up page asks for a name, an email and what they sell, and puts them on Diwan's Waitlist so you can tell them when Bastah opens. Visitors can still browse every page of the website and try the demo, and merchants who have an account sign in as usual. Off: anyone can open an account again; the waitlist is kept. When you turn it off, update the website texts listed in docs/ON-LAUNCH.md too.",
+        "عند التفعيل: لا يستطيع أحد فتح حساب جديد. تطلب صفحة التسجيل الاسم والبريد الإلكتروني وما يبيعه الشخص، وتضيفه إلى قائمة الانتظار في Diwan لتخبره عند افتتاح بسطة. يبقى الزوار قادرين على تصفّح كل صفحات الموقع وتجربة المنصة، ويدخل أصحاب الحسابات كالمعتاد. عند الإيقاف: يستطيع أي شخص فتح حساب من جديد، وتبقى قائمة الانتظار محفوظة. عند إيقافه، حدّث نصوص الموقع المذكورة في docs/ON-LAUNCH.md أيضًا.",
+      )}
+    />
+  );
+}

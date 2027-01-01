@@ -9,11 +9,12 @@ import { db } from "@/server/db";
 import { emailOn } from "@/server/email";
 import { endCodes, verifyLang } from "@/server/emailVerify";
 import { makeAccount, signInMade, sendSignupCode, startPending } from "@/server/signup";
+import { waitlistOn } from "@/server/waitlist";
 
 export const dynamic = "force-dynamic";
 
 /* Signing up, step 1. The same rules as the sign-up form (SignupForm.tsx), checked again here because anything in the
-   browser can be skipped. Answers "taken" (the email has an account), "taken-phone" (the mobile has one), "invalid",
+   browser can be skipped. Answers "waitlist" (403: Waitlist mode is on, no account is made), "taken" (the email has an account), "taken-phone" (the mobile has one), "invalid",
    "slow-down" (too many sign-ups from here, or too many different emails and mobiles tried from here: CONTACTS).
    While Bastah can send email (server/email.ts emailOn; on the dev server the code is shown in its console) nothing is
    made yet: the sign-up waits (server/signup.ts) and a 6-digit code goes to the email (in `lang`, else the page's
@@ -46,6 +47,8 @@ function tooManyContacts(req: NextRequest, hashes: string[]): boolean {
 export const POST = guarded(async (req: NextRequest) => {
   if (!sameOrigin(req)) return answer({ result: "forbidden" }, 403);
   if (tooMany(req, "signup", 10, 60)) return answer({ result: "slow-down" }, 429);
+  /* Waitlist mode (Diwan > Settings, server/waitlist.ts): no new account at all; the page offers the waitlist instead */
+  if (await waitlistOn()) return answer({ result: "waitlist" }, 403);
   const body = await readJson(req, 4_000);
   if (!formOk("signup", body)) return answer({ result: "invalid" }, 400);
   const email = emailOf(body?.email);

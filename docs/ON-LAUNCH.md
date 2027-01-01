@@ -52,6 +52,17 @@ Keep this list up to date: add an item whenever something is left "for launch", 
         and the skill guide don't mention it, or its photo credits (20 photos for 3 JOD, 50 for 7.5, 100 for 15), while it is
         off.
 
+## 2. Open sign-up (owner, 1 Jan 2027)
+
+- [ ] **Turn off Waitlist mode** in Diwan > Settings > Merchants' sign-in > "Waitlist mode" (platform setting `waitlist`,
+      server/waitlist.ts). Until then nobody can open an account: the sign-up page's "Create account" tab is a waitlist
+      form, and app/api/auth/signup refuses new accounts. In the same change, take the waitlist out of what visitors and AI
+      apps read: the "Opening soon" part and the sign-up link's words in `public/llms.txt`, the "A new store" steps in
+      `components/skillGuide.ts`, and `WAITLIST_Q` in `components/siteContent.ts` (the landing page's questions, its
+      structured data and the FAQ).
+- [ ] **Tell the waitlist**: Diwan > Waitlist > Export CSV gives everyone's name, email, language and what they sell.
+      Email them that Bastah is open, with the sign-up link, in their language, then mark each one "Told" there.
+
 ## The production `.env` in one list (owner, 16 Dec 2026)
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.

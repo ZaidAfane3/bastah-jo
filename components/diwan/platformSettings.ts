@@ -183,6 +183,12 @@ export type PlatformSettings = {
   /* the photo credits merchants buy for it (owner, 30 Dec 2026; components/photoCredits.ts): a photo's price, the smallest
      pack and the three packs. Not public: a merchant reads the packs on his page (GET /api/photo-credits). */
   photo_credits: PhotoCreditsSetting;
+  /* Waitlist mode (owner, 1 Jan 2027: "we aren't live yet ... customers can't create an account and start selling, but
+     they can browse and have a look at everything"). On: the sign-up page's "Create account" tab is a short waitlist form
+     (server/waitlist.ts, table waitlist), app/api/auth/signup and its code step refuse every new account with 403
+     "waitlist", and Diwan > Waitlist lists who joined. Signing in, the demo, guest mode and every website page stay as
+     they are. Off: sign-up is open again; whoever joined stays on the list. Starts on, until the launch (docs/ON-LAUNCH.md). */
+  waitlist: { on: boolean };
 };
 /** One answer of the "How did you hear about Bastah?" pop-up: its id (a-z, 0-9 and "-", never "other" or "skip") and words */
 export type HeardChoice = { id: string; en: string; ar: string };
@@ -201,7 +207,7 @@ export type SettingKey = keyof PlatformSettings;
    depends on another company, costs money or isn't finished, and what sends by itself. Everything else a
    merchant has is simply on for every store: a new feature gets no switch here unless the owner asks for one
    (platformSettings.test.ts keeps the list). */
-export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel", "photo_ai", "staff_claude"] as const;
+export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "payment_methods.card", "instagram_import", "two_step_phone", "custom_domains", "google_analytics", "meta_pixel", "photo_ai", "staff_claude", "waitlist"] as const;
 
 /* A row still saved under a key that is not here ("claude_connect", "domain_prices", "trial_days", "shipping_companies", "default_themes",
    "seo_defaults", and the switches and limits taken out on 29 Dec 2026: "invoice_printing", "invoice_marks", "invoice_emails",
@@ -210,12 +216,12 @@ export const DIWAN_SWITCHES = ["payment_methods.cod", "payment_methods.cliq", "p
    "best_selling", "coupon_guesses", "sales_tax", "bastah_card", "arrived_reminder", "cart_reminders",
    "campaign_limits", "campaign_tracking", "heard_about", "support_reply_hours", "store_legal_templates") is never read, sent or shown; the free themes and the search engine defaults are set in
    the code (components/platformDefaults.ts). */
-export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai", "photo_credits", "staff_claude"];
+export const SETTING_KEYS: SettingKey[] = ["payment_methods", "dukkan_ship", "support_contact", "two_step_phone", "sms_daily_cap", "instagram_import", "custom_domains", "google_analytics", "meta_pixel", "plans", "plan_cliq", "photo_ai", "photo_credits", "staff_claude", "waitlist"];
 /* What any visitor's page may read (GET /api/platform/settings): prices, ways to pay and texts every store shows anyway, and
-   whether merchants can connect a domain.
+   whether merchants can connect a domain, and whether new accounts wait on the waitlist.
    The card thresholds are not: a signed-in merchant reads them on his Wallet (GET /api/wallet). Bastah's support contact is public on purpose: a suspended merchant reads it without being
    signed in. */
-export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "support_contact", "custom_domains"] as const satisfies readonly SettingKey[];
+export const PUBLIC_KEYS = ["payment_methods", "dukkan_ship", "support_contact", "custom_domains", "waitlist"] as const satisfies readonly SettingKey[];
 type PublicKey = (typeof PUBLIC_KEYS)[number];
 export type PublicSettings = Pick<PlatformSettings, PublicKey>;
 
@@ -288,6 +294,8 @@ export const SETTING_DEFAULTS: PlatformSettings = {
   google_analytics: { on: true },
   photo_ai: PHOTO_AI_DEFAULT,
   photo_credits: PHOTO_CREDITS_DEFAULT,
+  /* on until the launch (owner, 1 Jan 2027): nobody can open an account yet, they join the waitlist */
+  waitlist: { on: true },
 };
 
 /* The info pages a store starts with, from the legal pages' text (LEGAL_TEMPLATES): the return policy, the terms and the
@@ -602,6 +610,7 @@ export function cleanSetting(key: SettingKey, v: unknown): PlatformSettings[Sett
     case "google_analytics":
     case "meta_pixel":
     case "staff_claude":
+    case "waitlist":
       return isObj(v) && typeof v.on === "boolean" ? { on: v.on } : null;
     case "plans":
       return cleanPlans(v);

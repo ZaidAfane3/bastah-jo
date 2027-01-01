@@ -1,4 +1,4 @@
-import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
+import { WHAT_Q, WAITLIST_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
 import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
 import { bi } from "./words";
 
@@ -61,6 +61,7 @@ export const ANALYTICS_Q: SiteQuestion = {
 /** The questions, in order */
 export const FAQ_ITEMS: SiteQuestion[] = [
   WHAT_Q,
+  WAITLIST_Q,
   COST_Q,
   PLAN_PAY_Q,
   PAID_Q,

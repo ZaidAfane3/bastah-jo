@@ -119,16 +119,17 @@ export const signupCodeLong = () => signupLong;
     typed (signupCode); "ok": made and signed in at once (a server without email). "taken": that email already has an
     account; "taken-phone": that mobile does; "slow-down": too many sign-ups from here lately; "email-slow-down": too
     many codes went to this email lately; "send-failed": the email could not be sent (often a mistyped address);
-    "locked": too many wrong codes from here this hour, so no code was sent (wait an hour);
+    "locked": too many wrong codes from here this hour, so no code was sent (wait an hour); "waitlist": Waitlist mode is
+    on (server/waitlist.ts), no account can be made;
     "error": the server could not be reached or refused it. */
-export async function createAccount(a: { email: string; name: string; phone: string; password: string; lang?: "ar" | "en" }): Promise<"ok" | "code" | "taken" | "taken-phone" | "slow-down" | "email-slow-down" | "send-failed" | "locked" | "error"> {
+export async function createAccount(a: { email: string; name: string; phone: string; password: string; lang?: "ar" | "en" }): Promise<"ok" | "code" | "taken" | "taken-phone" | "slow-down" | "email-slow-down" | "send-failed" | "locked" | "waitlist" | "error"> {
   signupEmail = a.email;
   const r = await step("/api/auth/signup", a, a.email);
   const result = r?.reply.result;
   /* made by the try whose answer was lost (a server without email makes it at once): it is his, with this password */
   if (result === "taken" && r?.lost && (await logIn(a.email, a.password, a.lang)) === "ok") return "ok";
   signupLong = r?.reply.long === true;
-  if (result === "code" || result === "taken" || result === "taken-phone" || result === "slow-down" || result === "email-slow-down" || result === "send-failed" || result === "locked") return result;
+  if (result === "code" || result === "taken" || result === "taken-phone" || result === "slow-down" || result === "email-slow-down" || result === "send-failed" || result === "locked" || result === "waitlist") return result;
   if (result !== "ok" || !r?.reply.account) return "error";
   madeAccount(r.reply.account);
   return "ok";

@@ -19,6 +19,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan", en: "Overview", ar: "نظرة عامة", perm: "shops.read", group: null, icon: "grid" },
   { href: "/diwan/shops", en: "Stores", ar: "المتاجر", perm: "shops.read", group: "stores", badge: "shops", icon: "home" },
   /* the stores by plan: on the free start, choosing one, paused, on each plan, past the paid date (no red number: owner) */
+  /* who asked to be told when Bastah opens, while Waitlist mode is on (owner, 1 Jan 2027; server/waitlist.ts) */
+  { href: "/diwan/waitlist", en: "Waitlist", ar: "قائمة الانتظار", perm: "shops.read", group: "stores", icon: "clock" },
   { href: "/diwan/plans", en: "Plans", ar: "الباقات", perm: "billing", group: "stores", icon: "tag" },
   { href: "/diwan/payments", en: "Payments", ar: "المدفوعات", perm: "billing", group: "stores", badge: "payments", icon: "card" },
   { href: "/diwan/ship", en: "Bastah Ship", ar: "شحن بسطة", perm: "settings", group: "stores", badge: "ship", icon: "truck" },
@@ -120,6 +122,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/emails": {
     en: "The stores with emails that are waiting to go or never went in the last 30 days. Open a store to see which ones and why. It never shows who an email was for. An email that went out and was returned later by the customer's mailbox doesn't show here, and neither do sign-in codes.",
     ar: "المتاجر التي لديها رسائل بريد تنتظر الإرسال أو لم تُرسل في آخر 30 يومًا. افتح متجرًا لترى أي رسائل ولماذا. لا يظهر هنا لمن كانت الرسالة. الرسالة التي أُرسلت ثم أعادها بريد العميل لا تظهر هنا، ولا رموز الدخول.",
+  },
+  "/diwan/waitlist": {
+    en: "People who asked to be told when Bastah opens, from the sign-up page while Waitlist mode is on (Platform settings). Search them, export the list, mark who you told, or remove someone who asks.",
+    ar: "من طلب أن نخبره عند افتتاح بسطة، من صفحة التسجيل أثناء تفعيل وضع قائمة الانتظار (إعدادات المنصة). ابحث فيهم، وصدّر القائمة، وعلّم من أخبرته، أو احذف من يطلب ذلك.",
   },
   "/diwan/signins": {
     en: "Who can't sign in for now because of too many wrong passwords. Each wait ends by itself within minutes. If you are sure it is the owner asking, let them try again now: they still need the right password. Wrong 2-step codes are not listed here.",

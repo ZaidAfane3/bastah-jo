@@ -2250,6 +2250,25 @@ export const DIWAN_SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS email_failures_at ON email_failures (at);
 
+  /* ---------- the waitlist (owner, 1 Jan 2027): server/waitlist.ts ----------
+     waitlist: who asked to be told when Bastah opens, while Waitlist mode is on (platform setting waitlist). name, email,
+     phone (optional, +9627XXXXXXXX) and sells (what they sell, in their words) are sealed (server/encryptData.ts); email_hash
+     is the email's fingerprint (server/crypto.ts emailKey), so the same email joining again is one row, updated. lang: the
+     language the page was in, for the email that tells them. told_at: when the team marked them as told. A new table only. */
+  CREATE TABLE IF NOT EXISTS waitlist (
+    id         BIGSERIAL PRIMARY KEY,
+    email_hash TEXT NOT NULL UNIQUE,
+    email      TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    phone      TEXT NOT NULL DEFAULT '',
+    sells      TEXT NOT NULL,
+    lang       TEXT NOT NULL DEFAULT 'ar',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    told_at    TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS waitlist_created ON waitlist (created_at DESC, id DESC);
+
   /* ---------- shoppers' accounts across Bastah stores (owner, 16 Dec 2026): server/shopperSchema.ts ---------- */
 ${SHOPPER_SCHEMA}
   /* ---------- the apps a merchant allowed to read his store (owner, 27 Dec 2026): server/connect ---------- */

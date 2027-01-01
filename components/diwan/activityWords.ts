@@ -27,6 +27,7 @@ const W: Record<string, [en: string, ar: string]> = {
   "claude.asked": ["Asked Diwan from an app", "سأل Diwan من تطبيق"],
   /* a wait after wrong passwords ended by hand (Diwan > Blocked sign-ins) */
   "signin.lift": ["Let a blocked sign-in try again", "سمح لدخول موقوف بالمحاولة مجددًا"],
+  "waitlist.remove": ["Removed someone from the waitlist", "حذف شخصًا من قائمة الانتظار"],
   "staff.setup": ["Created the first owner", "أنشأ المالك الأول"],
   "staff.setup_wrong_key": ["Wrong setup key", "مفتاح إعداد خاطئ"],
   "staff.password_again_failed": ["Typed a wrong password to confirm a change", "كتب كلمة مرور خاطئة لتأكيد تغيير"],
@@ -158,6 +159,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
   staff_claude: ["Diwan in Claude", "Diwan في Claude"],
+  waitlist: ["Waitlist mode", "وضع قائمة الانتظار"],
   meta_pixel: ["Meta Pixel", "بكسل ميتا"],
   /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],

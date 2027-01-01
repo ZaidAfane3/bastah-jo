@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { checkCodeOrLong, codeRouteBusy, endCodes, longSignupRef, verifyLang, waitsForLong } from "@/server/emailVerify";
 import { isLong, typedCode } from "@/server/longCodes";
 import { clearPendingCookie, currentPending, makeAccount, sendSignupCode, signInMade } from "@/server/signup";
+import { waitlistOn } from "@/server/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
      long one (the address's 6-digit ones are used up for now: server/emailVerify.ts sendCodeOrLong), or "slow-down" (too
      many codes to this connection), "send-failed", "locked", "gone".
    - POST { cancel: true }: the sign-up is given up (back to the form): "ok".
+   - While Waitlist mode is on (server/waitlist.ts) a code or a resend is answered 403 "waitlist": no account is made.
    - GET: the sign-up this browser is waiting on, so a page loaded again (a refresh) goes back to its code instead of
      the empty form: { pending: true, email, long } or { pending: false }. Only this browser's own cookie names it, and the
      email is the one it typed. */
@@ -45,6 +47,8 @@ export const POST = guarded(async (req: NextRequest) => {
     return res;
   }
   if (!p) return answer({ result: "gone" }, 410);
+  /* Waitlist mode turned on while this sign-up waited for its code: it is never made (giving it up above still works) */
+  if (await waitlistOn()) return answer({ result: "waitlist" }, 403);
 
   if (body.resend === true) {
     if (p.account_id) return answer({ result: "gone" }, 410);
