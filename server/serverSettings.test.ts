@@ -14,6 +14,8 @@ const NOT_THERE: Record<string, string> = {
   MEDIA_SIZES_DIR: "a folder of the app's own when not set",
   DIWAN_DEV_LOGIN: "development only",
   NODE_ENV: "the image's own",
+  PGOPTIONS: "optional, the app's own pool settings when not set",
+  UV_THREADPOOL_SIZE: "the image's own",
   PORT: "the image's own",
   NEXT_RUNTIME: "Next's own",
   NEXT_PHASE: "Next's own",
