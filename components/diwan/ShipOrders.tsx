@@ -5,7 +5,8 @@ import { STAFF_TEXT } from "../limits";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { askConfirm, Dialog } from "./dialogs";
-import { area, Badge, Bone, Btn, Busy, card, Empty, field, ListBar, ListTop, Loaded, LoadMore, refusedWords, send, SkelBar, useFmt, useMore, useT, type Tone } from "./ui";
+import { area, Badge, Bone, Btn, Busy, card, Empty, ListBar, ListTop, Loaded, LoadMore, refusedWords, send, SkelBar, useFmt, useMore, useT, type Tone } from "./ui";
+import { SearchIcon } from "./SearchIcon";
 import { ShipOrderCardsSkeleton } from "./skeletons";
 import { LEVEL_NAMES, SHIP_LEVELS, type ShipLevel } from "./platformSettings";
 import { arCount } from "../arCount";
@@ -83,6 +84,11 @@ export function ShipOrders() {
     return () => clearTimeout(id);
   }, [typed]);
   const s = useMore<Data>(`/api/diwan/ship/orders?tab=${tab}&q=${encodeURIComponent(q)}&speed=${speed}${fastest ? "&sort=fastest" : ""}`, (d) => (d.next ? `before=${encodeURIComponent(d.next)}` : null));
+  const narrowed = !!q || !!typed || speed !== "all";
+  /* once it was searched or filtered the bar stays: for a moment after that is cleared the last answer is still the
+     narrowed one, and the box he types in must not go */
+  const [used, setUsed] = useState(false);
+  if (!used && narrowed) setUsed(true);
   const [open, setOpen] = useState<string | null>(null);
   /* a line saying what was just done, since the order often leaves the list it was in (delivered leaves "To deliver") */
   const [done, setDone] = useState("");
@@ -97,7 +103,7 @@ export function ShipOrders() {
   const counts = s.data?.counts;
   /* no Bastah Ship order at all (not "none in this tab or search"): the tabs, the speed filter and the search hide until
      there is one (owner, 16 Dec 2026: nothing to filter, only the empty state) */
-  const nothingAtAll = !!counts && counts.all === 0 && !q && !typed && speed === "all";
+  const nothingAtAll = !used && !narrowed && !!counts && counts.all === 0;
   const emptyWords = q
     ? t("No order matches this search.", "لا يوجد طلب يطابق هذا البحث.")
     : tab === "waiting" ? t("No order is waiting for delivery.", "لا يوجد طلب بانتظار التوصيل.")
@@ -141,7 +147,7 @@ export function ShipOrders() {
 
       {/* one row: the delivery tabs at the start, the search at the end (ListBar). Only the words on the tabs: the owner
           wants no numbers beside tabs in Diwan */}
-      <ListTop s={s} none={nothingAtAll} skeleton={<SkelBar tabs={[96, 94, 122, 156, 45]} chips={false} search="w-72" filters={false} className="mb-4" />}>
+      <ListTop s={s} none={nothingAtAll} skeleton={<SkelBar tabs={[96, 94, 122, 156, 45]} chips={false} search filters={false} className="mb-4" />}>
       <ListBar
         tabs={
           <div role="tablist" aria-label={t("Delivery state", "حالة التوصيل")} className="flex flex-wrap gap-2">
@@ -160,13 +166,11 @@ export function ShipOrders() {
           </div>
         }
         filters={
-          <input
-            type="search"
-            aria-label={t("Search by store name or link, or order number", "ابحث باسم المتجر أو رابطه، أو برقم الطلب")}
+          <SearchIcon
+            label={t("Search by store name or link, or order number", "ابحث باسم المتجر أو رابطه، أو برقم الطلب")}
             placeholder={t("Store or order number", "المتجر أو رقم الطلب")}
-            className={`${field} w-full sm:w-72`}
             value={typed}
-            onChange={(x) => setTyped(x.target.value)}
+            onChange={setTyped}
           />
         }
       />

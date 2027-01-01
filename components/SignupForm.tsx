@@ -15,7 +15,7 @@ import { LangSwitch, usePrefs } from "./Prefs";
 import { thumbArea } from "./touchArea";
 import type { Lang } from "./content";
 import { isJordanMobile, phoneError, savedMobile, typedPhone } from "./phone";
-import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
+import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, personName, visibleLength } from "./safe";
 import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required";
 import { ACCOUNT_LIMITS, passwordError } from "./safeAccount";
 import { LengthCounter, lineLength, nameTooLong } from "./LengthCounter";
@@ -315,7 +315,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     }
     /* Each account has its own store: a new email makes an empty one, and logging in needs an account that exists */
     /* what is kept: the name cleaned, the email in lower case and the 9 digits of the mobile */
-    const name = cleanLine(form.name, ACCOUNT_LIMITS.name);
+    const name = personName(cleanLine(form.name, ACCOUNT_LIMITS.name));
     const email = emailOf(form.email);
     const phone = savedMobile(form.phone);
     if (valid && tab === "create") {

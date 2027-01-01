@@ -20,7 +20,7 @@ import { boughtText, paymentHref, type AcceptedPayment } from "./paidToBastah";
 import { PHOTO_CREDITS_HREF } from "./photoCredits";
 import { usePrefs } from "./Prefs";
 import { guideOn } from "./welcomeGuideState";
-import { ConfirmedBurst } from "./payLook";
+import "./paymentAccepted.css";
 
 /* Bastah's team confirmed a CliQ transfer of his, for a plan, a theme or photo credits (owner, 30 Dec 2026): a pop-up says so once, with
    what he bought, and leads to the payment's details. As soon as it shows that is kept on the server (POST
@@ -133,44 +133,54 @@ export function PaymentAccepted() {
   return <AcceptedBox lang={lang} a={told} onClose={done} />;
 }
 
+/* one pen stroke: the shape is the check, the mask draws it from start to end */
+const BigCheck = () => (
+  <svg className="paid__check" viewBox="0 0 500 330" aria-hidden="true" focusable="false">
+    <mask id="paid-stroke" maskUnits="userSpaceOnUse" x="0" y="-120" width="520" height="460">
+      <path className="paid__ink" pathLength={1} d="M60 130C130 150 180 220 210 320C260 190 360 40 510 -100" />
+    </mask>
+    <path mask="url(#paid-stroke)" fill="currentColor" d="M58 158C84 128 112 116 138 122C164 150 184 186 200 226C254 108 352 2 494 -84C384 30 288 166 232 306C224 326 198 328 188 308C160 246 116 192 58 158Z" />
+  </svg>
+);
+
+const facts = (rows: [string, React.ReactNode][]) => rows.map(([label, value]) => (
+  <div key={label}>
+    <dt>{label}</dt>
+    <dd>{value}</dd>
+  </div>
+));
+
 export function AcceptedBox({ lang, a, onClose }: { lang: "en" | "ar"; a: AcceptedPayment; onClose: () => void }) {
   const w = words[lang];
   const p = a.payment;
   /* the plan it paid for ended by now (told late, or confirmed late: its month goes on from the plan's own last day); no
      `until`: the store has another plan or none now, so nothing is said of it */
   const over = !!a.until && a.until < storeToday();
-  const rows: [string, React.ReactNode][] = [
-    [w.bought, boughtText(p, lang)],
+  const big: [string, React.ReactNode][] = [
     [w.amount, <Jod key="a" n={p.amount} lang={lang} curAs="span" numAs="span" numClass="tabular-nums" />],
     ...(a.until ? [[w.until, dateText(a.until, lang, "day")] as [string, React.ReactNode]] : []),
+  ];
+  const small: [string, React.ReactNode][] = [
+    [w.bought, boughtText(p, lang)],
     ...(p.number ? [[w.number, <bdi key="n" dir="ltr" className="tabular-nums">{p.number}</bdi>] as [string, React.ReactNode]] : []),
   ];
   return (
     <div data-bastah-popup data-payment-accepted>
-      <DashModal
-        title={w.title}
-        onClose={onClose}
-        labelId="payment-accepted-title"
-        closeLabel={w.close}
-        footer={
-          <>
-            {over && <Link href={payPlanHref(p.plan)} onClick={onClose} data-autofocus className={dkBtn("ink")}>{w.renew}</Link>}
-            <Link href={paymentHref(p.key)} onClick={onClose} data-autofocus={over ? undefined : true} className={dkBtn(over ? "ghost" : "ink")}>{w.details}</Link>
+      <DashModal bare className={`paid ${over ? "" : "paid--check"}`} title={w.title} onClose={onClose} labelId="payment-accepted-title" closeLabel={w.close}>
+        {!over && <BigCheck />}
+        <div className="paid__body">
+          {/* the focus starts here, not on a button: a screen reader reads from the title, and no button opens with a ring */}
+          <h2 id="payment-accepted-title" tabIndex={-1} data-autofocus>{w.title}</h2>
+          <p className="paid__say">{over ? w.over : a.kind === "plan" && !a.until ? w.sent : w[a.kind]}</p>
+          <dl className="paid__big">{facts(big)}</dl>
+          <dl className="paid__rows">{facts(small)}</dl>
+          <div className="paid__acts">
+            {over && <Link href={payPlanHref(p.plan)} onClick={onClose} className={dkBtn("ink")}>{w.renew}</Link>}
+            <Link href={paymentHref(p.key)} onClick={onClose} className={dkBtn(over ? "ghost" : "ink")}>{w.details}</Link>
             {p.theme && <Link href="/themes/mine" onClick={onClose} className={dkBtn("ghost")}>{w.themes}</Link>}
             {p.credits !== null && <Link href={PHOTO_CREDITS_HREF} onClick={onClose} className={dkBtn("ghost")}>{w.seeCredits}</Link>}
-          </>
-        }
-      >
-        {!over && <ConfirmedBurst />}
-        <p className="text-sm leading-relaxed text-muted">{over ? w.over : a.kind === "plan" && !a.until ? w.sent : w[a.kind]}</p>
-        <dl className="mt-4 divide-y divide-fg/10 rounded-[14px] bg-soft px-4">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-6 py-3 text-sm">
-              <dt className="text-muted">{label}</dt>
-              <dd className="text-end font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
+          </div>
+        </div>
       </DashModal>
     </div>
   );

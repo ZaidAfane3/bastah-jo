@@ -11,6 +11,7 @@ import { PaymentsBarSkeleton, PaymentsSkeleton } from "@/components/diwan/skelet
 import { EditPaymentDialog } from "@/components/diwan/PaymentEdit";
 import { PlanTransfers } from "@/components/diwan/PlanTransfers";
 import { FilterBar } from "@/components/diwan/Filters";
+import { SearchIcon } from "@/components/diwan/SearchIcon";
 import type { Bi } from "@/components/storefront/config";
 import { findTheme } from "@/components/themes";
 import { storeToday } from "@/components/jordanTime";
@@ -104,9 +105,13 @@ export default function PaymentsPage() {
   const pickMethod = (m: string) => setMethod(m);
   /* no payment and no theme at all (kinds counts both, for the same store), not "none match": the tabs, search and
      filters hide until there is one (owner, 16 Dec 2026: nothing to filter, only the empty state) */
-  const nothingAtAll = !!s.data && s.data.kinds.payment + s.data.kinds.theme === 0 && !method && !from && !to && !q.trim();
   /* the counts are taken after the search and the dates, so an empty list is "none match" while any filter is set */
   const narrowed = !!(method || from || to || q.trim());
+  /* once it was searched or filtered the bar stays: for a moment after that is cleared the last answer is still the
+     narrowed one, and the box he types in must not go */
+  const [used, setUsed] = useState(false);
+  if (!used && narrowed) setUsed(true);
+  const nothingAtAll = !used && !narrowed && !!s.data && s.data.kinds.payment + s.data.kinds.theme === 0;
   const whatFor = (r: Pay) =>
     r.kind === "theme"
       ? t(`Theme: ${themeLabel(t, r)}`, `ثيم: ${themeLabel(t, r)}`)
@@ -233,16 +238,14 @@ export default function PaymentsPage() {
         }
         count={(method ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0)}
         onClear={() => setList({ method: "", from: "", to: "" })}
-        searchIcon={{ label: t("Search payments", "البحث في المدفوعات"), typed: !!q }}
         search={
-          <input
-            type="search"
-            maxLength={SEARCH_BOX_MAX}
-            value={q}
-            onChange={(e) => (setQ(e.target.value))}
+          <SearchIcon
+            label={t("Search payments", "البحث في المدفوعات")}
             placeholder={t("Store or its number, payment number, reference, or the full email or mobile", "المتجر أو رقمه، رقم الدفعة، المرجع، أو البريد أو الهاتف كاملًا")}
-            aria-label={t("Search payments", "البحث في المدفوعات")}
-            className={field}
+            value={q}
+            onChange={setQ}
+            maxLength={SEARCH_BOX_MAX}
+            room="sm:w-52 xl:w-64 2xl:w-72"
           />
         }
       >
