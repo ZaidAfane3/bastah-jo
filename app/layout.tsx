@@ -12,6 +12,7 @@ import { PageFont } from "@/components/PageFont";
 import { PrefsProvider } from "@/components/Prefs";
 import { PressFeel } from "@/components/PressFeel";
 import { ErrorShake } from "@/components/ErrorShake";
+import { RootHtml } from "@/components/RootHtml";
 import { SkeletonOverlay } from "@/components/HomeOverlay";
 import "./globals.css";
 
@@ -95,17 +96,17 @@ export const metadata: Metadata = {
    PrefsProvider shows it again once English is on the page, however long the scripts take to arrive. A fixed timer
    could run out first on a slow connection and show the Arabic text. Only if the scripts can't run at all (one fails
    to load, or the page still isn't switched 3 s after everything has loaded) is it shown as it was sent.
-   /en is sent in English already (components/PageLang.tsx), so it is never hidden: only the <html> element's language
-   and direction are set here. The not-found page at an /en address is still sent in Arabic: it hides itself the same way
-   (components/StoreNotice.tsx MissingPage), and what shows it again is ready here. This layout is the same for every address and stays static, so the server sends them as
-   Arabic. An older ?lang= is dropped first (components/langAddress.ts). */
+   /en is sent in English already (components/PageLang.tsx, and components/RootHtml.tsx for the <html> element), so it is never
+   hidden. The not-found page is one for every address, sent in Arabic: at an /en address it takes its language and direction
+   here and hides itself the same way (components/StoreNotice.tsx MissingPage), and what shows it again is ready here.
+   An older ?lang= is dropped first (components/langAddress.ts). */
 const initScript = `${langAddressScript};try{var d=document.documentElement,p=location.pathname,w=p==="/en"||p.indexOf("/en/")===0,q=/[?&]lang=(ar|en)/.exec(location.search),l=w?"en":q?q[1]:localStorage.getItem("seen-lang");if(l==="en"){d.lang="en";d.dir="ltr";if(!w)d.dataset.boot="1";var s=function(){delete d.dataset.boot};addEventListener("error",function(e){var x=e.target;if(x&&x.tagName==="SCRIPT")s()},true);addEventListener("load",function(){setTimeout(s,3000)})}}catch(e){}`;
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <RootHtml>
       <head>
         <script dangerouslySetInnerHTML={{ __html: initScript }} />
         {/* one reload, then Bastah's error page, when the page's own code or styles fail to arrive on a full load */}
@@ -123,6 +124,6 @@ export default async function RootLayout({
           {children}
         </PrefsProvider>
       </body>
-    </html>
+    </RootHtml>
   );
 }

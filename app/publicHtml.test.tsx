@@ -1,5 +1,5 @@
 /* What a reader that runs no scripts gets (a search engine, an AI app, a link preview): every public page is sent with its
-   words in sight and one <h1>, its own.
+   words in sight and one <h1>, its own, in the language of its address (<html lang dir> too).
 
    Why it needs a test: a loading.tsx covers every page in its folder and under it. When the finished page is more than a
    few KB, React sends the loading screen first and the page after it in a <div hidden>, which only a script shows
@@ -14,9 +14,11 @@ import { createElement, Suspense, type ComponentType, type ReactNode } from "rea
 import { renderToReadableStream } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PrefsProvider } from "@/components/Prefs";
+import { RootHtml } from "@/components/RootHtml";
 
+const now = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => now.path,
   useParams: () => ({}),
   useRouter: () => ({ push: () => {}, replace: () => {}, prefetch: () => {} }),
   useSearchParams: () => new URLSearchParams(),
@@ -50,12 +52,13 @@ const load = (file: string) => import(/* @vite-ignore */ path.resolve(file)) as 
 async function sent(folder: string): Promise<{ at: string; html: string }[]> {
   const page = await load(path.posix.join("app", folder, "page.tsx"));
   const screens = await Promise.all(loadingScreens(folder).map(load));
-  const asked = folder === "(signin)/signup" ? [{}, { tab: "login" }] : [{}];
+  now.path = `/${folder.replace("(signin)/", "")}`;
+  const asked = folder.endsWith("/signup") ? [{}, { tab: "login" }] : [{}];
   return Promise.all(
     (page.generateStaticParams?.() ?? asked).map(async (q) => {
       let tree: ReactNode = createElement(page.default, { params: Promise.resolve(q), searchParams: Promise.resolve(q) } as object);
       for (const s of [...screens].reverse()) tree = <Suspense fallback={createElement(s.default)}>{tree}</Suspense>;
-      const stream = await renderToReadableStream(<html><body><PrefsProvider>{tree}</PrefsProvider></body></html>, { onError: () => {} });
+      const stream = await renderToReadableStream(<RootHtml><body><PrefsProvider>{tree}</PrefsProvider></body></RootHtml>, { onError: () => {} });
       await stream.allReady;
       return { at: `/${folder} ${JSON.stringify(q)}`, html: await new Response(stream).text() };
     }),
@@ -66,18 +69,21 @@ const titles = (html: string) => [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].m
 describe("public pages, as they are sent", () => {
   it("finds the public pages, in Arabic and English", () => {
     for (const f of ["", "pricing", "faq", "about", "contact", "industries/[slug]", "solutions/themes", "blog", "blog/[slug]"]) expect(folders).toEqual(expect.arrayContaining([f, f ? `en/${f}` : "en"]));
-    expect(folders).toEqual(expect.arrayContaining(["(signin)/signup", "privacy", "terms", "your-store"]));
+    expect(folders).toEqual(expect.arrayContaining(["(signin)/signup", "(signin)/en/signup", "privacy", "en/privacy", "terms", "en/terms", "your-store"]));
   });
 
   it.each(folders)("/%s has no loading screen over it", (folder) => {
     expect(loadingScreens(folder)).toEqual([]);
   });
 
-  it.each(folders)("/%s: one <h1>, and nothing hidden until a script runs", async (folder) => {
+  it.each(folders)("/%s: one <h1>, in the language of its address, and nothing hidden until a script runs", async (folder) => {
     for (const { at, html } of await sent(folder)) {
       const h1 = titles(html);
       expect(h1.length, `${at}: ${h1.join(" | ")}`).toBe(1);
       expect(h1[0], at).not.toBe("");
+      const en = /^\/en(\/|$)/.test(now.path);
+      expect(/<html[^>]*>/.exec(html)![0], at).toBe(en ? '<html lang="en" dir="ltr">' : '<html lang="ar" dir="rtl">');
+      expect(/[\u0621-\u064a]/.test(h1[0]), `${at}: ${h1[0]}`).toBe(!en);
       expect(html, at).not.toMatch(/<div hidden="" id="S:|<template id="[BP]:|aria-label="Loading"/);
     }
   }, 30_000);

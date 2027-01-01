@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { demoActive, signedInAs } from "./demoSandbox";
-import { addressRest } from "./langAddress";
+import { addressRest, followLang } from "./langAddress";
+import { isSignUpPage } from "./safe";
 import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
 import { supportLinks, useSupportContact } from "./platformPublic";
@@ -40,7 +41,7 @@ export function useSignedIn(): boolean {
 export function useAppLink(): (href: string) => string {
   const signedIn = useSignedIn();
   const lang = useSiteLang();
-  return useCallback((href: string) => appInLang(signedIn && (href === "/signup" || href.startsWith("/signup?")) ? "/dashboard" : href, lang), [signedIn, lang]);
+  return useCallback((href: string) => appInLang(signedIn && isSignUpPage(href.split(/[?#]/)[0]) ? "/dashboard" : href, lang), [signedIn, lang]);
 }
 
 /** A primary button drifts a little toward the mouse (only with a fine pointer, and when motion is allowed) */
@@ -93,7 +94,6 @@ function useLangLink() {
   const other = lang === "ar" ? "en" : "ar";
   /* a page of the website with an address per language (the landing page, components/site/sitePages.ts) goes to its twin */
   const twin = twinPath(path || "/", other);
-  const home = twin !== null;
   /* where this tab's address goes after an in-place switch */
   const addr = twin ?? (path || "/");
   /* the link itself (a new tab, a copied link): /en has its own language; any other address carries ?lang=, which opens
@@ -107,11 +107,7 @@ function useLangLink() {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     setLang(other);
-    if (home) {
-      try {
-        window.history.replaceState(null, "", addr + addressRest());
-      } catch {}
-    }
+    followLang(other);
   };
   return { href, onClick, onPointerEnter: read, onPointerDown: read, onFocus: read, hrefLang: other, lang: other };
 }

@@ -1,6 +1,6 @@
 /* Every link on an English page of the website opens in English, also for a visitor whose saved language is Arabic: a page of
-   the site at its /en address, and the app (sign-up, log-in, the demo, a theme's demo store) and the legal pages, which have
-   one address for both languages, with ?lang=en. They opened in Arabic (language check, 1 Jan 2027). */
+   the site, sign-up, log-in and the legal pages at their /en address, and the rest of the app (the demo, a theme's demo
+   store), which has one address for both languages, with ?lang=en. They opened in Arabic (language check, 1 Jan 2027). */
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { createElement, type ReactNode } from "react";
@@ -41,7 +41,7 @@ describe("links on the website's English pages", () => {
     const mod = (await import(path.join(root, "app/en", file))) as { default: (p: object) => ReactNode | Promise<ReactNode>; generateStaticParams?: () => { slug: string }[] };
     for (const params of mod.generateStaticParams?.() ?? [{}]) {
       const links = await hrefs(await mod.default({ params: Promise.resolve(params) }));
-      expect(links.some((h) => h.startsWith("/signup?lang=en"))).toBe(true);
+      expect(links.some((h) => h.startsWith("/en/signup"))).toBe(true);
       expect(links.filter((h) => !inEnglish(h) && !arabicLink(h))).toEqual([]);
     }
   }, 30_000);
@@ -50,7 +50,7 @@ describe("links on the website's English pages", () => {
     ["the page of a store that doesn't exist", <MissingPage kind="store" />],
     ["the page of a store closed for now", <MaintenancePage lang="en" name="Oud" message="" />],
   ])("%s: sign-up opens in English", async (_, el) => {
-    const into = (await hrefs(el)).filter((h) => h.startsWith("/signup"));
+    const into = (await hrefs(el)).filter((h) => /^(\/en)?\/signup/.test(h));
     expect(into.length).toBeGreaterThan(0);
     expect(into.filter((h) => !inEnglish(h))).toEqual([]);
   });
@@ -65,11 +65,12 @@ describe("links on the website's English pages", () => {
 
 describe("the address of a link in English", () => {
   it.each([
-    ["/signup", "/signup?lang=en"],
-    ["/signup?tab=login", "/signup?lang=en&tab=login"],
-    ["/signup?lang=en&tab=login", "/signup?lang=en&tab=login"],
+    ["/signup", "/en/signup"],
+    ["/signup?tab=login", "/en/signup?tab=login"],
+    ["/privacy", "/en/privacy"],
+    ["/demo?lang=en", "/demo?lang=en"],
     ["/settings#plan", "/settings?lang=en#plan"],
-    ["/terms?a=1#returns", "/terms?lang=en&a=1#returns"],
+    ["/terms?a=1#returns", "/en/terms?a=1#returns"],
     ["/pricing?a=1#growth", "/en/pricing?a=1#growth"],
     ["/some-store", "/some-store"],
     ["#faq", "#faq"],

@@ -457,7 +457,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
         <header className="flex items-center justify-between">
           <Logo />
           <div className="flex items-center gap-2">
-            <LangSwitch />
+            <LangSwitch twin />
           </div>
         </header>
 

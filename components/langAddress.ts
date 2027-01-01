@@ -5,6 +5,7 @@
    reached by Back, Forward or a reload that names the other language loses its ?lang=. A link opened after the choice
    still opens in the language it names, and reloads in it. */
 import type { Lang } from "./content";
+import { twinPath } from "./site/sitePages";
 
 /** The language chosen in this tab (sessionStorage) */
 export const LANG_TAB = "bastah-lang-tab";
@@ -46,4 +47,15 @@ export function dropLangParam() {
 export function addressRest(): string {
   const q = window.location.search.slice(1).split("&").filter((x) => x && !/^lang(=|$)/.test(x)).join("&");
   return (q && `?${q}`) + window.location.hash;
+}
+
+/** After a switch in place: the address on screen becomes the same page's in the other language (/signup ↔ /en/signup), with the
+    rest of it (?tab=login, #faq), so a reload or a shared link opens what he sees. A page with one address keeps it. */
+export function followLang(l: Lang) {
+  try {
+    const twin = twinPath(window.location.pathname, l);
+    if (twin) window.history.replaceState(null, "", twin + addressRest());
+  } catch {
+    /* the address stays as it is */
+  }
 }

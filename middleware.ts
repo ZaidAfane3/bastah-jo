@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isBastahHost, STORE_HOST } from "@/components/customDomain";
 import { APP_PAGES, isStoreAddress, pageAccess, signInAddress } from "@/components/safe";
 import { SITE_HOST } from "@/components/siteAddress";
+import { enPath, inLang, TWIN_PAGES } from "@/components/site/sitePages";
 import { GUEST_COOKIE } from "@/components/guest";
 import { LANG_COOKIE } from "@/server/lang";
 
@@ -204,7 +205,7 @@ const SHOP_FILES = /^\/(?:(?:_next|media)\/.+|(?:brand|demo|frames|landing|logos
    nobody is signed in here */
 const SHOP_CALLS = new Set(["/api/shopper/me", "/api/store-ratings", "/api/store-reports", "/api/platform/settings", "/api/platform/template"]);
 /* Bastah's pages a store's page links to: opened at Bastah's address */
-const BASTAH_LINKS = new Set(["/privacy", "/terms", "/signup"]);
+const BASTAH_LINKS = new Set(TWIN_PAGES.flatMap((p) => [p, enPath(p)]));
 
 async function ownDomainVisit(req: NextRequest): Promise<NextResponse> {
   const { pathname: path, search, searchParams } = req.nextUrl;
@@ -259,12 +260,15 @@ async function ownDomainVisit(req: NextRequest): Promise<NextResponse> {
 function signInFirst(req: NextRequest): NextResponse | null {
   const path = req.nextUrl.pathname;
   let to: string | null = null;
+  /* sign-in opens in his language: the one his link named (the website's English pages say ?lang=en, components/site/sitePages.ts),
+     else the one he chose before */
+  const named = req.nextUrl.searchParams.get("lang");
+  const lang = (named === "en" || named === "ar" ? named : req.cookies.get(LANG_COOKIE)?.value) === "en" ? "en" : "ar";
   if (path === "/demo") {
-    /* (in the language its link named: the website's English pages say ?lang=en, components/site/sitePages.ts) */
-    if (!hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = req.nextUrl.searchParams.get("lang") === "en" ? "/signup?lang=en&next=demo" : "/signup?next=demo";
+    if (!hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = inLang("/signup?next=demo", lang);
   } else {
     const access = pageAccess(path, req.nextUrl.searchParams);
-    if (access === "merchant" && !hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = signInAddress(`${path}${req.nextUrl.search}`.slice(0, 2000));
+    if (access === "merchant" && !hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = signInAddress(`${path}${req.nextUrl.search}`.slice(0, 2000), lang);
     /* a staff-only page opened by anyone else is a page that doesn't exist: the not-found page with a 404, never a word
        about Diwan or its sign-in (owner, 4 Dec). The address has no page of its own (two parts, no route), so Next draws
        app/not-found.tsx for it. */
@@ -277,6 +281,17 @@ function signInFirst(req: NextRequest): NextResponse | null {
   return res;
 }
 
+/* The old English address of sign-up, the privacy policy and the terms (/signup?lang=en) is their page under /en now: sent there
+   for good (301), with the rest of the address (?tab=login, ?next=...) */
+function toEnglishTwin(req: NextRequest): NextResponse | null {
+  const { pathname: path, searchParams } = req.nextUrl;
+  if (searchParams.get("lang") !== "en" || !TWIN_PAGES.includes(path)) return null;
+  const to = req.nextUrl.clone();
+  to.pathname = enPath(path);
+  to.searchParams.delete("lang");
+  return NextResponse.redirect(to, 301);
+}
+
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (unreadable(path)) {
@@ -284,6 +299,8 @@ export async function middleware(req: NextRequest) {
     return new NextResponse(BAD_LINK_PAGE, { status: 400, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (atOwnDomain(req)) return ownDomainVisit(req);
+  const twin = toEnglishTwin(req);
+  if (twin) return twin;
   const gate = signInFirst(req);
   if (gate) return gate;
   if (path.startsWith("/diwan/")) {

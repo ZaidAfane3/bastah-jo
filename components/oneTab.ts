@@ -1,6 +1,6 @@
 import { accountHere, signedInAs } from "./demoSandbox";
 import { isStaffPage } from "./diwan/nav";
-import { isSitePage, isStoreAddress, pageAccess } from "./safe";
+import { isSignUpPage, isSitePage, isStoreAddress, pageAccess } from "./safe";
 import { gateChanges } from "./session";
 import { callsDone } from "./merchantApi";
 import { changesDone, reload } from "./store/memory";
@@ -175,7 +175,7 @@ function merchantPage(): boolean {
      link typed wrong shows the "not found" page), is not his to hold, so it never asks the designer or the dashboard to
      step aside and never shows "open in another tab" over the page it should show */
   if (pageAccess(p, window.location.search) !== "merchant") return false;
-  return !isSitePage(p) && p !== SUSPENDED_PATH && !p.startsWith("/signup") && !p.startsWith("/demo");
+  return !isSitePage(p) && p !== SUSPENDED_PATH && !isSignUpPage(p) && !p.startsWith("/demo");
 }
 
 /** Works out (again, after moving to another page) whether this tab may use the account's Bastah */
