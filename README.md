@@ -233,12 +233,12 @@ PostgreSQL.
   Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
   and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
   Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
-  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and never gets the details in a
-  merchant's account, a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
+  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and gets a merchant's
+  name, email and mobile only when asked about their one store. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
   subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
   person's name typed there can reach Claude («تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه
   فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` with the staff member's own password, lasts
-  30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log
+  30 days, and ends when they disconnect it, change their password or lose access. Each connection on the page says who allowed it, when, and on which browser, system and country. Connecting, disconnecting and every question are in the staff log
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).

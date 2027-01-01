@@ -5,6 +5,7 @@
      LOCAL_PG=1 DATABASE_URL=postgres://.../diwan_connect_test npx vitest run server/staffConnect/connect.pg.test.ts */
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StaffConnection } from "@/components/diwan/staffClaude";
 import { storeToday } from "@/components/jordanTime";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { challengeOf } from "../connect/access";
@@ -113,7 +114,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     const text = res?.content?.[0].text ?? "";
     return { status: r.status, bad: !!res?.isError, text, error: r.body.error as { message: string } | undefined, said: (res?.isError || !text ? {} : JSON.parse(text)) as Json & { list: Json[] } };
   };
-  const list = async (m: Member) => (await said(await (await import("@/app/api/diwan/claude/route")).GET(req("/api/diwan/claude", { cookie: m.cookie }), {} as never))).body as { on: boolean; mine: { id: string; app: string; who: { id: string } }[]; others: { id: string; who: { id: string } }[] | null };
+  const list = async (m: Member) => (await said(await (await import("@/app/api/diwan/claude/route")).GET(req("/api/diwan/claude", { cookie: m.cookie }), {} as never))).body as { on: boolean; mine: StaffConnection[]; others: { id: string; who: { id: string } }[] | null };
   const disconnect = async (m: Member, id: string) => (await (await import("@/app/api/diwan/claude/route")).POST(req("/api/diwan/claude", { cookie: m.cookie, body: { disconnect: id } }), {} as never)).status;
   const logOf = async (staffId: string) => (await pool.query(`SELECT action, target_type, target_id, meta, staff_id::text FROM audit_log WHERE action LIKE 'claude.%' AND (staff_id = $1 OR (target_type = 'staff' AND target_id = $1::text)) ORDER BY id`, [staffId])).rows;
   const patchStaff = async (by: Member, id: string, body: Json) =>
@@ -432,7 +433,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     expect(ca.who.id).toBe(a.id);
   }, 60_000);
 
-  it("answers what Diwan shows, with nobody's details in it, and one line in the log for each question", async () => {
+  it("answers what Diwan shows, with the merchant's own details only in the answer about their one store, and one line in the log for each question", async () => {
     const m = await member();
     const s = await store("Lamp shop 0791234567 owner@example.test");
     const secrets = ["Merchant Hidden", "@example.test", "0790000009", "0791234567", "Hidden street", "Secret body", "CLIQ-77441", "Secret Shopper", "reporter-contact", "Secret complaint", "secret-file", "Secret note", "Secret reason", "198.51.100.7", hash];
@@ -464,6 +465,9 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     for (const q of ["Merchant Hidden", "merchant", "0790000009"]) expect((await tool(t, "find_stores", { search: q })).said.total, q).toBe(0);
     const one = await tool(t, "get_store", { store: `bastah.co/${s.slug}` });
     expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Growth", products: 4, first_opened: storeToday() });
+    const own = (await pool.query(`SELECT email, phone FROM accounts WHERE id = $1`, [s.id])).rows[0];
+    expect(one.said.merchant).toEqual({ name: "Merchant Hidden", email: own.email, mobile: own.phone, last_visit: storeToday() });
+    expect(own.email).toMatch(/^merchant\d+@example\.test$/);
     expect((await tool(t, "get_store", { store: String(s.no) })).said.link).toBe(one.said.link);
     const nobody = await tool(t, "get_store", { store: "no-such-store-here" });
     expect([nobody.bad, nobody.text]).toEqual([true, expect.stringContaining("No store has this")]);
@@ -482,7 +486,10 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
     for (const x of [overview, found, one, waits, paid, tickets, trouble]) {
       expect([x.status, x.bad]).toEqual([200, false]);
-      for (const secret of secrets) expect(x.text, secret).not.toContain(secret);
+      for (const secret of [...secrets, own.email, own.phone]) {
+        if (x === one && ["Merchant Hidden", "@example.test", own.email, own.phone].includes(secret)) continue;
+        expect(x.text, secret).not.toContain(secret);
+      }
     }
 
     /* the log: each question, its store when it is about one, a wrong one too; never what was typed or answered */
@@ -492,6 +499,19 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     expect(lines.filter((r) => r.target_id).length).toBe(3);
     expect(JSON.stringify(lines)).not.toMatch(/lamp|no-such-store|Merchant/i);
   }, 90_000);
+
+  it("says who allowed each connection, when and where; nothing about where for one made before that was kept", async () => {
+    const m = await member();
+    const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+    const t = (await change(codeIn(await press(m, await askId(), {}, { "user-agent": ua, "cf-ipcountry": "JO" })), DIWAN)).body;
+    expect(await ping(t.access_token)).toBe(200);
+    await connect(m);
+    await pool.query(`UPDATE staff_connections SET allowed_on = NULL WHERE id = (SELECT max(id) FROM staff_connections WHERE staff_id = $1)`, [m.id]);
+    const mine = (await list(m)).mine;
+    expect(mine.map((c) => c.on)).toEqual([null, { browser: "Chrome", system: "Windows", country: "JO" }]);
+    const { email } = (await pool.query(`SELECT email FROM staff WHERE id = $1`, [m.id])).rows[0];
+    for (const c of mine) expect(c.who).toEqual({ id: m.id, name: m.name, email });
+  });
 
   it("writes the line before it answers: a question that can't be logged isn't answered", async () => {
     const m = await member();
