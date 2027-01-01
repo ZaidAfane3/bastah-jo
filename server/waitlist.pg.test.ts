@@ -71,9 +71,9 @@ describe.skipIf(!ok)("Waitlist mode on a local Postgres", () => {
     mode.on = true;
     const k = ++n;
     const email = `wl-${k}@example.test`;
-    expect(await join({ name: "هدى", email, sells: "عطور", phone: "0791234567" })).toEqual({ status: 200, body: { result: "ok" } });
-    /* the same email again: one row, updated, and the same answer */
-    expect(await join({ name: "هدى علي", email: email.toUpperCase(), sells: "عطور وبخور", lang: "en" })).toEqual({ status: 200, body: { result: "ok" } });
+    expect(await join({ name: "هدى", email, sells: "عطور", phone: "0791234567" })).toEqual({ status: 200, body: { result: "ok", already: false } });
+    /* the same email again: one row, updated, and the answer says it was already on the list */
+    expect(await join({ name: "هدى علي", email: email.toUpperCase(), sells: "عطور وبخور", lang: "en" })).toEqual({ status: 200, body: { result: "ok", already: true } });
     const { emailKey } = await import("./crypto");
     const raw = await pool.query(`SELECT * FROM waitlist WHERE email_hash = $1`, [emailKey(email)]);
     expect(raw.rows).toHaveLength(1);
@@ -102,7 +102,7 @@ describe.skipIf(!ok)("Waitlist mode on a local Postgres", () => {
     mode.on = true;
     expect(await join({ name: "", email: "nope", sells: "" })).toEqual({ status: 400, body: { result: "invalid", fields: ["name", "email", "sells"] } });
     const email = `wl-trap-${++n}@example.test`;
-    expect(await join({ name: "Bot", email, sells: "x x", website: "spam" })).toEqual({ status: 200, body: { result: "ok" } });
+    expect(await join({ name: "Bot", email, sells: "x x", website: "spam" })).toEqual({ status: 200, body: { result: "ok", already: false } });
     const { emailKey } = await import("./crypto");
     expect((await pool.query(`SELECT 1 FROM waitlist WHERE email_hash = $1`, [emailKey(email)])).rows).toEqual([]);
   });

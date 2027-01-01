@@ -27,7 +27,7 @@ export const POST = guarded(async (req: NextRequest) => {
   if (wrong) return answer({ result: "invalid", fields: wrong }, 400);
   if (!(await waitlistOn())) return answer({ result: "open" }, 409);
   const w = readWaitlistEntry(read.body);
-  if (w === "trap") return answer({ result: "ok" });
+  if (w === "trap") return answer({ result: "ok", already: false });
   if ("bad" in w) return answer({ result: "invalid", fields: w.bad }, 400);
   const backEach = reserveTry(`waitlist@visitor:${visitorIp(req)}`, EACH, 60);
   const backAll = backEach && reserveTry("waitlist-all", ALL, 60);
@@ -35,12 +35,11 @@ export const POST = guarded(async (req: NextRequest) => {
     backEach?.();
     return answer({ result: "slow-down" }, 429);
   }
-  try {
-    await joinWaitlist(w.entry);
-  } catch (e) {
+  const { already } = await joinWaitlist(w.entry).catch((e: unknown) => {
     backAll();
     backEach?.();
     throw e;
-  }
-  return answer({ result: "ok" });
+  });
+  /* `already`: the email was on the list before (it is updated with what was sent now) */
+  return answer({ result: "ok", already });
 });

@@ -43,13 +43,17 @@ export function readWaitlistEntry(body: Record<string, unknown>): { entry: Waitl
 }
 
 /** Puts them on the list; the same email again updates what it said (and keeps when it first joined) */
-export async function joinWaitlist(e: WaitlistEntry): Promise<void> {
-  await (await db()).query(
+/** Keeps the visitor, once per email: an email already on the list gets its row updated with what was sent now.
+    `already`: the email was on the list before this (the form says so). */
+export async function joinWaitlist(e: WaitlistEntry): Promise<{ already: boolean }> {
+  const { rows } = await (await db()).query(
     `INSERT INTO waitlist (email_hash, email, name, phone, sells, lang) VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (email_hash) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, phone = EXCLUDED.phone,
-       sells = EXCLUDED.sells, lang = EXCLUDED.lang, updated_at = now()`,
+       sells = EXCLUDED.sells, lang = EXCLUDED.lang, updated_at = now()
+     RETURNING (xmax <> 0) AS already`,
     [emailKey(e.email), seal(e.email), seal(e.name), seal(e.phone), seal(e.sells), e.lang],
   );
+  return { already: rows[0]?.already === true };
 }
 
 const row = (r: Record<string, unknown>): WaitlistRow => ({

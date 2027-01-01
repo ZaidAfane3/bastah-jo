@@ -39,6 +39,8 @@ export const WAITLIST_WORDS = {
     failed: "That didn't go through. Check your connection and try again.",
     doneTitle: "You're on the list",
     done: "Thank you. We'll email {email} when Bastah opens.",
+    alreadyTitle: "You're already on the list",
+    already: "{email} is already on our waitlist, so there's nothing more to do. We'll contact you as soon as Bastah opens. We've kept the details you just sent.",
     again: "Use another email",
   },
   ar: {
@@ -64,6 +66,8 @@ export const WAITLIST_WORDS = {
     failed: "لم يتم الإرسال. تحقّق من اتصالك وحاول مجددًا.",
     doneTitle: "أصبحت في القائمة",
     done: "شكرًا لك. سنراسلك على {email} عند افتتاح بسطة.",
+    alreadyTitle: "أنت مسجّل في القائمة مسبقًا",
+    already: "البريد {email} مسجّل مسبقًا في قائمة الانتظار، فلا داعي لفعل أي شيء آخر. سنتواصل معك فور افتتاح بسطة. وحفظنا البيانات التي أرسلتها الآن.",
     again: "استخدم بريدًا آخر",
   },
 } as const;
@@ -83,7 +87,7 @@ export function WaitlistForm({ lang, onOpen }: { lang: Lang; onOpen?: () => void
   const [errs, setErrs] = useState<Partial<Record<Box, Why>>>({});
   const [note, setNote] = useState<"slow" | "failed" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [joined, setJoined] = useState<string | null>(null);
+  const [joined, setJoined] = useState<{ email: string; already: boolean } | null>(null);
   /* a box no person sees: a script that fills every box is answered as if it joined, and nothing is kept */
   const [trap, setTrap] = useState("");
   const opened = useRef(0);
@@ -124,7 +128,7 @@ export function WaitlistForm({ lang, onOpen }: { lang: Lang; onOpen?: () => void
     });
     setBusy(false);
     if (r.ok && r.data?.result === "ok") {
-      setJoined(email);
+      setJoined({ email, already: r.data?.already === true });
       setForm(EMPTY);
       requestAnimationFrame(() => done.current?.focus());
       return;
@@ -142,11 +146,11 @@ export function WaitlistForm({ lang, onOpen }: { lang: Lang; onOpen?: () => void
   if (joined) {
     return (
       <div ref={done} tabIndex={-1} role="status" className="mt-8 rounded-2xl bg-success-fill/40 p-6 text-center outline-none">
-        <h2 className="text-lg font-bold">{w.doneTitle}</h2>
+        <h2 className="text-lg font-bold">{joined.already ? w.alreadyTitle : w.doneTitle}</h2>
         <p className="mt-2 text-sm leading-relaxed">
-          {w.done.split("{email}")[0]}
-          <bdi dir="ltr" className="font-semibold">{joined}</bdi>
-          {w.done.split("{email}")[1]}
+          {(joined.already ? w.already : w.done).split("{email}")[0]}
+          <bdi dir="ltr" className="font-semibold">{joined.email}</bdi>
+          {(joined.already ? w.already : w.done).split("{email}")[1]}
         </p>
         <button type="button" onClick={() => setJoined(null)} className="mt-4 text-sm font-semibold text-primary underline-offset-2 hover:underline">
           {w.again}
