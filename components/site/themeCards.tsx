@@ -14,14 +14,15 @@ const shot = (id: string) => ({
   sizes: "(max-width: 720px) 100vw, 600px",
 });
 
-/** How long the picture takes to run down to its end under the pointer: the same speed for a short page and a long one */
-const run = (tall: number) => ({ "--run": `${Math.max(2.5, (tall / 1440 - 1) / 0.8).toFixed(1)}s` }) as CSSProperties;
+/** How long the picture takes to run down to its end under the pointer: the same calm speed for a
+    short page and a long one, about a third of the card's width each second (owner, 2 Jan 2027: it ran too fast) */
+const run = (tall: number) => ({ "--run": `${Math.max(4, (tall / 1440 - 1) / 0.3).toFixed(1)}s` }) as CSSProperties;
 
 /** What each theme costs in the theme store now, in JOD. A theme that is not for sale is not in it, and shows no price. */
 export type ThemePrices = Record<string, number>;
 
 /** "Price: 39 JOD", or "Price: Free" */
-export function ThemePrice({ n }: { n: number }) {
+function ThemePrice({ n }: { n: number }) {
   const lang = useSiteLang();
   return (
     <>
@@ -31,9 +32,10 @@ export function ThemePrice({ n }: { n: number }) {
 }
 
 /** Themes as cards, two in a row: a picture of its whole home page, which runs down to its end under the pointer, its
-    name and price. A card opens the theme's demo store (/store?theme=<id>). On each industry's
-    page (industries.tsx). Words: themesContent.ts. `prices`: the theme store's own (server/websitePrices.ts). */
-export function ThemeCards({ ids, prices }: { ids: ThemeId[]; prices: ThemePrices }) {
+    name and price. A card opens the theme's demo store (/store?theme=<id>). On each industry's page (industries.tsx), and
+    on the themes page (themes.tsx), which gives no prices, so none show. Words: themesContent.ts. `prices`: the theme
+    store's own (server/websitePrices.ts). */
+export function ThemeCards({ ids, prices = {} }: { ids: ThemeId[]; prices?: ThemePrices }) {
   const lang = useSiteLang();
   return (
     <ul className="thp">

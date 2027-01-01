@@ -49,7 +49,7 @@ describe.skipIf(!ok)("the themes' prices on the website", () => {
     expect(await save("wishah", { price: 12.5 })).toBe(200);
     expect(await now()).toMatchObject({ wishah: 12.5, lamma: 39 });
     const made = revalidatePath.mock.calls.map(([p]) => p);
-    expect(made).toEqual(expect.arrayContaining(["/solutions/themes", "/en/solutions/themes", "/industries/fashion", "/en/industries/fashion"]));
+    expect(made).toEqual(expect.arrayContaining(["/industries/fashion", "/en/industries/fashion"]));
     expect(made).not.toContain("/solutions/payments");
   });
   it("say nothing for a theme taken out of the store", async () => {

@@ -4,7 +4,7 @@ import { enPath, SITE_PAGES } from "@/components/site/sitePages";
 import type { ThemePrices } from "@/components/site/themeCards";
 import { THEME_PRICES } from "@/components/themePrices";
 
-/* What the website's pages say each theme costs (/solutions/themes and /industries/<slug>, both languages): the price the
+/* What the website's pages say each theme costs (/industries/<slug>, both languages): the price the
    theme store charges now, which staff change in Diwan > Themes. A theme that is not in the store has no price. While the
    app is built there is no database, and it may not answer: then the prices written in the code, the ones the list starts
    with (as server/catalog.ts livePrice). */
@@ -29,7 +29,7 @@ export async function websitePrices(): Promise<ThemePrices> {
 export function redrawPrices() {
   try {
     for (const { path } of SITE_PAGES) {
-      if (path !== "/solutions/themes" && !path.startsWith("/industries/")) continue;
+      if (!path.startsWith("/industries/")) continue;
       revalidatePath(path);
       revalidatePath(enPath(path));
     }
