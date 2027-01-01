@@ -20,7 +20,6 @@ fonts/
 /app/fonts/*
 !/app/fonts/thmanyah/
 /app/fonts/thmanyah/*
-!/app/fonts/thmanyah/thmanyahsans-*.woff2
 *.otf
 *.ttf
 *.woff
@@ -47,3 +46,6 @@ deploy/deploy.lock
 
 # written by `next dev` on every run (Next.js agent notes), not ours to keep
 AGENTS.md
+
+# the five of Thmanyah Sans above: last, so no rule after it takes them out again
+!/app/fonts/thmanyah/thmanyahsans-*.woff2
