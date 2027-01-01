@@ -160,7 +160,7 @@ const arrow = (t: T) => t(" → ", " ← ");
 /* a setting's part that is a switch: "combining discounts: on → off"; the setting's own switch without a name, as the
    line already names the setting ("Changed platform settings: Store QR code", "on → off") */
 function settingChange(t: T, setting: string, c: Change): string {
-  const say = (v: string | null) => (v === "true" ? t("on", "مفعّل") : v === "false" ? t("off", "متوقف") : v);
+  const say = (v: string | null) => (v === "true" ? t("on", "مفعّل") : v === "false" ? t("off", "متوقف") : setting === "plans" && isPlanId(v) ? t(PLAN_NAMES[v].en, PLAN_NAMES[v].ar) : v);
   const from = c.from == null || c.from === "" ? "" : `${say(c.from)}${arrow(t)}`;
   return `${c.field === "on" ? "" : `${settingPartWords(t, setting, c.field)}: `}${from}${say(c.to) || t("none", "لا شيء")}`;
 }

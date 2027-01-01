@@ -124,6 +124,8 @@ const STATUS_WORDS = "open; ready: set up, not opened by its merchant yet; pause
 /* the one store an answer names: its name, and the number that finds it in Diwan and in get_store */
 const storeOut = (r: Json) => ({ store: words(r.name) || "(no name yet)", store_number: r.store_number == null ? null : Number(r.store_number) });
 const planOut = (v: unknown): string => (isPlanId(v) ? PLAN_NAMES[v].en : "none");
+/* the plans as staff say them, never their older ids: "growth" is the top plan's name and the middle one's id */
+const PLAN_ASKED = [...PLAN_IDS.map((p) => PLAN_NAMES[p].en.toLowerCase()), "none"];
 
 /** The store someone asks about, by its number or its link's name: its account id, or the question again */
 async function shopOf(v: string): Promise<string> {
@@ -169,7 +171,7 @@ const TOOLS: readonly Tool[] = [
             active: counts.active,
             published: counts.published,
             by_status: Object.fromEntries(STORE_STATUS.map((s) => [s, of(statuses.rows, "status", s)])),
-            by_plan: Object.fromEntries([...PLAN_IDS.map((p) => [PLAN_NAMES[p].en, of(plans.rows, "plan", p)]), ["none (free start)", of(plans.rows, "plan", "none")]]),
+            by_plan: Object.fromEntries([...PLAN_IDS.map((p) => [PLAN_NAMES[p].en, of(plans.rows, "plan", p)]), ["none (free period)", of(plans.rows, "plan", "none")]]),
           },
           sales_of_all_stores: {
             period,
@@ -188,12 +190,12 @@ const TOOLS: readonly Tool[] = [
     inputSchema: object({
       search: str("Part of the store's name or link, or its 5-digit store number."),
       status: str("Only stores with this status.", { enum: STORE_STATUS }),
-      plan: str("Only stores on this plan. none: no plan, on the free start.", { enum: [...PLAN_IDS, "none"] }),
+      plan: str("Only stores on this plan. none: no plan, on the free period.", { enum: PLAN_ASKED }),
       plan_ends_by: str("Only stores whose paid plan's last day is between today and this day (YYYY-MM-DD)."),
       page,
     }),
     run: async (_staff, a) => {
-      const [search, status, plan, by, at] = [textArg(a, "search"), oneOfArg(a, "status", STORE_STATUS), oneOfArg(a, "plan", [...PLAN_IDS, "none"]), dayArg(a, "plan_ends_by"), pageArg(a)];
+      const [search, status, plan, by, at] = [textArg(a, "search"), oneOfArg(a, "status", STORE_STATUS), oneOfArg(a, "plan", PLAN_ASKED), dayArg(a, "plan_ends_by"), pageArg(a)];
       await prepareShops();
       const where: string[] = [];
       const params: unknown[] = [];
@@ -204,7 +206,7 @@ const TOOLS: readonly Tool[] = [
         where.push(`(${foldSql("s.name")} LIKE ${like} OR s.slug LIKE ${like}${no === null ? "" : ` OR s.store_number = ${add(no)}`})`);
       }
       if (status) where.push(`(${STATUS_SQL}) = ${add(status)}`);
-      if (plan) where.push(plan === "none" ? `s.plan IS NULL` : `s.plan = ${add(plan)}`);
+      if (plan) where.push(plan === "none" ? `s.plan IS NULL` : `s.plan = ${add(PLAN_IDS[PLAN_ASKED.indexOf(plan)])}`);
       if (by) where.push(`s.plan IS NOT NULL AND s.plan_paid_until BETWEEN ${JORDAN_TODAY} AND ${add(by)}::date`);
       const from = `FROM shops s ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
       const pool = await db();
@@ -239,7 +241,7 @@ const TOOLS: readonly Tool[] = [
   {
     name: "get_store",
     title: "One store",
-    description: `One store by its store number or its link: its status (${STATUS_WORDS}), plan and the last day it is paid, where it is on the free start, its setup, how many products and orders it has, and its merchant's last visit. Orders from the store page are the ones customers placed; the others the merchant added. Never the merchant's own details, a product, an order or a customer.`,
+    description: `One store by its store number or its link: its status (${STATUS_WORDS}), plan and the last day it is paid, where it is on the free period, its setup, how many products and orders it has, and its merchant's last visit. Orders from the store page are the ones customers placed; the others the merchant added. Never the merchant's own details, a product, an order or a customer.`,
     perm: "shops.read",
     inputSchema: object({ store: str("The 5-digit store number, or the store's link (bastah.co/name, or only the name).") }, ["store"]),
     run: async (_staff, a) => {

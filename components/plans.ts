@@ -4,6 +4,7 @@
    - Their ids in the code and the database are older than their names (owner, 1 Jan 2027: only the names changed): "basic"
      is Start, "growth" is Launch and "pro" is Growth. The names are written in PLAN_NAMES alone; a sentence takes them from
      there (planPhrase, plansWithText).
+   - The free start is "the free period" / «الفترة المجانية» on the pages, so nobody takes it for the plan «البداية».
 
    - The prices and numbers are Diwan's (platform setting "plans", PLANS_DEFAULT until saved); which features each plan
      has too (`features`). A number of 0 means the plan does not have that feature at all.

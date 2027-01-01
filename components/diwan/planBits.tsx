@@ -7,7 +7,7 @@ import { type useFmt, type useT } from "./ui";
 /* What Diwan's pages say of a store's plan (components/plans.ts): the Plans page, the Stores list, a store's page. */
 
 export const PLAN_STATE_WORDS: Record<PlanState, { en: string; ar: string }> = {
-  free: { en: "Free start", ar: "بداية مجانية" },
+  free: { en: "Free period", ar: "فترة مجانية" },
   choosing: { en: "Choosing a plan", ar: "يختار باقة" },
   paused: { en: "Orders paused", ar: "الطلبات متوقفة" },
   ...PLAN_NAMES,
