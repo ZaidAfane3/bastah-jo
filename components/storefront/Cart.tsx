@@ -518,6 +518,13 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     });
     return () => void (here = false);
   }, [asksDetails, shopper.status, shopper.account]);
+  /* he signed out in another tab: what his account filled in goes with him, so the next person here never sees it */
+  useEffect(() => {
+    const was = filled.current;
+    if (!shopper.ends || was === NOT_FILLED) return;
+    filled.current = NOT_FILLED;
+    setForm((f) => ({ ...f, ...Object.fromEntries(ACCOUNT_KEYS.filter((k) => was[k] && f[k] === was[k]).map((k) => [k, ""])) }));
+  }, [shopper.ends]);
   /* what he types is kept for this store in this browser as he types it (not the note, which is for one order, nor what
      his account filled in, which is read again) */
   useEffect(() => {

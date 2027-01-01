@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { orderHome, storeHome } from "@/components/campaignRules";
+import { storeHome } from "@/components/campaignRules";
 import { fillNotice, noticeWay } from "@/components/orderNoticeRules";
 import { reserveTry } from "./auth";
 import { shopOf } from "./campaigns";
@@ -236,7 +236,8 @@ async function sendCodeEmail(pool: Q, c: { accountId: string; code: string; orde
     receipt: frame.receipt,
     sender: shop.store,
     contact: storeHome(shop.slug),
-    button: { label: frame.button, url: orderHome(shop.slug, o.number, lang) },
+    /* the code is for his next order, so it opens the store, not the order that brought it */
+    button: { label: lang === "ar" ? "زيارة المتجر" : "Visit the store", url: storeHome(shop.slug) },
   } as const;
   if (!emailOn()) {
     /* development without email: marked done (as if it went), so the once-per-order rule can be tried */

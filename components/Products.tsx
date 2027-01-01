@@ -1292,7 +1292,7 @@ export function Products() {
           </div>
         )}
         {/* the list at the start (on the right in Arabic), the editor beside it; under 1100 px one of them, with a way back */}
-        {!ready && <NoneShape of="products" />}
+        {!ready && !failed && <NoneShape of="products" />}
         {noProducts && editing === null ? (
           <EmptyState icon={<Ico {...IC.box} size={48} />} title={p.empty} hint={p.emptyHint} action={{ label: <>+ {p.newProduct}</>, onClick: () => leave(openNew) }} />
         ) : (
