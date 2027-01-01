@@ -1,9 +1,8 @@
 /* The page about Bastah in Claude (claude.tsx): the words of its top and the chat side by side, one under the other on a
    phone and a tablet. The room under the chat is its pause button's. The rest: components/home.css. */
 .lp .phero__beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);gap:clamp(32px,5vw,80px);align-items:center;padding-bottom:58px}
-/* the purple word stays on one line, clear of the line above it */
+/* the purple word stays on one line */
 .lp .phero__beside .calli{white-space:nowrap}
-html[dir=rtl] .lp .phero__beside h1{line-height:1.6}
 @media(max-width:1100px){.lp .phero__beside{grid-template-columns:minmax(0,1fr)}
 .lp .phero__beside>:last-child{width:100%;max-width:640px;margin-inline:auto}}
 /* the chat's place while the page opens: as tall as its window (claudeChat.css) */

@@ -6,7 +6,7 @@
    so nothing reaches another page. The last block (not in the spec) only mirrors the two right-to-left rules for the
    English page. */
 
-.cl { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; color: #1F0433; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
+.cl { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; color: #1F0433; font-family: var(--font-sans), system-ui, sans-serif; }
 .cl *, .cl *::before { box-sizing: border-box; }
 
 /* the filter */

@@ -25,6 +25,7 @@ import { useReturnDays } from "./storeReturnsNow";
 import { InvoiceSheet, sampleSheet } from "./InvoiceSheet";
 import { useStoreLanguage, useStoreLanguageWaits } from "./storefront/storeLanguageNow";
 import { INVOICE_MAX } from "./records";
+import { TitleWords } from "./Stretch";
 
 /* «تخصيص الفواتير»: the settings of the merchant's one invoice, the A4 invoice, with a live preview beside them. Built from
    the owner's mock-up of 13 Dec 2026: the same boxes in the same order (the
@@ -299,8 +300,7 @@ export function Invoices() {
         <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4 max-md:mb-3.5 max-md:mt-0 max-md:gap-3">
           <div>
             <h1 className="text-[32px] font-bold leading-[1.2] tracking-[-.01em]">
-              {c.headTitle}
-              <span className={`font-bold text-primary ${lang === "ar" ? "text-[1.12em] [font-family:var(--font-ruqaa),serif]" : "italic [font-family:var(--font-elegant-ar),Georgia,serif]"}`}>{c.headAccent}</span>
+              <TitleWords before={c.headTitle} accent={c.headAccent} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.headSub}</p>
           </div>

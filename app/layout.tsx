@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { SITE_HOST } from "@/components/siteAddress";
 import { shareMeta } from "@/components/shareMeta";
 import { Archivo, Almarai, Amiri, Aref_Ruqaa, Baloo_Bhaijaan_2, Cairo, Cormorant_Garamond, El_Messiri, Epilogue, Fraunces, Geist, Harmattan, IBM_Plex_Sans_Arabic, Instrument_Sans, Inter, Lemonada, Newsreader, Noto_Kufi_Arabic, Oswald, Prompt, Readex_Pro, Roboto_Mono, Rubik, Tajawal, Vazirmatn, Work_Sans } from "next/font/google";
-import localFont from "next/font/local";
 import { Boot } from "@/components/Boot";
 import { BuildTimeLogger } from "@/components/BuildTimeLogger";
 import { FieldCheck } from "@/components/FieldCheck";
@@ -14,23 +13,8 @@ import { PrefsProvider } from "@/components/Prefs";
 import { PressFeel } from "@/components/PressFeel";
 import { ErrorShake } from "@/components/ErrorShake";
 import { SkeletonOverlay } from "@/components/HomeOverlay";
+import { sans } from "./bastahFont";
 import "./globals.css";
-
-/* Bastah's own font, on the website, the dashboard and Diwan: Thmanyah Sans, Arabic and Latin. Its licence lets a website
-   use it but not pass the files on, so they are never in git (.gitignore): see the README's Typography before a build.
-   The files are used as they came: the licence forbids changing them, so they are not cut into Arabic and Latin parts.
-   PageFont asks for it early: preload here would ask for it on every store's page too, whatever the store's own font. */
-const sans = localFont({
-  src: [
-    { path: "./fonts/thmanyah/thmanyahsans-Light.woff2", weight: "300", style: "normal" },
-    { path: "./fonts/thmanyah/thmanyahsans-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/thmanyah/thmanyahsans-Medium.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/thmanyah/thmanyahsans-Bold.woff2", weight: "700", style: "normal" },
-    { path: "./fonts/thmanyah/thmanyahsans-Black.woff2", weight: "900", style: "normal" },
-  ],
-  variable: "--font-sans",
-  preload: false,
-});
 
 /* Fonts a merchant can choose for his store (all open-licensed). They are not loaded until a store uses them. */
 /* a store's font until he picks another: a store never takes Bastah's own */
@@ -73,9 +57,6 @@ const rubik = Rubik({ subsets: ["arabic", "latin"], variable: "--font-rubik", pr
 /* a calm, open Arabic face with its own Latin letters, and a sturdy face for titles in English (theme fonts) */
 const vazir = Vazirmatn({ subsets: ["arabic", "latin"], variable: "--font-vazir", preload: false });
 const epilogue = Epilogue({ subsets: ["latin"], variable: "--font-epilogue", preload: false, adjustFontFallback: false, fallback: ["Epilogue"] });
-/* The slanted word of Bastah's own English headlines. Its own copy, so the store fonts above keep exactly the weights they
-   had. Loaded only where it is used. */
-const lpCalli = Amiri({ subsets: ["latin"], weight: ["700"], style: ["italic"], variable: "--font-lp-calli", preload: false });
 
 /* What every page is first sent with: in Arabic, the language every page is first drawn in, so the tab and the page
    agree while it loads (an English tab over an Arabic page looked broken on slow loads). The pages then show their own
@@ -118,7 +99,7 @@ export default async function RootLayout({
         {/* one reload, then Bastah's error page, when the page's own code or styles fail to arrive on a full load */}
         <script dangerouslySetInnerHTML={{ __html: loadFailScript }} />
       </head>
-      <body className={`${sans.variable} ${readex.variable} ${elegantLatin.variable} ${elegantArabic.variable} ${cairo.variable} ${tajawal.variable} ${plex.variable} ${ruqaa.variable} ${lemonada.variable} ${baloo.variable} ${messiri.variable} ${almarai.variable} ${kufi.variable} ${fraunces.variable} ${instrument.variable} ${inter.variable} ${newsreader.variable} ${mono.variable} ${prompt.variable} ${work.variable} ${geist.variable} ${harmattan.variable} ${oswald.variable} ${archivo.variable} ${rubik.variable} ${vazir.variable} ${epilogue.variable} ${lpCalli.variable}`}>
+      <body className={`${sans.variable} ${readex.variable} ${elegantLatin.variable} ${elegantArabic.variable} ${cairo.variable} ${tajawal.variable} ${plex.variable} ${ruqaa.variable} ${lemonada.variable} ${baloo.variable} ${messiri.variable} ${almarai.variable} ${kufi.variable} ${fraunces.variable} ${instrument.variable} ${inter.variable} ${newsreader.variable} ${mono.variable} ${prompt.variable} ${work.variable} ${geist.variable} ${harmattan.variable} ${oswald.variable} ${archivo.variable} ${rubik.variable} ${vazir.variable} ${epilogue.variable}`}>
         <PrefsProvider>
           <BuildTimeLogger />
           <PageFont files={await bastahFontFiles()} />

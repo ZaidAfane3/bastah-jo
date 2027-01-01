@@ -15,7 +15,7 @@
    Plus: the font is the app's own font (var(--font-sans); next/font gives it another family name), English (ltr)
    mirrors the drop-down arrow and the format name, and the name's error keeps its red outline and line. */
 
-.rp-cr { container-type: inline-size; height: 100%; display: flex; flex-direction: column; background: #FFFFFF; color: #1F0433; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
+.rp-cr { container-type: inline-size; height: 100%; display: flex; flex-direction: column; background: #FFFFFF; color: #1F0433; font-family: var(--font-sans), system-ui, sans-serif; }
 .rp-cr *, .rp-cr *::before { box-sizing: border-box; }
 
 /* header and footer */
@@ -114,8 +114,8 @@
 
 /* ---------- not in the spec: what the app needs around it ---------- */
 
-/* the file icons' "CSV" / "PDF" in the app's own font (the drawing's own font-family names a family next/font renames) */
-.rp-cr .rp-file text, .rp-cr .rp-doc-icon text { font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
+/* the file icons' "CSV" / "PDF" in the app's own font */
+.rp-cr .rp-file text, .rp-cr .rp-doc-icon text { font-family: var(--font-sans), system-ui, sans-serif; }
 
 /* the drop-downs: app/globals.css draws every select's arrow itself (select:not([multiple]):not([size]), stronger than
    the spec's .rp-select), so the spec's arrow, size and place are set again here, at the same strength plus one */

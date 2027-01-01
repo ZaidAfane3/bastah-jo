@@ -28,6 +28,7 @@ import { ArtLeft, ArtReminded, ArtReturned, Arrow, Cog, Tick } from "./cartsFram
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
 import { calm, usePlay } from "./playOnce";
 import { Jod } from "./Jod";
+import { TitleWords } from "./Stretch";
 
 /* Marketing > Abandoned carts, as the owner's mock-up of 8 Dec 2026 draws it, with the
    owner's top card of 16 Dec 2026 ("three frames", components/cartsFrames.css): the money waiting in carts on a Dark side,
@@ -739,8 +740,7 @@ export function AbandonedCarts() {
               {t.eyebrow}
             </span>
             <h1>
-              {t.title[0]}
-              <em>{t.title[1]}</em>
+              <TitleWords before={t.title[0]} accent={t.title[1]} />
               <InfoNote title={marketingNotes.carts.title[lang]} text={marketingNotes.carts[lang]} more={{ title: t.limitsOpen, lines: limits }} />
             </h1>
             <p>{t.sub}</p>

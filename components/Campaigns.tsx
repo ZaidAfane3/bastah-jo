@@ -17,7 +17,7 @@ import { PLANS_DEFAULT } from "./plans";
 import { usePlan } from "./planClient";
 import { PlanLock } from "./PlanLock";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { calm, usePlay } from "./playOnce";
 import { cmFunnelPath, sharePct } from "./campaignFunnel";
 import "./campaignsList.css";
@@ -268,8 +268,7 @@ export function Campaigns() {
               {c.eyebrow}
             </span>
             <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-              {c.head.title}
-              <span className={accent(lang)}>{c.head.accent}</span>
+              <TitleWords before={c.head.title} accent={c.head.accent} />
               <InfoNote title={marketingNotes.campaigns.title[lang]} text={marketingNotes.campaigns[lang]} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>

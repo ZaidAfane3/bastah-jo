@@ -10,7 +10,7 @@
    spec) are the app's: the stopped-emails panel alone on the lower row, the draft's Edit / Delete beside "View", the
    card's look while loading, and the right-to-left strips. */
 
-.cm { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #F5F4F6; color: #1F0433; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
+.cm { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #F5F4F6; color: #1F0433; font-family: var(--font-sans), system-ui, sans-serif; }
 .cm *, .cm *::before, .cm *::after { box-sizing: border-box; }
 .cm h3, .cm h4, .cm p, .cm ul { margin: 0; padding: 0; }
 .cm-defs { position: absolute; }

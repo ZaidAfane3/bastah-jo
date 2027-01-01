@@ -10,6 +10,7 @@ import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq } from "./parts";
 import { PLANS, PRICING_FAQ, PRICING_META, PRICING_WORDS, type PlanIcon } from "./pricingContent";
 import "./pricing.css";
+import { drawn, markStretch, Stretch } from "@/components/Stretch";
 
 /* The pricing page (/pricing): glass cards over a lavender sky, the middle plan raised (owner, 22 Dec 2026, after the look of
    Pinstack's "cloud glass pricing"; the drawing, clouds and code are our own). The clouds glide in once.
@@ -141,8 +142,8 @@ export function PricingSky() {
         <div className="pr-head">
           <span className="pr-pill">{PRICING_META.title[lang]}</span>
           <h1>
-            {w.title.map((t, i) => (
-              <span key={i}>{t[lang]} </span>
+            {markStretch(w.title.map((t) => t[lang]), 2).map((t, i) => (
+              <span key={i}>{drawn(t)} </span>
             ))}
           </h1>
           <p>{w.lead[lang]}</p>
@@ -169,7 +170,9 @@ export function PricingSky() {
                 <a className={`pr-go dk-press${p.freeOrders ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
                   {goOf(p).label[lang]}
                 </a>
-                <h3>{p.listTitle[lang]}</h3>
+                <h3>
+                  <Stretch>{p.listTitle[lang]}</Stretch>
+                </h3>
                 <ul>
                   {p.points.map((x) => (
                     <li key={x.icon}>

@@ -37,9 +37,6 @@
 /* ---------- the head ---------- */
 .rp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 10px 0 22px; flex-wrap: wrap; }
 .rp-head h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.2; }
-/* the accent word: Amiri slanted in English, Aref Ruqaa upright and a little larger in Arabic (the mock-up's .accent) */
-.rp-head h1 em { font-family: var(--font-lp-calli), var(--font-elegant-ar), Georgia, serif; font-style: italic; font-weight: 700; color: var(--r-brand-ink); }
-.rp[dir="rtl"] .rp-head h1 em { font-family: var(--font-ruqaa), var(--font-elegant-ar), serif; font-style: normal; font-size: 1.12em; }
 .rp-head p { margin: 6px 0 0; color: var(--r-muted); max-width: 620px; }
 .rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* the head on one line (owner, 20 Dec 2026): «التقارير», the saved/live line beside it, the period and the create button

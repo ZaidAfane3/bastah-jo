@@ -37,7 +37,7 @@
 @media(prefers-reduced-motion:reduce){.hear *{transition-duration:.01ms!important}}
 
 /* ---- the rest of the page, in the same look ---- */
-.hear{font-family:var(--font-sans),"Readex Pro",system-ui,sans-serif}
+.hear{font-family:var(--font-sans),system-ui,sans-serif}
 .hear:focus{outline:none}
 .hear__top{max-width:1180px;margin-inline:auto;padding:28px 32px 0}
 .hear__card{user-select:none;-webkit-user-select:none}

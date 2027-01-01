@@ -692,8 +692,6 @@ input[type="radio"]:not(.sr-only):disabled { opacity: 0.5; cursor: not-allowed; 
 .sp-pat { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .1; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke='%23ae72ff' stroke-width='1'><g transform='translate(36 36)'><rect x='-14' y='-14' width='28' height='28'/><rect x='-14' y='-14' width='28' height='28' transform='rotate(45)'/><circle r='5'/></g><path d='M0 36h16M56 36h16M36 0v16M36 56v16M0 0l8 8M72 0l-8 8M0 72l8-8M72 72l-8-8'/></svg>") 0 0 / 72px 72px; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 78%); mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 78%); }
 .sp-h2 { font-size: clamp(26px, 2.3vw, 34px); line-height: 1.18; }
 html[lang=en] .sp-h2 { line-height: 1.08; letter-spacing: -.02em; }
-.sp-calli { font-family: var(--font-ruqaa), var(--font-sans); font-weight: 700; color: rgb(var(--primary)); font-size: 1.28em; line-height: .9; }
-html[lang=en] .sp-calli { font-family: var(--font-elegant-ar), Georgia, serif; font-style: italic; font-size: 1.02em; letter-spacing: -.01em; }
 /* a page and its entrance */
 .sp-sl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .5s var(--sp-ease), visibility 0s .5s; }
 .sp-sl.on { opacity: 1; visibility: visible; transition: opacity .6s .15s var(--sp-ease), visibility 0s; }
@@ -760,10 +758,18 @@ html[lang=en] .sp-calli { font-family: var(--font-elegant-ar), Georgia, serif; f
 /* a card: white, a thin Silver line and 18px corners */
 .dk-card { background: #fff; border: 1px solid rgb(var(--dk-line)); border-radius: 18px; padding: 20px; transition: box-shadow .35s var(--dk-ease), transform .35s var(--dk-ease); }
 
-/* the accent word of a title: Aref Ruqaa in Arabic, Amiri italic in English, in Purple text (Lavender is
-   too light for words on a light page; on a dark panel --primary is Lavender) */
-.dk-accent { font-family: var(--font-ruqaa), var(--font-elegant-ar), serif; font-weight: 700; color: rgb(var(--primary)); font-size: 1.12em; font-style: normal; }
-[lang=en] .dk-accent { font-family: var(--font-lp-calli), var(--font-elegant-ar), Georgia, serif; font-style: italic; font-size: 1em; }
+/* a page title's coloured words, in the title's own font and size (owner, 1 Jan 2027), in Purple text (Lavender is too
+   light for words on a light page; on a dark panel --primary is Lavender) */
+.dk-accent { color: rgb(var(--primary)); }
+
+/* Arabic titles are drawn with Thmanyah's long tails and wide letters (owner, 1 Jan 2027). Said over the `font:` shorthands,
+   which would put the plain letters back; a merchant's store, whatever its font, keeps its own (storeVars.ts) */
+html:not([lang=en]) :is(h1, h2, h3) { font-feature-settings: var(--title-forms, "calt", "ccmp", "liga", "rlig", "ss01", "swsh") !important; }
+/* the word a title stretches (components/Stretch.tsx): its real letters stay in the page at no size, so they are still
+   found, copied and read aloud; the stretched ones are drawn in their place. The joiner stop after them keeps the last
+   letter's tail when a comma follows. */
+.kash > span { font-size: 0; }
+.kash::before { content: attr(data-w) "\200c"; content: attr(data-w) "\200c" / ""; }
 
 /* the page header: the Lavender-wash eyebrow pill with the page's icon, then the 32px title and its line */
 .dk-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgb(var(--dk-tint)); color: rgb(var(--dk-brand-ink)); border-radius: 999px; padding: 7px 14px; font: 600 12.5px/1 var(--font-sans), system-ui, sans-serif; }

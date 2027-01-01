@@ -46,6 +46,8 @@ export function storeVars(theme: StorefrontConfig["theme"], storeColor: string):
     /* a store is never drawn in Bastah's own font: one with no font saved is in Readex Pro, and so is any part of Bastah's
        (a button, a date) inside it, which takes --font-sans */
     "--font-sans": "var(--font-readex)",
+    /* nor the long tails of Bastah's own titles (app/globals.css) */
+    "--title-forms": "normal",
     fontFamily: fontFamily[theme.font] || fontFamily.readex,
   } as CSSProperties;
   return { text, title, vars };

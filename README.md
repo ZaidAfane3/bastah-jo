@@ -250,8 +250,9 @@ PostgreSQL.
 
 ## Typography
 
-The website, the dashboard and Diwan use **Thmanyah Sans** in English and Arabic (`next/font/local` in `app/layout.tsx`, the
-`--font-sans` variable); the decorative word of a heading is in **Aref Ruqaa** (Arabic) or **Amiri** (English).
+The website, the dashboard and Diwan use **Thmanyah Sans** in English and Arabic (`next/font/local` in `app/bastahFont.ts`, the
+`--font-sans` variable), the purple words of a heading too. Arabic titles use its long tails (`--title-forms` in `app/globals.css`), and
+a word of a title can be stretched: the words and where each one stretches are listed in `components/Stretch.tsx`.
 
 Thmanyah's licence lets a website use the font but not pass its files on, so **they are never in git**. A build needs the
 five files of the official download (<https://thmanyah.com>) in `app/fonts/thmanyah/`:

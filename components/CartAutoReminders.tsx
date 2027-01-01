@@ -25,6 +25,7 @@ import { storeToday } from "./jordanTime";
 import { kindNow, ready as known } from "./store/memory";
 import { roundFils } from "./moneyText";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* Marketing > Automatic reminders (owner, 16 Dec 2026: «make it تذكيرات تلقائية, not one button that sends to all, so it
    limits spam; he chooses the time and what to include, and show him what the automatic reminder email looks like»).
@@ -324,8 +325,7 @@ export function CartAutoReminders() {
         </span>
         <div className="mb-[22px] mt-2.5">
           <h1 className="text-[32px] font-bold leading-[1.2]">
-            {t.h1[0]}
-            <span className={`text-primary ${lang === "ar" ? "text-[1.12em] [font-family:var(--font-ruqaa),var(--font-sans)]" : "italic [font-family:var(--font-lp-calli),Georgia,serif]"}`}>{t.h1[1]}</span>
+            <TitleWords before={t.h1[0]} accent={t.h1[1]} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{t.sub}</p>
         </div>

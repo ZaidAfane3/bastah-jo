@@ -27,14 +27,6 @@
 [data-site-skeleton] a[data-pricing]::after { background: var(--sk-fill) !important; border-color: transparent !important; }
 [data-site-skeleton] .bg-soft { background: var(--sk-fill) !important; }
 [data-site-skeleton] li::marker { color: transparent; }
-/* the calligraphic word is bigger and its font draws a strike much higher: its bar is painted instead, the height of the
-   title's bars and in line with them */
-[data-site-skeleton] .calli {
-  text-decoration-line: none !important;
-  background: linear-gradient(var(--sk-bar), var(--sk-bar)) 0 62% / 100% 0.61em no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
 [data-site-skeleton] :is(.ind__ic, .ph) { background: var(--sk-fill) !important; border-color: transparent !important; }
 /* dark and coloured lines (the facts' top rule, the form's fields) go to Line */
 [data-site-skeleton] .fact { border-top-color: var(--sk-bar) !important; }
@@ -47,8 +39,7 @@
 /* parts only a phone's first screen reaches (SiteSkeleton.tsx) */
 @media (min-width: 640px) { [data-site-skeleton] .sk-phone { display: none !important; } [data-site-skeleton] .sk-tag { text-decoration-line: none !important; } }
 /* a phone: the small icons beside words keep their place as quiet blocks (the menu's three lines, the language's globe,
-   a question's plus, a list's marks), so no gap is left where one comes in; and the calligraphic word needs no bar of its
-   own: the title's runs through it, one even bar for the line */
+   a question's plus, a list's marks), so no gap is left where one comes in */
 @media (max-width: 639.98px) {
   [data-site-skeleton] :is(.burger, .lang, .faq summary, .ticks li, .pr-card li, .ct-way, .ct-faq) > svg {
     visibility: visible !important;
@@ -59,8 +50,6 @@
   [data-site-skeleton] svg > * { visibility: hidden; }
   [data-site-skeleton] :is(.faq summary, .ticks li, .pr-card li) > svg { padding: 4px; }
   [data-site-skeleton] :is(.lang, .ticks li) > svg { border-radius: 999px; }
-  [data-site-skeleton] .calli { position: relative; top: 0.44em; background: none; }
-  html[lang="en"] [data-site-skeleton] .calli { top: 0.14em; }
   [data-site-skeleton] .ct-faq { background: var(--sk-fill); }
   /* the Claude page's chat: its card, with the mark, the greeting's two lines and the message box */
   [data-site-skeleton] .cl-wait {

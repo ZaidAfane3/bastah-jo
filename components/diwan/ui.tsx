@@ -19,6 +19,7 @@ import { countNum, arCount } from "../arCount";
 import { jodText } from "../moneyText";
 import { csvCell } from "../csvCell";
 import "./dataTable.css";
+import { Stretch } from "../Stretch";
 
 /* Diwan's shared building blocks, so every page looks and behaves the same. Every page reads live data from
    /api/diwan/... with useApi; there is no sample data anywhere in Diwan. Merchant text is always shown as plain text
@@ -157,10 +158,14 @@ export const area =
 /** The one warm colour: saffron, only for what needs someone (open tickets, new reports). Calm things have no colour. */
 const ATTENTION = "text-amber-700";
 
-/** The one accent word of a page's headline (the mock-up's acc()): Ruq'ah in Arabic, Amiri italic in
-    English, in brand purple (app/globals.css .dk-accent) */
-export function Accent({ children }: { children: React.ReactNode }) {
-  return <span className="dk-accent">{children}</span>;
+/** The one accent word of a page's headline (the mock-up's acc()), in brand purple (app/globals.css .dk-accent). Our own
+    words only: a person's or a store's name goes straight in .dk-accent, as it is never stretched */
+export function Accent({ children }: { children: string }) {
+  return (
+    <span className="dk-accent">
+      <Stretch>{children}</Stretch>
+    </span>
+  );
 }
 
 /** The "?" beside a page's title: what the page is for (nav.ts NAV_HELP), shown while the pointer is on it, or once it is
@@ -537,11 +542,10 @@ export function Busy({ children, className = "" }: { children: React.ReactNode; 
 }
 
 /** The place of one line of words: exactly as tall as the line the words will make (the same size and line height,
-    `text`; `accent`: the line holds an Accent word, whose own font makes it taller), with a grey bar (`bar`) in it */
-export function SkelLine({ text, bar, accent = false, className = "" }: { text: string; bar: string; accent?: boolean; className?: string }) {
+    `text`), with a grey bar (`bar`) in it */
+export function SkelLine({ text, bar, className = "" }: { text: string; bar: string; className?: string }) {
   return (
     <div aria-hidden className={`relative ${text} ${className}`}>
-      {accent && <span className="dk-accent invisible">{"\u200b"}</span>}
       {/* an invisible letter of the page's language: Arabic letters come from a font with a taller line than the Latin
           one, so the line is as tall as the Arabic words will make it */}
       <span className="invisible">
@@ -556,16 +560,16 @@ export function SkelLine({ text, bar, accent = false, className = "" }: { text: 
 /** A button's place in a page's heading: the size of a .dk-btn (40px, round), `w` its width */
 export const SkelBtn = ({ w = "w-28" }: { w?: string }) => <Bone className={`h-10 ${w}`} />;
 
-/** The place of a page's heading (PageHead), the same size as the real one in both languages: its pill, its title (with
-    its Accent word, `accent`), the line under it (`sub`), and the heading's buttons at the end (`actions`: true for one
+/** The place of a page's heading (PageHead), the same size as the real one in both languages: its pill, its title,
+    the line under it (`sub`), and the heading's buttons at the end (`actions`: true for one
     button, or the buttons' own skeleton) */
-function SkelHead({ actions = false, sub = true, accent = true }: { actions?: boolean | React.ReactNode; sub?: boolean; accent?: boolean }) {
+function SkelHead({ actions = false, sub = true }: { actions?: boolean | React.ReactNode; sub?: boolean }) {
   return (
     <>
       <Bone className="h-[29px] w-28" />
       <div className="dk-phead">
         <div className="min-w-0 flex-1">
-          <SkelLine text="font-display text-[32px] font-bold leading-[1.2] rtl:leading-[1.35]" bar="h-8 w-72 max-w-full" accent={accent} />
+          <SkelLine text="font-display text-[32px] font-bold leading-[1.2] rtl:leading-[1.35]" bar="h-8 w-72 max-w-full" />
           {sub && <SkelLine text="mt-1.5 text-[14px] leading-[1.55]" bar="h-3.5 w-80 max-w-full" />}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions === true ? <SkelBtn /> : actions}</div>}
@@ -595,13 +599,13 @@ export function SkelBar({ tabs, chips = true, search, filters = true, end, class
   );
 }
 
-/** A whole page while its route loads (a route's loading.tsx): the heading's place (SkelHead: `actions`, `sub`, `accent`),
+/** A whole page while its route loads (a route's loading.tsx): the heading's place (SkelHead: `actions`, `sub`),
     then what the page draws above its data (`bar`: its tabs and filters, SkelBar, or its own lines), then the page's own
     skeleton, the same one its Loaded shows */
-export function SkelPage({ children, bar, actions = false, sub = true, accent = true, head = true }: { children?: React.ReactNode; bar?: React.ReactNode; actions?: boolean | React.ReactNode; sub?: boolean; accent?: boolean; head?: boolean }) {
+export function SkelPage({ children, bar, actions = false, sub = true, head = true }: { children?: React.ReactNode; bar?: React.ReactNode; actions?: boolean | React.ReactNode; sub?: boolean; head?: boolean }) {
   return (
     <Busy>
-      {head && <SkelHead actions={actions} sub={sub} accent={accent} />}
+      {head && <SkelHead actions={actions} sub={sub} />}
       {bar}
       {children ?? <SkelBlock />}
     </Busy>

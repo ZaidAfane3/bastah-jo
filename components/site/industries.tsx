@@ -9,6 +9,7 @@ import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
+import { Stretch } from "@/components/Stretch";
 
 /* /industries (the landing page's line on industries, in Arabic over its drawn stall, then a card each) and /industries/<slug> (one industry: every theme made for it, what a
    store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
@@ -129,7 +130,9 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
       </section>
       <section className="sec sec--tight">
         <div className="wrap">
-          <h2 className="h3">{INDUSTRY_PAGE.others[lang]}</h2>
+          <h2 className="h3">
+            <Stretch>{INDUSTRY_PAGE.others[lang]}</Stretch>
+          </h2>
           <div className="inds inds--rows" style={{ marginTop: 22 }}>
             {INDUSTRY_ORDER.filter((s) => s !== slug).map((s) => (
               <a key={s} className="ind" href={homeLink(`/industries/${s}`)}>
