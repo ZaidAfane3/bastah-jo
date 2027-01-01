@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Select } from "@/components/diwan/shopBits";
 import { WebsiteSkeleton } from "@/components/diwan/skeletons";
-import { Accent, Btn, card, Empty, Loaded, PageHead, useApi, useFmt, useT } from "@/components/diwan/ui";
+import { Accent, Btn, card, Empty, Loaded, PageHead, Seg, useApi, useFmt, useT } from "@/components/diwan/ui";
 import { storeToday } from "@/components/jordanTime";
 import { langOr } from "@/components/langs";
 import { ratePercent } from "@/components/storeNumbers";
 import { twinPath } from "@/components/site/sitePages";
 import { HEAT_WIDTH, SITE_DEVICES, type SiteDevice } from "@/components/site/siteVisitRules";
 import type { SiteStats, SiteTotals } from "@/server/siteVisits";
+import type { SearchReport, SearchRow, SearchTotals } from "@/server/searchConsole";
 
 type Row = { key: string; n: number };
 type Clicks = { points: { x: number; y: number; w: number }[]; total: number };
@@ -83,6 +84,9 @@ export default function WebsitePage() {
           )
         }
       </Loaded>
+      <div className="mt-4">
+        <GoogleSearch days={days} />
+      </div>
     </>
   );
 }
@@ -380,6 +384,179 @@ function HeatMap({ pages, page, setPage, days }: { pages: string[]; page: string
   );
 }
 
+/* ---------------- Google search (server/searchConsole.ts) ---------------- */
+
+/* What Google says about bastah.co in its search: how often it was shown and clicked, at what position, for which
+   searches and pages. Google's own numbers, about 3 days late; until it is connected, the steps to connect it. */
+function GoogleSearch({ days }: { days: string }) {
+  const s = useApi<SearchReport>(`/api/diwan/website/search?days=${days}`);
+  return (
+    <Loaded s={s} skeleton={<section className={`${card} h-40`} />}>
+      {(d) => (!d.ready ? <SearchSetup /> : d.problem ? <SearchProblem access={d.problem === "access"} said={d.said} /> : <SearchNumbers d={d} />)}
+    </Loaded>
+  );
+}
+
+function SearchTitle({ sub }: { sub?: string }) {
+  const t = useT();
+  return (
+    <div>
+      <h2 className="text-lg font-bold">{t("Google search", "بحث جوجل")}</h2>
+      {sub ? <p className="mt-0.5 text-[13px] text-muted">{sub}</p> : null}
+    </div>
+  );
+}
+
+function SearchSetup() {
+  const t = useT();
+  return (
+    <section className={card}>
+      <SearchTitle sub={t("What people search on Google before they find bastah.co. Not connected yet.", "ما يبحث عنه الناس في جوجل قبل أن يجدوا bastah.co. لم يُربط بعد.")} />
+      <ol className="mt-4 list-decimal space-y-1.5 ps-5 text-sm">
+        <li>{t("Verify bastah.co in Google Search Console as a Domain property.", "أثبت ملكية bastah.co في Google Search Console كخاصية نطاق (Domain).")}</li>
+        <li>{t("In Google Cloud, switch on the “Google Search Console API” and make a service account with a JSON key.", "في Google Cloud، فعّل «Google Search Console API» وأنشئ حساب خدمة بمفتاح JSON.")}</li>
+        <li>{t("In Search Console, Settings > Users and permissions: add the service account's email, with Restricted access.", "في Search Console، الإعدادات > المستخدمون والأذونات: أضف بريد حساب الخدمة، بصلاحية محدودة.")}</li>
+        <li>{t("Put the JSON key's whole text in the server's GOOGLE_SEARCH_CONSOLE_KEY setting (on Railway), then restart.", "ضع نص مفتاح JSON كاملًا في إعداد الخادم GOOGLE_SEARCH_CONSOLE_KEY (على Railway)، ثم أعد التشغيل.")}</li>
+      </ol>
+    </section>
+  );
+}
+
+function SearchProblem({ access, said }: { access: boolean; said: string }) {
+  const t = useT();
+  return (
+    <section className={card}>
+      <SearchTitle />
+      <p className="mt-3 text-sm">
+        {access
+          ? t("Google refused: check that the service account's email is a user of the property in Search Console, and GOOGLE_SEARCH_CONSOLE_SITE.", "رفضت جوجل: تأكد أن بريد حساب الخدمة مستخدم في الخاصية في Search Console، ومن GOOGLE_SEARCH_CONSOLE_SITE.")
+          : t("Google could not be reached just now. Try again in a few minutes.", "تعذّر الوصول إلى جوجل الآن. حاول بعد دقائق.")}
+      </p>
+      <p className="mt-1 font-mono text-[12px] text-muted" dir="ltr">{said}</p>
+    </section>
+  );
+}
+
+function SearchNumbers({ d }: { d: Extract<SearchReport, { problem: null }> }) {
+  const t = useT();
+  const f = useFmt();
+  const [list, setList] = useState<"queries" | "pages">("queries");
+  const boxes: { label: string; n: (x: SearchTotals) => number; unit?: string; lowerBetter?: boolean; help: string }[] = [
+    { label: t("Clicks from Google", "نقرات من جوجل"), n: (x) => x.clicks, help: t("Clicks on bastah.co in Google's results.", "نقرات على bastah.co في نتائج جوجل.") },
+    { label: t("Times shown", "مرات الظهور"), n: (x) => x.impressions, help: t("Times bastah.co was in the results someone saw.", "عدد مرات ظهور bastah.co في نتائج رآها أحد.") },
+    { label: t("Click rate", "نسبة النقر"), n: (x) => x.ctr, unit: "%", help: t("Clicks out of times shown.", "النقرات من مرات الظهور.") },
+    { label: t("Average position", "متوسط الترتيب"), n: (x) => x.position, lowerBetter: true, help: t("1 is the top of the results: lower is better.", "1 أعلى النتائج: الأقل أفضل.") },
+  ];
+  const rows = list === "queries" ? d.queries : d.pages;
+  return (
+    <section className={`${card} space-y-4`}>
+      <SearchTitle sub={t(`Google's own numbers, ${f.date(d.from)} to ${f.date(d.to)} (they come about 3 days late), against the days before.`, `أرقام جوجل نفسها، من ${f.date(d.from)} إلى ${f.date(d.to)} (تصل متأخرة نحو 3 أيام)، مقارنةً بالأيام التي قبلها.`)} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {boxes.map((b) => {
+          const n = b.n(d.totals);
+          const was = b.n(d.before);
+          const diff = was ? Math.round(((n - was) / was) * 100) : null;
+          const good = diff !== null && (b.lowerBetter ? diff <= 0 : diff >= 0);
+          return (
+            <div key={b.label} className="rounded-[14px] border border-dk-line p-4" title={b.help}>
+              <p className="text-[12.5px] text-dk-muted">{b.label}</p>
+              <p className="mt-1 font-display text-[24px] font-semibold tabular-nums leading-none">
+                {f.num(n)}
+                {b.unit ?? ""}
+              </p>
+              <p className={`mt-2 text-[12px] tabular-nums ${diff === null ? "text-muted" : good ? "text-success" : "text-red-700"}`}>
+                {diff === null ? t("Nothing before to compare", "لا شيء قبلها للمقارنة") : `${diff >= 0 ? "▲" : "▼"} ${Math.abs(diff)}% ${t("vs before", "عن قبل")}`}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <SearchDaily rows={d.daily} />
+      <div>
+        <Seg
+          label={t("Show", "اعرض")}
+          value={list}
+          onChange={setList}
+          options={[
+            { value: "queries", label: t("Searches", "عمليات البحث") },
+            { value: "pages", label: t("Pages", "الصفحات") },
+          ]}
+        />
+        <SearchTable rows={rows} pages={list === "pages"} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Bars title={t("Clicks by country", "النقرات حسب الدولة")} rows={d.countries.map((r) => ({ key: r.key, n: r.clicks }))} label={(k) => countryName(k, t)} />
+        <Bars title={t("Clicks by device", "النقرات حسب الجهاز")} rows={d.devices.map((r) => ({ key: r.key, n: r.clicks }))} label={(k) => deviceName(k === "mobile" ? "phone" : k, t)} />
+      </div>
+    </section>
+  );
+}
+
+/* clicks by day, the times shown as the pale column behind them (each on its own scale) */
+function SearchDaily({ rows }: { rows: { day: string; clicks: number; impressions: number }[] }) {
+  const t = useT();
+  const f = useFmt();
+  if (!rows.length) return <p className="text-sm text-muted">{t("Google has no numbers for this period yet.", "ليس لدى جوجل أرقام لهذه الفترة بعد.")}</p>;
+  const topC = Math.max(1, ...rows.map((r) => r.clicks));
+  const topI = Math.max(1, ...rows.map((r) => r.impressions));
+  return (
+    <div>
+      <div className="flex h-28 items-end gap-[2px]" dir="ltr" role="img" aria-label={t("Clicks and times shown by day", "النقرات ومرات الظهور حسب اليوم")}>
+        {rows.map((r) => (
+          <div key={r.day} className="relative h-full flex-1" title={`${f.date(r.day)}: ${f.num(r.clicks)} ${t("clicks", "نقرة")} · ${f.num(r.impressions)} ${t("shown", "ظهور")}`}>
+            <div className="absolute bottom-0 w-full rounded-t-[3px] bg-lavender-tint/70" style={{ height: `${(r.impressions / topI) * 100}%` }} />
+            <div className="absolute bottom-0 left-1/4 w-1/2 rounded-t-[3px] bg-brand" style={{ height: `${(r.clicks / topC) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 flex gap-4 text-[12px] text-muted">
+        <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-brand" />{t("Clicks", "النقرات")}</span>
+        <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-lavender-tint" />{t("Times shown", "مرات الظهور")}</span>
+      </p>
+    </div>
+  );
+}
+
+function SearchTable({ rows, pages }: { rows: SearchRow[]; pages: boolean }) {
+  const t = useT();
+  const f = useFmt();
+  if (!rows.length) return <p className="mt-3 text-sm text-muted">{t("Nothing in this period.", "لا شيء في هذه الفترة.")}</p>;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[620px] text-sm">
+        <thead>
+          <tr className="border-b border-dk-line text-[12.5px] text-dk-muted">
+            <th className="py-2.5 pe-3 text-start font-medium">{pages ? t("Page", "الصفحة") : t("Search", "البحث")}</th>
+            <th className="px-3 py-2.5 text-end font-medium">{t("Clicks", "النقرات")}</th>
+            <th className="px-3 py-2.5 text-end font-medium">{t("Shown", "الظهور")}</th>
+            <th className="px-3 py-2.5 text-end font-medium">{t("Click rate", "نسبة النقر")}</th>
+            <th className="ps-3 py-2.5 text-end font-medium">{t("Position", "الترتيب")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-b border-dk-line last:border-0">
+              <td className="max-w-[360px] py-2.5 pe-3">
+                {pages ? (
+                  <a href={r.key} target="_blank" rel="noreferrer" className="block truncate font-mono text-[12.5px] text-primary hover:underline" dir="ltr">
+                    {r.key}
+                  </a>
+                ) : (
+                  <span dir="auto" className="cut-end">{r.key}</span>
+                )}
+              </td>
+              <td className="px-3 py-2.5 text-end tabular-nums">{f.num(r.clicks)}</td>
+              <td className="px-3 py-2.5 text-end tabular-nums">{f.num(r.impressions)}</td>
+              <td className="px-3 py-2.5 text-end tabular-nums">{r.ctr}%</td>
+              <td className="ps-3 py-2.5 text-end tabular-nums">{r.position}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /* ---------------- words ---------------- */
 
 type T = (en: string, ar: string) => string;
@@ -401,4 +578,19 @@ function targetName(k: string, t: T): string {
   if (k === "/signup") return t("“Start free” (/signup)", "«ابدأ مجانًا» (/signup)");
   if (k === "/signup?tab=login") return t("Log in (/signup?tab=login)", "تسجيل الدخول (/signup?tab=login)");
   return k;
+}
+
+/* Google names countries by their 3-letter codes: the nearby and usual ones by name, others by their code */
+const COUNTRIES: Record<string, [string, string]> = {
+  jor: ["Jordan", "الأردن"], sau: ["Saudi Arabia", "السعودية"], are: ["United Arab Emirates", "الإمارات"], kwt: ["Kuwait", "الكويت"],
+  qat: ["Qatar", "قطر"], bhr: ["Bahrain", "البحرين"], omn: ["Oman", "عُمان"], egy: ["Egypt", "مصر"], irq: ["Iraq", "العراق"],
+  lbn: ["Lebanon", "لبنان"], pse: ["Palestine", "فلسطين"], syr: ["Syria", "سوريا"], yem: ["Yemen", "اليمن"], lby: ["Libya", "ليبيا"],
+  tun: ["Tunisia", "تونس"], dza: ["Algeria", "الجزائر"], mar: ["Morocco", "المغرب"], tur: ["Türkiye", "تركيا"],
+  usa: ["United States", "الولايات المتحدة"], gbr: ["United Kingdom", "المملكة المتحدة"], can: ["Canada", "كندا"],
+  deu: ["Germany", "ألمانيا"], fra: ["France", "فرنسا"], nld: ["Netherlands", "هولندا"], swe: ["Sweden", "السويد"],
+  ind: ["India", "الهند"], pak: ["Pakistan", "باكستان"], aus: ["Australia", "أستراليا"],
+};
+function countryName(k: string, t: T): string {
+  const n = COUNTRIES[k];
+  return n ? t(n[0], n[1]) : k.toUpperCase();
 }

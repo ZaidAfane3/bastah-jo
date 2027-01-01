@@ -318,3 +318,12 @@ export function hourWords(h: number, lang: "en" | "ar"): string {
   if (lang === "en") return `${n} ${h >= 12 ? "pm" : "am"}`;
   return `${n} ${h < 12 ? "صباحًا" : h < 16 ? "ظهرًا" : h < 19 ? "عصرًا" : "مساءً"}`;
 }
+
+/** The date in Pacific time, the day Google's Search Console counts in (server/searchConsole.ts), `back` days ago. */
+export function pacificDay(now: Date, back = 0): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0, 10);
+}
+

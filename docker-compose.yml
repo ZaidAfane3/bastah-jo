@@ -41,6 +41,10 @@ services:
       # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
       # news.bastah.co. Without it they are on EMAIL_FROM's domain.
       STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
+      # Optional. Google search's numbers in Diwan > Website visitors (docs/ON-LAUNCH.md "Google Search Console"): the
+      # whole JSON key of a service account that is a user of the property, and the property (sc-domain:bastah.co if empty).
+      GOOGLE_SEARCH_CONSOLE_KEY: ${GOOGLE_SEARCH_CONSOLE_KEY:-}
+      GOOGLE_SEARCH_CONSOLE_SITE: ${GOOGLE_SEARCH_CONSOLE_SITE:-}
     depends_on:
       db:
         condition: service_healthy

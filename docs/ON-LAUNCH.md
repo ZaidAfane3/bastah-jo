@@ -75,6 +75,8 @@ None of `DATABASE_MUST_HAVE_DATA`, `SEARCH_INDEXING`, `META_*`, `WHATSAPP_*` and
       that asks for `instagram_basic` only). Details in "Instagram import" below.
 - [ ] **Own domains:** `CUSTOM_DOMAIN_TARGET=connect.bastah.co`, `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`, after the
       Cloudflare steps in "Custom domains". Until all three are set, no domain can be connected and the card says so.
+- [ ] **Google search in Diwan** (optional, 1 Jan 2027): `GOOGLE_SEARCH_CONSOLE_KEY`, after the steps in "Google Search
+      Console" below. Until it is set, Diwan > Website visitors shows those steps instead of Google's numbers.
 - [ ] After changing the `.env`, make the app's container again on the version that is running (a plain restart keeps the
       old values, and `docker compose up -d` alone may start another version, the server's own copy of `latest`):
       `IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' dukkan-jo | sed 's/.*://') docker compose up -d --no-build app`
@@ -369,3 +371,19 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 ## Lamma's price on the website's Themes page (23 Dec 2026)
 - [ ] **Say one price for the Lamma theme everywhere.** The website's Themes page says its price is still to be confirmed,
       while the theme store in the dashboard sells it for 39 JOD.
+
+## Google Search Console: Google's numbers in Diwan > Website visitors (owner, 1 Jan 2027)
+
+Built in the app: server/searchConsole.ts (read only, the `webmasters.readonly` scope, answers kept 6 hours), its route
+app/api/diwan/website/search, and the "Google search" part of the page. Google's final numbers come about two days
+late, so a period ends 3 days before today (Pacific time, as Google counts).
+
+1. In Search Console, add bastah.co as a **Domain** property and verify it with the TXT record it gives (at Cloudflare).
+2. In Google Cloud (any project): APIs & Services, switch on **Google Search Console API**. IAM & Admin > Service
+   accounts: make one (no roles needed), then Keys > Add key > JSON, and download it.
+3. In Search Console, Settings > Users and permissions > Add user: the service account's email, **Restricted**.
+4. On Railway, the app's variables: `GOOGLE_SEARCH_CONSOLE_KEY` = the JSON file's whole text. Only if the property is
+   not the Domain property of bastah.co, `GOOGLE_SEARCH_CONSOLE_SITE` (e.g. `https://bastah.co/`). Redeploy.
+5. Open Diwan > Website visitors: "Google search" shows the numbers, or what Google refused. A new property has no
+   numbers for its first days.
+
