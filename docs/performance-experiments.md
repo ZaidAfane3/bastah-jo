@@ -936,6 +936,39 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
 - **Cause:** React keeps a finished part of the page hidden for up to 300 ms, and the language message in `components/Prefs.tsx` arrives meanwhile, so React drops that part and draws it itself.
 - **Tried:** the message waits until every part is in place. No page was drawn again, but the default design from the cache showed its big picture after 428 ms instead of 200, and a press worked after 448 ms instead of 167.
 
+### E38. A ready store waits behind a blank loading screen ("no-hold")
+- **Status: dropped, no pull request.** Stores show sooner, but on a first visit their buttons work later.
+- **Before:** React keeps a part that arrives after a loading screen hidden until 300 ms have passed. Every store came behind a blank loading screen, so one ready a few ms later still waited.
+- **Tried:** a store ready within 120 ms is sent whole, with no loading screen around it, inside React's `<Activity>`; a slower database still gets the loading screen. Without `<Activity>` React kept retrying the page while the code came: 14.7 s of work on a slow line, 1.9 s on `main`.
+- **Conditions:** `main` at `567fd23d`, production builds on one computer, made-up stores, phone-size Chromium, by turns. HTTP/2 from a local proxy; that the live site speaks it is assumed, not checked. Line: 80 ms, 10 Mbps. "Press" is when buttons work. Medians in ms, `main` → tried; 12, 8 and 6 runs a side.
+
+  | Visit | Store | Seen | Press |
+  | --- | --- | --- | --- |
+  | First, the line | Small | 709 → 410 | 1,362 → 1,448 |
+  | | Theme 5 | 723 → 417 | 1,080 → 1,126 |
+  | | Theme 11 | 753 → 466 | 1,236 → 1,413 |
+  | First, 6x slower processor | Small | 912 → 497 | 1,838 → 1,773 |
+  | | Theme 5 | 1,217 → 622 | 2,215 → 2,198 |
+  | | Theme 11 | 1,045 → 448 | 2,012 → 1,918 |
+  | First, both | Small | 1,061 → 691 | 2,359 → 2,304 |
+  | | Theme 5 | 1,296 → 699 | 2,488 → 2,287 |
+  | | Theme 11 | 1,262 → 954 | 2,552 → 2,332 |
+  | Files kept, the line | Small | 188 → 143 | 188 → 192 |
+  | | Theme 5 | 310 → 155 | 310 → 212 |
+  | | Theme 11 | 303 → 154 | 303 → 208 |
+
+- **Why dropped:** on the ordinary line press is 46 to 177 ms later in all three stores (the ranges of the two themed ones don't meet), and the time a store is seen but doesn't answer grows in every row measured.
+- **Cause:** the browser asks for the fonts when a text first shows, and they come ahead of the page's scripts. A store seen sooner lets them take the line first.
+- **Did not hold:** the first numbers, over HTTP/1.1, said 1,108 → 457 ms. Over HTTP/2 it was 775 → 476.
+- **Bad conditions:** a very slow line (400 ms, 50 KB/s): seen about 0.3 to 0.6 s sooner, press the same. A database at 80 ms a query: the store at the same time as on `main`. A line cut at 30% of the page: the top of the store instead of a blank page; cut at 15%: nothing useful either way.
+- **Left for later:** with the page's scripts asked for first, press was 1,010 ms against 1,417 in one trial, but seen got slower than with the change alone. It means rewriting Next's own script tags.
+
+### E39. Fewer font files in stores
+- **Status: dropped, no pull request.** No file can go without changing how a store looks.
+- **Today:** a small Arabic store on a phone loads 15 font files, 487 KB: 8 (222 KB) draw the first screen, 5 (232 KB) only what is lower down, 2 (33 KB) almost nothing. Of 30 themes, 16 load 2 files; the heaviest loads 8, 581 KB.
+- **Tried:** each file that seemed to draw no letter was blocked, and boxes and pixels compared. The text moved or was redrawn in 4 of 5 stores: such a file still sets the spaces and the line's height. In the fifth (49 KB) a heading would change font as the cart opens.
+- **It would not help the buttons either:** with 6 files of the lower part blocked, press 1,506 ms against 1,511.
+
 ## Dropped or left for later
 
 | Tried or looked at | Numbers | Why not now |
