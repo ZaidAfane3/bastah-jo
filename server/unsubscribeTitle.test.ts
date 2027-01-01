@@ -26,7 +26,7 @@ describe("the unsubscribe pages' titles", () => {
   it("Bastah's own opens in the language chosen on it since, title and words", async () => {
     const page = await import("@/app/unsubscribe/bastah/page");
     const opens = async (sp: Record<string, string>) => ((await page.default({ searchParams: Promise.resolve(sp) })) as { props: { linkLang: string } }).props.linkLang;
-    expect(await title(page, { t: "ar-link", l: "en" })).toBe("Bastah | Bastah's marketing emails");
+    expect(await title(page, { t: "ar-link", l: "en" })).toBe("Bastah's marketing emails | Bastah");
     expect([await opens({ t: "ar-link", l: "en" }), await opens({ t: "en-link", l: "ar" }), await opens({ t: "en-link" }), await opens({ t: "en-link", l: "fr" })]).toEqual(["en", "ar", "en", "en"]);
   });
 });
