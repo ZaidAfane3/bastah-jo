@@ -161,8 +161,9 @@ const tr =
     f(content[l].signup, words[l], l);
 type Errors = { name?: Msg; email?: Msg; phone?: Msg; password?: Msg; loginId?: Msg };
 
-/* `waitlist`: Diwan's Waitlist mode is on (server/waitlist.ts): the "Create account" tab is the waitlist form
-   (WaitlistForm.tsx) and no account can be made; signing in and guest mode are as always */
+/* `waitlist`: Diwan's Waitlist mode is on (server/waitlist.ts): the page is the waitlist form (WaitlistForm.tsx) alone,
+   with no "Sign in" tab and no Google button (owner, 1 Jan 2027: both back at the launch, docs/ON-LAUNCH.md), and no
+   account can be made. Guest mode stays, to look around. */
 export function SignupForm({ initialTab = "create", waitlist = false }: { initialTab?: Tab; waitlist?: boolean } = {}) {
   const { lang } = usePrefs();
   const c = content[lang].signup;
@@ -178,10 +179,12 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>(waitlist ? "create" : initialTab);
   /* turned on too when the server refuses an account because Waitlist mode was switched on after the page loaded, and
      off when the waitlist answers that sign-up is open again */
   const [wl, setWl] = useState(waitlist);
+  /* a link to the sign-in tab (?tab=login, the dashboard sending him to sign in) opens the waitlist while it is on */
+  const wlAtStart = useRef(waitlist);
   const tabName = (id: Tab) => (id === "create" && wl ? WAITLIST_WORDS[lang].tab : c.tabs[id]);
   /* the fields' height, followed so the form eases to the other tab's height instead of jumping. A callback ref, so
      every box that is drawn is followed: the other tab's, and the fields drawn again after the code page or the
@@ -244,14 +247,14 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
   const [nextPage, setNextPage] = useState<string | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("tab") === "login") setTab("login");
+    if (q.get("tab") === "login" && !wlAtStart.current) setTab("login");
     /* Signing in or up ends the platform tour: otherwise his store would be saved into the tour's made-up perfume store
        (the tour lives in this tab). The page opens again with his real data, the same address (and ?next=). */
     if (demoActive()) endDemo(window.location.pathname + window.location.search);
     /* "Try the platform" needs an account first: he signs in (or up) for real, and goes to the tour after */
     else if (q.get("next") === "demo") {
       setTour(true);
-      setTab((t) => (q.get("tab") ? t : "login"));
+      setTab((t) => (q.get("tab") || wlAtStart.current ? t : "login"));
     }
     else {
       setNextPage(dashboardNext(q.get("next")));
@@ -556,6 +559,7 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
           <h1 className="sr-only">{tabName(tab)}</h1>
           {/* switching between Sign in and Create account glides (owner, 18 Dec 2026: "should have nice switching"): the
               chosen tab's fill slides across, the form's height eases to the new fields, and they fade in */}
+          {!wl && (
           <div role="tablist" className="relative grid grid-cols-2 overflow-hidden rounded-xl border border-primary/30">
             <span
               aria-hidden
@@ -574,6 +578,7 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
               </button>
             ))}
           </div>
+          )}
 
           {/* method post and no named fields: even a send before the page is ready never puts what he typed (the password)
               into the address */}
@@ -682,6 +687,7 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
             {c.or}
             <span className="h-px flex-1 bg-fg/15" />
           </div>
+          {!wl && (
           <button
             type="button"
             onClick={() => setGoogleSoon(true)}
@@ -696,7 +702,8 @@ export function SignupForm({ initialTab = "create", waitlist = false }: { initia
             </svg>
             {c.google}
           </button>
-          {googleSoon && <p role="status" className="mt-2 text-center text-xs font-semibold text-primary">{c.googleSoon}</p>}
+          )}
+          {googleSoon && !wl && <p role="status" className="mt-2 text-center text-xs font-semibold text-primary">{c.googleSoon}</p>}
           <button
             type="button"
             onClick={() =>

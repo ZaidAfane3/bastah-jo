@@ -55,8 +55,10 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 ## 2. Open sign-up (owner, 1 Jan 2027)
 
 - [ ] **Turn off Waitlist mode** in Diwan > Settings > Merchants' sign-in > "Waitlist mode" (platform setting `waitlist`,
-      server/waitlist.ts). Until then nobody can open an account: the sign-up page's "Create account" tab is a waitlist
-      form, and app/api/auth/signup refuses new accounts. In the same change, take the waitlist out of what visitors and AI
+      server/waitlist.ts). Until then nobody can open an account: the sign-up page is the waitlist form alone, and
+      app/api/auth/signup refuses new accounts. Sign-in is hidden too (owner, 1 Jan 2027): no "Sign in" tab or Google
+      button on that page, and no "Log in" in the website's header or footer. Turning the switch off brings all of them
+      back, with no code change. In the same change, take the waitlist out of what visitors and AI
       apps read: the "Opening soon" part and the sign-up link's words in `public/llms.txt`, the "A new store" steps in
       `components/skillGuide.ts`, and `WAITLIST_Q` in `components/siteContent.ts` (the landing page's questions, its
       structured data and the FAQ).

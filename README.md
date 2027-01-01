@@ -221,11 +221,12 @@ PostgreSQL.
   (someone not signed in sees that store every time)
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Waitlist mode** (before the launch): while Diwan > Settings > "Waitlist mode" is on (platform setting `waitlist`, on by
-  default), nobody can open an account. The sign-up page's "Create account" tab becomes a waitlist form (name, email, an
+  default), nobody can open an account, and sign-in is hidden (no "Sign in" tab or Google button on `/signup`, no "Log in" in the
+  website's header and footer). The sign-up page is a waitlist form alone (name, email, an
   optional mobile, what they sell: `components/WaitlistForm.tsx`, `POST /api/waitlist`, `server/waitlist.ts`, table
   `waitlist`, its private values sealed), `app/api/auth/signup` answers 403 "waitlist", and Diwan > Waitlist
-  (`/diwan/waitlist`) lists who joined, with search, Export CSV, "Told" and Remove. Signing in, guest mode, the demo and
-  every website page work as usual. Turning it off is a launch step (`docs/ON-LAUNCH.md`).
+  (`/diwan/waitlist`) lists who joined, with search, Export CSV, "Told" and Remove. Guest mode, the demo and every
+  website page work as usual; the sign-in route itself still works. Turning it off is a launch step (`docs/ON-LAUNCH.md`).
 - **Diwan** (`/diwan`), the staff console: stores, the waitlist, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
   pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.

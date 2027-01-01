@@ -154,7 +154,9 @@ const RESOURCES = [
   menu("Contact", "تواصل معنا", "/contact", bi("Write to us at any time.", "راسلنا في أي وقت."), "mail"),
 ];
 const START = link("Start free", "ابدأ مجانًا", "/signup");
-const LOGIN = link("Log in", "تسجيل الدخول", "/signup?tab=login");
+/** The website's "Log in" address (hidden while Diwan's Waitlist mode is on: Nav.tsx, Sections.tsx Footer) */
+export const SIGN_IN_LINK = "/signup?tab=login";
+const LOGIN = link("Log in", "تسجيل الدخول", SIGN_IN_LINK);
 const CREATE = link("Create your store for free", "أنشئ متجرك مجانًا", "/signup");
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");

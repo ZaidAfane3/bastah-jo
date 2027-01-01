@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef } from "react";
 import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
-import { supportLinks, useSupportContact } from "./platformPublic";
-import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
+import { supportLinks, usePublicSettings, useSupportContact } from "./platformPublic";
+import { linkAttrs, partGap, SIGN_IN_LINK, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
@@ -726,7 +726,10 @@ export function Footer() {
   const fix = (l: { label: string; href: string; soon?: boolean }) => ({ ...l, href: appLink(homeLink(withSupport(l.href, support.mailto))) });
   /* A link with no address is left out, and a column left with no links goes too. The industries column lists the
      industries of the section above and leads to it. */
-  const cols = c.columns.map((col) => ({ title: col.title, links: col.links.map(fix).filter((l) => l.href && l.label) }));
+  /* no "Log in" while Diwan's Waitlist mode is on (owner, 1 Jan 2027: back at the launch, docs/ON-LAUNCH.md) */
+  const waitlist = usePublicSettings().waitlist.on;
+  const shown = (l: { href: string }) => !(waitlist && l.href.startsWith(SIGN_IN_LINK));
+  const cols = c.columns.map((col) => ({ title: col.title, links: col.links.filter(shown).map(fix).filter((l) => l.href && l.label) }));
   cols.splice(c.industriesAt, 0, { title: c.industriesTitle, links: s.industries.items.map((i) => ({ label: i.name, href: homeLink(`/industries/${industrySlug(i.icon)}`) })) });
   /* the lines under the tagline: the registration, the place, then the ways to reach support that are set. WhatsApp is
      among the social icons instead (owner, 29 Dec 2026) */
