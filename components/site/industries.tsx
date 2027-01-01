@@ -5,13 +5,13 @@ import { landingPicture } from "@/components/landingPicture";
 import { Shot } from "@/components/Sections";
 import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type IndustryPicture } from "./industriesContent";
-import { PageCta, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
 
 /* /industries (every industry, a card each) and /industries/<slug> (one industry: every theme made for it, what a
-   store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
+   store selling it gets, a picture, its question, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
 /* The landing page's line icons for the industries (components/Sections.tsx industryIcons), by page */
@@ -121,6 +121,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
           </div>
         </div>
       </section>
+      {d.question && <PageFaq items={[d.question]} open />}
       <section className="sec sec--tight">
         <div className="wrap">
           <h2 className="h3">{INDUSTRY_PAGE.others[lang]}</h2>
