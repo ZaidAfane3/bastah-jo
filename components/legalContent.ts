@@ -12,6 +12,7 @@ import type { Bi } from "./siteContent";
    - sealed data: AES-256-GCM, "e1:" values, the key in the server's environment only (server/crypto.ts, the tables in
      server/encryptData.ts SEALED)
    - photos merchants improve: OpenRouter (server/photoModel.ts); kept as long as server/photoAi.ts says
+   - the website's contact form: one email to the team, nothing kept in the database (server/siteContact.ts)
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
    - abandoned carts: 3 reminders at most, kept 30 days (server/storeCarts.ts); newsletter and back-in-stock addresses
      are never shown to the merchant (server/storeSignups.ts)
@@ -78,7 +79,7 @@ export const LEGAL_WORDS = {
 
 export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   privacy: {
-    updated: "2026-12-30",
+    updated: "2027-01-01",
     title: bi("Privacy policy", "سياسة الخصوصية"),
     description: bi(
       "What personal data Bastah collects from merchants and their customers, why, how it is protected, and what you can ask of us.",
@@ -230,6 +231,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Replies to our emails: if you reply to an email from Bastah, or to one sent for a store, your reply reaches Bastah's team, not the store. They see your name, your email address, what you wrote and the email you replied to.",
               "الردود على رسائلنا: إذا رددت على رسالة بريدية من بسطة أو على رسالة أُرسلت باسم متجر، يصل ردّك إلى فريق بسطة لا إلى المتجر. ويرى الفريق اسمك وبريدك وما كتبته والرسالة التي رددت عليها.",
+            ),
+            bi(
+              "The form on our Contact page: your name, your email address and your message reach Bastah's team by email, and we use them to answer you.",
+              "النموذج في صفحة «تواصل معنا»: يصل اسمك وبريدك الإلكتروني ورسالتك إلى فريق بسطة بالبريد الإلكتروني، ونستخدمها للرد عليك.",
             ),
             bi(
               "Companies that help us run Bastah: Cloudflare, which carries traffic to Bastah and protects it from attacks, and Resend, which delivers Bastah's emails. They get only what they need for this.",

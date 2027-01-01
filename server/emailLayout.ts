@@ -90,6 +90,10 @@ export type Email = {
   cart?: EmailCart;
   /* one button, to where the email asks the reader to go (an https address on Bastah's site) */
   button?: Button;
+  /* where a reply goes, in the place of Bastah's contact address (server/email.ts REPLY_TO). Only for an email to Bastah's
+     own team (the website's contact form, server/siteContact.ts): everyone else's would show one person's address to
+     another */
+  replyTo?: string;
   /* where "Contact support" at the card's foot goes: "dashboard" a signed-in merchant (Support), "staff" Diwan's team (no
      link); none: Bastah's contact page. A store's email (`sender`) always
      points to the store instead. */

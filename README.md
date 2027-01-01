@@ -10,7 +10,9 @@ PostgreSQL.
 ## What is in it
 
 - **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy and terms, in Arabic (right to left,
-  the default) and English (`/en/...`).
+  the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
+  Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
+  and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).
 - **Return requests** («طلبات الإرجاع», `/orders/returns`, every plan): a customer asks to return products of a delivered
   order from the store's own return page (`/<store>?account=returns`, open while the store is paused too): signed in, by the private link in the order's
   "delivered" email (`/return#r=...`, which finds the store by itself, so it survives a changed store link; an email in English opens it in English), or with a code sent to the email saved on the order. He must choose a product, say why and write the details; photos are optional. The total beside the button is what the chosen pieces were sold for, after any discount. In a store in both languages, this page, the sign-in and the account have a small language button (they show no store header). An order has one return (one closed because the order left Delivered doesn't count); the customer's orders page shows its state and the money given back. The emails about it wait in the same saved line as an order's (`server/orderMail.ts`), so one refused for a moment is sent again. The merchant accepts or refuses, marks the
@@ -285,7 +287,7 @@ Put them in `.env.local` for local work. The main ones:
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
 | `OPENROUTER_API_KEY` | Optional: the AI service of "Improve photo" (`server/photoModel.ts`). Without it merchants don't have it, whatever Diwan says. `OPENROUTER_URL` sends the calls elsewhere, for tests with a fake service |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Change both together |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Without them the website's contact form sends nothing and says so. Change both together |
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `SEARCH_INDEXING` | `on` at launch: search engines may read the site (`app/robots.ts`). Off when not set; never on a test server |

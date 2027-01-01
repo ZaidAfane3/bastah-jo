@@ -60,7 +60,10 @@ html[dir=rtl] .lp .ct-faq:hover>svg.flip{transform:scaleX(-1) translate(4px)}
    Tailwind's bg-ink reads */
 .lp .ct__send{--ink:var(--lavender);justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 34px;border:0;border-radius:999px;font:600 16px/1 var(--display);cursor:pointer;transition:background-color .2s}
 .lp .ct__send:focus-visible{outline:2px solid var(--brand-deep);outline-offset:3px}
-.lp .ct .form__note{margin:-4px 0 0}
+.lp .ct__box{display:grid;gap:6px}
+.lp .ct__err{margin:0;font-size:14.5px;line-height:1.5}
+.lp .ct__err a{text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.lp .ct .form [aria-invalid=true]{border-color:rgb(var(--dk-bad))}
 @media (prefers-reduced-motion:reduce){.lp .ct-way,.lp .ct-faq,.lp .ct-faq>svg:last-child{transition:none}}
 @media (max-width:900px){.lp .ct__grid{grid-template-columns:minmax(0,1fr)}}
 /* phones: one column, compact rows, the button the full width */

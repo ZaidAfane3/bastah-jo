@@ -1357,6 +1357,20 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
     : { subject: "New message from your store's contact form", heading: "New message from your contact form", text: `A visitor sent you a message from your store's contact form. Their name and message are below as they wrote them. To reply, press "Reply in Bastah": your reply reaches them from Bastah under your store's name${p.phone ? ", or call their phone" : ""}.`, details, button };
 };
 
+/** A visitor wrote to Bastah's team from the website's Contact page (server/siteContact.ts). As above, nothing the visitor
+    typed is in the subject or Bastah's own sentences. A reply goes to the visitor. */
+export const siteContactEmail = (lang: EmailLang, p: { name: string; email: string; message: string }): EmailWords => {
+  const ar = lang === "ar";
+  const details = [
+    { label: ar ? "الاسم" : "Name", value: p.name },
+    { label: ar ? "البريد" : "Email", value: p.email },
+    { label: ar ? "الرسالة" : "Message", value: p.message, long: true },
+  ];
+  return ar
+    ? { subject: "رسالة جديدة من موقع بسطة", heading: "رسالة جديدة من الموقع", text: "أرسل زائر هذه الرسالة من صفحة «تواصل معنا». اسمه ورسالته أدناه كما كتبهما. ردّك على هذا البريد يصل إليه مباشرة.", details }
+    : { subject: "New message from Bastah's website", heading: "New message from the website", text: "A visitor sent this message from the Contact page. Their name and message are below as they wrote them. Your reply to this email goes straight to them.", details };
+};
+
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines
    and total, the code (or ""), and how many reminders this cart can get in all (`max`). Sent by server/storeCarts.ts;
    the platform tour draws its preview with it too (components/CartAutoReminders.tsx), as no server has its store. */

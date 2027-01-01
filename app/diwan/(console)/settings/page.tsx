@@ -108,7 +108,7 @@ function Support({ e }: { e: Entry<"support_contact"> }) {
       id="support"
       needs={s.fill.value.phone || s.fill.value.whatsapp || s.fill.value.email ? undefined : t("No way to reach support is saved, so a suspended merchant sees none. Write at least one.", "لا توجد طريقة محفوظة للتواصل مع الدعم، فلا يرى التاجر الموقوف متجره أيًّا منها. اكتب واحدة على الأقل.")}
       title={t("Support contact", "التواصل مع الدعم")}
-      sub={t("How merchants reach Bastah's team: on the suspended-store page and in the website's contact lines. Leave one empty to hide it.", "كيف يصل التجار إلى فريق بسطة: في صفحة المتجر الموقوف وفي بيانات التواصل على الموقع. اترك أيًّا منها فارغًا لإخفائه.")}
+      sub={t("How merchants reach Bastah's team: on the suspended-store page and in the website's contact lines. Leave one empty to hide it. The website's contact form is sent to this email (hello@bastah.co when it is empty).", "كيف يصل التجار إلى فريق بسطة: في صفحة المتجر الموقوف وفي بيانات التواصل على الموقع. اترك أيًّا منها فارغًا لإخفائه. رسائل نموذج التواصل في الموقع تصل إلى هذا البريد (أو إلى hello@bastah.co إن كان فارغًا).")}
       s={s}
       onSave={() => s.save()}
     >
