@@ -74,7 +74,7 @@ export function PreviewWindow({ theme, onClose, details }: { theme: ThemeInfo; o
       transition={{ duration: 0.3, ease: EASE }}
     >
       <motion.div
-        className={`flex h-[min(88vh,920px)] w-full max-w-[1080px] flex-col overflow-hidden rounded-[18px] bg-card sm:rounded-[28px] ${shadowLg}`}
+        className={`flex h-[min(88vh,920px)] max-sm:h-[90dvh] w-full max-w-[1080px] flex-col overflow-hidden rounded-[18px] bg-card sm:rounded-[28px] ${shadowLg}`}
         onClick={(e) => e.stopPropagation()}
         initial={reduced ? false : { y: 18, scale: 0.98 }}
         animate={{ y: 0, scale: 1 }}
@@ -99,7 +99,7 @@ export function PreviewWindow({ theme, onClose, details }: { theme: ThemeInfo; o
         </div>
         {details ? (
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <div className="max-h-[42%] shrink-0 overflow-y-auto border-b border-dk-line p-5 lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-e">{details}</div>
+            <div className="max-h-[42%] shrink-0 overflow-y-auto border-b border-dk-line p-5 max-sm:max-h-[36%] max-sm:p-4 max-sm:pb-0 lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-e">{details}</div>
             <ScaledStore src={`${previewUrl(theme)}&look=1`} title={theme.name[lang]} loading={frameWords[lang].loading} />
           </div>
         ) : (
@@ -112,10 +112,12 @@ export function PreviewWindow({ theme, onClose, details }: { theme: ThemeInfo; o
 
 /* the width the store is laid out at in the window: a desktop screen, as the mock-up's whole-page screenshots are taken */
 const DESK = 1440;
+/* on a phone it is laid out as a phone shows it: the desktop page shrunk to a phone was a quarter of its size, unreadable */
+const HAND = 390;
 
 /** The store inside the preview window: laid out as on a 1440px desktop and shrunk to the window's width, so he sees the
     whole desktop page as the mock-up's screenshot shows it, not the narrower tablet layout a 1080px window would give.
-    It still scrolls inside the window. */
+    It still scrolls inside the window. On a phone it is the store as a phone shows it. */
 function ScaledStore({ src, title, loading }: { src: string; title: string; loading: string }) {
   const box = useRef<HTMLDivElement>(null);
   /* until the store has loaded in the frame, a spinner says it is opening (it can take a few seconds) */
@@ -131,7 +133,7 @@ function ScaledStore({ src, title, loading }: { src: string; title: string; load
     return () => ro.disconnect();
   }, []);
   /* never larger than it is: a window wider than a desktop shows it at its own size */
-  const k = Math.min(1, size.w / DESK);
+  const k = Math.min(1, size.w / (size.w < 640 && window.matchMedia("(max-width: 639.98px)").matches ? HAND : DESK));
   return (
     <div ref={box} className="relative flex-1 overflow-hidden bg-white">
       <iframe

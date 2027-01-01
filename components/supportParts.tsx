@@ -13,7 +13,7 @@ export const field =
   "w-full rounded-xl border border-control bg-white px-[14px] text-sm text-dk-ink outline-none transition placeholder:text-dk-muted focus:border-primary focus:ring-[3px] focus:ring-[rgb(var(--primary)/0.18)]";
 /* bug or idea, and «رد جديد»: small round badges beside the subject */
 export const kindBadge = (kind: "bug" | "idea" | "new") =>
-  `rounded-full px-2 font-display text-[10.5px] font-bold leading-[1.7] ${kind === "bug" ? "bg-dk-bad-tint text-dk-bad" : kind === "idea" ? "bg-dk-info-tint text-dk-info" : "bg-[rgb(var(--brand))] text-onink"}`;
+  `rounded-full px-2 font-display text-[10.5px] max-md:text-[11px] font-bold leading-[1.7] ${kind === "bug" ? "bg-dk-bad-tint text-dk-bad" : kind === "idea" ? "bg-dk-info-tint text-dk-info" : "bg-[rgb(var(--brand))] text-onink"}`;
 /* the status as a solid tag with 7px corners and no dot (owner's «Option D», 10 Dec) */
 export const statusTag: Record<MerchantStatus, string> = {
   open: "dk-tag bg-[#F6B27A] text-[#4A2206]",

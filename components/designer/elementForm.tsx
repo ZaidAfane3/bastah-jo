@@ -23,7 +23,7 @@ import { perkHiddenBy, sellsOf } from "../storefront/sections";
 import { carryMoves, drawnBlock } from "../storefront/moveKeys";
 import { usePublicSettings } from "../platformPublic";
 import { noText, faqT, videoT, contactT, popT, hiddenWords, itemWords, limitWords } from "./panelWords";
-import { why, settingsSetter, ic, FromTheme, Seg, FillPicker, TextColorNow, StoreColorNow, PageLookNow, BlockNow, ColorChip, SubFontField, TitleLookFields, Stepper, roundBtn, StyleBar, ButtonHiddenNote, MoreButton, ShopNow, hasWords, flagCls, openFlagged, Leads, PartFocus, PartFlat, SpotScope, Part, LineBox, CharCount, PreviewProducts, UploadBox, FontGrid, PhotoPicker, withNumbers, themeTextColor, themeSetting, UsingTheme, DrawnFrame, colorReset } from "./panelParts";
+import { why, settingsSetter, ic, FromTheme, Seg, FillPicker, TextColorNow, StoreColorNow, PageLookNow, BlockNow, ColorChip, SubFontField, TitleLookFields, Stepper, roundBtn, stuckHead, StyleBar, ButtonHiddenNote, MoreButton, ShopNow, hasWords, flagCls, openFlagged, Leads, PartFocus, PartFlat, SpotScope, Part, LineBox, CharCount, PreviewProducts, UploadBox, FontGrid, PhotoPicker, withNumbers, themeTextColor, themeSetting, UsingTheme, DrawnFrame, colorReset } from "./panelParts";
 import { ItemList, AddLimited, ItemCard, orderBtn } from "./listParts";
 import { CoverSize, HeroCards, HeroBackgrounds } from "./coverForms";
 import { GridProducts, GridTabs, featuredSource, WhichProducts, ProductsPageNote, ProductChecklist, ProductRowsFields, CollectionForm } from "./productForms";
@@ -670,7 +670,7 @@ export function ElementForm({ lang, section, home, focusField, nonce, onBack, on
 
   return (
     <div>
-      <div className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
+      <div className={`flex items-center gap-3 border-b border-fg/10 px-4 py-3 ${stuckHead}`}>
         <button type="button" onClick={onBack} aria-label={t.form.back} className={roundBtn}>{ic.back}</button>
         <div>
           <p className="text-xs text-muted">{t.form.now}</p>

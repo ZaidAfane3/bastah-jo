@@ -29,6 +29,7 @@ import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
 import { leaveFirst } from "./leaveGuard";
 import { tellNote } from "./session";
+import { DiscountsShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import type { Outcome } from "./store/backend";
 import { addItem, kindNow, reload, removeItem, restoreItem, send, setItem, undone, useKind } from "./store/memory";
@@ -228,7 +229,14 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
     return (
       <>
         {head}
-        {state === "loading" ? <Skeleton className="h-[260px] !rounded-[28px]" /> : <KindFailed lang={lang} kinds={["discounts"]} />}
+        {state === "loading" ? (
+          <>
+            <Skeleton className="h-[260px] !rounded-[28px] max-md:hidden" />
+            <div className="md:hidden">
+              <DiscountsShape />
+            </div>
+          </>
+        ) : <KindFailed lang={lang} kinds={["discounts"]} />}
       </>
     );
   if (!rows.length)
@@ -242,25 +250,26 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
     );
   const shown = rows.filter((c) => tab === "all" || statusOf(c) === tab);
   const tabs: Tab[] = ["all", "on", "sch", "exp", "off"];
-  /* on phones five columns do not fit (the status was written over the type and the count): the type goes under the name.
-     The status column holds the longest status in both languages, «استُخدم بالكامل» */
-  const grid = "grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(5.75rem,.8fr)_minmax(0,.6fr)_60px] items-center gap-3 max-[600px]:grid-cols-[minmax(0,1fr)_5.75rem_2.25rem_38px] max-[600px]:gap-2";
+  /* on phones five columns do not fit: the name, with the type under it, has the row beside its switch, and the status and
+     the count go under them (each cell is placed below). On wider screens the status column holds the longest status in
+     both languages, «استُخدم بالكامل» */
+  const grid = "grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(5.75rem,.8fr)_minmax(0,.6fr)_60px] items-center gap-3 max-[600px]:grid-cols-[minmax(0,1fr)_auto] max-[600px]:gap-x-3 max-[600px]:gap-y-2";
   const wide = "max-[600px]:hidden";
   return (
     <>
       {head}
-      <section className={`rounded-[28px] ${tone.soft} px-5 py-[18px] max-[380px]:px-2.5`}>
+      <section className={`rounded-[28px] ${tone.soft} px-5 py-[18px] max-[600px]:px-3 max-[600px]:py-3 max-[380px]:px-2.5`}>
         <div className="mb-3">
           <div role="tablist" className={`inline-flex flex-wrap gap-0.5 rounded-full ${tone.soft} p-[3px]`}>
             {tabs.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 ${tab === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 max-md:min-h-[44px] ${tab === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : tone.muted}`}>
                 {w.tabs[k]}
               </button>
             ))}
           </div>
         </div>
         <div className="rounded-[18px] bg-white px-4 py-1">
-          <div className={`${grid} py-[13px] text-xs ${tone.muted}`}>
+          <div className={`${grid} py-[13px] text-xs max-[600px]:hidden ${tone.muted}`}>
             <span>{w.cols[0]}</span>
             <span className={wide}>{w.cols[1]}</span>
             <span>{w.cols[2]}</span>
@@ -286,9 +295,9 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
                     e.preventDefault();
                     onOpen(c);
                   }}
-                  className={`${grid} cursor-pointer border-t ${tone.line} py-[13px] transition-colors hover:bg-dk-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
+                  className={`${grid} cursor-pointer border-t ${tone.line} py-[13px] max-[600px]:[&:nth-child(2)]:border-t-0 transition-colors hover:bg-dk-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-0 max-[600px]:col-start-1 max-[600px]:row-start-1">
                     <b className={`block truncate text-sm font-semibold ${c.method === "auto" ? "" : "rtl:text-right"}`} dir={c.method === "auto" ? undefined : "ltr"}>{name}</b>
                     <small className={`hidden text-[11.5px] max-[600px]:block ${tone.muted}`}>{kind} · {c.method === "auto" ? w.autoShort : w.codeShort}</small>
                     <small className={`block text-[11.5px] ${tone.muted}`}>{details(toDraft(c), w, lang).slice(1, 3).join(" · ")}</small>
@@ -300,16 +309,17 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
                     <span>{kind}</span>
                     <small className={`block text-[11.5px] ${tone.muted}`}>{c.method === "auto" ? w.autoShort : w.codeShort}</small>
                   </span>
-                  <span>
+                  <span className="max-[600px]:col-start-1 max-[600px]:row-start-2">
                     <span className={`inline-block whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11px] font-semibold ${PILL[st]}`}>{st === "exp" && c.limit > 0 && c.used >= c.limit && couponDates(c) !== "ended" ? w.usedUp : w.status[st]}</span>
                   </span>
-                  <span className="text-[13px] font-semibold">
+                  <span className="text-[13px] font-semibold max-[600px]:col-span-2 max-[600px]:col-start-1 max-[600px]:row-start-2 max-[600px]:justify-self-end max-[600px]:whitespace-nowrap">
+                    <small className={`me-1.5 hidden text-[11.5px] font-normal max-[600px]:inline ${tone.muted}`}>{w.cols[3]}</small>
                     <bdi dir="ltr">
                       {c.used}
                       {c.limit > 0 ? ` / ${c.limit}` : ""}
                     </bdi>
                   </span>
-                  <span className="flex justify-end">
+                  <span className="flex justify-end max-[600px]:col-start-2 max-[600px]:row-start-1">
                     <button
                       type="button"
                       role="switch"
@@ -320,7 +330,7 @@ function ListView({ w, lang, rows, state, tab, setTab, onCreate, onOpen, onToggl
                         onToggle(c);
                       }}
                       onKeyDown={(e) => e.stopPropagation()}
-                      className={`relative inline-block h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-300 ${c.active ? "bg-ink" : "bg-dk-line"}`}
+                      className={`relative inline-block h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-300 max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-[11px] max-md:after:content-[''] ${c.active ? "bg-ink" : "bg-dk-line"}`}
                     >
                       <span className={`absolute start-[3px] top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform duration-[350ms] ${spring} ${c.active ? "translate-x-4 rtl:-translate-x-4" : ""}`} />
                     </button>

@@ -14,6 +14,8 @@ import { isObj } from "./isObj";
    - delivered: it moves to Delivered (the email also asks how it went: the "+ review" of the mock-up);
    - refund:    it moves to Refunded.
    Each goes once per order: moving an order back and forth never sends a step twice.
+   One more has no switch and no words of the merchant's (owner, 31 Dec 2026): "cancelled", when the order moves to
+   Cancelled (NOTICE_STEPS, what his page shows and saves, leaves it out).
 
    The merchant switches each one on or off and may write his own subject and message, in Arabic and in English. A box
    he leaves empty uses the starting words below. The customer gets the language he ordered in (an email is never in two
@@ -21,11 +23,14 @@ import { isObj } from "./isObj";
 
 export const NOTICE_STEPS = ["received", "confirmed", "shipping", "delivered", "refund"] as const;
 export type NoticeStep = (typeof NOTICE_STEPS)[number];
+/** Every step an email goes at: his, and "cancelled", which always goes */
+export type SentStep = NoticeStep | "cancelled";
+export const sentStep = (v: unknown): SentStep | null => (v === "cancelled" ? v : noticeStep(v));
 export const noticeStep = (v: unknown): NoticeStep | null => ((NOTICE_STEPS as readonly unknown[]).includes(v) ? (v as NoticeStep) : null);
 
 /** The order status that sends each step (components/ordersContent.ts STATUS_KEYS); "received" is sent by placing the
     order, never by a status */
-export const STEP_OF_STATUS: Readonly<Record<string, NoticeStep>> = { processing: "confirmed", shipping: "shipping", delivered: "delivered", refunded: "refund" };
+export const STEP_OF_STATUS: Readonly<Record<string, SentStep>> = { processing: "confirmed", shipping: "shipping", delivered: "delivered", refunded: "refund", cancelled: "cancelled" };
 
 /** On or off for a store that never chose (the mock-up: the first three on, the refund email off) */
 export const NOTICE_ON_DEFAULT: Record<NoticeStep, boolean> = { received: true, confirmed: true, shipping: true, delivered: true, refund: false };
@@ -71,13 +76,19 @@ export const NOTICE_DEFAULTS: Record<NoticeStep, NoticeText> = {
     en: { subject: "Your order {order} is on its way", body: "Hi {name},\nYour order {order} is out for delivery and will reach you soon.\nKeep your phone close so the courier can reach you." },
   },
   delivered: {
-    ar: { subject: "وصل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nوصلك طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: زر متجرنا وأخبرنا كيف كانت تجربتك." },
-    en: { subject: "Your order {order} was delivered", body: "Hi {name},\nYour order {order} has arrived. We hope you love it.\nWe'd like to know what you think: visit our store and tell us how it went." },
+    ar: { subject: "وصل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nوصلك طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: افتح طلبك وأخبرنا كيف كانت تجربتك." },
+    en: { subject: "Your order {order} was delivered", body: "Hi {name},\nYour order {order} has arrived. We hope you love it.\nWe'd like to know what you think: open your order and tell us how it went." },
   },
   refund: {
     ar: { subject: "أعدنا مبلغ طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nأعدنا إليك مبلغ طلبك {رقم_الطلب}. قد يستغرق ظهوره بضعة أيام حسب طريقة الدفع.\nإن كان لديك أي سؤال، تواصل مع {المتجر}." },
     en: { subject: "Your order {order} was refunded", body: "Hi {name},\nWe've refunded your order {order}. It may take a few days to show, depending on how you paid.\nIf you have any question, contact {store}." },
   },
+};
+
+/** The words of the email that goes when his order is cancelled */
+const CANCELLED: NoticeText = {
+  ar: { subject: "أُلغي طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nأُلغي طلبك {رقم_الطلب}.\nإن كنت قد دفعت ثمنه أو كان لديك أي سؤال، تواصل مع {المتجر}." },
+  en: { subject: "Your order {order} was cancelled", body: "Hi {name},\nYour order {order} was cancelled.\nIf you already paid for it or have any question, contact {store}." },
 };
 
 /** How an order reaches its customer, as far as its emails' starting words go: brought to him, picked up from the store,
@@ -89,8 +100,8 @@ export const noticeWay = (o: { fulfil?: string | null; shipBy?: string | null })
 
 /* the finished order's words when nothing was delivered: picked up, or nothing to deliver */
 const DONE: NoticeText = {
-  ar: { subject: "اكتمل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nاكتمل طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: زر متجرنا وأخبرنا كيف كانت تجربتك." },
-  en: { subject: "Your order {order} is complete", body: "Hi {name},\nYour order {order} is complete. We hope you love it.\nWe'd like to know what you think: visit our store and tell us how it went." },
+  ar: { subject: "اكتمل طلبك {رقم_الطلب}", body: "مرحبًا {الاسم}،\nاكتمل طلبك {رقم_الطلب}، ونتمنى أن ينال إعجابك.\nيسعدنا أن نعرف رأيك فيه: افتح طلبك وأخبرنا كيف كانت تجربتك." },
+  en: { subject: "Your order {order} is complete", body: "Hi {name},\nYour order {order} is complete. We hope you love it.\nWe'd like to know what you think: open your order and tell us how it went." },
 };
 /** The starting words of an order nobody delivers, for the steps whose usual ones (NOTICE_DEFAULTS) speak of a delivery */
 export const NOTICE_WAY_DEFAULTS: Record<Exclude<NoticeWay, "delivery">, Partial<Record<NoticeStep, NoticeText>>> = {
@@ -131,7 +142,8 @@ export const noticeTooLong = (t: NoticeText): NoticeLong[] =>
   (["ar", "en"] as const).flatMap((lang) => (["subject", "body"] as const).filter((field) => t[lang][field].length > NOTICE_MAX[field]).map((field) => ({ lang, field })));
 
 /** One language's words as they go out: his where he wrote them, else the starting ones for how the order reaches him */
-export const noticeWordsFor = (step: NoticeStep, saved: NoticeText | null, lang: "ar" | "en", way: NoticeWay = "delivery"): NoticeWords => {
+export const noticeWordsFor = (step: SentStep, saved: NoticeText | null, lang: "ar" | "en", way: NoticeWay = "delivery"): NoticeWords => {
+  if (step === "cancelled") return CANCELLED[lang];
   const start = ((way !== "delivery" && NOTICE_WAY_DEFAULTS[way][step]) || NOTICE_DEFAULTS[step])[lang];
   return { subject: saved?.[lang].subject || start.subject, body: saved?.[lang].body || start.body };
 };

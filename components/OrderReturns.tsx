@@ -36,6 +36,7 @@ import { visibleLength } from "./safe";
 import { colourName } from "./safeOrder";
 import type { Kinds } from "./store/kinds";
 import { useKind } from "./store/memory";
+import { ListTopShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
@@ -45,6 +46,7 @@ import { whyRefused } from "./whyRefused";
 import { PIC_SIZES } from "./picture";
 import { noPhotoHue, ProductPhoto } from "./storefront/NoPhoto";
 import { returnSettingsNow } from "./storeReturnsNow";
+import { thumbArea } from "./touchArea";
 import { changedOutside, reload as reloadKinds } from "./store/memory";
 import { tourReturnStep } from "./tourReturns";
 import type { MerchantReturn } from "@/server/returns";
@@ -168,7 +170,9 @@ export function OrderReturns() {
                 {c.settings}
               </button>
             )}
-            <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold transition hover:opacity-70">
+            {/* its place on a phone until the settings are read, so the way back doesn't move aside for it */}
+            {!settings && state === "loading" && <Skeleton className="h-[44px] w-[120px] !rounded-full rtl:w-[106px] md:hidden" />}
+            <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold max-md:min-h-[44px] transition hover:opacity-70">
               <span aria-hidden>{lang === "ar" ? "→" : "←"}</span> {c.back}
             </Link>
           </div>
@@ -176,7 +180,10 @@ export function OrderReturns() {
 
         <div className="ob-reveal">
           {state === "loading" ? (
-            <div className="ob-archgrid ret-grid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[196px] w-full !rounded-[18px]" />)}</div>
+            <>
+              <ListTopShape />
+              <div className="ob-archgrid ret-grid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[196px] w-full !rounded-[18px] max-md:h-[192px]" />)}</div>
+            </>
           ) : state === "failed" ? (
             <p role="alert" className="text-sm text-rose-600">
               {c.failed}{" "}
@@ -421,7 +428,7 @@ function ReturnPanel({ r, lang, onClose, onChange, reload, toast }: { r: Merchan
             ))}
           </ul>
         )}
-        <Link href={`/orders?open=${r.number}`} className="mt-4 inline-block text-sm font-semibold text-primary underline">{c.openOrder}</Link>
+        <Link href={`/orders?open=${r.number}`} className={`mt-4 inline-block text-sm font-semibold text-primary underline ${thumbArea}`}>{c.openOrder}</Link>
         {!steps && said}
       </div>
       {refusing ? (

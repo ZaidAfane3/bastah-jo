@@ -12,7 +12,7 @@ import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { Jod } from "./Jod";
 import { dateText, storeToday } from "./jordanTime";
 import { merchantCall, onServer } from "./merchantApi";
-import { onPages, onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPages, onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { pageTab } from "./pageStorage";
 import { payPlanHref } from "./planPay";
@@ -27,7 +27,7 @@ import { ConfirmedBurst } from "./payLook";
    /api/plan/accepted), so it never comes back, on any device. Asked as the first page opens, and again each time the bell brings such news, so it
    shows on the page he has open.
 
-   It takes its turn as the other pop-ups do (MerchantPopup.tsx popupSlot, PlanEndPopup.tsx), and never lands on something he
+   It takes its turn as the other pop-ups do (popupSlot.ts popupSlot, PlanEndPopup.tsx), and never lands on something he
    started: then it is told on the next page. Never in the tour, the designer or on staff pages. */
 
 const NOT_ON = ["/design", "/demo"];

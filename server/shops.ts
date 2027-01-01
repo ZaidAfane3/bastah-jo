@@ -405,9 +405,10 @@ const SORTS: Record<string, string> = {
 };
 const SHOP_STATUSES = ["open", "ready", "paused", "ended", "suspended"] as const;
 
-/** The WHERE and ORDER BY of the shop list from the page's search and filters. `plans`: Diwan's plans (the free start's orders and days). Only values from fixed lists are put in
+/** The WHERE and ORDER BY of the shop list from the page's search and filters. `short`: the same FROM and WHERE without the
+    stores' order totals (`so`), null when a filter reads them (shopPageSql). `plans`: Diwan's plans (the free start's orders and days). Only values from fixed lists are put in
     the SQL; everything typed goes in as a parameter. */
-export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFAULT): { sql: string; params: unknown[]; order: string } {
+export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFAULT): ShopList {
   const where: string[] = [];
   const params: unknown[] = [];
   const add = (v: unknown) => `$${params.push(v)}`;
@@ -450,8 +451,24 @@ export function shopListSql(p: URLSearchParams, plans: PlansSetting = PLANS_DEFA
   else if (plan === "ending") where.push(planEndingSql(plans, "s"));
   else if (plan === "closed") where.push(planClosedSql("s"));
   else if (isPlanId(plan)) where.push(`s.plan = ${add(plan)}`);
-  const sql = `FROM shops s JOIN accounts a ON a.id = s.account_id LEFT JOIN LATERAL ${STORE_ORDERS_SQL("s")} so ON true ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
-  return { sql, params, order: ownValue(SORTS, p.get("sort")) ?? SORTS.newest };
+  const kept = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  return { sql: `${SHOPS_FROM} ${TOTALS_JOIN} ${kept}`, short: usesTotals(kept) ? null : `${SHOPS_FROM} ${kept}`, params, order: ownValue(SORTS, p.get("sort")) ?? SORTS.newest };
+}
+type ShopList = { sql: string; short: string | null; params: unknown[]; order: string };
+const SHOPS_FROM = `FROM shops s JOIN accounts a ON a.id = s.account_id`;
+const TOTALS_JOIN = `LEFT JOIN LATERAL ${STORE_ORDERS_SQL("s")} so ON true`;
+/* (only our own SQL is looked at: what was typed is a parameter) */
+const usesTotals = (sql: string) => /\bso\./.test(sql);
+
+/** One page of the shop list, in one query (its parameters: the list's): the `columns` of `size` stores, by `order` and
+    then the newest account, so two equal ones never change places. The page's stores are picked first and only their orders
+    are added up: joined before the page is cut, the totals of every store it skips are worked out too. A filter or an order
+    that goes by the totals needs every store's, so there they stay joined first. */
+export function shopPageSql({ sql, short }: Pick<ShopList, "sql" | "short">, order: string, columns: string, size: number, page: number): string {
+  const by = `ORDER BY ${order}, s.account_id DESC`;
+  const cut = `LIMIT ${size} OFFSET ${(page - 1) * size}`;
+  if (short === null || usesTotals(order)) return `SELECT ${columns} ${sql} ${by} ${cut}`;
+  return `SELECT ${columns} FROM (SELECT s.account_id ${short} ${by} ${cut}) shown JOIN shops s ON s.account_id = shown.account_id JOIN accounts a ON a.id = s.account_id ${TOTALS_JOIN} ${by}`;
 }
 
 /** The shop list's columns. Never the owner's email or mobile (security F08): the paged list could be walked for every

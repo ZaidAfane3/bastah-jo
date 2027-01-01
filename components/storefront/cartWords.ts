@@ -12,6 +12,8 @@ export const words = {
     quickCodeOff: "The code {code} was taken off this order. Your cart keeps it.",
     /* the panel's title once the order is placed (until it closes; it opens on the cart again) */
     headPlaced: "Order placed",
+    /* he pressed Place again for an order already in */
+    placedAgain: "This order was already in, so it wasn't placed twice. If you changed anything just now, it isn't in it: please tell the store.",
     close: "Close",
     empty: "Your cart is empty",
     emptyHint: "Add products and they show here.",
@@ -194,6 +196,7 @@ export const words = {
     quickKept: "سلتك تبقى كما هي.",
     quickCodeOff: "أُزيل الكود {code} من هذا الطلب، ويبقى في سلتك.",
     headPlaced: "تم الطلب",
+    placedAgain: "طلبك هذا وصل من قبل، فلم نرسله مرة ثانية. إن غيّرت شيئًا الآن فهو ليس فيه، فأخبر المتجر به.",
     close: "إغلاق",
     empty: "سلتك فارغة",
     emptyHint: "أضف منتجات لتظهر هنا.",

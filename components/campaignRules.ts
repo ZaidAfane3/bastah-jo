@@ -76,6 +76,10 @@ export function cleanContent(v: Record<string, unknown>): CampaignContent {
 /** The store's own address on Bastah, where a campaign's button or link may go */
 export const storeHome = (slug: string) => `https://${SITE_HOST}/${slug}`;
 
+/** An order's own place in its customer's account, opened by the emails about it (storefront/ShopperPages.tsx OrdersPage):
+    he signs in first when he is not. In the language of the email. */
+export const orderHome = (slug: string, number: number | string, lang: "ar" | "en") => `${storeHome(slug)}?${lang === "en" ? "lang=en&" : ""}account=orders#o=${number}`;
+
 /** The button's address when it is one of the store's own pages on Bastah (https, Bastah's address, the store's link
     name first), else null. Only these: an email sent in Bastah's name never sends its readers to another site. */
 export function campaignLink(url: string, slug: string): string | null {

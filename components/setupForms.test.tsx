@@ -159,7 +159,8 @@ vi.mock("./DashModal", () => ({ DashModal: (p: { title: string }) => p.title }))
 vi.mock("./StoreReadyCard", () => ({ StoreReadyCard: () => null }));
 vi.mock("./storefront/StorefrontTheme", () => ({ StorefrontTheme: () => null }));
 vi.mock("./ui", async (real) => ({ ...(await real<object>()), Tilt: (p: { children?: ReactNode }) => p.children }));
-vi.mock("./DashSkeleton", () => ({ DashSkeleton: () => "SKELETON" }));
+/* the page's other grey shapes stay the real ones, so a new one needs nothing here */
+vi.mock("./DashSkeleton", async (real) => ({ ...(await real<object>()), DashSkeleton: () => "SKELETON" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({ default: (p: { children?: ReactNode }) => createElement("a", {}, p.children) }));
 vi.mock("./demoSandbox", async (real) => ({ ...(await real<object>()), useDemo: () => false, signedInAs: () => (mem.server ? "a@x.com" : null) }));

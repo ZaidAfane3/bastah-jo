@@ -154,7 +154,7 @@ async function snapScreen(): Promise<string | null> {
 /** The button in the corner of the designer and the tab it opens. `where` says what he was editing (sent with the report).
     `lift`: on a phone or a tablet the settings fill the screen down to the strip that says what saving does, so the button is a small
     icon at the end of that strip (the strip leaves it room). */
-export function BugReport({ lang, where, lift, over }: { lang: Lang; where: string; lift?: boolean; /* a phone showing the preview: above the preview's own buttons (Canvas), which it covered */ over?: boolean }) {
+export function BugReport({ lang, where, lift, over, under }: { lang: Lang; where: string; lift?: boolean; /* a phone showing the preview: above the preview's own buttons (Canvas), which it covered */ over?: boolean; /* a window opened from the bar is up: on a phone the button would lie over it */ under?: boolean }) {
   const w = words[lang];
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("bug");
@@ -183,6 +183,8 @@ export function BugReport({ lang, where, lift, over }: { lang: Lang; where: stri
   const room = TICKET_PICTURES - pics.length - reading;
   const add = (list: string[]) => setPics((p) => [...p, ...list].slice(0, TICKET_PICTURES));
 
+  /* no phone browser can take a picture of the screen: there, uploading one is the main button */
+  const noSnap = open && !(navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia;
   const snap = async () => {
     if (room <= 0) return setNote(w.full);
     setNote("");
@@ -322,7 +324,7 @@ export function BugReport({ lang, where, lift, over }: { lang: Lang; where: stri
         disabled={held.holding}
         aria-label={w.open}
         title={w.open}
-        className={`fixed end-4 z-40 flex items-center gap-2 rounded-full bg-card text-xs font-bold text-fg shadow-lg ring-1 ring-fg/10 transition hover:-translate-y-0.5 hover:text-primary ${lift ? "bottom-3 p-2.5 lg:bottom-1 lg:p-2" : over ? "bottom-20 p-2.5" : "bottom-14 px-3.5 py-2 lg:bottom-1 lg:bg-transparent lg:shadow-none lg:ring-0 lg:hover:translate-y-0"} ${open || hidden ? "invisible" : ""}`}
+        className={`fixed end-4 z-40 flex items-center gap-2 rounded-full bg-card max-md:after:absolute max-md:after:-inset-[5px] max-md:after:content-[''] text-xs font-bold text-fg shadow-lg ring-1 ring-fg/10 transition hover:-translate-y-0.5 hover:text-primary ${lift ? "bottom-3 p-2.5 lg:bottom-1 lg:p-2" : over ? "bottom-20 p-2.5" : "bottom-14 px-3.5 py-2 lg:bottom-1 lg:bg-transparent lg:shadow-none lg:ring-0 lg:hover:translate-y-0"} ${open || hidden ? "invisible" : under ? "max-md:invisible" : ""}`}
       >
         <span className="text-primary">{feedbackIcon}</span>
         {!lift && !over && w.open}
@@ -334,7 +336,7 @@ export function BugReport({ lang, where, lift, over }: { lang: Lang; where: stri
             <div className="flex items-center gap-3 border-b border-fg/10 px-5 py-4">
               <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${kind === "bug" ? "bg-rose-500/10 text-rose-600" : "bg-lavender-wash text-primary"}`}>{kind === "bug" ? bugIcon : ideaIcon}</span>
               <h2 className="flex-1 text-base font-extrabold">{w.title}</h2>
-              <button type="button" onClick={() => setOpen(false)} aria-label={w.close} title={w.close} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-soft hover:text-fg">
+              <button type="button" onClick={() => setOpen(false)} aria-label={w.close} title={w.close} className="grid h-8 w-8 max-md:h-[44px] max-md:w-[44px] place-items-center rounded-lg text-muted transition hover:bg-soft hover:text-fg">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
             </div>
@@ -391,11 +393,11 @@ export function BugReport({ lang, where, lift, over }: { lang: Lang; where: stri
                     </p>
                     <p className="mb-3 text-xs text-muted">{w.picsHint[kind]}</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => void snap()} disabled={room <= 0 || hidden || busy} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-onink transition hover:bg-deep disabled:opacity-40">
+                      <button type="button" onClick={() => void snap()} disabled={room <= 0 || hidden || busy} className={`flex h-11 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-onink transition hover:bg-deep disabled:opacity-40 ${noSnap ? "max-md:order-1 max-md:border max-md:border-fg/20 max-md:bg-transparent max-md:text-fg max-md:hover:bg-soft" : ""}`}>
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
                         {hidden ? w.snapping : w.snap}
                       </button>
-                      <button type="button" onClick={() => fileRef.current?.click()} disabled={room <= 0 || busy} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-fg/20 text-sm font-semibold transition hover:bg-soft disabled:opacity-40">
+                      <button type="button" onClick={() => fileRef.current?.click()} disabled={room <= 0 || busy} className={`flex h-11 items-center justify-center gap-2 rounded-xl border border-fg/20 text-sm font-semibold transition hover:bg-soft disabled:opacity-40 ${noSnap ? "max-md:border-transparent max-md:bg-ink max-md:text-onink max-md:hover:bg-deep" : ""}`}>
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v4h16v-4" /></svg>
                         {w.upload}
                       </button>
@@ -408,7 +410,7 @@ export function BugReport({ lang, where, lift, over }: { lang: Lang; where: stri
                           <span key={i} className="relative aspect-[4/3] overflow-hidden rounded-xl ring-1 ring-fg/15">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={p} alt="" className="h-full w-full object-cover" />
-                            <button type="button" disabled={busy} onClick={() => setPics((list) => list.filter((_, j) => j !== i))} aria-label={w.remove} title={w.remove} className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white transition enabled:hover:bg-rose-600 disabled:opacity-40">
+                            <button type="button" disabled={busy} onClick={() => setPics((list) => list.filter((_, j) => j !== i))} aria-label={w.remove} title={w.remove} className="absolute end-1 top-1 grid h-6 w-6 max-md:h-9 max-md:w-9 place-items-center rounded-full bg-black/60 text-white transition enabled:hover:bg-rose-600 disabled:opacity-40">
                               <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
                             </button>
                           </span>

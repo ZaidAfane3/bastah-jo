@@ -4,6 +4,7 @@ import { cutText, mailboxOf } from "@/components/safe";
 import { countTry, forgetTries, limitReached } from "./auth";
 import { emailKey } from "./crypto";
 import { type Email, htmlOf, textOf } from "./emailLayout";
+import { giveWay } from "./orderPace";
 
 /* Bastah's emails, sent through Resend (https://resend.com). Two settings in the server's environment turn it on:
    - RESEND_API_KEY: an API key from Resend (Sending access is enough);
@@ -73,13 +74,16 @@ const payloadOf = (e: Email, from: string) => ({
 /** Sends one email. Throws when it is off or Resend refuses it (the caller logs it, never with the text); the error
     names Resend's status in brackets, e.g. "(429)". `o.key`: Resend's Idempotency-Key (kept by Resend for 24 hours),
     so the same email sent again after a lost answer is not delivered twice; Resend then answers 409 when that key was
-    used for an email with other content, or is still being answered (server/storeCarts.ts automatic reminders). */
-export async function sendEmail(e: Email, o: { key?: string } = {}): Promise<void> {
+    used for an email with other content, or is still being answered (server/storeCarts.ts automatic reminders).
+    `o.heard`: given the headers of the answer to an email it took. `o.paced`: it waited for its turn in the orders'
+    line; the line gives way to any other (server/orderPace.ts). */
+export async function sendEmail(e: Email, o: { key?: string; heard?: (headers: Headers) => void; paced?: boolean } = {}): Promise<void> {
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
   if (!key || !from) throw new Error("email is off (RESEND_API_KEY / EMAIL_FROM not set)");
   const payload = payloadOf(e, from);
   if (!payload.to.length) return;
+  if (!o.paced) giveWay();
   const r = await fetch(RESEND_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(o.key ? { "Idempotency-Key": o.key.slice(0, 256) } : {}) },
@@ -87,6 +91,7 @@ export async function sendEmail(e: Email, o: { key?: string } = {}): Promise<voi
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!r.ok) throw new Error(`Resend refused the email (${r.status})`);
+  o.heard?.(r.headers);
 }
 
 /** Up to 100 emails in one request to Resend (its batch sending), each to its own reader: a store's campaign
@@ -204,8 +209,11 @@ async function sendAgain(e: Email): Promise<void> {
 }
 
 /** The same, never throwing: for notices that must not stop what caused them (a staff change, an order). Refused for a
-    moment, it is tried again a few times over about a minute, and never delivered twice. */
-export function sendEmailSoon(e: Email, what: string): void {
+    moment, it is tried again a few times over about a minute, and never delivered twice. `failed`: told when it did not go. */
+export function sendEmailSoon(e: Email, what: string, failed?: (err: unknown) => void): void {
   if (!emailOn()) return;
-  void sendAgain(e).catch((err) => console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err));
+  void sendAgain(e).catch((err) => {
+    console.error(`[email] ${what} could not be sent:`, (err as Error)?.message ?? err);
+    failed?.(err);
+  });
 }

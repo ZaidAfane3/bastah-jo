@@ -193,7 +193,7 @@ export function ProfileMenu() {
               </button>
             )}
             <span className="dk-ahl">
-              <button type="button" onClick={visit} disabled={!canVisit} title={canVisit ? undefined : t.soon}>
+              <button type="button" className="max-md:!min-h-[44px]" onClick={visit} disabled={!canVisit} title={canVisit ? undefined : t.soon}>
                 {t.visit}
                 <DkIcon name="ext" size={13} plain />
               </button>
@@ -201,6 +201,7 @@ export function ProfileMenu() {
               {link && (
                 <button
                   type="button"
+                  className="max-md:!min-h-[44px]"
                   aria-live="polite"
                   disabled={tour}
                   title={tour ? demoOffText(lang) : undefined}

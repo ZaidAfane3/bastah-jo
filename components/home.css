@@ -530,24 +530,20 @@ html[dir=ltr] .lp .btn:hover svg{transform:translate(4px)}
 .lp .ui__pay span:focus-visible{outline:3px solid var(--brand-deep);outline-offset:2px}
 .lp .faq details.closing[open] summary svg{transform:none}
 .lp .phone{container-type:inline-size}
-@property --g1x{syntax:"<percentage>";inherits:false;initial-value:50%}
-@property --g1y{syntax:"<percentage>";inherits:false;initial-value:120%}
-@property --g2x{syntax:"<percentage>";inherits:false;initial-value:18%}
-@property --g2y{syntax:"<percentage>";inherits:false;initial-value:112%}
-@property --g3x{syntax:"<percentage>";inherits:false;initial-value:84%}
-@property --g3y{syntax:"<percentage>";inherits:false;initial-value:108%}
 .lp .cta{background:var(--night)}
-.lp .cta::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
-  background:radial-gradient(700px 360px at var(--g1x) var(--g1y),rgb(var(--lavender) / .55),transparent 70%),
-             radial-gradient(420px 260px at var(--g2x) var(--g2y),rgb(var(--lavender-tint) / .32),transparent 70%),
-             radial-gradient(380px 240px at var(--g3x) var(--g3y),rgb(var(--purple-text) / .38),transparent 70%);
-  animation:ctaGlow 14s ease-in-out infinite alternate}
-@keyframes ctaGlow{
-  0%{--g1x:50%;--g1y:120%;--g2x:18%;--g2y:112%;--g3x:84%;--g3y:108%}
-  35%{--g1x:36%;--g1y:110%;--g2x:42%;--g2y:98%;--g3x:70%;--g3y:118%}
-  70%{--g1x:64%;--g1y:114%;--g2x:12%;--g2y:104%;--g3x:92%;--g3y:96%}
-  100%{--g1x:54%;--g1y:104%;--g2x:30%;--g2y:118%;--g3x:76%;--g3y:102%}}
-@media (prefers-reduced-motion:reduce){.lp .cta::before{animation:none}}
+/* the banner's three lights drift slowly. Each is a layer as big as the banner whose light is drawn once, in its corner, and only
+   the layer moves (a transform: its % are of the banner's own size, as a gradient's "at 50% 120%" is), so the page isn't
+   drawn again for every frame, on screen or not */
+.lp .cta>.cta__glow{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.lp .cta__glow i{position:absolute;inset:0;transform:translate(var(--x),var(--y))}
+.lp .cta__glow i::before{content:"";position:absolute;left:calc(-1*var(--w));top:calc(-1*var(--h));width:calc(2*var(--w));height:calc(2*var(--h));background:radial-gradient(var(--w) var(--h) at 50% 50%,var(--c),transparent 70%)}
+.lp .cta__glow i:nth-child(1){--w:380px;--h:240px;--c:rgb(var(--purple-text) / .38);--x:84%;--y:108%;animation:ctaGlow3 14s ease-in-out infinite alternate}
+.lp .cta__glow i:nth-child(2){--w:420px;--h:260px;--c:rgb(var(--lavender-tint) / .32);--x:18%;--y:112%;animation:ctaGlow2 14s ease-in-out infinite alternate}
+.lp .cta__glow i:nth-child(3){--w:700px;--h:360px;--c:rgb(var(--lavender) / .55);--x:50%;--y:120%;animation:ctaGlow1 14s ease-in-out infinite alternate}
+@keyframes ctaGlow1{0%{transform:translate(50%,120%)}35%{transform:translate(36%,110%)}70%{transform:translate(64%,114%)}100%{transform:translate(54%,104%)}}
+@keyframes ctaGlow2{0%{transform:translate(18%,112%)}35%{transform:translate(42%,98%)}70%{transform:translate(12%,104%)}100%{transform:translate(30%,118%)}}
+@keyframes ctaGlow3{0%{transform:translate(84%,108%)}35%{transform:translate(70%,118%)}70%{transform:translate(92%,96%)}100%{transform:translate(76%,102%)}}
+@media (prefers-reduced-motion:reduce){.lp .cta__glow i{animation:none!important}}
 .lp .msd{position:relative;aspect-ratio:1440 / 900;overflow:hidden;background:#fff}
 .lp .msd__des{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lp .msd__store{position:absolute;overflow:hidden;background:#fff;border-radius:10px 10px 0 0}
@@ -872,6 +868,44 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 @property --light{syntax:"<number>";inherits:false;initial-value:0}
 .lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr,.lp .bst-happy{background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
 .lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky,.bst-happy),.soft-light{transition:--light .5s}
+[data-soft-lit]{--light:1}
 /* the same light on a page that isn't built from .lp (YourStore.tsx): behind what is in it, over its own colour */
 .soft-light{position:relative;isolation:isolate}
 .soft-light::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--light:inherit;--light-x:inherit;--light-y:inherit;background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
+
+/* ---------- on a phone ----------
+   Fewer things at a time, each large enough for a thumb. Kept last, so it wins over the rules above. */
+@media (max-width:639px){
+/* the blur, written once more with the -webkit- one first: the build drops the plain one when it comes first */
+.lp .hdr{-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px)}
+.lp .theme__cap{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* the menu: its links two in a row, with the close button and the two actions always in view */
+.lp .sheet__top{position:sticky;top:0;z-index:1;background:var(--page)}
+.lp .sheet__body{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:18px;padding-bottom:0}
+.lp .sheet__group,.lp .sheet__cta{grid-column:1/-1}
+.lp .sheet__group{margin-top:18px}
+.lp .sheet__body a.sl{min-height:48px;font-size:17px}
+.lp .sheet__body a.sl[data-new=true]{grid-column:1/-1}
+.lp .sheet__cta{position:sticky;bottom:0;display:flex;justify-content:center;gap:32px;margin:18px -18px 0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
+/* the agent's pill: its words at the top of the page, then only its star, so it covers no text while reading. Its words
+   come back to say that the prompt was copied. */
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]){width:44px;padding-inline:0;justify-content:center}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__words{display:none}
+/* the top of a page says its name once, in the breadcrumbs; an article's breadcrumbs leave out its title */
+.lp .phero .eyebrow--page,.lp .crumbs--topic>:last-child{display:none!important}
+.lp .crumbs{margin-bottom:14px}
+.lp .crumbs a{margin:-10px -6px;padding:10px 6px}
+/* the industries' own pages: a row for each */
+.lp .inds--rows{gap:10px}
+.lp .inds--rows .ind{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:2px 14px;padding:14px 16px}
+.lp .inds--rows .ind__ic{grid-row:1/span 2}
+.lp .inds--rows .ind>b:last-child{grid-row:1/span 2}
+/* the order's card: when it arrives goes under its title when both don't fit in one row */
+.bt-head{flex-wrap:wrap;row-gap:4px}
+/* a shorter footer */
+.lp .ftr{padding-top:44px}
+.lp .ftr__grid{gap:24px 20px}
+.lp .ftr .ftr__h{margin-bottom:6px}
+.lp .ftr__social a,.lp .ftr__social span{width:44px;height:44px}
+.lp .ftr__base{margin-top:28px}
+}

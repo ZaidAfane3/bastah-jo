@@ -144,11 +144,11 @@ export function useLogOut(lang: Lang) {
 
   const btn = "h-11 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60";
   const dialog = checking || leaving ? (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4 max-md:grid-cols-[minmax(0,1fr)]">
       <p role="status" className="dash rounded-2xl bg-card px-5 py-4 text-sm font-semibold text-fg shadow-2xl ring-1 ring-fg/10">{checking ? t.saving : t.leaving}</p>
     </div>
   ) : ask ? (
-    <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && stay()}>
+    <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/60 p-4 max-md:grid-cols-[minmax(0,1fr)]" onMouseDown={(e) => e.target === e.currentTarget && stay()}>
       <div
         role="alertdialog"
         aria-modal="true"

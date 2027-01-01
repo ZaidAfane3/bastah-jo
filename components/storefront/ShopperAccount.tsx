@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { PHONE } from "../scrollLock";
 import { sendChange, type SendOptions } from "../sendChange";
 import { sessionOver } from "../signedOut";
 import { forgetWords, wordsOwner } from "./keptWords";
@@ -69,7 +70,7 @@ export const ACCOUNT_WORDS = {
    session is over without his signing out here (from another tab, or it ran out). */
 export type Me = { status: "unknown" | "out" | "in"; name: string; account: string; switched: boolean; turn: number; last: string; ends: number };
 export const NOBODY: Me = { status: "unknown", name: "", account: "", switched: false, turn: 0, last: "", ends: 0 };
-/** Who is signed in after the server's answer (`here`: he signed out, or deleted his account, on this page) */
+/** Who is signed in after the server's answer (`here`: he signed out on this page) */
 export function meAfter(was: Me, j: { signedIn?: boolean; name?: unknown; account?: unknown } | null, here = false): Me {
   if (!j?.signedIn) return { ...was, status: "out", name: "", account: "", switched: false, ends: was.ends + (was.status === "in" && !here ? 1 : 0) };
   const account = typeof j.account === "string" ? j.account : "";
@@ -84,9 +85,9 @@ export const setMe = (v: Me) => {
   me = v;
   listeners.forEach((f) => f());
 };
-/* he signed out or deleted his account here: an answer asked for before that is an old one */
+/* he signed out here: an answer asked for before that is an old one */
 let outs = 0;
-export const setOut = () => {
+const setOut = () => {
   outs++;
   setMe(meAfter(me, null, true));
   forgetWords();
@@ -140,14 +141,17 @@ export async function notThisAccount(account: unknown): Promise<boolean> {
   return true;
 }
 
-/** The email of the account this page shows signed in, for a form that asks it (Cart.tsx); "" when it can't be read */
-export async function accountEmail(): Promise<string> {
+/** The name, mobile (07…) and email of the account this page shows signed in, for a form that asks them (Cart.tsx); null
+    when they can't be read */
+export async function accountDetails(): Promise<{ name: string; phone: string; email: string } | null> {
   try {
     const r = await fetch("/api/shopper/profile", { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } });
-    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { email?: unknown } }) : null;
-    return j?.account === me.account && typeof j.profile?.email === "string" ? j.profile.email : "";
+    const j = r.ok ? ((await r.json()) as { account?: unknown; profile?: { name?: unknown; phone?: unknown; email?: unknown } }) : null;
+    if (!j?.profile || j.account !== me.account) return null;
+    const { name, phone, email } = j.profile;
+    return { name: typeof name === "string" ? name : "", phone: typeof phone === "string" && phone ? `0${phone}` : "", email: typeof email === "string" ? email : "" };
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -281,6 +285,7 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
   const menuId = useId();
   /* which edge the card hangs from: under the icon, toward the page's middle (so it never runs off the screen) */
   const [side, setSide] = useState<"left" | "right">("right");
+  const [past, setPast] = useState(0);
   const { state: leaving, run: signOut, forget } = useSignOut(onSignOut);
   const close = useCallback((focusBack: boolean) => {
     setOpen(false);
@@ -290,7 +295,11 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
-    setSide(r.left + r.width / 2 > window.innerWidth / 2 ? "right" : "left");
+    const right = r.left + r.width / 2 > window.innerWidth / 2;
+    setSide(right ? "right" : "left");
+    /* on a phone a button near the middle has less room than the menu: it moves, to stay 8px inside the screen */
+    const room = right ? r.right : window.innerWidth - r.left;
+    setPast(window.matchMedia?.(PHONE).matches ? Math.min(0, room - 8 - (list.current?.offsetWidth ?? 0)) : 0);
     list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
@@ -356,9 +365,9 @@ export function AccountButton({ lang, className, style, ink, word = false, onOpe
           aria-label={w.menu}
           onKeyDown={keys}
           className="absolute top-full z-50 mt-2 w-64 overflow-hidden bg-white py-2 text-[var(--sf-text)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06]"
-          style={{ ...ink, [side]: 0, borderRadius: "min(var(--sf-r2), 16px)" } as CSSProperties}
+          style={{ ...ink, [side]: past, borderRadius: "min(var(--sf-r2), 16px)" } as CSSProperties}
         >
-          {who.name && <p className="flex whitespace-pre px-4 pb-2 pt-1 text-xs font-semibold opacity-60">{hello(w.hello, who.name)}</p>}
+          {who.name && <p className="flex whitespace-pre px-4 pb-2 pt-1 text-xs font-semibold opacity-60 max-md:opacity-75">{hello(w.hello, who.name)}</p>}
           {MENU.map((m) => (
             <MenuRow key={m.tab} icon={m.icon} text={tabWord(m.tab, w)} onClick={() => go(m.tab)} />
           ))}
@@ -391,7 +400,7 @@ function MenuRow({ icon, text, onClick, red = false, busy = false }: { icon: Rea
       onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
-      className="flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm font-medium outline-none transition-colors"
+      className="flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm font-medium outline-none max-md:min-h-11 transition-colors"
       style={{ background: hot ? TINT : undefined, color: red ? RED : undefined }}
     >
       <span className={red ? "" : "opacity-60"}>{icon}</span>

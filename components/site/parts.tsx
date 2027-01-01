@@ -13,10 +13,13 @@ export { type Bi };
 
 /** The top of a page: the way back to the home page (breadcrumbs), a small label, the big title with its purple word,
     one short paragraph, and the two buttons (start free, try the demo) unless `actions={false}`. `beside`: what stands beside the words (the
-    Claude page's chat; its styles: claude.css). */
-export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside, children }: {
+    Claude page's chat; its styles: claude.css). On a phone the label goes, as the breadcrumbs over it name the page
+    already; `topic`: it says something they don't (an article's topic), so it stays, and the breadcrumbs leave out the
+    title written under them. */
+export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions = true, beside, children }: {
   crumbs: { label: Bi; href?: string }[];
   eyebrow: Bi;
+  topic?: boolean;
   title: { before: Bi; highlight: Bi; after: Bi };
   lead: Bi;
   actions?: boolean;
@@ -31,7 +34,7 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside,
   const home = { en: "Home", ar: "الرئيسية" };
   const words = (
     <div className="head">
-      <span className="eyebrow">{eyebrow[lang]}</span>
+      <span className={topic ? "eyebrow" : "eyebrow eyebrow--page"}>{eyebrow[lang]}</span>
       <h1 className={beside ? "display display--beside" : "display"}>
         <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
       </h1>
@@ -57,7 +60,7 @@ export function PageHero({ crumbs, eyebrow, title, lead, actions = true, beside,
   return (
     <section className="phero pattern">
       <div className="wrap" style={{ position: "relative" }}>
-        <nav className="crumbs" aria-label={lang === "en" ? "Breadcrumb" : "مسار التنقل"}>
+        <nav className={topic ? "crumbs crumbs--topic" : "crumbs"} aria-label={lang === "en" ? "Breadcrumb" : "مسار التنقل"}>
           <a href={homeLink("/")}>{home[lang]}</a>
           {crumbs.map((c, i) => (
             <span key={i} style={{ display: "contents" }}>

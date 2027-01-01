@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import type { PoolClient } from "pg";
 import { latin } from "@/components/digits";
-import { answer, finishPendingSession, guarded, noteLogin, noteSigninPlace, pendingAccount, readJson, sameOrigin, tooMany, visitorIp } from "@/server/auth";
+import { answer, finishPendingSession, guarded, noteLogin, noteSigninPlace, pendingAccount, readJson, rememberBrowser, sameOrigin, tooMany, visitorIp } from "@/server/auth";
 import { formOk } from "@/server/forms";
 import { checkCodeFor, verifyLang } from "@/server/emailVerify";
 import { sendTwoStepCode, sendTwoStepCodeByEmail, twoStepDest } from "@/server/twoStep";
@@ -106,6 +106,7 @@ export const POST = guarded(async (req: NextRequest) => {
   }
   await noteLogin(a.id, req);
   await noteSigninPlace(req, `m:${a.id}`);
+  await rememberBrowser(res, req, a.id);
   logMerchant(a.id, "signin", { twoStep: true, recovery });
   touchShop(a.id);
   return res;

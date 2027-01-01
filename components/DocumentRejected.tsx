@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isStaffPage } from "./diwan/nav";
 import { PopStyle, usePopupKeys } from "./popupOver";
-import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { serverMode } from "./notifications";
 import { usePrefs } from "./Prefs";
 import { askDocuments, rejectionSeen } from "./proofStatus";
@@ -13,9 +13,9 @@ import { askDocuments, rejectionSeen } from "./proofStatus";
    time a dashboard page opens: which document, the reason the team wrote, and what to do next (send a new one, or
    contact support). It shows once per rejection: closing it, or pressing either button, marks it read on the server
    (app/api/documents/[id] POST), and a new rejection of the same document shows again. It shares the tab's one pop-up
-   place with Bastah's other pop-ups (MerchantPopup.tsx) and comes first: Bastah's pop-up on the same page waits until
+   place with Bastah's other pop-ups (MerchantPopup.tsx, popupSlot.ts) and comes first: Bastah's pop-up on the same page waits until
    this one is closed or the answer has none. One of Bastah's already open is not taken away: this one shows right
-   after it is closed. It never lands on something the merchant has started on the page (MerchantPopup.tsx
+   after it is closed. It never lands on something the merchant has started on the page (popupSlot.ts
    pageIsCalm, watchStarted): then it is told on a later page. Signed in only; never in the platform tour, never on staff pages. */
 
 type Doc = { id: string; kind: string; name: string; status: string; note: string; seq: number; rejectionSeen: boolean };

@@ -7,7 +7,7 @@ import { cleanCoupon, couponDates, nextOrderEnded, parseList, type Coupon } from
 import { cleanText } from "@/components/safe";
 import { cleanSetup } from "@/components/safeAccount";
 import { maskEmail } from "@/components/safeEmail";
-import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, sameLines, sizeName, visitorEmail, type Sellable } from "@/components/safeOrder";
+import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, productId, sameLines, sizeName, visitorEmail, type Sellable } from "@/components/safeOrder";
 import { SITE_HOST } from "@/components/siteAddress";
 import { ratePercent } from "@/components/storeNumbers";
 import { blind, emailKey, plainDeep, seal } from "./crypto";
@@ -16,6 +16,7 @@ import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev, masked } from "./devMail";
 import { emailOn, sendEmail } from "./email";
+import { emailWentAfterAll, noteEmailFailure } from "./emailFailures";
 import { htmlOf } from "./emailLayout";
 import { reminderEmail } from "./emailWords";
 import { optedOut, unsubOf } from "./campaigns";
@@ -144,10 +145,47 @@ function onShelf(lines: unknown, { catalog, images }: Shelf): { items: Record<st
   return { items, subtotal: priced.subtotal };
 }
 
+/** The saved products a cart's lines name, as they are saved: catalogOf works each product out by itself, so the rest of
+    the list changes nothing about these, and a big store's whole list takes longer than all the rest of a save. A line
+    whose product can't be told: the whole list, as an order reads it (server/storeOrders.ts). Only for the cart being
+    saved: what a customer pays is always worked out from the whole list, by his order. */
+export function namedIn(lines: readonly unknown[], products: unknown): unknown {
+  const ids = new Set<number | null>(lines.map((l) => (isObj(l) ? productId(l.id) : null)));
+  return ids.has(null) || !Array.isArray(products) ? products : products.filter((p) => isObj(p) && ids.has(productId(p.id)));
+}
+
+/* A store's saved products, for the carts being saved. Opening and reading a big store's list keeps the whole server busy,
+   so many shoppers of one store saving at once made every other store wait: a store's list is read once at a time, and
+   the saves that came meanwhile share the next read. That one starts after they came, so each is priced from the
+   products as they were at its save or later, never earlier, as when each read its own. Nothing is kept once no save
+   waits, and nobody changes the list they share. Orders don't use this: they read theirs under the store's lock. */
+const productReads = new Map<string, { now: Promise<unknown>; next: Promise<unknown> | null }>();
+/* a read that takes longer than this (its connection lost, say) is not waited for: the next one starts beside it */
+const READ_WAIT_MS = 3_000;
+const over = (p: Promise<unknown>) =>
+  new Promise<void>((go) => {
+    const timer = setTimeout(go, READ_WAIT_MS);
+    const end = () => (clearTimeout(timer), go());
+    p.then(end, end);
+  });
+function productsNow(pool: Pool, accountId: string): Promise<unknown> {
+  const read = () => {
+    const now = savedValue(pool, accountId, "seen-products").then(parsed);
+    const mine = { now, next: null as Promise<unknown> | null };
+    productReads.set(accountId, mine);
+    /* (a read that failed fails the saves that shared it, as their own would have; the next one is still made) */
+    const done = () => void (mine.next ?? productReads.delete(accountId));
+    now.then(done, done);
+    return now;
+  };
+  const running = productReads.get(accountId);
+  return running ? (running.next ??= over(running.now).then(read)) : read();
+}
+
 /** A visitor's basket, from the public store: { key, lines: [{ id, qty, size? }], email?, phone?, name?, lang }. Kept
     when it has something the store sells and a valid email or mobile; an empty basket, or one with neither, deletes
     the open cart of that key. email or phone left out (or null): the cart keeps the one it has (he is still typing
-    it); sent empty or invalid: it is cleared. A cart already ended by an order is never changed again: "ended", and the
+    it); sent empty or invalid: it is cleared. No name: it keeps the one it has. A cart already ended by an order is never changed again: "ended", and the
     browser starts a new key. */
 /** `newCart`: taken before a cart is added for a new key (the route's cap per connection and store, so one visitor
     can't fill a store's reminder day with made-up addresses); it gives a function that gives the try back when nothing
@@ -202,8 +240,7 @@ export async function saveStoreCart(
   if (!lines.length || (!email && !phone && !keepEmail && !keepPhone)) return drop();
 
   /* priced from the store's saved products, as an order is (server/storeOrders.ts): what it sells now, at its prices */
-  const saved = await savedValue(pool, id, "seen-products");
-  const shelf = catalogOf(parsed(saved));
+  const shelf = catalogOf(namedIn(lines, await productsNow(pool, id)));
   const { catalog } = shelf;
   const priced = onShelf(lines, shelf);
   if (!priced.items.length) return drop();
@@ -226,7 +263,7 @@ export async function saveStoreCart(
     pool.query(
       `UPDATE store_carts SET email = CASE WHEN $12::boolean THEN email ELSE $3 END, email_hash = CASE WHEN $12::boolean THEN email_hash ELSE $4 END,
               phone = CASE WHEN $13::boolean THEN phone ELSE $5 END, phone_hash = CASE WHEN $13::boolean THEN phone_hash ELSE $6 END,
-              name = $7, lang = $8, items = $9::jsonb, subtotal = $10, city = CASE WHEN $14::boolean THEN city ELSE $11 END,
+              name = COALESCE($7, name), lang = $8, items = $9::jsonb, subtotal = $10, city = CASE WHEN $14::boolean THEN city ELSE $11 END,
               abandoned_at = COALESCE(abandoned_at, CASE WHEN updated_at < now() - make_interval(mins => ${CART_IDLE_MINUTES}) THEN now() END),
               updated_at = now()
         WHERE account_id = $1 AND recovered_at IS NULL AND ${target}
@@ -986,6 +1023,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
       /* the same key for every try of this step: a try whose answer was lost (a timeout) and is sent again is never
          delivered twice (Resend keeps the key for 24 hours) */
       await sendEmail({ ...email, contact: emailLabelled(storeHome(ctx.slug), "cart-reminder"), to: row.email, headers: stop.headers }, { key: `cart-reminder:${cartId}:${step}` });
+      await emailWentAfterAll(ctx.accountId, "cart", `${cartId}:${step}`);
     } else {
       /* development without email: what would have gone, so the timing and the content can be checked (never the address) */
       console.info(
@@ -1013,6 +1051,7 @@ async function deliver(ctx: ShopCtx, cartId: string, step: number, row: { email:
     }
     if (!asked || (status >= 400 && status < 500)) {
       console.error("[carts] reminder could not be sent:", why);
+      await noteEmailFailure({ accountId: ctx.accountId, kind: "cart", ref: `${cartId}:${step}`, status });
       return "refused";
     }
     console.error(`[carts] reminder for cart ${cartId} step ${step} may have gone out (${why}): kept as sent, tried again with the same key`);

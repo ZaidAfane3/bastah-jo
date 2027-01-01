@@ -153,7 +153,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
   const box = "mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]";
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="mt-6 grid grid-cols-1 gap-8 max-sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="space-y-6 lg:order-2">
         {/* One of the two is needed; WhatsApp is the one filled in by default */}
         {noneShown && <p className={`!mt-4 rounded-xl px-3 py-2 text-sm ${noneError ? "bg-rose-500/10 font-semibold text-rose-600" : "bg-primary/10 text-primary"}`} role={noneError ? "alert" : undefined}>{sv.oneNeeded}</p>}
@@ -163,10 +163,10 @@ export function ServiceStep({ store, onSave }: StepProps) {
           <Label title={sv.waLabel} hint={sv.waHint} htmlFor={usingAccount ? undefined : "ob-service-wa"} />
 
           {hasAccount && (
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:-my-3 max-sm:py-3">
               <input type="checkbox" checked={useAccount} onChange={(e) => setUseAccount(e.target.checked)} className={box} />
               <span>
-                {sv.useSame} <span dir="ltr" className="font-bold">(+962 {account})</span>
+                {sv.useSame} <span dir="ltr" className="font-bold max-sm:whitespace-nowrap">(+962 {account})</span>
                 <span className="ms-2 inline-block rounded-full bg-primary/15 px-2.5 py-0.5 align-middle text-[11px] font-bold text-primary">{sv.registered}</span>
               </span>
             </label>
@@ -177,7 +177,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
             <div className={hasAccount ? "mt-5" : ""}>
               {hasAccount && <p className="mb-2 text-sm font-semibold">{sv.waOther}</p>}
               <PhoneField id="ob-service-wa" value={waField} onChange={(v) => { setWaField(v); setTried(false); setWaLeft(false); }} onBlur={() => setWaLeft(true)} placeholder={sv.phonePh} label={sv.waOther} invalid={waErrorShown || noneError} />
-              {waErrorShown ? <FieldError id="ob-service-wa-err">{numberError[lang]}</FieldError> : waField.trim() === "" ? <p className="mt-2 text-xs text-muted">{sv.waEmpty}</p> : null}
+              {waErrorShown ? <FieldError id="ob-service-wa-err">{numberError[lang]}</FieldError> : waField.trim() === "" ? <p className={`mt-2 text-xs text-muted ${noneError ? "max-sm:font-semibold max-sm:text-rose-600" : ""}`}>{sv.waEmpty}</p> : null}
             </div>
           )}
         </div>
@@ -186,7 +186,7 @@ export function ServiceStep({ store, onSave }: StepProps) {
         <div>
           <Label title={sv.callLabel} hint={sv.callHint} htmlFor={callOwn ? "ob-service-phone" : "ob-service-call-same"} />
           {waOk && (
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:-my-3 max-sm:py-3">
               <input id="ob-service-call-same" type="checkbox" checked={callSame} onChange={(e) => setCallSame(e.target.checked)} className={box} />
               <span>{sv.callSame}</span>
             </label>

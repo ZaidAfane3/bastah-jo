@@ -83,9 +83,9 @@ export function Fold({ id, title, sub, word, good = false, needs, soon = false, 
     left.set(who, id, !open);
   };
   return (
-    <section ref={hold} className={`${card} !p-0`}>
+    <section ref={hold} className={`${card} !p-0 max-sm:min-w-0`}>
       <div ref={top} id={id} className="flex scroll-mt-24 flex-wrap items-start gap-x-3">
-        <h3 className="min-w-0 flex-1">
+        <h3 className="min-w-0 flex-1 max-sm:basis-full">
           <button
             type="button"
             data-fold
@@ -106,7 +106,7 @@ export function Fold({ id, title, sub, word, good = false, needs, soon = false, 
                   {unsaved && !open && <Badge tone="amber">{t("Not saved yet", "لم يُحفظ بعد")}</Badge>}
                 </span>
               </span>
-              {sub && <span id={`${id}-sub`} className={`mt-0.5 text-sm font-normal text-muted ${open ? "block" : "line-clamp-1"}`}>{sub}</span>}
+              {sub && <span id={`${id}-sub`} className={`mt-0.5 text-sm font-normal text-muted ${open ? "block" : "line-clamp-1 max-sm:block max-sm:truncate"}`}>{sub}</span>}
             </span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
           </button>

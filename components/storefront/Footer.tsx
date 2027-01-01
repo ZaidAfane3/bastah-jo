@@ -343,7 +343,7 @@ export function Footer({ config, data, compact, lang, shop, design, logo, namePl
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>{c.made}</span>
         {onReturns && (
-          <button type="button" onClick={onReturns} className="underline-offset-2 hover:underline">
+          <button type="button" onClick={onReturns} className="underline-offset-2 hover:underline max-md:relative max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-3.5 max-md:after:content-['']">
             {lang === "ar" ? "طلب إرجاع" : "Request a return"}
           </button>
         )}

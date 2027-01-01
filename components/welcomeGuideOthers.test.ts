@@ -50,7 +50,7 @@ const { installAccounts, signInAs } = await import("./demoSandbox");
 const { TWO_STEP_ASK } = await import("./accounts");
 const { HeardAbout } = await import("./HeardAbout");
 const { TwoStepPrompt } = await import("./TwoStepPrompt");
-const { popupSlot } = await import("./MerchantPopup");
+const { popupSlot } = await import("./popupSlot");
 const { useMerchantBadges } = await import("./merchantBadges");
 const guide = await import("./welcomeGuideState");
 installAccounts();

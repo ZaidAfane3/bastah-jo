@@ -450,7 +450,8 @@ async function dropAccount(c: PoolClient, me: { id: string; hash: string }): Pro
   await c.query(`DELETE FROM email_codes WHERE ref = ANY($1)`, [[`sh:${me.hash}`, `sl:${me.hash}`]]);
 }
 
-/** «حذف الحساب». His account and everything it kept about him go (names, mobile, email, sessions, sign-in codes). His orders stay with the stores he bought from: they are the merchants' records (delivery, payment,
+/** Deletes an account, for a person who asks Bastah to delete his data (the privacy policy's promise). He can't do it
+    himself: his account has no such button and no address does it (owner, 31 Dec 2026). His account and everything it kept about him go (names, mobile, email, sessions, sign-in codes). His orders stay with the stores he bought from: they are the merchants' records (delivery, payment,
     returns), so they are not deleted or changed, and neither are the return requests on them (his note and photos:
     server/returns.ts), which go only with the order. The orders only stop being his account's (shopper_hash ''), so an
     account made later with the same email never shows them. His "no promotional messages" stays on the list (fingerprints only), so deleting the account never starts them again. */

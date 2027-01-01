@@ -18,6 +18,7 @@ import { StatefulButton, type StatefulButtonProps } from "../StatefulButton";
 import { countNum, arCount } from "../arCount";
 import { jodText } from "../moneyText";
 import { csvCell } from "../csvCell";
+import "./dataTable.css";
 
 /* Diwan's shared building blocks, so every page looks and behaves the same. Every page reads live data from
    /api/diwan/... with useApi; there is no sample data anywhere in Diwan. Merchant text is always shown as plain text
@@ -413,10 +414,11 @@ export function SaveBtn({ kind = "primary", className = "", ...p }: StatefulButt
 /** empty: the line shown, in the app's one empty state in place of the table (no header row over nothing), when the
     list has no rows; pass it only then (false otherwise). compactEmpty: the small form, for a table inside a detail page. */
 /** opens: some of its rows are followed by an UnderRow */
+/* on a phone a row's buttons (its last cell) stay in view while the rest slides under them (dataTable.css) */
 export function DataTable({ head, children, empty, dense = false, fit = false, compactEmpty = false, opens = false }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string | false; dense?: boolean; fit?: boolean; compactEmpty?: boolean; opens?: boolean }) {
   if (empty) return <Empty title={empty} compact={compactEmpty} />;
   return (
-    <div className={`${card} overflow-x-auto p-0 ${opens ? opensRows : ""}`}>
+    <div className={`${card} dw-table overflow-x-auto p-0 ${opens ? opensRows : ""}`}>
       <table className={`w-full text-sm ${fit ? "" : "min-w-[640px]"}`}>
         <thead>
           <tr className="border-b border-dk-line text-start text-[12px] text-dk-muted">

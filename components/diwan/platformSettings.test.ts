@@ -10,10 +10,10 @@ const switches = (v: unknown, at: string): string[] =>
   typeof v === "boolean" ? [at.replace(/\.on$/, "")] : v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).flatMap(([k, x]) => switches(x, `${at}.${k}`)) : [];
 
 describe("the platform settings", () => {
-  it("have the nine switches the owner kept, and no other", () => {
+  it("have the nine switches the owner kept and the one for Claude in Diwan, and no other", () => {
     const found = SETTING_KEYS.filter((k) => !NOT_SWITCHES.includes(k)).flatMap((k) => switches(SETTING_DEFAULTS[k], k));
     expect(found.sort()).toEqual([...DIWAN_SWITCHES].sort());
-    expect(found.sort()).toEqual(["custom_domains", "google_analytics", "instagram_import", "meta_pixel", "payment_methods.card", "payment_methods.cliq", "payment_methods.cod", "photo_ai", "two_step_phone"]);
+    expect(found.sort()).toEqual(["custom_domains", "google_analytics", "instagram_import", "meta_pixel", "payment_methods.card", "payment_methods.cliq", "payment_methods.cod", "photo_ai", "staff_claude", "two_step_phone"]);
   });
 
   it("a row saved with the numbers that are now in the code keeps its switch", () => {

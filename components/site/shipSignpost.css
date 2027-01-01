@@ -61,3 +61,15 @@
 /* Inside the signpost, undo the sign-up panel's own .sp-art and .sp-van rules (app/globals.css), which share these names */
 .sp-stage .sp-art { max-width: none; min-height: 0; margin: 0; flex-direction: initial; justify-content: initial; transform: none; }
 .sp-stage .sp-van { position: static; width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: none; z-index: auto; transition: none; }
+
+/* On a phone: the picture takes the row's whole width and the signs' words are larger, so they can be read. English is
+   written from the left ("3 JOD per order"). */
+@media (max-width: 639px) {
+  .lp .media-pad:has(.sp-stage) { padding: 0; background: none; }
+  .lp .ui:has(> .sp-stage) { padding: 18px 10px; }
+  .sp-name { font-size: calc(21 * var(--u)); }
+  html[lang="en"] .sp-name { font-size: calc(18 * var(--u)); }
+  html[lang] .sp-label .sp-name-small { font-size: calc(17.5 * var(--u)); }
+  .sp-price { font-size: calc(17 * var(--u)); line-height: calc(20 * var(--u)); }
+  html[lang="en"] .sp-label { direction: ltr; }
+}

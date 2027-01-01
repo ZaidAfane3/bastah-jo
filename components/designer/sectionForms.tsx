@@ -10,6 +10,7 @@ import { readPicture, type PicNote } from "./image";
 import { useItemKeys } from "./itemKeys";
 import { bannerAuto, bannerButtonIdle } from "./autoLook";
 import { ImageCropper } from "../ImageCropper";
+import { PIC_SIZES, pictureProps } from "../picture";
 import { RudeNote } from "../RudeNote";
 import { PicNoteLine } from "./PicNoteLine";
 import { matchCategory, useStoreData } from "../storefront/useStoreData";
@@ -108,7 +109,7 @@ export function SlidesForm({ lang, s, onChange }: { lang: Lang; s: SlidesEl; onC
               name={leadsTo(x.link) || `${itemWords[lang].picture} ${i + 1}`}
               empty={itemWords[lang].newSlide}
               /* eslint-disable-next-line @next/next/no-img-element */
-              icon={<img src={x.image} alt="" className="h-7 w-11 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
+              icon={<img {...pictureProps(x.image, PIC_SIZES.thumb)} alt="" className="h-7 w-11 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
               force={!!cropping && cropping.key === x.key}
               onRemove={() => {
                 setQueue((q) => q.filter((c) => c.key !== x.key));
@@ -342,7 +343,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
               name={x.label[lang]}
               empty=""
               /* eslint-disable-next-line @next/next/no-img-element */
-              icon={<img src={x.image} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
+              icon={<img {...pictureProps(x.image, PIC_SIZES.thumb)} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
               onRemove={catPics.some((p) => isPicOf(p, x.label.en)) ? () => set({ catPics: catPics.filter((p) => !isPicOf(p, x.label.en)) }) : undefined}
               removeLabel={autoRowWords[lang].back}
             >
@@ -356,7 +357,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
               name={x.name}
               empty=""
               /* eslint-disable-next-line @next/next/no-img-element */
-              icon={<img src={x.image} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover opacity-60 ring-1 ring-black/10" />}
+              icon={<img {...pictureProps(x.image, PIC_SIZES.thumb)} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover opacity-60 ring-1 ring-black/10" />}
               onRemove={() => set({ catPics: catPics.filter((p) => p !== x) })}
               removeLabel={autoRowWords[lang].drop}
               note={<p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-relaxed text-amber-800"><span aria-hidden>⚠</span>{autoRowWords[lang].lost(x.name)}</p>}
@@ -382,7 +383,7 @@ export function TilesForm({ lang, s, onChange, text }: { lang: Lang; s: TilesEl;
               /* with no name of their own, numbered ("Picture 2"), so many look different in the list */
               empty={`${listB[lang].tileN} ${i + 1}`}
               /* eslint-disable-next-line @next/next/no-img-element */
-              icon={<img src={x.image} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
+              icon={<img {...pictureProps(x.image, PIC_SIZES.thumb)} alt="" className="h-8 w-7 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
               extra={<StackArrows lang={lang} first={i === 0} last={i === items.length - 1} onMove={(d) => move(i, d)} />}
               force={!!cropping && cropping.key === x.key}
               onRemove={() => {

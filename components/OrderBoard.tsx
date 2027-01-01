@@ -25,6 +25,7 @@ import { PaymentMark } from "./PaymentMethodIcon";
 import { customerEmail, HiddenEmail } from "./HiddenEmail";
 import { maskEmail } from "./safeEmail";
 import { ToastHost, toast as showToast } from "./dash/Toast";
+import { PHONE } from "./scrollLock";
 import { StatefulButton } from "./StatefulButton";
 import { useSaid, useSending } from "./useSending";
 import type { Outcome } from "./store/backend";
@@ -231,6 +232,88 @@ export function OrderCard({
   );
 }
 
+/** Words that say how to do it with the mouse, and with a thumb on a phone (the pages' phone layout, under 768px) */
+export const ByScreen = ({ wide, phone }: { wide: string; phone: string }) => (
+  <>
+    <span className="max-md:hidden">{wide}</span>
+    <span className="md:hidden">{phone}</span>
+  </>
+);
+
+/** A phone's button under a card: the order's next stage, or the archive once delivered (orders.css shows it under 768px) */
+export function NextStep({ row, index, lang, onPress }: { row: Row; index: number; lang: Lang; onPress: () => void }) {
+  const b = boardCopy[lang];
+  const to = nextStage(row.status);
+  const words = to ? `${b.moveTo}${ordersCopy[lang].statuses[to]}` : b.toArchive;
+  return (
+    <button type="button" className="ob-next" aria-label={`${words} (#${row.id})`} onClick={onPress} style={{ animationDelay: `${Math.min(index, 12) * 0.05}s` }}>
+      {words}
+    </button>
+  );
+}
+
+/** A phone's stage tabs, by the thumb under the board: each stage with its count. The board shows one stage at a time
+    there (swiped or picked here) and is as tall as that one (--stage-h, orders.css), so the page scrolls, not the
+    column. An order dragged over a tab brings its stage. */
+export function StageTabs({ board, stages, label }: { board: React.RefObject<HTMLDivElement | null>; stages: { k: StatusKey; label: string; n: number | "" }[]; label: string }) {
+  const [at, setAt] = useState(0);
+  const last = useRef(0);
+  const watch = useRef<ResizeObserver | null>(null);
+  const cols = useCallback(() => [...(board.current?.querySelectorAll<HTMLElement>(":scope > .ob-col") ?? [])], [board]);
+  const read = useCallback(() => {
+    const bd = board.current;
+    const list = cols();
+    if (!bd || list.length < 2 || !window.matchMedia(PHONE).matches) return;
+    const step = Math.abs(list[1].getBoundingClientRect().left - list[0].getBoundingClientRect().left) || 1;
+    const where = Math.abs(bd.scrollLeft) / step;
+    const i = Math.min(list.length - 1, Math.round(where));
+    setAt(i);
+    /* the height and the page's place change once the swipe has come to rest, never under the finger */
+    if (Math.abs(where - i) * step > 2) return;
+    /* (only what changed is written: a write stops a scroll that has just begun) */
+    if (bd.scrollTop) bd.scrollTop = 0;
+    const h = `${list[i].offsetHeight}px`;
+    if (bd.style.getPropertyValue("--stage-h") !== h) bd.style.setProperty("--stage-h", h);
+    if (i === last.current) return;
+    last.current = i;
+    /* another stage starts from its first order */
+    if (bd.getBoundingClientRect().top < parseFloat(getComputedStyle(bd).scrollMarginTop)) bd.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+  }, [board, cols]);
+  useEffect(() => {
+    const bd = board.current;
+    if (!bd) return;
+    bd.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    watch.current = new ResizeObserver(read);
+    return () => {
+      bd.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+      watch.current?.disconnect();
+      watch.current = null;
+    };
+  }, [board, read]);
+  /* after every draw: a column can be a new one (its shake draws it again) */
+  useEffect(() => {
+    cols().forEach((c) => watch.current?.observe(c));
+  });
+  const go = (i: number) => {
+    const list = cols();
+    if (!list[i]) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    board.current?.scrollTo({ left: list[i].offsetLeft - list[0].offsetLeft, behavior: still ? "instant" : "smooth" });
+  };
+  return (
+    <div className="ob-stages" role="group" aria-label={label} data-undo-avoid>
+      {stages.map((s, i) => (
+        <button key={s.k} type="button" aria-pressed={at === i} onClick={() => go(i)} onDragEnter={() => go(i)}>
+          <b>{s.n === "" ? "\u00a0" : s.n}</b>
+          <span>{s.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------- the confirm box every move asks first (ord-confirm-js) ---------------- */
 
 export type ConfirmAsk = {
@@ -238,7 +321,7 @@ export type ConfirmAsk = {
   number: number;
   customer: string;
   from: { status: StatusKey | "archive"; label: string };
-  to: { status: StatusKey; label: string };
+  to: { status: StatusKey | "archive"; label: string };
   /* a line under the pills (putting an order back on the board) */
   note?: string;
   /* the line about the customer's email (left out when nothing is sent: an order he added himself, a put-back) */

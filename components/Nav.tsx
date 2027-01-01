@@ -236,6 +236,8 @@ export function Nav() {
   const [menu, setMenu] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
+  /* on a phone the page stays where he was reading: the focus alone slid it back to the top */
+  const backToBurger = () => burger.current?.focus({ preventScroll: !!window.matchMedia?.("(max-width: 639.98px)").matches });
   const closeBtn = useRef<HTMLButtonElement>(null);
   const sheetBox = useRef<HTMLDivElement>(null);
 
@@ -254,7 +256,7 @@ export function Nav() {
       if (e.key !== "Escape") return;
       setMenu(null);
       setSheet((o) => {
-        if (o) burger.current?.focus();
+        if (o) backToBurger();
         return false;
       });
     };
@@ -359,7 +361,7 @@ export function Nav() {
             aria-label={nav.close}
             onClick={() => {
               closeSheet();
-              burger.current?.focus();
+              backToBurger();
             }}
           >
             <Icon>

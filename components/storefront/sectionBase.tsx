@@ -381,7 +381,9 @@ export function Heading({ title, ctx, more: moreOn, right, link: own, moreHole, 
       {more &&
         (() => {
           /* "view all": a real link on the store when he set where it leads; in the designer a click selects (Ctrl+click opens a page) */
-          const cls = pop ? "border-b-[3px] pb-0.5 text-sm font-bold text-[var(--sf-text)]" : light ? "border-b border-current pb-0.5 text-sm text-[var(--sf-text)]" : "inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sf-title)]";
+          /* (on a phone it takes a press a little around it too; a theme may draw its own mark there) */
+          const near = ctx.compact && !ctx.config.theme.fx?.length ? " relative after:absolute after:-inset-3 after:content-['']" : "";
+          const cls = (pop ? "border-b-[3px] pb-0.5 text-sm font-bold text-[var(--sf-text)]" : light ? "border-b border-current pb-0.5 text-sm text-[var(--sf-text)]" : "inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sf-title)]") + near;
           const style: React.CSSProperties | undefined = pop ? { borderColor: "var(--sf-accent)" } : undefined;
           const inner = pop || light ? viewAll : <>{viewAll}{icons.arrow}</>;
           return link?.trim() && !ctx.design ? (

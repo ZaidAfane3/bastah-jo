@@ -717,7 +717,7 @@ function CheckoutPreview({ lang, platform }: { lang: Lang; platform: Pick<Public
       <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-fg/10 px-3 py-1 text-xs font-bold"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />{t.co}</p>
       <div role="group" aria-label={t.coCity} className="mb-3 flex flex-wrap gap-1.5">
         {ammanFirst(ship.cities, (c) => c.en).map((c) => (
-          <button key={c.en} type="button" aria-pressed={city === c.en} onClick={() => setCity(c.en)} className={`h-[30px] rounded-full border px-3 text-xs font-semibold transition-colors duration-300 ${city === c.en ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 text-muted hover:bg-soft"}`}>
+          <button key={c.en} type="button" aria-pressed={city === c.en} onClick={() => setCity(c.en)} className={`h-[30px] rounded-full border px-3 text-xs max-md:h-[44px] max-md:px-4 font-semibold transition-colors duration-300 ${city === c.en ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 text-muted hover:bg-soft"}`}>
             {c[lang]}
           </button>
         ))}

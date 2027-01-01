@@ -6,6 +6,7 @@ import { UNSUB_REASONS, type UnsubReason } from "./campaignRules";
 import { BastahLogo } from "./BastahLogo";
 import { brandName } from "./content";
 import { usePageTitle } from "./pageTitle";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { noteUndone, Problem, ReasonLine, undoneHere, useReason } from "./unsubscribeParts";
 
 /* The page a store's campaign email links to for "Unsubscribe" (app/unsubscribe, server/campaigns.ts), and where a mail
@@ -142,7 +143,7 @@ export function Unsubscribe({ token, store, logo, lang: first }: { token: string
           <div className="mt-5 flex items-center gap-3">
             {logo && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-fg/10" />
+              <img {...pictureProps(logo, PIC_SIZES.thumb)} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-fg/10" />
             )}
             <p className="min-w-0 truncate font-bold" dir="auto">{store}</p>
           </div>

@@ -14,6 +14,7 @@
 .lr-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 22px; border: 0; border-radius: 21px; background: #AE72FF; color: #1F0433; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .lr-btn:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
 .lr.is-cut .lr-btn { display: none; }
+@media (max-width: 767.98px) { .lr-btn { height: 44px; border-radius: 22px; } }
 
 /* the picture: scrolls sideways when the bar is too narrow for it */
 .lr-scroll { margin-top: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

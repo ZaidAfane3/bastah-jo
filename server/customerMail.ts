@@ -7,6 +7,7 @@ import { shopOf } from "./campaigns";
 import { db } from "./db";
 import { isDev } from "./devMail";
 import { type Email, emailOn, sendEmail } from "./email";
+import { emailWentAfterAll, noteEmailFailure, statusOf } from "./emailFailures";
 import { customerMailFrame } from "./emailWords";
 import { logMerchant } from "./merchantLog";
 import { okKey, requestKey } from "./onceKey";
@@ -86,17 +87,19 @@ function deliveryOf(err: unknown, key?: string): Delivery {
 }
 
 /* sends it, or in development without email says so in the console (counts as sent) */
-async function deliver(e: Email, what: string, key?: string): Promise<Delivery> {
+async function deliver(e: Email, what: string, of: { accountId: string; ref: string; orderId?: string }, key?: string): Promise<Delivery> {
   if (!emailOn()) {
     console.info(`[dev] ${what} in ${e.lang} (email is off, nothing was sent)`);
     return "sent";
   }
   try {
     await sendEmail(e, key ? { key } : {});
+    await emailWentAfterAll(of.accountId, "customer", of.ref);
     return "sent";
   } catch (err) {
     const d = deliveryOf(err, key);
     if (d !== "sent") console.error(`[customer mail] ${what} ${d === "refused" ? "could not be sent" : "may not have been sent"}:`, String((err as Error)?.message ?? err));
+    if (d === "refused") await noteEmailFailure({ ...of, kind: "customer", status: statusOf(err) });
     return d;
   }
 }
@@ -164,6 +167,7 @@ export async function emailOrderCustomer(accountId: string, orderId: string, wor
       button: { label: f.button, url: storeHome(shop.slug) },
     },
     `the merchant's message about order #${o.number}`,
+    { accountId, ref: `order:${orderId}`, orderId },
     k,
   );
   const end = await settle(d, k, { at: 0, back });
@@ -189,9 +193,10 @@ export async function replyToContact(accountId: string, noticeId: string, words:
   const to = typeof p.email === "string" ? p.email : "";
   if (!to.includes("@")) return { status: 409, body: { result: "no-email" } };
   const k = mailKey(accountId, `reply:${noticeId}`, key);
+  const of = { accountId, ref: `reply:${noticeId}` };
   /* sent again after "unsure": the reply and the place that try took, not new ones */
   const was = heldFor(k);
-  if (was) return sendReply(was, k as string, to, p, shop, words);
+  if (was) return sendReply(was, k as string, of, to, p, shop, words);
   /* one more reply on the message, claimed before sending (two presses at once can't both pass the limit) */
   const claim = await pool.query(
     `UPDATE notifications SET params = params || jsonb_build_object('replied', COALESCE((params->>'replied')::int, 0) + 1)
@@ -210,11 +215,11 @@ export async function replyToContact(accountId: string, noticeId: string, words:
     return { status: 429, body: { result: "daily-limit" } };
   }
   const replied = Number(claim.rows[0].replied) || 1;
-  return sendReply({ at: 0, back, unclaim, replied }, k, to, p, shop, words);
+  return sendReply({ at: 0, back, unclaim, replied }, k, of, to, p, shop, words);
 }
 
 /* sends a reply whose place and count on the message are taken (`h`), and settles them */
-async function sendReply(h: Held, k: string | undefined, to: string, p: Record<string, unknown>, shop: { store: string; slug: string }, words: { message: string }): Promise<CustomerMailResult> {
+async function sendReply(h: Held, k: string | undefined, of: { accountId: string; ref: string }, to: string, p: Record<string, unknown>, shop: { store: string; slug: string }, words: { message: string }): Promise<CustomerMailResult> {
   const lang = langOr(p.lang);
   const f = customerMailFrame(lang, shop.store);
   const d = await deliver(
@@ -229,6 +234,7 @@ async function sendReply(h: Held, k: string | undefined, to: string, p: Record<s
       button: { label: f.button, url: storeHome(shop.slug) },
     },
     "the merchant's reply to a contact-form message",
+    of,
     k,
   );
   const end = await settle(d, k, h);

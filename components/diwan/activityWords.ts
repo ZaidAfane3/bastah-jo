@@ -21,6 +21,12 @@ const W: Record<string, [en: string, ar: string]> = {
   "staff.password_changed": ["Changed their password", "غيّر كلمة المرور"],
   /* remembered browsers: a sign-in there says so in its details (server/activityDetail.ts) */
   "staff.devices_forgotten": ["Made their other browsers ask for a code again", "جعل متصفحاته الأخرى تطلب الرمز من جديد"],
+  /* «Diwan في Claude» (server/staffConnect): what a question was about, never its words or its answer */
+  "claude.connected": ["Connected an app to Diwan", "ربط تطبيقًا بـ Diwan"],
+  "claude.disconnected": ["Disconnected an app from Diwan", "فصل تطبيقًا عن Diwan"],
+  "claude.asked": ["Asked Diwan from an app", "سأل Diwan من تطبيق"],
+  /* a wait after wrong passwords ended by hand (Diwan > Blocked sign-ins) */
+  "signin.lift": ["Let a blocked sign-in try again", "سمح لدخول موقوف بالمحاولة مجددًا"],
   "staff.setup": ["Created the first owner", "أنشأ المالك الأول"],
   "staff.setup_wrong_key": ["Wrong setup key", "مفتاح إعداد خاطئ"],
   "staff.password_again_failed": ["Typed a wrong password to confirm a change", "كتب كلمة مرور خاطئة لتأكيد تغيير"],
@@ -151,6 +157,7 @@ const SETTING: Record<string, [en: string, ar: string]> = {
   home_options: ["Merchant home page", "الصفحة الرئيسية للتاجر"],
   cart_reminders: ["Abandoned cart reminders", "تذكيرات السلات المتروكة"],
   store_qr: ["Store QR code", "رمز QR للمتجر"],
+  staff_claude: ["Diwan in Claude", "Diwan في Claude"],
   meta_pixel: ["Meta Pixel", "بكسل ميتا"],
   /* (gone 29 Dec 2026, when every order began to need a phone: the name of its old lines) */
   email_checkout: ["Phone optional without delivery", "رقم الهاتف اختياري بلا توصيل"],

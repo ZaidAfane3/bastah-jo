@@ -410,9 +410,22 @@ export function safeUrl(s: unknown): string {
 const NO_WIDTH = /[­᠎​⁠﻿]/g;
 const EDGE_BLANKS = /^[\s‌‍]+|[\s‌‍]+$/g;
 
+/* Whether cleanLine (LINE_WORK) or cleanLines (LINES_WORK) has anything to do: a character they remove or change (control
+   characters, < and >, the invisible and direction marks above, every blank that is not a plain space), two blanks
+   together, or a blank at an edge. Nearly every text was cleaned when it was saved, so one look gives it back as it is: a
+   store's page cleans every word of every product. When unsure these say yes, and the full cleaning decides: what comes
+   out is the same for every text (textCleaning.test.ts compares them). Each place in the text is looked at once, with
+   nothing to repeat, so a long text can't slow it down. A text too long, or with half an
+   emoji, is told by cutText, which cuts it (a pattern that reads whole emoji is twice as slow on Arabic). */
+// eslint-disable-next-line no-control-regex
+const LINE_WORK = /[\u0000-\u001f\u007f<>\u00a0\u00ad\u1680\u180e\u2000-\u200b\u200e\u200f\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff]| {2}|^[ \u200c\u200d]|[ \u200c\u200d]$/;
+// eslint-disable-next-line no-control-regex
+const LINES_WORK = /[\u0000-\u0009\u000b-\u001f\u007f<>\u00a0\u00ad\u1680\u180e\u2000-\u200b\u200e\u200f\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff]| {2}|\n{3}|^[\n \u200c\u200d]|[\n \u200c\u200d]$|\n[ \u200c\u200d]|[ \u200c\u200d]\n/;
+
 /** One line of text as it is saved: cleaned, without invisible characters, spaces collapsed, trimmed, cut to a length. */
 export function cleanLine(s: unknown, max = 200): string {
   if (typeof s !== "string") return "";
+  if (cutText(s, max) === s && !LINE_WORK.test(s)) return s;
   return cutText(cleanText(s.replace(NO_WIDTH, "").replace(/\s+/g, " "), max * 2).replace(EDGE_BLANKS, ""), max).replace(EDGE_BLANKS, "");
 }
 
@@ -436,6 +449,7 @@ export const noTags = (v: unknown) => (typeof v === "string" ? v.replace(/<\/?[a
 /** Same as cleanLine, but keeps line breaks (at most two empty lines in a row). */
 export function cleanLines(s: unknown, max = 2000): string {
   if (typeof s !== "string") return "";
+  if (cutText(s, max) === s && !LINES_WORK.test(s)) return s;
   const kept = cleanParagraph(s.replace(NO_WIDTH, ""), max * 2)
     .split("\n")
     .map((l) => l.replace(/[^\S\n]+/g, " ").replace(EDGE_BLANKS, ""))

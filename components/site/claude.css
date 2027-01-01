@@ -8,6 +8,7 @@ html[dir=rtl] .lp .phero__beside h1{line-height:1.6}
 .lp .phero__beside>:last-child{width:100%;max-width:640px;margin-inline:auto}}
 /* the chat's place while the page opens: as tall as its window (claudeChat.css) */
 .lp .cl-wait{height:574px;border-radius:32px}
+@media(max-width:608px){.lp .cl-wait{height:528px;border-radius:26px}}
 .lp .cl-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(48px,7vw,112px)}
 @media(max-width:900px){.lp .cl-cols{grid-template-columns:minmax(0,1fr)}}
 .lp .cl-plans{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:clamp(40px,5vw,64px);font-size:17px;color:var(--ink-2)}

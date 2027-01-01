@@ -22,6 +22,10 @@ describe("where the toasts sit", () => {
     expect(p.lift).toBeGreaterThan(0);
     expect(buttons.filter((b) => over(up(phone.end, p.lift), b))).toEqual([]);
   });
+  it("a browser's own rect, which copies as empty, is read as plain numbers on a phone before it comes here (Toast.tsx)", () => {
+    const src = readFileSync(path.join(__dirname, "Toast.tsx"), "utf8");
+    expect(src).toContain("return phone ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : r;");
+  });
   it("buttons all the way up: it stays on the screen", () => {
     const phone = { end: box(16, 764, 358, 64), start: box(16, 764, 358, 64) };
     const p = choosePlace("end", phone, Array.from({ length: 16 }, (_, i) => box(16, i * 52, 358, 44)));

@@ -1,0 +1,21 @@
+/* Diwan's tables on a phone (ui.tsx DataTable): they slide sideways inside their card, and a row's buttons, its last cell,
+   stay at the card's edge so they are seen without sliding. */
+@media (max-width: 639px) {
+  div.dw-table { padding: 0; }
+  /* the lines belong to the cells here: a cell that stays in place would cover a row's own line */
+  .dw-table table { border-collapse: separate; border-spacing: 0; }
+  .dw-table th { border-bottom: 1px solid rgb(var(--dk-line)); }
+  .dw-table tbody tr + tr > td { border-top: 1px solid rgb(var(--dk-line)); }
+  .dw-table table:has(td:last-child:not(:first-child) :is(a, button)) th:last-child:empty,
+  .dw-table td:last-child:not(:first-child):has(a, button) {
+    position: sticky;
+    inset-inline-end: 0;
+    background: rgb(var(--card));
+    padding-inline: 12px;
+  }
+  .dw-table tbody tr:hover > td:last-child:not(:first-child):has(a, button) { background: rgb(var(--dk-soft)); }
+  /* more than one button: one under the other, so the row's name keeps its room */
+  .dw-table td:last-child:not(:first-child) > div:has(> button + button) { flex-direction: column; align-items: stretch; }
+  /* and the name wraps before them, so it is read whole */
+  .dw-table tr:has(> td:last-child:not(:first-child) > div > button + button) > td:first-child > * { max-width: calc(100vw - 190px); }
+}

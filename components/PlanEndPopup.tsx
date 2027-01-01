@@ -11,7 +11,7 @@ import { isStaffPage } from "./diwan/nav";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { storeToday } from "./jordanTime";
 import { onServer } from "./merchantApi";
-import { onPages, onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPages, onPopupSlot, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { pageLocal, pageTab } from "./pageStorage";
 import { renewText } from "./PlanCard";
 import { planLately } from "./planClient";
@@ -27,7 +27,7 @@ import { guideOn } from "./welcomeGuideState";
    Not while a transfer he sent is being checked (looked at again on the next page, so it is said if that is refused), never
    on the free start, in the tour, on staff pages, in the designer or on the payment page itself.
 
-   It follows the pop-ups' own order (MerchantPopup.tsx popupSlot): after «كيف سمعت عن بسطة؟» and the 2-step ask, one at a
+   It follows the pop-ups' own order (popupSlot.ts popupSlot): after «كيف سمعت عن بسطة؟» and the 2-step ask, one at a
    time, and never on top of something he started; then it waits for the next page. */
 
 const NOT_ON = ["/design", "/demo", "/settings/plan"];

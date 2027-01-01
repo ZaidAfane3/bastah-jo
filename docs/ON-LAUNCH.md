@@ -304,6 +304,10 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
+- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings): first decide whether the privacy policy has to say that
+      Bastah's team may read store names, sales totals and ticket subjects with Claude. Then turn it on and test it in the real
+      Claude at https://bastah.co/api/diwan/mcp: add it, type your password and press Allow, ask each kind of question,
+      look at the staff log, then disconnect.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 

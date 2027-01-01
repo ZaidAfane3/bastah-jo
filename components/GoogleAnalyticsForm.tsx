@@ -12,6 +12,7 @@ import { useLeaveGuard } from "./leaveGuard";
 import { merchantCall, onServer, type Said } from "./merchantApi";
 import { PlanLock } from "./PlanLock";
 import { isPlanId, type PlanId } from "./plans";
+import { SetupShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { StatefulButton } from "./StatefulButton";
 import { bounceIfSuspended } from "./suspended";
@@ -168,8 +169,11 @@ export function GoogleAnalyticsForm({ lang, state, onRetry, onSaved }: { lang: L
     return (
       <div role="status" className={card}>
         <span className="sr-only">{c.loading}</span>
-        <Skeleton className="h-5 w-48 max-w-full" />
-        <Skeleton className="mt-5 h-[104px] w-full" />
+        <Skeleton className="h-5 w-48 max-w-full max-md:hidden" />
+        <Skeleton className="mt-5 h-[104px] w-full max-md:hidden" />
+        <div className="md:hidden">
+          <SetupShape />
+        </div>
       </div>
     );
   return (

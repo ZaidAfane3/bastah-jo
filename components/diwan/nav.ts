@@ -32,6 +32,10 @@ export const DIWAN_NAV: NavItem[] = [
   /* no red count in the menu here (the mock-up): bug reports and ideas are read when there is time, not
      waited on like a ticket. The server still counts them (BADGE_TABS) for anything else that asks. */
   { href: "/diwan/feedback", en: "Bugs and ideas", ar: "الأخطاء والأفكار", perm: "tickets", group: "support", icon: "bug" },
+  /* what merchants write to support about and can't see themselves (owner, 30 Dec 2026): an email that never went, a sign-in
+     that must wait after wrong passwords */
+  { href: "/diwan/emails", en: "Emails", ar: "رسائل البريد", perm: "shops.read", group: "support", icon: "alert" },
+  { href: "/diwan/signins", en: "Blocked sign-ins", ar: "الدخول الموقوف", perm: "shops.status", group: "support", icon: "policies" },
   /* marketing: what Bastah's team sends to merchants' dashboards */
   { href: "/diwan/announcements", en: "Announcements", ar: "الإعلانات", perm: "announce", group: "merchants", icon: "mega" },
   { href: "/diwan/popups", en: "Pop-ups", ar: "النوافذ المنبثقة", perm: "announce", group: "merchants", icon: "panelLeft" },
@@ -42,6 +46,8 @@ export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan/campaigns", en: "Store campaigns", ar: "حملات المتاجر", perm: "shops.read", group: "merchants", icon: "send" },
   { href: "/diwan/settings", en: "Platform settings", ar: "إعدادات المنصة", perm: "settings", group: "foot", icon: "cog" },
   { href: "/diwan/staff", en: "Staff", ar: "الفريق", perm: "staff", group: "foot", icon: "users" },
+  /* Claude for Bastah's own team (owner, 1 Jan 2027; components/diwan/staffClaude.ts) */
+  { href: "/diwan/claude", en: "Diwan in Claude", ar: "Diwan في Claude", perm: "shops.read", group: "foot", icon: "link" },
   /* the two logs: what Diwan's team did, and what merchants did with their accounts and stores (LogPage.tsx's tabs) */
   { href: "/diwan/activity", en: "Staff log", ar: "سجل الفريق", perm: "audit.read", group: "logs", icon: "log" },
   { href: "/diwan/merchant-log", en: "Merchant log", ar: "سجل التجار", perm: "shops.read", group: "logs", icon: "log" },
@@ -111,6 +117,14 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     en: "Problems and ideas merchants send from the store designer. Open one to reply, and change its status as the work moves.",
     ar: "مشاكل وأفكار يرسلها التجار من مصمّم المتجر. افتح أي واحدة للرد عليها، وغيّر حالتها مع تقدّم العمل.",
   },
+  "/diwan/emails": {
+    en: "The stores with emails that are waiting to go or never went in the last 30 days. Open a store to see which ones and why. It never shows who an email was for. An email that went out and was returned later by the customer's mailbox doesn't show here, and neither do sign-in codes.",
+    ar: "المتاجر التي لديها رسائل بريد تنتظر الإرسال أو لم تُرسل في آخر 30 يومًا. افتح متجرًا لترى أي رسائل ولماذا. لا يظهر هنا لمن كانت الرسالة. الرسالة التي أُرسلت ثم أعادها بريد العميل لا تظهر هنا، ولا رموز الدخول.",
+  },
+  "/diwan/signins": {
+    en: "Who can't sign in for now because of too many wrong passwords. Each wait ends by itself within minutes. If you are sure it is the owner asking, let them try again now: they still need the right password. Wrong 2-step codes are not listed here.",
+    ar: "من لا يستطيع الدخول الآن بسبب كلمات مرور خاطئة كثيرة. ينتهي كل انتظار وحده خلال دقائق. إن تأكدت أن صاحب الحساب هو من يطلب، فاسمح له بالمحاولة الآن، ويبقى عليه إدخال كلمة المرور الصحيحة. رموز التحقق بخطوتين الخاطئة لا تظهر هنا.",
+  },
   "/diwan/announcements": {
     en: "Short news in the merchants' bell, and on their home page if you choose. Pick who sees it, and when it starts and ends.",
     ar: "أخبار قصيرة تظهر في جرس التجار، وفي صفحتهم الرئيسية إن أردت. اختر من يراها، ومتى تبدأ وتنتهي.",
@@ -138,6 +152,10 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
   "/diwan/staff": {
     en: "Who can sign in to Diwan. Add someone, reset a password or take their access away. Every member can do everything here.",
     ar: "من يستطيع الدخول إلى Diwan. أضف عضوًا، أو أعد تعيين كلمة مرور، أو أزل صلاحية الدخول. كل عضو يستطيع فعل كل شيء هنا.",
+  },
+  "/diwan/claude": {
+    en: "Connect your own Claude to Diwan and ask about stores, payments and tickets in your own words. It only reads, and never sees a merchant's account details or a store's customer list. Store names and ticket subjects are shown as merchants wrote them. Here you see what is connected and can disconnect it.",
+    ar: "اربط Claude الخاص بك بـ Diwan واسأل عن المتاجر والمدفوعات والتذاكر بكلماتك. يقرأ فقط، ولا يرى بيانات حساب التاجر أو قائمة عملاء المتجر. وتظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. ترى هنا ما هو مرتبط وتستطيع فصله.",
   },
   "/diwan/activity": {
     en: "What Diwan's staff did: signing in and every change they made, newest first. No one can edit or delete it.",

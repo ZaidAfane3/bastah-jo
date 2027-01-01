@@ -13,6 +13,7 @@ import { emailLabelled } from "@/components/emailLabels";
 import { db } from "./db";
 import { isDev } from "./devMail";
 import { emailOn, sendEmailBatch, type Email } from "./email";
+import { noteEmailFailure } from "./emailFailures";
 import { resendTurn } from "./resendPace";
 import { backInStockEmail, type EmailLang } from "./emailWords";
 import { findShop, isOpen } from "./storeOrders";
@@ -446,6 +447,8 @@ const settleRefused = async (accountId: string, keys: string[]): Promise<void> =
   if (!keys.length) return;
   const mine = `account_id = $1 AND kind = 'back_in_stock' AND claim_key = ANY($2::text[]) AND notified_at IS NULL RETURNING id`;
   const bad = answers.proven.has(baseOf(keys[0]));
+  /* kept for Diwan > Emails: each of them by its row, which its own key ends with */
+  for (const k of keys) await noteEmailFailure({ accountId, kind: "back-in-stock", ref: k.slice(BASE_KEY + 1), status: 422 });
   const { rows } = await (await db()).query(bad ? `DELETE FROM store_signups WHERE ${mine}` : `UPDATE store_signups SET claim_key = NULL, claimed_at = NULL, key_at = NULL WHERE ${mine}`, [accountId, keys]);
   settled(rows, false);
   if (bad) for (const x of rows) answers.refused.delete(String(x.id));

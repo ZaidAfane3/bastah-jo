@@ -159,3 +159,16 @@
 
 /* a long name wraps instead of pushing the card wider */
 .cm-name h3 { overflow-wrap: anywhere; }
+
+/* on a phone (the app's own): the three totals side by side, so his campaigns start on the first screen, the figures' names
+   a size larger, and "View" on a thumb's height */
+@media (max-width: 767.98px) {
+  .cm button.cm-view { height: 44px; border-radius: 22px; }
+  @container (max-width: 600px) {
+    .cm-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cm-total { padding: 12px 10px 17px; }
+    .cm-total-num { font-size: 24px; line-height: 32px; }
+    .cm-ghost-num { width: 40px; height: 22px; margin: 5px 0; }
+    .cm-step span { font-size: 11px; }
+  }
+}

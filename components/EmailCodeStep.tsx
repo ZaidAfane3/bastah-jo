@@ -355,7 +355,7 @@ export function EmailCodeStep({
           {busy === "check" ? w.checking : w.verify}
         </button>
       </form>
-      <div className="flex flex-col items-start gap-3 text-sm">
+      <div className="flex flex-col items-start gap-3 text-sm max-sm:gap-0 max-sm:[&>button]:min-h-[44px]">
         {/* no new code helps while locked: the button goes, and the message says how long to wait */}
         {!byRecovery && !locked && (
           <button type="button" onClick={() => void resend()} disabled={!!busy || left > 0} className="font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline">

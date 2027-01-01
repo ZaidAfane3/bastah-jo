@@ -3,11 +3,13 @@ import { latin } from "@/components/digits";
 import { staffPasswordProblem } from "@/components/diwan/staffRules";
 import { answer, checkPassword, guarded, hashPassword, noteSigninPlace, readJson, sameOrigin, signInTries, tooMany, tooManyFor } from "@/server/auth";
 import { formOk } from "@/server/forms";
+import { inOne } from "@/server/connect/access";
 import { emailKey } from "@/server/crypto";
 import { db } from "@/server/db";
 import { freshCodeMail } from "@/server/email";
 import { checkCodeFor } from "@/server/emailVerify";
 import { audit, startStaffSession } from "@/server/staff";
+import { endStaffConnections } from "@/server/staffConnect/access";
 import { endSignin, forgetDevices, rememberDevice, sendSigninCode, staffCodesOn, waitingSignin } from "@/server/staffSignin";
 
 export const dynamic = "force-dynamic";
@@ -74,11 +76,17 @@ export const POST = guarded(async (req: NextRequest) => {
   const pool = await db();
   let hash = w.passwordHash;
   if (newHash) {
-    const u = await pool.query(
-      `UPDATE staff SET password_hash = $2, must_change_password = false WHERE id = $1 AND password_hash = $3 AND active`,
-      [w.staffId, newHash, w.passwordHash],
-    );
-    if (!u.rowCount) return gone();
+    const changed = await inOne(async (c) => {
+      const u = await c.query(
+        `UPDATE staff SET password_hash = $2, must_change_password = false WHERE id = $1 AND password_hash = $3 AND active`,
+        [w.staffId, newHash, w.passwordHash],
+      );
+      if (!u.rowCount) return false;
+      /* what they connected stands on the password they had: it ends here, each with its line in the log */
+      await endStaffConnections(req, w.staffId, w.staffId, "password", c);
+      return true;
+    });
+    if (!changed) return gone();
     hash = newHash;
     /* the temporary password is dead now: every session and waiting sign-in made with it ends, so whoever else saw it
        keeps nothing (none of them was ever signed in: a temporary password never opened Diwan without this step) */

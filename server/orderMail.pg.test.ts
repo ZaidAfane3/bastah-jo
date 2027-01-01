@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Resend: how many it still takes now (then 429), the answer it gives instead, and what it was sent under which key */
-const resend = { takes: Infinity, status: 0, went: [] as { to: string; key: string }[], turns: 0 };
+const resend = { takes: Infinity, status: 0, went: [] as { to: string; key: string; subject: string; text: string }[], turns: 0 };
 vi.mock("./resendPace", () => ({ PACE_MS: 0, resendTurn: async () => void resend.turns++ }));
 vi.stubEnv("RESEND_API_KEY", "x");
 vi.stubEnv("EMAIL_FROM", "Bastah <no-reply@example.test>");
@@ -12,7 +12,8 @@ vi.stubGlobal("fetch", async (url: string, o: { headers: Record<string, string>;
   if (resend.status) return new Response("{}", { status: resend.status });
   if (resend.takes <= 0) return new Response("{}", { status: 429 });
   resend.takes--;
-  resend.went.push({ to: JSON.parse(o.body).to[0], key: o.headers["Idempotency-Key"] });
+  const mail = JSON.parse(o.body);
+  resend.went.push({ to: mail.to[0], key: o.headers["Idempotency-Key"], subject: mail.subject, text: mail.text });
   return new Response("{}");
 });
 
@@ -92,7 +93,7 @@ describe.skipIf(!ok)("the emails of many orders", () => {
     expect(resend.went).toHaveLength(41);
   }, 60_000);
 
-  it("one whose answer was lost goes again under its key; one Resend won't take is left; one cancelled since is not sent", async () => {
+  it("one whose answer was lost goes again under its key; one Resend won't take is left; one cancelled since is told only that", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const [a, b] = await orders(2);
     resend.status = 500;
@@ -106,11 +107,31 @@ describe.skipIf(!ok)("the emails of many orders", () => {
     await sweep();
     expect(await waiting()).toBe(0);
     const claims = async (o: string) => (await pool.query(`SELECT step FROM store_order_notices_sent WHERE order_id = $1`, [o])).rows.map((r) => r.step);
-    expect([await claims(a), await claims(b)]).toEqual([["confirmed"], []]);
+    expect([await claims(a), await claims(b)]).toEqual([["confirmed"], ["cancelled"]]);
     const [c] = await orders(1);
     resend.status = 422;
     await so.setStoreOrderStatus(id, c, "processing", "pending");
     await settled();
     expect([await waiting(), await claims(c), resend.went]).toEqual([0, [], []]);
+  }, 60_000);
+
+  it("a cancelled order's customer is told once, with a button to that order; one put back before it went is not", async () => {
+    const [a, b] = await orders(2);
+    await so.setStoreOrderStatus(id, a, "cancelled", "pending");
+    await vi.waitFor(() => expect(resend.went).toHaveLength(1));
+    const number = (await pool.query(`SELECT number FROM store_orders WHERE id = $1`, [a])).rows[0].number;
+    expect(resend.went[0].subject).toContain("أُلغي طلبك");
+    expect(resend.went[0].text).toContain(`?account=orders#o=${number}`);
+    await so.setStoreOrderStatus(id, a, "pending", "cancelled");
+    await so.setStoreOrderStatus(id, a, "cancelled", "pending");
+    await settled();
+    expect(resend.went).toHaveLength(1);
+    resend.takes = 0;
+    await so.setStoreOrderStatus(id, b, "cancelled", "pending");
+    await settled();
+    await so.setStoreOrderStatus(id, b, "pending", "cancelled");
+    resend.takes = Infinity;
+    await sweep();
+    expect([resend.went.length, await waiting()]).toEqual([1, 0]);
   }, 60_000);
 });

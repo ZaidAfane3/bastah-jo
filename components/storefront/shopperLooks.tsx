@@ -7,7 +7,6 @@ import { svg } from "./ShopperAccount";
 
 export const P = {
   megaphone: <svg {...svg} className="h-5 w-5"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z" /><path d="M16 9a3.5 3.5 0 0 1 0 6M18.5 6.5a7 7 0 0 1 0 11" /></svg>,
-  userX: <svg {...svg} className="h-5 w-5"><circle cx="10" cy="8" r="4" /><path d="M3 21a7 7 0 0 1 12.5-4.3M17 15l4 4M21 15l-4 4" /></svg>,
   chevron: <svg {...svg} className="h-4 w-4 rtl:-scale-x-100"><path d="m9 6 6 6-6 6" /></svg>,
   shield: <svg {...svg} className="h-5 w-5"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>,
 };

@@ -25,7 +25,7 @@ vi.mock("./notifications", () => ({ getNotifications: () => now.notices, onNotif
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang: "en" }) }));
 vi.mock("./DashModal", () => ({ DashModal: () => null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
-vi.mock("./MerchantPopup", () => ({
+vi.mock("./popupSlot", () => ({
   popupSlot: now.slot, onPopupSlot: on, popupSlotChanged: () => {},
   onPages: (p: string, all: string[]) => all.some((x) => p === x || p.startsWith(`${x}/`)),
   watchStarted: () => ({ busy: () => now.busy, stop: () => {} }),

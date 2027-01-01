@@ -158,6 +158,14 @@ function Details({ kind }: { kind: LegalKind }) {
       </div>
       <nav className="lgl-toc" aria-label={LEGAL_WORDS.contents[lang]}>
         <p className="lgl-small">{LEGAL_WORDS.contents[lang]}</p>
+        {/* on a phone the list folds under this line, so the text starts sooner; the list stands beside it, not in it, so
+            wider screens show it whatever its state, with no script (legal.css) */}
+        <details className="lgl-fold">
+          <summary>
+            {LEGAL_WORDS.contents[lang]}
+            <Icon><path d="M12 5V19M5 12H19" /></Icon>
+          </summary>
+        </details>
         <ol ref={list} style={{ "--n": doc.sections.length } as React.CSSProperties}>
           {doc.sections.map((s, i) => (
             <li key={i}><a href={`#part-${i + 1}`} aria-current={i === at ? "true" : undefined}><i>{two(i)}</i>{s.title[lang]}</a></li>

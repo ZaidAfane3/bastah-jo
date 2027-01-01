@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSaid, useSending } from "../useSending";
 import { secondsText } from "../arCount";
 import { codeDigits } from "../digits";
+import { seeOpened } from "../seeOpened";
 import { supportLinks, usePublicSettings } from "../platformPublic";
 import { EMAIL_MAX } from "../limits";
 import { longCode, LongCodeInput, longReady } from "../LongCode";
@@ -39,6 +40,10 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
   useEffect(() => {
     (step === "code" ? codeBox : emailBox).current?.focus({ preventScroll: true });
   }, [step, long]);
+  /* what went wrong, and the button under it: over the keyboard on a phone */
+  useEffect(() => {
+    if (error) seeOpened(form.hold.current?.querySelector("[data-save-state]"));
+  }, [error, form.hold]);
   const why = (status: number, result: unknown) => (result === "slow-down" || status === 429 ? w.slow : result === "off" ? w.off : result === "invalid" ? w.errEmail : w.net);
 
   const send = async () => {
@@ -79,7 +84,8 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
       <div className={`${card} p-5 sm:p-6`} style={cardRadius}>
         <span className="mb-3 grid h-10 w-10 place-items-center rounded-full" style={{ background: TINT }}>{I.user}</span>
         <h1 className="mb-2 text-xl font-extrabold text-[var(--sf-title,var(--sf-text))]" style={{ fontFamily: "var(--sf-heading)" }}>{step === "email" ? w.signIn : w.codeTitle}</h1>
-        <p className="mb-4 text-sm leading-relaxed opacity-75">{w.together}</p>
+        {/* (not over the code on a phone: it would push Confirm, and what went wrong, under the keyboard) */}
+        <p className={`mb-4 text-sm leading-relaxed opacity-75 ${step === "code" ? "max-md:hidden" : ""}`}>{w.together}</p>
         <form
           ref={form.hold}
           noValidate
@@ -107,7 +113,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
                 className={`${field} text-start`}
                 style={fieldRadius}
               />
-              <p id="shopper-email-hint" className="mt-2 text-xs opacity-60">{w.emailHint}</p>
+              <p id="shopper-email-hint" className="mt-2 text-xs opacity-60 max-md:opacity-75">{w.emailHint}</p>
             </>
           ) : (
             <>
@@ -135,7 +141,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
                   style={fieldRadius}
                 />
               )}
-              <button type="button" onClick={() => { setLong(!long); setCode(""); }} className="mt-3 min-h-8 text-sm font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{long ? w.toDigits : w.toLong}</button>
+              <button type="button" onClick={() => { setLong(!long); setCode(""); }} className="mt-3 min-h-8 text-sm max-md:relative max-md:-mb-2 max-md:mt-1 max-md:min-h-11 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{long ? w.toDigits : w.toLong}</button>
             </>
           )}
           {error && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{error}</p>}
@@ -146,15 +152,15 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
         </form>
         {step === "code" ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-            <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className="min-h-8 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline disabled:font-medium disabled:text-sf-text/50 disabled:no-underline">
+            <button type="button" disabled={wait > 0 || form.busy} onClick={() => void send()} className="min-h-8 font-bold max-md:min-h-11 text-[var(--sf-primarytext,var(--sf-primary))] hover:underline disabled:font-medium disabled:text-sf-text/50 disabled:no-underline">
               {wait > 0 ? w.resendIn.replace("{s}", secondsText(wait, lang)) : w.resend}
             </button>
-            <button type="button" disabled={form.busy} onClick={() => setStep("email")} className="min-h-8 font-semibold opacity-70 hover:underline">{w.changeEmail}</button>
+            <button type="button" disabled={form.busy} onClick={() => setStep("email")} className="min-h-8 font-semibold max-md:min-h-11 opacity-70 hover:underline">{w.changeEmail}</button>
             {/* the answer is the same whether a code went or not (it would tell who has an account), so this is always here */}
             {support.mailto && <p className="mt-2 w-full text-xs leading-relaxed opacity-75 [overflow-wrap:anywhere]">{w.noCode} <a href={support.mailto} dir="ltr" className="inline-block font-bold underline">{support.email}</a></p>}
           </div>
         ) : (
-          <p className="mt-4 text-xs leading-relaxed opacity-60">{w.madeByOrder}</p>
+          <p className="mt-4 text-xs leading-relaxed opacity-60 max-md:opacity-75">{w.madeByOrder}</p>
         )}
       </div>
     </div>

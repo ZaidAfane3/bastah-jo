@@ -60,7 +60,7 @@ export function RefreshButton({ busy, onClick, label, title }: { busy: boolean; 
       disabled={busy}
       aria-label={label}
       title={title ?? label}
-      className="grid h-8 w-8 place-items-center rounded-full text-primary transition hover:bg-primary/10 disabled:cursor-progress"
+      className="grid h-8 w-8 max-md:-my-1.5 max-md:h-[44px] max-md:w-[44px] max-md:shrink-0 place-items-center rounded-full text-primary transition hover:bg-primary/10 disabled:cursor-progress"
     >
       <svg viewBox="0 0 24 24" className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8" />
@@ -90,7 +90,7 @@ export function InfoTip({ info: h, align = "start" }: { info: HelpInfo; align?: 
         aria-describedby={tipId}
         aria-label={h.title}
         onKeyDown={(e) => e.key === "Escape" && (e.currentTarget as HTMLButtonElement).blur()}
-        className="grid h-5 w-5 place-items-center rounded-full bg-primary/20 text-[11px] font-bold text-primary outline-none transition hover:bg-ink hover:text-onink focus-visible:ring-2 focus-visible:ring-primary"
+        className="grid h-5 w-5 place-items-center max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-[''] rounded-full bg-primary/20 text-[11px] font-bold text-primary outline-none transition hover:bg-ink hover:text-onink focus-visible:ring-2 focus-visible:ring-primary"
       >
         ?
       </button>

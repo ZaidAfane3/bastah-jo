@@ -822,7 +822,7 @@ async function giveBack(pool: Pool, id: string, hashes: string[]): Promise<void>
 
 /** Ends a campaign still sending (stopped by staff, the store suspended or its plan ended, email gone): the readers not reached yet are
     counted `left` and their addresses emptied. A batch already handed to Resend still counts what it sent. */
-async function endCampaign(id: string, status: "failed" | "stopped", note: string, staffId: string | null = null): Promise<boolean> {
+async function endCampaign(id: string, status: "failed" | "stopped", note: string, staffId: string | null = null, log?: (c: Q, left: number) => Promise<void>): Promise<boolean> {
   const pool = await db();
   const c = await pool.connect();
   try {
@@ -837,6 +837,7 @@ async function endCampaign(id: string, status: "failed" | "stopped", note: strin
     }
     const left = await c.query(`UPDATE store_campaign_recipients SET status = $2, contact = NULL WHERE campaign_id = $1 AND status = 'waiting'`, [id, status === "failed" ? "failed" : "skipped"]);
     await count(c, id, status === "failed" ? { failed: left.rowCount ?? 0 } : { skipped: left.rowCount ?? 0 });
+    await log?.(c, left.rowCount ?? 0);
     await c.query("COMMIT");
     return true;
   } catch (e) {
@@ -1053,10 +1054,17 @@ export async function staffCampaign(id: string): Promise<(StaffCampaignRow & Cam
 }
 
 /** Stops a campaign that is sending (Diwan): what is not sent yet never goes. Gives its store and subject (for the log
-    and the merchant's notice), or null when it isn't sending. */
-export async function stopCampaign(id: string, staffId: string): Promise<{ accountId: string; subject: string; channel: CampaignChannel } | null> {
+    and the merchant's notice), or null when it isn't sending. `log`: writes its line in the log, saved with the stop or
+    not at all; `left`: how many never get it. */
+export async function stopCampaign(id: string, staffId: string, log: (c: Q, s: StoppedCampaign, left: number) => Promise<void> = async () => {}): Promise<StoppedCampaign | null> {
   if (!/^\d{1,18}$/.test(id)) return null;
-  if (!(await endCampaign(id, "stopped", "dukkan", staffId))) return null;
-  const s = await sendingOf(await db(), id);
-  return s ? { accountId: s.accountId, subject: s.content.subject || cutText(s.content.body.replace(/\s+/g, " "), 60), channel: s.channel } : null;
+  let out: StoppedCampaign | null = null;
+  const ended = await endCampaign(id, "stopped", "dukkan", staffId, async (c, left) => {
+    const s = await sendingOf(c, id);
+    if (!s) return;
+    out = { accountId: s.accountId, subject: s.content.subject || cutText(s.content.body.replace(/\s+/g, " "), 60), channel: s.channel };
+    await log(c, out, left);
+  });
+  return ended ? out : null;
 }
+type StoppedCampaign = { accountId: string; subject: string; channel: CampaignChannel };

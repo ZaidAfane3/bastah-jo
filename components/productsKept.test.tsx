@@ -133,7 +133,7 @@ const storage = {
   },
 };
 const win = Object.assign(new EventTarget(), { setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, localStorage: storage, sessionStorage: storage, location: new URL("https://x.test/products"), history: { replaceState() {} }, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) });
-Object.assign(globalThis, { HTMLElement: class {}, window: win, localStorage: storage, sessionStorage: storage, document: Object.assign(new EventTarget(), { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], body: { style: {} }, title: "" }) });
+Object.assign(globalThis, { HTMLElement: class {}, window: win, localStorage: storage, sessionStorage: storage, document: Object.assign(new EventTarget(), { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], documentElement: { dataset: {} }, body: { style: {} }, title: "" }) });
 vi.stubGlobal("requestAnimationFrame", () => 0);
 vi.stubGlobal("cancelAnimationFrame", () => {});
 

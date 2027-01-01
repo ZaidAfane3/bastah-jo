@@ -24,6 +24,7 @@ import { leftAfter, readDraft, saveDraft, sendingNow, sendOnce, type TicketDraft
 import { useTicketStream } from "@/components/ticketStream";
 import { CATEGORY, KIND, PRIORITY, PRIORITY_ORDER, STATUS, STATUS_ORDER, systemLine, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
 import { STAFF_TEXT } from "../limits";
+import { PHONE } from "../scrollLock";
 
 /* what a ticket's picture may be on the server (server/tickets.ts checkPictures): safe.ts imageRules.ticket */
 const TICKET_PICTURE_RULE = imageRules.ticket;
@@ -497,7 +498,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
         <span className="mt-0.5 whitespace-nowrap rounded-xl bg-primary/10 px-3 py-1.5 text-lg font-extrabold text-primary ring-1 ring-primary/25">
           {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="font-mono">#{tk.number}</span>
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-full">
           <h1 className="break-words text-2xl font-bold">{tk.subject}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone={KIND[tk.kind].tone}>{t(KIND[tk.kind].en, KIND[tk.kind].ar)}</Badge>
@@ -668,6 +669,8 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
     const h = Math.min(el.scrollHeight, 160);
     el.style.height = `${h}px`;
     setTall(h > 44);
+    /* on a phone the buttons are under the field: the keyboard keeps only the field in sight, so a longer text pushed Send out */
+    if (document.activeElement === el && window.matchMedia?.(PHONE).matches) el.form?.scrollIntoView({ block: "nearest" });
   }, [text, mode]);
 
   const ibtn = (on = false) =>
@@ -700,7 +703,8 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
       )}
       {picNote && <p className="mb-2 text-xs text-amber-700">{picNote}</p>}
       {err && <p role="alert" className="mb-2 text-xs text-red-600">{err}</p>}
-      <div className="flex items-end gap-2">
+      {/* on a phone the text has a row of its own, over the buttons */}
+      <div className="flex items-end gap-2 max-sm:flex-wrap">
         <button
           type="button"
           aria-pressed={note}
@@ -768,7 +772,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
           maxLength={STAFF_TEXT.ticketReply}
           aria-label={note ? t("Internal note", "ملاحظة داخلية") : t("Reply to merchant", "الرد على التاجر")}
           placeholder={note ? t("Write a note for the team…", "اكتب ملاحظة للفريق…") : t("Write a reply and press Send…", "اكتب ردًا واضغط إرسال…")}
-          className={`min-h-[38px] min-w-0 flex-1 resize-none border px-3.5 py-[8px] text-[14px] leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--brand)/.2)] ${
+          className={`min-h-[38px] min-w-0 flex-1 resize-none max-sm:order-first max-sm:min-h-[44px] max-sm:basis-full border px-3.5 py-[8px] text-[14px] leading-[1.45] outline-none transition-[border-color,box-shadow,border-radius] placeholder:text-dk-muted focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--brand)/.2)] ${
             tall ? "rounded-[18px]" : "rounded-full"
           } ${note ? "border-amber-400 bg-[#fff6c9] text-[#5c4a00]" : "border-dk-line bg-white"}`}
         />
@@ -778,7 +782,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
             state={noteSave.state}
             /* not faded while it says "Saved" (the box is empty by then) */
             disabled={busy || (!text.trim() && !pics.length && noteSave.state === "idle")}
-            className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-amber-500 px-4 text-[13px] font-semibold text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[38px] shrink-0 items-center gap-2 max-sm:ms-auto max-sm:h-[44px] rounded-full bg-amber-500 px-4 text-[13px] font-semibold text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="inline-flex items-center gap-2">
               {lockIcon}
@@ -786,7 +790,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
             </span>
           </StatefulButton>
         ) : (
-          <button type="submit" className="dk-btn dk-btn--ink h-[38px] shrink-0" disabled={busy || (!text.trim() && !pics.length)}>
+          <button type="submit" className="dk-btn dk-btn--ink h-[38px] shrink-0 max-sm:ms-auto" disabled={busy || (!text.trim() && !pics.length)}>
             {busy ? t("Sending…", "جارٍ الإرسال…") : t("Send", "إرسال")}
           </button>
         )}

@@ -11,10 +11,13 @@ import { listStoreCarts } from "./storeCarts";
 import { visitStats } from "./storeVisits";
 import type { Q } from "./wallet";
 
+type StoreInputs = Awaited<ReturnType<typeof storeInputs>>;
+
 /** Where a store's months come from on the server, for one request: the Reports page and its files
     (app/api/closed-months) and an app the merchant connected (server/connect/tools.ts) read the same numbers. `want`:
-    only that much of a saved month is read (server/closedMonthRows.ts). */
-export async function monthSource(id: string, now: number, want: Want): Promise<MonthSource> {
+    only that much of a saved month is read (server/closedMonthRows.ts). `inputs`: the store as it is now, the one read
+    its open month is worked out from. */
+export async function monthSource(id: string, now: number, want: Want): Promise<MonthSource & { inputs: () => Promise<StoreInputs> }> {
   const c = (await db()) as unknown as Q;
   const cur = monthOf(now);
   /* the closed months read for this request (each read once; a month not closable yet is never in it) */
@@ -29,10 +32,11 @@ export async function monthSource(id: string, now: number, want: Want): Promise<
     return new Map(months.filter((m) => known.has(m)).map((m) => [m, known.get(m) as ClosedMonthData]));
   };
   /* the store's orders, products and visits now (every month worked out now reads the same ones) */
-  let base: Promise<[Awaited<ReturnType<typeof storeInputs>>, VisitStats | null]> | null = null;
+  let base: Promise<[StoreInputs, VisitStats | null]> | null = null;
   const baseOf = () => (base ??= Promise.all([markBook(id, c).then((book) => storeInputs(id, c, book)), visitStats(id).catch(() => null)]));
   return {
     closed,
+    inputs: async () => (await baseOf())[0],
     hashKey: keepKey,
     run: paced,
     /* a month worked out now from its OWN input (C1): the open month as it is now, with this month's carts; a month that

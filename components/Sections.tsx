@@ -669,6 +669,8 @@ export function FinalCta() {
     <section className="sec sec--tight">
       <div className="wrap">
         <div className="cta on-dark" data-rv="">
+          {/* its three drifting lights (home.css ctaGlow1-3) */}
+          <span className="cta__glow" aria-hidden="true"><i /><i /><i /></span>
           <h2 className="h2">
             <Headline h={c.title} />
           </h2>
