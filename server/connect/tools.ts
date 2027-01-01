@@ -1,6 +1,6 @@
-import { monthsOfPeriod, monthOf, periodFigures, bestSellers, type PageFigures } from "@/components/closedMonths";
+import { monthsOfPeriod, monthOf, periodFigures, bestSellers, type MonthSource, type PageFigures } from "@/components/closedMonths";
 import { searchMatches } from "@/components/foldText";
-import { jordanDayKey, storeToday } from "@/components/jordanTime";
+import { dayNumberOfKey, dayNumberStart, jordanDayKey, storeToday } from "@/components/jordanTime";
 import { partsOf } from "@/components/orderFacts";
 import { STATUS_KEYS, type StatusKey } from "@/components/orderKeys";
 import { feeIsOpen } from "@/components/feeOpen";
@@ -11,13 +11,19 @@ import { colourStock, inBin, inLang, isUnlimited, KNOWN_CITIES, productColours }
 import { storeAddress } from "@/components/siteAddress";
 import { savedCategories } from "@/components/store/categories";
 import { categorySearchNames } from "@/components/storefront/categories";
+import { mapSteps } from "@/components/steps";
+import { handFactsOf, localRows, serverRows, type StoreOrderRow } from "@/components/storeOrderRows";
+import { STORE_ORDERS_CAP } from "@/components/orderCut";
 import { backEntries, cleanPeriod, fromFils, isPaid, toFils, type Period } from "@/components/storeNumbers";
-import { storeInputs } from "../closedMonths";
+import { ownOrdersIn, productsIn } from "../closedMonths";
 import { db } from "../db";
 import { monthSource } from "../periodSource";
+import { paced, pause } from "../pause";
 import { ordersPaused, planEnded, planOf, reportsStart } from "../plans";
+import { orderFactsFor } from "../reportData";
 import { readSetting } from "../settings";
 import { savedValue } from "../store/values";
+import { lastStoreOrders, plainStoreOrders, sumStoreOrders } from "../storeOrders";
 import type { Q } from "../wallet";
 
 /* What an app the merchant connected can ask of his store (app/api/mcp): five questions, each only read. The numbers come
@@ -159,23 +165,64 @@ export function figuresOut(f: PageFigures): Json {
   };
 }
 
-const inputs = async (id: string) => storeInputs(id, (await db()) as unknown as Q);
+/* A question reads only what its answer needs: a store's whole history is gone through for its figures alone, never for
+   one order, a page of them or its products. What is shown is read as the figures read it (server/closedMonths.ts
+   storeInputs), so the same order says the same everywhere. */
+const saved = async (id: string, key: string) => (await savedValue((await db()) as unknown as Q, id, key)) ?? undefined;
+const productsOf = async (id: string) => productsIn(await saved(id, "seen-products"));
+const ownOrders = async (id: string) => ownOrdersIn(await saved(id, "seen-orders"));
+/* `some` of his own orders with what their history says (`all` his own: two saved with one number share it) */
+async function ownRows(id: string, all: Order[], some: Order[]): Promise<StoreOrderRow[]> {
+  const numbers = new Set(some.map((o) => o.id));
+  const { hand } = await orderFactsFor((await db()) as never, id, [], all.filter((o) => numbers.has(o.id)));
+  return localRows(some, handFactsOf(Object.fromEntries(hand)), false);
+}
+const ownOrder = async (id: string, n: number) => {
+  const own = (await ownOrders(id)).filter((x) => x.id === n);
+  return (await ownRows(id, own, own.slice(0, 1)))[0];
+};
+
+/* how many orders a search goes through at a time, with a pause between (server/pause.ts) */
+const LOOK = 500;
+/* how far down a list the database is asked for its orders; further, the search goes through them all */
+const DEEP = 1000;
+/** Every store order as a search needs it (server/storeOrders.ts plainStoreOrders), up to the most the figures read.
+    `cutBefore`: as storeInputs gives it */
+async function lookAt(id: string, want: { city: boolean; items: boolean }): Promise<{ orders: StoreOrderRow[]; cutBefore: number | null }> {
+  const orders: StoreOrderRow[] = [];
+  let before: string | null = null;
+  for (let read = LOOK; ; read += LOOK) {
+    const got = await plainStoreOrders(id, LOOK, before, want);
+    for (const o of serverRows(got.orders)) orders.push(o);
+    before = got.next;
+    if (!before) return { orders, cutBefore: null };
+    if (read >= STORE_ORDERS_CAP) return { orders, cutBefore: orders.reduce((t, o) => (o.created > 0 && o.created < t ? o.created : t), Date.now()) };
+    await pause();
+  }
+}
+/** The store orders a list with no city and no product may show, down to its first `max`, and how many it has in all;
+    null when the database can't find them just as the list would: too far down, or more orders than the figures read */
+async function lastAsked(id: string, max: number, status: StatusKey | null, from: string, to: string): Promise<{ orders: StoreOrderRow[]; total: number } | null> {
+  const [first, last] = [from, to].map((d) => (d ? dayNumberOfKey(d) : null));
+  if (max > DEEP || (from && first === null) || (to && last === null)) return null;
+  const { orders, total, all } = await lastStoreOrders(id, max, { status, from: first === null ? null : dayNumberStart(first), until: last === null ? null : dayNumberStart(last + 1) });
+  return all <= STORE_ORDERS_CAP ? { orders: serverRows(orders), total } : null;
+}
 const kept = (products: Product[]) => products.filter((p) => !inBin(p));
 /* newest first, then by number: the same order on every page */
 const newest = (orders: Placed[]) => [...orders].sort((a, b) => placedAt(b) - placedAt(a) || b.id - a.id);
 /* a saved city is in the language of the checkout it came from: found by either name */
 const inCity = (o: Placed, q: string, cities: Cities) => o.fulfil !== "pickup" && !!o.city && searchMatches([inLang(o.city, cities, "en"), inLang(o.city, cities, "ar")], q);
-const page = <T>(all: T[], from: number, out: (x: T) => Json) => ({ total: all.length, ...(from + PAGE < all.length ? { next_start: from + PAGE } : {}), list: all.slice(from, from + PAGE).map((x) => out(x)) });
+const page = (total: number, from: number, list: Json[]) => ({ total, ...(from + PAGE < total ? { next_start: from + PAGE } : {}), list });
 /* not every order could be read (components/orderCut.ts) */
 const cutNote = (before: number | null) => (before === null ? {} : { note: `Orders before ${jordanDayKey(before)} are not included.` });
 
-async function report(id: string, asked: string): Promise<Json> {
-  const now = Date.now();
+async function report(id: string, asked: string, now = Date.now(), src?: MonthSource): Promise<Json> {
   const p = periodArg(asked, now);
   const plan = await planOf(id);
   const oldest = reportsStart(plan);
   if (oldest && [...monthsOfPeriod(p, now)].sort()[0] < oldest) throw new AskAgain(`This store's plan has reports from ${oldest} on.`);
-  const { figures, prev, months, cutBefore } = await periodFigures(p, now, await monthSource(id, now, "figures"));
+  const { figures, prev, months, cutBefore } = await periodFigures(p, now, src ?? (await monthSource(id, now, "figures")));
   const open = months.some((m) => m.month === monthOf(now));
   return {
     period: asked || monthOf(now),
@@ -205,7 +252,10 @@ export const TOOLS: readonly Tool[] = [
     run: async (id) => {
       const { rows } = await (await db()).query(`SELECT name, slug, published, paused FROM shops WHERE account_id = $1`, [id]);
       const s = rows[0];
-      const [{ orders, products, cutBefore }, month, plan] = [await inputs(id), await report(id, ""), await planOf(id)];
+      /* (the store is read once: the counts below are of the same orders and products as this month's figures) */
+      const now = Date.now();
+      const src = await monthSource(id, now, "figures");
+      const [month, { orders, products, cutBefore }, plan] = [await report(id, "", now, src), await src.inputs(), await planOf(id)];
       const list = kept(products);
       /* orders he added himself and took out: "Deleted" on his page, kept as cancelled */
       const deleted = orders.filter((o) => (o as Placed).deletedWhy).length;
@@ -242,15 +292,34 @@ export const TOOLS: readonly Tool[] = [
     }),
     run: async (id, a) => {
       const [status, from, to, product, city, at] = [oneOfArg(a, "status", STATUS_KEYS), dayArg(a, "from"), dayArg(a, "to"), textArg(a, "product"), textArg(a, "city"), numberArg(a, "start", 0, 1_000_000, 0)];
-      const [{ orders, products, cutBefore }, cities] = [await inputs(id), await cityList()];
+      const last = product || city ? null : await lastAsked(id, at + PAGE, status, from, to);
+      const { orders, cutBefore } = last ? { orders: last.orders, cutBefore: null } : await lookAt(id, { city: !!city, items: !!product });
+      const [own, products, cities] = [await ownOrders(id), product ? await productsOf(id) : [], await cityList()];
       /* an order line keeps one name: its product has both */
       const names = new Map(products.map((p) => [p.id, [p.name, p.nameAr, p.nameEn]]));
-      const isOf = (i: OrderItem) => searchMatches([i.name, ...(i.id === undefined ? [] : names.get(i.id) ?? [])], product);
-      const found = newest(orders as Placed[]).filter((o) => {
+      /* (a store sells the same few products over and over: each is looked at once) */
+      const known = new Map<string, boolean>();
+      const isOf = (i: OrderItem) => {
+        const key = `${i.id} ${i.name}`;
+        const yes = known.get(key) ?? searchMatches([i.name, ...(i.id === undefined ? [] : names.get(i.id) ?? [])], product);
+        known.set(key, yes);
+        return yes;
+      };
+      const fits = (o: Placed) => {
         const day = jordanDayKey(placedAt(o));
         return (!status || o.status === status) && (!from || day >= from) && (!to || day <= to) && (!product || !!o.items?.some(isOf)) && (!city || inCity(o, city, cities));
-      });
-      return { ...page(found, at, (o) => orderOut(o, cities)), ...cutNote(cutBefore) };
+      };
+      const found = newest(await paced(mapSteps([...orders, ...own], (o) => (fits(o) ? o : undefined)))) as StoreOrderRow[];
+      const total = last ? last.total + found.filter((o) => !o.serverId).length : found.length;
+      /* only the orders shown are read whole, and shown in their place (one changed since the search went by and no
+         longer asked for is left out) */
+      const shown = found.slice(at, at + PAGE);
+      const ids = shown.flatMap((o) => o.serverId ?? []);
+      const store = new Map(ids.length ? serverRows(await sumStoreOrders(id, { ids })).map((o) => [o.serverId, o]) : []);
+      const mine = shown.filter((o) => !o.serverId);
+      const mineNow = await ownRows(id, own, mine);
+      const list = shown.map((o) => (o.serverId ? store.get(o.serverId) : mineNow[mine.indexOf(o)])).filter((o) => !!o && fits(o)) as Placed[];
+      return { ...page(total, at, list.map((o) => orderOut(o, cities))), ...cutNote(cutBefore) };
     },
   },
   {
@@ -260,7 +329,8 @@ export const TOOLS: readonly Tool[] = [
     inputSchema: object({ number: { type: "integer", minimum: 1 } }, ["number"]),
     run: async (id, a) => {
       const n = numberArg(a, "number", 1, 999_999_999, 0);
-      const o = (await inputs(id)).orders.find((x) => x.id === n);
+      /* a store order comes before one of his own with its number, as in the list of both */
+      const o = serverRows(await sumStoreOrders(id, { number: n }))[0] ?? (await ownOrder(id, n));
       if (!o) throw new AskAgain(n ? `This store has no order ${n}.` : `"number" is needed.`);
       return orderOut(o as Placed, await cityList());
     },
@@ -273,10 +343,10 @@ export const TOOLS: readonly Tool[] = [
     run: async (id, a) => {
       const [text, category, stock, at] = [textArg(a, "text"), textArg(a, "category"), oneOfArg(a, "stock", ["in", "low", "out"] as const), numberArg(a, "start", 0, 1_000_000, 0)];
       const list = category ? savedCategories(await savedValue((await db()) as unknown as Q, id, "seen-categories")) : [];
-      const found = kept((await inputs(id)).products).filter(
+      const found = kept(await productsOf(id)).filter(
         (p) => (!text || searchMatches([p.name, p.nameAr, p.nameEn, p.brand, p.sku, ...Object.values(p.skus ?? {})], text)) && (!category || categorySearchNames(p.categories, list).some((c) => searchMatches([c], category))) && (!stock || stockWord(p) === stock),
       );
-      return page(found, at, productOut);
+      return page(found.length, at, found.slice(at, at + PAGE).map(productOut));
     },
   },
   {
