@@ -8,7 +8,7 @@ import { WAITED_TOO_LONG } from "@/components/diwan/emailKinds";
 import {
   contactMessageEmail, documentStatusEmail, freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaidEmail, planPaymentRefusedEmail, extraDaysEmail, themePaidEmail, themePaymentRefusedEmail, type EmailLang, type EmailWords, orderPlacedEmail, returnRequestedEmail, shipFailedEmail, shopReactivatedEmail, shopSuspendedEmail,
   creditsAddedEmail, creditsAdjustedEmail, creditsRefusedEmail, domainMovedEmail,
-  ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
+  phoneChangedEmail, phoneConfirmedEmail, ticketRepliedEmail, twoStepOffEmail, twoStepOnEmail, wordsIn,
 } from "./emailWords";
 import { stockAlertEmail, type ReceiptOrder } from "./emailWords";
 import { shopOf } from "./campaigns";
@@ -56,6 +56,10 @@ import type { StockAlert } from "./stockAlerts";
                                                 codes go by "email", or by "phone" to `to` (the number partly hidden,
                                                 never whole). Emailed too, so an owner who never asked for it knows,
                                                 even when someone else set it to their own phone
+     phoneConfirmed  { to }                     the account's mobile was confirmed by a code on WhatsApp (the number partly
+                                                hidden): a forgotten password's code may go there now. Emailed too, for the
+                                                same reason; only while WhatsApp codes are on (server/phoneCheck.ts)
+     phoneChanged    { from, to }               a confirmed mobile was changed in Settings (both partly hidden); the same way
      lowStock        { id, name, left }         an order took a product down to its "warn me at" number or below
      outOfStock      { id, name }               an order took a product's last piece (server/stockAlerts.ts)
      campaignStopped { subject }                Bastah's staff stopped one of his marketing campaigns while it was
@@ -87,7 +91,7 @@ import type { StockAlert } from "./stockAlerts";
    this: they are rows in announcements, shown to whoever they are for. */
 export type NotifyKind =
   | "ticketReplied" | "ticketStatus" | "documentStatus" | "shopSuspended" | "shopReactivated"
-  | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn"
+  | "paymentReceived" | "orderPlaced" | "shipDelivered" | "shipFailed" | "shipUndone" | "shipCityGone" | "payOff" | "twoStepOff" | "twoStepOn" | "phoneConfirmed" | "phoneChanged"
   | "lowStock" | "outOfStock" | "campaignStopped" | "storeBusy" | "contactMessage" | "freeUsed" | "freePaused"
   | "planEnding" | "planClosed" | "planPaymentRefused" | "extraDays" | "themePaid" | "themePaymentRefused" | "creditsAdded" | "creditsRefused" | "creditsAdjusted" | "returnRequested" | "domainMoved";
 
@@ -127,7 +131,7 @@ export function emailNotice(accountId: string | number, kind: NotifyKind, params
    Sent with sendEmailSoon: never waited for and never thrown, so an email can't slow down or undo what caused it. A
    sweep that tells many stores queues them instead (queueNoticeEmail below). */
 const EMAILED = new Set<NotifyKind>([
-  "orderPlaced", "ticketReplied", "documentStatus", "shopSuspended", "shopReactivated", "shipFailed", "twoStepOff", "twoStepOn",
+  "orderPlaced", "ticketReplied", "documentStatus", "shopSuspended", "shopReactivated", "shipFailed", "twoStepOff", "twoStepOn", "phoneConfirmed", "phoneChanged",
   /* a visitor's message from his store's contact form: the email tells him, and its button opens it to reply */
   "contactMessage",
   /* his free orders are used, and his new orders paused: he must know even if he doesn't open Bastah */
@@ -200,6 +204,10 @@ function wordsFor(kind: NotifyKind, p: Params, noticeId?: string | number): Word
       return (l) => twoStepOffEmail(l, p.by === "self");
     case "twoStepOn":
       return (l) => twoStepOnEmail(l, p.method === "phone" ? String(p.to ?? "") : "");
+    case "phoneConfirmed":
+      return (l) => phoneConfirmedEmail(l, String(p.to ?? ""));
+    case "phoneChanged":
+      return (l) => phoneChangedEmail(l, String(p.from ?? ""), String(p.to ?? ""));
     case "contactMessage": {
       /* subject: "email · phone", either one alone, as server/storeContact.ts put it */
       const ways = String(p.subject ?? "").split(" · ");

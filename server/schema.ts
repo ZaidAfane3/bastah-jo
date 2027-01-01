@@ -973,6 +973,10 @@ export const DIWAN_SCHEMA = `
      (+9627XXXXXXXX, sealed like the account's other private values: server/encryptData.ts) the merchant verified with a
      code before it was saved. It can differ from the account's own mobile. Cleared whenever 2-step is turned off. */
   ALTER TABLE accounts ADD COLUMN IF NOT EXISTS two_step_phone TEXT;
+  /* the account's mobile was shown to be its owner's by a code sent there (server/phoneCheck.ts, 1 Jan 2027): the
+     fingerprint of the number that was checked. Counts only while it equals phone_hash. Empty: unchecked, as every account
+     made before. */
+  ALTER TABLE accounts ADD COLUMN IF NOT EXISTS phone_checked_hash TEXT;
 
   /* ---------- the merchant log: what each merchant did with his account and store (server/merchantLog.ts) ----------
      Diwan's "Merchant log" and each store's page read it. Only what happened, never his products, orders or customers:

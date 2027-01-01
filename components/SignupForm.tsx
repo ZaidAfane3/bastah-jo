@@ -1,10 +1,10 @@
 "use client";
 
-import { createAccount, logIn, logInByEmail, logInCode, logInResend, loginCodeTo, madeProfile, signupCancel, signupCode, signupCodeLong, signupResend, signupWaiting } from "./accounts";
+import { createAccount, leaveSignup, logIn, logInByEmail, logInCode, logInResend, loginCodeTo, madeProfile, phoneCheckNow, signupCancel, signupCode, signupCodeLong, signupResend, signupWaiting, stillSignedInAs } from "./accounts";
 import { EmailCodeStep } from "./EmailCodeStep";
 import { useLogOut } from "./LogOut";
 import { startGuest } from "./guest";
-import { demoActive, endDemo } from "./demoSandbox";
+import { demoActive, endDemo, signedInAs } from "./demoSandbox";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { brandName, content } from "./content";
@@ -15,6 +15,9 @@ import { LangSwitch, usePrefs } from "./Prefs";
 import { thumbArea } from "./touchArea";
 import type { Lang } from "./content";
 import { isJordanMobile, phoneError, savedMobile, typedPhone } from "./phone";
+import { keepPhoneStep, phoneStep, stepOver } from "./phoneCheck";
+import { PhoneCheckStep } from "./PhoneCheckStep";
+import { merchantCall } from "./merchantApi";
 import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
 import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required";
 import { ACCOUNT_LIMITS, passwordError } from "./safeAccount";
@@ -42,6 +45,9 @@ const words = {
     loading: "Loading…",
     confirmTitle: "Confirm your email",
     changeDetails: "Change my details",
+    phoneTitle: "Confirm your mobile number",
+    phoneLater: "Continue without confirming",
+    phoneHint: "Your account is ready. You can also confirm your number later, in Settings.",
     signInCodeTitle: "Enter your sign-in code",
     backToSignIn: "Back to sign in",
     /* no time is promised: an hour's cap or a day's cap may be the one that was reached */
@@ -58,6 +64,9 @@ const words = {
     loading: "جارٍ التحميل…",
     confirmTitle: "أكّد بريدك الإلكتروني",
     changeDetails: "تعديل بياناتي",
+    phoneTitle: "أكّد رقم جوالك",
+    phoneLater: "المتابعة دون تأكيد",
+    phoneHint: "حسابك جاهز. يمكنك أيضًا تأكيد رقمك لاحقًا من الإعدادات.",
     signInCodeTitle: "أدخل رمز تسجيل الدخول",
     backToSignIn: "العودة إلى تسجيل الدخول",
     emailSlow: "أُرسلت رموز كثيرة إلى هذا البريد. حاول مرة أخرى لاحقًا.",
@@ -160,7 +169,8 @@ const tr =
     f(content[l].signup, words[l], l);
 type Errors = { name?: Msg; email?: Msg; phone?: Msg; password?: Msg; loginId?: Msg };
 
-export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {}) {
+/* `whatsapp`: a forgotten password's code can be asked for on WhatsApp too (server/phoneCheck.ts whatsappCodesOn) */
+export function SignupForm({ initialTab = "create", whatsapp = false }: { initialTab?: Tab; whatsapp?: boolean } = {}) {
   const { lang } = usePrefs();
   const c = content[lang].signup;
   const w = words[lang];
@@ -202,10 +212,30 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
   /* nor the other tab opened, a field changed or the guest way taken: the answer is about what was sent */
   const hold = useSaveHold(busy);
   /* the emailed code's page, in place of the form: signing up (the account is made once the code is right), or signing
-     in with 2-step on. It tells the form how it ended. */
-  const [codeStep, setCodeStep] = useState<{ kind: "signup" | "login"; to: string; sent: boolean; locked?: boolean; done: (r: "ok" | "cancel") => void } | null>(null);
-  const askCode = (kind: "signup" | "login", to: string, sent = true, locked = false) =>
+     in with 2-step on. It tells the form how it ended. "phone": the account is made, and its number can be checked with a
+     code by WhatsApp; whatever comes of it, he goes on. */
+  const [codeStep, setCodeStep] = useState<{ kind: "signup" | "phone" | "login"; to: string; sent: boolean; locked?: boolean; done: (r: "ok" | "cancel") => void } | null>(null);
+  const askCode = (kind: "signup" | "phone" | "login", to = "", sent = true, locked = false) =>
     new Promise<"ok" | "cancel">((done) => setCodeStep({ kind, to, sent, locked, done }));
+  /* the number's step (PhoneCheckStep.tsx). "left": another account was signed in in this browser meanwhile, or this one
+     signed out: nothing is kept for it, and the page is on its way to the sign-in form (the step stays drawn until then). */
+  const askPhone = async (email: string, meanwhile?: Promise<unknown>): Promise<"ok" | "left"> => {
+    await Promise.race([askCode("phone"), ...(meanwhile ? [meanwhile] : [])]);
+    keepPhoneStep(null);
+    if (!(await stillSignedInAs(email))) {
+      leaveSignup(email);
+      return "left";
+    }
+    setCodeStep(null);
+    return "ok";
+  };
+  const askSignupCode = async (to: string): Promise<"ok" | "cancel" | "left"> => {
+    const r = await askCode("signup", to);
+    const made = madeProfile();
+    if (r === "ok" && phoneCheckNow() && made) return askPhone(made.email);
+    setCodeStep(null);
+    return r;
+  };
   /* the field the cursor goes to once the code page has given the form its place back (it is drawn only then) */
   const focusAfterCode = useRef("");
   useEffect(() => {
@@ -242,12 +272,29 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
        (the tour lives in this tab). The page opens again with his real data, the same address (and ?next=). */
     if (demoActive()) endDemo(window.location.pathname + window.location.search);
     /* "Try the platform" needs an account first: he signs in (or up) for real, and goes to the tour after */
-    else if (q.get("next") === "demo") {
-      setTour(true);
-      setTab((t) => (q.get("tab") ? t : "login"));
-    }
     else {
-      setNextPage(dashboardNext(q.get("next")));
+      const toTour = q.get("next") === "demo";
+      if (toTour) {
+        setTour(true);
+        setTab((t) => (q.get("tab") ? t : "login"));
+      } else setNextPage(dashboardNext(q.get("next")));
+      /* The account was made in this tab and the page loaded again on its number's step: the step comes back, never an
+         empty form for an account he has. Not any more once it is confirmed (in another tab), WhatsApp codes were turned
+         off, or an hour went by: then he goes on. */
+      const kept = phoneStep();
+      if (kept && signedInAs() === kept.account.email) {
+        const goOn = () => enter("create", kept.account, toTour ? "/demo" : "/onboarding");
+        setTab("create");
+        setBusy(true);
+        const nothingToAsk = new Promise<void>((done) => void merchantCall("/api/account", "GET").then((r) => r?.status === 200 && r.data.phoneChecked !== false && done()));
+        void askPhone(kept.account.email, stepOver(kept) ? Promise.resolve() : nothingToAsk).then((r) => {
+          setBusy(false);
+          if (r === "ok") goOn();
+        });
+        return;
+      }
+      keepPhoneStep(null);
+      if (toTour) return;
       /* A sign-up of this browser still waits for its code (the page was loaded again on the code step): its code page
          comes back as it was, with no new code sent, instead of an empty form whose new send would use up another of
          the address's codes. Not when he already pressed the button meanwhile. */
@@ -257,9 +304,9 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
         setTab("create");
         setForm((f) => ({ ...f, email }));
         setBusy(true);
-        const r = await askCode("signup", email);
-        setCodeStep(null);
+        const r = await askSignupCode(email);
         setBusy(false);
+        if (r === "left") return;
         /* what was typed is gone with the old page: the account just made, as the server has it, is what setup keeps */
         if (r === "ok") enter("create", madeProfile() ?? { name: "", email, phone: "" });
       });
@@ -320,13 +367,10 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     const phone = savedMobile(form.phone);
     if (valid && tab === "create") {
       setBusy(true);
-      let r: Awaited<ReturnType<typeof createAccount>> | "cancel" = await createAccount({ email, name, phone, password: form.password, lang });
-      if (r === "code") {
-        r = await askCode("signup", email);
-        setCodeStep(null);
-      }
+      let r: Awaited<ReturnType<typeof createAccount>> | "cancel" | "left" = await createAccount({ email, name, phone, password: form.password, lang });
+      if (r === "code") r = await askSignupCode(email);
       setBusy(false);
-      if (r === "cancel") return;
+      if (r === "cancel" || r === "left") return;
       if (r === "slow-down" || r === "email-slow-down" || r === "locked") {
         /* not about one field: said under the button, where he is looking */
         setFormErr(() => tr((c, w) => (r === "slow-down" ? c.errSignupMany : r === "locked" ? w.locked : w.emailSlow)));
@@ -470,6 +514,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
           {codeStep ? (
             codeStep.kind === "signup" ? (
               <EmailCodeStep
+                key="signup"
                 title={w.confirmTitle}
                 to={codeStep.to}
                 sent={codeStep.sent}
@@ -477,7 +522,12 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                 backLabel={w.changeDetails}
                 onSubmit={async (code) => {
                   const r = await signupCode(code);
-                  if (r === "ok") codeStep.done("ok");
+                  if (r === "ok") {
+                    /* the account is made: this step ends at once, its "Change my details" with it */
+                    const account = madeProfile();
+                    if (phoneCheckNow() && account) keepPhoneStep({ account, at: Date.now() });
+                    codeStep.done("ok");
+                  }
                   /* someone took the email or mobile meanwhile, or the hour ran out: back to the form, which says so */
                   else if (r === "made") {
                     /* the account was already made with this code (another tab): it signs in the usual way */
@@ -506,8 +556,11 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
                   codeStep.done("cancel");
                 }}
               />
+            ) : codeStep.kind === "phone" ? (
+              <PhoneCheckStep title={w.phoneTitle} hint={w.phoneHint} backLabel={w.phoneLater} onDone={() => codeStep.done("ok")} />
             ) : (
               <EmailCodeStep
+                key="login"
                 title={w.signInCodeTitle}
                 to={codeStep.to}
                 sent={codeStep.sent}
@@ -532,6 +585,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
           ) : forgot ? (
             <ForgotPassword
               initial={form.loginId}
+              whatsapp={whatsapp}
               onBack={() => {
                 setForgot(false);
                 setTimeout(() => document.getElementById("s-loginId")?.focus(), 0);

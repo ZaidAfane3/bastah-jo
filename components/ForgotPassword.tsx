@@ -20,7 +20,9 @@ import { EMAIL_MAX } from "./limits";
 /* A forgotten password, on the sign-in page (SignupForm.tsx): the merchant types the email or mobile of his account, gets
    a 6-digit code there, types it, then picks a new password (app/api/auth/reset/...). When it is done the sign-in form
    signs him in with the new password (and asks for his 2-step code when it is on). Support stays one tap away at the
-   bottom, for when no code comes. Codes go by email, also for a mobile (no SMS service yet: server/sendCode.ts). */
+   bottom, for when no code comes. Codes go by email, also for a mobile (no SMS service: server/sendCode.ts). While WhatsApp
+   codes are on (`whatsapp`), he is asked where the code should go. On WhatsApp it is sent only to an account whose number is
+   checked, and by email to any other (server/passwordReset.ts): the page is never told which, so its words name both. */
 
 type Step = "contact" | "code" | "password";
 
@@ -32,6 +34,12 @@ const words = {
     contactLabel: "Email or mobile number",
     contactPh: "name@example.com or 079 123 4567",
     contactError: "Enter a valid email or a Jordan mobile number, e.g. 0791234567",
+    way: "Where should we send the code?",
+    wayEmail: "Email",
+    wayWhatsapp: "WhatsApp",
+    sentWhatsapp: "If there is an account, we sent a code: on WhatsApp if the account's number is confirmed, or else to its email.",
+    codeIntroWhatsapp: "If there is an account, enter the 6-digit code we sent on WhatsApp, or to the account's email if its number isn't confirmed. You typed",
+    emailMe: "Didn't get it on WhatsApp? Email me the code",
     send: "Send code",
     sending: "Sending…",
     sent: "If this email or number has an account, we sent a code.",
@@ -81,6 +89,12 @@ const words = {
     contactLabel: "البريد الإلكتروني أو رقم الجوال",
     contactPh: "name@example.com أو 079 123 4567",
     contactError: "أدخل بريدًا إلكترونيًا صحيحًا أو رقم جوال أردنيًا، مثل 0791234567",
+    way: "أين نرسل الرمز؟",
+    wayEmail: "البريد الإلكتروني",
+    wayWhatsapp: "واتساب",
+    sentWhatsapp: "إذا كان هناك حساب، فقد أرسلنا رمزًا: على واتساب إذا كان رقم الحساب مؤكّدًا، وإلا فإلى بريده الإلكتروني.",
+    codeIntroWhatsapp: "إذا كان هناك حساب، فأدخل الرمز المكوّن من 6 أرقام الذي أرسلناه على واتساب، أو إلى بريد الحساب إذا لم يكن رقمه مؤكّدًا. ما أدخلته",
+    emailMe: "لم يصلك على واتساب؟ أرسل الرمز إلى بريدي",
     send: "أرسل الرمز",
     sending: "جارٍ الإرسال…",
     sent: "إذا كان لهذا البريد أو الرقم حساب، فقد أرسلنا إليه رمزًا.",
@@ -165,13 +179,18 @@ async function post(path: string, body: unknown): Promise<Reply | null> {
   return r.status ? { status: r.status, result: j.result ?? "", token: j.token, via: j.via, long: j.long === true } : null;
 }
 
+type Way = "email" | "whatsapp";
+
 export function ForgotPassword({
   initial,
+  whatsapp = false,
   onBack,
   onDone,
 }: {
   /* what was typed in the sign-in form's email / mobile field */
   initial: string;
+  /* the code can be asked for on WhatsApp */
+  whatsapp?: boolean;
   onBack: () => void;
   /* the new password is set: the sign-in form takes it from here */
   onDone: (contact: string, password: string) => void;
@@ -192,6 +211,9 @@ export function ForgotPassword({
   const [sentTo, setSentTo] = useState("");
   /* the code went to the account's email although a mobile was typed (no SMS service yet) */
   const [viaEmail, setViaEmail] = useState(false);
+  /* where he asked for the code, and whether the last one was sent by WhatsApp (to a checked number) or by email */
+  const [way, setWay] = useState<Way>("email");
+  const [viaWhatsapp, setViaWhatsapp] = useState(false);
   /* the code is a long one, of letters and digits */
   const [long, setLong] = useState(false);
   const [code, setCode] = useState("");
@@ -227,6 +249,13 @@ export function ForgotPassword({
     document.getElementById(step === "contact" ? "fp-contact" : step === "code" ? "fp-code" : "fp-password")?.focus();
   }, [step]);
 
+  /* the cursor back in its field after an answer: once the fields, held while it was on its way, were let go (focusing one
+     before that does nothing) */
+  const [cursor, setCursor] = useState<{ in: string } | null>(null);
+  useEffect(() => {
+    if (cursor) document.getElementById(cursor.in)?.focus();
+  }, [cursor]);
+
   /* the countdown to "Send a new code", only while it runs */
   useEffect(() => {
     if (step !== "code" || resendAt <= Date.now()) return;
@@ -239,14 +268,15 @@ export function ForgotPassword({
     result === "slow-down" ? w.slowDown : result === "no-sender" ? w.noSender : c.errServer;
 
   /* asks the server for a code (first time, or again) */
-  const ask = async (to: string): Promise<boolean> => {
+  const ask = async (to: string, by: Way = way): Promise<boolean> => {
     setError("");
     setNote("");
-    const r = await run(() => post("/api/auth/reset/request", { contact: to, lang }));
+    const r = await run(() => post("/api/auth/reset/request", { contact: to, lang, ...(whatsapp ? { by } : {}) }));
     if (r === undefined) return false;
     if (r?.result === "sent") {
       setNoSender(false);
-      setNote(r.long ? w.sentLong : r.via === "email" ? w.sentEmail : w.sent);
+      setNote(r.long ? w.sentLong : r.via === "whatsapp" ? w.sentWhatsapp : r.via === "email" ? w.sentEmail : w.sent);
+      setViaWhatsapp(r.via === "whatsapp");
       setLong(!!r.long);
       setViaEmail(r.via === "email");
       setResendAt(Date.now() + RESEND_SECONDS * 1000);
@@ -276,7 +306,7 @@ export function ForgotPassword({
       setSentTo(typed);
       setCode("");
       setStep("code");
-    } else document.getElementById("fp-contact")?.focus();
+    } else setCursor({ in: "fp-contact" });
   };
 
   const submitCode = async (e: React.FormEvent) => {
@@ -295,7 +325,7 @@ export function ForgotPassword({
     if (!r) {
       lostCode.current = true;
       setError(w.noAnswer);
-      document.getElementById("fp-code")?.focus();
+      setCursor({ in: "fp-code" });
       return;
     }
     setCode("");
@@ -304,14 +334,25 @@ export function ForgotPassword({
     const expired = lostCode.current ? w.codeSpent : w.expired;
     lostCode.current = false;
     setError(r?.result === "wrong" ? w.wrongCode : r?.result === "expired" ? expired : r?.result === "too-many" ? w.tooManyTries : errorFor(r?.result));
-    document.getElementById("fp-code")?.focus();
+    setCursor({ in: "fp-code" });
   };
 
   const resend = async () => {
     if (busy || wait > 0) return;
     /* a new code that could not be sent leaves the one he typed: it may still work */
     if (await ask(sentTo)) setCode("");
-    document.getElementById("fp-code")?.focus();
+    setCursor({ in: "fp-code" });
+  };
+
+  /* the WhatsApp message never came: a new code to the account's email. Not held by the minute's wait (that is for the
+     same way again); the server's limits still count it. New codes then keep going by email. */
+  const emailInstead = async () => {
+    if (busy) return;
+    if (await ask(sentTo, "email")) {
+      setWay("email");
+      setCode("");
+    }
+    setCursor({ in: "fp-code" });
   };
 
   const submitPassword = async (e: React.FormEvent) => {
@@ -345,7 +386,7 @@ export function ForgotPassword({
       return;
     }
     setError(errorFor(r?.result));
-    document.getElementById("fp-password")?.focus();
+    setCursor({ in: "fp-password" });
   };
 
   const n = step === "contact" ? 1 : step === "code" ? 2 : 3;
@@ -387,6 +428,19 @@ export function ForgotPassword({
             />
             {errorBox}
           </div>
+          {whatsapp && (
+            <fieldset className="m-0 min-w-0 border-0 p-0">
+              <legend className="mb-2 block p-0 text-sm font-semibold">{w.way}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {(["email", "whatsapp"] as const).map((v) => (
+                  <label key={v} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border border-control bg-card px-3.5 py-2 text-sm font-semibold transition hover:bg-soft has-[:checked]:border-primary has-[:checked]:bg-soft">
+                    <input type="radio" name="fp-way" value={v} checked={way === v} onChange={() => setWay(v)} className="h-4 w-4 shrink-0 accent-primary" />
+                    {v === "email" ? w.wayEmail : w.wayWhatsapp}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <button type="submit" disabled={busy || !contact.trim()} className={primaryBtn}>
             {busy ? w.sending : w.send}
           </button>
@@ -396,7 +450,7 @@ export function ForgotPassword({
       {step === "code" && (
         <form ref={form.hold} method="post" action="#" onSubmit={submitCode} noValidate className="mt-6 space-y-5">
           <p className="text-sm leading-relaxed text-muted">
-            {viaEmail && jordanMobile(sentTo) ? (long ? w.codeIntroPhoneLong : w.codeIntroPhone) : long ? w.codeIntroLong : w.codeIntro}{" "}
+            {viaWhatsapp ? w.codeIntroWhatsapp : viaEmail && jordanMobile(sentTo) ? (long ? w.codeIntroPhoneLong : w.codeIntroPhone) : long ? w.codeIntroLong : w.codeIntro}{" "}
             <bdi dir="ltr" className="font-semibold text-fg">{maskedContact(sentTo)}</bdi>
           </p>
           {note && <p role="status" className="rounded-xl bg-soft px-4 py-3 text-sm">{note}</p>}
@@ -451,6 +505,11 @@ export function ForgotPassword({
               {w.other}
             </button>
           </div>
+          {viaWhatsapp && (
+            <button type="button" onClick={() => void emailInstead()} disabled={busy} className={`${linkBtn} text-start`}>
+              {w.emailMe}
+            </button>
+          )}
         </form>
       )}
 

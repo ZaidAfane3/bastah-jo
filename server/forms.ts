@@ -39,7 +39,7 @@ export const FORMS = {
   /* the sign-up's emailed code, a new code, or giving up: app/api/auth/signup/code */
   signupCode: z.looseObject({ code: code.optional(), resend: flag, cancel: flag, lang }),
   /* forgotten password: app/api/auth/reset/request, verify and set */
-  resetRequest: z.looseObject({ contact, lang }),
+  resetRequest: z.looseObject({ contact, lang, by: z.enum(["email", "whatsapp"]).optional() }),
   resetVerify: z.looseObject({ contact, code }),
   resetSet: z.looseObject({ token: z.string().min(20).max(100), password: z.string().max(PASSWORD.max) }),
   /* the 2-step code at sign-in, or a new one: app/api/auth/totp */

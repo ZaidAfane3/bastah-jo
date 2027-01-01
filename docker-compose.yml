@@ -51,6 +51,11 @@ services:
       # Optional. The domain of the stores' own sender addresses (store-link@...), verified in Resend first, e.g.
       # news.bastah.co. Without it they are on EMAIL_FROM's domain.
       STORE_EMAIL_DOMAIN: ${STORE_EMAIL_DOMAIN:-}
+      # Optional. Codes by WhatsApp (server/whatsapp.ts, docs/ON-LAUNCH.md "Codes by WhatsApp"): off until all three are
+      # set and Diwan's "2-step codes by WhatsApp" switch is on.
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_CODE_TEMPLATE: ${WHATSAPP_CODE_TEMPLATE:-}
     depends_on:
       db:
         condition: service_healthy

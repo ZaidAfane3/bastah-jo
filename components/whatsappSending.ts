@@ -6,8 +6,8 @@ import type { SendBy } from "./records";
    alerts (Products.tsx) and the website's picture of a receipt on WhatsApp (LiveCards.tsx). Turn it on only once the
    server really sends them.
 
-   Sign-in codes are apart, since they are built: they come on by themselves with WhatsApp's keys on the server
-   (server/whatsapp.ts whatsappOn), which Diwan's two WhatsApp cards and the 2-step phone choice follow.
+   Codes are apart, since they are built (2-step sign-in, checking a merchant's number, a forgotten password): they come on
+   with WhatsApp's keys on the server (server/whatsapp.ts whatsappOn) and Diwan's "2-step codes by WhatsApp" switch.
    Links that open a person's own WhatsApp chat (wa.me) need none of this. */
 export const WHATSAPP_MESSAGES: boolean = false;
 

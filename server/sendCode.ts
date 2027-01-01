@@ -1,8 +1,8 @@
 /* Sends a one-time code (today: the code for a forgotten password, server/passwordReset.ts) by email or by SMS.
 
    Email goes through Resend (server/email.ts) when RESEND_API_KEY and EMAIL_FROM are set; a reset code asked for by
-   mobile is not sent to the phone yet (only 2-step codes go by WhatsApp: server/whatsapp.ts), so it goes to the
-   account's email (phoneCodesByEmail). Without email:
+   mobile goes to the account's email (phoneCodesByEmail), unless WhatsApp was chosen for it and the account's number is
+   checked (server/passwordReset.ts sends that one itself). Without email:
    - in development (NODE_ENV is not "production") the code is written to the server's console, marked
      "[dev] reset code", so the flow can be tried end to end;
    - in production nothing can be sent, so canSendCode() is false and the route answers 503 { result: "no-sender" }
@@ -37,9 +37,7 @@ const resendEmail: CodeSender = {
   },
 };
 
-/* TODO(provider): a forgotten password's code to a mobile. 2-step codes to a phone go by WhatsApp (server/whatsapp.ts,
-   owner 15 Dec 2026); this one could go the same way once the owner says so (a reset code needs its own approved
-   authentication template use, and the reset page's words). Not called yet. */
+/* text messages: none. Codes to a phone go by WhatsApp (server/whatsapp.ts, owner 15 Dec 2026). */
 const smsSender: CodeSender | null = null;
 
 /* The provider for a channel, or null when there is none */

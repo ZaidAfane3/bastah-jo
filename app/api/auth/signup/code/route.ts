@@ -4,12 +4,14 @@ import { formOk } from "@/server/forms";
 import { db } from "@/server/db";
 import { checkCodeOrLong, codeRouteBusy, endCodes, longSignupRef, verifyLang, waitsForLong } from "@/server/emailVerify";
 import { isLong, typedCode } from "@/server/longCodes";
+import { whatsappCodesOn } from "@/server/phoneCheck";
 import { clearPendingCookie, currentPending, makeAccount, sendSignupCode, signInMade } from "@/server/signup";
 
 export const dynamic = "force-dynamic";
 
 /* Signing up, step 2: the code from the email (app/api/auth/signup sent it; server/emailVerify.ts checks it).
-   - POST { code }: right: the account is made, signed in, and answered "ok" with it as signing in answers. "made": it
+   - POST { code }: right: the account is made, signed in, and answered "ok" with it as signing in answers; phoneCheck true
+     while WhatsApp codes are on: the page then offers to check the number (app/api/account/phone). "made": it
      was already made with this code (another tab): sign in. Else "wrong",
      "expired" (no good code: ran out, or a newer one was sent), "too-many" (this code's 5 tries: send a new one),
      "locked" (10 wrong tries this hour: wait), "taken" / "taken-phone" (someone made an account with that email or mobile
@@ -76,7 +78,9 @@ export const POST = guarded(async (req: NextRequest) => {
     clearPendingCookie(res, req);
     return res;
   }
-  const res = answer({ result: "ok", account, totpOn: false });
+  /* the account is made: a setting that can't be read now must not turn that into an error */
+  const phoneCheck = await whatsappCodesOn().catch(() => false);
+  const res = answer({ result: "ok", account, totpOn: false, ...(phoneCheck ? { phoneCheck } : {}) });
   await signInMade(res, req, made.id);
   return res;
 });

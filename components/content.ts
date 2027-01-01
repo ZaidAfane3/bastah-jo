@@ -424,6 +424,8 @@ export type Content = {
          partly hidden) */
       twoStepOnEmail: string;
       twoStepOnPhone: string;
+      phoneConfirmed: string;
+      phoneChanged: string;
       statusWords: Record<string, string>;
       sep: string;
       announcement: string;
@@ -1016,6 +1018,8 @@ export const content: Record<Lang, Content> = {
         twoStepOffSelf: "2-step sign-in was turned off on your account in Settings. You can turn it on again there. If this wasn't you, change your password now.",
         twoStepOnEmail: "2-step sign-in was turned on for your account in Settings: sign-in codes now go to your email. If this wasn't you, change your password now and contact Bastah support.",
         twoStepOnPhone: "2-step sign-in was turned on for your account in Settings: sign-in codes now go on WhatsApp to {to}. If this wasn't you, change your password now and contact Bastah support.",
+        phoneConfirmed: "Your mobile number {to} was confirmed with a code on WhatsApp. If you forget your password, you can now get the code there too. If this wasn't you, change your password and your mobile number in Settings now, and contact Bastah support.",
+        phoneChanged: "Your mobile number was changed in Settings from {from} to {to}. If you forget your password, the code will not go to the old number. If this wasn't you, change your password and your mobile number in Settings now, and contact Bastah support.",
         statusWords: { approved: "approved", rejected: "not accepted", waiting: "waiting" },
         sep: ": ",
         announcement: "From Bastah",
@@ -1598,6 +1602,8 @@ export const content: Record<Lang, Content> = {
         twoStepOffSelf: "أُوقف التحقق بخطوتين في حسابك من الإعدادات. يمكنك تشغيله من جديد من هناك. إذا لم تكن أنت، فغيّر كلمة المرور الآن.",
         twoStepOnEmail: "شُغّل التحقق بخطوتين في حسابك من الإعدادات: تصل رموز الدخول الآن إلى بريدك. إذا لم تكن أنت، فغيّر كلمة المرور الآن وتواصل مع دعم بسطة.",
         twoStepOnPhone: "شُغّل التحقق بخطوتين في حسابك من الإعدادات: تصل رموز الدخول الآن عبر واتساب إلى {to}. إذا لم تكن أنت، فغيّر كلمة المرور الآن وتواصل مع دعم بسطة.",
+        phoneConfirmed: "تم تأكيد رقم جوالك {to} برمز على واتساب. إذا نسيت كلمة المرور، يمكنك الآن استلام الرمز عليه أيضًا. إذا لم تكن أنت، فغيّر كلمة المرور ورقم الجوال من الإعدادات الآن، وتواصل مع دعم بسطة.",
+        phoneChanged: "تغيّر رقم جوالك من الإعدادات من {from} إلى {to}. إذا نسيت كلمة المرور، لن يصل الرمز إلى الرقم السابق. إذا لم تكن أنت، فغيّر كلمة المرور ورقم الجوال من الإعدادات الآن، وتواصل مع دعم بسطة.",
         statusWords: { approved: "مقبول", rejected: "غير مقبول", waiting: "بالانتظار" },
         sep: ": ",
         announcement: "من بسطة",

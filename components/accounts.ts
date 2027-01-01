@@ -24,7 +24,7 @@ import { undosDone } from "./undo";
    The pages only call createAccount, logIn and logOut, and syncOnOpen runs on every page. */
 
 export type PublicAccount = { email: string; name: string; phone: string };
-type Reply = { result?: string; account?: PublicAccount; reason?: string; since?: string | null; email?: string; to?: string; method?: string; by?: string; instead?: boolean; sent?: boolean; why?: string; pending?: boolean; long?: boolean };
+type Reply = { result?: string; account?: PublicAccount; reason?: string; since?: string | null; email?: string; to?: string; method?: string; by?: string; instead?: boolean; sent?: boolean; why?: string; pending?: boolean; long?: boolean; phoneCheck?: boolean };
 
 /* Kept for this tab, as the sign-up form does, so setup and settings can show the account's name, email and number */
 function rememberProfile(a: PublicAccount) {
@@ -166,11 +166,15 @@ const codeAnswer = (result: unknown): CodeAnswer =>
    (after a refresh, the form no longer has what was typed) */
 let lastMade: PublicAccount | null = null;
 export const madeProfile = () => lastMade;
+/* the server can check the number of the account just made, with a code by WhatsApp (phoneCheck.ts) */
+let canCheckPhone = false;
+export const phoneCheckNow = () => canCheckPhone;
 
 /** Signing up, step 2: the code from the email. "ok": the account is made and signed in. */
 export async function signupCode(code: string): Promise<CodeAnswer> {
   const r = await step("/api/auth/signup/code", { code }, signupEmail);
   if (r?.reply.result !== "ok" || !r.reply.account) return codeAnswer(r?.reply.result);
+  canCheckPhone = r.reply.phoneCheck === true;
   lastMade = r.reply.account;
   madeAccount(r.reply.account);
   return "ok";
@@ -458,6 +462,25 @@ function leaveForSignIn(otherDevice = false) {
     noteWhySignedOut(other);
     window.location.replace(signInPage());
   } else if (path === "/") window.location.reload();
+}
+
+/** After a step that can stay open for long (the number's, as the account was just made): whether this tab and this browser
+    are still signed in as `email`, whatever other tabs did meanwhile. A server that doesn't answer soon never holds him:
+    then it is as the browser says. */
+export async function stillSignedInAs(email: string): Promise<boolean> {
+  const here = () => signedInAs() === email && [null, email].includes(browserAccount());
+  if (!here()) return false;
+  const me = await Promise.race([call("/api/auth/me", "GET"), new Promise<null>((r) => setTimeout(() => r(null), 5_000))]);
+  if (me?.status === 401 || (me?.status === 200 && me.reply.account?.email !== email)) return false;
+  return here();
+}
+/** ...and when it is not: nothing of that account stays in this tab, and the sign-in form opens afresh, saying he was
+    signed out. What the browser's other tabs are signed in to is left alone. */
+export function leaveSignup(email: string) {
+  const mark = browserAccount();
+  leaveForSignIn();
+  noteWhySignedOut(mark !== null && mark !== email);
+  window.location.replace("/signup?tab=login");
 }
 
 /* Where a tab leaving for sign-in goes: the sign-in form, which comes back to this page once signed in when it is a page

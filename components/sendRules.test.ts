@@ -57,6 +57,7 @@ const ONCE_BY_ITSELF = [
   "POST public/store/[slug]/return/code",
   /* a right code just used is right again (server/emailVerify.ts `again`) */
   "POST account/email",
+  "POST account/phone",
   "POST auth/reset/verify",
   "POST public/store/[slug]/return/verify",
   /* sets what it is sent, or takes away what may be gone already: twice is the same */

@@ -27,18 +27,24 @@ Keep this list up to date: add an item whenever something is left "for launch", 
       `http://bastah.co/` answers 200 over plain http, no redirect (the HSTS header only helps after a first https
       visit).
 
-- [ ] **2-step codes by WhatsApp** (owner, 15 Dec 2026; server/whatsapp.ts). Until all three are set, WhatsApp is not
-      offered and codes go by email. They open sign-in codes only: every other WhatsApp message stays "Coming soon" until
-      it is built (`WHATSAPP_MESSAGES` in components/whatsappSending.ts):
-      - Meta Business verification of Bastah's business, a WhatsApp Business account and a phone number on the WhatsApp
-        Cloud API (a number not used in the normal WhatsApp app).
+- [ ] **Codes by WhatsApp** (owner, 15 Dec 2026 and 1 Jan 2027; server/whatsapp.ts, server/phoneCheck.ts). Until the three
+      variables are set and Diwan's switch is on, WhatsApp is not offered anywhere and codes go by email. They open codes
+      only: 2-step sign-in, checking a merchant's number (at sign-up and in Settings) and a forgotten password's code (to a
+      checked number only). Every other WhatsApp message stays "Coming soon" until it is built (`WHATSAPP_MESSAGES` in
+      components/whatsappSending.ts):
+      - In Meta: an app with the WhatsApp use case, a WhatsApp Business account and a phone number on the WhatsApp Cloud
+        API (a number not used in the normal WhatsApp app), registered with a PIN. Verify Bastah's business too: Meta's pages
+        don't say that codes need it, but without it only 250 different numbers can be messaged in 24 hours (read on 1 Jan 2027).
       - Create an **Authentication** template with a **copy-code** button, in two languages: Arabic (`ar`) and English
         (`en`, not en_US), with "Add security recommendation" on and "code expires in 10 minutes" (codes work 10
         minutes). Wait for Meta's approval of both.
-      - In the production environment: `WHATSAPP_TOKEN` (a permanent system-user token with whatsapp_business_messaging),
+      - In the server's `.env` (docker-compose.yml passes them to the app): `WHATSAPP_TOKEN` (a permanent system-user token with whatsapp_business_messaging),
         `WHATSAPP_PHONE_ID` (the number's Phone number ID, not the number) and `WHATSAPP_CODE_TEMPLATE` (the template's
         name).
       - Then turn on Diwan > Settings > "2-step codes by WhatsApp", and set "WhatsApp messages a day" (500 is a sample).
+        That one switch also brings the number's check and the WhatsApp choice of a forgotten password.
+      - The same day, tell visitors: the privacy page (the number is checked by a code; Meta's WhatsApp receives the number
+        and the code), the questions page, `public/llms.txt` and `components/skillGuide.ts`. Until then they say nothing of it.
       - Add a payment method in Meta's WhatsApp Manager: authentication messages are charged per message.
 
 - [ ] **Improve photo / «حسّن الصورة»** (owner, 30 Dec 2026; server/photoAi.ts). Off until all of this is done:
@@ -56,7 +62,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
-`server/serverSettings.test.ts` fails when one is forgotten. Not there yet, as what they are for is still off: `WHATSAPP_*` and
+`server/serverSettings.test.ts` fails when one is forgotten. Not there yet, as what it is for is still off:
 `OPENROUTER_API_KEY` (30 Dec 2026).
 
 - [ ] **Already there, keep as they are:** `POSTGRES_PASSWORD` (docker-compose.yml makes `DATABASE_URL` from it) and `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
@@ -151,13 +157,13 @@ Bastah uses Meta for two things: Instagram import and WhatsApp codes. Their setu
 that they work on the live server.
 
 - [ ] **The version:** the Graph API versions the code asks for are not retired and won't be soon (developers.facebook.com >
-      Graph API > Changelog). On 29 Dec 2026: WhatsApp v21.0 (`server/whatsapp.ts`, much older than the other: raise it
-      first), Instagram v27.0 (`server/instagram.ts`, `server/instagramLogin.ts`).
+      Graph API > Changelog). On 1 Jan 2027: WhatsApp v27.0 (`server/whatsapp.ts`), the newest then, and Instagram v27.0 (`server/instagram.ts`, `server/instagramLogin.ts`).
 - [ ] **The keys:** `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` and
       `WHATSAPP_CODE_TEMPLATE` are in the server's `.env` and reach the app. The WhatsApp token is a permanent one.
 - [ ] **The app:** Live, not Development; the business verified; `instagram_basic` approved with advanced access.
 - [ ] **Try Instagram import** with an account that has no role in the Meta app: connect, bring in a few posts, disconnect.
-- [ ] **Try a WhatsApp code** on one of our own phones, in Arabic and in English. Until this passes, WhatsApp stays
+- [ ] **Try a WhatsApp code** on one of our own phones, in Arabic and in English: sign-up, Settings, a forgotten password
+      and 2-step sign-in. Until this passes, WhatsApp stays
       "Coming soon" and codes go by email.
 
 ## Custom domains: «اربط نطاقك الخاص» (owner, 15-16 and 30 Dec 2026)

@@ -21,7 +21,8 @@ import { CodeInput, codeField, RecoveryInput, recoveryReady } from "./TwoStepSet
    (server/twoStep.ts): the page then talks about the email and says WhatsApp could not be sent (`where`, read again
    after each new code). WhatsApp can also take a message the phone never gets, so a code that went to the phone comes
    with "Didn't get it on WhatsApp? Email me the code" (`onEmailInstead`): the same code's ref, to the account's own
-   email, and the page then names that email. */
+   email, and the page then names that email. The same page checks the account's number with a code by WhatsApp, at sign-up
+   and in Settings (phoneCheck.ts): there `hint` says that it can be left for later. */
 
 /* its countdown, also used by the other pages that send a code */
 export { secondsText };
@@ -105,9 +106,11 @@ const words = {
   },
 };
 
-/* the words that change when the code came by WhatsApp (2-step sign-in by phone) */
+/* the words that change when the code came by WhatsApp (2-step sign-in by phone, the number's check) */
 const phoneWords = {
   en: {
+    sentTo: "We sent a 6-digit code on WhatsApp to",
+    notSentTo: "We couldn't send the code on WhatsApp to",
     sent: "We sent a new code. Use the code in the newest WhatsApp message; it works for 10 minutes.",
     short: "Type the 6 digits from the WhatsApp message.",
     wrong: "That code isn't right. Use the code in the newest WhatsApp message from Bastah.",
@@ -118,6 +121,8 @@ const phoneWords = {
     useEmail: "Use the code sent to WhatsApp",
   },
   ar: {
+    sentTo: "أرسلنا رمزًا من 6 أرقام على واتساب إلى",
+    notSentTo: "لم نتمكّن من إرسال الرمز على واتساب إلى",
     sent: "أرسلنا رمزًا جديدًا. استخدم الرمز الموجود في أحدث رسالة واتساب، وهو صالح لمدة 10 دقائق.",
     short: "اكتب الأرقام الستة الموجودة في رسالة واتساب.",
     wrong: "الرمز غير صحيح. استخدم الرمز الموجود في أحدث رسالة واتساب من بسطة.",
@@ -170,6 +175,17 @@ export const codeEnds = (result: unknown): boolean =>
 /* a minute between codes */
 const WAIT_SECONDS = 60;
 
+/** The icon over the title: a phone or an envelope */
+export const StepIcon = ({ by }: { by: "email" | "phone" }) => (
+  <span aria-hidden className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+    {by === "phone" ? (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} className="h-6 w-6"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" strokeLinecap="round" /></svg>
+    ) : (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} className="h-6 w-6"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" strokeLinejoin="round" /></svg>
+    )}
+  </span>
+);
+
 export function EmailCodeStep({
   title,
   to: toAtStart,
@@ -185,6 +201,7 @@ export function EmailCodeStep({
   where,
   onEmailInstead,
   long: longNow,
+  hint,
 }: {
   title: string;
   /** the address the code went to (partly hidden at sign-in) */
@@ -212,6 +229,8 @@ export function EmailCodeStep({
   /** whether the newest code is a long one, of letters and digits (signing up: server/longCodes.ts), read again after
       each new code */
   long?: () => boolean;
+  /** a quiet line under the box (the number's check: what happens without it) */
+  hint?: string;
 }) {
   const { lang } = usePrefs();
   const at = where?.();
@@ -308,13 +327,7 @@ export function EmailCodeStep({
   return (
     <div className={compact ? "space-y-4" : "space-y-6"}>
       <div>
-        <span aria-hidden className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-          {by === "phone" ? (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} className="h-6 w-6"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" strokeLinecap="round" /></svg>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} className="h-6 w-6"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" strokeLinejoin="round" /></svg>
-          )}
-        </span>
+        <StepIcon by={by} />
         <h1 className={`mt-4 font-extrabold ${compact ? "text-lg" : "text-2xl"}`}>{title}</h1>
         {/* what the box wants: a recovery code, or the emailed code (and whether it could be sent at all). Locked before any
             code went out: nothing to say about one, the message under the box says why */}
@@ -323,7 +336,7 @@ export function EmailCodeStep({
             w.recoveryHow
           ) : (
             <>
-              {delivered ? (long ? w.sentToLong : instead ? w.sentInstead : w.sentTo) : w.notSentTo} <bdi dir="ltr" className="font-semibold text-fg [overflow-wrap:anywhere]">{to}</bdi>
+              {delivered ? (long ? w.sentToLong : instead ? w.sentInstead : w.sentTo) : w.notSentTo} <bdi dir="ltr" className={`font-semibold text-fg ${by === "phone" ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"}`}>{to}</bdi>
               {!delivered && <>. {w.notSentHow}</>}
             </>
           )}
@@ -376,6 +389,7 @@ export function EmailCodeStep({
         <button type="button" onClick={onBack} className="font-semibold text-muted underline-offset-4 hover:text-fg hover:underline">
           {backLabel}
         </button>
+        {hint && <p className="text-xs text-muted">{hint}</p>}
         {!byRecovery && delivered && by === "email" && <p className="text-xs text-muted">{w.spam}</p>}
       </div>
     </div>

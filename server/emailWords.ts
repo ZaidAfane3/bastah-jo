@@ -789,6 +789,42 @@ export const twoStepOnEmail = (lang: EmailLang, phone = ""): EmailWords => {
       };
 };
 
+const phoneButton = (lang: EmailLang) => ({ label: lang === "ar" ? "افتح الإعدادات" : "Open Settings", url: link("/settings#phone-check") });
+
+/** The account's mobile was confirmed by a code on WhatsApp, so a forgotten password's code may go to it. `to`: the number,
+    partly hidden. A safety notice, like the two above: the password alone is not what undoes it, so the number is named
+    too. The same meaning as the bell's line (components/content.ts phoneConfirmed). */
+export const phoneConfirmedEmail = (lang: EmailLang, to: string): EmailWords =>
+  lang === "ar"
+    ? {
+        subject: "تم تأكيد رقم جوالك على بسطة",
+        heading: "تم تأكيد رقم جوالك",
+        text: `تم تأكيد رقم جوال حسابك ${ltr(to)} برمز على واتساب.\nإذا نسيت كلمة المرور، يمكنك الآن استلام الرمز عليه أيضًا.\nإذا لم تكن أنت، فغيّر كلمة المرور ورقم الجوال من الإعدادات الآن، وتواصل مع دعم بسطة.`,
+        button: phoneButton(lang),
+      }
+    : {
+        subject: "Your mobile number was confirmed on Bastah",
+        heading: "Your mobile number is confirmed",
+        text: `The mobile number of your account, ${ltr(to)}, was confirmed with a code on WhatsApp.\nIf you forget your password, you can now get the code there too.\nIf this wasn't you, change your password and your mobile number in Settings now, and contact Bastah support.`,
+        button: phoneButton(lang),
+      };
+
+/** A confirmed mobile was changed in Settings. Both numbers partly hidden. (components/content.ts phoneChanged) */
+export const phoneChangedEmail = (lang: EmailLang, from: string, to: string): EmailWords =>
+  lang === "ar"
+    ? {
+        subject: "تغيّر رقم جوال حسابك على بسطة",
+        heading: "تغيّر رقم جوالك",
+        text: `تغيّر رقم جوال حسابك من الإعدادات، بكلمة المرور، من ${ltr(from)} إلى ${ltr(to)}.\nإذا نسيت كلمة المرور، لن يصل الرمز إلى الرقم السابق.\nإذا لم تكن أنت، فغيّر كلمة المرور ورقم الجوال من الإعدادات الآن، وتواصل مع دعم بسطة.`,
+        button: phoneButton(lang),
+      }
+    : {
+        subject: "The mobile number of your Bastah account was changed",
+        heading: "Your mobile number was changed",
+        text: `The mobile number of your account was changed in Settings, with your password, from ${ltr(from)} to ${ltr(to)}.\nIf you forget your password, the code will not go to the old number.\nIf this wasn't you, change your password and your mobile number in Settings now, and contact Bastah support.`,
+        button: phoneButton(lang),
+      };
+
 /* ---------------- Diwan: a change to the staff, to the other owners ---------------- */
 
 export type StaffChange = "added" | "deactivated" | "reactivated" | "passwordReset" | "twoStepReset" | "emailFixed";

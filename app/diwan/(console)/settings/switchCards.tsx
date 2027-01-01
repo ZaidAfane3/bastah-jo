@@ -8,7 +8,9 @@ import { type Entry, OnOffSetting } from "./parts";
 
 /* Whether merchants may get their 2-step sign-in code by WhatsApp to a phone they verified, besides email (owner,
    15 Dec 2026). Off, greyed and "Coming soon" (`soon`) until WhatsApp is set up on the server; without it, the phone is not offered whatever this says
-   (server/whatsapp.ts). Off: accounts that chose the phone get their codes by email (server/twoStep.ts). */
+   (server/whatsapp.ts). Off: accounts that chose the phone get their codes by email (server/twoStep.ts). The same switch
+   brings the check of a merchant's number and the WhatsApp choice of a forgotten password (server/phoneCheck.ts, 1 Jan
+   2027): the card says so once WhatsApp is set up, when it can be turned on. */
 export function TwoStepPhone({ e, soon }: { e: Entry<"two_step_phone">; soon: boolean }) {
   const t = useT();
   return (
@@ -18,7 +20,7 @@ export function TwoStepPhone({ e, soon }: { e: Entry<"two_step_phone">; soon: bo
       id="two-step-whatsapp"
       soon={soon}
       name={t("2-step codes by WhatsApp", "رمز التحقق بخطوتين عبر واتساب")}
-      sub={t("On: merchants can choose to get their 2-step sign-in code on WhatsApp, on a mobile they verify, instead of by email. It needs WhatsApp set up on the server (Meta's WhatsApp Business account and an approved code template): without it, WhatsApp is not offered even when this is on. Off: codes come by email only, also for merchants who chose WhatsApp.", "عند التفعيل: يستطيع التاجر أن يختار استلام رمز التحقق بخطوتين عبر واتساب على جوال يؤكّده، بدل البريد الإلكتروني. يحتاج ذلك إلى إعداد واتساب على الخادم (حساب واتساب للأعمال من Meta وقالب رمز معتمد): بدونه لا يظهر خيار واتساب حتى لو كان هذا مفعّلًا. عند الإيقاف: يصل الرمز بالبريد الإلكتروني فقط، حتى لمن اختار واتساب.")}
+      sub={t("On: merchants can choose to get their 2-step sign-in code on WhatsApp, on a mobile they verify, instead of by email. It needs WhatsApp set up on the server (Meta's WhatsApp Business account and an approved code template): without it, WhatsApp is not offered even when this is on. Off: codes come by email only, also for merchants who chose WhatsApp.", "عند التفعيل: يستطيع التاجر أن يختار استلام رمز التحقق بخطوتين عبر واتساب على جوال يؤكّده، بدل البريد الإلكتروني. يحتاج ذلك إلى إعداد واتساب على الخادم (حساب واتساب للأعمال من Meta وقالب رمز معتمد): بدونه لا يظهر خيار واتساب حتى لو كان هذا مفعّلًا. عند الإيقاف: يصل الرمز بالبريد الإلكتروني فقط، حتى لمن اختار واتساب.") + (soon ? "" : t(" The same switch lets merchants confirm their mobile with a WhatsApp code, at sign-up and in Settings, and get a forgotten password's code on a confirmed mobile.", " ويتيح المفتاح نفسه للتاجر تأكيد جواله برمز عبر واتساب، عند إنشاء الحساب ومن الإعدادات، واستلام رمز كلمة المرور المنسية على الجوال المؤكّد."))}
     />
   );
 }

@@ -8,6 +8,7 @@ import { db } from "@/server/db";
 import { emailOn } from "@/server/email";
 import { endCodes, pendingEmailChange, sendCodeEmail, verifyLang } from "@/server/emailVerify";
 import { logMerchant } from "@/server/merchantLog";
+import { CHECKED_COLS, phoneState, tellNumberChanged } from "@/server/phoneCheck";
 import { emailTaken, newRef, oldRef, pendingOldStep, sendOldStep, sentState } from "./emailSteps";
 import { PASSWORD } from "@/components/safe";
 
@@ -29,6 +30,7 @@ export const dynamic = "force-dynamic";
    A field left out keeps its saved value (the page sends only what he changed); a city sent empty is cleared.
    Date of birth and gender are no longer asked for (28 Dec 2026): what an old page still sends of them is ignored, and
    what was saved before is erased (server/schema.ts).
+   A new mobile is unchecked again, and the owner is told when the one before was checked (server/phoneCheck.ts). While WhatsApp codes are on, both answers add phoneChecked.
    Answers "ok" with the profile, "invalid", "none" (signed out). */
 
 /* all stored encrypted (server/crypto.ts) and opened by db() */
@@ -40,7 +42,7 @@ export const GET = guarded(async (req: NextRequest) => {
   if (!a) return signedOut(req);
   if (accountBusy(a.id, req)) return answer({ result: "slow-down" }, 429);
   const { rows } = await (await db()).query(`SELECT ${PROFILE} FROM accounts WHERE id = $1`, [a.id]);
-  return answer({ result: "ok", profile: shape(rows[0]) });
+  return answer({ result: "ok", profile: shape(rows[0]), ...(await phoneState(a.id)) });
 });
 
 export const PUT = guarded(async (req: NextRequest) => {
@@ -62,7 +64,7 @@ export const PUT = guarded(async (req: NextRequest) => {
 
   /* a new email or mobile: the password again first (a few wrong tries, then a wait, like signing in) */
   const pool = await db();
-  const cur = await pool.query(`SELECT email, email_hash, phone_hash, password_hash, name, city FROM accounts WHERE id = $1`, [a.id]);
+  const cur = await pool.query(`SELECT email, email_hash, phone, password_hash, name, city, ${CHECKED_COLS} FROM accounts WHERE id = $1`, [a.id]);
   if (!cur.rows[0]) return signedOut(req);
   const newEmail = sent("email") && cur.rows[0].email_hash !== emailKey(email);
   const newPhone = sent("phone") && cur.rows[0].phone_hash !== phoneKey(phone);
@@ -92,6 +94,7 @@ export const PUT = guarded(async (req: NextRequest) => {
   const set: [string, unknown][] = [
     ...(sent("name") ? ([["name", seal(name)], ["name_keys", nameKeys(name)], ["name_keys_v", NAME_KEYS_VERSION]] as [string, unknown][]) : []),
     ...(sent("phone") ? ([["phone", seal(phone)], ["phone_hash", phoneKey(phone)]] as [string, unknown][]) : []),
+    ...(newPhone ? ([["phone_checked_hash", null]] as [string, unknown][]) : []),
     ...(sent("city") ? ([["city", seal(city)]] as [string, unknown][]) : []),
     ...(setEmail ? ([["email", seal(email)], ["email_hash", emailKey(email)]] as [string, unknown][]) : []),
   ];
@@ -127,7 +130,10 @@ export const PUT = guarded(async (req: NextRequest) => {
     const was = cur.rows[0];
     if (newEmail && change) logMerchant(a.id, "email.change-asked", { to: email, sent: change.sent === "sent", step: change.step });
     else if (newEmail) logMerchant(a.id, "email.change", { from: String(was.email ?? ""), to: email });
-    if (newPhone) logMerchant(a.id, "phone.change");
+    if (newPhone) {
+      logMerchant(a.id, "phone.change");
+      await tellNumberChanged(a.id, cur.rows[0], phone);
+    }
     const fields = [
       ["name", "name", String(was.name ?? ""), name],
       ["city", "city", String(was.city ?? ""), city],
@@ -137,6 +143,7 @@ export const PUT = guarded(async (req: NextRequest) => {
       result: "ok",
       profile: shape(rows[0]),
       ...(change ? { emailChange: change } : {}),
+      ...(await phoneState(a.id)),
     });
   } catch (e) {
     const err = e as { code?: string; constraint?: string };

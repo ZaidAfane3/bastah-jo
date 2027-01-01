@@ -289,6 +289,7 @@ Put them in `.env.local` for local work. The main ones:
 | `OPENROUTER_API_KEY` | Optional: the AI service of "Improve photo" (`server/photoModel.ts`). Without it merchants don't have it, whatever Diwan says. `OPENROUTER_URL` sends the calls elsewhere, for tests with a fake service |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails, from `Bastah <noreply@bastah.co>`; replies go to hello@bastah.co (`server/email.ts`). Without them the website's contact form sends nothing and says so. Change both together |
 | `STORE_EMAIL_DOMAIN` | Optional: the domain of the stores' own sender addresses, such as `news.bastah.co`. Verify it in Resend first, or those emails are refused. Not set: `EMAIL_FROM`'s domain |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_CODE_TEMPLATE` | Codes by WhatsApp through Meta's Cloud API (`server/whatsapp.ts`): 2-step sign-in, checking a merchant's mobile at sign-up and in Settings, and a forgotten password's code, to a checked mobile only (`server/phoneCheck.ts`). Off until all three are set and Diwan's "2-step codes by WhatsApp" switch is on; codes then go by email only. See `docs/ON-LAUNCH.md` |
 | `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID` | Connect with Instagram (product import) |
 | `SEARCH_INDEXING` | `on` at launch: search engines may read the site (`app/robots.ts`). Off when not set; never on a test server |
 | `MEDIA_BACKEND` | Where uploaded files are kept (`postgres`, the default) |

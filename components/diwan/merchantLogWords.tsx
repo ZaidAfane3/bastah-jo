@@ -30,6 +30,7 @@ export function merchantActionWords(t: T, action: string): string {
     "email.change-asked": ["Asked to change email", "طلب تغيير البريد"],
     "email.change": ["Changed email", "غيّر البريد"],
     "phone.change": ["Changed mobile number", "غيّر رقم الجوال"],
+    "phone.checked": ["Confirmed mobile number", "أكّد رقم الجوال"],
     "profile.change": ["Changed account details", "غيّر بيانات الحساب"],
     "twostep.on": ["Turned 2-step sign-in on", "فعّل التحقق بخطوتين"],
     "twostep.off": ["Turned 2-step sign-in off", "أوقف التحقق بخطوتين"],
