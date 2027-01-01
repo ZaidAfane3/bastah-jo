@@ -130,8 +130,8 @@ function settle(done: boolean) {
 /* a chosen card stays green at least this long before the next step opens */
 const CHOSEN_MS = 450;
 
-/* The other companies' own files, unchanged, in public/brands. A file that is not there yet leaves its words (a logo) or
-   a plain white area (Google) in its place, and shows by itself once it is added under this name. */
+/* The other companies' logos (from free icon sets, see the README's logo table) and Google's page, in public/brands. A
+   file that can't be loaded leaves its words (a logo) or a plain white area (Google) in its place. */
 const LOGOS = [
   { name: "Instagram", file: "/brands/instagram.svg" },
   { name: "TikTok", file: "/brands/tiktok.svg" },
