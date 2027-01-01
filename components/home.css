@@ -81,15 +81,15 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
 .lp .btn--lg{min-height:58px;padding:0 32px;font-size:17px}
 .lp .btn--sm{min-height:44px;padding:0 18px;font-size:15px}
 .lp .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-/* "Start with your agent" (AgentButton.tsx): see-through glass at the side, well above the corner (owner, 1 Jan 2027), over
-   the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
-.lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(24px,env(safe-area-inset-right));--up:clamp(96px,24vh,240px);bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
+/* "Start with your agent" (AgentButton.tsx): see-through glass at the edge of the window, a little above the corner, small enough to stand
+   beside the dashboard picture on his screen without covering it (owner's picture, 1 Jan 2027). It stays there. Over the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
+.lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(5px,env(safe-area-inset-right));--up:80px;bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
 .lp .agent-side>*{pointer-events:auto}
 /* its three texts share one place, so the pill never changes size. The copy icon
    and the check sit at its end. Not a .btn: those are text links here, this one is a pill (owner). The mouse's text only where there is a mouse: on a phone a tap goes straight to "copied". */
-.lp .agent{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:48px;padding:0;padding-inline:9px 22px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 16px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
+.lp .agent{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:42px;padding:0;padding-inline:8px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 14px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
 .lp .agent__ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--card);color:var(--brand-deep)}
-.lp .agent__logo{flex:none;width:30px;height:30px;object-fit:contain}
+.lp .agent__logo{flex:none;width:25px;height:25px;object-fit:contain}
 .lp .agent svg{flex:none;width:20px;height:20px}
 .lp .agent__ic2{color:var(--brand)}
 .lp .agent__words{display:grid;flex:1;line-height:1.5;text-align:start}
@@ -100,7 +100,7 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
 @media(hover:hover){.lp .agent:hover{background:color-mix(in srgb,var(--card) 72%,transparent);border-color:var(--ink)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__go{opacity:1;transform:none}}
-@media(max-width:640px){.lp .agent-side{inset-inline-end:16px}.lp .agent{min-height:44px;gap:8px;padding-inline:7px 16px;font-size:14px}
+@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;--up:clamp(96px,24vh,240px)}.lp .agent{min-height:44px;padding-inline:7px 16px}.lp .agent__logo{width:30px;height:30px}
 /* at the top of the page the first section's words and buttons fill a phone down to about 600px: it waits under them, as high
    as the screen leaves room for, and rises once the page is scrolled */
 .lp:not(:has(.hdr.scrolled)) .agent-side{--up:clamp(16px,100svh - 650px,24vh)}}
