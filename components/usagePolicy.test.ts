@@ -29,9 +29,9 @@ describe("the usage policy", () => {
     expect(Object.keys(OFF_ART).sort()).toEqual([...P.off.banned.items, ...P.off.licence.items].map((x) => x.art as string).sort());
     for (const x of P.report.steps) expect(STEP_ART[x.art], x.art).toBeTruthy();
   });
-  it("tobacco and alcohol are never sold, with a licence or without (owner, 1 Jan 2027)", () => {
-    expect(P.off.banned.items.map((x) => x.art)).toEqual(expect.arrayContaining(["tobacco", "alcohol"]));
-    expect(P.off.licence.items.map((x) => x.art)).toEqual(["weapons", "health"]);
+  it("tobacco, alcohol and weapons are never sold, with a licence or without (owner, 1 Jan 2027)", () => {
+    expect(P.off.banned.items.map((x) => x.art)).toEqual(expect.arrayContaining(["tobacco", "alcohol", "weapons"]));
+    expect(P.off.licence.items.map((x) => x.art)).toEqual(["health"]);
   });
   it("has the contents and the numbers of the other two legal pages, each part once", () => {
     const page = readFileSync("components/UsagePolicy.tsx", "utf8");

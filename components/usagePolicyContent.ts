@@ -14,7 +14,7 @@ import type { Bi } from "./siteContent";
    - a suspended store: customers can't open it, its owner can't sign in, and the page shown then gives the reason and
      Bastah's contact (components/SuspendedNotice.tsx)
    - the two lists of goods are examples (1 Jan 2027), to be checked by a lawyer: docs/ON-LAUNCH.md. They name no law.
-     Tobacco and alcohol are not sold on Bastah at all, with a licence or without (owner, 1 Jan 2027)
+     Tobacco, alcohol, weapons and ammunition are not sold on Bastah at all, with a licence or without (owner, 1 Jan 2027)
 
    Text may hold {email}, {privacy}, {terms} (components/LegalText.tsx). */
 
@@ -55,6 +55,7 @@ export const USAGE_POLICY = {
         { art: "medicine", name: bi("Medicines", "الأدوية"), body: bi("With or without a prescription. Their place is a licensed pharmacy.", "بوصفة أو بلا وصفة. مكانها الصيدلية المرخّصة.") },
         { art: "tobacco", name: bi("Tobacco and e-cigarettes", "التبغ والسجائر الإلكترونية"), body: bi("Cigarettes, shisha tobacco, devices and liquids.", "السجائر والمعسّل والأجهزة والسوائل.") },
         { art: "alcohol", name: bi("Alcohol", "المشروبات الكحولية"), body: bi("Of every kind.", "بكل أنواعها.") },
+        { art: "weapons", name: bi("Weapons and ammunition", "الأسلحة والذخيرة"), body: bi("And their parts.", "وقطعها أيضًا.") },
         { art: "fireworks", name: bi("Fireworks and explosives", "الألعاب النارية والمتفجرات"), body: bi("Firecrackers too, whatever their size.", "ومنها المفرقعات مهما كان حجمها.") },
         { art: "antiquities", name: bi("Antiquities", "الآثار"), body: bi("Old coins, pottery and pieces from historic sites.", "العملات والفخار والقطع القديمة من المواقع الأثرية.") },
         { art: "forged", name: bi("Forged papers and money", "الوثائق والنقود المزوّرة"), body: bi("IDs, certificates, stamps and banknotes.", "الهويات والشهادات والأختام والأوراق النقدية.") },
@@ -68,7 +69,6 @@ export const USAGE_POLICY = {
         "لا تعرضها إلا إذا كان لديك الترخيص أو الموافقة التي يطلبها القانون، وكان القانون يسمح ببيعها عبر الإنترنت.",
       ),
       items: [
-        { art: "weapons", name: bi("Weapons and ammunition", "الأسلحة والذخيرة"), body: bi("And their parts.", "وقطعها أيضًا.") },
         { art: "health", name: bi("Supplements and medical devices", "المكمّلات والأجهزة الطبية"), body: bi("Vitamins, slimming products and testing devices.", "الفيتامينات ومنتجات التنحيف وأجهزة الفحص.") },
       ],
     },

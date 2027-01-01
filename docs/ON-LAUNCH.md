@@ -266,6 +266,9 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
+- [ ] **Keep a record of each merchant's acceptance of the terms** (owner, 1 Jan 2027). The terms ("Law and courts",
+      `components/legalContent.ts`) say Bastah keeps the version, date and time of it. Nothing saves that today: build it
+      before the first real merchant signs up, for the email and the Google sign-up alike.
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, instant
       digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
       In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,
