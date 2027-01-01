@@ -457,7 +457,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     const t = (await connect(m)).access_token;
     const overview = await tool(t, "platform_overview", { period: "30_days" });
     const { GET } = await import("@/app/api/diwan/overview/route");
-    const shown = (await (await GET(req("/api/diwan/overview?days=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
+    const shown = (await (await GET(req("/api/diwan/overview?period=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
     expect(overview.said).toMatchObject({ stores: { all: shown.total }, sales_of_all_stores: { total: Number(shown.sales.total) } });
     expect((overview.said.sales_of_all_stores as { by_day: unknown[] }).by_day).toHaveLength(30);
 
