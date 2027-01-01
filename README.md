@@ -47,7 +47,10 @@ PostgreSQL.
   tax due for a store with a tax number), where total costs and profit count only the orders whose every cost is known
   (`components/sectionNumbers.ts` profitIn, summaryFigures). Reports read every store order page by page
   (`GET /api/orders?all=1&before=…`, 10,000 a page, each page with only its own orders' status history), up to 300,000
-  orders (`components/orderCut.ts`); past that, the home page, Reports and every file built from the orders say, for
+  orders (`components/orderCut.ts`), then keep them in the tab's memory (`components/storeOrdersMemory.ts`) and ask every
+  minute only for what changed since (`&since=<tag>`: every row written since, by Postgres' own transaction numbers,
+  `server/changedOrders.ts`). Each answer also says what the versions of all the store's orders add up to, which the
+  browser compares with the orders it holds; everything is read again when they differ, and every hour. Past the 300,000, the home page, Reports and every file built from the orders say, for
   every period, that orders placed before the oldest one read, and their later sales and refunds, are not
   counted. **Closed months:** a month that has
   ended (Jordan time) is worked out once and saved, sealed (`closed_months`: every Summary figure;
@@ -225,6 +228,16 @@ PostgreSQL.
   in on before has a count of its own (`server/auth.ts`), so other people behind the same address don't hold them back.
   Its stores page (`/diwan/shops`) is a list with each store's colour and pictures (`server/storeFront.ts`, kept in `shops.front`), its plan,
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
+  Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
+  and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
+  Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
+  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and never gets the details in a
+  merchant's account, a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
+  subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
+  person's name typed there can reach Claude («تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه
+  فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` with the staff member's own password, lasts
+  30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log
+  (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
@@ -267,6 +280,7 @@ Put them in `.env.local` for local work. The main ones:
 | Variable | What it is for |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection |
+| `PGOPTIONS` | Optional: more PostgreSQL settings for the app's connections, such as `-c work_mem=8MB`. The app turns query compiling (JIT) off by itself (`server/db.ts`); `-c jit=on` here turns it back on |
 | `DATABASE_MUST_HAVE_DATA` | `on`: the app does not work on a database without any account (a lost disk), and `/api/health` answers 503. Off when not set; keep it off for a new installation. See `docs/restore.md` |
 | `DUKKAN_DATA_KEY` | 32 random bytes (base64) that encrypt customer details. The app refuses to start without it. Never change it on a database that already has data. |
 | `DIWAN_SETUP_KEY` | Creates the first Diwan owner while Diwan has no staff |
@@ -316,7 +330,8 @@ edits). Using one replaces a store's own design and does not change the template
   what is inside), a price filter (Free / Paid) in a side column that folds away on a wide screen and opens as a drawer on
   a phone, and a Sort (relevance, newest, price). The filter and sort are kept in the address
   (`?price=free&sort=newest`, `components/themeFilters.ts`).
-- Catalog and ownership: `components/themes.ts`. Themes today: Bastah (default), Bastah Founders (free,
+- Catalog and ownership: `components/themes.ts`. It brings every theme's code (about 280 KB on the wire), so a page that shows no
+  theme asks for it only when needed, with `import()` (`components/themeCode.test.ts` checks this). Themes today: Bastah (default), Bastah Founders (free,
   `components/storefront/madaTheme.ts`), Misk (`atelierTheme.ts`), Lamma (`lammaTheme.ts`) and
   Riwaq (free in the theme store, `riwaqTheme.ts`; its photos are free or made by AI, listed in `public/demo/riwaq/SOURCES.md`), Wahj (free, `wahjTheme.ts`) and Nabd (free, `nabdTheme.ts`), Bareeq (free, `bareeqTheme.ts`), Mawja (free, `mawjaTheme.ts`), Raqmi (free, `raqmiTheme.ts`), Safra (free, `safraTheme.ts`), Ghosn (free, `ghosnTheme.ts`), Jawhar (free, `jawharTheme.ts`), Nada (free, `nadaTheme.ts`), Lamsa (free, `lamsaTheme.ts`), Atyab (free, `atyabTheme.ts`), Bayti (free, `baytiTheme.ts`), Hadiya (free, `hadiyaTheme.ts`), Souq (free, `souqTheme.ts`), Anaqa (free, `anaqaTheme.ts`), Haqiba (free, `haqibaTheme.ts`), Raneen (free, `raneenTheme.ts`), Wishah (free, `wishahTheme.ts`), Zayy (free, `zayyTheme.ts`), Farha (free, `farhaTheme.ts`), Layan (free, `layanTheme.ts`), Hattaf (free, `hattafTheme.ts`), Khatwa (free, `khatwaTheme.ts`), Majlis (free, `majlisTheme.ts`), Masar (free, `masarTheme.ts`). A theme can bring its own kind of cart: a side panel, or a page under the store's header (`cart.page` with `cart.full`, styled in `app/globals.css` by `data-sf-cartpage`). What a theme's cart page has beside the products comes from its switches (`cart*` in `themeFx`, `components/storefront/config.ts`; drawn by `components/storefront/cartParts.tsx`): the size and colour changed in the cart, a card for each product, the steps to the store's own automatic discounts and free delivery, and the note for the store. A ready theme's preview shows sample offers there; a merchant's store only its own. The store's main product list shows as many as the theme sets, then "Show more" under it brings 24 at a time until every product shows (`Products` in `components/storefront/sections.tsx`). Diwan can add more, and sets each theme's price, whether it is featured, and the order of the theme store (Diwan > Themes > «ترتيب الثيمات»: dragged, saved together; featured themes always come first).
 
@@ -337,6 +352,11 @@ as it is added:
 - A theme's CSS never asks how wide the store is with `@container` or `cqw`: the store's root is no size container (on
   iPhones before iOS 18.4 the basket and the pop-ups would leave the screen). It uses `var(--sf-w)`, the store's width, and
   `[data-sf-under~="1024"]`, a store narrower than 1024px (the widths are in `components/storefront/headerFit.ts`).
+- A theme's CSS is written in `app/globals.css`, each rule under the theme's name (`[data-sf-fx~="bareeq"]`), and only the
+  stores that use the theme get it: the build (`postcss.config.mjs`, `scripts/theme-styles.mjs`) cuts it out into a file
+  for each theme, which `components/storefront/themeStyles.tsx` loads with the store, its loading screen and every
+  preview. A new theme with CSS of its own needs its one-line `.css` and `.ts` files in `components/storefront/themeStyles/` and its line in
+  `themeStyles.tsx` (a test checks both). No rule inside a rule (CSS nesting) in that file.
 - When he puts on another theme, the design he leaves is kept in My themes, and comes back when he returns to it.
 
 **Store language** («لغة المتجر»): Arabic, English, or Arabic and English, chosen in the setup's Store identity step and
@@ -403,4 +423,9 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |
+| <img src="public/brands/google-en.webp" height="80" alt="Google's home page"> | A real, unedited screenshot of Google's home page, on the "How did you hear about Bastah?" page (`components/HeardAbout.tsx`) | `public/brands/google-en.webp`, `public/brands/google-ar.webp` |
+| <img src="public/brands/instagram.svg" height="28" alt="Instagram"> | Instagram, on the "How did you hear about Bastah?" page | `public/brands/instagram.svg` (from skill-icons, MIT) |
+| <img src="public/brands/tiktok.svg" height="28" alt="TikTok"> | TikTok, on the "How did you hear about Bastah?" page | `public/brands/tiktok.svg` (from gilbarbara/logos, CC0) |
+| <img src="public/brands/facebook.svg" height="28" alt="Facebook"> | Facebook, on the "How did you hear about Bastah?" page | `public/brands/facebook.svg` (from Simple Icons, CC0) |
+| <img src="public/brands/snapchat.svg" height="28" alt="Snapchat"> | Snapchat, on the "How did you hear about Bastah?" page | `public/brands/snapchat.svg` (the ghost from Simple Icons, CC0, in the app icon's colours) |
 | <img src="public/demo/perfume/logo.png" width="48" alt="Demo store logo"> | Logo of the demo perfume store used in the platform tour | `public/demo/perfume/logo.png` (tab icon: `favicon.png`) |

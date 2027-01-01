@@ -84,6 +84,26 @@ const FIELD: Record<string, [string, string]> = {
   shipState: ["delivery", "التوصيل"],
 };
 
+/* the questions of «Diwan في Claude» (server/staffConnect/tools.ts) and why a connection ended (access.ts there) */
+export const CLAUDE_TOOLS: Record<string, [string, string]> = {
+  platform_overview: ["platform overview", "نظرة عامة على المنصة"],
+  find_stores: ["list of stores", "قائمة المتاجر"],
+  get_store: ["one store", "متجر واحد"],
+  waiting_for_staff: ["what waits for the team", "ما ينتظر الفريق"],
+  payments_report: ["payments to Bastah", "المدفوعات لبسطة"],
+  find_tickets: ["list of tickets", "قائمة التذاكر"],
+  email_and_signin_problems: ["email and sign-in problems", "مشاكل البريد والدخول"],
+};
+export const CLAUDE_ENDED: Record<string, [string, string]> = {
+  app: ["disconnected from the app itself", "فُصل من التطبيق نفسه"],
+  access: ["the member's access was taken away", "أُزيلت صلاحية دخول العضو"],
+  password: ["the member's password was changed", "تغيّرت كلمة مرور العضو"],
+  gone: ["the member's password or access had changed", "تغيّرت كلمة مرور العضو أو صلاحيته"],
+  stolen: ["a used key came back, so it was ended for safety", "عاد مفتاح مستخدم من قبل، فأُنهي للأمان"],
+  many: ["replaced by a newer connection", "حلّ محله ربط أحدث"],
+  time: ["its time ended", "انتهت مدته"],
+};
+
 /* statuses of the other things Diwan changes (store reports, documents, pop-ups, pages, themes, developers' work) */
 const OTHER_STATUS: Record<string, [string, string]> = {
   checking: ["Checking", "قيد التحقق"],
@@ -280,7 +300,8 @@ export function ActivityText({ row }: { row: ActivityRow }) {
 
   /* every other line: what was done, on what, then what changed */
   const bits: string[] = [];
-  if (d.member) bits.push(d.member);
+  /* (whose app it was, only when somebody else disconnected it) */
+  if (d.member && !(row.action.startsWith("claude.") && row.targetId === row.staffId)) bits.push(d.member);
   /* the Bastah Ship order, by its number in its store */
   if (d.order && /^\d+$/.test(d.order)) bits.push(`#${d.order}`);
   /* a page's title in the staff's language, else the other (server/activityDetail.ts withPageTitles) */
@@ -303,6 +324,14 @@ export function ActivityText({ row }: { row: ActivityRow }) {
     ...(more ? [more] : []),
   ];
   if (typeof d.count === "number" && (row.action === "shops.export" || row.action === "payments.export")) said.push(f.count(d.count, ["row", "rows"], { one: "صف واحد", two: "صفّان", few: "صفوف", many: "صفًا" }));
+  /* an app connected to Diwan: whose, which app, and why it ended when nobody pressed it; a question by its name only */
+  if (row.action.startsWith("claude.")) {
+    if (d.app) bits.push(`\u2068${d.app}\u2069`);
+    const asked = d.tool ? CLAUDE_TOOLS[d.tool] : undefined;
+    const why = d.why ? CLAUDE_ENDED[d.why] : undefined;
+    if (asked) bits.push(t(...asked));
+    if (why) said.push(t(...why));
+  }
   if (row.action === "staff.login" && d.via === "remembered") said.push(t("with the password, on a remembered browser (no code)", "بكلمة المرور، من متصفح محفوظ (دون رمز)"));
   if (row.action === "staff.login" && d.via === "email") said.push(t("with the password and the emailed code", "بكلمة المرور ورمز البريد"));
   if (typeof d.count === "number" && row.action === "staff.devices_forgotten") said.push(f.count(d.count, ["browser", "browsers"], { one: "متصفح واحد", two: "متصفحان", few: "متصفحات", many: "متصفحًا" }));

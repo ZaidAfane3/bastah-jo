@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Lang } from "./content";
 import { typedCount } from "./records";
 import { pictureLimitWords, type PictureLimit } from "./mediaRules";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { COLOUR_MAX } from "./safeOrder";
 import { XIcon } from "./productFields";
 import { sizeMoves } from "./sizeMoves";
@@ -358,7 +359,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                     {c.images.map((u) => (
                       <div key={u} className="pp-img h-16 w-16 shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={u} alt="" />
+                        <img {...pictureProps(u, PIC_SIZES.thumb)} alt="" />
                         <button type="button" className="pp-imx !opacity-100" onClick={() => edit(c.id, { images: c.images.filter((x) => x !== u) })} aria-label={`${w.remove}: ${w.picsOf(named(c))}`} title={w.remove}><XIcon /></button>
                       </div>
                     ))}

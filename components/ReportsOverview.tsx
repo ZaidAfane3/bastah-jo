@@ -25,6 +25,7 @@ import { merchantMoney, jodText, MERCHANT_MONEY } from "./moneyText";
 import { countNum } from "./arCount";
 import { reportsCopy } from "./reportsContent";
 import { PaymentMark } from "./PaymentMethodIcon";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { activityData, ReportsActivity, Seg } from "./ReportsActivity";
 import { ReportSections, SECTION_TABS, type SectionTab } from "./ReportSections";
 import { bestSellers, monthEnded, monthOf, monthsOfPeriod, monthsStatus, pageFigures, previousPeriod, periodFigures, SETTLE_MS, type MonthState, type PageFigures } from "./closedMonths";
@@ -180,7 +181,7 @@ function BestSellers({ figures, products, lang, wide }: { figures: PageFigures; 
             <div key={t.name} className="rp-best">
               <div className="rp-thumb">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the product's own picture (data or /media), as the Products page shows it */}
-                {pic ? <img src={pic} alt="" /> : <Ico k="box" size={22} />}
+                {pic ? <img {...pictureProps(pic, PIC_SIZES.thumb)} alt="" /> : <Ico k="box" size={22} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="rp-best-row">

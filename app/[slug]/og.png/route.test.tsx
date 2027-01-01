@@ -5,9 +5,11 @@ import { NextRequest } from "next/server";
 import type { ReactNode } from "react";
 
 const got = vi.hoisted(() => ({ card: null as unknown, store: {} as Record<string, unknown> }));
-vi.mock("next/og", () => ({ ImageResponse: class { headers = new Headers(); constructor(card: unknown) { got.card = card; } } }));
+vi.mock("next/og", () => ({ ImageResponse: class extends Response { constructor(card: unknown) { super("drawn"); got.card = card; } } }));
 vi.mock("@/server/auth", () => ({ tooMany: () => false }));
 vi.mock("@/server/publicStore", () => ({ publicStore: async () => got.store }));
+/* every card is drawn here: the kept ones have tests of their own (kept.test.ts) */
+vi.mock("@/server/shareCards", () => ({ ownLetters: () => true, shareCard: (_facts: object, draw: () => Promise<unknown>) => draw() }));
 import { GET } from "./route";
 
 /* the card's words in order, its small components drawn */

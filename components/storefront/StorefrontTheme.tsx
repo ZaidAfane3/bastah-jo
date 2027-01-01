@@ -17,10 +17,11 @@ import { categoryLink, categoryOfLink, partLinkShows, productLink, productOfLink
 import { DrawerDropdown, MegaMenu, type MegaCard, type MegaItem } from "./MegaMenu";
 import { fitHeader, phoneRoom, storeUnder } from "./headerFit";
 import { useWindowFocus } from "./useWindowFocus";
-import { SEARCH_MAX, searchCopy, searchIndex, searchProducts } from "./search";
+import { lazySearchIndex, SEARCH_MAX, searchCopy, searchProducts } from "./search";
 import { useMediaUrl } from "./mediaStore";
 import { StoreToneContext } from "./NoPhoto";
 import { storeVars } from "./storeVars";
+import { ThemeStyles, useThemeStyles } from "./themeStyles";
 import { sampleOffers } from "./cartParts";
 import { freeDeliveryShown } from "../discounts";
 import { loadDiscounts, loadFreeDelivery, onDiscounts, type FreeDelivery } from "../freeDeliveryStore";
@@ -58,10 +59,12 @@ import { currencyWord, jodText, moneyText, roundFils } from "../moneyText";
 import { Jod } from "../Jod";
 import { STORE_COLUMN, COLUMN_PAD } from "./storeColumn";
 import { linkGoneIn, resolveLink, whatsappHref } from "./storeLinks";
+import { onThanks } from "./checkoutAttempt";
 import { SpotHole, holeWords } from "./SpotHole";
 import { freeDeliveryText, AnnouncementBar } from "./AnnouncementBar";
 import { Footer } from "./Footer";
 import { cartClosed,CartMove,cartMove,cartIsPage } from "./cartMoves";
+import { headEnd } from "./headEnd";
 import { headShape } from "./headShape";
 import { storeOwn } from "./ownChoices";
 import { sidedBlocks } from "./sidedPictures";
@@ -213,7 +216,19 @@ export function StorefrontTheme(props: Props) {
   /* his own store, when his products could not be read: said so, never drawn as a store that has none */
   const { failed } = useStoreLists(!!props.owner && !props.products && !props.sample);
   const { lang } = usePrefs();
-  return failed ? <div className="grid min-h-[50vh] place-items-center bg-white px-5 text-center"><KindFailed lang={lang} kinds={["products", "categories"]} /></div> : <Store {...props} />;
+  /* never drawn without its theme's styles (themeStyles.tsx): while another theme's are on their way, the store stays as it
+     was; one not drawn yet waits for them on a white page */
+  const fx = (props.config ?? defaultConfig).theme.fx;
+  const styled = useThemeStyles(fx);
+  const drawn = useRef<Props | null>(null);
+  if (styled) drawn.current = props;
+  if (failed) return <div className="grid min-h-[50vh] place-items-center bg-white px-5 text-center"><KindFailed lang={lang} kinds={["products", "categories"]} /></div>;
+  return (
+    <>
+      <ThemeStyles fx={fx} />
+      {drawn.current ? <Store {...drawn.current} /> : <div aria-busy className="min-h-[50vh] bg-white" />}
+    </>
+  );
 }
 
 function Store({ config: given = defaultConfig, device = "auto", interactive = true, store, design, sample = false, owner = false, products, samplePages, showPage = null, showProduct = false, showProductId = null, showCart = false, showMenu = false, showView = null, cartStep, onCartClose, onCartOpen, addressed = false, firstView, firstWidth, firstLang, onlyLang, askFirst = true, skeleton = false }: Props) {
@@ -423,6 +438,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     cartMoved.current = m.to;
     setCartNow((x) => cartMove(x, m, cartKind.current));
   }, []);
+
+  /* the order he left the page with is in: the cart opens on its thank-you (Cart.tsx toShow) */
+  useEffect(() => onThanks(() => moveCart({ to: "open", from: "thanks" })), [moveCart]);
 
   const setQty = useCallback((p: StoreProduct, n: number, size?: string, colour?: string) => {
     /* a product in sizes needs its size first, and one in colours its colour: an add without it (a card's button) opens
@@ -1065,7 +1083,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
      (search.ts: name, categories and the merchant's words about the product; hidden products are never in the store's
      list, so never found). Clearing it (the box's ×, Escape, an empty box or "Clear search") brings the home page back
      as it was: its sections stay drawn underneath, only hidden, and the page goes back to where he was. */
-  const index = useMemo(() => searchIndex(data.products, data.catList), [data.products, data.catList]);
+  const index = useMemo(() => lazySearchIndex(data.products, data.catList), [data.products, data.catList]);
   /* the merchant's own thank-you words (the designer's thank-you page), in the language shown */
   const doneWords = useMemo(() => ({ title: config.texts.doneTitle?.[lang]?.trim() ?? "", text: config.texts.doneText?.[lang]?.trim() ?? "" }), [config.texts, lang]);
   /* the designer's search pages: a search for the first product's first word, or for words nothing matches */
@@ -1073,10 +1091,10 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const suggestOn = config.nav.suggest !== false;
   const searchQ = interactive ? (suggestOn ? resultsQ : query).trim() : designQ;
   /* the products the list under the box offers for what is typed (the full results are `found`) */
-  const typedFound = useMemo(() => (suggestOn && interactive && query.trim() ? searchProducts(index, query) : []), [suggestOn, interactive, index, query]);
+  const typedFound = useMemo(() => (suggestOn && interactive && query.trim() ? searchProducts(index(), query) : []), [suggestOn, interactive, index, query]);
   const suggestShown = suggestOn && interactive && suggestIn !== null && !suggestShut && !!query.trim() && query.trim() !== resultsQ.trim();
   /* (the designer's search results in a store with no products yet: sample products, so the page can still be designed) */
-  const found = useMemo(() => (!searchQ || (design && showView === "searchNone") ? [] : design && showView === "search" && !data.products.length ? sampleProducts(lang).slice(0, 4) : searchProducts(index, searchQ)), [index, searchQ, design, showView, data.products.length, lang]);
+  const found = useMemo(() => (!searchQ || (design && showView === "searchNone") ? [] : design && showView === "search" && !data.products.length ? sampleProducts(lang).slice(0, 4) : searchProducts(index(), searchQ)), [index, searchQ, design, showView, data.products.length, lang]);
   /* the store's "page not found": an address that leads nowhere on the public store, or the designer's page menu */
   const notFoundShown = design ? showView === "notFound" : lost && !searchQ;
   welcomeFree.current = productId === null && pageId === null && !ownCat && !acct && !notFoundShown && !searchQ && !cartOpen && !quick && !menu;
@@ -1506,11 +1524,12 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, [hidesHead]);
-  /* where the header ends on the screen now (--sf-headend on the store's root): what opens under it over the page (the
+  /* where the header ends on the screen now (--sf-headend, headEnd.ts): what opens under it over the page (the
      "Added to cart" box, a dropdown's room) sits there, below a bar above the header at the page's top too, and at the
-     screen's top once the header has scrolled away. Kept as the page scrolls or changes size, on the root itself so the
-     store is not drawn again on every scroll. (The parts that stay in view while scrolling keep --sf-head: the header
+     screen's top once the header has scrolled away. Kept as the page scrolls or changes size, on those parts
+     themselves: the store is not drawn again on every scroll, nor its styles worked out again (on the root they were). (The parts that stay in view while scrolling keep --sf-head: the header
      alone stays at the top.) The designer's zoomed preview keeps --sf-head. */
+  const [end] = useState(headEnd);
   useEffect(() => {
     const box = root.current;
     if (design || !box || typeof ResizeObserver === "undefined") return;
@@ -1520,7 +1539,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       const el = headNode.current;
       /* (a theme may hang the row of links under the header's own box: Mawja) */
       const low = el ? Math.max(...[el, ...el.querySelectorAll(":scope > nav")].map((x) => x.getBoundingClientRect().bottom)) : 0;
-      box.style.setProperty("--sf-headend", `${Math.max(0, Math.round(low))}px`);
+      end.put(low);
     };
     const soon = () => { if (!frame) frame = requestAnimationFrame(put); };
     put();
@@ -1540,9 +1559,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       box.removeEventListener("transitionend", slid);
       box.removeEventListener("transitioncancel", slid);
       ro.disconnect();
-      box.style.removeProperty("--sf-headend");
+      end.put(null);
     };
-  }, [design, headH]);
+  }, [design, headH, end]);
   /* see-through right now (an open dropdown is checked where the header is drawn): his name and small line take the white */
   const glassTop = overCover && !(cartAsPage && cartOpen) && (!!design || !scrolled);
   /* the name's and the small line's own colors, on the header (the page's background): one that vanishes there gives way to the theme's */
@@ -1667,6 +1686,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   };
   /* A search button with its field right beside it, in the header row (never on a row of its own): on a wide screen it
      opens toward the middle of the row, on a phone just under the button */
+  /* a shopper in a search box is about to type: the index is made then, just after the box opens, so on an old phone with
+     a big store the first letter doesn't wait for it (search.ts lazySearchIndex) */
+  const readySearch = () => void setTimeout(index);
   /* «اقتراحات أثناء الكتابة» (decision #25): what each search box gets (`key`: which box it is) to own the list under it */
   const suggestProps = (key: string) =>
     suggestOn && interactive
@@ -1676,10 +1698,15 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
           "aria-expanded": suggestShown && suggestIn === key,
           "aria-controls": `${suggestId}-${key}`,
           "aria-activedescendant": suggestShown && suggestIn === key && suggestAt >= 0 ? `${suggestId}-${key}-${suggestAt}` : undefined,
-          onFocus: () => setSuggestIn(key),
+          onFocus: () => {
+            setSuggestIn(key);
+            readySearch();
+          },
           onBlur: () => setSuggestIn((k) => (k === key ? null : k)),
         }
-      : {};
+      : interactive
+        ? { onFocus: readySearch }
+        : {};
   /* The list under the box with the cursor: up to 5 products found (picture, name, price; a press opens it) and "See all
      results", or that nothing matches. A press inside never takes the cursor out of the box. Right to left in Arabic. */
   const suggestList = (key: string) => {
@@ -1955,6 +1982,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
         cards={cards}
         viewAll={viewAll}
         open={megaAt === l.at}
+        underHead={end.part}
         onOpen={() => setMegaAt(l.at)}
         onClose={megaClose}
         compact={compact}
@@ -2516,7 +2544,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
         /* the small "Added to your cart" box (cart.after "box"), in the store's own colours and fonts, at the top on the
            end side, just under the header (which stays in view: the box never hides its cart button); it goes by itself
            after 5 seconds */
-        <div role="status" key={addedBox.at} className="fixed end-3 top-[calc(var(--sf-headend,var(--sf-head,0px))+0.75rem)] z-[70] w-[min(22rem,calc(100vw-1.5rem))] rounded-[var(--sf-r)] border border-black/10 bg-[var(--sf-bg)] p-3 text-[var(--sf-text)] shadow-2xl">
+        <div role="status" key={addedBox.at} ref={end.part} className="fixed end-3 top-[calc(var(--sf-headend,var(--sf-head,0px))+0.75rem)] z-[70] w-[min(22rem,calc(100vw-1.5rem))] rounded-[var(--sf-r)] border border-black/10 bg-[var(--sf-bg)] p-3 text-[var(--sf-text)] shadow-2xl">
           <div className="flex items-center gap-3">
             <ProductImage p={picturedIn(addedBox.p, addedBox.colour)} className="h-14 w-14 shrink-0 overflow-hidden rounded-[min(var(--sf-r),10px)]" sizes="56px" />
             <div className="min-w-0 flex-1">
@@ -2577,7 +2605,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
       )}
       {/* never in the loading screen: its cart asked about an order on its way, took the answer and forgot the order, so the
           store that replaced it showed a full basket and no thank-you, and he ordered twice */}
-      {!design && interactive && !skeleton && <CartPanel fx={config.theme.fx} moveLine={quick ? undefined : moveLine} sampleOffers={madeOffers.length && !loadDiscounts().length ? madeOffers : undefined} catList={data.catList} onFree={quick ? undefined : setCartFree} open={cartOpen} onClose={() => moveCart({ to: "close" })} holdEscape={() => cartAsPage && (menu || !!root.current?.querySelector(':is(header, [data-sf-side]) [aria-expanded="true"]'))} onWide={sideCart && !cartAsPage ? () => moveCart({ to: "widen" }) : undefined} page={cartAsPage} startAt={cartNow.start} turn={cartPage ? cartNow.turn : undefined} lang={lang} lines={quick ? linesOf(quick) : cartLines} products={data.products} setQty={quick ? setQuickQty : setQty} quick={!!quick} fd={fd} priceLanguage={priceLang(config.theme.prices, lang)} basketAsked={basketAsked} onCleared={(from, ordered, sent) => (from === "quick" ? setQuick((m) => (m ? {} : m)) : setQtyMap((m) => withoutOrdered(m, ordered, sent)))} pickup={data.pickup} ownFee={data.ownFee} ownCities={data.ownCities} shipMode={data.shipMode} chosenPays={data.pays} look={sideCart && !cartAsPage ? "drawer" : config.cart?.style} doneWords={doneWords} hide={config.cart?.off} checkoutWord={config.texts.checkout?.[lang]?.trim() ?? ""} buyNowWord={config.productPage?.buyNowText?.[lang]?.trim() ?? ""} terms={cartTermsLink} policies={cartPolicies} orderTo={visitor ? visitor.setup.slug : undefined} autoDiscounts={visitor?.discounts} freeSpeeds={data.freeSpeeds} ownOptions={data.ownOptions} notice={quick ? undefined : basketLost} onNoticeSeen={noticeSeen} />}
+      {!design && interactive && !skeleton && <CartPanel fx={config.theme.fx} moveLine={quick ? undefined : moveLine} sampleOffers={madeOffers.length && !loadDiscounts().length ? madeOffers : undefined} catList={data.catList} onFree={quick ? undefined : setCartFree} open={cartOpen} onClose={() => moveCart({ to: "close" })} holdEscape={() => cartAsPage && (menu || !!root.current?.querySelector(':is(header, [data-sf-side]) [aria-expanded="true"]'))} onWide={sideCart && !cartAsPage ? () => moveCart({ to: "widen" }) : undefined} page={cartAsPage} underHead={end.part} startAt={cartNow.start} turn={cartPage ? cartNow.turn : undefined} lang={lang} lines={quick ? linesOf(quick) : cartLines} products={data.products} setQty={quick ? setQuickQty : setQty} quick={!!quick} fd={fd} priceLanguage={priceLang(config.theme.prices, lang)} basketAsked={basketAsked} onCleared={(from, ordered, sent) => (from === "quick" ? setQuick((m) => (m ? {} : m)) : setQtyMap((m) => withoutOrdered(m, ordered, sent)))} pickup={data.pickup} ownFee={data.ownFee} ownCities={data.ownCities} shipMode={data.shipMode} chosenPays={data.pays} look={sideCart && !cartAsPage ? "drawer" : config.cart?.style} doneWords={doneWords} hide={config.cart?.off} checkoutWord={config.texts.checkout?.[lang]?.trim() ?? ""} buyNowWord={config.productPage?.buyNowText?.[lang]?.trim() ?? ""} terms={cartTermsLink} policies={cartPolicies} orderTo={visitor ? visitor.setup.slug : undefined} autoDiscounts={visitor?.discounts} freeSpeeds={data.freeSpeeds} ownOptions={data.ownOptions} notice={quick ? undefined : basketLost} onNoticeSeen={noticeSeen} />}
       <main style={{ maxWidth: STORE_COLUMN, marginInline: "auto", ...(overCover ? ({ "--sf-over": headH ? `${headH}px` : "var(--sf-head0, 0px)" } as React.CSSProperties) : {}) }}>
         {acctAlone ? (
           <AccountView tab={acct} landed={acctLanded.current} lang={lang} prices={priceLang(config.theme.prices, lang)} compact={compact} slug={visitor.setup.slug} policy={returnPolicy} langSwitch={onlyLang ? null : <LangSwitch lang={lang} onSwitch={switchLang} />} onTab={openAccount} onClose={closeAccount} />

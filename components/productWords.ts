@@ -26,10 +26,15 @@ export const wordKey = (f: WordField, l: Lang) => `${f}${l === "ar" ? "Ar" : "En
 /* The language main words are surely in, by their letters: «سماعة JBL» is Arabic, "JBL Flip 6" English. Null when it
    can't be told: no letters ("501"), or mostly English words that start in English with an Arabic one among them. */
 function sureLang(s: string): Lang | null {
+  /* nearly every text is told by its first letter: Arabic, or any other with no Arabic after it. Only a text that starts
+     in another language and has some Arabic needs its letters counted. */
+  const first = /\p{L}/u.exec(s)?.[0];
+  if (!first) return null;
+  if (textLang(first) === "ar") return "ar";
+  if (textLang(s) === "en") return "en";
   const letters = s.match(/\p{L}/gu) ?? [];
   const ar = letters.filter((c) => textLang(c) === "ar").length;
-  if (ar) return textLang(letters[0] ?? "") === "ar" || ar * 2 >= letters.length ? "ar" : null;
-  return letters.length ? "en" : null;
+  return ar ? (ar * 2 >= letters.length ? "ar" : null) : "en";
 }
 
 /* the common labels, said in the other language when he wrote none there (owner, 23 Dec 2026: «جديد» is "New" in English) */

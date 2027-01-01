@@ -12,3 +12,37 @@ export function timeoutSignal(ms: number, signal?: AbortSignal | null): AbortSig
   else signal?.addEventListener("abort", give, { once: true });
   return stop.signal;
 }
+
+/** fetch() for an answer that may be long: it gives up once nothing has come for `ms` milliseconds, however long the whole
+    takes, so a big answer on a slow line still arrives. The answer is given once all of it is here. */
+export async function patientFetch(url: string, o: RequestInit, ms: number, signal?: AbortSignal | null, get: typeof fetch = fetch): Promise<Response> {
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(new DOMException("The request took too long", "TimeoutError")), ms);
+  };
+  const give = () => stop.abort(signal?.reason);
+  if (signal?.aborted) give();
+  else signal?.addEventListener("abort", give, { once: true });
+  wait();
+  const r = await get(url, { ...o, signal: stop.signal }).catch((e: unknown) => {
+    clearTimeout(timer);
+    throw e;
+  });
+  const from = r.body?.getReader?.();
+  /* no body, or a browser that can't say how it is coming: `ms` is for all of it */
+  if (!from) return r;
+  try {
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    for (;;) {
+      wait();
+      const { done, value } = await from.read();
+      if (done) return new Response(new Blob(parts), { status: r.status, statusText: r.statusText, headers: r.headers });
+      parts.push(value);
+    }
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", give);
+  }
+}

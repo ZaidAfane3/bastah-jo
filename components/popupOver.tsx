@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import { holdScroll } from "./scrollLock";
 
-/* What the pop-ups over a merchant's page share (MerchantPopup.tsx, DocumentRejected.tsx, HeardAbout.tsx) */
+/* What the pop-ups over a merchant's page share (MerchantPopupCard.tsx, DocumentRejected.tsx, HeardAbout.tsx) */
 
 /** While `open` is set: the keys stay inside `box` (Tab goes round it, Esc calls `esc`), the page under it does not scroll,
     and the focus comes back after */

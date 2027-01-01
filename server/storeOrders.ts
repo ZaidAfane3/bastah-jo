@@ -205,6 +205,8 @@ export type PlacedOrder = {
   /* the mobile and email on the order, when they aren't the ones he sent now (a correction it couldn't take): what the
      thank-you says instead of what he typed. One he didn't send is partly hidden, as only the key was given for it. */
   contact?: { phone: string; email: string };
+  /* found again by its key, and cancelled, refunded or delivered since: the same thing bought now is a new order */
+  over?: boolean;
 };
 
 /** What the cart works the delivery and the discount out from, as the store has them now: sent back with a "changed"
@@ -301,6 +303,8 @@ function contactUnlike(phone: string, email: string, sent: unknown): PlacedOrder
   return { phone: same.phone ? typed.phone.trim() : phone && maskPhone(phone), email: same.email ? email : maskEmail(email) };
 }
 
+/* it is not on its way to him any more: the same thing bought now is a new order */
+const OVER: readonly StatusKey[] = ["delivered", "cancelled", "refunded"];
 /** The order a checkout's key placed at this store, as the checkout shows it, or null. `sent`: the customer's details
     as this send has them (PlacedOrder contact). */
 async function orderByAttempt(c: PoolClient, account: string, key: string, sent?: unknown): Promise<PlacedOrder | null> {
@@ -314,7 +318,7 @@ async function orderByAttempt(c: PoolClient, account: string, key: string, sent?
   /* its code still comes on delivery: its next-order coupon is still on (server/nextOrderCodes.ts nextCodeComes) */
   const later = await nextCodeComes(c, account, typeof o.next_coupon === "string" ? o.next_coupon : null);
   const contact = contactUnlike(open(o.customer_phone) ?? "", open(o.customer_email) ?? "", sent);
-  return { number: Number(o.number), items, subtotal: Number(o.subtotal), discount: Number(o.discount), delivery: Number(o.delivery_fee), total: Number(o.total), coupon: o.coupon ?? null, ...(appliedOf(o.discounts).length ? { discounts: appliedOf(o.discounts) } : {}), fulfil: o.fulfil === "pickup" && o.ship_by !== "none" ? "pickup" : "delivery", pay: o.payment_method as Payment, feeOpen: o.fee_open === true, ...(o.ship_by === "dukkan" ? { speed: levelOf(o.ship_level) } : {}), ...ownOptionOf(o.ship_speed), ...(later ? { nextLater: true } : {}), ...(contact ? { contact } : {}) };
+  return { number: Number(o.number), items, subtotal: Number(o.subtotal), discount: Number(o.discount), delivery: Number(o.delivery_fee), total: Number(o.total), coupon: o.coupon ?? null, ...(appliedOf(o.discounts).length ? { discounts: appliedOf(o.discounts) } : {}), fulfil: o.fulfil === "pickup" && o.ship_by !== "none" ? "pickup" : "delivery", pay: o.payment_method as Payment, feeOpen: o.fee_open === true, ...(o.ship_by === "dukkan" ? { speed: levelOf(o.ship_level) } : {}), ...ownOptionOf(o.ship_speed), ...(later ? { nextLater: true } : {}), ...(contact ? { contact } : {}), ...(OVER.includes(o.status as StatusKey) ? { over: true } : {}) };
 }
 
 /** His own courier's option kept on an order (ship_speed): its id and name, or nothing (standard, or not his courier) */
@@ -984,6 +988,10 @@ export async function listStoreOrders(accountId: string, before: string | null =
   return { orders: await stageTimes(pool, page.map(merchantRow)), next: more ? String(page[page.length - 1].id) : null, total };
 }
 
+/* each order with what its history says, beside the waived fee it has already */
+const withFacts = (orders: MerchantStoreOrder[], facts: Map<string, OrderFacts>): MerchantStoreOrder[] =>
+  orders.map((o) => (facts.has(o.serverId) ? { ...o, facts: { ...facts.get(o.serverId), ...(o.facts ?? {}) } } : o));
+
 /** The shop's store orders for the home page and Reports, newest first, `max` at a time (the newest, or those older than
     the order `before`, its server id), each with what its status history says (server/reportData.ts orderFactsFor: when
     it became a sale, was paid, cancelled or refunded, its refunds), and the same for the orders he keeps himself
@@ -1007,14 +1015,57 @@ export async function allStoreOrders(
   );
   const more = rows.length > max;
   const page = rows.slice(0, max);
-  const orders = page.map(merchantRow);
   /* this page's orders' history only; his own orders' facts only with the first page, the one that sends them (R32) */
-  const facts = await orderFactsFor(pool, accountId, orders, older === null, book);
+  return { ...(await dated(pool, accountId, page.map(merchantRow), older === null, book)), next: more ? String(page[page.length - 1].id) : null };
+}
+
+/* the orders with what their history says, and (`hand`) the facts of those he keeps himself */
+async function dated(q: { query: PoolClient["query"] }, accountId: string, orders: MerchantStoreOrder[], hand: boolean, book?: MarkBook | null): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
+  const facts = await orderFactsFor(q, accountId, orders, hand, book);
   return {
-    orders: orders.map((o) => (facts.store.has(o.serverId) ? { ...o, facts: { ...facts.store.get(o.serverId), ...(o.facts ?? {}) } } : o)),
+    orders: withFacts(orders, facts.store),
     hand: Object.fromEntries(facts.hand),
-    next: more ? String(page[page.length - 1].id) : null,
   };
+}
+
+/* what a search goes by */
+const PLAIN_ROW = `id, number, ${msSql("created_at")} AS created_at, status, fulfil, ship_by`;
+
+/** The `max` store orders placed last (by their time, then their number) in one status and/or placed from `from` until
+    before `until` (ms), read as plainStoreOrders does; `total`: how many there are of them; `all`: how many store orders
+    the shop has. The database finds them, so a list not searched by city or product never goes through every order here. */
+export async function lastStoreOrders(accountId: string, max: number, only: { status: StatusKey | null; from: number | null; until: number | null }): Promise<{ orders: MerchantStoreOrder[]; total: number; all: number }> {
+  const pool = await db();
+  const asked = `($2::text IS NULL OR status = $2) AND ($3::float8 IS NULL OR created_at >= to_timestamp($3 / 1000)) AND ($4::float8 IS NULL OR created_at < to_timestamp($4 / 1000))`;
+  const args = [accountId, only.status, only.from, only.until];
+  const count = await pool.query(`SELECT count(*) FILTER (WHERE ${asked})::int AS n, count(*)::int AS every FROM store_orders WHERE account_id = $1`, args);
+  const { rows } = await pool.query(`SELECT ${PLAIN_ROW} FROM store_orders WHERE account_id = $1 AND ${asked} ORDER BY ${msSql("store_orders.created_at")} DESC, number DESC LIMIT $5`, [...args, max]);
+  return { orders: rows.map(merchantRow), total: Number(count.rows[0].n), all: Number(count.rows[0].every) };
+}
+
+/** Every store order as a search goes through it (server/connect/tools.ts find_orders), newest first, `max` at a time as
+    allStoreOrders gives them: its number, day, status and way, and only when they are searched its city (sealed: opened
+    only then) and its lines. Nothing else of the customer and no history is read: the orders shown are read whole after,
+    with sumStoreOrders. */
+export async function plainStoreOrders(accountId: string, max: number, before: string | null, want: { city: boolean; items: boolean }): Promise<{ orders: MerchantStoreOrder[]; next: string | null }> {
+  const { rows } = await (await db()).query(
+    `SELECT ${PLAIN_ROW}${want.city ? ", city" : ""}${want.items ? ", items" : ""} FROM store_orders WHERE account_id = $1${before ? " AND id < $3" : ""} ORDER BY id DESC LIMIT $2`,
+    before ? [accountId, max + 1, before] : [accountId, max + 1],
+  );
+  const page = rows.slice(0, max);
+  return { orders: page.map(merchantRow), next: rows.length > max ? String(page[page.length - 1].id) : null };
+}
+
+/** Some of the shop's store orders (by their ids on the server, or one by its number), newest first, each as
+    allStoreOrders `sums` reads it: the same columns, and the same facts through the closed months' watermarks. */
+export async function sumStoreOrders(accountId: string, pick: { ids: string[] } | { number: number }): Promise<MerchantStoreOrder[]> {
+  const pool = await db();
+  const { rows } = await pool.query(
+    `SELECT ${SUM_ROW} FROM store_orders WHERE account_id = $1 AND ${"ids" in pick ? "id = ANY($2::bigint[])" : "number = $2"} ORDER BY id DESC`,
+    [accountId, "ids" in pick ? pick.ids : pick.number],
+  );
+  const orders = rows.map(merchantRow);
+  return withFacts(orders, (await orderFactsFor(pool, accountId, orders, false)).store);
 }
 
 /** The store orders placed from `from` (ms) that a campaign's link brought (server/storeVisits.ts noteOrderCampaign), as
@@ -1084,6 +1135,13 @@ export async function storeOrderByNumber(accountId: string, number: string, q?: 
   const pool = q ?? (await db());
   const { rows } = await pool.query(`SELECT ${rowCols(await storeArchive(accountId, pool))} FROM store_orders WHERE account_id = $1 AND number = $2`, [accountId, number]);
   return rows[0] ? (await stageTimes(pool, [merchantRow(rows[0])]))[0] : null;
+}
+
+/** These of the shop's store orders (their server ids), each exactly as allStoreOrders gives it, newest first
+    (server/changedOrders.ts); `hand`: the facts of the orders he keeps himself too */
+export async function storeOrdersOf(accountId: string, ids: string[], hand: boolean, a: ArchiveSetting, q: { query: PoolClient["query"] }): Promise<{ orders: MerchantStoreOrder[]; hand: Record<number, OrderFacts> }> {
+  const { rows } = ids.length ? await q.query(`SELECT ${rowCols(a)} FROM store_orders WHERE account_id = $1 AND id = ANY($2::bigint[]) ORDER BY id DESC`, [accountId, ids]) : { rows: [] };
+  return dated(q, accountId, rows.map(merchantRow), hand);
 }
 
 /* a cash order is paid once it is delivered (the courier took the cash, or the customer paid at pickup): marked 'paid'

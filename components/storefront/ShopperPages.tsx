@@ -8,6 +8,7 @@ import { dateText } from "../jordanTime";
 import { localMobile, phoneError, typedAnyPhone } from "../phone";
 import { payNote, storePayKey, usePublicSettings } from "../platformPublic";
 import { PaymentMark } from "../PaymentMethodIcon";
+import { PIC_SIZES, pictureProps } from "../picture";
 import { lineName } from "../productWords";
 import { RETURN_STATE_CUSTOMER } from "../returnsContent";
 import { colourName, inLang, KNOWN_CITIES } from "../safeOrder";
@@ -204,7 +205,7 @@ function statusLook(status: Order["status"], way: NoticeWay): { tone: "" | " is-
 const Photo = ({ src }: { src?: string }) =>
   src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" loading="lazy" className="sho-photo" />
+    <img {...pictureProps(src, PIC_SIZES.thumb)} alt="" loading="lazy" className="sho-photo" />
   ) : (
     <span aria-hidden className="sho-photo">{I.orders}</span>
   );

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import type { Lang } from "../content";
 import { PICTURE_ACCEPT } from "../safe";
+import { PIC_SIZES, pictureProps } from "../picture";
 import { Field } from "./controls";
 import { dc } from "./copy";
 import { popT, type LimitText, itemWords } from "./panelWords";
@@ -148,7 +149,7 @@ export function ChangePicture({ lang, image, onFile, wide }: { lang: Lang; image
     <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/50 bg-primary/5 px-3 py-2.5 text-primary transition focus-within:ring-2 focus-within:ring-primary/40 hover:bg-primary/10">
       <input type="file" accept={PICTURE_ACCEPT} data-change-picture="" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image} alt="" className={`h-10 ${wide ? "w-16" : "w-9"} shrink-0 rounded-md object-cover ring-1 ring-black/10`} />
+      <img {...pictureProps(image, PIC_SIZES.thumb)} alt="" className={`h-10 ${wide ? "w-16" : "w-9"} shrink-0 rounded-md object-cover ring-1 ring-black/10`} />
       <span className="text-sm font-bold">{dc[lang].form.picChange}</span>
     </label>
   );

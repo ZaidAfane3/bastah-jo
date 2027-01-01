@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname, useSelectedLayoutSegment } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useSyncExternalStore, type ComponentType } from "react";
 import { merchantHere } from "./accountMarks";
 import { installAccounts, installTour } from "./demoSandbox";
 import { isStaffPage } from "./diwan/nav";
+import { usePageAddress } from "./pageAddressHere";
 import { isStoreAddress, pageAccess } from "./safe";
 
 /* The first thing on every page (app/layout.tsx). It says who is here before any page reads its data, and draws the
@@ -33,21 +34,23 @@ export function merchantPart(P: ComponentType) {
 export const notMerchantPage = () => isStaffPage(window.location.pathname, window.location.search) || isStoreAddress(window.location.pathname);
 
 export function Boot() {
-  const path = usePathname() ?? "";
+  const path = usePageAddress();
+  /* (a store at its merchant's own domain is at "/": only the page's own address tells it from Bastah's home page) */
+  const store = isStoreAddress(path);
   const brought = useSelectedLayoutSegment() === "(merchant)";
-  if (typeof window !== "undefined" && !notMerchantPage()) {
+  if (typeof window !== "undefined" && !store && !notMerchantPage()) {
     installTour();
     /* each account's own store (not while the tour runs) */
     installAccounts();
   }
   const Part = useSyncExternalStore(subscribe, partNow, () => null);
   useEffect(() => {
-    if (part || brought || notMerchantPage()) return;
+    if (part || brought || store || notMerchantPage()) return;
     /* (an address under the dashboard that leads nowhere sends to sign in too, as the dashboard does) */
     if (merchantHere() || pageAccess(window.location.pathname, window.location.search) === "merchant") import("./DemoBoot").catch(() => {});
-  }, [path, brought]);
+  }, [path, brought, store]);
   /* (the browser says which page it is: the server's "not found" is one for every address) */
-  const bastahs = useSyncExternalStore(subscribe, () => !notMerchantPage(), () => false);
+  const bastahs = useSyncExternalStore(subscribe, () => !store && !notMerchantPage(), () => false);
   return (
     <>
       {bastahs && <i hidden data-bastah-page />}

@@ -13,7 +13,7 @@
    "before your store opened", and not kept). */
 
 import { closeBefore, closeMonthSteps, closable, closedVisits, CLOSED_CARTS_NOTE, monthOf, monthSpan, addMonths, type ClosedMonthData, type MarkBook, type MonthInput, type MonthKey, type MonthMarks } from "@/components/closedMonths";
-import { cleanOrder, cleanList, type Product } from "@/components/records";
+import { cleanOrder, cleanList, type Order, type Product } from "@/components/records";
 import { listSteps, rowsOf } from "@/components/store/kinds";
 import { mapSteps } from "@/components/steps";
 import { localRows, serverRows, handFactsOf, type StoreOrderRow } from "@/components/storeOrderRows";
@@ -40,6 +40,11 @@ const listIn = (text: string | undefined): unknown[] => {
   const v = parsed(text);
   return Array.isArray(v) ? v : [];
 };
+
+/** The orders he keeps himself (his saved "seen-orders"), checked */
+export const ownOrdersIn = (text: string | undefined): Promise<Order[]> => paced(mapSteps(listIn(text), (x) => cleanList([x], cleanOrder)[0]));
+/** His products (his saved "seen-products"), checked */
+export const productsIn = (text: string | undefined): Promise<Product[]> => paced(listSteps("products", rowsOf(text ?? null)));
 
 /* how many store orders are read at a time */
 const SUM_PAGE = 200;
@@ -70,8 +75,8 @@ export async function storeInputs(accountId: string, c: Q, book?: MarkBook | nul
     await pause();
   }
   const data = await savedValues(c, accountId, ["seen-orders", "seen-products"]);
-  const own = await paced(mapSteps(listIn(data.get("seen-orders")), (x) => cleanList([x], cleanOrder)[0]));
-  const products = await paced(listSteps("products", rowsOf(data.get("seen-products") ?? null)));
+  const own = await ownOrdersIn(data.get("seen-orders"));
+  const products = await productsIn(data.get("seen-products"));
   let oldest = Infinity;
   if (cut) for (const o of store) if (o.created > 0 && o.created < oldest) oldest = o.created;
   return { orders: [...store, ...localRows(own, hand, false)] as ReportOrder[], products, cutBefore: cut ? (Number.isFinite(oldest) ? oldest : Date.now()) : null };
@@ -120,7 +125,7 @@ async function inOwn<T>(q: Q, begin: string, run: (c: Q) => Promise<T>): Promise
   }
 }
 /** `run` over one snapshot of the database (REPEATABLE READ): every read inside sees the same moment */
-const inSnapshot = <T>(q: Q, run: (c: Q) => Promise<T>): Promise<T> => inOwn(q, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", run);
+export const inSnapshot = <T>(q: Q, run: (c: Q) => Promise<T>): Promise<T> => inOwn(q, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", run);
 
 /* how long before a month's end a change may be stamped by the app (a time taken just before its transaction began)
    while its transaction began after the end: an open write transaction that began before end + this could hold a change

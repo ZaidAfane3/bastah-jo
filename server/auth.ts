@@ -7,6 +7,7 @@ import { SITE_HOST } from "@/components/siteAddress";
 import { blind } from "./crypto";
 import { db } from "./db";
 import { cookieLang } from "./lang";
+import { inPasswordLine } from "./passwordLine";
 import { tokenHash } from "./tokenHash";
 
 /* Passwords, sessions and the checks every account request goes through (docs/security-checklist.md, section 5). */
@@ -20,8 +21,12 @@ const N = 2 ** 15, R = 8, P = 1, LEN = 64;
 const MAXMEM = 128 * N * R * 2;
 
 function derive(password: string, salt: Buffer, n = N, r = R, p = P): Promise<Buffer> {
-  return new Promise((resolve, reject) =>
-    scrypt(password.normalize("NFKC"), salt, LEN, { N: n, r, p, maxmem: MAXMEM }, (err, key) => (err ? reject(err) : resolve(key))),
+  /* a few at a time, so a rush of sign-ins doesn't hold up every page (server/passwordLine.ts) */
+  return inPasswordLine(
+    () =>
+      new Promise((resolve, reject) =>
+        scrypt(password.normalize("NFKC"), salt, LEN, { N: n, r, p, maxmem: MAXMEM }, (err, key) => (err ? reject(err) : resolve(key))),
+      ),
   );
 }
 

@@ -8,7 +8,7 @@ import { signedInAs } from "./demoSandbox";
 import { DashSkeleton } from "./DashSkeleton";
 import { heardAboutPending, onHeardAboutChange } from "./HeardAbout";
 import { isStaffPage } from "./diwan/nav";
-import { onPages, popupSlot, popupSlotChanged, watchStarted } from "./MerchantPopup";
+import { onPages, popupSlot, popupSlotChanged, watchStarted } from "./popupSlot";
 import { merchantCall, onServer } from "./merchantApi";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
@@ -32,7 +32,7 @@ import "./twoStep.css";
    - only as a page opens: it takes the tab's pop-up place (popupSlot) at once, before Bastah's pop-ups and the
      rejected-document one, and asks the server whether the code is on;
    - the answer is in and nothing was touched yet (no click, key or typing, no dialog, drawer or checkout open, nothing
-     focused to type in: MerchantPopup.tsx watchStarted / pageIsCalm, the rule every pop-up follows) and it came
+     focused to type in: popupSlot.ts watchStarted / pageIsCalm, the rule every pop-up follows) and it came
      within LATE: it shows;
    - otherwise it waits for the next page that opens. The answer is kept for this tab ("off"), so there it shows the
      moment the page opens, with no wait; the place stays taken on the page it gave up, so no other pop-up drops on a
@@ -269,7 +269,7 @@ export function TwoStepPrompt() {
     /* the end of the loading look when the answer is late */
     let late = 0;
 
-    /* anything the merchant starts on this page before the answer is in (MerchantPopup.tsx: the same rule for every
+    /* anything the merchant starts on this page before the answer is in (popupSlot.ts: the same rule for every
        pop-up) */
     const watch = watchStarted();
     const unwatch = watch.stop;

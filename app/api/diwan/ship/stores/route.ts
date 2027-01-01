@@ -1,7 +1,7 @@
 import { cleanSetting, SETTING_DEFAULTS, shipCityOf, type BastahShip } from "@/components/diwan/platformSettings";
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
-import { ORDERS_SQL, prepareShops, shopListSql, STATUS_SQL } from "@/server/shops";
+import { ORDERS_SQL, prepareShops, shopListSql, shopPageSql, STATUS_SQL } from "@/server/shops";
 import { staffRoute } from "@/server/staff";
 import { REAL_STORE_ORDER } from "@/server/orderSql";
 
@@ -19,14 +19,20 @@ export const GET = staffRoute("shops.read", async (req) => {
   await prepareShops();
   const p = req.nextUrl.searchParams;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(p.get("page") ?? "1", 10) || 1));
-  const { sql, params } = shopListSql(new URLSearchParams({ q: p.get("q") ?? "", ship: "yes" }));
+  const list = shopListSql(new URLSearchParams({ q: p.get("q") ?? "", ship: "yes" }));
+  const { sql, params } = list;
   const pool = await db();
   const [rows, count, setting] = await Promise.all([
     pool.query(
-      `SELECT s.account_id AS id, s.name, s.slug, a.name AS owner, s.pickup_city AS city, (${STATUS_SQL}) AS status, s.published, ${ORDERS_SQL} AS order_count,
+      shopPageSql(
+        list,
+        "s.created_at DESC",
+        `s.account_id AS id, s.name, s.slug, a.name AS owner, s.pickup_city AS city, (${STATUS_SQL}) AS status, s.published, ${ORDERS_SQL} AS order_count,
               (SELECT count(*)::int FROM store_orders o
-                WHERE o.account_id = s.account_id AND o.ship_by = 'dukkan' AND ${REAL_STORE_ORDER()}) AS ship_orders
-       ${sql} ORDER BY s.created_at DESC, s.account_id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`,
+                WHERE o.account_id = s.account_id AND o.ship_by = 'dukkan' AND ${REAL_STORE_ORDER()}) AS ship_orders`,
+        PAGE,
+        page,
+      ),
       params,
     ),
     pool.query(`SELECT count(*)::int AS n ${sql}`, params),

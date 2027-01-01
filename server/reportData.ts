@@ -153,19 +153,23 @@ export async function handOrderFacts(c: Q, accountId: string | number, o: Order)
     read: its rows stay in the history but belong to no order any page shows.
     Each ?all=1 page reads only the history and refunds of its own store orders (`store`), and those of the orders he
     keeps himself (with the seen-orders list) only when `hand` is true (the first page, the only one that sends them), so
-    a store read in many pages reads each row once, never the whole account's history once per page (R32). */
-export async function orderFactsFor(c: Q, accountId: string | number, store: readonly { serverId: string; status: StoreStatus; pay?: CountedOrder["pay"]; payment?: CountedOrder["payment"]; created?: number }[], hand = true, book?: MarkBook | null): Promise<{ store: Map<string, OrderFacts>; hand: Map<number, OrderFacts> }> {
+    a store read in many pages reads each row once, never the whole account's history once per page (R32).
+    `hand` as a list: only those of his own orders (as they are in his list, already read), so a few of them are not
+    looked for in the whole account's history (order_status_history_order, order_refunds_order). */
+export async function orderFactsFor(c: Q, accountId: string | number, store: readonly { serverId: string; status: StoreStatus; pay?: CountedOrder["pay"]; payment?: CountedOrder["payment"]; created?: number }[], hand: boolean | readonly Order[] = true, book?: MarkBook | null): Promise<{ store: Map<string, OrderFacts>; hand: Map<number, OrderFacts> }> {
   const out = { store: new Map<string, OrderFacts>(), hand: new Map<number, OrderFacts>() };
-  if (!hand && !store.length) return out;
+  const some = Array.isArray(hand) ? (hand as readonly Order[]) : null;
+  if ((some ? !some.length : !hand) && !store.length) return out;
   const ids = store.map((o) => o.serverId);
+  const args = some ? [accountId, ids, some.map((o) => o.id)] : [accountId, ids];
   /* this page's store orders, and with the first page his own orders too (server/schema.ts: by store_order_id, indexed) */
   /* (his own orders' rows beside them, not in one OR: that read the store's whole history again for every page) */
   const factRows = (cols: string, table: string) =>
-    `SELECT ${cols} FROM ${table} WHERE account_id = $1 AND source = 'store' AND store_order_id = ANY($2::bigint[])${hand ? ` UNION ALL SELECT ${cols} FROM ${table} WHERE account_id = $1 AND source = 'hand'` : ""} ORDER BY id`;
+    `SELECT ${cols} FROM ${table} WHERE account_id = $1 AND source = 'store' AND store_order_id = ANY($2::bigint[])${hand ? ` UNION ALL SELECT ${cols} FROM ${table} WHERE account_id = $1 AND source = 'hand'${some ? " AND order_no = ANY($3::bigint[])" : ""}` : ""} ORDER BY id`;
   const [hist, refunds, saved, marks] = await Promise.all([
-    c.query(factRows(`id, order_no, store_order_id, source, field, from_value, to_value, ${msSql("changed_at")} AS changed_at`, "order_status_history"), [accountId, ids]),
-    c.query(factRows(`id, order_no, store_order_id, source, amount, lines, ${msSql("refunded_at")} AS refunded_at, ${msSql("undone_at")} AS undone_at`, "order_refunds"), [accountId, ids]),
-    hand ? savedValue(c, accountId, "seen-orders") : Promise.resolve(null),
+    c.query(factRows(`id, order_no, store_order_id, source, field, from_value, to_value, ${msSql("changed_at")} AS changed_at`, "order_status_history"), args),
+    c.query(factRows(`id, order_no, store_order_id, source, amount, lines, ${msSql("refunded_at")} AS refunded_at, ${msSql("undone_at")} AS undone_at`, "order_refunds"), args),
+    hand && !some ? savedValue(c, accountId, "seen-orders") : Promise.resolve(null),
     bookOf(accountId, c as never, book),
   ]);
   /* each change at the moment the closed months' watermarks count it (components/closedMonths.ts markedAt): one a
@@ -193,7 +197,7 @@ export async function orderFactsFor(c: Q, accountId: string | number, store: rea
     if (Object.keys(f).length) out.store.set(o.serverId, f);
   }
   if (!hand) return out;
-  const list = parsed(saved);
+  const list = some ?? parsed(saved);
   for (const x of Array.isArray(list) ? list : []) {
     const o = x && typeof x === "object" ? cleanOrder(x as Record<string, unknown>) : null;
     if (!o || out.hand.has(o.id)) continue;

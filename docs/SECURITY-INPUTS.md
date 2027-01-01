@@ -111,6 +111,8 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/diwan/campaigns/[id]` | GET | staff (shops.read) | read only | staff ceiling | - | URL part | own |
 | `/api/diwan/campaigns/[id]/stop` | POST | staff (shops.status) | yes | staff ceiling | - | URL part | own |
 | `/api/diwan/campaigns` | GET | staff (shops.read) | read only | staff ceiling | - | query | own |
+| `/api/diwan/claude` | GET, POST | staff (shops.read) | yes | staff ceiling | JSON max 1_000 B | - | own |
+| `/api/diwan/claude/request` | GET, POST | staff (shops.read) | yes | own + staff ceiling | JSON max 2_000 B, staff password again to allow | query | own |
 | `/api/diwan/complaints/[id]` | PATCH | staff (complaints) | yes | staff ceiling | JSON max 20_000 B | URL part | own |
 | `/api/diwan/complaints` | GET, POST | staff (complaints) | yes | staff ceiling | JSON max 6_000 B | query | own |
 | `/api/diwan/documents/[id]/file` | GET | staff (documents) | read only | staff ceiling | - | URL part | own |
@@ -118,6 +120,7 @@ reads; Checks = zod schema first, or the route's own checks only. Generated from
 | `/api/diwan/documents` | GET | staff (documents) | read only | staff ceiling | - | query | own |
 | `/api/diwan/feedback` | GET | staff (tickets) | read only | staff ceiling | - | query | own |
 | `/api/diwan/funnel` | GET | staff (shops.read) | read only | staff ceiling | - | query | own |
+| `/api/diwan/mcp` | POST | an app's token that a staff member allowed (each tool its own permission) | read only | own, per staff member, whole team | JSON max 64_000 B | header | own |
 | `/api/diwan/media` | GET, DELETE | staff (shops.status) | yes | staff ceiling | JSON max 4_000 B, staff password again | query | own |
 | `/api/diwan/media` | POST | staff | yes | staff ceiling, own | bytes, capped | query | own |
 | `/api/diwan/merchant-campaigns/[id]` | GET, PUT, DELETE | staff (announce) | yes | staff ceiling | JSON max 200_000 B | URL part | own |

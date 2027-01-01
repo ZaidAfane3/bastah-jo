@@ -17,6 +17,7 @@ import { FileDrop } from "../FileDrop";
 import { pickPicture } from "../designer/image";
 import { codeDigits } from "../digits";
 import { PaymentMark } from "../PaymentMethodIcon";
+import { PIC_SIZES, pictureProps } from "../picture";
 import { longCode, LongCodeInput, longReady } from "../LongCode";
 import { imageRules } from "../safe";
 import { colourName } from "../safeOrder";
@@ -457,7 +458,7 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
 function Picture({ src, className = "h-16 w-16" }: { src?: string; className?: string }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`${className} shrink-0 object-cover`} style={ri} />
+    <img {...pictureProps(src, PIC_SIZES.thumb)} alt="" className={`${className} shrink-0 object-cover`} style={ri} />
   ) : (
     <span aria-hidden className={`${className} shrink-0`} style={{ background: TINT, ...ri }} />
   );
@@ -626,7 +627,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
                       <>
                         {l.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={l.image} alt="" className="rqf-photo" />
+                          <img {...pictureProps(l.image, PIC_SIZES.thumb)} alt="" className="rqf-photo" />
                         ) : (
                           <span aria-hidden className="rqf-photo"><DkIcon name="orders" size={26} plain /></span>
                         )}

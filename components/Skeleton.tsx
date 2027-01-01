@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
+import { usePrefsReady } from "./Prefs";
 import { sitePageOf } from "./site/sitePages";
+import { usePageAddress } from "./pageAddressHere";
 
 /** A shimmering placeholder block. Size and shape come from className. */
 export function Skeleton({ className = "" }: { className?: string }) {
@@ -12,7 +14,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 /* The landing page's skeleton (and the website header's): the same frame as the real page (components/home.css: the
    65 px header, the 1140 px column, the hero's sizes) on the white page, in Silver blocks that shimmer to the Line colour
    (globals.css .skeleton gives the motion and stops it for reduced motion). Tailwind only, so the loading screen does not
-   pull in home.css (it is drawn on every page's first load by SkeletonOverlay). The words of the landing page and its
+   pull in home.css (app/layout.tsx brings this file to every page). The words of the landing page and its
    header are fixed (components/siteContent.ts), so each line's block has that line's length at the desktop size, in
    Arabic (rtl:) or English (ltr:), and the title's sizes follow the real font size (em of clamp(42px,6.6vw,92px)). The
    other website pages draw theirs from their own page (components/site/SiteSkeleton.tsx). */
@@ -185,7 +187,7 @@ const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ d
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
-  const path = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
+  const path = (usePageAddress() || "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
   if (page === "/" || path === "/your-store") return <PageSkeleton />;
   const legal = path === "/privacy" || path === "/terms" ? path : null;
@@ -206,40 +208,16 @@ export function RouteSkeleton() {
 }
 
 
-/**
- * Covers the page until fonts and saved preferences are ready, then fades out.
- * The real content stays in the DOM underneath, so nothing is hidden from
- * search engines or from visitors without JavaScript (see the noscript rule).
- */
+/** The landing page's skeleton over the landing page itself, only for a visitor with English saved who opens / (sent in
+    Arabic): app/layout.tsx hides that page until it has switched to English, and he would see an empty screen meanwhile.
+    Everyone else sees the finished page as soon as it is styled: app/globals.css keeps this undrawn unless the page is
+    hidden (html[data-boot]), so it needs no code to go away, and it leaves the page once the language has been read. */
 export function SkeletonOverlay() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(true);
-  const [mounted, setMounted] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    /* only as long as the fonts take (no fixed wait when they are already in), and never more than 1.2 s on a slow line */
-    const fonts = document.fonts?.ready ?? Promise.resolve();
-    const longest = new Promise((r) => setTimeout(r, 1200));
-    Promise.race([fonts, longest]).then(() => {
-      if (!cancelled) setVisible(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  /* The skeleton mirrors the landing page, so only show it there (in Arabic and in English). */
-  if (!mounted || (pathname !== "/" && pathname !== "/en")) return null;
-
+  const ready = usePrefsReady();
+  if (ready || pathname !== "/") return null;
   return (
-    <div
-      data-skeleton-overlay
-      onTransitionEnd={() => !visible && setMounted(false)}
-      className={`fixed inset-0 z-[100] overflow-hidden bg-page transition-opacity duration-500 ${
-        visible ? "opacity-100" : "pointer-events-none opacity-0"
-      }`}
-    >
+    <div data-skeleton-overlay className="fixed inset-0 z-[100] overflow-hidden bg-page">
       <PageSkeleton />
     </div>
   );

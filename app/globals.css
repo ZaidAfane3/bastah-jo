@@ -241,6 +241,9 @@ html[data-boot] body { visibility: hidden; }
    and its shapes follow the English direction already set. Without this, that visitor saw an empty page until the page's
    code had come. */
 html[data-boot] [role="status"][aria-label="Loading"] { visibility: visible; }
+/* the landing page's, laid over it (components/Skeleton.tsx SkeletonOverlay): only while the page is hidden. Over a page
+   that can be read it would hide finished words until all the code has come (19 s on a slow line). */
+html:not([data-boot]) [data-skeleton-overlay] { display: none; }
 
 /* While any pop-up is open (every dialog, drawer and sheet marks itself aria-modal="true", here and in the stores), the
    page behind it does not scroll: one rule for the whole app, so a new pop-up is covered without its own code (owner,
@@ -405,9 +408,18 @@ label:has(> .sr-only) { position: relative; }
 
 /* The usual cover with no color and no picture (storefront/Hero.tsx): its gradient drifts slowly from the store
    color through Lavender to the pale Lavender tint and back, and its two soft circles float gently. Still for a
-   visitor who asked for less motion. */
-.sf-hero-drift {
-  background-size: 220% 220% !important;
+   visitor who asked for less motion. The gradient is drawn once, on a layer 2.2 times the cover, and the layer moves: moving
+   the background itself made the page draw again for every frame, for as long as it was open. */
+.sf-hero-drift { background-size: 0 0 !important; }
+.sf-hero-drift::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 220%;
+  height: 220%;
+  background: inherit;
+  background-size: 100% 100% !important;
   animation: sf-hero-drift 22s ease-in-out infinite;
 }
 /* the check of a sent return request (ReturnRequest.tsx): once */
@@ -415,8 +427,10 @@ label:has(> .sr-only) { position: relative; }
   from { transform: scale(0.4); opacity: 0; }
 }
 @keyframes sf-hero-drift {
-  0%, 100% { background-position: 0% 30%; }
-  50% { background-position: 100% 70%; }
+  /* (% of the layer: 30% and 70% of the way down and all the way across what is outside the cover, 1.2 of its 2.2; a hair less
+     across, or its edge could show) */
+  0%, 100% { transform: translate(0, -16.3636%); }
+  50% { transform: translate(-54.5%, -38.1818%); }
 }
 .sf-orb-a { animation: sf-orb-a 17s ease-in-out infinite; }
 .sf-orb-b { animation: sf-orb-b 21s ease-in-out infinite; }
@@ -429,7 +443,7 @@ label:has(> .sr-only) { position: relative; }
   50% { transform: translate(40px, -18px) scale(1.06); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sf-hero-drift, .sf-orb-a, .sf-orb-b { animation: none; }
+  .sf-hero-drift::before, .sf-orb-a, .sf-orb-b { animation: none; }
 }
 
 /* The designer: words and pictures that can be slid sideways (Movers in storefront/MoveTools.tsx). A text shows its box
@@ -2304,7 +2318,8 @@ button[data-save-state="offline"] {
   [data-sf-fx~="bayti"] main { max-width: 1312px !important; }
   [data-sf-fx~="bayti"] header[data-spot="header"] { padding-inline: max(0px, calc(50% - 656px)) !important; }
   [data-sf-fx~="bayti"]:where([data-sf-headshape~="cart-icon"]) header .grid > div:last-child > :is([data-account-button], :has(> [data-account-button])) { order: -1; }
-  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) auto; & > nav { display: none; } } /* five links or more leave the name no room on a tablet: they are in the menu button beside it, as on a phone */
+  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) auto; } /* five links or more leave the name no room on a tablet: they are in the menu button beside it, as on a phone */
+  [data-sf-fx~="bayti"]:where([data-sf-under~="912"]) header .grid:has([data-spot="menu"]):has(> nav > :nth-child(5)) > nav { display: none; }
   [data-sf-fx~="bayti"] main [data-sf] :is([data-sf-head] > div:has(> button.h-10), .mb-3.justify-end) { position: absolute; z-index: 3; inset-inline-end: 32px; margin: 0; opacity: 0; transition: opacity 0.2s; }
   [data-sf-fx~="bayti"] main [data-sf] section:has(> [data-sf-head]) { position: relative; }
   [data-sf-fx~="bayti"] main [data-sf]:is(:hover, :focus-within) :is([data-sf-head] > div:has(> button.h-10), .mb-3.justify-end) { opacity: 1; }

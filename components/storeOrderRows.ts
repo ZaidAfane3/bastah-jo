@@ -18,9 +18,10 @@ import { SHIP_LEVELS, type ShipLevel } from "./diwan/platformSettings";
     was placed while payment is not open (nothing was charged). */
 /* statusAt: when it got the status it has (its status history), when the server sent it (the Orders page's lists) */
 /* took: it holds its stock, as the server says */
+/* v: its version (server/changedOrders.ts), by which the list in memory is checked against the server's */
 /* facts: what its status history says and the fee a free delivery waived (components/orderFacts.ts), when the server
    sent them */
-export type StoreOrderRow = CountedOrder & { serverId?: string; ship?: Ship; placed?: number; statusAt?: number; took?: true } & WithFacts;
+export type StoreOrderRow = CountedOrder & { serverId?: string; ship?: Ship; placed?: number; statusAt?: number; took?: true; v?: number } & WithFacts;
 
 /** Bastah Ship's delivery of a store order, when Bastah Ship delivers it (staff mark it in Diwan), and the speed it goes
     at (an older order, or an answer without it: standard) */
@@ -126,7 +127,7 @@ export function serverRows(list: unknown): StoreOrderRow[] {
     const r = x as Record<string, unknown>;
     const o = cleanOrder(r);
     /* counted from its first save when a closed month did not see it being made (savedLate; its own time stays, `placed`) */
-    if (o && typeof r.serverId === "string" && /^\d+$/.test(r.serverId)) out.push(savedLate({ ...o, channel: 1, serverId: r.serverId, payment: r.payment === "unpaid" ? "unpaid" : r.payment === "paid" && (o.pay === "card" || o.pay === "cliq") ? "paid" : "test", ...shipOf(r.ship), ...(r.took === true ? { took: true as const } : {}), ...(typeof r.statusAt === "number" && r.statusAt > 0 ? { statusAt: r.statusAt } : {}), ...factsPart(r.facts) }));
+    if (o && typeof r.serverId === "string" && /^\d+$/.test(r.serverId)) out.push(savedLate({ ...o, channel: 1, serverId: r.serverId, payment: r.payment === "unpaid" ? "unpaid" : r.payment === "paid" && (o.pay === "card" || o.pay === "cliq") ? "paid" : "test", ...shipOf(r.ship), ...(r.took === true ? { took: true as const } : {}), ...(typeof r.statusAt === "number" && r.statusAt > 0 ? { statusAt: r.statusAt } : {}), ...(typeof r.v === "number" ? { v: r.v } : {}), ...factsPart(r.facts) }));
   }
   return out;
 }

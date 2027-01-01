@@ -1,0 +1,1 @@
+import "./lamsa.css";

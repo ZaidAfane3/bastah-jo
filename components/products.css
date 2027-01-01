@@ -116,6 +116,14 @@
 .pp-selbtn:disabled { opacity: .45; cursor: default; }
 .pp-rows { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; min-height: 120px; border-radius: 0 0 var(--r) var(--r); }
 .pp-r { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 14px; cursor: pointer; position: relative; transition: background 0.25s var(--ease); }
+/* a row out of view is not laid out or painted (a store can have thousands): it holds the height its kind of row has (inside
+   its padding; an Arabic page's lines are taller, colours add a line, a star a little) until it has been seen, then its own.
+   Kept close to the real heights, so scrolling to a far row lands on it. Find in page, Tab and screen readers still reach it. */
+.pp-r { --pp-more: 0px; content-visibility: auto; contain-intrinsic-height: auto calc(56.97px + var(--pp-more)); }
+[dir="rtl"] .pp-r { contain-intrinsic-height: auto calc(66.75px + var(--pp-more)); }
+.pp-r.star { --pp-more: 1.78px; }
+.pp-r.cols { --pp-more: 14.12px; }
+.pp-r.cols.star { --pp-more: 15.9px; }
 .pp-r:hover { background: rgb(var(--neutral)); }
 .pp-r.on { background: var(--brand-tint); }
 .pp-r.on::before { content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: rgb(var(--lavender)); }

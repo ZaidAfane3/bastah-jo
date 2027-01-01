@@ -718,6 +718,9 @@ function Products({ s, ctx, id }: { s: Extract<SectionConfig, { type: "products"
   );
 }
 
+/* the first cards are not worked out again when the rest follow them (fillList.ts) */
+const ListCard = memo(ProductCard);
+
 /* ---------------- Search results: in place of the home page while the customer searches ---------------- */
 
 /** What a search found, at the top of the store in place of its home page: a title with the search, how many products,
@@ -745,11 +748,11 @@ export function SearchResults({ query, items, ctx, onClear, tools, perRow }: { q
       {items.length ? (
         /* the same filters and sorting as a category page (ShopFilters.tsx); one or two results sit in the middle of the
            row, like every short row of cards */
-        <ShopTools key={ctx.lang} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={null} cfg={tools} keepAs={ctx.design ? undefined : `q:${ctx.lang}:${q}`} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)}>
+        <ShopTools key={ctx.lang} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={null} cfg={tools} keepAs={ctx.design ? undefined : `q:${ctx.lang}:${q}`} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)} gradual={!!ctx.hrefs}>
           {(shown, n) => (
             <div {...shopRows(categoryPageOf(tools).rows, shown.length, n, ctx.compact)}>
               {shown.map((p) => (
-                <ProductCard key={p.id} p={p} ctx={ctx} cols={n} />
+                <ListCard key={p.id} p={p} ctx={ctx} cols={n} />
               ))}
             </div>
           )}
@@ -808,11 +811,11 @@ export function CategoryPage({ name, items, ctx, onBack, tools, perRow }: { name
       </h1>
       {items.length ? (
         /* a new category (or language) starts with nothing picked */
-        <ShopTools key={`${name}|${ctx.lang}`} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={name} cfg={tools} keepAs={ctx.design ? undefined : `cat:${ctx.lang}:${name}`} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)}>
+        <ShopTools key={`${name}|${ctx.lang}`} items={items} lang={ctx.lang} compact={ctx.compact} pageCat={name} cfg={tools} keepAs={ctx.design ? undefined : `cat:${ctx.lang}:${name}`} perRow={perRow} catOrder={ctx.data.categories} priceLanguage={priceLang(ctx.config.theme.prices, ctx.lang)} gradual={!!ctx.hrefs}>
           {(shown, cols) => (
             <div {...shopRows(cp.rows, shown.length, cols, ctx.compact)}>
               {shown.map((p) => (
-                <ProductCard key={p.id} p={p} ctx={ctx} cols={cols} />
+                <ListCard key={p.id} p={p} ctx={ctx} cols={cols} />
               ))}
             </div>
           )}

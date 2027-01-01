@@ -18,7 +18,8 @@ import { liveMissing, SellNeeds, setupComesFirst, useSellReady } from "./ReadyTo
 import { MAX_MONEY, money, typedMoney } from "./records";
 import { HOME_ROOM } from "./listShapes";
 import { Skeleton } from "./Skeleton";
-import { latestOrders, ordersReport, percentChange, previousSpan, rangeSpan, rateChange, reachedPercent, salesFigures, salesSeries, toFils } from "./storeNumbers";
+import { percentChange, rateChange, reachedPercent, toFils } from "./storeNumbers";
+import { useHomeFigures } from "./homeFigures";
 import { jordanParts, dateText, monthName, storeTime } from "./jordanTime";
 import { useStoreOrders } from "./useStoreOrders";
 import { cutNote } from "./orderCut";
@@ -370,22 +371,19 @@ export function Dashboard() {
   const todayText = `${dateText(today, lang, "weekday")} ${dateText(today, lang, "dayMonth")}`;
 
   const current = mode === "daily" ? jo.d - 1 : month;
-  /* the store's numbers come from its own orders (storeNumbers.ts); the tour's made-up store's too */
-  const real = salesSeries(data.orders, today, mode);
-  const sales = real.sales;
-  const orders = real.orders;
+  /* the store's numbers come from its own orders (storeNumbers.ts), worked out again only when they, the products or the day
+     change (homeFigures.ts); the tour's made-up store's too. The month's figures come with the same days of last month (1 to
+     13 November beside 1 to 13 December), for each figure's change badge */
+  const { chart, thisMonth, lastMonth, monthOrders, lastMonthOrders, newest } = useHomeFigures(data.orders, data.products, today, mode);
+  const sales = chart.sales;
+  const orders = chart.orders;
   const tip = tipSaid && pointed(tipSaid.i, sales.length) !== null ? tipSaid : null;
-  /* the figures under the chart are this month's in both views, like the title says (and the goal is a monthly one) */
-  const thisMonth = salesFigures(data.orders, data.products, rangeSpan(2, today));
-  /* the same days of last month (1 to 13 November beside 1 to 13 December), for each figure's change badge */
-  const lastMonth = salesFigures(data.orders, data.products, previousSpan(2, today));
-  /* net sales: the products sold after discounts, without delivery (storeNumbers.ts salesFigures, as on Reports) */
+  /* the figures under the chart are this month's in both views, like the title says (and the goal is a monthly one).
+     Net sales: the products sold after discounts, without delivery (storeNumbers.ts salesFigures, as on Reports) */
   const netSales = thisMonth.net;
   /* every real order placed this month, whatever its status (as Reports counts orders): a new order shows at once. Card
      or CliQ test orders (storeNumbers.ts isTestOrder: nothing was charged) are not his orders' count (ordersReport and the
      chart leave them out): a small note says how many there were */
-  const monthOrders = ordersReport(data.orders, rangeSpan(2, today));
-  const lastMonthOrders = ordersReport(data.orders, previousSpan(2, today));
   const orderTotal = monthOrders.all;
   const testOrders = monthOrders.test;
   const average = thisMonth.average;
@@ -416,7 +414,7 @@ export function Dashboard() {
   const latest: Row[] =
     tour && tourOrders.length
       ? tourOrders.map((x) => ({ ...x, total: fmt(x.total) }))
-      : latestOrders(data.orders, 5).map((o) => ({ id: o.id, n: o.id, name: o.customer, city: o.city ?? "", pay: o.pay, status: o.status, way: noticeWay(o), deletedWhy: o.deletedWhy, total: fmt(o.total) }));
+      : newest.map((o) => ({ id: o.id, n: o.id, name: o.customer, city: o.city ?? "", pay: o.pay, status: o.status, way: noticeWay(o), deletedWhy: o.deletedWhy, total: fmt(o.total) }));
 
   const goalProgress = goal > 0 ? Math.min((netSales / goal) * 100, 100) : 0;
   /* the percent written: 100 only once the goal is reached */

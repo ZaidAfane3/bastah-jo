@@ -41,6 +41,23 @@ const look = cache(async (slug: string): Promise<Store | null> => {
   const r = await rows(slug);
   return r ? storeLoadingLook(r).catch(() => null) : null;
 });
+/* Whether the store itself is ready within LONG of its rows being read. The few questions publicStore still asks take a few
+   ms, so it nearly always is; a loading screen before it would shape the store twice, draw it twice and send all its
+   products twice, to be shown for no time at all. The wait is counted in short steps, one after the other: while the
+   server is busy with other visits a step's timer comes late but counts once, so a busy server (whose database has
+   answered already) is not taken for a slow database and given the double work just then. A store that can't be read is
+   left to the page as it was (false). */
+const LONG = 600;
+const STEP = 40;
+async function readyInTime(slug: string): Promise<boolean> {
+  await rows(slug);
+  const ready = load(slug).then(() => true, () => false);
+  for (let waited = 0; waited < LONG; waited += STEP) {
+    const now = await Promise.race([ready, new Promise<null>((done) => setTimeout(done, STEP, null))]);
+    if (now !== null) return now;
+  }
+  return false;
+}
 /* a link no shop has now: a store that gave it up lately says where it moved (server/slugHolds.ts) */
 const moved = cache((slug: string) => movedStore(slug).catch(() => null));
 
@@ -171,6 +188,10 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   /* the category's name as the page draws it: the "Other" group is named in the visitor's language */
   const lang = store.onlyLang ?? (await visitorLang(await props.searchParams));
   const canonical = atDomain(await domainOf(params.slug), store.setup.slug, storeCanonical(store, await props.searchParams, lang));
+  /* Let the page go first, its title and card a moment later: they reach the browser as a part of their own, and React
+     shows the next part no sooner than 300 ms after one it has shown. Sent well before the store, these (nothing to see)
+     held it back by up to that long on a slow phone. */
+  await new Promise((go) => setTimeout(go));
   /* an address naming a page or product customers can't open: the store's "not found", kept out of search engines */
   const lost = !!firstView(store, await props.searchParams, lang).lost;
   /* a shared link shows the store's own card, or its product's (app/[slug]/og.png): the product's name as the title */
@@ -206,7 +227,15 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
 export default async function StorePage(props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await props.params;
-  /* An open store's page is sent in two steps. As soon as its rows are read, its loading screen: the store itself, drawn
+  /* The store itself, at once: its page is drawn and sent one time (readyInTime) */
+  if (await readyInTime(params.slug))
+    return (
+      <>
+        <StoreFont store={await load(params.slug)} />
+        <StoreBody slug={params.slug} searchParams={props.searchParams} />
+      </>
+    );
+  /* The database is slow to answer: an open store's page is sent in two steps. First its loading screen: the store itself, drawn
      from its own design by the storefront's code (its colours, header, sections in their order, the product or page the
      address opens, in the store's direction), with every word and picture held back (StorefrontTheme `skeleton`). Then,
      once publicStore has asked the rest, the store, in its place. Anything else (no such store, not open) waits for

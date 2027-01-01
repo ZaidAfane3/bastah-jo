@@ -7,7 +7,7 @@ import { listOf, textOf, valueOf, type SlotValues, type TemplateId } from "./pop
 import { findTheme, MADA_THEME_ID } from "./themes";
 
 /* The pop-up templates as React components: each draws one pop-up from its slots (what they are and their limits are in
-   components/popupTemplateRules.ts). The same component is shown to merchants (components/MerchantPopup.tsx) and in
+   components/popupTemplateRules.ts). The same component is shown to merchants (components/MerchantPopupCard.tsx) and in
    Diwan's preview (/diwan/popups), so the preview is exactly what merchants see.
 
    A template only draws: what its buttons do is the host's. It calls act() with what was pressed:
@@ -79,8 +79,8 @@ const eye = (
 );
 
 /* the picture of a theme with no `shot` (its preview is drawn live): Mada's is the one the landing page shows.
-   Looked up when a picture is drawn, never while this file loads: themes.ts and this file import each other (through
-   InfoPages, DashboardBar and MerchantPopup), and a page that loads themes.ts first (Diwan's Payments and store pages,
+   Looked up when a picture is drawn, never while this file loads: themes.ts and this file once imported each other
+   (through InfoPages, DashboardBar and MerchantPopup), and a page that loads themes.ts first (Diwan's Payments and store pages,
    the designer, My themes) reached a table built here before MADA_THEME_ID existed. That stopped the whole page with
    "Cannot access … before initialization" (Next's "This page couldn't load"). */
 const shotOf = (id: string) => (id === MADA_THEME_ID ? "/themes/mada.webp" : "");

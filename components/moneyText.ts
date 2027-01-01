@@ -9,6 +9,8 @@
    Latin digits in both languages, with the thousands comma ("1,250.50"). No React and no browser APIs: the server's
    emails use it too. */
 
+import { countNum } from "./arCount";
+
 /** How an amount is written. fixed: never without decimals (a whole amount "22.00"), for the merchant's own pages; fils:
     always all three ("22.000"), for the delivery speeds' prices */
 export type MoneyStyle = { fixed?: boolean; fils?: boolean };
@@ -56,8 +58,7 @@ export function moneyDecimals(n: number, style: MoneyStyle = {}): 0 | 2 | 3 {
     "22.00", "18.50", "14.475", "1,250.50") */
 export function moneyText(n: number, style: MoneyStyle = {}): string {
   const v = Number.isFinite(n) ? roundFils(n) : 0;
-  const d = moneyDecimals(v, style);
-  return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return countNum(v, moneyDecimals(v, style));
 }
 
 /* ---------- the currency beside it ---------- */

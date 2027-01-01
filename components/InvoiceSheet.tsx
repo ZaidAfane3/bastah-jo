@@ -24,6 +24,7 @@ import { dateText } from "./jordanTime";
 import { qrMatrix, qrPath } from "./qr";
 import { storeUrl } from "./siteAddress";
 import { PaymentMark } from "./PaymentMethodIcon";
+import { PIC_SIZES, pictureProps } from "./picture";
 import { load as loadPages } from "./infoPagesStore";
 import { usePublicSettings } from "./platformPublic";
 import { LEGAL_TEMPLATES, pagesForShow } from "./diwan/platformSettings";
@@ -308,7 +309,7 @@ export function InvoiceSheet({ s, data, store: given, className = "" }: { s: Sho
               {s.image &&
                 (it.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.image} alt="" className="h-[34px] w-[34px] shrink-0 rounded-[7px] object-cover" />
+                  <img {...pictureProps(it.image, PIC_SIZES.thumb)} alt="" className="h-[34px] w-[34px] shrink-0 rounded-[7px] object-cover" />
                 ) : (
                   <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[7px] bg-fg text-[13px] font-bold text-white">{initialOf(it.name)}</span>
                 ))}
