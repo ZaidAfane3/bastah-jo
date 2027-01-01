@@ -12,7 +12,7 @@ import { bi } from "./words";
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
   description: bi(
-    `Straight answers about Bastah: cost, ways to pay (${WAYS_TO_PAY.en}), when your money arrives, shipping, design, and the company registration in Jordan.`,
+    "Clear answers about opening an online store in Jordan with Bastah: prices, the 5 free orders, payment methods, delivery, store design and support.",
     `إجابات مباشرة عن بسطة: التكلفة، وطرق الدفع (${WAYS_TO_PAY.ar})، وموعد وصول أموالك، والشحن، والتصميم، وتسجيل الشركة في الأردن.`,
   ),
 };

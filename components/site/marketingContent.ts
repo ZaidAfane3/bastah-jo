@@ -9,7 +9,7 @@ import { bi } from "./words";
 export const MARKETING_META = {
   title: bi("Marketing", "التسويق"),
   description: bi(
-    "Bastah marketing tools: discount coupons, full control of offers, abandoned cart recovery, customer campaigns, results for each ad, and reports that show what happens in your store.",
+    "Bring customers back to your online store with coupons, free delivery offers, email campaigns and cart reminders, and see which campaign brings orders.",
     "أدوات التسويق في بسطة: كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة، وحملات لعملائك، ونتائج كل إعلان، وتقارير تُريك ما يحدث في متجرك.",
   ),
 };

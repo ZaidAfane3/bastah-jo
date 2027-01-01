@@ -10,13 +10,15 @@ import { SITE_DEFAULTS } from "@/components/siteContent";
 export const revalidate = 3600;
 
 const title = SITE_DEFAULTS.seo.title.ar;
+const description = SITE_DEFAULTS.seo.description.ar;
 
 /* the one address search engines should keep for this page (also when it is opened as /?ref=... or /#faq), and its
    English twin */
 export const metadata: Metadata = {
   title,
+  description,
   alternates: { canonical: "/", languages: HOME_LANGUAGES },
-  ...shareMeta({ title, description: "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد.", url: "/" }),
+  ...shareMeta({ title, description, url: "/" }),
 };
 
 export default function Home() {

@@ -12,7 +12,7 @@ import { bi, type Bi } from "./words";
 export const SHIPPING_META = {
   title: bi("Shipping", "الشحن"),
   description: bi(
-    `${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}.`,
+    "Deliver your store's orders in Jordan with Bastah Ship, your own courier or store pickup, and follow each order's status from one dashboard.",
     `${WAYS_TO_DELIVER.ar}. ${FOLLOW_ORDERS.ar}.`,
   ),
 };

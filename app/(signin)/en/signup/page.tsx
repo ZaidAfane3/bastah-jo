@@ -5,7 +5,7 @@ import { pageLanguages } from "@/components/site/sitePages";
 import SignupPage from "../../signup/page";
 
 const title = "Create account | Bastah";
-const description = "Create your Bastah account and launch your online store in minutes.";
+const description = "Create your Bastah account and start your online store in six simple steps, in Arabic, English or both. No coding needed, and your first 5 orders are free.";
 
 export const metadata: Metadata = {
   title,
