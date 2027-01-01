@@ -1,3 +1,4 @@
+import type { PlansSetting } from "@/components/plans";
 import { withPlans } from "./blogPlans";
 import { BLOG_SLUGS, blogTitle, type BlogSlug } from "./sitePages";
 import { bi, type Bi } from "./words";
@@ -8,7 +9,7 @@ import { bi, type Bi } from "./words";
    A post's text is plain text in the format of Bastah's pages for merchants (components/bastahPages.tsx): a blank line
    starts a paragraph, "## " a heading, "- " a list, [words](/path) a link. An article has three more: "### " a smaller
    heading (a question), "1. " a numbered list, and lines of "| cell | cell |" a table, the first line its heads. A plan's
-   name, price or limit is written {basic.price} (blogPlans.ts), never typed. A link to a page of the site is written with
+   name, price or limit, and the free orders, are written {basic.price}, {free.first} (blogPlans.ts), never typed. A link to a page of the site is written with
    its Arabic address: on the English page it leads to the /en twin.
 
    To add a post: its slug and title in sitePages.ts (BLOG_SLUGS), its words here, its cover in public/landing/blog
@@ -59,7 +60,7 @@ const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
       "كم يكلّفك متجر إلكتروني في الأردن؟ أسعار باقات بسطة الشهرية بالدينار، وما الذي تدفعه غيرها، مثل التوصيل والتصوير والإعلانات، وكيف تبدأ بأقل تكلفة.",
     ),
     body: bi(
-      `An online store on Bastah starts at {basic.price} JOD a month, and your first 5 orders are free. You don't need a developer, and we take no commission on your sales.
+      `An online store on Bastah starts at {basic.price} JOD a month, and your {free.first}. You don't need a developer, and we take no commission on your sales.
 
 ## Bastah's prices
 
@@ -70,9 +71,9 @@ const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
 
 You pay one month at a time by CliQ, and you can change your plan later. See what each plan includes on the [pricing page](/pricing).
 
-## What happens after the 5 free orders?
+## What happens after {free.all}?
 
-After the fifth order you have 3 days to choose a plan, and your store keeps selling. If you don't choose one, new orders pause until you do. Nothing in your store is deleted.
+Your {free.first}. After that, choose a plan to keep receiving orders. Nothing is deleted.
 
 ## What else do you pay for?
 
@@ -96,7 +97,7 @@ A developer builds a store just for you, but you pay for the build first, then f
 2. Choose a free theme.
 3. Take photos with your phone.
 4. Share your store link on Instagram and WhatsApp before paying for ads.
-5. Try your first 5 orders free, then choose {basic.phrase}.
+5. Try your {free.orders} free, then choose {basic.phrase}.
 
 If you sell on Instagram today, read [From Instagram to your own online store](/blog/instagram-to-online-store).
 
@@ -113,7 +114,7 @@ No. Six steps take you from sign-up to launch.
 ### What if I don't renew?
 
 Your store closes to customers after the last paid day. Nothing is deleted, and it opens again once your payment is confirmed.`,
-      `يبدأ المتجر الإلكتروني على بسطة من {basic.price} د.أ في الشهر، وأول 5 طلبات مجانية. لا تحتاج إلى مبرمج، ولا نأخذ أي عمولة على مبيعاتك.
+      `يبدأ المتجر الإلكتروني على بسطة من {basic.price} د.أ في الشهر، و{free.first}. لا تحتاج إلى مبرمج، ولا نأخذ أي عمولة على مبيعاتك.
 
 ## أسعار باقات بسطة
 
@@ -124,9 +125,9 @@ Your store closes to customers after the last paid day. Nothing is deleted, and 
 
 تدفع شهرًا بشهر عبر كليك، ويمكنك تغيير الباقة لاحقًا. تجد ما تشمله كل باقة في [صفحة الأسعار](/pricing).
 
-## ماذا يحدث بعد الطلبات الخمسة المجانية؟
+## ماذا يحدث بعد {free.all}؟
 
-بعد الطلب الخامس، لديك 3 أيام لتختار باقة، ويستمر متجرك في البيع خلالها. إذا لم تختر، تتوقف الطلبات الجديدة حتى تختار، ولا يُحذف شيء من متجرك.
+{free.first}. بعدها تختار باقة ليستمر متجرك في استقبال الطلبات، ولا يُحذف شيء.
 
 ## ما الذي تدفعه غير الباقة؟
 
@@ -150,7 +151,7 @@ Your store closes to customers after the last paid day. Nothing is deleted, and 
 2. اختر ثيمًا مجانيًا.
 3. صوّر بهاتفك.
 4. شارك رابط متجرك على إنستغرام وواتساب قبل أن تدفع على الإعلانات.
-5. جرّب أول 5 طلبات مجانًا، ثم اختر {basic.phrase}.
+5. جرّب {free.orders} مجانًا، ثم اختر {basic.phrase}.
 
 إن كنت تبيع على إنستغرام اليوم، فاقرأ [من إنستغرام إلى متجرك الإلكتروني](/blog/instagram-to-online-store).
 
@@ -421,9 +422,9 @@ export function readTime(body: Bi): Bi {
   return bi(`${n} min read`, n === 1 ? "قراءة دقيقة" : n === 2 ? "قراءة دقيقتين" : `قراءة ${n} ${n <= 10 ? "دقائق" : "دقيقة"}`);
 }
 
-const postOf = (slug: BlogSlug): BlogPost => withPlans({ slug, title: blogTitle(slug), ...POSTS[slug] });
-/** The post at an address, or null when there is none */
-export const blogPost = (slug: string): BlogPost | null => ((BLOG_SLUGS as readonly string[]).includes(slug) ? postOf(slug as BlogSlug) : null);
+const postOf = (slug: BlogSlug, plans?: PlansSetting): BlogPost => withPlans({ slug, title: blogTitle(slug), ...POSTS[slug] }, plans);
+/** The post at an address, or null when there is none. `plans`: the plans as Diwan has them now (server/websitePlans.ts) */
+export const blogPost = (slug: string, plans?: PlansSetting): BlogPost | null => ((BLOG_SLUGS as readonly string[]).includes(slug) ? postOf(slug as BlogSlug, plans) : null);
 
 /** Every post as a card, the newest first (posts of one day keep the order of BLOG_SLUGS) */
 export function blogCards(): BlogCard[] {
