@@ -1,6 +1,6 @@
 import { answer } from "@/server/auth";
 import { db } from "@/server/db";
-import { freeStartOf, prepareShops, SHOP_LIST_COLUMNS, SHOP_TOTALS_SQL, shopListSql } from "@/server/shops";
+import { freeStartOf, prepareShops, SHOP_LIST_COLUMNS, SHOP_TOTALS_SQL, shopListSql, shopPageSql } from "@/server/shops";
 import { readSetting } from "@/server/settings";
 import { can, staffRoute } from "@/server/staff";
 
@@ -17,10 +17,11 @@ export const GET = staffRoute("shops.read", async (req, staff) => {
   const p = req.nextUrl.searchParams;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(p.get("page") ?? "1", 10) || 1));
   const plans = await readSetting("plans");
-  const { sql, params, order } = shopListSql(p, plans);
+  const list = shopListSql(p, plans);
+  const { sql, params } = list;
   const pool = await db();
   const [rows, count, totals] = await Promise.all([
-    pool.query(`SELECT ${SHOP_LIST_COLUMNS}, s.front ${sql} ORDER BY ${order}, s.account_id DESC LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`, params),
+    pool.query(shopPageSql(list, list.order, `${SHOP_LIST_COLUMNS}, s.front`, PAGE, page), params),
     pool.query(`SELECT count(*)::int AS n ${sql}`, params),
     pool.query(SHOP_TOTALS_SQL),
   ]);
