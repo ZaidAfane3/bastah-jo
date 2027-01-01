@@ -22,8 +22,9 @@ import { orderMatches, type Order } from "./records";
 import { serverMode } from "./notifications";
 import { serverRows } from "./useStoreOrders";
 import { OrderInvoice } from "./InvoiceSheet";
+import { ListTopShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
-import { ConfirmMove, IC, Money, OrderPanel, StagePill, Toasts, TwoTone, keyOf, piecesOf, placeOf, useToasts, type ConfirmAsk, type Row } from "./OrderBoard";
+import { ByScreen, ConfirmMove, IC, Money, OrderPanel, StagePill, Toasts, TwoTone, keyOf, piecesOf, placeOf, useToasts, type ConfirmAsk, type Row } from "./OrderBoard";
 import { PayReceived, orderNow, sendPaid } from "./OrderPaid";
 import { whyRefused } from "./whyRefused";
 import { shortText } from "./orderStock";
@@ -207,6 +208,8 @@ export function OrdersArchive() {
   /* how long ago it was delivered: «سُلِّم قبل N أيام» from two days on, «سُلِّم قبل قليل» before */
   const days = (x: Row) => jordanDaysAgo(x.doneAt ?? x.archived ?? x.created);
 
+  const emptyAfter = b.archiveWhen(setting.hours).replace(/^بعد |^After /, "");
+
   return (
     <div className="dash min-h-screen bg-page">
       <DashboardBar active="orders" subtabs={[...o.tabs, b.archiveTitle]} activeSub={2} />
@@ -224,7 +227,7 @@ export function OrdersArchive() {
             </h1>
             <p>{b.archiveSub}</p>
           </div>
-          <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold transition hover:opacity-70">
+          <Link href="/orders" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold max-md:min-h-[44px] transition hover:opacity-70">
             <span aria-hidden>{lang === "ar" ? "→" : "←"}</span> {b.backToOrders}
           </Link>
         </div>
@@ -244,7 +247,10 @@ export function OrdersArchive() {
           )}
 
           {state === "loading" ? (
-            <div className="ob-archgrid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[150px] w-full !rounded-[14px]" />)}</div>
+            <>
+              <ListTopShape month />
+              <div className="ob-archgrid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[150px] w-full !rounded-[14px] max-md:h-[195px] max-md:!rounded-[18px]" />)}</div>
+            </>
           ) : (
             <>
               {all.length > 0 && (
@@ -312,7 +318,7 @@ export function OrdersArchive() {
                 <EmptyState
                   icon={<TwoTone {...IC.archive} size={48} />}
                   title={b.archiveEmpty}
-                  hint={setting.hours > 0 ? b.archiveEmptyWait(b.archiveWhen(setting.hours).replace(/^بعد |^After /, "")) : b.archiveEmptyManual}
+                  hint={<ByScreen wide={setting.hours > 0 ? b.archiveEmptyWait(emptyAfter) : b.archiveEmptyManual} phone={setting.hours > 0 ? b.phone.emptyWait(emptyAfter) : b.phone.emptyManual} />}
                 />
               )}
               {next && filtering && restFailed && (

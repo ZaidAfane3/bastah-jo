@@ -304,7 +304,7 @@ export function InvoiceSheet({ s, data, store: given, className = "" }: { s: Sho
           <span className="text-end">{w.sum}</span>
         </div>
         {data.items.map((it, i) => (
-          <div key={i} className="grid grid-cols-[1fr_46px_82px_82px] items-start gap-2 border-b border-dashed border-silver px-[10px] py-[7px] max-[620px]:grid-cols-[1fr_26px_62px_62px] max-[620px]:gap-1 max-[620px]:px-1" style={sub}>
+          <div key={i} className="grid max-[359px]:[&>:first-child]:col-span-full max-[359px]:[&>:nth-child(2)]:col-start-2 grid-cols-[1fr_46px_82px_82px] items-start gap-2 border-b border-dashed border-silver px-[10px] py-[7px] max-[620px]:grid-cols-[1fr_26px_62px_62px] max-[620px]:gap-1 max-[620px]:px-1" style={sub}>
             <div className="flex min-w-0 items-start gap-[9px]">
               {s.image &&
                 (it.image ? (
@@ -477,7 +477,7 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
   const label = `${c.orderInvoice}${order.id}`;
   return createPortal(
     <div
-      className="invoice-print dash fixed inset-0 z-[120] grid place-items-center bg-[rgb(var(--dark)/.55)] p-5 backdrop-blur-[6px] animate-[fadeIn_.3s_ease_both]"
+      className="invoice-print dash fixed inset-0 z-[120] grid place-items-center max-md:grid-cols-[minmax(0,1fr)] bg-[rgb(var(--dark)/.55)] p-5 backdrop-blur-[6px] animate-[fadeIn_.3s_ease_both]"
       role="dialog"
       aria-modal="true"
       aria-label={label}
@@ -487,10 +487,10 @@ export function OrderInvoice({ order, lang, onClose }: { order: Order & { ship?:
       <div className="invoice-print-box grid max-h-[calc(100vh-40px)] w-[min(680px,100%)] grid-rows-[auto_1fr] overflow-hidden rounded-[28px] bg-card shadow-[0_2px_4px_rgb(var(--dark)/.06),0_40px_80px_-24px_rgb(var(--dark)/.28)]">
         <header className="invoice-print-chrome flex items-center gap-2.5 border-b border-fg/10 px-5 py-4">
           <b className="flex-1 text-base font-bold">{c.orderInvoice}<span dir="ltr">{order.id}</span></b>
-          <button ref={printBtn} type="button" onClick={print} disabled={!ready} aria-label={c.print} title={c.print} className="grid h-[38px] w-[38px] place-items-center rounded-full border border-fg/10 bg-card transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button ref={printBtn} type="button" onClick={print} disabled={!ready} aria-label={c.print} title={c.print} className="grid h-[38px] w-[38px] place-items-center rounded-full border border-fg/10 max-md:h-[44px] max-md:w-[44px] bg-card transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {printIcon}
           </button>
-          <button type="button" onClick={onClose} aria-label={c.close} title={c.close} className="grid h-[38px] w-[38px] place-items-center rounded-full border border-fg/10 bg-card transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button type="button" onClick={onClose} aria-label={c.close} title={c.close} className="grid h-[38px] w-[38px] place-items-center rounded-full border border-fg/10 max-md:h-[44px] max-md:w-[44px] bg-card transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </header>

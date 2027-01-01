@@ -19,6 +19,7 @@ import { STORE_PREFIX } from "./siteAddress";
 import { dropUndos, offerUndo } from "./undo";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
+import { QrShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { storeIsLive } from "./storefront/storage";
 import { StoreQrCard } from "./StoreQrCard";
@@ -288,7 +289,13 @@ export function StoreLink() {
                 <KindFailed lang={lang} />
               ) : !ready ? (
                 /* the link is on its way: its box's shape meanwhile, not a blank card */
-                <Skeleton className="h-12 w-full rounded-[14px]" />
+                <>
+                  <Skeleton className="h-12 w-full rounded-[14px] max-md:h-[48px]" />
+                  {/* on a phone, room for the line under the box too, so the cards below stay where they are */}
+                  <div className="mt-2 flex h-[23px] items-center ltr:h-[18px] md:hidden">
+                    <Skeleton className="h-3 w-24 !rounded-md" />
+                  </div>
+                </>
               ) : (
                 <>
                   {/* in the tour the form is greyed and quiet: the tour's usual note on top of forms (DemoBoot.tsx) would squeeze
@@ -342,7 +349,7 @@ export function StoreLink() {
                         state={saving.state}
                         disabled={!canSave}
                         title={tour ? demoOffText(lang) : undefined}
-                        className="me-2 flex-none whitespace-nowrap rounded-full bg-btn-ink px-3 py-1.5 text-xs font-semibold text-white transition enabled:hover:bg-btn-ink-hover disabled:cursor-not-allowed disabled:opacity-40"
+                        className="me-2 flex-none whitespace-nowrap rounded-full bg-btn-ink px-3 py-1.5 text-xs font-semibold text-white max-md:min-h-[36px] max-md:px-4 transition enabled:hover:bg-btn-ink-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {c.save}
                       </StatefulButton>
@@ -378,6 +385,12 @@ export function StoreLink() {
               a link typed but not saved yet is not his, so no code for it is offered to print */}
           {ready && slug && isSlug(slug) && (
             <StoreQrCard slug={slug} name={name} logo={logo || null} lang={lang} className="lg:col-span-5" />
+          )}
+          {/* on a phone the code stands under the cards: its place is kept until his link is read */}
+          {!ready && kind.state !== "failed" && (
+            <div className="md:hidden">
+              <QrShape />
+            </div>
           )}
         </div>
       </main>

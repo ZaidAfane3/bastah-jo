@@ -297,7 +297,7 @@ export const DIWAN_SCHEMA = `
      One per order, made by the shopper from his account on the store once the order was delivered, and changed by him
      later. show_on_store: he allowed it on the store's page (its reviews block), with only name (the first word of his
      order's name, sealed) and city (his order's city when it is one of Jordan's cities). text is sealed too. Goes with
-     its order, and with his shopper account when he deletes it (server/shoppers.ts deleteShopper). */
+     its order, and with his shopper account when it is deleted (server/shoppers.ts deleteShopper). */
   CREATE TABLE IF NOT EXISTS store_ratings (
     id            BIGSERIAL PRIMARY KEY,
     order_id      BIGINT NOT NULL UNIQUE REFERENCES store_orders (id) ON DELETE CASCADE,

@@ -7,7 +7,7 @@ import { onForgotten } from "./checkoutAttempt";
 import { lostGoesHome } from "./partWay";
 import { ratingAfter } from "./ratingRules";
 import { meAfter, NOBODY, refreshShopper, signOutNow } from "./ShopperAccount";
-import { ConfirmRemove, HowToPay, OrderDetails } from "./ShopperPages";
+import { HowToPay, OrderDetails } from "./ShopperPages";
 import type { ShopperOrder } from "@/server/shoppers";
 
 const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
@@ -122,14 +122,6 @@ describe("an order of his", () => {
     const html = renderToStaticMarkup(<HowToPay o={order({ pay: "cliq", status: "pending", awaitingPayment: true })} lang="en" />);
     /* a margin under the last thing in a card falls outside the card: padding around the box instead */
     expect(html.replace(/<link[^>]*>/g, "")).toMatch(/^<div class="px-5 pb-4"><div class="(?![^"]*\bm[bxy]?-)[^"]*"/);
-  });
-});
-
-describe("deleting the account", () => {
-  it.each([[true, 3], [false, 0]])("busy %s: %i of its three buttons are off", (busy, off) => {
-    const html = renderToStaticMarkup(<ConfirmRemove lang="en" busy={busy} onYes={() => {}} onNo={() => {}} />);
-    expect(html.match(/<button/g)).toHaveLength(3);
-    expect(html.match(/disabled=""/g) ?? []).toHaveLength(off);
   });
 });
 

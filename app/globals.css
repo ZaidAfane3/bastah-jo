@@ -134,6 +134,8 @@ html[data-side="collapsed"] { --side-w: 76px; }
 html:has(.dash, .lp, [data-bastah-page]):not(:has([data-store-page])) {
   font-size: 15px;
 }
+/* sign-up on a phone: that size from the first paint on, before the code that marks the page has run, so nothing shrinks */
+@media (max-width: 639.98px) { html:has([data-signup]) { font-size: 15px; } }
 /* The store preview inside the designer keeps the store's own weights, so it looks like the live store */
 .dash .font-extrabold:not(.store-preview *), .dash-mock .font-extrabold { font-weight: 600; }
 .dash .font-bold:not(.store-preview *), .dash-mock .font-bold { font-weight: 550; }
@@ -213,6 +215,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   [data-sf-skeleton] > * { animation: none; }
 }
+/* on a phone nothing of the words or icons shows through: no shadow of the letters around their blocks, a theme's own icon
+   (drawn before or after a button's words) as faint as the blocks, and no pulse for who asked for less motion */
+@media (max-width: 767.98px) {
+  [data-sf-skeleton] * { text-shadow: none !important; }
+  [data-sf-skeleton] :is(button, a, summary)::before, [data-sf-skeleton] :is(button, a, summary)::after, [data-sf-skeleton] button :has(> svg)::before { opacity: 0.16 !important; }
+  /* (the store itself draws the account button first there, in a box of its own that the theme's order does not reach) */
+  [data-sf-skeleton][data-sf-fx~="ghosn"]:where([data-sf-headshape~="cart-icon"]) > header div:has(> [data-search-zone]) > [data-account-button] { order: 0; }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  [data-sf-skeleton] > :not([data-sf-backdrop]) { animation: none; }
+}
 
 /* Arabic needs looser lines and no negative tracking (it breaks letter joins). */
 [dir="rtl"] h1 { line-height: 1.55; letter-spacing: 0; }
@@ -248,6 +261,8 @@ html[lang="ar"] .line-clamp-2 {
   padding-block: 0.2em;
   margin-block: -0.2em;
 }
+/* (a store on a phone: less room under two lines, or the top of the hidden third line shows there) */
+html[lang="ar"] :where([data-sf-store="phone"]) :is(.line-clamp-1, .line-clamp-2) { padding-bottom: 0.06em; margin-bottom: -0.06em; }
 
 /* A field the merchant is being guided to: it shakes once, then pulses a red ring for a few seconds. */
 @keyframes attention-ring {
@@ -320,6 +335,9 @@ html[lang="ar"] textarea::placeholder {
 
 /* The tour's floating bar is not needed when the dashboard shows it under its top bar */
 html[data-demo-strip] .demo-pill { display: none; }
+/* the place of the tour's bar on a phone while the page wakes (keptRoom.tsx, DemoStrip) */
+.tour-room { display: none; }
+@media (max-width: 767.98px) { html[data-tour-room] .tour-room { display: block; height: 59px; background: rgb(var(--brand-dark)); } }
 
 /* The tour's forms: shown, but locked, with a note on top */
 form[data-demo-lock][data-demo-note]::before {
@@ -540,6 +558,9 @@ html.dsb-on::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
 .dsb:hover > i, .dsb.drag > i { width: 6px; left: 3px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { .dsb > i { transition: none; } }
+/* a finger on a phone only looks at the bar: a swipe that starts on its strip scrolls the page as anywhere else, instead
+   of dragging the bar the other way */
+@media (pointer: coarse) and (max-width: 767.98px) { .dsb { pointer-events: none; } }
 /* boxes that scroll sideways keep their native bar, see-through until the pointer comes near it or the box scrolls
    (data-dsr, set by DashScrollbars.tsx useNearBars). The storefront preview and Diwan's copy of
    the dashboard keep their own bars. */
@@ -577,6 +598,16 @@ html.dsb-on body [data-dsr]:not(.store-preview *, .dash-mock *) { scrollbar-colo
 @keyframes dkFieldIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dk-field-check { animation: none; } }
 [aria-invalid="true"]:is(input, textarea, select) { border-color: rgb(244 63 94) !important; }
+
+/* ---- On a phone a field's words are 16px: an iPhone zooms the page in on a smaller one and leaves it zoomed. Merchant
+   pages and stores turn into their phone layout under 768px, every other page under 640px. A field already larger (a code,
+   an amount) keeps its size. ---- */
+@media (max-width: 639.98px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
+}
+@media (max-width: 767.98px) {
+  :is(.dash, [data-sf-store]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.text-lg, .text-xl, .text-2xl, .ret-amount input) { font-size: 16px !important; }
+}
 
 /* ---- Radio buttons: one round Bastah style everywhere (a ring, and a dot in the page's main colour when chosen),
    instead of each browser's own. Radios drawn as cards or chips hide the real one (sr-only) and are left alone. ---- */
@@ -901,9 +932,25 @@ html[data-proof-room] .dk-proof-room { display: block; }
 .dk-isb.on .dk-isb-k, .dk-isb.has .dk-isb-k { display: none; }
 .dk-isb-res { position: absolute; top: calc(100% + 8px); inset-inline: 0; z-index: 60; background: #fff; border: 1px solid rgb(var(--dk-line)); border-radius: 18px; box-shadow: var(--dk-shadow-lg); padding: 6px; max-height: min(380px, 60vh); overflow: auto; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: 50% 0; pointer-events: none; transition: opacity .18s, transform .25s var(--dk-ease); }
 .dk-isb.on .dk-isb-res { opacity: 1; transform: none; pointer-events: auto; }
-/* a phone: the whole row under the bar's buttons, known before any code runs, so the page under it never moves */
-@media (max-width: 760px) { .dk-isb { order: 9999; flex: 0 1 100%; min-width: 0; width: auto !important; padding-bottom: .25rem; } .dk-isb-k { display: none; } }
-@media (prefers-reduced-motion: reduce) { .dk-isb-res, .dk-isb-x { transition: none; } }
+/* a phone: one round button among the bar's others; pressed, its field opens over the whole bar and the × closes it, so the
+   page under it never moves. The field itself lies unseen over the closed button: the press reaches it and brings the
+   keyboard at once */
+@media (max-width: 767.98px) {
+  .dk-isb { flex: none; min-width: 0; width: 44px !important; margin-inline-start: 0; }
+  .dk-isb-k { display: none; }
+  .dk-isb:not(.on) .dk-isb-pill { justify-content: center; padding: 0; border-color: rgb(var(--dk-line)); color: rgb(var(--dk-ink)); }
+  .dk-isb:not(.on) .dk-isb-ic { color: inherit; }
+  .dk-isb:not(.on) input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .dk-isb:not(.on) .dk-isb-x { display: none; }
+  .dk-isb.on { position: static; }
+  .dk-isb.on::before { content: ""; width: 44px; height: 44px; display: block; }
+  .dk-isb.on .dk-isb-pill { position: absolute; z-index: 1; inset-inline: 1.25rem; top: .75rem; animation: dk-fade .18s ease-out; }
+  .dk-isb.on .dk-isb-x { opacity: 1; transform: none; pointer-events: auto; }
+  .dk-isb.on .dk-isb-res { inset-inline: 1.25rem; top: calc(.75rem + 52px); max-height: min(380px, 50dvh); }
+}
+/* while it is open nothing of the bar shows round its corners */
+@media (max-width: 767.98px) { [data-dash-header] > div:has(> .dk-isb.on) > :not(.dk-isb) { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .dk-isb-res, .dk-isb-x { transition: none; } .dk-isb .dk-isb-pill { animation: none; } }
 /* ---- the bell's panel: it drops in 8px and grows from .98; its tabs on a 16px track ---- */
 @keyframes dk-pop-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
 .dk-bellpop { box-shadow: var(--dk-shadow-lg); animation: dk-pop-in .35s var(--dk-ease) both; }
@@ -962,6 +1009,47 @@ html[data-proof-room] .dk-proof-room { display: block; }
 .dk-abot { display: flex; align-items: center; gap: 10px; padding-block: 10px; padding-inline: 20px 14px; border-top: 1px solid rgb(var(--dk-line)); background: rgb(var(--dk-soft)); }
 .dk-out { flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 9px 10px; margin-inline-start: -10px; border: 0; border-radius: 12px; background: none; color: rgb(var(--dk-bad)); font: 600 13.5px/1 var(--font-sans), system-ui, sans-serif; transition: background-color .2s; }
 .dk-out:hover { background: rgb(var(--dk-bad-tint)); }
+/* ---- on a phone: every button of the shared look is 44px for a thumb, or answers a press on 44px where it is drawn smaller.
+   The pages' own buttons are written in rem (h-11 is 41px here, the page's rem being 15px): they are brought up to it too ---- */
+@media (max-width: 767.98px) {
+  .dk-btn, .dk-btn--row { height: auto; min-height: 44px; }
+  .dk-link::before { content: ""; position: absolute; inset: -12px -6px; }
+  .dash :is(button, a, [role="button"]):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
+  .dash :is(button, a, [role="button"]):is(.w-9, .w-10, .w-11):not(.store-preview *) { min-width: 44px; }
+  .dash :is(input, select):is(.h-9, .h-10, .h-11):not(.store-preview *) { min-height: 44px; }
+  /* a page's head: its name alone, a size smaller, as Reports has it (the pill over it says what the top bar already
+     says; the home page's, today's date, stays), so the page's own content starts higher */
+  .dash :is(.dk-headchip, .dk-eyebrow, .ob-eyebrow, .cz-eyebrow, .wl-eyebrow, .pp-eyebrow:not(.star)) { display: none; }
+  .dash :is(.dk-phead h1, .ob-head h1, .cz-head h1, .pp-phead h1, h1.wl-title, h1.text-\[32px\]) { font-size: 26px; }
+  .dash > main.py-8 { padding-top: 16px; }
+  .dk-nav, .dk-subs a, .dk-subs li > span { min-height: 44px; }
+  .dk-side-nav { overscroll-behavior: contain; }
+  .dk-sf-btn { width: 44px; height: 44px; }
+  .dk-ibtn { width: 44px; height: 44px; }
+  .dk-proof-room { width: 44px; height: 44px; }
+  /* a list this browser saw empty the last time (keptRoom.tsx): its empty card's room, not grey rows */
+  html[data-none~="orders"] .none-orders, html[data-none~="products"] .none-products { display: block; }
+  html[data-none~="orders"] :is(.with-orders, .none-orders ~ *), html[data-none~="products"] .none-products ~ * { display: none; }
+  /* (on the top of its line: his store's picture in it made the bar 2px taller, and the page moved down when it came) */
+  .dk-acct { height: 44px; vertical-align: top; }
+  .dk-av:not(.big) { width: 36px; height: 36px; }
+  /* the name takes the room the buttons leave and is cut short there, so they always stay on one row, the courier proof's
+     mark among them */
+  .dk-crumbs { flex: 1 1 0; max-width: none; container-type: inline-size; }
+  /* on the narrowest phones a letter or two of it say nothing: the page's own title does, right under the bar */
+  @container (max-width: 44px) { .dk-crumbs b { opacity: 0; } }
+  .dk-isb-pill { height: 44px; }
+  .dk-isb-x::before { content: ""; position: absolute; inset: -11px; }
+  .dk-isb-x { position: relative; }
+  .dk-isb-res { overscroll-behavior: contain; }
+  .dk-url, .dk-ahl button { min-height: 32px; }
+  .dk-out { min-height: 44px; }
+  .dk-drawer > header, .dk-drawer > .dk-drawer-body, .dk-drawer > footer { padding-inline: 16px; }
+  .dk-drawer > .dk-drawer-body { overscroll-behavior: contain; }
+  /* the blur, written once more with the -webkit- one first: the build drops the plain one when it comes first */
+  .dk-top { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .dk-scrim { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+}
 /* ---- end of the merchant dashboard's shared look ---- */
 
 /* ---- the Store link page's QR code card: the download pill, drawn by components/StoreQrCard.tsx.
@@ -1281,6 +1369,8 @@ button[data-save-state="offline"] {
 /* on a picture too narrow for both side by side (small cards on a tablet) it goes under the label, in every theme: a margin's
    100% is the picture's width, so this follows the card and not the screen. --sf-outdrop: the height of the theme's label */
 [data-sf-fx] article.group [data-sf-badge] ~ [data-sf-out] { margin-top: clamp(0px, (165px - 100%) * 99, var(--sf-outdrop, 28px)); }
+/* (a store with no theme of its own: on a phone its two labels meet on a wider picture already) */
+[data-sf-store="phone"]:not([data-sf-fx]) article.group [data-sf-badge] ~ [data-sf-out] { margin-top: clamp(0px, (190px - 100%) * 99, 30px); }
 [data-sf-fx~="ghosn"] { --sf-outdrop: 42px; }
 [data-sf-fx~="majlis"] { --sf-outdrop: 34px; }
 [data-sf-fx~="souq"] { --sf-outdrop: 56px; }
@@ -1312,7 +1402,10 @@ button[data-save-state="offline"] {
 [data-sf-fx~="lightNames"] article.group h3:where(:not([data-sf-own~="title-weight"], [data-sf-own~="title-weight"] *)) { font-weight: 400; }
 /* lamsa (theme.fx): the Lamsa theme's own square badge, small centered card words, veil under the mouse, plain header buttons, wide
    square cover picture, promises on one line, and a centered newsletter with an underlined box */
-[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]) { box-shadow: none; background: transparent; color: inherit !important; }
+[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]) { box-shadow: none; background: transparent; }
+[data-sf-fx~="lamsa"] [data-spot="header"] :is(button, [data-account-button]):not([role="menuitem"]) { color: inherit !important; }
+/* (on a phone "Sign out" in the account menu keeps its red) */
+@media (min-width: 768px) { [data-sf-fx~="lamsa"] [data-spot="header"] [role="menuitem"] { color: inherit !important; } }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\] { min-height: 0; aspect-ratio: 1; }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\] img { transition: scale 0.5s; }
 [data-sf-fx~="lamsa"] section > .grid > .min-h-\[26rem\]:hover img { scale: 1.05; }
@@ -2140,6 +2233,7 @@ button[data-save-state="offline"] {
   [data-sf-fx~="raqmi"] [data-sf="numbers"] section[data-band] { margin-inline: 16px !important; }
   [data-sf-fx~="raqmi"] [data-sf="footer"] { text-align: center; }
   [data-sf-fx~="raqmi"] [data-sf="footer"] :is(ul, .flex) { justify-content: center; align-items: center; }
+  [data-sf-fx~="raqmi"] [data-sf="footer"] [role="dialog"] .flex { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes sf-raqmi-float { 50% { translate: 0 -8px; } }
@@ -2910,7 +3004,7 @@ button[data-save-state="offline"] {
   [data-sf-fx~="hattaf"] [data-sf="hero"] section > div > .flex { align-items: center; text-align: center; border-top: 1px solid var(--ht-line); margin-top: 12px; }
   [data-sf-fx~="hattaf"] [data-sf="hero"] section > div > .flex > div { justify-content: center; }
   [data-sf-fx~="hattaf"] [data-sf="types"] [data-sf-shade] { padding: 32px 14px 14px; font-size: 20px; }
-  [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x { display: grid; gap: 28px !important; overflow: visible; padding-inline: 0; }
+  [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x { display: grid; gap: 28px !important; overflow: visible; margin-inline: 0; padding-inline: 0; }
   [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) .snap-x > div:where(:not([data-sf-own~="edge"], [data-sf-own~="edge"] *, [data-sf-own~="phoneColumns"], [data-sf-own~="phoneColumns"] *)) { width: 100% !important; }
   [data-sf-fx~="hattaf"] :is([data-sf="deals"], [data-sf="best"]) div:has(> button.border-2.rounded-full) { display: none; }
   [data-sf-fx~="hattaf"] article.group h3 { font-size: 17px; }
@@ -4996,6 +5090,8 @@ button[data-save-state="offline"] {
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="jawhar"], [data-sf-fx~="farha"], [data-sf-fx~="lamsa"], [data-sf-fx~="atyab"]) header [data-spot="menu"] { background: none; box-shadow: none; color: inherit !important; }
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="farha"], [data-sf-fx~="atyab"]) header > .grid { position: relative; }
   :is([data-sf-fx~="haqiba"], [data-sf-fx~="farha"], [data-sf-fx~="atyab"]):where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header > .grid > div:first-child { padding-inline-end: 42px; }
+  /* (on a phone the language is in the side menu, so its place goes to the name) */
+  [data-sf-fx~="haqiba"][data-sf-headshape~="nav-links"] header > .grid:not(:has(button[lang])) > div:first-child { padding-inline-end: 0; }
   [data-sf-fx~="haqiba"]:where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header button[lang], :is([data-sf-fx~="farha"], [data-sf-fx~="atyab"]):where([data-sf-headshape~="nav-links"]:not([data-sf-headshape~="name-end"])) header [data-search-zone] { position: absolute; inset-inline-start: 54px; top: 50%; translate: 0 -50%; }
 }
 /* The cart as a page under the store's own header (cart.page, with cart.full): a "Home / Cart" line, the products in a wide card,
@@ -5185,6 +5281,8 @@ button[data-save-state="offline"] {
 }
 [data-sf-sumsopen] { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; text-align: start; }
 [data-sf-sumsopen] > p { flex: 1; padding: 0; border: 0; }
+/* on a phone a field brought into view leaves room for its error above the bar with the total, with the keyboard open too */
+@media (max-width: 767.98px) { [data-sf-cartwrap] :is(#co-name, #co-phone, #co-email, #co-city, #co-address) { scroll-margin-bottom: 110px; } }
 /* the ways the pictured carts differ: ghosn's count is a tinted pill, safra's and bareeq's three small boxes with a red cross at the row's end */
 [data-sf-fx~="ghosn"] [data-sf-cartwrap="page"] [data-sf-cartmain] > div > ul [dir="ltr"] { border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sf-primary) 12%, var(--sf-bg)); }
 [data-sf-fx~="ghosn"] [data-sf-cartwrap="page"] [data-sf-cartmain] > div > ul [dir="ltr"] > span { border: 0; }
@@ -5299,6 +5397,7 @@ button[data-save-state="offline"] {
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] { grid-template-columns: 1fr; }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] > div { order: -1; }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-viewcart] { height: 32px; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 767.98px) { [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-viewcart] { height: 44px; } }
 [data-sf-fx~="hattaf"] [data-sf-sidebtns] [data-sf-button] > span > svg { display: block; rotate: -45deg; }
 [data-sf-fx~="hattaf"] [data-sf-cartbox]:has([data-sf-sidebtns]) h2, [data-sf-fx~="hattaf"] [data-sf-cartbox]:has([data-sf-sidebtns]) h2 > span { font-size: 38px; line-height: 1.3; }
 /* The cart pages of the themes that open on a side cart, and majlis: a big title at the start side, the sums on a grey ground */
@@ -6316,6 +6415,7 @@ button[data-save-state="offline"] {
 [data-sf-fx~="wahj"] [data-sf-buyrow] > :is([data-sf-pageadd], [data-sf-pagein], [data-sf-buynow]) { height: 46px; min-width: 0; padding-inline: 16px; font-size: 14px; letter-spacing: 0.04em; white-space: nowrap; }
 [data-sf-fx~="wahj"][dir="rtl"] [data-sf-buyrow] > :is([data-sf-pageadd], [data-sf-pagein], [data-sf-buynow]) { letter-spacing: normal; }
 [data-sf-fx~="wahj"] [data-sf-pageadd]:has(> span) { justify-content: space-between; }
+[data-sf-fx~="wahj"][data-sf-store="phone"] [data-sf-pageadd]:has(> span) { justify-content: center; }
 [data-sf-fx~="wahj"] [data-sf-pageadd] > span { display: inline-flex; font-size: 0; opacity: 1; }
 [data-sf-fx~="wahj"] [data-sf-pageadd] > span > bdi { font-size: 14px; }
 [data-sf-fx~="wahj"] [data-sf-buynow] { border: 0; background: var(--sf-primary); color: var(--sf-on); }
@@ -6804,6 +6904,24 @@ button[data-save-state="offline"] {
   .dk-money-tbl :is(td:last-child, .dk-stage) { overflow-wrap: normal; white-space: normal !important; }
   .dk-money-tbl .dk-way > span ~ span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dk-money-tbl .dk-stage { padding-inline: 5px; font-size: 11px; line-height: 16px; }
+  /* a list of orders (Orders, the home page's latest): each one on two lines, its number, customer and total over how it
+     is paid and its status, so nothing is cut or slid. While orders are being picked, the head stays for its "select all" */
+  .dk-order-tbl, .dk-order-tbl :is(thead, tbody) { display: block; }
+  .dk-order-tbl tr { display: grid; grid-template: "n c t" auto "p c s" auto / minmax(46px, auto) minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; align-items: center; padding: 12px 2px; border-bottom: 1px solid rgb(var(--silver)); }
+  .dk-order-tbl tr:has(> .ck) { grid-template: "k n c t" auto "k p c s" auto / 32px minmax(46px, auto) minmax(0, 1fr) auto; }
+  .dk-order-tbl tbody tr:last-child { border-bottom: 0; }
+  .dk-order-tbl :is(th, td) { padding: 0 !important; border: 0 !important; background: none !important; }
+  .dk-order-tbl tbody tr.on { background: rgb(var(--lavender-wash) / 0.5); }
+  .dk-order-tbl td { max-width: none; font-size: 14px !important; overflow-wrap: break-word; }
+  .dk-order-tbl td[colspan] { grid-column: 1 / -1; }
+  .dk-order-tbl .ck { grid-area: k; width: auto; }
+  .dk-order-tbl :is(th, td):nth-last-child(5) { grid-area: n; }
+  .dk-order-tbl :is(th, td):nth-last-child(4) { grid-area: c; }
+  .dk-order-tbl td:nth-last-child(3) { grid-area: p; }
+  .dk-order-tbl td:nth-last-child(2) { grid-area: s; text-align: end; }
+  .dk-order-tbl :is(th, td):last-child:not([colspan]) { grid-area: t; font-weight: 600; white-space: nowrap !important; }
+  .dk-order-tbl .dk-stage { padding: 2px 9px; font-size: 12px; line-height: 18px; white-space: nowrap !important; }
+  .dk-order-tbl thead tr:not(:has(> .ck)), .dk-order-tbl th:is(:nth-last-child(2), :nth-last-child(3)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* The themes' lettering: the size, weight and case of product names, prices, buttons, menu links and section titles, theme by
@@ -6997,6 +7115,7 @@ button[data-save-state="offline"] {
 [data-sf-pick] > p { font-size: 14px; font-weight: 700; }
 [data-sf-pick] > div { display: flex; flex-wrap: wrap; gap: 8px; }
 [data-sf-pick] button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 46px; min-height: 36px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--sf-text) 45%, var(--sf-bg)); border-radius: min(var(--sf-r), 6px); font-size: 13px; font-weight: 600; }
+@media (max-width: 767.98px) { [data-sf-pick] button { min-height: 44px; } }
 [data-sf-pick] button:hover:not(:disabled) { border-color: var(--sf-text); }
 [data-sf-pick] button[aria-pressed="true"] { border-color: var(--sf-text); box-shadow: inset 0 0 0 1px var(--sf-text); font-weight: 700; }
 [data-sf-pick] button:disabled { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
@@ -7021,6 +7140,8 @@ button[data-save-state="offline"] {
 [data-sf-cartnote] > label { display: block; margin-bottom: 8px; font-size: 14px; }
 [data-sf-cartnote="fold"] > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; font-size: 14px; font-weight: 600; text-align: start; }
 [data-sf-cartnote="fold"] > button[aria-expanded="true"] > svg { rotate: 180deg; }
+/* (as low as it was to look at) */
+@media (max-width: 767.98px) { [data-sf-cartnote="fold"] > button { min-height: 44px !important; margin-block: -10px; } }
 [data-sf-cartnote="fold"] > div { padding-top: 12px; }
 
 /* what a bigger basket gets (cartRewards), over the products */

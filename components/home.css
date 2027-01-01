@@ -872,3 +872,40 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 /* the same light on a page that isn't built from .lp (YourStore.tsx): behind what is in it, over its own colour */
 .soft-light{position:relative;isolation:isolate}
 .soft-light::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--light:inherit;--light-x:inherit;--light-y:inherit;background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
+
+/* ---------- on a phone ----------
+   Fewer things at a time, each large enough for a thumb. Kept last, so it wins over the rules above. */
+@media (max-width:639px){
+/* the blur, written once more with the -webkit- one first: the build drops the plain one when it comes first */
+.lp .hdr{-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px)}
+.lp .theme__cap{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* the menu: its links two in a row, with the close button and the two actions always in view */
+.lp .sheet__top{position:sticky;top:0;z-index:1;background:var(--page)}
+.lp .sheet__body{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:18px;padding-bottom:0}
+.lp .sheet__group,.lp .sheet__cta{grid-column:1/-1}
+.lp .sheet__group{margin-top:18px}
+.lp .sheet__body a.sl{min-height:48px;font-size:17px}
+.lp .sheet__body a.sl[data-new=true]{grid-column:1/-1}
+.lp .sheet__cta{position:sticky;bottom:0;display:flex;justify-content:center;gap:32px;margin:18px -18px 0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
+/* the agent's pill: its words at the top of the page, then only its star, so it covers no text while reading. Its words
+   come back to say that the prompt was copied. */
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]){width:44px;padding-inline:0;justify-content:center}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__words{display:none}
+/* the top of a page says its name once, in the breadcrumbs; an article's breadcrumbs leave out its title */
+.lp .phero .eyebrow--page,.lp .crumbs--topic>:last-child{display:none!important}
+.lp .crumbs{margin-bottom:14px}
+.lp .crumbs a{margin:-10px -6px;padding:10px 6px}
+/* the industries' own pages: a row for each */
+.lp .inds--rows{gap:10px}
+.lp .inds--rows .ind{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:2px 14px;padding:14px 16px}
+.lp .inds--rows .ind__ic{grid-row:1/span 2}
+.lp .inds--rows .ind>b:last-child{grid-row:1/span 2}
+/* the order's card: when it arrives goes under its title when both don't fit in one row */
+.bt-head{flex-wrap:wrap;row-gap:4px}
+/* a shorter footer */
+.lp .ftr{padding-top:44px}
+.lp .ftr__grid{gap:24px 20px}
+.lp .ftr .ftr__h{margin-bottom:6px}
+.lp .ftr__social a,.lp .ftr__social span{width:44px;height:44px}
+.lp .ftr__base{margin-top:28px}
+}

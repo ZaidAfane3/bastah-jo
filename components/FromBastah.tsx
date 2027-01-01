@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { brandName } from "./content";
 import { dateText } from "./jordanTime";
 import { DashboardBar } from "./DashboardBar";
+import { ArticleShape, FromBastahShape } from "./DashSkeleton";
 import { PageHead } from "./dash/PageHead";
 import { PageBody, type MerchantPage } from "./bastahPages";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePrefs } from "./Prefs";
 import { usePageTitle } from "./pageTitle";
+import { thumbArea } from "./touchArea";
 import { EmptyState } from "./dash/EmptyState";
 
 /* "From Bastah": the guides, news and rules Bastah's team publishes for merchants (made in Diwan's marketing pages,
@@ -126,7 +128,12 @@ export function FromBastahList() {
       {/* the shared page header: eyebrow «من بسطة», «أدلة وأخبار من فريقنا» */}
       <PageHead icon="mega" eyebrow={w.title} title={w.h1[0]} accent={w.h1[1]} note={w.sub} />
       {s.kind === "loading" ? (
-        <div className="space-y-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-card ring-1 ring-fg/10" />)}</div>
+        <div aria-busy="true">
+          <div className="space-y-3 max-md:hidden">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-card ring-1 ring-fg/10" />)}</div>
+          <div className="md:hidden">
+            <FromBastahShape />
+          </div>
+        </div>
       ) : s.kind === "out" ? (
         <Note text={w.signedOut} />
       ) : s.kind === "failed" || s.kind === "missing" ? (
@@ -154,12 +161,17 @@ export function FromBastahPage({ slug }: { slug: string }) {
   const s = useMerchant(`/api/dukkan-pages/${encodeURIComponent(slug)}`, (d) => d.page as MerchantPage, again);
   return (
     <Frame>
-      <Link href="/from-bastah" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg">
+      <Link href="/from-bastah" className={`inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-fg ${thumbArea}`}>
         <span aria-hidden className="rtl:-scale-x-100">←</span>
         {w.back}
       </Link>
       {s.kind === "loading" ? (
-        <div className="h-64 animate-pulse rounded-2xl bg-card ring-1 ring-fg/10" aria-busy="true" />
+        <div aria-busy="true">
+          <div className="h-64 animate-pulse rounded-2xl bg-card ring-1 ring-fg/10 max-md:hidden" />
+          <div className="md:hidden">
+            <ArticleShape />
+          </div>
+        </div>
       ) : s.kind === "out" ? (
         <Note text={w.signedOut} />
       ) : s.kind === "missing" ? (

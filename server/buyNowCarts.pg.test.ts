@@ -69,6 +69,16 @@ describe.skipIf(!ok)("Buy it now and the kept carts", () => {
     await buy(s, [{ id: 1, qty: 1 }, { id: 2, qty: 3 }], { quick: true });
     expect(await open(s)).toBe(0);
   });
+  it("a save that leaves out the name and the mobile keeps the cart's own", async () => {
+    const s = await store();
+    const key = await keep(s, [{ id: 1, qty: 1 }]);
+    const { saveStoreCart } = await import("./storeCarts");
+    const kept = async () => (await pool.query(`SELECT name, phone, items->0->>'qty' AS qty FROM store_carts WHERE account_id = $1`, [s.id])).rows[0];
+    const was = await kept();
+    expect(await saveStoreCart(s.slug, { key, lines: [{ id: 1, qty: 2 }], lang: "en" })).toMatchObject({ status: 200 });
+    expect(was.name).toBeTruthy();
+    expect(await kept()).toEqual({ ...was, qty: "2" });
+  });
   const sized = (name: string, was?: string[]) => ({ kind: "clothing", sizes: [{ name, quantity: 50, ...(was ? { was } : {}) }, { name: "L", quantity: 50 }] });
   const red = { colours: [{ id: "c1", ar: "أحمر", en: "Red", hex: "#ff0000", quantity: 50 }] };
   it.each([

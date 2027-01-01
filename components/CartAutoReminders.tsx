@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { brandName, content, type Lang } from "./content";
 import { arCount, spanText } from "./arCount";
 import { DashboardBar } from "./DashboardBar";
+import { AutoRemindersShape } from "./DashSkeleton";
 import { demoActive, demoOff, demoOffText } from "./demoSandbox";
 import { merchantCall, onServer } from "./merchantApi";
 import { usePageTitle } from "./pageTitle";
@@ -187,7 +188,7 @@ function Switch({ on, onChange, label, disabled }: { on: boolean; onChange?: () 
 /* a row of choices, one picked (a radio group drawn as chips) */
 function Chips({ label, value, options, onPick, disabled }: { label: string; value: number; options: { v: number; name: string }[]; onPick: (v: number) => void; disabled?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 max-md:gap-[5px]">
       {options.map((o) => (
         <button
           key={o.v}
@@ -196,7 +197,7 @@ function Chips({ label, value, options, onPick, disabled }: { label: string; val
           aria-checked={value === o.v}
           disabled={disabled}
           onClick={() => onPick(o.v)}
-          className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${value === o.v ? "border-transparent bg-ink text-onink" : "border-control bg-card text-fg hover:border-fg"}`}
+          className={`h-9 rounded-full border px-3.5 max-md:px-2.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${value === o.v ? "border-transparent bg-ink text-onink" : "border-control bg-card text-fg hover:border-fg"}`}
         >
           <span dir="auto">{o.name}</span>
         </button>
@@ -346,8 +347,11 @@ export function CartAutoReminders() {
           </div>
         ) : !ready ? (
           <div aria-busy="true" className="grid gap-5 lg:grid-cols-2">
-            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none" />
-            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none" />
+            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none max-md:hidden" />
+            <div className="h-[560px] animate-pulse rounded-[18px] bg-dk-soft motion-reduce:animate-none max-md:hidden" />
+            <div className="md:hidden">
+              <AutoRemindersShape />
+            </div>
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -589,7 +593,7 @@ function Preview({ t, lang, v, live, tour, languages, steps, code }: { t: Words;
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [wide, mail]);
 
-  const seg = (on: boolean) => `h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition ${on ? "bg-card text-fg shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-muted hover:text-fg"}`;
+  const seg = (on: boolean) => `h-8 rounded-full px-3.5 max-md:h-[44px] text-[12.5px] font-semibold transition ${on ? "bg-card text-fg shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-muted hover:text-fg"}`;
   return (
     <aside className="rounded-[18px] border border-dk-line bg-card p-5 lg:sticky lg:top-6" aria-label={t.preview}>
       <div className="flex flex-wrap items-center justify-between gap-3">

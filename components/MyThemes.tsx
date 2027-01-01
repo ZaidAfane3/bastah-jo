@@ -13,12 +13,14 @@ import { usePrefs } from "./Prefs";
 import { PreviewEye, PreviewWindow } from "./ThemePopup";
 import { ThemePreview } from "./ThemePreview";
 import { Skeleton } from "./Skeleton";
+import { MyThemeCardShape } from "./ThemeSkeletons";
 import { themeWords } from "./themesContent";
 import { Glyph, TwoTone } from "./themeIcons";
 import { btnBad, btnGhost, btnInk, EASE, fadeUp, line, pillBrand, pillGood, pillSoft, roundBtn, ThemesHead } from "./themeLook";
 import { refreshThemeAccess } from "./themeAccess";
 import { copyName, copyTheme, customizedCopy, loadThemeState, newThemeId, renameTheme, DEFAULT_THEME_ID, defaultTheme, deleteSavedTheme, findTheme, freeThemes, isFreeTheme, NAME_MAX, resetCopy, saveDesignAsTheme, savedThemeInfo, themeArrived, type ThemeInfo } from "./themes";
 import { onServer } from "./merchantApi";
+import { seeOpened } from "./seeOpened";
 import { getNotifications, onNotificationsChange } from "./notifications";
 import { newThemePaid } from "./themePay";
 import { SEARCH_OPEN } from "./searchSources";
@@ -66,6 +68,10 @@ export function MyThemes() {
   const [asking, setAsking] = useState<{ id: string; kind: "use" | "customize" | "reset" | "delete" } | null>(null);
   /* the small filter above the cards: the free designs, the themes he bought (and his copies of them), the designs he saved himself */
   const [show, setShow] = useState<"all" | "default" | "bought" | "mine">("all");
+  /* his answer to a card's question is asked under the card's edge on a phone */
+  useEffect(() => {
+    if (asking) seeOpened(document.getElementById(`theme-${asking.id}`)?.querySelector('[role="alertdialog"]'));
+  }, [asking]);
   const [note, setNote] = useState<Note>("");
   const [naming, setNaming] = useState<string | null>(null);
   /* "Save" of the current design as a theme shows it reaching the server (StatefulButton.tsx); the box closes once it
@@ -356,11 +362,11 @@ export function MyThemes() {
         {(() => {
           const count = (g: "default" | "bought" | "mine") => all.filter((x) => group(x) === g).length;
           return (
-            <div role="tablist" aria-label={w.title} className="mb-[18px] flex flex-wrap gap-2">
+            <div role="tablist" aria-label={w.title} className="mb-[18px] flex flex-wrap gap-2 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
               {(["all", "default", "bought", "mine"] as const).map((g) => {
                 const n = g === "all" ? all.length : count(g);
                 return (
-                  <button key={g} type="button" role="tab" aria-selected={show === g} onClick={() => showOnly(g)} className={`inline-flex h-9 items-center rounded-full border px-4 text-[13px] font-semibold transition duration-300 ${show === g ? "border-ink bg-ink text-onink" : `${line} bg-card text-dk-ink-2 hover:bg-soft`}`}>
+                  <button key={g} type="button" role="tab" aria-selected={show === g} onClick={() => showOnly(g)} className={`inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold transition duration-300 ${show === g ? "border-ink bg-ink text-onink" : `${line} bg-card text-dk-ink-2 hover:bg-soft`}`}>
                     {w.filters[g]}{/* no count until his themes are read: a 0 would be wrong for a moment */}
                     {state && <span className="ms-[7px] text-[11px] opacity-65">{n}</span>}
                   </button>
@@ -374,7 +380,8 @@ export function MyThemes() {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-[18px]">
           {/* until the themes are read: cards shaped like the ones to come, not an empty grid */}
           {!state && reads.includes("failed") && <KindFailed lang={lang} kinds={SHOWS} className="col-span-full" />}
-          {!state && !reads.includes("failed") && [0, 1, 2].map((i) => <Skeleton key={i} className="h-[22rem] w-full rounded-[28px]" />)}
+          {!state && !reads.includes("failed") && [0, 1, 2].map((i) => <Skeleton key={i} className="h-[22rem] w-full rounded-[28px] max-md:hidden" />)}
+          {!state && !reads.includes("failed") && [0, 1].map((i) => <div key={i} className={`rounded-[28px] border ${line} bg-card p-3 md:hidden`}><MyThemeCardShape first={i === 0} /></div>)}
           {state && !shown.length && <p className="col-span-full rounded-[28px] border border-dashed border-dk-line px-5 py-[38px] text-center text-muted">{w.filters[show]} · 0</p>}
           {shown.map(({ at, paid, theme: t, kind }, i) => {
             const active = !!state && isActive(t, state);
@@ -445,7 +452,7 @@ export function MyThemes() {
                       {noteOnCard && usedOn === t.id && noteBox}
 
                       {ask ? (
-                        <motion.div {...(reduced ? {} : fadeUp(0, 0.4))} role="alertdialog" className={`mt-4 rounded-[18px] p-4 text-[13px] leading-[1.65] ${puts ? "bg-dk-tint" : "bg-dk-bad-tint"}`}>
+                        <motion.div {...(reduced ? {} : fadeUp(0, 0.4))} role="alertdialog" className={`mt-4 max-md:scroll-mb-4 max-md:scroll-mt-20 rounded-[18px] p-4 text-[13px] leading-[1.65] ${puts ? "bg-dk-tint" : "bg-dk-bad-tint"}`}>
                           {version && puts && <p className="mb-2.5 font-semibold">{w.versionBack(version.name)}</p>}
                           <p>{ask === "use" ? w.applyAsk : ask === "customize" ? w.customizeAsk : ask === "reset" ? w.resetAsk : active ? w.deleteActiveAsk(defaultName) : kind === "dup" ? w.deleteCopyAsk : w.deleteAsk}</p>
                           {puts && (
@@ -534,7 +541,7 @@ export function MyThemes() {
 }
 
 /* the small text buttons under a card's main ones («إنشاء نسخة», «إعادة ضبط», «حذف») */
-const smallAct = "inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-2.5 text-[12.5px] font-semibold text-muted transition duration-200 hover:bg-soft hover:text-fg";
+const smallAct = "inline-flex h-[34px] max-md:h-[44px] items-center gap-1.5 rounded-[10px] px-2.5 text-[12.5px] font-semibold text-muted transition duration-200 hover:bg-soft hover:text-fg";
 
 /* Renaming a theme, in place of the card's name and buttons. Enter saves, Esc cancels; the name is chosen whole so typing
    replaces it, and runs of spaces inside it become one. An empty name, or one another theme in My themes already has, is

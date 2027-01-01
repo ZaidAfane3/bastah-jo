@@ -185,7 +185,7 @@ function productsNow(pool: Pool, accountId: string): Promise<unknown> {
 /** A visitor's basket, from the public store: { key, lines: [{ id, qty, size? }], email?, phone?, name?, lang }. Kept
     when it has something the store sells and a valid email or mobile; an empty basket, or one with neither, deletes
     the open cart of that key. email or phone left out (or null): the cart keeps the one it has (he is still typing
-    it); sent empty or invalid: it is cleared. A cart already ended by an order is never changed again: "ended", and the
+    it); sent empty or invalid: it is cleared. No name: it keeps the one it has. A cart already ended by an order is never changed again: "ended", and the
     browser starts a new key. */
 /** `newCart`: taken before a cart is added for a new key (the route's cap per connection and store, so one visitor
     can't fill a store's reminder day with made-up addresses); it gives a function that gives the try back when nothing
@@ -263,7 +263,7 @@ export async function saveStoreCart(
     pool.query(
       `UPDATE store_carts SET email = CASE WHEN $12::boolean THEN email ELSE $3 END, email_hash = CASE WHEN $12::boolean THEN email_hash ELSE $4 END,
               phone = CASE WHEN $13::boolean THEN phone ELSE $5 END, phone_hash = CASE WHEN $13::boolean THEN phone_hash ELSE $6 END,
-              name = $7, lang = $8, items = $9::jsonb, subtotal = $10, city = CASE WHEN $14::boolean THEN city ELSE $11 END,
+              name = COALESCE($7, name), lang = $8, items = $9::jsonb, subtotal = $10, city = CASE WHEN $14::boolean THEN city ELSE $11 END,
               abandoned_at = COALESCE(abandoned_at, CASE WHEN updated_at < now() - make_interval(mins => ${CART_IDLE_MINUTES}) THEN now() END),
               updated_at = now()
         WHERE account_id = $1 AND recovered_at IS NULL AND ${target}

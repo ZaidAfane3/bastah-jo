@@ -76,6 +76,7 @@ import { tellNote } from "../session";
 import { StatefulButton } from "../StatefulButton";
 import { useSending } from "../useSending";
 import { usePageTitle } from "../pageTitle";
+import { PHONE } from "../scrollLock";
 import { leaveAsking, leaveFirst, releaseLeave, useLeaveGuard } from "../leaveGuard";
 import { LeaveAsk } from "../LeaveAsk";
 import { askOnBack, onLeaveStep } from "../leaveStep";
@@ -398,6 +399,12 @@ export function Designer() {
   const [phoneStore, setPhoneStore] = useState(false);
   /* the store shown as a phone shows it (PhoneView.tsx), instead of the computer canvas where clicks edit */
   const [phoneView, setPhoneView] = useState(false);
+  /* he chose computer or phone himself: his choice stays */
+  const viewPicked = useRef(false);
+  const pickView = useCallback((on: boolean) => {
+    viewPicked.current = true;
+    setPhoneView(on);
+  }, []);
   const setPanelOpen = (v: boolean | ((o: boolean) => boolean)) => {
     setPanelOpenRaw(v);
     if (v === true) setPhoneStore(false);
@@ -416,6 +423,8 @@ export function Designer() {
   const [pagesMenu, setPagesMenu] = useState(false);
   /* The dialog that makes a page of the store */
   const [makingPage, setMakingPage] = useState(false);
+  /* a phone: the list of what the store needs before it opens, opened from the line under the bar */
+  const [needsOpen, setNeedsOpen] = useState(false);
   /* The page of the store open in the preview and in the side panel (null: the home page) */
   const [openedPage, setOpenedPage] = useState<number | null>(null);
   const [pagesVersion, setPagesVersion] = useState(0);
@@ -1923,9 +1932,8 @@ export function Designer() {
 
   /* the way to other themes, a small market stall under its striped awning (بسطة), an icon unlike every other button
      (owner, 22 Dec 2026). It asks first when there are changes not saved. */
-  const themeStore = (
-    <button type="button" onClick={() => tryExit("/themes")} title={t.themeStore} aria-label={t.themeStore} className="dz-stall">
-      {/* the stall: its Dark body with a doorway, and the awning of five stripes over it */}
+  const stall = (
+      /* the stall: its Dark body with a doorway, and the awning of five stripes over it */
       <svg viewBox="0 0 34 30" width="34" height="30" aria-hidden>
         <path d="M4 11h26v15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z" className="fill-fg" />
         <path d="M13 29v-7.500a4 4 0 0 1 8 0V29Z" className="fill-lavender" />
@@ -1936,9 +1944,22 @@ export function Designer() {
           <path d="M2 11.500V4a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2v7.500M2 11.500a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" className="fill-none stroke-fg" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       </svg>
+  );
+  /* on a phone it is a line of the ⋯ menu, by its name */
+  const themeStore = (
+    <button type="button" onClick={() => tryExit("/themes")} title={t.themeStore} aria-label={t.themeStore} className="dz-stall max-md:!hidden">
+      {stall}
     </button>
   );
 
+  /* Preview, on a phone: the store as a phone shows it (the computer page is too small to read there), unless a part or
+     another page is being edited, which only the computer view outlines and opens */
+  const showStore = () => {
+    if (!viewPicked.current && window.matchMedia(PHONE).matches) setPhoneView(!(editing || selected || pic || footerForm || menuView || openedPage !== null || sysView));
+    setPhoneStore(true);
+  };
+  /* the usual state, open to customers, or not known yet: on a phone it needs no line of its own under the bar */
+  const quiet = !templateMode && !readOnly && !(trying && !tryKept) && isOpen && (pauseRead !== "ready" || !closed);
   const pill = "rounded-xl border border-fg/15 px-2 py-2 sm:px-3 text-sm font-semibold transition hover:bg-soft";
 
   return (
@@ -1948,17 +1969,19 @@ export function Designer() {
       ref={root}
       /* the starter template or a Diwan theme: no way into a merchant's pages (his products, his subscribers) from the panels */
       onClickCapture={templateMode ? stayInDiwan : undefined}
-      className={`dash relative flex h-screen flex-col overflow-hidden bg-page ${templateMode ? "[&_a[href='/products'][rel=noreferrer]]:hidden [&_a[href^='/marketing/']]:hidden" : ""}`}
+      className={`dash relative flex h-screen flex-col overflow-hidden bg-page max-md:h-dvh ${templateMode ? "[&_a[href='/products'][rel=noreferrer]]:hidden [&_a[href^='/marketing/']]:hidden" : ""}`}
     >
       {/* Top bar */}
-      {/* On a phone the bar takes two rows: the buttons above, the theme's name, its badge and the page being edited below */}
+      {/* On a phone the bar is one row: the way back, the page being edited, undo, the ⋯ menu and Save. The theme's name and
+          "Published" are in the menu; any other state keeps a line of its own under the row. On a tablet it takes two rows */}
       <div ref={bar} className="relative z-40 flex shrink-0 flex-wrap items-center gap-1 border-b border-fg/10 bg-card px-2 py-1.5 sm:gap-2 sm:px-4 lg:h-12 lg:flex-nowrap lg:gap-3 lg:py-0">
         {/* the way out comes first, as an arrow back (it asks first when there are changes not saved) */}
         <button ref={exitBtn} type="button" onClick={() => tryExit()} aria-label={t.exit} title={t.exit} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg">
           <span className="rtl:-scale-x-100">{railIcons.back}</span>
         </button>
-        <div className="order-last mt-1.5 flex w-full min-w-0 items-center gap-2 border-t border-fg/10 pt-1.5 lg:order-none lg:mt-0 lg:w-auto lg:flex-[1_1_0%] lg:gap-3 lg:border-t-0 lg:pt-0">
-        <span className="min-w-[4rem] max-w-[12rem] truncate text-sm font-extrabold">{activeTheme || t.themeName}</span>
+        <div className="order-last mt-1.5 flex w-full min-w-0 items-center gap-2 border-t border-fg/10 pt-1.5 max-md:contents lg:order-none lg:mt-0 lg:w-auto lg:flex-[1_1_0%] lg:gap-3 lg:border-t-0 lg:pt-0">
+        <span className="min-w-[4rem] max-w-[12rem] truncate text-sm font-extrabold max-md:hidden">{activeTheme || t.themeName}</span>
+        <div className={quiet ? "contents max-md:hidden" : "contents max-md:order-last max-md:mt-1.5 max-md:flex max-md:w-full max-md:min-w-0 max-md:items-center max-md:gap-2"}>
         {templateMode ? (
           <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-lavender-wash px-3 py-1 text-xs font-bold text-primary">
             <span className="truncate">{catalogTheme ? `${t.catalogBadge}: ${catalogTheme.name[lang]}` : t.templateBadge}</span>
@@ -1968,8 +1991,10 @@ export function Designer() {
             {t.demoView}
           </span>
         ) : trying && !tryKept ? (
-          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-lavender-wash px-3 py-1 text-xs font-bold text-primary">
-            <span className="truncate">{t.trying}: {trying.name[lang]}</span>
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-lavender-wash px-3 py-1 text-xs font-bold text-primary max-md:rounded-xl">
+            {/* on a phone its name comes first, and the line wraps rather than being cut */}
+            <span className="truncate max-md:hidden">{t.trying}: {trying.name[lang]}</span>
+            <span className="md:hidden">{trying.name[lang]}: {t.trying}</span>
           </span>
         ) : isOpen && pauseRead !== "ready" ? (
         /* open or closed is not known yet: neither is said */
@@ -1988,15 +2013,24 @@ export function Designer() {
           {t.notLive}
         </span>
         )}
+        {/* on a phone what the store still needs before it opens is behind this line, not a box over the settings */}
+        {notReadyToOpen && (
+          <button type="button" onClick={() => setNeedsOpen((o) => !o)} aria-expanded={needsOpen} aria-controls="dz-needs" className="-my-2 flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-start text-xs font-medium leading-tight text-muted md:hidden">
+            <span className="min-w-0 flex-1">{t.draftLine}</span>
+            <span className={`shrink-0 transition-transform ${needsOpen ? "rotate-180" : ""}`}>{railIcons.chevron}</span>
+          </button>
+        )}
+        </div>
 
-        {/* On a phone the page being edited sits at the end of the second row, with room for its name */}
-        <div className="relative ms-auto min-w-0 shrink-0 lg:ms-0 lg:shrink">
-          <button type="button" onClick={() => { setPagesMenu((o) => !o); setMoreMenu(false); }} aria-expanded={pagesMenu} className={`${pill} flex max-w-full items-center gap-2 whitespace-nowrap`}>
-            <span className="min-w-0 max-w-[8rem] truncate sm:max-w-[14rem] lg:max-w-[10rem] xl:max-w-none">{openedPage !== null ? storePages.find((p) => p.id === openedPage)?.title ?? t.pages[0] : sysView ? storePageT[lang][sysView][0] : t.pages[0]}</span>
+        {/* On a tablet the page being edited sits at the end of the second row, with room for its name; on a phone it takes what
+            the row's buttons leave */}
+        <div className="relative ms-auto min-w-0 shrink-0 max-md:ms-0 max-md:flex-1 lg:ms-0 lg:shrink">
+          <button type="button" onClick={() => { setPagesMenu((o) => !o); setMoreMenu(false); }} aria-expanded={pagesMenu} className={`${pill} flex max-w-full items-center gap-2 whitespace-nowrap max-md:h-[44px] max-md:w-full max-md:justify-between max-md:gap-1`}>
+            <span className="min-w-0 max-w-[8rem] truncate max-md:max-w-none sm:max-w-[14rem] lg:max-w-[10rem] xl:max-w-none">{openedPage !== null ? storePages.find((p) => p.id === openedPage)?.title ?? t.pages[0] : sysView ? storePageT[lang][sysView][0] : t.pages[0]}</span>
             <span className={`transition-transform ${pagesMenu ? "rotate-180" : ""}`}>{railIcons.chevron}</span>
           </button>
           {pagesMenu && (
-            <ul className="absolute end-0 top-full z-40 mt-2 max-h-[min(70vh,34rem)] w-60 overflow-y-auto rounded-2xl bg-card p-1.5 shadow-2xl ring-1 ring-fg/10 lg:end-auto lg:start-0">
+            <ul className="absolute end-0 top-full z-40 mt-2 max-h-[min(70vh,34rem)] w-60 overflow-y-auto rounded-2xl bg-card p-1.5 shadow-2xl ring-1 ring-fg/10 max-md:end-auto max-md:start-0 max-md:[&_button]:min-h-[44px] lg:end-auto lg:start-0">
               <li>
                 <button
                   type="button"
@@ -2033,7 +2067,7 @@ export function Designer() {
                         {p.title}
                         {p.hidden && <span className="ms-1.5 text-[10px] font-semibold text-muted">{lang === "ar" ? "(مخفية)" : "(hidden)"}</span>}
                       </button>
-                      <button type="button" disabled={readOnly} onClick={() => setDelAsk(p.id)} aria-label={lang === "ar" ? "حذف الصفحة" : "Delete the page"} title={lang === "ar" ? "حذف الصفحة" : "Delete the page"} className="me-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-30">
+                      <button type="button" disabled={readOnly} onClick={() => setDelAsk(p.id)} aria-label={lang === "ar" ? "حذف الصفحة" : "Delete the page"} title={lang === "ar" ? "حذف الصفحة" : "Delete the page"} className="me-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition max-md:me-0 max-md:w-[44px] hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-30">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
                       </button>
                     </div>
@@ -2054,8 +2088,8 @@ export function Designer() {
 
         {/* what the store is seen on, in the middle of the bar: the two sides share what is left equally (the 48px is the
             back arrow and its gap). Below 1024px it is in the strip under the preview */}
-        <div className="hidden shrink-0 rounded-xl border border-fg/15 p-0.5 lg:block"><DeviceSwitch lang={lang} phone={phoneView} set={setPhoneView} /></div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2 lg:flex-[1_1_48px] lg:gap-3">
+        <div className="hidden shrink-0 rounded-xl border border-fg/15 p-0.5 lg:block"><DeviceSwitch lang={lang} phone={phoneView} set={pickView} /></div>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-1 max-md:flex-none sm:gap-2 lg:flex-[1_1_48px] lg:gap-3">
 
         {/* On a phone the bar has no room for the message: a save that was stopped (or a change the tour does not allow) says so
             in a strip under the bar, with the way to the field */}
@@ -2084,7 +2118,7 @@ export function Designer() {
         {/* his save was not kept: the design was changed in another window or device (see `elsewhere`) */}
         {elsewhere && (
           <div role="alert" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.elsewhere}</span>
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.elsewhere}</span>
             <button
               type="button"
               onClick={() => {
@@ -2119,12 +2153,12 @@ export function Designer() {
                 setSaved(JSON.stringify(saved));
                 setElsewhere(null);
               }}
-              className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 font-bold transition hover:bg-amber-500/30"
+              className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 max-md:min-h-[44px] max-md:px-4 font-bold transition hover:bg-amber-500/30"
             >
               {tb.loadNewest}
             </button>
             {/* saved now, it names the newest version, so the server keeps it (unless it changed yet again: then this says so again) */}
-            <button type="button" onClick={() => void save()} className="shrink-0 rounded-lg px-2.5 py-1 font-bold underline underline-offset-2 transition hover:bg-amber-500/15">
+            <button type="button" onClick={() => void save()} className="shrink-0 rounded-lg px-2.5 py-1 max-md:min-h-[44px] font-bold underline underline-offset-2 transition hover:bg-amber-500/15">
               {tb.keepMine}
             </button>
           </div>
@@ -2133,7 +2167,7 @@ export function Designer() {
         {/* the starter template or a Diwan theme: another staff member saved it meanwhile (see `staffNewer`) */}
         {staffNewer && (
           <div role="alert" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.elsewhereStaff}</span>
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.elsewhereStaff}</span>
             <button
               type="button"
               onClick={() => {
@@ -2148,11 +2182,11 @@ export function Designer() {
                 setSaved(JSON.stringify(next));
                 setStaffNewer(null);
               }}
-              className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 font-bold transition hover:bg-amber-500/30"
+              className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 max-md:min-h-[44px] max-md:px-4 font-bold transition hover:bg-amber-500/30"
             >
               {tb.loadNewest}
             </button>
-            <button type="button" onClick={() => void save()} className="shrink-0 rounded-lg px-2.5 py-1 font-bold underline underline-offset-2 transition hover:bg-amber-500/15">
+            <button type="button" onClick={() => void save()} className="shrink-0 rounded-lg px-2.5 py-1 max-md:min-h-[44px] font-bold underline underline-offset-2 transition hover:bg-amber-500/15">
               {tb.keepMine}
             </button>
           </div>
@@ -2162,8 +2196,8 @@ export function Designer() {
             back to it), which is not those changes */}
         {restored && dirty && !elsewhere && !waits && (
           <div role="status" className="absolute inset-x-2 top-full z-40 mx-auto mt-2 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-500/40">
-            <span className="min-w-0 flex-1 basis-60">{tb.restored}</span>
-            <button type="button" onClick={() => setRestored(null)} className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 font-bold transition hover:bg-amber-500/30">
+            <span className="min-w-0 flex-1 basis-60 max-md:basis-full">{tb.restored}</span>
+            <button type="button" onClick={() => setRestored(null)} className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 max-md:min-h-[44px] max-md:px-4 font-bold transition hover:bg-amber-500/30">
               {tb.restoredKeep}
             </button>
             <button
@@ -2179,7 +2213,7 @@ export function Designer() {
                 setRestored(null);
                 setPagesVersion((v) => v + 1);
               }}
-              className="shrink-0 rounded-lg px-2.5 py-1 font-bold underline underline-offset-2 transition hover:bg-amber-500/15"
+              className="shrink-0 rounded-lg px-2.5 py-1 max-md:min-h-[44px] font-bold underline underline-offset-2 transition hover:bg-amber-500/15"
             >
               {tb.restoredDrop}
             </button>
@@ -2242,10 +2276,10 @@ export function Designer() {
           </div>
         )}
         <div className="flex items-center">
-          <button type="button" onClick={() => travel(false)} disabled={readOnly || hist.current.past.length === 0} aria-label={tb.undo} title={tb.undo} className="grid h-9 w-8 place-items-center sm:w-9 rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => travel(false)} disabled={readOnly || hist.current.past.length === 0} aria-label={tb.undo} title={tb.undo} className="grid h-9 w-8 place-items-center sm:w-9 rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent max-md:w-9 max-md:!min-w-0">
             <span className="rtl:-scale-x-100">{railIcons.undo}</span>
           </button>
-          <button type="button" onClick={() => travel(true)} disabled={readOnly || hist.current.future.length === 0} aria-label={tb.redo} title={tb.redo} className="grid h-9 w-8 place-items-center sm:w-9 rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => travel(true)} disabled={readOnly || hist.current.future.length === 0} aria-label={tb.redo} title={tb.redo} className="grid h-9 w-8 place-items-center sm:w-9 rounded-lg text-muted transition hover:bg-fg/10 hover:text-fg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent max-md:w-9 max-md:!min-w-0">
             <span className="rtl:-scale-x-100">{railIcons.redo}</span>
           </button>
         </div>
@@ -2257,7 +2291,20 @@ export function Designer() {
             {railIcons.more}
           </button>
           {moreMenu && (
-            <div className="absolute end-2 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl sm:end-0 bg-card p-1.5 shadow-2xl ring-1 ring-fg/10">
+            <div className="absolute end-2 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl sm:end-0 bg-card p-1.5 shadow-2xl ring-1 ring-fg/10 max-md:max-h-[calc(100dvh-5rem)] max-md:overflow-y-auto max-md:[&_a]:min-h-[44px] max-md:[&_button]:min-h-[44px]">
+              {/* a phone's bar has no room for these: the theme in use, and the way to the others */}
+              <div className="mb-1.5 border-b border-fg/10 pb-1.5 md:hidden">
+                <p className="flex min-w-0 items-center gap-2 px-3 py-2">
+                  <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{activeTheme || t.themeName}</span>
+                  {quiet && isOpen && <span className="shrink-0 rounded-full bg-success-tint px-3 py-1 text-xs font-bold text-success">{t.published}</span>}
+                </p>
+                {!templateMode && (
+                  <button type="button" onClick={() => { setMoreMenu(false); tryExit("/themes"); }} className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm font-semibold transition hover:bg-soft [&>svg]:h-6 [&>svg]:w-auto">
+                    {stall}
+                    {t.themeStore}
+                  </button>
+                )}
+              </div>
               <a
                 href={templateMode ? STAFF_NOW : "/preview"}
                 target="_blank"
@@ -2366,7 +2413,7 @@ export function Designer() {
 
         {/* the store can't open yet: why Save only keeps a draft, said right by the button */}
         {notReadyToOpen && (
-          <span id="dz-draft-line" className="min-w-0 max-w-[10rem] shrink text-[11px] font-medium leading-tight text-muted sm:max-w-[15rem]">
+          <span id="dz-draft-line" className="min-w-0 max-w-[10rem] shrink max-md:hidden text-[11px] font-medium leading-tight text-muted sm:max-w-[15rem]">
             {t.draftLine}
           </span>
         )}
@@ -2383,7 +2430,7 @@ export function Designer() {
           {/* the only save button, so even on a phone it says what it does (a short word). It always says Save: until the
               store can open it keeps a draft (the line beside it says why), and "Save as draft" is offered only when he
               leaves with changes not saved (owner, 18 Dec 2026) */}
-          <span className="inline-flex items-center justify-center gap-1.5">
+          <span className="inline-flex items-center justify-center gap-1.5 max-md:[&>svg]:hidden">
             {railIcons.save}
             <span className="sm:hidden">{t.saveShort}</span>
             <span className="hidden sm:inline">{t.save}</span>
@@ -2394,13 +2441,13 @@ export function Designer() {
 
       {/* the first save opens the store: until it can sell, the save waits and this says what is missing */}
       {notReadyToOpen && (
-        <div className="shrink-0 border-b border-fg/10 bg-card px-3 py-2 sm:px-4">
+        <div id="dz-needs" className={`shrink-0 border-b border-fg/10 bg-card px-3 py-2 sm:px-4 ${needsOpen ? "" : "max-md:hidden"}`}>
           <SellNeeds lang={lang} missing={sell.missing} why={sell.why} className="!py-2" />
         </div>
       )}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Icon rail */}
-        <nav aria-label={t.title} className="flex shrink-0 items-center gap-2 border-b border-fg/10 bg-card p-2 lg:w-12 lg:flex-col lg:border-b-0 lg:border-e lg:py-3">
+        <nav aria-label={t.title} className="flex shrink-0 items-center gap-2 border-b border-fg/10 bg-card p-2 max-md:py-1 lg:w-12 lg:flex-col lg:border-b-0 lg:border-e lg:py-3">
           <button type="button" onClick={() => setPanelOpen((o) => !o)} aria-label={panelOpen ? t.rail.collapse : t.rail.expand} title={panelOpen ? t.rail.collapse : t.rail.expand} className="hidden h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-fg/10 hover:text-fg lg:grid">
             {railIcons.collapse}
           </button>
@@ -2408,11 +2455,11 @@ export function Designer() {
           {railBtn("options", t.rail.options, railIcons.options)}
           {railBtn("texts", t.rail.texts, railIcons.texts)}
           {/* On a phone or a tablet: the settings or the store, each on the whole screen */}
-          <div role="group" aria-label={t.rail.phoneSwitch} className="ms-auto flex shrink-0 rounded-xl border border-fg/15 p-0.5 lg:hidden">
+          <div role="group" aria-label={t.rail.phoneSwitch} className="ms-auto flex shrink-0 rounded-xl border border-fg/15 p-0.5 max-md:p-0 lg:hidden">
             {([false, true] as const).map((store) => {
               const on = store ? phoneStore || !panelOpen : panelOpen && !phoneStore;
               return (
-                <button key={String(store)} type="button" aria-pressed={on} onClick={() => (store ? setPhoneStore(true) : setPanelOpen(true))} className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition ${on ? "bg-ink text-onink" : "text-muted hover:bg-fg/10 hover:text-fg"}`}>
+                <button key={String(store)} type="button" aria-pressed={on} onClick={() => (store ? showStore() : setPanelOpen(true))} className={`flex h-8 items-center max-md:h-[44px] gap-1.5 rounded-lg px-2.5 text-xs font-bold transition ${on ? "bg-ink text-onink" : "text-muted hover:bg-fg/10 hover:text-fg"}`}>
                   {store && railIcons.eye}
                   {store ? t.rail.phonePreview : t.rail.phoneSettings}
                 </button>
@@ -2463,7 +2510,7 @@ export function Designer() {
               <span aria-hidden className="absolute inset-y-0 start-0 w-0.5 bg-primary opacity-0 transition group-hover:opacity-60 group-focus-visible:opacity-100 group-active:opacity-100" />
             </div>
             {/* on a phone the tour's floating bar is over the panel: its end can be scrolled clear of it */}
-            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-lg:[html:has(.demo-pill)_&]:pb-28">
+            <div ref={panelBox} className="min-h-0 flex-1 overflow-y-auto max-md:pb-14 max-md:scroll-pt-[72px] max-lg:[html:has(.demo-pill)_&]:pb-28">
               {!pic && openedPage !== null && pagePanel && (
                 <>
                   {editing === null && <PageEditor lang={lang} textLang={textLang} id={openedPage} version={pagesVersion} links={linksTo(openedPage)} onBack={() => setOpenedPage(null)} onChanged={() => setPagesVersion((v) => v + 1)} onDelete={() => removePage(openedPage)} />}
@@ -2480,14 +2527,15 @@ export function Designer() {
             </div>
             {/* What saving does (the one Save button is in the top bar). On a phone or a tablet the round "Bug or idea?" button sits
                 at the end of this strip, so the words leave it room. */}
-            <div className="shrink-0 border-t border-fg/10 p-3 max-lg:pe-14">
+            <div className="shrink-0 border-t border-fg/10 p-3 max-lg:pe-14 max-md:py-2 [&>div]:max-md:mb-0 [&>div+p]:max-md:hidden">
+              {/* on a phone one note at a time: while one of these two shows, the line under them waits */}
               {onlyLang && arabicText && !oneLangSeen && (
                 /* a store in one language and the designer in the other: the boxes write the store's language */
                 <div role="status" className="mb-2 space-y-1 rounded-lg bg-amber-500/15 px-2.5 py-2 text-xs font-semibold text-amber-800">
                   <p>{TRANSLATE_WORDS[lang].oneLang}</p>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <button type="button" onClick={() => switchFromNote(onlyLang)} className="rounded-md bg-amber-800 px-2.5 py-1 font-bold text-white">{TRANSLATE_WORDS[lang].go}</button>
-                    <button type="button" onClick={() => setOneLangSeen(true)} className="rounded-md px-2.5 py-1 font-bold underline hover:bg-amber-500/15">{TRANSLATE_WORDS[lang].ignore}</button>
+                    <button type="button" onClick={() => switchFromNote(onlyLang)} className="rounded-md bg-amber-800 px-2.5 py-1 max-md:min-h-[40px] max-md:px-4 font-bold text-white">{TRANSLATE_WORDS[lang].go}</button>
+                    <button type="button" onClick={() => setOneLangSeen(true)} className="rounded-md px-2.5 py-1 max-md:min-h-[40px] font-bold underline hover:bg-amber-500/15">{TRANSLATE_WORDS[lang].ignore}</button>
                   </div>
                 </div>
               )}
@@ -2498,8 +2546,8 @@ export function Designer() {
                       the way to the other language; the ones changed in the other language once those are done */}
                   {changedIn[lang] > 0 ? <p>{TRANSLATE_WORDS[lang].here(changedIn[lang])}</p> : <p>{TRANSLATE_WORDS[lang].there(changedIn[lang === "ar" ? "en" : "ar"])}</p>}
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {changedIn[lang] > 0 && <button type="button" onClick={() => switchFromNote(lang === "ar" ? "en" : "ar")} className="rounded-md bg-amber-800 px-2.5 py-1 font-bold text-white">{TRANSLATE_WORDS[lang].go}</button>}
-                    <button type="button" onClick={() => setIgnored(changedIn)} className="rounded-md px-2.5 py-1 font-bold underline hover:bg-amber-500/15">{TRANSLATE_WORDS[lang].ignore}</button>
+                    {changedIn[lang] > 0 && <button type="button" onClick={() => switchFromNote(lang === "ar" ? "en" : "ar")} className="rounded-md bg-amber-800 px-2.5 py-1 max-md:min-h-[40px] max-md:px-4 font-bold text-white">{TRANSLATE_WORDS[lang].go}</button>}
+                    <button type="button" onClick={() => setIgnored(changedIn)} className="rounded-md px-2.5 py-1 max-md:min-h-[40px] font-bold underline hover:bg-amber-500/15">{TRANSLATE_WORDS[lang].ignore}</button>
                   </div>
                 </div>
               )}
@@ -2522,12 +2570,12 @@ export function Designer() {
             panel; it zooms in on the footer only once it is shown (frameOn), so the footer is in view when he switches to it. */}
         <div data-designer-preview="" className={`flex min-h-0 min-w-0 flex-1 flex-col ${phone && panelOpen && !phoneStore ? "hidden" : ""}`}>
         {phoneView ? (
-          <PhoneView lang={lang} version={draft} sample={sample} staff={templateMode} onComputer={() => setPhoneView(false)} />
+          <PhoneView lang={lang} version={draft} sample={sample} staff={templateMode} onComputer={() => pickView(false)} />
         ) : (
         <Preview
           lang={lang}
           reveal={reveal}
-          device={setPhoneView}
+          device={pickView}
           frameOn={panelOpen && !pic && !(phone && !phoneStore) && (footerForm || (selected === "footer" && tab === "pages")) ? "footer" : null}
           config={draft.config}
           typing={typing}
@@ -2563,6 +2611,7 @@ export function Designer() {
         lang={lang}
         /* small and round also while the preview shows the cart or checkout, so it doesn't sit over their Checkout button */
         over={phone && (!panelOpen || phoneStore)}
+        under={makingPage}
         lift={(phone && panelOpen && !phoneStore) || sysView === "cart" || sysView === "checkout"}
         where={[
           activeTheme || t.themeName,

@@ -1,4 +1,4 @@
-/* Two shoppers, one browser: a page opened for one never changes or deletes the account signed in since from another tab
+/* Two shoppers, one browser: a page opened for one never changes the account signed in since from another tab
    (app/api/shopper/*, server/shoppers.ts shopperTag) */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,8 +13,6 @@ vi.mock("./shoppers", async (real) => ({
   shopperOrders: async () => [],
   saveShopperProfile: async (id: string) => (did.list.push(`save ${id}`), { ok: true }),
   setShopperPromo: async (me: { id: string }) => void did.list.push(`promo ${me.id}`),
-  deleteShopper: async (me: { id: string }) => void did.list.push(`delete ${me.id}`),
-  endShopperSession: async () => {},
 }));
 vi.mock("./storeRatings", async (real) => ({ ...(await real<object>()), rateOrder: async (me: { id: string }) => (did.list.push(`rate ${me.id}`), { result: "ok" }) }));
 
@@ -30,7 +28,6 @@ const call = async (name: string, body?: unknown) => {
 const CHANGES = [
   ["profile", { firstName: "Aya" }, "save 12"],
   ["promo", { on: false }, "promo 12"],
-  ["delete", { confirm: "delete" }, "delete 12"],
   ["rating", { key: "s-1", stars: 5, text: "", show: false }, "rate 12"],
 ] as const;
 beforeEach(() => void (did.list = []));
@@ -55,11 +52,11 @@ describe("the page's account tag", () => {
     expect((await call(name, { ...body, account: shopperTag(B.id) })).status).toBe(200);
     expect(did.list).toEqual([done]);
   });
-  it("no tag (a page opened before it existed): a delete is refused, the rest goes on", async () => {
+  it("no tag (a page opened before it existed): it goes on", async () => {
     for (const [name, body, done] of CHANGES) {
       did.list = [];
-      expect((await call(name, body)).status).toBe(name === "delete" ? 409 : 200);
-      expect(did.list).toEqual(name === "delete" ? [] : [done]);
+      expect((await call(name, body)).status).toBe(200);
+      expect(did.list).toEqual([done]);
     }
   });
 });

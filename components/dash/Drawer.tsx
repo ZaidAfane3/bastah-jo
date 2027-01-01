@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePrefs } from "../Prefs";
+import { holdScrollOnPhone } from "../scrollLock";
 import { DkIcon, type DkIconName } from "./Icon";
 
 /** The dashboard's side drawer (Support's new ticket and conversation): it slides in from the side away from the sidebar over a blurred Dark scrim, with a header (icon,
@@ -72,6 +73,7 @@ export function Drawer({
   closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
+    const freeScroll = holdScrollOnPhone();
     const back = document.activeElement as HTMLElement | null;
     /* an Escape something inside already used (a dropdown's list closing: dash/Select.tsx marks it with preventDefault;
        React's own listener on the document runs before this one) closes only that, not the drawer */
@@ -89,6 +91,7 @@ export function Drawer({
     }, 60);
     return () => {
       document.removeEventListener("keydown", onKey);
+      freeScroll();
       window.clearTimeout(f);
       back?.focus?.();
     };
@@ -124,7 +127,7 @@ export function Drawer({
             data-dk-x
             onClick={onClose}
             aria-label={lang === "ar" ? "إغلاق" : "Close"}
-            className="grid h-[38px] w-[38px] shrink-0 place-items-center self-start rounded-full border border-dk-line bg-white text-dk-ink transition hover:-translate-y-px"
+            className="grid h-[38px] w-[38px] shrink-0 place-items-center self-start rounded-full border border-dk-line bg-white text-dk-ink transition hover:-translate-y-px max-md:h-[44px] max-md:w-[44px]"
           >
             <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
               <path d="M7 7L17 17M17 7L7 17" />

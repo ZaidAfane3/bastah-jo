@@ -33,6 +33,7 @@ import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { StackToast } from "./dash/Toast";
 import { EMAIL_MAX } from "./limits";
+import { PHONE } from "./scrollLock";
 
 const PROFILE_KEY = "seen-account-profile";
 
@@ -148,6 +149,11 @@ export function TwoTone({ name, size = 22 }: { name: keyof typeof SET_ICONS; siz
   );
 }
 
+/* the tabs are one row on a phone, which slides when the words are long (English): the open tab is brought into sight */
+const intoSight = (tab: HTMLElement | null) => {
+  if (tab && window.matchMedia?.(PHONE).matches) tab.scrollIntoView({ block: "nearest", inline: "center" });
+};
+
 /* The head of the settings pages: the chip, the title with its script words, and the tab bar. The tab of the open page is
    the dark pill; paying for a plan ("plan") or photo credits ("credits") is part of the account's
    tab, where both are. */
@@ -167,14 +173,15 @@ export function SettingsTop({ page }: { page: "account" | "notif" | "plan" | "cr
           15 Dec: the person and the bell read as the cards' own icons, not as settings), drawn by the shared two-tone icon
           at the eyebrow's 15px, centred on the words. */}
       <PageHead icon="cog" eyebrow={s.group} title={plain} accent={accent} />
-      <nav role="tablist" aria-label={s.group} className="mb-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] flex-wrap gap-2">
+      <nav role="tablist" aria-label={s.group} className="mb-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] flex-wrap gap-2 max-md:-mx-5 max-md:flex-nowrap max-md:gap-1.5 max-md:overflow-x-auto max-md:px-5 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden">
         {tabs.map(([label, href, on]) => (
           <Link
             key={href}
+            ref={on ? intoSight : undefined}
             href={href}
             role="tab"
             aria-selected={on}
-            className={`inline-flex h-9 items-center rounded-full border px-4 text-[13px] font-semibold transition-colors duration-300 ${on ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 bg-card text-dk-ink-2 hover:bg-soft"}`}
+            className={`inline-flex h-9 max-md:shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold transition-colors duration-300 max-md:px-2.5 max-md:text-[12.5px] ${on ? "border-dk-ink bg-dk-ink text-white" : "border-fg/10 bg-card text-dk-ink-2 hover:bg-soft"}`}
           >
             {label}
           </Link>
@@ -307,6 +314,7 @@ export function Settings() {
   const cities = shipWords(usePublicSettings(), lang).cities;
 
   const [p, setP] = useState<Profile>(EMPTY);
+  const [pwOpen, setPwOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -404,6 +412,11 @@ export function Settings() {
     setP((old) => ({ ...old, [key]: value }));
     clearError(key, ...(key === "phone" || key === "email" ? ["contactPw"] : []));
   };
+
+  /* the Password card on a phone: open once he pressed its title, and always while something is in it (typed, or filled in
+     by a password manager) or is wrong */
+  const pwInUse = !!(current || next || confirm || errors.current || errors.next || errors.confirm);
+  const pwShown = pwOpen || pwInUse;
 
   const save = async () => {
     if (saving.state === "loading") return;
@@ -729,11 +742,15 @@ export function Settings() {
 
             {/* Password: three fields one under the other, each with its eye, then the note in a soft box */}
             <section className={`${card} [animation-delay:60ms]`}>
-              <h2 className="mb-5 flex items-center gap-3 text-[17px] !font-bold">
+              <h2 className={`relative mb-5 flex items-center gap-3 text-[17px] !font-bold ${pwShown ? "" : "max-md:mb-0"}`}>
                 <TwoTone name="shield" />
                 {s.password.title}
+                {/* on a phone the card is folded to its title, so the details above and Save stand close together */}
+                <button type="button" aria-expanded={pwShown} aria-controls="set-password" aria-label={s.password.title} /* with something typed or wrong it stays open, also once that is erased */ onClick={() => setPwOpen(pwInUse || !pwShown)} className="absolute inset-x-0 -inset-y-3 flex items-center justify-end rounded-xl md:hidden">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`text-muted transition-transform duration-300 ${pwShown ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
+                </button>
               </h2>
-              <div className="grid grid-cols-1 gap-4">
+              <div id="set-password" className={`grid grid-cols-1 gap-4 ${pwShown ? "" : "max-md:hidden"}`}>
                 <Field label={s.password.current} error={err("current")} id="set-current">
                   <PasswordInput id="set-current" value={current} onChange={(v) => { setCurrent(v); clearError("current"); }} placeholder={s.password.ph} autoComplete="current-password" invalid={!!errors.current} lang={lang} />
                 </Field>
@@ -755,7 +772,7 @@ export function Settings() {
 
           {/* Save under both cards, at the end */}
           <div className="mt-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] justify-end">
-            <StatefulButton type="submit" state={saving.state} className="min-w-[132px] justify-center rounded-full bg-btn-ink px-[26px] py-3 text-sm font-semibold text-white transition hover:-translate-y-px enabled:hover:bg-btn-ink-hover disabled:opacity-60">
+            <StatefulButton type="submit" state={saving.state} className="min-w-[132px] justify-center rounded-full bg-btn-ink max-md:min-h-[44px] px-[26px] py-3 text-sm font-semibold text-white transition hover:-translate-y-px enabled:hover:bg-btn-ink-hover disabled:opacity-60">
               {s.save}
             </StatefulButton>
           </div>

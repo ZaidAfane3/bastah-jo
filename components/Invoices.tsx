@@ -49,7 +49,7 @@ const tick = (
 
 function Check({ checked, onChange, text, sub }: { checked: boolean; onChange: (v: boolean) => void; text: string; sub?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-[11px]">
+    <label className="flex cursor-pointer items-start gap-[11px] max-md:min-h-[44px] max-md:py-[11px]">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] border-[1.6px] border-control text-transparent transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-onink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
         {tick}
@@ -72,7 +72,7 @@ function Seg<T extends string>({ value, options, onChange, label: name, dark }: 
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`h-[38px] rounded-[10px] px-[14px] text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${value === v ? (dark ? "bg-fg text-white" : "bg-card text-fg shadow-[0_1px_3px_rgb(var(--dark)/.14)]") : "text-muted"}`}
+          className={`h-[38px] rounded-[10px] px-[14px] max-md:h-[44px] text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${value === v ? (dark ? "bg-fg text-white" : "bg-card text-fg shadow-[0_1px_3px_rgb(var(--dark)/.14)]") : "text-muted"}`}
         >
           {t}
         </button>
@@ -131,7 +131,7 @@ function FontBox({ title, bold, color, onBold, onColor, c }: { title: string; bo
 
 function Switch({ on, onChange, name }: { on: boolean; onChange: (v: boolean) => void; name: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => onChange(!on)} className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "bg-ink" : "bg-fg/15"}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => onChange(!on)} className={`relative h-[22px] w-[38px] shrink-0 rounded-full max-md:after:absolute max-md:after:-inset-x-[3px] max-md:after:-inset-y-[11px] max-md:after:content-[''] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "bg-ink" : "bg-fg/15"}`}>
       <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-all ${on ? "start-[19px]" : "start-[3px]"}`} />
     </button>
   );
@@ -289,14 +289,14 @@ export function Invoices() {
 
       <main data-lang-fade className="mx-auto max-w-[1720px] px-5 py-8 md:px-10">
         {/* the page's head: its name, the title with its last words in the brand's script, and Restore defaults */}
-        <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-[14px] py-[7px] text-[12.5px] font-semibold leading-none text-primary">
+        <span className="dk-headchip inline-flex items-center gap-2 rounded-full bg-brand-mist px-[14px] py-[7px] text-[12.5px] font-semibold leading-none text-primary">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" fill="var(--icon-tint)" stroke="none" />
             <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6" stroke="var(--icon-line)" />
           </svg>
           {c.eyebrow}
         </span>
-        <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4 max-md:mb-3.5 max-md:mt-0 max-md:gap-3">
           <div>
             <h1 className="text-[32px] font-bold leading-[1.2] tracking-[-.01em]">
               {c.headTitle}
@@ -304,7 +304,7 @@ export function Invoices() {
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.headSub}</p>
           </div>
-          <button type="button" onClick={reset} disabled={!ready} className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft disabled:cursor-not-allowed disabled:opacity-45">
+          <button type="button" onClick={reset} disabled={!ready} className="inline-flex items-center gap-2 rounded-full border border-fg/10 bg-card px-4 py-[9px] text-[13px] font-semibold transition hover:bg-soft max-md:min-h-[44px] disabled:cursor-not-allowed disabled:opacity-45">
             {c.reset}
           </button>
         </div>
@@ -450,13 +450,13 @@ export function Invoices() {
 
         {/* changes not saved yet: a bar at the start side, under the settings (owner, 9 Dec), light Dark like every note at the bottom (.dk-snack, owner 15 Dec) */}
         {dirty && saving.state !== "loading" && (
-          <div role="status" className="sticky bottom-[18px] z-20 me-auto mt-[18px] flex w-max max-w-[calc(100%-24px)] animate-[fadeIn_.45s_ease_both] items-center gap-[14px] rounded-full py-2 pe-2 ps-[18px] dk-snack">
+          <div role="status" className="sticky bottom-[18px] z-20 me-auto mt-[18px] flex w-max max-w-[calc(100%-24px)] max-md:bottom-[max(10px,env(safe-area-inset-bottom))] max-md:w-full max-md:max-w-none max-md:justify-between animate-[fadeIn_.45s_ease_both] items-center gap-[14px] rounded-full py-2 pe-2 ps-[18px] dk-snack">
             <span className="flex items-center gap-2 text-[13px] font-semibold">
               <span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_0_4px_rgb(var(--brand)/0.3)]" />
               {/* why the last Save was not kept: said here too, as Save may be far above or below */}
               {why || c.unsaved}
             </span>
-            <button type="button" onClick={() => void save()} className="h-[38px] rounded-full bg-ink px-5 text-[13px] font-semibold text-onink transition hover:bg-deep">{c.save}</button>
+            <button type="button" onClick={() => void save()} className="h-[38px] max-md:h-[44px] max-md:shrink-0 max-md:px-8 rounded-full bg-ink px-5 text-[13px] font-semibold text-onink transition hover:bg-deep">{c.save}</button>
           </div>
         )}
       </main>

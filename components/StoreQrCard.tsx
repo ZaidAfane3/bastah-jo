@@ -224,7 +224,7 @@ export function StoreQrCard({ slug, name, logo, lang, className = "" }: { slug: 
               disabled={tour || !ready}
               title={tour ? demoOffText(lang) : undefined}
               onClick={() => change({ ...prefs, logo: !prefs.logo })}
-              className={`relative inline-block h-[22px] w-[38px] flex-none rounded-full transition-colors duration-300 disabled:opacity-50 ${prefs.logo ? "bg-ink" : "bg-dk-line"}`}
+              className={`relative inline-block h-[22px] w-[38px] flex-none rounded-full transition-colors duration-300 max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-[11px] max-md:after:content-[''] disabled:opacity-50 ${prefs.logo ? "bg-ink" : "bg-dk-line"}`}
             >
               <span className={`absolute start-[3px] top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform duration-[350ms] ease-[cubic-bezier(.34,1.56,.64,1)] ${prefs.logo ? "translate-x-4 rtl:-translate-x-4" : ""}`} />
             </button>
@@ -241,7 +241,7 @@ export function StoreQrCard({ slug, name, logo, lang, className = "" }: { slug: 
                   aria-checked={prefs.color === k}
                   disabled={tour || !ready}
                   onClick={() => change({ ...prefs, color: k })}
-                  className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition-colors duration-200 ${prefs.color === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-muted"}`}
+                  className={`rounded-full px-[13px] py-[5px] text-[12.5px] max-md:min-h-[44px] max-md:px-4 transition-colors duration-200 ${prefs.color === k ? "bg-white text-dk-ink shadow-[0_1px_2px_rgb(var(--dark)/.1)]" : "text-muted"}`}
                 >
                   {w.colors[k]}
                 </button>

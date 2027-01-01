@@ -17,6 +17,7 @@ import { DIWAN_NAV, NAV_GROUPS, navItemFor, type NavGroup } from "./nav";
 import { can, type Role } from "./perms";
 import { DraftsBack, forgetDrafts } from "./signInAgain";
 import { leaveFirst, releaseLeave } from "../leaveGuard";
+import { holdScrollOnPhone } from "../scrollLock";
 import { Empty, send, StaffContext, useT } from "./ui";
 
 export type ShellStaff = { name: string; email: string; role: Role };
@@ -44,7 +45,11 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    const freeScroll = holdScrollOnPhone();
+    return () => {
+      window.removeEventListener("keydown", esc);
+      freeScroll();
+    };
   }, [open]);
   useEffect(() => setOpen(false), [path]);
   /* the tab's title in the staff's language: the page's name (the menu's own words), then « · Diwan», the English word in

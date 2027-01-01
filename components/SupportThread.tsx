@@ -221,7 +221,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
             <form onSubmit={send} className="grid gap-2.5">
               {t.status === "closed" && <p className="text-xs text-dk-muted">{sv.closedNote}</p>}
               <label htmlFor="t-reply" className="sr-only">{sv.replyLabel}</label>
-              <textarea id="t-reply" value={text} disabled={held.holding || busy} onChange={(e) => (setText(e.target.value), setError(""))} placeholder={sv.replyPh} dir="auto" maxLength={ACCOUNT_LIMITS.message} className={`${field} h-[76px] min-h-[76px] resize-none py-3 leading-relaxed`} />
+              <textarea id="t-reply" value={text} disabled={held.holding || busy} onChange={(e) => (setText(e.target.value), setError(""))} placeholder={sv.replyPh} dir="auto" maxLength={ACCOUNT_LIMITS.message} className={`${field} h-[76px] min-h-[76px] resize-none py-3 max-md:h-[52px] max-md:min-h-[52px] leading-relaxed`} />
               {!!pics.length && (
                 <div className="grid grid-cols-[repeat(auto-fill,56px)] gap-2">
                   {pics.map((p, i) => (
@@ -304,7 +304,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
 
       {held.holding && <HeldSendBar text={heldWords[lang].reply} undo={heldWords[lang].undo} onUndo={() => held.undo()} />}
       {big && (
-        <div className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4" onMouseDown={() => setBig(null)}>
+        <div className="fixed inset-0 z-[95] grid place-items-center bg-black/85 p-4 max-md:grid-cols-[minmax(0,1fr)]" onMouseDown={() => setBig(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={big} alt="" className="max-h-[calc(100dvh-2rem)] max-w-full rounded-lg object-contain shadow-2xl" />
         </div>

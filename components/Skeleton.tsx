@@ -64,7 +64,10 @@ function SiteBar() {
           <div className="hidden h-11 w-[69px] items-center px-0.5 ltr:w-[77px] min-[1081px]:flex">
             <Bar className="h-3 flex-1" />
           </div>
-          <Bone className="h-[46px] w-[46px] !rounded-full min-[1081px]:hidden" />
+          {/* the menu button: a circle on a tablet, only its three lines' own small place on a phone */}
+          <div className="flex h-[46px] w-[46px] items-center justify-center min-[1081px]:hidden">
+            <Bone className="h-[46px] w-[46px] !rounded-full max-sm:h-[18px] max-sm:w-[18px] max-sm:!rounded-[5px]" />
+          </div>
         </div>
       </div>
     </div>
@@ -85,14 +88,14 @@ function PageSkeleton() {
       <SiteBar />
       <div className="relative px-[18px] pt-[clamp(44px,6vw,88px)] min-[521px]:px-6">
         <div className="mx-auto flex max-w-[980px] flex-col items-center">
-          <Bone className="h-[27px] w-[193px] !rounded-full ltr:w-[251px]" />
+          <Bone className="h-[27px] w-[193px] !rounded-full max-sm:w-[178px] ltr:w-[251px] ltr:max-sm:w-[233px]" />
           {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
           <div className="mt-[23px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em]" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em] ltr:max-sm:w-[9.65em] ltr:max-[363px]:w-[6.1em]" />
             </div>
             <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
-              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em]" />
+              <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em] ltr:max-sm:w-[5.35em] ltr:max-[363px]:w-[8.9em]" />
             </div>
           </div>
           {/* the short text (home.css .hero__copy .lead: 30 px under the title, 640 px wide) */}
@@ -121,13 +124,15 @@ function PageSkeleton() {
             </div>
           </div>
           {/* the registered-company line (home.css .hero__note) with its map pin at the start (.rgp: 88 px wide, 72 px on
-              phones, where the words wrap to two lines); the bone is the pin's flag, which the picture never mirrors */}
-          <div className="flex h-[122px] items-start gap-[18px] pt-[18px] max-[600px]:h-[105px] max-[600px]:gap-[14px]">
+              phones, where English wraps to two lines); the bone is the pin's flag, which the picture never mirrors */}
+          <div className="flex h-[122px] items-start gap-[18px] pt-[18px] max-[600px]:h-[105px] max-[600px]:max-w-full max-[600px]:gap-[14px]">
             <div className="relative h-[95px] w-[88px] shrink-0 max-[600px]:h-[78px] max-[600px]:w-[72px]">
               <Bone className="absolute left-[19px] top-[11px] h-[43px] w-[60px] !rounded-md max-[600px]:left-[16px] max-[600px]:top-[9px] max-[600px]:h-[35px] max-[600px]:w-[49px]" />
             </div>
-            <div className="flex h-[95px] w-[286px] items-center ltr:w-[385px] max-[600px]:h-[78px] max-[600px]:w-[200px] ltr:max-[600px]:w-[200px]">
-              <Bar className="h-3 flex-1" />
+            <div className="flex h-[95px] w-[286px] items-center ltr:w-[385px] max-[600px]:h-[78px] max-[600px]:w-[259px] max-[600px]:min-w-0 max-[600px]:flex-col max-[600px]:justify-center max-[600px]:gap-3 ltr:max-[600px]:w-[318px]">
+              <Bar className="h-3 flex-1 max-[600px]:w-full max-[600px]:!flex-none ltr:max-[600px]:w-[301px] ltr:max-[422px]:w-[216px]" />
+              {/* a phone's second line: in English, and in Arabic on the narrowest */}
+              <Bar className="hidden h-3 max-[380px]:block max-[380px]:w-[55px] ltr:max-[600px]:block ltr:max-[600px]:w-[54px] ltr:max-[422px]:w-[138px]" />
             </div>
           </div>
         </div>

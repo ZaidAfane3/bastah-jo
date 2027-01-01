@@ -47,11 +47,11 @@ it("a box with the currency in it keeps the other boxes' height: only its sides 
   for (const r of rules) expect(r).not.toMatch(/padding(?:-block|-top|-bottom)?:/);
 });
 
-it("the discounts list goes to its phone columns as one, and the status column never gets narrower than its longest word", () => {
+it("on a phone a discount's name shares its row with the switch only, and on a wide screen the status column never gets narrower than its longest word", () => {
   const src = file("DiscountsPage.tsx");
   const grid = /const grid = "([^"]+)"/.exec(src)?.[1] ?? "";
   expect(grid).toContain("minmax(5.75rem,.8fr)");
-  expect(grid).toContain("max-[600px]:grid-cols-[minmax(0,1fr)_5.75rem_");
+  expect(grid).toContain("max-[600px]:grid-cols-[minmax(0,1fr)_auto]");
   expect(src).toContain('const wide = "max-[600px]:hidden"');
   expect(src).toContain("hidden text-[11.5px] max-[600px]:block");
 });
@@ -59,5 +59,5 @@ it("the discounts list goes to its phone columns as one, and the status column n
 it("a discount's code and its uses stand under their headings in Arabic", () => {
   const src = file("DiscountsPage.tsx");
   expect(src).toMatch(/block truncate text-sm font-semibold \$\{c\.method === "auto" \? "" : "rtl:text-right"\}/);
-  expect(src).toMatch(/<span className="text-\[13px\] font-semibold">\s*<bdi dir="ltr">\s*\{c\.used\}/);
+  expect(src).toMatch(/<span className="text-\[13px\] font-semibold [^"]*">\s*<small [^\n]*<\/small>\s*<bdi dir="ltr">\s*\{c\.used\}/);
 });

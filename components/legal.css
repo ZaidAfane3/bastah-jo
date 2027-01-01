@@ -156,5 +156,24 @@ html[lang="en"] .lp .lgl-text h2 { line-height: 1.15; }
   .lp .is-terms .lgl-note.is-0 { left: 0; }
   .lp .is-terms .lgl-note.is-1 { right: 0; }
 }
+.lp .lgl-fold { display: none; }
+@media (max-width: 639px) {
+  /* the contents: one line that opens, like a question on /faq */
+  .lp .lgl-toc > .lgl-small { display: none; }
+  .lp .lgl-fold { display: block; border-block: 1px solid var(--line); }
+  .lp .lgl-fold summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 56px; font: 600 17px/1.45 var(--display); color: var(--ink); }
+  .lp .lgl-fold summary::-webkit-details-marker { display: none; }
+  .lp .lgl-fold summary svg { flex: none; width: 22px; height: 22px; color: var(--brand-deep); transition: transform .35s var(--ease); }
+  .lp .lgl-fold[open] summary svg { transform: rotate(45deg); }
+  .lp .lgl-toc ol { margin-top: 0; }
+  .lp .lgl-fold:not([open]) + ol { display: none; }
+  .lp .lgl-details { gap: 28px; }
+  .lp .lgl-head { padding-bottom: 0; border-bottom: 0; }
+  /* the three points in short: a small picture beside the name, and the words across the whole card */
+  .lp .lgl-step { padding: 20px; }
+  .lp .lgl-cube, .lp .lgl-step[data-on] .lgl-cube { top: 18px; inset-inline-end: 18px; width: 48px; height: 48px; border-radius: 15px; }
+  .lp .lgl-cube svg { width: 24px; height: 24px; }
+  .lp .lgl-step :is(.lgl-name, h3) { padding-inline-end: 60px; }
+}
 @media (prefers-reduced-motion: reduce) { .lp .lgl *, .lp .lgl *::before, .lp .lgl *::after { animation: none; transition: none; } }
 @media print { .lp :is(.lgl-scene, .lgl-sky, .lgl-short, .lgl-toc, .lgl-no) { display: none; } .lp .lgl-open { min-height: 0; background: none; } .lp .is-privacy :is(h1, .lgl-title .lgl-small, .lgl-title .lgl-hand) { color: var(--ink); } }

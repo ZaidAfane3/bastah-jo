@@ -176,6 +176,39 @@ function Who({ app }: { app: string }) {
 
 const plain = "inline-flex min-h-11 flex-1 basis-[130px] items-center justify-center rounded-xl border border-fg/20 px-5 py-2 text-sm font-semibold transition hover:bg-soft aria-disabled:cursor-wait aria-disabled:opacity-60";
 
+/** The request's own shape on a phone while it is read: who asks and for which store, the three things it may see, the box
+    of what it never sees, then the buttons. As tall as they are, so the card does not move when they come. */
+const AskShape = () => (
+  <div aria-hidden="true" className="flex h-[863px] flex-col min-[410px]:h-[813px] ltr:h-[783px] ltr:max-[375px]:h-[842px] md:hidden">
+    <div className="flex h-[41px] items-center justify-center gap-3 ltr:max-[375px]:h-[79px]">
+      <Skeleton className="h-[41px] w-[41px]" />
+      <Skeleton className="h-6 w-[190px] !rounded-md" />
+    </div>
+    <Skeleton className="mx-auto mt-[15px] h-[42px] w-[110px] shrink-0 !rounded-full ltr:h-[36px]" />
+    <Skeleton className="mt-[30px] h-3.5 w-44 shrink-0 !rounded-md" />
+    <div className="mt-[10px] divide-y divide-fg/10">
+      {SEES.map((k) => (
+        <div key={k} className="flex h-[103px] gap-3.5 pt-[17px] min-[410px]:rtl:h-[95px] ltr:h-[90px]">
+          <Skeleton className="h-5 w-5 shrink-0 !rounded-md" />
+          <div className="flex-1 space-y-3">
+            <Skeleton className="h-3.5 w-16 !rounded-md" />
+            <Skeleton className="h-3 w-full !rounded-md" />
+            <Skeleton className="h-3 w-1/2 !rounded-md" />
+          </div>
+        </div>
+      ))}
+    </div>
+    <Skeleton className="mt-2 min-h-0 w-full flex-1" />
+    <Skeleton className="mt-[18px] h-3 w-3/4 shrink-0 !rounded-md" />
+    <Skeleton className="mt-[26px] h-3 w-full shrink-0 !rounded-md" />
+    <Skeleton className="mt-3 h-3 w-1/2 shrink-0 !rounded-md" />
+    <div className="mt-[26px] flex gap-3">
+      <Skeleton className="h-[41px] flex-1" />
+      <Skeleton className="h-[41px] flex-1" />
+    </div>
+  </div>
+);
+
 /** What is on the card, in each state */
 export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer, onRetry }: {
   lang: Lang; state: RequestState; busy?: Busy; unsent?: { said: Said } | null; onAnswer: (allow: boolean) => void; onRetry: () => void;
@@ -186,9 +219,10 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
     return (
       <div role="status">
         <span className="sr-only">{w.loading}</span>
-        <Skeleton className="h-7 w-3/4" />
-        <Skeleton className="mt-5 h-40 w-full" />
-        <Skeleton className="mt-5 h-11 w-full" />
+        <Skeleton className="h-7 w-3/4 max-md:hidden" />
+        <Skeleton className="mt-5 h-40 w-full max-md:hidden" />
+        <Skeleton className="mt-5 h-11 w-full max-md:hidden" />
+        <AskShape />
       </div>
     );
   if (state.is === "failed")

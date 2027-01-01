@@ -13,10 +13,11 @@ import { FEATURE_NAMES } from "./plans";
 import { LockIcon, planLockWords } from "./PlanLock";
 import "./products.css";
 import { FileDrop } from "./FileDrop";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SEARCH_OPEN } from "./searchSources";
 import { brandName } from "./content";
 import { DashboardBar } from "./DashboardBar";
+import { PHONE } from "./scrollLock";
 import { FILTER_KEYS, kindWords, productsCopy, type FilterKey } from "./productsContent";
 import { SizesEditor, sortSizes, type SizeRow } from "./SizesEditor";
 import { ColoursEditor, colourTotal, colourWords, moveCells, type ColourDraft } from "./ColoursEditor";
@@ -56,6 +57,8 @@ import type { Lang } from "./content";
 import { arCount, countNum } from "./arCount";
 import { dropUndos, offerUndo } from "./undo";
 import { usePageTitle } from "./pageTitle";
+import { useKeepNone } from "./keptRoom";
+import { NoneShape, ProductRowsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { useLeaveGuard } from "./leaveGuard";
 import { StatefulButton } from "./StatefulButton";
@@ -498,6 +501,17 @@ export function Products() {
       window.removeEventListener("resize", later);
     };
   }, [editing]);
+  /* On a phone the form takes the list's place on the page: it starts from its own top, and closing it brings the list back
+     where he left it (`listAt`, kept as he opens one) */
+  const listAt = useRef(0);
+  const openBefore = useRef<typeof editing>(null);
+  useLayoutEffect(() => {
+    const was = openBefore.current;
+    openBefore.current = editing;
+    if (was === editing || !window.matchMedia(PHONE).matches) return;
+    if (editing === null) window.scrollTo({ top: listAt.current, behavior: "instant" });
+    else editorBox.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [editing]);
   /* The product's photos: shrunk and saved with the product, so the store shows them */
   const [photos, setPhotos] = useState<string[]>([]);
   /* what went wrong with the last photos picked: a file refused ("bad"), more than fit ("max"), or no room for pictures
@@ -686,6 +700,7 @@ export function Products() {
   };
   const openEdit = (x: Product) => {
     const d = draftOf(x);
+    if (editing === null) listAt.current = window.scrollY;
     setEditing(x.id);
     setVatGone(vatOnOpen(x.vatBp !== undefined ? String(x.vatBp) : "", salesTax).removed);
     opened.current = x;
@@ -730,6 +745,7 @@ export function Products() {
 
   const openNew = () => {
     if (!roomFor(1)) return;
+    if (editing === null) listAt.current = window.scrollY;
     setEditing("new");
     newId.current = tempId();
     setVatGone(null);
@@ -749,8 +765,9 @@ export function Products() {
     setMade([]);
     setTypedCat("");
     setCleanCat("");
-    /* the name gets the keyboard, without the page jumping */
-    requestAnimationFrame(() => document.getElementById("p-name")?.focus({ preventScroll: true }));
+    /* the name gets the keyboard, without the page jumping (not on a phone: the form starts from its top there, and the
+       keyboard would cover half of it) */
+    if (!window.matchMedia(PHONE).matches) requestAnimationFrame(() => document.getElementById("p-name")?.focus({ preventScroll: true }));
   };
 
   /* back to the list (on a narrow screen it shows again) */
@@ -1193,6 +1210,7 @@ export function Products() {
   /* no product at all, not even a deleted one: the app's one empty state, and no search, filter, sort or «تحديد الكل»
      above it (nothing to look through; owner, 16 Dec 2026). They come back with the first product. */
   const noProducts = ready && items.length === 0;
+  useKeepNone("products", ready ? noProducts : undefined);
   const openRow = (x: Product) => {
     if (x.id === editing) {
       /* the open product on a narrow screen: its editor shows again */
@@ -1274,6 +1292,7 @@ export function Products() {
           </div>
         )}
         {/* the list at the start (on the right in Arabic), the editor beside it; under 1100 px one of them, with a way back */}
+        {!ready && !failed && <NoneShape of="products" />}
         {noProducts && editing === null ? (
           <EmptyState icon={<Ico {...IC.box} size={48} />} title={p.empty} hint={p.emptyHint} action={{ label: <>+ {p.newProduct}</>, onClick: () => leave(openNew) }} />
         ) : (
@@ -1284,7 +1303,7 @@ export function Products() {
             <div className="pp-lh" aria-hidden>
               <Skeleton className="h-[42px] w-full !rounded-full" />
               <div className="pp-row2">
-                {["w-9", "flex-1", "w-9", "w-16"].map((width, i) => <Skeleton key={i} className={`h-9 !rounded-full ${width}`} />)}
+                {["w-9 max-md:w-[44px]", "flex-1", "w-9 max-md:w-[44px]", "w-16 max-md:w-[70px]"].map((width, i) => <Skeleton key={i} className={`h-9 !rounded-full max-md:h-[44px] ${width}`} />)}
               </div>
             </div>
             ) : !noProducts && (
@@ -1378,7 +1397,7 @@ export function Products() {
             {failed ? (
               <KindFailed lang={lang} className="px-5 py-5" />
             ) : !ready ? (
-              <div className="space-y-3 px-5 py-5" aria-busy="true">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
+              <div className="space-y-3 px-5 py-5 max-md:space-y-0 max-md:p-0" aria-busy="true"><ProductRowsShape /></div>
             ) : (
               <ul className="pp-rows" data-dsb-rows>
                 {shown.length === 0 ? (

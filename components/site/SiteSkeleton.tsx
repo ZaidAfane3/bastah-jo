@@ -5,9 +5,10 @@ import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
-import { BySlug, W } from "./SkeletonWords";
+import { BySlug, PhoneRows, W, WayRow } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
-import { BLOG_META, BLOG_WORDS, blogCards } from "./blogContent";
+import { dateText } from "@/components/jordanTime";
+import { BLOG_META, BLOG_WORDS, blogCards, blogPost, type BlogCard } from "./blogContent";
 import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
@@ -31,34 +32,45 @@ import "./siteSkeleton.css";
    header (components/Nav.tsx), the page's top with its own words (parts.tsx PageHero, given what the page gives it) and
    the first part of the page in its own classes (home.css), so the title, the text and the part under them sit exactly
    where the page puts them, in either language and at any width. siteSkeleton.css turns every line of words into a bar
-   and the pictures into quiet blocks. Drawn on the server (app/<page>/loading.tsx): no code of its own to wait for. */
+   and the pictures into quiet blocks. On a phone the first screen reaches further down the page than on a computer, so
+   the lines and parts it also shows there are drawn too (`sk-phone`: under 640 px only). Drawn on the server (app/<page>/loading.tsx): no code of its own to wait for. */
 
 type Hero = Omit<ComponentProps<typeof PageHero>, "children">;
 
 /* the screenshots' own size (Shot / Pic: 2880 x 1800 and 1600 x 1000) */
 const SHOT = { aspectRatio: "1.6" };
 
-/** The app in a browser frame under the top (solutionsAParts.tsx ShotBrowser, solutionsB.tsx BrowserShot) */
-function ShotPart({ url }: { url: string }) {
+/** The app in a browser frame under the top (solutionsAParts.tsx ShotBrowser, solutionsB.tsx BrowserShot), and on a phone
+    the words of the row that follows it (`next`) on the soft band */
+function ShotPart({ url, next }: { url: string; next: { eyebrow: Bi; title: Bi; points: Bi[] } }) {
   return (
-    <section style={{ paddingBottom: "clamp(40px,6vw,80px)" }}>
-      <div className="wrap">
-        <div className="browser">
-          <div className="browser__bar">
-            <i />
-            <i />
-            <i />
-            <span className="browser__url">{url}</span>
+    <>
+      <section style={{ paddingBottom: "clamp(40px,6vw,80px)" }}>
+        <div className="wrap">
+          <div className="browser">
+            <div className="browser__bar">
+              <i />
+              <i />
+              <i />
+              <span className="browser__url">{url}</span>
+            </div>
+            <div className="sk-fill" style={SHOT} />
           </div>
-          <div className="sk-fill" style={SHOT} />
         </div>
-      </div>
-    </section>
+      </section>
+      <section className="sec sec--soft sk-phone">
+        <div className="wrap">
+          <div className="row">
+            <RowWords eyebrow={next.eyebrow} title={next.title} points={next.points} />
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 
 /** A row's words (solutionsB.tsx RowText, solutionsAParts.tsx TextRow) */
-function RowWords({ eyebrow, title, lead }: { eyebrow: Bi; title: Bi; lead?: Bi }) {
+function RowWords({ eyebrow, title, lead, points }: { eyebrow: Bi; title: Bi; lead?: Bi; points?: Bi[] }) {
   return (
     <div>
       <span className="eyebrow">
@@ -72,6 +84,16 @@ function RowWords({ eyebrow, title, lead }: { eyebrow: Bi; title: Bi; lead?: Bi 
           <W t={lead} />
         </p>
       )}
+      {points && (
+        <ul className="ticks">
+          {points.map((x, i) => (
+            <li key={i}>
+              <svg />
+              <W t={x} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -80,6 +102,15 @@ const Picture = () => (
   <div className="row__media">
     <div className="frame frame--crop sk-fill" />
   </div>
+);
+
+/** "Price:", and on a phone the length of a sum after it. Spaces, never a sum: search engines and AI apps read a loading
+    screen's words, and a made-up price there is false */
+const PriceWords = () => (
+  <>
+    <W t={THEME_CARD_WORDS.price} />
+    <span className="sk-phone">{"\u00a0".repeat(13)}</span>
+  </>
 );
 
 /** /solutions/themes: the first theme's row, straight under the top (themes.tsx) */
@@ -92,7 +123,7 @@ function ThemesPart() {
           <div>
             <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
             <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
-              <W t={THEME_CARD_WORDS.price} />
+              <PriceWords />
             </p>
           </div>
           <Picture />
@@ -107,7 +138,7 @@ function CardsPart() {
   return (
     <section className="sec" style={{ paddingTop: 0 }}>
       <div className="wrap">
-        <div className="inds" style={{ marginTop: 0 }}>
+        <div className="inds inds--rows" style={{ marginTop: 0 }}>
           {INDUSTRY_ORDER.map((slug) => (
             <div key={slug} className="ind">
               <span className="ind__ic" />
@@ -143,11 +174,14 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
                     <W t={THEME_CARDS[id].name} />
                   </b>
                   <span className="thp__price">
-                    <W t={THEME_CARD_WORDS.price} />
+                    <PriceWords />
                   </span>
                 </span>
                 <span className="thp__line">
                   <W t={THEME_CARDS[id].line} />
+                </span>
+                <span className="thp__open sk-phone">
+                  <W t={THEME_CARD_WORDS.open} />
                 </span>
               </div>
             </li>
@@ -206,6 +240,12 @@ function FactsPart() {
             {w.email}
           </span>
         </div>
+        <p className="muted sk-phone" style={{ marginTop: 28 }}>
+          <W t={w.founders} />{" "}
+          <span className="ph">
+            <W t={w.foundersPending} />
+          </span>
+        </p>
       </div>
     </section>
   );
@@ -215,9 +255,8 @@ function FactsPart() {
 function ContactPart() {
   const w = CONTACT_WORDS;
   const write = SITE_DEFAULTS.nav.resourceLinks.find((l) => l.href === "/contact");
+  const faq = SITE_DEFAULTS.nav.resourceLinks.find((l) => l.href === "/faq");
   const ways: [Bi, Bi | string][] = [
-    [w.form.email, w.email],
-    [w.phone, w.phonePending],
     [ABOUT_WORDS.facts[1].title, w.place],
     [SITE_DEFAULTS.legal.label, SITE_DEFAULTS.legal.number],
   ];
@@ -229,18 +268,28 @@ function ContactPart() {
             <W t={ABOUT_WORDS.facts[2].title} />
           </h2>
           <ul className="ct__ways">
+            <WayRow label={w.form.email} copy>{w.email}</WayRow>
+            <PhoneRows phone={w.phone} whatsapp={SITE_DEFAULTS.contact.whatsapp} pending={w.phonePending} />
             {ways.map(([label, value], i) => (
-              <li key={i} className="ct-way">
-                <svg className="ct-ic" />
-                <span className="ct-way__txt">
-                  <span className="ct-way__label">
-                    <W t={label} />
-                  </span>
-                  <span className="ct-way__val">{typeof value === "string" ? value : <W t={value} />}</span>
-                </span>
-              </li>
+              <WayRow key={i} label={label} copy={label === SITE_DEFAULTS.legal.label}>
+                {typeof value === "string" ? value : <W t={value} />}
+              </WayRow>
             ))}
           </ul>
+          {faq && (
+            <div className="ct-faq sk-phone">
+              <svg className="ct-ic" />
+              <span className="ct-way__txt">
+                <b>
+                  <W t={faq.label} />
+                </b>
+                <span className="ct-way__label">
+                  <W t={faq.desc} />
+                </span>
+              </span>
+              <svg />
+            </div>
+          )}
         </div>
         <div className="form ct__form">
           {write && (
@@ -266,6 +315,19 @@ function ContactPart() {
 
 const none = { en: "", ar: "" };
 
+/** A post's date and reading time (blog.tsx Facts) */
+const PostFacts = ({ post: p }: { post: BlogCard }) => (
+  <span className="bl__facts">
+    <span>
+      <W t={{ en: dateText(p.date, "en", "day"), ar: dateText(p.date, "ar", "day") }} />
+    </span>
+    <span>·</span>
+    <span>
+      <W t={p.minutes} />
+    </span>
+  </span>
+);
+
 /** /blog: the newest post, its cover beside its words (blog.tsx PostCard) */
 function BlogPart() {
   const p = blogCards()[0];
@@ -284,6 +346,13 @@ function BlogPart() {
             <p className="bl__sum">
               <W t={p.summary} />
             </p>
+            <div className="sk-phone flex">
+              <PostFacts post={p} />
+            </div>
+            <span className="tile__more sk-phone">
+              <W t={BLOG_WORDS.read} />
+              <svg />
+            </span>
           </div>
         </div>
       </div>
@@ -291,32 +360,49 @@ function BlogPart() {
   );
 }
 
-/** /blog/<slug>: the post's cover (blog.tsx BlogPostPage) */
-const BlogPostPart = () => (
+/** a post's first paragraph (0) or the heading after it (1), in both languages */
+const opening = (slug: string, part: 0 | 1): Bi => {
+  const body = blogPost(slug)?.body ?? none;
+  const at = (text: string) => (text.split("\n\n")[part] ?? "").replace(/^## /, "");
+  return { en: at(body.en), ar: at(body.ar) };
+};
+
+/** /blog/<slug>: the post's cover, and on a phone the text's opening (blog.tsx BlogPostPage) */
+const BlogPostPart = ({ slug }: { slug: string }) => (
   <section className="sec bl-post">
     <div className="wrap">
       <div className="bl-post__cover sk-fill" />
+      <div className="prose bl-post__text sk-phone">
+        <div className="space-y-4 break-words text-[15px] leading-relaxed">
+          <p>
+            <W t={opening(slug, 0)} />
+          </p>
+          <h2 className="pt-2 text-lg font-extrabold">
+            <W t={opening(slug, 1)} />
+          </h2>
+        </div>
+      </div>
     </div>
   </section>
 );
 
 /** Each page: what its PageHero is given (the same words as the page's own .tsx) and the part under it */
-const PAGES: Record<string, { hero: Hero; part: React.ReactNode }> = {
+const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.ReactNode }> = {
   "/solutions/payments": {
     hero: { crumbs: [{ label: PAYMENTS.crumb }], eyebrow: PAYMENTS.eyebrow, title: PAYMENTS.title, lead: PAYMENTS.lead },
-    part: <ShotPart url="bastah.co" />,
+    part: <ShotPart url="bastah.co" next={PAYMENTS.checkout} />,
   },
   "/solutions/shipping": {
     hero: { crumbs: [{ label: SHIPPING.crumb }], eyebrow: SHIPPING.eyebrow, title: SHIPPING.title, lead: SHIPPING.lead },
-    part: <ShotPart url="bastah.co" />,
+    part: <ShotPart url="bastah.co" next={SHIPPING.options} />,
   },
   "/solutions/store-design": {
     hero: { crumbs: [{ label: STORE_DESIGN_META.title }], eyebrow: STORE_DESIGN.hero.eyebrow, title: STORE_DESIGN.hero.title, lead: STORE_DESIGN.hero.lead },
-    part: <ShotPart url="bastah.co/design" />,
+    part: <ShotPart url="bastah.co/design" next={STORE_DESIGN.designer} />,
   },
   "/solutions/marketing": {
     hero: { crumbs: [{ label: MARKETING_META.title }], eyebrow: MARKETING.hero.eyebrow, title: MARKETING.hero.title, lead: MARKETING.hero.lead },
-    part: <ShotPart url="bastah.co/marketing" />,
+    part: <ShotPart url="bastah.co/marketing" next={MARKETING.offers} />,
   },
   [CLAUDE_PAGE]: {
     hero: { crumbs: [{ label: CLAUDE_META.title }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
@@ -350,8 +436,13 @@ const PAGES: Record<string, { hero: Hero; part: React.ReactNode }> = {
     blogCards().map((p) => [
       `/blog/${p.slug}`,
       {
-        hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: p.title }], eyebrow: p.topic, title: { before: p.title, highlight: none, after: none }, lead: p.summary, actions: false },
-        part: <BlogPostPart />,
+        hero: { crumbs: [{ label: BLOG_META.title, href: "/blog" }, { label: p.title }], eyebrow: p.topic, topic: true, title: { before: p.title, highlight: none, after: none }, lead: p.summary, actions: false },
+        under: (
+          <div className="bl__byline sk-phone">
+            <PostFacts post={p} />
+          </div>
+        ),
+        part: <BlogPostPart slug={p.slug} />,
       },
     ]),
   ),
@@ -393,7 +484,7 @@ export function SiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
     <SkeletonFrame lang={lang}>
       {/* a blog post's title stands in the post's own column (blog.css) */}
       <div className={page.startsWith("/blog/") ? "bl-page" : undefined}>
-        <PageHero {...p.hero} />
+        <PageHero {...p.hero}>{p.under}</PageHero>
         {p.part}
       </div>
     </SkeletonFrame>

@@ -16,9 +16,9 @@ import type { NoticeWay } from "../orderNoticeRules";
 import { RATING_TEXT_MAX, ratingAfter, type RatingForm } from "./ratingRules";
 import type { ReturnPolicy, ReturnRequest as ReturnPage } from "./ReturnRequest";
 import type { ShopperOrder as Order } from "@/server/shoppers";
-import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, setOut, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
-import { useWindowFocus } from "./useWindowFocus";
-import { forgetCheckouts } from "./checkoutAttempt";
+import { AccountLoading, hello, I, loadedPage, MENU, meNow, notThisAccount, post, RED, refreshShopper, setMe, tabWord, TINT, useShopper, useSignOut, type AccountTab, type Lang } from "./ShopperAccount";
+import { seeOpened } from "../seeOpened";
+import { stayPut } from "../stayPut";
 import { Jod } from "../Jod";
 import { SHOPPER_NAME_MAX } from "../limits";
 import { W } from "./shopperWords";
@@ -81,7 +81,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
     if (!row || !on) return;
     const [r, o] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
     row.scrollLeft += o.left + o.width / 2 - (r.left + r.width / 2);
-  }, [shown, compact]);
+  }, [shown, compact, lang]);
   const notice = (text: string) => <p ref={note} tabIndex={-1} role="alert" className="mx-auto mb-6 px-4 py-3 text-sm font-semibold leading-relaxed outline-none ring-1 ring-black/15" style={{ borderRadius: "var(--sf-ri)" }}>{text}</p>;
 
   if (tab === "returns")
@@ -123,7 +123,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
                     if (who.switched) setMe({ ...meNow(), switched: false });
                     onTab(m.tab);
                   }}
-                  className={compact ? `shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold ring-1 ring-black/10` : `flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--sf-primary)_8%,white)]`}
+                  className={compact ? `inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-4 text-sm font-semibold ring-1 ring-black/10` : `flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--sf-primary)_8%,white)]`}
                   style={{ borderRadius: compact ? "var(--sf-pill)" : "var(--sf-ri)", ...(on ? { background: compact ? "var(--sf-text)" : TINT, color: compact ? "var(--sf-bg)" : undefined, fontWeight: 700 } : { background: compact ? "white" : undefined }) }}
                 >
                   {!compact && <span className="opacity-60">{m.icon}</span>}
@@ -133,7 +133,7 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
             })}
             {/* (on a phone too: the store's header, whose menu signs out, is not on this page) */}
             {compact ? (
-              <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="shrink-0 whitespace-nowrap bg-white px-4 py-2 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-pill)" }}>
+              <button type="button" disabled={leaving === "busy"} onClick={() => void signOut()} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap bg-white px-4 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-60" style={{ color: RED, borderRadius: "var(--sf-pill)" }}>
                 {leaving === "busy" ? w.signingOut : w.signOut}
               </button>
             ) : (
@@ -149,16 +149,18 @@ export function AccountView({ tab, landed, lang, prices, compact, slug, policy, 
           </nav>
           <div className="min-w-0">
             {compact && leaving === "failed" && <p role="alert" className="mb-3 text-xs font-semibold" style={{ color: RED }}>{w.signOutFailed}</p>}
-            <Together lang={lang} />
+            {!compact && <Together lang={lang} />}
             {who.switched && notice(w.switched)}
             {/* each page is one account's: another one signed in opens it again, so nothing typed or shown for one stays for the other */}
             {shown === "orders" || shown === "pending" ? (
-              <OrdersPage key={who.account} lang={lang} prices={prices} pending={shown === "pending"} />
+              <OrdersPage key={who.account} slug={slug} lang={lang} prices={prices} pending={shown === "pending"} />
             ) : shown === "profile" ? (
               <ProfilePage key={who.account} lang={lang} />
             ) : (
-              <SettingsPage key={who.account} lang={lang} onGone={onClose} />
+              <SettingsPage key={who.account} lang={lang} />
             )}
+            {/* (on a phone what he came for is first) */}
+            {compact && <div className="mt-6"><Together lang={lang} /></div>}
           </div>
         </div>
       )}
@@ -212,7 +214,7 @@ const dateIn = (ms: number, lang: Lang) => dateText(ms, lang, "weekdayDay");
 
 /* Each order is a white card on a sheet that says where it is now (owner's OS1 design, 27 Dec 2026: shopperOrders.css);
    pressing it opens it in place, one at a time. */
-function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pending: boolean }) {
+function OrdersPage({ slug, lang, prices, pending }: { slug: string; lang: Lang; prices: Lang; pending: boolean }) {
   const w = W[lang];
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -235,6 +237,28 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
   useEffect(() => {
     void load();
   }, [load]);
+  /* an order's email opens the page on that order (campaignRules.ts orderHome): "#o=<its number>", of this store. Once. */
+  const named = useRef<HTMLLIElement>(null);
+  const asked = useRef(false);
+  const [opened, setOpened] = useState("");
+  useEffect(() => {
+    if (!orders || pending || asked.current) return;
+    asked.current = true;
+    const number = Number(new URLSearchParams(window.location.hash.slice(1)).get("o"));
+    const o = orders.find((x) => x.number === number && x.store.slug === slug);
+    if (!o) return;
+    setOpen(o.key);
+    setSeen((x) => new Set(x).add(o.key));
+    setOpened(o.key);
+  }, [orders, pending, slug]);
+  useEffect(() => {
+    if (!opened) return;
+    const see = () => named.current?.scrollIntoView({ block: "start" });
+    see();
+    /* once its details are open (0.4 s): the last order of the page has no room to come up before */
+    const t = setTimeout(see, 450);
+    return () => clearTimeout(t);
+  }, [opened]);
   const list = (orders ?? []).filter((o) => !pending || o.awaitingPayment);
   const money = (n: number) => (
     <Jod n={n} lang={prices} className="sho-money" />
@@ -249,7 +273,7 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
       {failed ? (
         <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
           <p className="text-sm font-semibold">{w.loadFailed}</p>
-          <button type="button" onClick={() => void load()} className="mt-3 text-sm font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
+          <button type="button" onClick={() => void load()} className="mt-3 text-sm max-md:mt-1 max-md:min-h-11 max-md:px-4 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
         </div>
       ) : orders === null ? (
         <p role="status" className="py-10 text-center text-sm opacity-60">{w.loading}</p>
@@ -271,7 +295,7 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
               const unpaid = o.awaitingPayment && !pending;
               const id = (what: string) => `order-${o.key}-${what}`;
               return (
-                <li key={o.key} className={`sho${look.tone}`} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+                <li key={o.key} ref={o.key === opened ? named : undefined} className={`sho${look.tone}`} style={{ "--i": Math.min(i, 8) } as CSSProperties}>
                   <div className="sho-sheet">
                     <span aria-hidden className="sho-icon">{look.icon}</span>
                     <span id={id("status")}>{statusWord(isOrderStatus(o.status) ? o.status : "pending", way, lang)}</span>
@@ -284,7 +308,8 @@ function OrdersPage({ lang, prices, pending }: { lang: Lang; prices: Lang; pendi
                         aria-expanded={isOpen}
                         aria-controls={id("more")}
                         aria-labelledby={`${id("number")} ${id("status")} ${unpaid ? `${id("pay")} ` : ""}${id("total")}`}
-                        onClick={() => {
+                        onClick={(e) => {
+                          if (!isOpen && open) stayPut(e.currentTarget);
                           setOpen(isOpen ? null : o.key);
                           if (!seen.has(o.key)) setSeen(new Set(seen).add(o.key));
                         }}
@@ -374,7 +399,7 @@ export function OrderDetails({ o, lang, money, onRated }: { o: Order; lang: Lang
           <li key={i}>
             <Photo src={it.image} />
             <span className="min-w-0 flex-1">
-              <b className="line-clamp-2"><bdi>{lineName(it, lang)}</bdi></b>
+              <b className="line-clamp-2 max-md:line-clamp-none"><bdi>{lineName(it, lang)}</bdi></b>
               <small>
                 {w.qty}: {it.qty}
                 {it.size ? ` · ${w.size}: ${it.size}` : ""}
@@ -456,6 +481,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
   now.current = { stars, text, show };
   const [state, setState] = useState<"idle" | "sending" | "sent" | "deleting">("idle");
   const [problem, setProblem] = useState("");
+  const fold = useRef<HTMLDivElement>(null);
   /* no longer delivered: only deleting it */
   const notNow = o.status !== "delivered";
   /* The server's answer (server/storeRatings.ts RateAnswer): the order's status now and its rating as saved, put on the
@@ -539,6 +565,8 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
                 aria-label={w.rateStars.replace("{n}", String(n))}
                 onChange={() => {
                   setPicked(n);
+                  /* the form it opens, once it is as tall as it gets */
+                  if (!stars) setTimeout(() => seeOpened(fold.current), 400);
                   edit(setStars)(n);
                 }}
               />
@@ -548,7 +576,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
           ))}
         </fieldset>
       </div>
-      <div className={`sho-fold${stars > 0 ? " is-open" : ""}`}>
+      <div ref={fold} className={`sho-fold${stars > 0 ? " is-open" : ""}`}>
         <div>
           <div className="sho-review-form">
             <label htmlFor={`${uid}-t`} className="block font-bold">{w.rateText}</label>
@@ -612,7 +640,7 @@ function NoProfile({ lang, failed, onRetry }: { lang: Lang; failed: boolean; onR
   return (
     <div className={`${card} px-6 py-10 text-center`} style={cardRadius}>
       <p className="text-sm font-semibold">{w.net}</p>
-      <button type="button" onClick={onRetry} className="mt-3 text-sm font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
+      <button type="button" onClick={onRetry} className="mt-3 text-sm max-md:mt-1 max-md:min-h-11 max-md:px-4 font-bold text-[var(--sf-primarytext,var(--sf-primary))] hover:underline">{w.retry}</button>
     </div>
   );
 }
@@ -685,7 +713,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
         <div>
           <label htmlFor="sh-email" className={label}>{w.email}</label>
           <input id="sh-email" dir="ltr" readOnly disabled value={p.email} aria-describedby="sh-email-note" className={`${field} text-start`} style={fieldRadius} />
-          <p id="sh-email-note" className="mt-1.5 text-xs opacity-60">{w.emailNote}</p>
+          <p id="sh-email-note" className="mt-1.5 text-xs opacity-60 max-md:opacity-75">{w.emailNote}</p>
         </div>
         <div>
           <label htmlFor="sh-phone" className={label}>{w.phone}</label>
@@ -707,12 +735,10 @@ function ProfilePage({ lang }: { lang: Lang }) {
 
 /* ---------------- «الإعدادات» ---------------- */
 
-function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
+function SettingsPage({ lang }: { lang: Lang }) {
   const w = W[lang];
   const { p, setP, account, failed, load } = useProfile();
   const [busy, setBusy] = useState(false);
-  const [ask, setAsk] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState("");
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const toggle = async () => {
@@ -731,36 +757,6 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
       }
     } finally {
       setBusy(false);
-    }
-  };
-  const remove = async () => {
-    setRemoving(true);
-    setProblem("");
-    try {
-      const r = await post("/api/shopper/delete", { account, confirm: "delete" });
-      if (r.json?.result === "ok") {
-        setOut();
-        forgetCheckouts();
-        setAsk(false);
-        onGone();
-        return;
-      }
-      /* signed out meanwhile (his session ended, or an earlier press deleted it and its answer got lost): the sign-in
-         shows, as on the other pages */
-      if (r.status === 401) {
-        forgetCheckouts();
-        setAsk(false);
-        void refreshShopper(true);
-        return;
-      }
-      if (r.json?.result === "other-account") {
-        /* another shopper is signed in now: nothing was deleted */
-        setAsk(false);
-        await refreshShopper();
-      }
-      setProblem(r.status === 0 ? w.net : w.errSave);
-    } finally {
-      setRemoving(false);
     }
   };
   const rowCls = "flex items-center gap-4 px-5 py-4";
@@ -783,49 +779,14 @@ function SettingsPage({ lang, onGone }: { lang: Lang; onGone: () => void }) {
             aria-describedby="sh-promo-text"
             aria-disabled={busy || undefined}
             onClick={() => void toggle()}
-            className="relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
+            className="relative h-7 w-12 shrink-0 rounded-full max-md:before:absolute max-md:before:-inset-x-1 max-md:before:-inset-y-2 max-md:before:content-[''] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-primary)]"
             style={{ background: p.promo ? "var(--sf-primary)" : "rgba(0,0,0,0.22)" }}
           >
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${p.promo ? "start-6" : "start-1"}`} />
           </button>
         </div>
-        {/* (the button goes under the words when the row is too narrow for both: a phone) */}
-        <div className={`${rowCls} flex-wrap`}>
-          <span className="shrink-0 opacity-75">{P.userX}</span>
-          <div className="min-w-0 flex-1 basis-[11rem]">
-            <p className="font-bold">{w.remove}</p>
-            <p className="mt-0.5 text-xs leading-relaxed opacity-65">{w.removeText}</p>
-          </div>
-          <button type="button" onClick={() => setAsk(true)} className="ms-auto h-10 shrink-0 px-5 text-sm font-bold transition hover:bg-red-50" style={{ color: RED, border: `1.5px solid ${RED}`, borderRadius: "var(--sf-pill)" }}>
-            {w.remove}
-          </button>
-        </div>
       </div>
       {problem && <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: RED }}>{problem}</p>}
-      {ask && <ConfirmRemove lang={lang} busy={removing} onYes={() => void remove()} onNo={() => setAsk(false)} />}
     </section>
-  );
-}
-
-export function ConfirmRemove({ lang, busy, onYes, onNo }: { lang: Lang; busy: boolean; onYes: () => void; onNo: () => void }) {
-  const w = W[lang];
-  const box = useRef<HTMLDivElement>(null);
-  const no = useRef<HTMLButtonElement>(null);
-  /* while the account is being deleted nothing closes it: Cancel would not stop that, and its answer is seen */
-  useWindowFocus(true, box, busy ? () => {} : onNo, { first: no });
-  return (
-    <div ref={box} tabIndex={-1} className="fixed inset-0 z-[80] grid place-items-center p-4 outline-none" role="alertdialog" aria-modal="true" aria-labelledby="sh-rm-h" aria-describedby="sh-rm-t">
-      <button type="button" aria-label={w.cancel} tabIndex={-1} disabled={busy} onClick={onNo} className="absolute inset-0 bg-black/40" />
-      <div className="relative w-full max-w-md bg-white p-6 text-[var(--sf-text)] shadow-2xl" style={cardRadius}>
-        <h2 id="sh-rm-h" className="text-lg font-extrabold" style={{ fontFamily: "var(--sf-heading)" }}>{w.removeAsk}</h2>
-        <p id="sh-rm-t" className="mt-2 text-sm leading-relaxed opacity-75">{w.removeText} {w.removeSure}</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button ref={no} type="button" disabled={busy} onClick={onNo} className="h-11 px-5 text-sm font-bold ring-1 ring-black/15 disabled:opacity-60" style={{ borderRadius: "var(--sf-pill)" }}>{w.cancel}</button>
-          <button type="button" disabled={busy} onClick={onYes} className="h-11 px-5 text-sm font-bold text-white disabled:opacity-60" style={{ background: RED, borderRadius: "var(--sf-pill)" }}>
-            {busy ? w.removing : w.removeYes}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

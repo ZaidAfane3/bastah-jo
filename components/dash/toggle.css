@@ -36,3 +36,18 @@
 @media (prefers-reduced-motion: reduce) {
   .dk-tg-fill--own { transform: none; transition: opacity .08s linear; }
 }
+
+/* a phone: one row that slides sideways, so the words he writes keep the room the wrapped rows took */
+@media (max-width: 767.98px) {
+  .dk-tg { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  /* a soft shade at a side that has more tools: the white pieces move with the tools and cover it at the row's end */
+  .dk-tg {
+    background:
+      linear-gradient(90deg, #fff 45%, transparent) left / 44px 100% no-repeat local,
+      linear-gradient(270deg, #fff 45%, transparent) right / 44px 100% no-repeat local,
+      linear-gradient(90deg, rgb(var(--dark) / .2), transparent) left / 16px 100% no-repeat scroll,
+      linear-gradient(270deg, rgb(var(--dark) / .2), transparent) right / 16px 100% no-repeat scroll,
+      #fff;
+  }
+  .dk-tg::-webkit-scrollbar { display: none; }
+}

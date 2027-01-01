@@ -372,3 +372,55 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
   .pp-delcard { grid-template-columns: minmax(0, 1fr); }
   .pp-sort { max-width: 44%; }
 }
+/* ---------- a phone (the pages' phone layout, components/scrollLock.ts) ---------- */
+@media (max-width: 767.98px) {
+  /* the head: «+ منتج جديد» first, as wide as the screen; the other two share the row under it */
+  .pp-phead { gap: 12px; margin: 0 0 14px; }
+  .pp-phead p { margin-top: 2px; font-size: 13.5px; }
+  .pp-phead > div:last-child { width: 100%; }
+  .pp-phead .pp-btn { flex: 1 1 auto; padding-inline: 11px; gap: 6px; }
+  .pp-phead .pp-btn--ink { order: -1; flex: 1 0 100%; min-height: 48px; font-size: 14.5px; }
+
+  /* what is pressed, at a thumb's size */
+  .pp-btn, .pp-link { min-height: 44px; }
+  .pp-mini, .pp-selbtn { min-height: 44px; padding-inline: 16px; font-size: 13px; }
+  .pp-ib, .pp-fw.is-all .pp-fbtn { width: 44px; height: 44px; }
+  .pp-fbtn, .pp-sort, .pp-fpop button { min-height: 44px; }
+  /* the filter, the order, refresh and «تحديد» on one row, whatever is left going to the order */
+  .pp-sort { flex: 1 1 90px; min-width: 0; max-width: none; padding-inline-start: 12px; text-overflow: ellipsis; }
+  .pp-selbtn { margin-inline-start: 0; }
+  /* English: "Newest first" whole beside them, on the narrowest phone too (below; Arabic's words are shorter) */
+  html[dir="ltr"] .pp-row2 { gap: 6px; }
+  html[dir="ltr"] .pp-sort { padding-inline: 10px 26px; background-position: calc(100% - 15px) 50%, calc(100% - 9.6px) 50%; }
+  html[dir="ltr"] .pp-selbtn { padding-inline: 13px; }
+  .pp-ck { width: 20px; height: 20px; }
+  .pp-fold { min-height: 44px; margin: -8px 0; }
+  .pp-cat > button:first-child { min-height: 40px; padding-inline: 14px; font-size: 13.5px; }
+  .pp-catx { width: 40px; height: 40px; margin: 0; }
+  .pp-seg button { min-height: 44px; }
+  .pp-back { min-height: 44px; padding-inline-end: 20px; font-size: 14px; }
+  .pp-foot { bottom: max(10px, env(safe-area-inset-bottom)); }
+  .pp-foot .pp-btn { min-width: 84px; }
+  /* the switch and a photo's round buttons answer around them too */
+  .pp-sw::before, .pp-imx::before, .pp-imc::before { content: ""; position: absolute; inset: -11px -4px; }
+  .pp-imx::before, .pp-imc::before { inset: -8px; }
+  .pp-imi { min-height: 36px; }
+
+  /* the filter mark alone never turns over (only the arrow of a filter that is on does) */
+  .pp-fw.is-all.open .pp-fbtn > svg:last-child { transform: none; }
+
+  /* picking products: what to do with them stays at the bottom, by the thumb */
+  .pp-tool { order: 3; position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 4; margin: 0 8px 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--white); box-shadow: 0 14px 34px -16px rgb(var(--dark) / 0.35); }
+  .pp-all { min-height: 44px; }
+
+  /* what the page brings into view stays clear of the top bar and of the form's own bar */
+  .pp-ed { scroll-margin-top: 78px; }
+  .pp-r { scroll-margin-block: 86px 20px; }
+  .pp-ed :is(input, select, textarea) { scroll-margin-block: 110px 90px; }
+}
+@media (max-width: 379.98px) {
+  .pp-row2, html[dir="ltr"] .pp-row2 { gap: 4px; }
+  .pp-selbtn, html[dir="ltr"] .pp-selbtn { padding-inline: 10px; }
+  .pp-sort { padding-inline-end: 34px; }
+  html[dir="ltr"] .pp-sort { padding-inline: 8px 20px; background-position: calc(100% - 11px) 50%, calc(100% - 5.6px) 50%; letter-spacing: -.02em; }
+}

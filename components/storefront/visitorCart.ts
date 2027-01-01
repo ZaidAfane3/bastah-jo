@@ -89,7 +89,7 @@ export type CartLine = { id: number; qty: number; size?: string };
 
 /** Keeps the basket on the server while `slug` is set (the public store), as above. `hold`: an order is on its way or
     just placed, so nothing is sent meanwhile. Gives `restart`, for after an order: the next basket is a new cart. */
-export function useServerCart(slug: string | undefined, lines: CartLine[], who: { email: string; phone: string; name: string; city?: string; unsaid?: boolean }, lang: "ar" | "en", hold: boolean): { restart: () => void } {
+export function useServerCart(slug: string | undefined, lines: CartLine[], who: { email: string; phone: string; name: string; city?: string; unsaid?: boolean; unsaidPhone?: boolean }, lang: "ar" | "en", hold: boolean): { restart: () => void } {
   /* what was last kept for which key, so the same basket is not sent again */
   const sent = useRef("");
   /* a new key was taken because the server ended the old one's cart: the basket is sent again under it */
@@ -108,9 +108,11 @@ export function useServerCart(slug: string | undefined, lines: CartLine[], who: 
   const cleared = !who.unsaid && !who.email.trim() && !who.phone.trim();
   /* what a save says of each contact: the valid one, "" when the field is empty (cleared), or left out while it is
      half typed, or he said nothing of his email on this page (`unsaid`: only his account's was filled in, or the field is
-     untouched), so the server keeps the one the cart has rather than losing it */
+     untouched), or of his mobile (`unsaidPhone`, the same), so the server keeps the one the cart has rather than losing it */
   const emailSent = email || (who.unsaid || who.email.trim() ? undefined : "");
-  const phoneSent = mobile ? `0${mobile}` : who.phone.trim() ? undefined : "";
+  /* (no name here now: the cart keeps the one it has) */
+  const nameSent = name || undefined;
+  const phoneSent = mobile ? `0${mobile}` : who.unsaidPhone || who.phone.trim() ? undefined : "";
 
   useEffect(() => {
     if (!slug || hold) return;
@@ -126,7 +128,7 @@ export function useServerCart(slug: string | undefined, lines: CartLine[], who: 
        typed again keeps it as it was) */
     if (!keep && !(k.kept && (list.length === 0 || cleared)) && !emptiedLinked) return;
     const body = keep
-      ? { key: k.key, lines: list, email: emailSent, phone: phoneSent, name, city, lang, ...(k.link ? { link: k.link } : {}) }
+      ? { key: k.key, lines: list, email: emailSent, phone: phoneSent, name: nameSent, city, lang, ...(k.link ? { link: k.link } : {}) }
       : { key: k.key, lines: [], ...(list.length === 0 && k.link ? { link: k.link } : {}) };
     const fp = JSON.stringify(body);
     if (sent.current === fp) return;
@@ -167,7 +169,7 @@ export function useServerCart(slug: string | undefined, lines: CartLine[], who: 
       window.clearTimeout(timer);
       if (pending.current === send) pending.current = null;
     };
-  }, [slug, hold, linesFp, email, mobile, emailSent, phoneSent, name, city, lang, cleared, round]);
+  }, [slug, hold, linesFp, email, mobile, emailSent, phoneSent, nameSent, city, lang, cleared, round]);
 
   /* He closes the tab, goes to another site or hides the page (a phone switching apps) within those few seconds: the
      change waiting is sent now, so the last thing he did (an email just typed, a product just taken out) is what the

@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { arCount, countNum, spanText } from "./arCount";
 import { type Lang } from "./content";
 import { dkBtn, TextLink } from "./dash/Button";
+import { PlanCardShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { PAYMENTS_PAGE } from "./paidToBastah";
 import { payPlanHref } from "./planPay";
@@ -230,7 +231,13 @@ export function PlanCard({ lang, className }: { lang: Lang; className: string })
           </button>
         </div>
       ) : !p ? (
-        <Skeleton className="h-28 w-full rounded-[14px]" />
+        <>
+          <Skeleton className="h-28 w-full rounded-[14px] max-md:hidden" />
+          {/* on a phone: the shape of what comes, so the fields under it stay where they are */}
+          <div className="md:hidden">
+            <PlanCardShape />
+          </div>
+        </>
       ) : (
         <div className="grid gap-5">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -315,7 +322,7 @@ export function PlanNotice({ lang }: { lang: Lang }) {
   const said = planText(p, lang);
   if (free && !free.done)
     return (
-      <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
+      <Link href="/settings#plan" className="inline-flex items-center gap-2 rounded-full border border-dk-line bg-card px-3.5 py-2 max-md:min-h-[44px] text-[12.5px] font-semibold tabular-nums hover:border-fg/30">
         {PLAN_ICON}
         {w.freeUsed(free.used, free.total)}
       </Link>

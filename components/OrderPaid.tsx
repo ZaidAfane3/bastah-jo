@@ -50,15 +50,15 @@ export function PayReceived({ row, lang, onPay }: { row: Row; lang: Lang; onPay:
     <div className="mt-1 grid gap-2">
       {!ask ? (
         <div>
-          <button type="button" onClick={() => setAsk(true)} className="rounded-lg bg-success-fill px-4 py-2 text-sm font-semibold text-fg transition hover:brightness-95">{o.payReceived}</button>
+          <button type="button" onClick={() => setAsk(true)} className="rounded-lg bg-success-fill px-4 py-2 max-md:min-h-[44px] text-sm font-semibold text-fg transition hover:brightness-95">{o.payReceived}</button>
         </div>
       ) : (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold">{row.took ? o.payReceivedAskTaken : o.payReceivedAsk}</p>
-          <button type="button" disabled={busy} onClick={() => void pay()} className="rounded-lg bg-success-fill px-4 py-2 text-sm font-semibold text-fg transition hover:brightness-95 disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => void pay()} className="rounded-lg bg-success-fill px-4 py-2 max-md:min-h-[44px] text-sm font-semibold text-fg transition hover:brightness-95 disabled:opacity-60">
             {busy ? o.paySaving : o.payReceivedYes}
           </button>
-          <button type="button" disabled={busy} onClick={() => setAsk(false)} className="rounded-lg border border-fg/20 px-4 py-2 text-sm font-semibold transition hover:bg-soft disabled:opacity-60">{o.payReceivedNo}</button>
+          <button type="button" disabled={busy} onClick={() => setAsk(false)} className="rounded-lg border border-fg/20 px-4 py-2 max-md:min-h-[44px] text-sm font-semibold transition hover:bg-soft disabled:opacity-60">{o.payReceivedNo}</button>
         </div>
       )}
       {CONFIRMED_STATUSES.includes(row.status) && !row.took && <p role="status" className="text-sm font-semibold text-amber-700">{o.payNotYet}</p>}

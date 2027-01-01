@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { merchantCall } from "./merchantApi";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { countNum } from "./arCount";
@@ -29,6 +29,8 @@ import { STEP_OF_STATUS, noticeWay } from "./orderNoticeRules";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { dateText } from "./jordanTime";
+import { useKeepNone } from "./keptRoom";
+import { NoneShape, OrderCardsShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { SpeedBadge } from "./ShipSpeed";
 import { EmptyState } from "./dash/EmptyState";
@@ -37,8 +39,9 @@ import { jodText, MERCHANT_MONEY } from "./moneyText";
 import { ArchiveTime } from "./ArchiveTime";
 import { firstAnswer } from "./firstAnswers";
 import { useOrderFilter } from "./OrderFilter";
+import { PHONE } from "./scrollLock";
 import { ARCHIVE_BATCH, archivedAtOnce, archiveInBatches, inArchive, ARCHIVE_START_HOURS, type ArchiveSetting } from "./orderArchive";
-import { ConfirmMove, IC, ManualOrderPanel, OrderCard, OrderPanel, PayMark, StagePill, Toasts, TwoTone, canMove, dialOf, keyOf, nextStage, placeOf, useToasts, type ConfirmAsk, Money } from "./OrderBoard";
+import { ByScreen, ConfirmMove, IC, ManualOrderPanel, NextStep, OrderCard, OrderPanel, PayMark, StagePill, StageTabs, Toasts, TwoTone, canMove, dialOf, keyOf, nextStage, placeOf, useToasts, type ConfirmAsk, Money } from "./OrderBoard";
 import { PayReceived, orderNow, sendPaid } from "./OrderPaid";
 import { whyRefused } from "./whyRefused";
 import { itemsText, shortText, undoShortText, stockLines } from "./orderStock";
@@ -71,7 +74,7 @@ const undoWords: Record<Lang, { deleted: (n: number) => string }> = {
    Reports). */
 type Row = StoreOrderRow;
 const contactBtn =
-  "inline-flex items-center rounded-lg border border-fg/20 px-3 py-1 text-xs font-semibold text-fg transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+  "inline-flex items-center rounded-lg border border-fg/20 px-3 py-1 text-xs font-semibold text-fg transition max-md:min-h-[44px] max-md:px-4 max-md:text-sm hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
 /* ?open=<number> in the address (a notification, the search or the home page link here): read every time it changes,
    also while the page is already open, and then taken out of the address, so the same link opens it again later and a
@@ -822,6 +825,8 @@ export function Orders() {
   const { n: ofN, match: ofMatch } = filterBox;
   const byNew = (a: Row, z: Row) => z.created - a.created;
   const columns = BOARD_STAGES.map((k) => ({ k, list: live.filter((x) => x.status === k && ofMatch(x)).sort(byNew) }));
+  /* how many a stage has, over its column and on a phone's stage tabs */
+  const countOf = (k: Stage, list: Row[]) => (loading ? "" : ofN ? list.length : Math.max(list.length, counts[k]));
   /* a stage with orders the page has not loaded yet (its count is every order's, not only the loaded ones) */
   const hasOlder = (k: Stage) => !!cursor && counts[k] > live.filter((x) => x.status === k).length;
   /* the table: every order on the board, one status, or the archived ones. Cancelled and refunded orders are in the
@@ -903,10 +908,12 @@ export function Orders() {
   };
 
   /* the board fits the window with no page scroll: the columns take the height left under the title,
-     the archive box and the line under it; a stage with many orders scrolls inside its own column */
+     the archive box and the line under it; a stage with many orders scrolls inside its own column.
+     On a phone the page scrolls instead, one stage at a time (StageTabs, orders.css) */
   useEffect(() => {
     if (layout !== "board") return;
     const fit = () => {
+      if (window.matchMedia(PHONE).matches) return;
       const bd = boardRef.current;
       const col = bd?.querySelector<HTMLElement>(".ob-col");
       const wrap = wrapRef.current;
@@ -963,6 +970,19 @@ export function Orders() {
         /* offline: nothing is promised */
       });
   };
+  /* a phone's button on a delivered card: it asks first like every move (a drop on the archive box is meant, a tap may
+     not be) */
+  const askArchive = (row: Row) =>
+    setAsk({
+      title: b.toArchive,
+      number: row.id,
+      customer: row.customer,
+      from: { status: row.status, label: orderStatusName(row, lang) },
+      to: { status: "archive", label: b.archive },
+      mail: false,
+      yes: b.proceed,
+      onYes: () => dropOnArchive(row),
+    });
   const shakeAt = (at: string) => setShake((x) => ({ at, n: (x?.n ?? 0) + 1 }));
   const skipText = (row: Row) => {
     const nx = nextStage(row.status);
@@ -1056,6 +1076,10 @@ export function Orders() {
     g.style.cssText = `position:fixed;margin:0;z-index:200;pointer-events:none;left:${c.left}px;top:${c.top}px;width:${c.width}px;transform-origin:center`;
     (card.closest(".ob") ?? document.body).appendChild(g);
     card.style.visibility = "hidden";
+    /* (its button under it on a phone goes with it) */
+    const under = card.nextElementSibling;
+    const next = under instanceof HTMLElement && under.classList.contains("ob-next") ? under : null;
+    if (next) next.style.visibility = "hidden";
     const dx = d.left + d.width / 2 - (c.left + c.width / 2);
     const dy = d.top + d.height / 2 - (c.top + c.height / 2);
     g.animate(
@@ -1069,6 +1093,7 @@ export function Orders() {
     window.setTimeout(() => {
       g.remove();
       card.style.visibility = "";
+      if (next) next.style.visibility = "";
       done();
     }, 640);
   };
@@ -1165,7 +1190,7 @@ export function Orders() {
 
   /* the archive's rule, as the board's «?» and the table's «المؤرشفة» say it */
   const whenWords = (h: number) => (lang === "en" ? b.archiveWhen(h).replace(/^After/, "after") : b.archiveWhen(h));
-  const rule = setting.hours > 0 ? b.ruleAuto(whenWords(setting.hours)) : b.ruleManual;
+  const ruleOf = (words: Pick<typeof b, "ruleAuto" | "ruleManual">) => (setting.hours > 0 ? words.ruleAuto(whenWords(setting.hours)) : words.ruleManual);
 
   const { shown: products, state: productsRead } = useKind("products");
   const { value: setup, state: setupRead } = useKind("setup");
@@ -1192,6 +1217,7 @@ export function Orders() {
      state instead of the board or the table, with «+ طلب جديد» in it; the filter, «تحديد» and board/table switch are
      gone too, nothing to sort through (owner, 16 Dec 2026) */
   const noOrders = !loading && !failed && all.length === 0 && archivedList.length === 0 && serverArchived === 0;
+  useKeepNone("orders", loading || failed ? undefined : noOrders);
   /* under the archive's chips: their own "Load more" (the board's pages are not theirs) */
   const archLine = archRows && (!!arch?.next || archMore === "failed") && (
     <div className="mt-3 flex flex-col items-center gap-2 text-sm">
@@ -1238,7 +1264,7 @@ export function Orders() {
                 </button>
                 <span id="ob-help-tip" className="ob-tip" role="tooltip">
                   <b>{b.helpTitle}</b>
-                  <span>{b.helpText}{rule}</span>
+                  <span><ByScreen wide={b.helpText + ruleOf(b)} phone={b.phone.help + ruleOf(b.phone)} /></span>
                 </span>
               </span>
             </h1>
@@ -1246,14 +1272,14 @@ export function Orders() {
           </div>
           {/* loading: grey shapes, as a store with no orders has none of these (owner, 29 Dec 2026) */}
           {loading ? (
-          <div className="flex flex-wrap items-center gap-2.5" aria-hidden>
-            {["w-[92px]", "w-[66px]", "w-[112px]", "w-[98px]"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full ${width}`} />)}
+          <div className="with-orders flex flex-wrap items-center gap-2.5" aria-hidden>
+            {["w-[92px] max-md:w-[86px]", "w-[66px] max-md:w-[60px]", "w-[112px] max-md:ms-auto", "w-[98px] max-md:!h-[48px] max-md:w-full"].map((width) => <Skeleton key={width} className={`h-[39px] !rounded-full max-md:h-[44px] ${width}`} />)}
           </div>
           ) : !noOrders && (
           <div className="flex flex-wrap items-center gap-2.5">
             {filterBox.button}
             <button type="button" className={`ob-btn ob-btn--ghost${selMode ? " ob-btn--on" : ""}`} aria-pressed={selMode} onClick={() => (selMode ? endSelection() : setSelMode(true))}>
-              {selMode ? b.doneSelecting : b.select}
+              {selMode ? <ByScreen wide={b.doneSelecting} phone={b.done} /> : b.select}
             </button>
             <div className="ob-tabs" role="group">
               <button type="button" aria-pressed={layout === "board"} onClick={() => setLayout("board")}>{b.board}</button>
@@ -1279,6 +1305,7 @@ export function Orders() {
         {/* what a new order needs did not come: only its button waits */}
         {listsFailed && !failed && <KindFailed lang={lang} kinds={["products", "setup"]} className="mb-3" />}
 
+        {loading && <NoneShape of="orders" />}
         {noOrders ? (
           <EmptyState
             icon={<TwoTone {...IC.orders} size={48} />}
@@ -1329,14 +1356,14 @@ export function Orders() {
                           <span className="ob-ck" />
                         </button>
                       )}
-                      <span className="n">{loading ? "" : ofN ? list.length : Math.max(list.length, counts[k as Stage])}</span>
+                      <span className="n">{countOf(k, list)}</span>
                     </h3>
                     {loading ? (
-                      [0, 1].map((i) => <Skeleton key={i} className="mb-2 h-[86px] w-full !rounded-[14px]" />)
+                      <OrderCardsShape />
                     ) : list.length ? (
                       list.map((x, i) => (
+                        <Fragment key={keyOf(x)}>
                         <OrderCard
-                          key={keyOf(x)}
                           row={x}
                           lang={lang}
                           index={i}
@@ -1355,6 +1382,10 @@ export function Orders() {
                             setOver(null);
                           }}
                         />
+                        {/* a phone only: the next step without opening the order or dragging it (a sibling, as the card is
+                            itself a button) */}
+                        {!selMode && <NextStep row={x} index={i} lang={lang} onPress={() => { const to = nextStage(x.status); if (to) askMove(x, to); else askArchive(x); }} />}
+                        </Fragment>
                       ))
                     ) : hasOlder(k) ? (
                       <div className="ob-empty-col">
@@ -1365,12 +1396,13 @@ export function Orders() {
                         {moreFailed && moreOf === k && <p role="alert" className="mt-2 text-rose-600">{o.moreFailed}</p>}
                       </div>
                     ) : (
-                      <div className="ob-empty-col">{b.dropHere}</div>
+                      <div className="ob-empty-col"><ByScreen wide={b.dropHere} phone={b.emptyStage} /></div>
                     )}
                   </section>
                 );
               })}
             </div>
+            <StageTabs board={boardRef} label={b.stages} stages={columns.map(({ k, list }) => ({ k, label: o.statuses[k], n: countOf(k, list) }))} />
             {/* the archive box under the board: drop a delivered order on it, or click it to open the Archive page. */}
             <div className="ob-archrow">
             <button
@@ -1395,7 +1427,7 @@ export function Orders() {
               <span className="as-ic"><TwoTone {...IC.archive} size={30} /></span>
               <span className="as-t">
                 <b>{b.archive}</b>
-                <small>{!drag ? b.archiveIdle : drag.status === "delivered" ? b.archiveDrop : b.archiveNope}</small>
+                <small className={drag ? undefined : "max-md:hidden"}>{!drag ? b.archiveIdle : drag.status === "delivered" ? b.archiveDrop : b.archiveNope}</small>
               </span>
               <span className="as-go">
                 {b.archiveOpen} <span aria-hidden>{lang === "ar" ? "←" : "→"}</span>
@@ -1420,8 +1452,8 @@ export function Orders() {
                 <button key={k} type="button" className="ob-chip" aria-pressed={chip === k} onClick={() => setChip(k)}>{l}</button>
               ))}
             </div>
-            {chip === "arch" && <p className="ob-note">{rule}</p>}
-            <table className="ob-table dk-money-tbl">
+            {chip === "arch" && <p className="ob-note"><ByScreen wide={ruleOf(b)} phone={ruleOf(b.phone)} /></p>}
+            <table className="ob-table dk-money-tbl dk-order-tbl">
               <thead>
                 <tr>
                   {selMode && (
@@ -1548,7 +1580,7 @@ export function Orders() {
       {printQueue.length > 0 && <OrderInvoice key={keyOf(printQueue[0])} order={printQueue[0]} lang={lang} onClose={() => setPrintQueue((q) => q.slice(1))} />}
 
       {confirmDelete && current && (
-        <div className="ob-over fixed inset-0 z-[96] grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && closeDelete()}>
+        <div className="ob-over fixed inset-0 z-[96] grid place-items-center max-md:grid-cols-[minmax(0,1fr)] overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && closeDelete()}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1674,7 +1706,7 @@ export function Orders() {
           const whyText = why === "sold" ? o.deleteSold : why === "checking" ? o.deleteChecking : why === "failed" ? o.deleteCheckFailed : "";
           return (
             <div>
-              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">{o.delete}</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm max-md:min-h-[44px] font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">{o.delete}</button>
               {whyText && <p id="o-delete-why" className="mt-1.5 text-xs text-muted">{whyText}</p>}
             </div>
           );

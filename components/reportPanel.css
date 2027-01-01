@@ -212,3 +212,8 @@
   .rp-cr .rp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; padding: 20px 22px; align-items: start; }
   .rp-cr .rp-form > .rp-pick { grid-column: 1 / -1; }
 }
+
+/* a phone: room for a thumb */
+@media (max-width: 767.98px) {
+  .rp-cr .rp-close { width: 44px; height: 44px; }
+}

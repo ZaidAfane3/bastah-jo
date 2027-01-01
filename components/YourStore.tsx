@@ -337,7 +337,7 @@ function Showcase({ lang, t }: { lang: Lang; t: Words }) {
             type="button"
             onClick={() => pick(i)}
             aria-pressed={at === i}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${at === i ? "bg-ink text-onink ring-ink" : "bg-card text-fg ring-fg/15 hover:ring-primary/50"}`}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition max-sm:min-h-[44px] ${at === i ? "bg-ink text-onink ring-ink" : "bg-card text-fg ring-fg/15 hover:ring-primary/50"}`}
           >
             {e.name[lang]}
           </button>
@@ -348,7 +348,7 @@ function Showcase({ lang, t }: { lang: Lang; t: Words }) {
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? t.pause : t.play}
             title={playing ? t.pause : t.play}
-            className="grid h-9 w-9 place-items-center rounded-full bg-card text-fg ring-1 ring-fg/15 transition hover:ring-primary/50"
+            className="grid h-9 w-9 place-items-center rounded-full bg-card text-fg ring-1 ring-fg/15 transition hover:ring-primary/50 max-sm:h-[44px] max-sm:w-[44px]"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
               {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5.5v13l11-6.5z" />}

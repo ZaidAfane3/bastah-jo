@@ -123,7 +123,7 @@ export function StoreDesign() {
                   e.preventDefault();
                   open();
                 }}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand px-[22px] py-3 text-sm font-semibold text-onink transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand px-[22px] py-3 max-md:min-h-[44px] text-sm font-semibold text-onink transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
               >
                 {extIcon}
                 {w.open}
@@ -166,10 +166,10 @@ export function StoreDesign() {
         </section>
 
         <div className="mt-[18px] flex animate-[sp-up_.7s_cubic-bezier(.22,1,.36,1)_.08s_both] flex-wrap gap-2.5">
-          <Link href="/themes/mine" className="inline-flex items-center rounded-full border border-dk-line bg-white px-[18px] py-2.5 text-[13px] font-semibold transition hover:bg-dk-soft">
+          <Link href="/themes/mine" className="inline-flex items-center rounded-full border border-dk-line bg-white px-[18px] py-2.5 max-md:min-h-[44px] text-[13px] font-semibold transition hover:bg-dk-soft">
             {w.mine}
           </Link>
-          <Link href="/themes" className="inline-flex items-center rounded-full border border-dk-line bg-white px-[18px] py-2.5 text-[13px] font-semibold transition hover:bg-dk-soft">
+          <Link href="/themes" className="inline-flex items-center rounded-full border border-dk-line bg-white px-[18px] py-2.5 max-md:min-h-[44px] text-[13px] font-semibold transition hover:bg-dk-soft">
             {w.store}
           </Link>
         </div>

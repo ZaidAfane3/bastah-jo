@@ -10,6 +10,7 @@ import { DkIcon } from "./dash/Icon";
 import { agoText, dateText } from "./jordanTime";
 import { usePrefs } from "./Prefs";
 import { TwoTone } from "./Settings";
+import { SetupShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { connectionWords } from "./useConnections";
 
@@ -94,9 +95,12 @@ export function ClaudeBody({ lang, state, going = [], onDisconnect }: { lang: La
     return (
       <div role="status" className={`${card} mt-[18px]`}>
         <span className="sr-only">{copy[lang].loading}</span>
-        <Skeleton className="h-5 w-48 max-w-full" />
-        <Skeleton className="mt-5 h-[62px] w-full" />
-        <Skeleton className="mt-5 h-24 w-full" />
+        <Skeleton className="h-5 w-48 max-w-full max-md:hidden" />
+        <Skeleton className="mt-5 h-[62px] w-full max-md:hidden" />
+        <Skeleton className="mt-5 h-24 w-full max-md:hidden" />
+        <div className="md:hidden">
+          <SetupShape claude />
+        </div>
       </div>
     );
   const { allowed, apps } = state.answer;

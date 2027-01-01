@@ -6,6 +6,7 @@ import { card, head } from "./ClaudeSettings";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { DashboardBar } from "./DashboardBar";
+import { PayPlanShape } from "./DashSkeleton";
 import { dkBtn } from "./dash/Button";
 import { toast } from "./dash/Toast";
 import { demoActive } from "./demoSandbox";
@@ -31,6 +32,7 @@ import { useSaveState } from "./saveState";
 import { receiptWords, TransferReceipt, useReceipt, type ReceiptUpload } from "./TransferReceipt";
 import { whyRefused } from "./whyRefused";
 import { RefusedReason, StatusMark } from "./payLook";
+import { thumbArea } from "./touchArea";
 
 /* Paying for a plan by CliQ, /settings/plan (owner, 28 Dec 2026; the rules: planPay.ts): he picks a plan and sees what
    the payment does, sends the money from his bank's app, uploads the transfer's receipt (TransferReceipt.tsx), and only then
@@ -339,15 +341,20 @@ export function PayPlanBody({ lang, state, asked, local = false, topRef, onPick,
     );
   if (state.is === "loading")
     return (
-      <div role="status" className="grid gap-[18px]">
+      <div role="status">
         <span className="sr-only">{c.loading}</span>
-        <div className={card}>
-          <Skeleton className="h-5 w-48 max-w-full" />
-          <Skeleton className="mt-5 h-40 w-full" />
+        <div className="grid gap-[18px] max-md:hidden">
+          <div className={card}>
+            <Skeleton className="h-5 w-48 max-w-full" />
+            <Skeleton className="mt-5 h-40 w-full" />
+          </div>
+          <div className={card}>
+            <Skeleton className="h-5 w-40 max-w-full" />
+            <Skeleton className="mt-5 h-48 w-full" />
+          </div>
         </div>
-        <div className={card}>
-          <Skeleton className="h-5 w-40 max-w-full" />
-          <Skeleton className="mt-5 h-48 w-full" />
+        <div className="md:hidden">
+          <PayPlanShape />
         </div>
       </div>
     );
@@ -452,7 +459,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
           </p>
         </div>
       )}
-      <PlansLink lang={lang} className="mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <PlansLink lang={lang} className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
         {c.compare}
       </PlansLink>
     </section>

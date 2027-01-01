@@ -75,7 +75,7 @@ export function DeviceSwitch({ lang, phone, set }: { lang: Lang; phone: boolean;
       onClick={() => set(on)}
       title={label}
       aria-label={label}
-      className={`grid h-8 w-10 place-items-center rounded-lg transition ${phone === on ? "bg-primary/15 text-primary" : "text-muted hover:bg-fg/10 hover:text-fg"}`}
+      className={`grid h-8 w-10 place-items-center rounded-lg transition max-md:h-[44px] ${phone === on ? "bg-primary/15 text-primary" : "text-muted hover:bg-fg/10 hover:text-fg"}`}
     >
       {icon}
     </button>

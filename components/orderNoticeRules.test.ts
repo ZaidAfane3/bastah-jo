@@ -1,6 +1,6 @@
 /* The starting words of a store's order emails, by how the order reaches its customer */
 import { describe, expect, it } from "vitest";
-import { NOTICE_DEFAULTS, NOTICE_STEPS, NOTICE_WAY_DEFAULTS, noticeTooLong, noticeWay, noticeWordsFor, type NoticeText } from "./orderNoticeRules";
+import { NOTICE_DEFAULTS, NOTICE_STEPS, NOTICE_WAY_DEFAULTS, noticeStep, noticeTooLong, noticeWay, noticeWordsFor, sentStep, type NoticeText } from "./orderNoticeRules";
 
 const DELIVERY = /on its way|out for delivery|delivered|has arrived|توصيل|وصل|الطريق/;
 
@@ -25,6 +25,9 @@ describe("order emails", () => {
   });
   it("a delivered order keeps its words, and his own words always win", () => {
     expect(noticeWordsFor("confirmed", null, "en")).toEqual(NOTICE_DEFAULTS.confirmed.en);
+    /* (it has no words of the merchant's, and is none of the steps his page shows) */
+    expect(noticeWordsFor("cancelled", null, "en").subject).toBe("Your order {order} was cancelled");
+    expect([noticeStep("cancelled"), sentStep("cancelled"), sentStep("shipping"), sentStep("x")]).toEqual([null, "cancelled", "shipping", null]);
     const his: NoticeText = { ar: { subject: "عنواني", body: "" }, en: { subject: "", body: "My words" } };
     expect(noticeWordsFor("delivered", his, "en", "pickup")).toEqual({ subject: "Your order {order} is complete", body: "My words" });
     expect(noticeWordsFor("delivered", his, "ar", "none").subject).toBe("عنواني");

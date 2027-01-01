@@ -60,14 +60,14 @@ export function ReasonLine<R extends string>({ why, reasons, w, box }: {
   box: "bg-page" | "bg-card";
 }) {
   return (
-    <div className="mt-4 flex items-center gap-2 text-sm">
+    <div className="mt-4 flex items-center gap-2 text-sm max-sm:flex-wrap">
       <label htmlFor="unsub-reason" className="shrink-0 text-muted">{w.reason}</label>
       <select
         id="unsub-reason"
         value={why.reason}
         onChange={(e) => void why.pick(e.target.value as R | "")}
         disabled={why.thanked || why.telling}
-        className={`h-9 min-w-0 flex-1 rounded-lg border border-control ${box} px-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-70`}
+        className={`h-9 min-w-0 flex-1 rounded-lg border max-sm:h-[44px] max-sm:basis-full border-control ${box} px-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-70`}
       >
         <option value="">{w.reasonNone}</option>
         {reasons.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}

@@ -110,3 +110,8 @@
    now at the left */
 .cl[dir="ltr"] .cl-contact { text-align: left; }
 .cl[dir="ltr"] .cl-link::before { transform-origin: left center; }
+
+/* on a phone: the filter on a thumb's height */
+@media (max-width: 767.98px) {
+  .cl-tab { height: 44px; border-radius: 22px; }
+}

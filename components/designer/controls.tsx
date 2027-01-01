@@ -61,7 +61,7 @@ export function Blocked({ when, why, fix, children }: { when: boolean; why: stri
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="relative flex cursor-pointer items-center justify-between gap-4 py-1">
+    <label className="relative flex cursor-pointer items-center justify-between gap-4 py-1 max-md:min-h-[44px]">
       <span className="text-sm font-medium">{label}</span>
       <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span

@@ -16,6 +16,7 @@ import { LaunchRibbon, RIBBON_CUT_MS } from "./LaunchRibbon";
 import { shipServes, usePublicSettings } from "./platformPublic";
 import { liveMissing, SellNeeds, setupComesFirst, useSellReady } from "./ReadyToSell";
 import { MAX_MONEY, money, typedMoney } from "./records";
+import { HOME_ROOM } from "./listShapes";
 import { Skeleton } from "./Skeleton";
 import { percentChange, rateChange, reachedPercent, toFils } from "./storeNumbers";
 import { useHomeFigures } from "./homeFigures";
@@ -423,6 +424,17 @@ export function Dashboard() {
   /* what stands over the cards is known: his plan's line and the setup's ribbon */
   const planKnown = usePlan() !== null;
   const planFailed = usePlanFailed();
+  /* on a phone a block starts with the room kept for it (false: still waiting), and what it takes once read is kept for the
+     next visit (true); neither for one that failed or is being filled in */
+  const started = !!now;
+  const read = {
+    nums: numbersFailed ? null : started && !numbersLoading && (!visitors.on || visitors.loaded),
+    goal: goalSaved.state === "failed" || goalOpen ? null : goalSaved.state !== "loading",
+    latest: numbersFailed ? null : started && !numbersLoading,
+    hour: started && (!visitors.on || (visitors.loaded && (!!realVisits || null))),
+    carts: carts.failed ? null : started && (!carts.on || !!carts.sums),
+  };
+  const hold = (b: keyof typeof read) => ({ cls: read[b] === false ? HOME_ROOM[b] : "", room: read[b] ? b : undefined });
   const room = useHomeRoom(setupRead && (planKnown || planFailed), lang);
 
   /* ---------- The setup card ---------- */
@@ -520,8 +532,9 @@ export function Dashboard() {
           </p>
         )}
 
-        {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. */}
-        <div {...room.greet} className={rise}>
+        {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. On a phone
+            the date and the switch share the first row, and the line under the name goes: the summary's own title says it. */}
+        <div {...room.greet} className={`${rise} ${room.greetClass} max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2`}>
           <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-3.5 py-[7px] text-[12.5px] font-semibold text-brand-deep">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="dh-ic">
               <path className="tn" stroke="none" d="M4 9.15L12 3l8 6.15V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
@@ -529,9 +542,10 @@ export function Dashboard() {
             </svg>
             <span className={dated}>{todayText}</span>
           </span>
-          <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-[32px] font-bold leading-[1.2]">
+          <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4 max-md:contents">
+            <div className="max-md:order-last max-md:w-full">
+              {/* on a phone as tall before the name is known: its script font makes the line taller */}
+              <h1 className="text-[32px] font-bold leading-[1.2] max-md:min-h-[35.9px] max-md:rtl:min-h-[48.3px]">
                 {name ? (
                   <>
                     {h.welcome.split("{name}")[0]}
@@ -542,11 +556,11 @@ export function Dashboard() {
                   h.welcomeNoName
                 )}
               </h1>
-              <p className="mt-1.5 text-muted">{h.welcomeSub}</p>
+              <p className="mt-1.5 text-muted max-md:hidden">{h.welcomeSub}</p>
             </div>
             <div role="group" aria-label={h.summaryTitle.replace("{month}", monthYear)} className="inline-flex gap-0.5 rounded-full bg-soft p-[3px]">
               {(["monthly", "daily"] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setTip(null); }} className={`rounded-full px-[13px] py-[5px] text-[12.5px] transition max-md:relative max-md:min-h-[38px] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[3px] max-md:after:content-[''] ${mode === m ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                   {m === "daily" ? h.daily : h.monthly}
                 </button>
               ))}
@@ -636,7 +650,7 @@ export function Dashboard() {
               {/* Totals: the month's four figures in one row, each with its two-tone icon and its change badge. As in the
                   mock-up, each takes the room its figure needs (spread across the row), so a long amount and its badge
                   stay on one line; two by two on a narrow screen. */}
-              <div className="grid grid-cols-2 gap-3.5 border-t border-fg/10 pt-4 min-[900px]:flex min-[900px]:justify-between min-[900px]:gap-2.5" aria-busy={numbersLoading || undefined}>
+              <div data-room={hold("nums").room} className={`grid grid-cols-2 gap-3.5 border-t border-fg/10 pt-4 min-[900px]:flex min-[900px]:justify-between min-[900px]:gap-2.5 ${hold("nums").cls}`} aria-busy={numbersLoading || undefined}>
                 {([
                   /* a signed-in store: this month's visits (each day's added up); a store that is not signed in has no
                      public store to count, so it says so rather than show a 0 */
@@ -675,7 +689,8 @@ export function Dashboard() {
                     <div className="min-w-0">
                       <p className="text-xs text-muted">{m.title}</p>
                       {m.loading ? (
-                        <Skeleton className="mt-1 h-7 w-24" />
+                        /* (a phone: with the room of the change badge under the number, which most stores have) */
+                        <Skeleton className="mt-1 h-7 w-24 max-md:mb-[20.5px]" />
                       ) : m.failed ? (
                         /* not a 0: the number is not known */
                         <p className="dk-kpi text-[22px] text-muted">-</p>
@@ -684,7 +699,7 @@ export function Dashboard() {
                       ) : (
                         <div className="flex flex-wrap items-center gap-x-1.5 whitespace-nowrap">
                           {m.money ? (
-                            <Jod num={<AnimatedNumber value={m.value} decimals={moneyDecimals(m.value, MERCHANT_MONEY)} />} lang={lang} className="flex items-center gap-x-1.5" numAs="b" numClass="dk-kpi text-[22px] tabular-nums" curClass="text-xs font-medium text-muted" />
+                            <Jod num={<AnimatedNumber value={m.value} decimals={moneyDecimals(m.value, MERCHANT_MONEY)} />} lang={lang} className="flex items-center gap-x-1.5 max-md:flex-wrap" numAs="b" numClass="dk-kpi text-[22px] tabular-nums" curClass="text-xs font-medium text-muted" />
                           ) : (
                             <b dir="ltr" className="dk-kpi text-[22px] tabular-nums"><AnimatedNumber value={m.value} /></b>
                           )}
@@ -699,9 +714,9 @@ export function Dashboard() {
             </div>
 
             {/* Monthly goal: the bar (Lavender), the month's sales against it and the percent */}
-            <div className="mt-4 border-t border-fg/10 pt-4">
+            <div data-room={hold("goal").room} className={`mt-4 border-t border-fg/10 pt-4 ${hold("goal").cls}`}>
               {goalSaved.state === "loading" ? (
-                <Skeleton className="h-[70px] w-full" />
+                <Skeleton className="h-[70px] w-full max-md:h-full" />
               ) : goalSaved.state === "failed" ? (
                 <KindFailed lang={lang} />
               ) : goal > 0 && !goalOpen ? (
@@ -715,7 +730,7 @@ export function Dashboard() {
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs text-muted">
                     <span ref={grow.pct}>0%</span>
-                    <button type="button" onClick={openGoal} className="text-[12.5px] font-semibold text-brand-deep hover:underline hover:underline-offset-[3px]">{h.goalChange}</button>
+                    <button type="button" onClick={openGoal} className="text-[12.5px] font-semibold text-brand-deep hover:underline hover:underline-offset-[3px] max-md:-my-2.5 max-md:min-h-[44px] max-md:ps-6">{h.goalChange}</button>
                   </div>
                 </div>
               ) : goalOpen ? (
@@ -739,10 +754,10 @@ export function Dashboard() {
                       <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">{cur}</span>
                     </div>
                     {/* the bar is always Bastah's colours (owner, 16 Dec 2026) */}
-                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="dh-ink rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
+                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="dh-ink rounded-full px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-5 disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
                     {/* changing a saved goal can be given up: the old one stays */}
                     {goal > 0 && (
-                      <button type="button" onClick={() => leaveGoal(closeGoal)} className="rounded-full border border-fg/15 bg-card px-3 py-1.5 text-xs font-semibold transition hover:bg-soft">
+                      <button type="button" onClick={() => leaveGoal(closeGoal)} className="rounded-full border border-fg/15 bg-card px-3 py-1.5 text-xs font-semibold transition hover:bg-soft max-md:min-h-[44px]">
                         {w.cancel}
                       </button>
                     )}
@@ -761,19 +776,20 @@ export function Dashboard() {
                       <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{h.goalHint}</p>
                     </div>
                   </div>
-                  <button type="button" onClick={openGoal} className="mt-3 rounded-full border border-brand/55 px-3 py-1.5 text-xs font-semibold text-brand-deep transition hover:border-brand hover:bg-brand hover:text-onink">{h.goalBtn}</button>
+                  <button type="button" onClick={openGoal} className="mt-3 rounded-full border border-brand/55 px-3 py-1.5 max-md:min-h-[44px] max-md:px-5 text-xs font-semibold text-brand-deep transition hover:border-brand hover:bg-brand hover:text-onink">{h.goalBtn}</button>
                 </div>
               )}
             </div>
 
             <div className="mt-3.5">
-              <a href="/reports" className="dh-link">{h.viewReports}<span aria-hidden className="dh-arw">→</span></a>
+              <a href="/reports" className="dh-link max-md:-my-2 max-md:inline-flex max-md:min-h-[44px] max-md:items-center">{h.viewReports}<span aria-hidden className="dh-arw">→</span></a>
             </div>
           </section>
 
-          {/* the side column: the last hour's visitors above the abandoned carts, each at its own height */}
-          <div className="grid min-w-0 content-start gap-[18px] lg:col-span-4 lg:row-span-2">
-            <section className={`${card} ${rise} flex flex-col`} style={reveal(".12s")}>
+          {/* the side column: the last hour's visitors above the abandoned carts, each at its own height (on a phone after
+              the latest orders) */}
+          <div className="grid min-w-0 content-start gap-[18px] max-md:order-last lg:col-span-4 lg:row-span-2">
+            <section data-room={hold("hour").room} className={`${card} ${rise} flex flex-col ${hold("hour").cls}`} style={reveal(".12s")}>
               <div className="flex items-center justify-between gap-2.5">
                 <p className="text-xs text-muted">{h.lastHourTitle}</p>
                 {visitors.on && <RefreshButton busy={!!busy.hour} onClick={() => refresh("hour")} label={r.refresh} title={refreshTitle("hour")} />}
@@ -830,7 +846,7 @@ export function Dashboard() {
             </section>
 
             {/* Abandoned carts: the carts he can still remind (no order ended them yet) and what is waiting in them */}
-            <section className={`min-w-0 rounded-[18px] bg-soft p-5 ${rise} flex flex-col`} style={reveal(".2s")}>
+            <section data-room={hold("carts").room} className={`min-w-0 rounded-[18px] bg-soft p-5 ${rise} flex flex-col ${hold("carts").cls}`} style={reveal(".2s")}>
               <div className={head}>
                 <h2 className="text-base font-semibold">{h.cartsTitle}</h2>
                 {carts.on && <RefreshButton busy={!!busy.carts} onClick={() => refresh("carts")} label={r.refresh} title={refreshTitle("carts")} />}
@@ -859,25 +875,25 @@ export function Dashboard() {
                     <span className="text-[13px] text-muted">{h.cartsWaiting}</span>
                     <b className="tabular-nums"><Jod n={carts.sums?.openValue ?? 0} lang={lang} fixed curAs="span" /></b>
                   </div>
-                  <a href="/marketing/abandoned-carts" className="dh-ink inline-flex items-center rounded-full px-4 py-[9px] text-[13px] font-semibold transition hover:-translate-y-px">{h.cartsRemind}</a>
+                  <a href="/marketing/abandoned-carts" className="dh-ink inline-flex items-center rounded-full px-4 py-[9px] text-[13px] font-semibold transition hover:-translate-y-px max-md:min-h-[44px]">{h.cartsRemind}</a>
                 </div>
               )}
             </section>
           </div>
 
           {/* Latest orders: the newest five, each opening on the Orders page */}
-          <section className={`${card} ${rise} flex flex-col lg:col-span-8`} style={reveal(".16s")}>
+          <section data-room={hold("latest").room} className={`${card} ${rise} flex flex-col lg:col-span-8 ${hold("latest").cls}`} style={reveal(".16s")}>
             <div className={head}>
               <h2 className="text-base font-semibold">{h.latestTitle}</h2>
               <div className="flex items-center gap-2.5">
-                <a href="/orders" className="dh-link">{h.allOrders}<span aria-hidden className="dh-arw">→</span></a>
+                <a href="/orders" className="dh-link max-md:-my-2 max-md:inline-flex max-md:min-h-[44px] max-md:items-center">{h.allOrders}<span aria-hidden className="dh-arw">→</span></a>
                 <RefreshButton busy={!!busy.orders} onClick={() => refresh("orders")} label={r.refresh} title={refreshTitle("orders")} />
               </div>
             </div>
             <div className={`flex flex-1 flex-col transition-opacity duration-300 ${busy.orders ? "opacity-40" : ""}`}>
               {numbersLoading ? (
                 <div aria-busy="true" className="space-y-2">
-                  {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 w-full" />)}
+                  {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 w-full max-md:h-[65.8px]" />)}
                 </div>
               ) : numbersFailed && !latest.length ? (
                 <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
@@ -886,7 +902,7 @@ export function Dashboard() {
                 </div>
               ) : latest.length ? (
                 <div className="overflow-x-auto">
-                  <table className="dk-money-tbl w-full border-collapse text-[13px]">
+                  <table className="dk-money-tbl dk-order-tbl w-full border-collapse text-[13px]">
                     <thead>
                       <tr>
                         {h.cols.map((c, i) => (

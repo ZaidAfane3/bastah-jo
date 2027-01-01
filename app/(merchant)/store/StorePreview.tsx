@@ -53,10 +53,10 @@ const staffNowWords = {
    a banner on top that is always there and leads back to the launch steps. */
 /* What the server read in the address (app/(merchant)/store/page.tsx): a ready theme to preview (?theme=<id>) or the original design
    (?original=1). Those are known without this browser's storage, so the page's first HTML is already that store's own
-   loading screen. */
+   loading screen. `phone`: the server saw a phone, so that loading screen is the phone layout. */
 export type PreviewAddress = { theme?: string; original?: boolean };
 
-export function StorePreview({ preview = false, address }: { preview?: boolean; address?: PreviewAddress }) {
+export function StorePreview({ preview = false, address, phone = false }: { preview?: boolean; address?: PreviewAddress; phone?: boolean }) {
   const { lang } = usePrefs();
   const b = banner[lang];
   const [config, setConfig] = useState<StorefrontConfig>(defaultConfig);
@@ -232,7 +232,7 @@ export function StorePreview({ preview = false, address }: { preview?: boolean; 
   if (!ready || !stocked || !courierKnown || (own && !plan && !planUnread && onServer()) || (own && pause.state === "loading") || (mine && setup.state === "loading")) {
     return (
       <div role="status" aria-label="Loading" className="min-h-screen bg-white">
-        {early && <StorefrontTheme skeleton config={early.config} products={early.products} store={early.store} />}
+        {early && <StorefrontTheme skeleton firstWidth={phone ? 390 : undefined} config={early.config} products={early.products} store={early.store} />}
       </div>
     );
   }

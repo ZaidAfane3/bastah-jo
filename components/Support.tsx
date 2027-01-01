@@ -14,6 +14,7 @@ import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required"
 import { ACCOUNT_LIMITS, cleanTickets, ticketKind, TICKET_MIN, TICKET_PICTURES, type Ticket } from "./safeAccount";
 import { createTicket, fetchTickets, pictureUrl, setTicketOpen, type ServerTicket } from "./ticketsApi";
 import { usePageTitle } from "./pageTitle";
+import { TicketsShape } from "./DashSkeleton";
 import { Skeleton } from "./Skeleton";
 import { draftOwner, dropDraft, HeldSendBar, heldWords, keepDraft, takeDraft, useHeldSend } from "./heldSend";
 import { pageText, useMerchant } from "./FromBastah";
@@ -32,6 +33,7 @@ import { toast } from "./dash/Toast";
 import { SEARCH_BOX_MAX } from "./limits";
 import { failText, field, kindBadge, readTicketPictures, statusTag, ticketWhen, xIcon } from "./supportParts";
 import { ThreadView } from "./SupportThread";
+import { secondTap } from "./secondTap";
 
 /* Support tickets. Signed in (and not in the tour), tickets go to Bastah (app/api/tickets): the list comes from the
    server, a ticket opens as a conversation with Bastah's replies, and the merchant answers there. In the tour or signed
@@ -179,6 +181,15 @@ export function Support() {
   const [loadError, setLoadError] = useState(false);
   const [ready, setReady] = useState(false);
   const [creating, setCreating] = useState(false);
+  /* when the new ticket's panel closed: the second tap of a double tap on "Create ticket" lands on the list behind it
+     and opened another ticket (secondTap.ts) */
+  const closedAt = useRef(0);
+  useEffect(() => {
+    if (!creating) return;
+    return () => {
+      closedAt.current = Date.now();
+    };
+  }, [creating]);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState(0);
   const [message, setMessage] = useState("");
@@ -644,7 +655,10 @@ export function Support() {
 
   /* the table as the mock-up's (.mp-t): soft heading row, 14px cells */
   const th = "whitespace-nowrap border-b border-dk-line bg-dk-soft px-[14px] py-3 text-start font-display text-xs font-semibold text-dk-muted";
-  const td = "px-[14px] py-[14px] align-middle text-sm";
+  const td = "px-[14px] py-[14px] align-middle text-sm max-md:p-0";
+  /* on a phone a ticket is a small block instead of a row wider than the screen: its words, then its kind, status and
+     time, then its buttons */
+  const row = "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:p-3.5 max-md:[&>td:first-child]:w-full max-md:[&>td:last-child]:w-full";
 
   return (
     <div className="dash min-h-screen bg-page">
@@ -673,9 +687,10 @@ export function Support() {
           }
         />
 
-        <section className="dk-card dk-reveal mt-6 p-[18px]">
+        {/* on a phone his tickets come before the help articles */}
+        <section className="dk-card dk-reveal mt-6 p-[18px] max-md:mt-0 max-md:flex max-md:flex-col">
           {/* the reply time, help articles and drafts are the app's own (kept: the owner's choice) */}
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink">{clockIcon}{SUPPORT_REPLY[lang]}</p>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink max-md:self-start">{clockIcon}{SUPPORT_REPLY[lang]}</p>
 
           <HelpArticles />
 
@@ -728,19 +743,20 @@ export function Support() {
             />
           )}
 
+          {server && remote === null && !loadError && <TicketsShape />}
           {(count > 0 || (server && (remote === null || loadError))) && (
-            <div className="mt-4 overflow-x-auto rounded-[18px] border border-dk-line">
+            <div className={`mt-4 overflow-x-auto rounded-[18px] border border-dk-line ${server && remote === null && !loadError ? "max-md:hidden" : ""}`}>
               {shownCount > 0 && (
-                <table className="w-full min-w-[760px] border-collapse">
-                  <thead>
+                <table className="w-full min-w-[760px] border-collapse max-md:block max-md:min-w-0">
+                  <thead className="max-md:hidden">
                     <tr>{(server ? sv.cols : s.cols).map((c) => <th key={c} className={th}>{c}</th>)}</tr>
                   </thead>
-                  <tbody className="divide-y divide-dk-line">
+                  <tbody className="divide-y divide-dk-line max-md:block" onClickCapture={(e) => secondTap(closedAt.current) && e.stopPropagation()}>
                     {server
                       ? shownRemote.map((t) => {
                           const kind = kindOfRemote(t);
                           return (
-                            <tr key={t.number} onClick={() => setOpenNo(t.number)} className={`cursor-pointer transition-colors hover:bg-dk-soft/60 ${flash === t.number ? "dk-flash" : ""}`}>
+                            <tr key={t.number} onClick={() => setOpenNo(t.number)} className={`${row} cursor-pointer transition-colors hover:bg-dk-soft/60 ${flash === t.number ? "dk-flash" : ""}`}>
                               <td className={td}>
                                 <p className="flex flex-wrap items-center gap-1.5">
                                   <b className="font-display text-[13.5px] font-semibold">{t.subject}</b>
@@ -771,7 +787,7 @@ export function Support() {
                       : shown.map((t) => {
                           const kind = ticketKind(t);
                           return (
-                            <tr key={t.id} className={`transition-colors hover:bg-dk-soft/60 ${flash === t.id ? "dk-flash" : ""}`}>
+                            <tr key={t.id} className={`${row} transition-colors hover:bg-dk-soft/60 ${flash === t.id ? "dk-flash" : ""}`}>
                               <td className={td}>
                                 <p className="flex flex-wrap items-center gap-1.5">
                                   <b className="font-display text-[13.5px] font-semibold">{t.subject}</b>
@@ -889,13 +905,14 @@ export function Support() {
           </div>
           {formError && <p role="alert" className="rounded-xl bg-dk-bad-tint px-3 py-2 text-sm text-dk-bad">{formError}</p>}
           {draftError && !leaveAsk && <p role="alert" className="rounded-xl bg-dk-bad-tint px-3 py-2 text-sm text-dk-bad">{draftError}</p>}
-          <button type="submit" disabled={busy} className={dkBtn("ink", "md", "mt-1 h-[46px] w-full px-[22px]")}>{busy ? sv.sending : s.send}</button>
+          {/* on a phone it stays in sight at the bottom of the form, over the fields scrolled under it */}
+          <button type="submit" disabled={busy} className={dkBtn("ink", "md", "mt-1 h-[46px] w-full px-[22px] max-md:sticky max-md:bottom-[-10px] max-md:z-[1] max-md:shadow-[0_0_0_10px_rgb(var(--card))]")}>{busy ? sv.sending : s.send}</button>
         </form>
       </Drawer>
 
       {/* leaving the form with words not sent: asked in the page (the dashboard never uses the browser's own windows) */}
       {leaveAsk && (
-        <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-dk-ink/40 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && setLeaveAsk(null)}>
+        <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-dk-ink/40 p-4 max-md:grid-cols-[minmax(0,1fr)] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && setLeaveAsk(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="leave-ask" aria-describedby="leave-body" className="dash my-8 w-full max-w-md rounded-3xl bg-card p-6 text-fg shadow-2xl ring-1 ring-fg/10">
             <p id="leave-ask" className="text-base font-bold leading-relaxed">{dw.leaveAsk}</p>
             <p id="leave-body" className="mt-1 text-sm text-muted">{dw.leaveBody}</p>
@@ -931,7 +948,7 @@ export function Support() {
         </div>
       )}
       {deleteAsk && (
-        <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-dk-ink/40 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && setDeleteAsk(null)}>
+        <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-dk-ink/40 p-4 max-md:grid-cols-[minmax(0,1fr)] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && setDeleteAsk(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="delete-draft-ask" aria-describedby="delete-draft-body" className="dash my-8 w-full max-w-md rounded-3xl bg-card p-6 text-fg shadow-2xl ring-1 ring-fg/10">
             <p id="delete-draft-ask" className="text-base font-bold leading-relaxed">{dw.deleteAsk}</p>
             <p id="delete-draft-body" className="mt-1 text-sm text-muted">
@@ -984,7 +1001,7 @@ function HelpArticles() {
 
   if (st.kind === "loading")
     return (
-      <div className="mt-5 border-t border-fg/10 pt-5" aria-busy="true">
+      <div className="mt-5 border-t border-fg/10 pt-5 max-md:order-last" aria-busy="true">
         <div className="h-4 w-32 animate-pulse rounded-full bg-fg/10 motion-reduce:animate-none" />
         <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-soft ring-1 ring-fg/10 motion-reduce:animate-none" />)}
@@ -994,7 +1011,7 @@ function HelpArticles() {
   if (!pages?.length) return null;
 
   return (
-    <section aria-labelledby="help-articles" className="mt-5 border-t border-fg/10 pt-5">
+    <section aria-labelledby="help-articles" className="mt-5 border-t border-fg/10 pt-5 max-md:order-last">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="help-articles" className="text-base font-bold">{w.title}</h2>
         <label className="relative block w-full sm:w-72">

@@ -29,6 +29,7 @@ import { PaymentMark } from "./PaymentMethodIcon";
 import { orderStatusName } from "./ordersContent";
 import { BASTAH_B } from "./bastahLogoArt";
 import { DateRangePicker } from "./dash/DatePicker";
+import { WalletCardShape } from "./listShapes";
 import { levelOf, deliveredText, ordersText, thresholdsOf, type WalletData, type WalletPay } from "./bastahCard";
 import { growIn, Icon, Line, shrinkOut, TICK, WalletGlyph, WalletToast, X_PATH, type Lang, type WalletToastMsg } from "./walletBits";
 import "./wallet.css";
@@ -501,9 +502,11 @@ export function Wallet() {
 /* ---------- loading: the store's card beside its figures, and the ways to pay under them, as grey shapes ---------- */
 function WalletWait() {
   return (
-    <div aria-busy="true" className="animate-pulse motion-reduce:animate-none [&_i]:block [&_i]:rounded-xl [&_i]:bg-fg/[0.07]">
+    <div aria-busy="true" className="animate-pulse motion-reduce:animate-none max-md:animate-none [&_i]:block [&_i]:rounded-xl [&_i]:bg-fg/[0.07]">
       <div className="wl-panel wl-hero">
-        <div className="wl-hero-top">
+        {/* a phone's is the same as the loading screen before it */}
+        <WalletCardShape />
+        <div className="wl-hero-top max-md:hidden">
           <i className="h-[164px] w-full max-w-[260px]" />
           <div className="grid gap-5">
             <i className="h-6 w-40 max-w-full" />

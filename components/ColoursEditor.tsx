@@ -255,7 +255,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
               disabled={used || colours.length >= COLOUR_MAX.count}
               aria-pressed={used}
               onClick={() => add(x)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${used ? "cursor-default border-transparent bg-dk-tint text-dk-brand-ink" : "border-dk-line bg-white text-dk-ink-2 hover:border-dk-ink-2"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-200 max-md:min-h-[40px] max-md:px-3 max-md:text-[13px] ${used ? "cursor-default border-transparent bg-dk-tint text-dk-brand-ink" : "border-dk-line bg-white text-dk-ink-2 hover:border-dk-ink-2"}`}
             >
               <span aria-hidden className="h-3 w-3 rounded-full border border-control" style={{ background: x.hex }} />
               {name}
@@ -284,8 +284,8 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                     <span aria-hidden className="h-7 w-7 rounded-full border border-control" style={{ background: c.hex }} />
                   </button>
                   {picker === c.id && (
-                    <div role="dialog" aria-label={w.swatch} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), setPicker(null))} className="absolute start-0 top-12 z-20 w-[244px] rounded-2xl border border-dk-line bg-white p-3 shadow-xl">
-                      <div className="grid grid-cols-7 gap-1.5">
+                    <div role="dialog" aria-label={w.swatch} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), setPicker(null))} className="absolute start-0 top-12 z-20 w-[244px] max-md:w-[296px] rounded-2xl border border-dk-line bg-white p-3 shadow-xl">
+                      <div className="grid grid-cols-7 max-md:grid-cols-6 gap-1.5">
                         {COLOUR_PRESETS.map((x) => (
                           <button
                             key={x.hex}
@@ -299,7 +299,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                               edit(c.id, { hex: x.hex, ...(presetOf(c) || !(c.ar.trim() || c.en.trim()) ? { ar: x.ar, en: x.en } : {}) });
                               setPicker(null);
                             }}
-                            className={`h-7 w-7 rounded-full border ${c.hex === x.hex ? "border-2 border-fg" : "border-control"}`}
+                            className={`h-7 w-7 max-md:h-10 max-md:w-10 rounded-full border ${c.hex === x.hex ? "border-2 border-fg" : "border-control"}`}
                             style={{ background: x.hex }}
                           />
                         ))}
@@ -341,13 +341,13 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                   </span>
                 )}
                 <div className="ms-auto flex items-center gap-1">
-                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${w.up}: ${named(c)}`} title={w.up} className="grid h-8 w-8 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink disabled:opacity-35">
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${w.up}: ${named(c)}`} title={w.up} className="grid h-8 w-8 place-items-center max-md:h-[44px] max-md:w-[44px] rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink disabled:opacity-35">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6" /></svg>
                   </button>
-                  <button type="button" disabled={i === colours.length - 1} onClick={() => move(i, 1)} aria-label={`${w.down}: ${named(c)}`} title={w.down} className="grid h-8 w-8 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink disabled:opacity-35">
+                  <button type="button" disabled={i === colours.length - 1} onClick={() => move(i, 1)} aria-label={`${w.down}: ${named(c)}`} title={w.down} className="grid h-8 w-8 place-items-center max-md:h-[44px] max-md:w-[44px] rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink disabled:opacity-35">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
                   </button>
-                  <button type="button" onClick={() => onChange(colours.filter((x) => x.id !== c.id))} aria-label={`${w.remove}: ${named(c)}`} title={w.remove} className="grid h-8 w-8 place-items-center rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
+                  <button type="button" onClick={() => onChange(colours.filter((x) => x.id !== c.id))} aria-label={`${w.remove}: ${named(c)}`} title={w.remove} className="grid h-8 w-8 place-items-center max-md:h-[44px] max-md:w-[44px] rounded-full border border-dk-line bg-white text-dk-muted transition hover:border-dk-ink-2 hover:text-dk-ink">
                     <XIcon />
                   </button>
                 </div>
@@ -386,7 +386,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
       )}
 
       {colours.length < COLOUR_MAX.count && (
-        <button type="button" onClick={() => add()} className="mt-3 text-[12.5px] font-semibold text-primary hover:underline">{w.add}</button>
+        <button type="button" onClick={() => add()} className="mt-3 text-[12.5px] font-semibold text-primary hover:underline max-md:min-h-[44px] max-md:text-sm">{w.add}</button>
       )}
 
       {/* clothing and shoes: a quantity for each size of each colour (rows: colours; columns: the sizes, in the form's order) */}
@@ -400,7 +400,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                 <tr>
                   <th scope="col" className="sr-only">{w.colour}</th>
                   {named0.map((n, k) => (
-                    <th key={k} scope="col" className="min-w-[64px] px-1 text-center font-semibold text-dk-muted" dir="auto">{n || "-"}</th>
+                    <th key={k} scope="col" className="min-w-[64px] max-md:min-w-[56px] px-1 text-center font-semibold text-dk-muted" dir="auto">{n || "-"}</th>
                   ))}
                   <th scope="col" className="px-1 text-center font-semibold text-dk-muted">{w.total}</th>
                 </tr>
@@ -408,7 +408,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
               <tbody>
                 {colours.map((c) => (
                   <tr key={c.id}>
-                    <th scope="row" className="whitespace-nowrap pe-2 text-start font-semibold">
+                    <th scope="row" className="whitespace-nowrap pe-2 text-start font-semibold max-md:sticky max-md:start-0 max-md:z-[1] max-md:max-w-[104px] max-md:whitespace-normal max-md:bg-card">
                       <span className="inline-flex items-center gap-1.5">
                         <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-control" style={{ background: c.hex }} />
                         <bdi>{named(c)}</bdi>
@@ -430,7 +430,7 @@ export function ColoursEditor({ lang, languages = "both", colours, onChange, siz
                             dir="ltr"
                             placeholder="0"
                             aria-label={`${w.qty}: ${named(c)}, ${n}`}
-                            className={`pp-field h-9 w-16 px-2 text-center ${none ? "!border-[#e8b4af] !bg-[#fdf3f2]" : ""}`}
+                            className={`pp-field h-9 w-16 max-md:w-[58px] px-2 max-md:px-1 text-center ${none ? "!border-[#e8b4af] !bg-[#fdf3f2]" : ""}`}
                           />
                         </td>
                       );
