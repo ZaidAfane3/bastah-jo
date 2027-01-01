@@ -302,7 +302,7 @@ app/          Next.js App Router: website pages, /diwan, public stores ([slug]),
               (components/Boot.tsx). The website's pages have no loading.tsx, so they are sent with their words in sight
               (app/publicHtml.test.tsx)
 components/   UI and shared logic: storefront/ (the store and its design JSON), designer/ (the store designer),
-              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages), store/ (reading and changing a store's data), the tour, the theme store
+              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages; what they all say about paying, delivery and order status is in `site/facts.ts`, and `site/publicWording.test.ts` fails when a page, `llms.txt` or `/SKILL.md` says something else), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
 scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore

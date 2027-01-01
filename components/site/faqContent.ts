@@ -1,5 +1,6 @@
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
 import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
+import { WAYS_TO_PAY } from "./facts";
 import { bi } from "./words";
 
 /* The words of the FAQ page (/faq, components/site/faq.tsx), in both languages. Plain data, so the pages' server files
@@ -11,8 +12,8 @@ import { bi } from "./words";
 export const FAQ_META = {
   title: bi("FAQ", "الأسئلة الشائعة"),
   description: bi(
-    "Straight answers about Bastah: cost, Visa, CliQ and cash on delivery payments, when your money arrives, shipping, design, and the company registration in Jordan.",
-    "إجابات مباشرة عن بسطة: التكلفة، وطرق الدفع بفيزا وكليك والدفع عند الاستلام، وموعد وصول أموالك، والشحن، والتصميم، وتسجيل الشركة في الأردن.",
+    `Straight answers about Bastah: cost, ways to pay (${WAYS_TO_PAY.en}), when your money arrives, shipping, design, and the company registration in Jordan.`,
+    `إجابات مباشرة عن بسطة: التكلفة، وطرق الدفع (${WAYS_TO_PAY.ar})، وموعد وصول أموالك، والشحن، والتصميم، وتسجيل الشركة في الأردن.`,
   ),
 };
 

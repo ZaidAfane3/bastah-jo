@@ -1,3 +1,4 @@
+import { sentence, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { bi, type Bi } from "./words";
 import { industryTitle, type IndustrySlug } from "./sitePages";
 
@@ -28,8 +29,8 @@ export type Industry = {
 };
 
 /* What every store gets, whatever it sells */
-const PAY = bi("Visa, Apple Pay, CliQ and cash on delivery.", "فيزا وآبل باي وكليك والدفع عند الاستلام.");
-const SHIP = bi("Bastah Ship at a flat price per order, or your own courier.", "شحن بسطة بسعر ثابت لكل طلب، أو شركة التوصيل التي تعمل معها.");
+const PAY = sentence(WAYS_TO_PAY);
+const SHIP = sentence(WAYS_TO_DELIVER);
 const DESIGN = bi("Click any element in your store and edit it live.", "اضغط على أي عنصر في متجرك وعدّله مباشرة.");
 const MARKETING = bi("Coupons, offers and abandoned cart recovery.", "كوبونات وعروض واسترجاع السلات المتروكة.");
 const COMMON = [PAY, SHIP, DESIGN, MARKETING];
@@ -100,8 +101,8 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
   },
   "digital-products": {
     name: bi("Digital products", "المنتجات الرقمية"),
-    blurb: bi("Instant delivery for downloads, courses and licenses.", "تسليم فوري للملفات والدورات والتراخيص."),
-    lead: bi("Sell what is downloaded and used right away, from your own store.", "بِع ما يُحمَّل ويُستخدم فورًا من متجرك."),
+    blurb: bi("Downloads, courses and licenses, with no shipping.", "ملفات ودورات وتراخيص، بدون شحن."),
+    lead: bi("Sell your downloads, courses and licenses from your own store.", "بِع ملفاتك ودوراتك وتراخيصك من متجرك."),
     themesTitle: bi("Themes for digital products", "ثيمات لمتاجر المنتجات الرقمية"),
     listTitle: bi("Everything a digital products store needs.", "كل ما يحتاجه متجر المنتجات الرقمية."),
     points: COMMON,
@@ -109,7 +110,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
   },
   electronics: {
     name: bi("Electronics", "الإلكترونيات"),
-    blurb: bi("Warranty, serial tracking and fast fulfilment.", "ضمان وتتبع للأرقام التسلسلية وتجهيز سريع للطلبات."),
+    blurb: bi("Warranty and fast fulfilment.", "ضمان وتجهيز سريع للطلبات."),
     lead: bi(
       "A store for devices and accessories, with orders organised from the first click to delivery.",
       "متجر للأجهزة والإكسسوارات بطلبات مرتبة من أول نقرة حتى التسليم.",

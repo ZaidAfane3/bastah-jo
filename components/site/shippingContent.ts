@@ -1,18 +1,19 @@
 import { MONEY_Q, DELIVERY_Q } from "@/components/siteContent";
 import { TECHNICAL_Q } from "./questions";
+import { FOLLOW_ORDERS, sentence, WAYS_TO_DELIVER } from "./facts";
 import { bi, type Bi } from "./words";
 
 /* The words of the Shipping page (/solutions/shipping and /en/solutions/shipping, components/site/shipping.tsx), in both
    languages. Plain data, so the page's server files read the title and description for its metadata.
    The approved mock-up's words, as written (Dukkan-Dashboard-Redesign shipping.html / shipping-en.html, owner's decision
-   7 Dec 2026). Where the mock-up holds a place for Bastah Ship's price and cities («بانتظار التأكيد»), the page shows
-   them live from Diwan (platform setting "dukkan_ship", components/platformPublic.ts). */
+   7 Dec 2026), but the delivery and tracking words (facts.ts). Bastah Ship's cities are live from Diwan (platform setting
+   "dukkan_ship", components/platformPublic.ts); its price is not on the website (owner, 1 Jan 2027). */
 
 export const SHIPPING_META = {
   title: bi("Shipping", "الشحن"),
   description: bi(
-    "Bastah Ship is our own delivery at a flat price per order, or add the courier you already use. Track every order from pickup to the doorstep, from one dashboard.",
-    "شحن بسطة توصيل خاص بسعر ثابت لكل طلب، أو أضف شركة التوصيل التي تعمل معها. تتبّع كل طلب من الاستلام حتى باب البيت، من لوحة واحدة.",
+    `${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}.`,
+    `${WAYS_TO_DELIVER.ar}. ${FOLLOW_ORDERS.ar}.`,
   ),
 };
 
@@ -23,15 +24,15 @@ export const SHIPPING = {
   eyebrow: bi("Shipping", "الشحن"),
   title: { before: bi("From your store to the", "من المتجر حتى"), highlight: bi("doorstep", "باب البيت"), after: bi(".", ".") },
   lead: bi(
-    "Bastah Ship: our own delivery at a flat price per order. Already have a courier? Add them and keep working together.",
-    "شحن بسطة: توصيلنا الخاص بسعر ثابت لكل طلب. لديك شركة توصيل؟ أضفها وواصل العمل معها.",
+    `${WAYS_TO_DELIVER.en}. Already have a courier? Add them and keep working together.`,
+    `${WAYS_TO_DELIVER.ar}. لديك شركة توصيل؟ أضفها وواصل العمل معها.`,
   ),
   shotAlt: bi("Order statuses in Bastah: new, processing, out for delivery, delivered", "حالات الطلبات في بسطة: جديد، قيد التنفيذ، جاري التوصيل، تم التوصيل"),
   options: {
     eyebrow: bi("Your options", "خياراتك"),
     title: bi("Choose the delivery that suits you.", "اختر طريقة الشحن التي تناسبك."),
     points: [
-      bi("Bastah Ship at a flat price per order.", "شحن بسطة بسعر ثابت لكل طلب."),
+      sentence(WAYS_TO_DELIVER),
       bi("Add the courier you already work with.", "أضف شركة التوصيل التي تعمل معها."),
       bi("Automatic free delivery when an order reaches an amount you set.", "توصيل مجاني تلقائي عندما يبلغ الطلب مبلغًا تحدّده."),
     ],
@@ -39,19 +40,16 @@ export const SHIPPING = {
   methods: {
     title: bi("Shipping methods", "طرق الشحن"),
     ship: bi("Bastah Ship", "شحن بسطة"),
-    perOrder: bi("per order", "لكل طلب"),
-    /* the mock-up's note in place of Bastah Ship's price (owner, 7 Dec: keep "to confirm") */
-    priceSoon: bi("Price to confirm", "السعر بانتظار التأكيد"),
     own: bi("Your own courier", "شركة التوصيل الخاصة بك"),
     pickup: bi("Pick up from the store", "الاستلام من المتجر"),
   },
   tracking: {
     eyebrow: bi("Tracking", "التتبّع"),
-    title: bi("Track every order, step by step.", "تتبّع كل طلب خطوة بخطوة."),
+    title: bi("Follow each order's status, step by step.", "تابع حالة كل طلب خطوة بخطوة."),
     points: [
       bi("Confirmed, preparing, shipped, delivered.", "تم التأكيد، قيد التجهيز، تم الشحن، تم التسليم."),
-      bi("Every order’s status in the orders dashboard.", "حالة كل طلب في لوحة الطلبات."),
-      bi("Your customer knows where the order is at every step.", "يعرف عميلك أين طلبه في كل لحظة."),
+      sentence(FOLLOW_ORDERS),
+      bi("Your customer can get an email when the order's status changes.", "يمكن أن تصل رسالة بالبريد إلى عميلك عندما تتغيّر حالة طلبه."),
     ],
   } satisfies Row,
   /* «طلبك في الطريق» (components/LiveCards.tsx OrderTracking), with the mock-up's words */
@@ -62,8 +60,8 @@ export const SHIPPING = {
     courier: bi("Bastah Ship", "شحن بسطة"),
     steps: [bi("Confirmed", "تم التأكيد"), bi("Preparing", "قيد التجهيز"), bi("Shipped", "تم الشحن"), bi("Delivered", "تم التسليم")],
   },
-  /* the price and cities set in Diwan, put after the delivery answer in place of "to confirm" once they're known */
-  livePrice: bi("The flat price and the cities covered: {price}, {cities}.", "سعر الشحن الثابت والمدن المشمولة: {price}، {cities}."),
+  /* the cities set in Diwan, put after the delivery answer once they're known */
+  liveCities: bi("The cities Bastah Ship covers: {cities}.", "المدن التي يغطيها شحن بسطة: {cities}."),
   faq: [
     DELIVERY_Q,
     MONEY_Q,

@@ -68,6 +68,6 @@ it("the website's headings stay moderate", () => {
 /* The unfinished note the owner took out (30 Dec 2026) */
 it("the delivery answer ends without a note still to confirm", () => {
   expect(DELIVERY_Q).not.toHaveProperty("pending");
-  expect(DELIVERY_Q.a.ar.endsWith("حتى باب البيت.")).toBe(true);
-  expect(DELIVERY_Q.a.en.endsWith("to the doorstep.")).toBe(true);
+  expect(DELIVERY_Q.a.ar.endsWith("من لوحة التحكم.")).toBe(true);
+  expect(DELIVERY_Q.a.en.endsWith("from your dashboard.")).toBe(true);
 });

@@ -19,8 +19,8 @@ export const MARKETING = {
     eyebrow: bi("Marketing", "التسويق"),
     title: { before: bi("Sell", "بِع"), highlight: bi("more", "أكثر"), after: bi("to people who already know you.", "لمن يعرفك أصلًا.") },
     lead: bi(
-      "Discount coupons that close the sale, full control of offers and promotions, abandoned cart recovery and ad management.",
-      "كوبونات خصم تساعد على إتمام الشراء، وتحكم كامل في العروض والخصومات، واسترجاع السلات المتروكة وإدارة الإعلانات.",
+      "Discount coupons that close the sale, full control of offers and promotions, abandoned cart recovery and campaign results.",
+      "كوبونات خصم تساعد على إتمام الشراء، وتحكم كامل في العروض والخصومات، واسترجاع السلات المتروكة ونتائج الحملات.",
     ),
     alt: bi("The abandoned carts report in Bastah", "تقرير السلات المتروكة في بسطة"),
   },
