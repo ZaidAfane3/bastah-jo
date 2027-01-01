@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
+import { HiddenEmail } from "@/components/HiddenEmail";
 import { usePrefs } from "@/components/Prefs";
 import { askConfirm, tell } from "@/components/diwan/dialogs";
 import { NoteFold } from "@/components/diwan/NoteFold";
@@ -127,7 +128,8 @@ function List({ list, busy, onEnd, none, who = false }: { list: StaffConnection[
           <td className={td}>
             <bdi className="font-semibold">{c.app}</bdi>
             {/* who allowed it, when and where, so the team can tell its own from one it doesn't know */}
-            <span className="block text-xs text-dk-muted">{t("Allowed by ", "سمح به ")}<bdi>{c.who.name}</bdi>{c.who.email && <> (<bdi dir="ltr" className="break-all">{c.who.email}</bdi>)</>}</span>
+            <span className="block text-xs text-dk-muted">{t("Allowed by ", "سمح به ")}<bdi>{c.who.name}</bdi></span>
+            {c.who.email && <span className="block max-w-[240px] text-xs text-dk-muted"><HiddenEmail lang={lang} email={c.who.email} /></span>}
             <span className="block text-xs text-dk-muted">{t("Connected ", "رُبط ")}{f.dateTime(c.madeAt)}</span>
             {allowedOnWords(c.on, lang) && <span className="block text-xs text-dk-muted">{t("From ", "من ")}<bdi dir={lang === "ar" ? "rtl" : "ltr"}>{allowedOnWords(c.on, lang)}</bdi></span>}
             {/* on a phone the button stands where the table is in view, not past its edge */}

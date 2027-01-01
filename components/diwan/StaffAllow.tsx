@@ -62,7 +62,7 @@ export function StaffAllow() {
           {is === "expired" ? (
             <Over
               title={t("This request is no longer valid", "لم يعد هذا الطلب صالحًا")}
-              body={t("If you already pressed Allow, Claude is connected: you will find it on Diwan's page for Claude. If not, go back to Claude and start connecting again.", "إذا ضغطت «السماح» من قبل فقد ارتبط Claude، وستجده في صفحة «Diwan في Claude». وإلا فارجع إلى Claude وابدأ الربط من جديد.")}
+              body={t("If you already confirmed with your password, look for Claude on Diwan's page for it. If it isn't there, go back to Claude and start connecting again.", "إذا أكّدت بكلمة مرورك من قبل، فابحث عن Claude في صفحة «Diwan في Claude». وإن لم تجده، فارجع إلى Claude وابدأ الربط من جديد.")}
             />
           ) : is === "off" ? (
             <Over
@@ -139,7 +139,17 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
   /* the keyboard goes where the step starts: the password, or back on the first step its title. Not when the page opens. */
   const moved = useRef(false);
   useEffect(() => {
-    if (moved.current) form.current?.querySelector<HTMLElement>(step === "confirm" ? "input" : "h1")?.focus();
+    if (!moved.current) return;
+    form.current?.querySelector<HTMLElement>(step === "confirm" ? "input" : "h1")?.focus();
+    /* the second half of a double press lands on what the new step put there: it must not take the keyboard away */
+    const stay = (e: MouseEvent) => e.preventDefault();
+    window.addEventListener("mousedown", stay, true);
+    const end = () => window.removeEventListener("mousedown", stay, true);
+    const timer = setTimeout(end, 500);
+    return () => {
+      clearTimeout(timer);
+      end();
+    };
   }, [step]);
   const go = (to: "tell" | "confirm") => {
     moved.current = true;
@@ -216,7 +226,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
         {t(`It only reads, for ${STAFF_CLAUDE_DAYS} days. Every question is logged, and you can disconnect it in Diwan at any time.`, `يقرأ فقط، لمدة ${STAFF_CLAUDE_DAYS} يومًا. يُسجَّل كل سؤال، ويمكنك فصله من Diwan في أي وقت.`)}
       </p>
       <p id="allow-goes" className="mt-3 text-[13px] font-medium leading-relaxed">
-        {t("Allow only if you started this yourself just now. Access goes to ", "اسمح فقط إذا بدأت الربط بنفسك الآن. يذهب إذن القراءة إلى ")}<bdi dir="ltr" className="break-all font-bold">{asked.host}</bdi>.
+        {t("Allow only if you started this yourself just now. Access goes to ", "اسمح فقط إذا بدأت الربط بنفسك الآن. يذهب إذن القراءة إلى ")}<bdi dir="ltr" className="inline-block max-w-full font-bold [overflow-wrap:anywhere]">{asked.host}</bdi>.
       </p>
       {onThisComputer(asked.host) && (
         <p id="allow-here" className="mt-3 rounded-xl bg-amber-500/15 px-4 py-2.5 text-[13px] font-medium leading-relaxed text-amber-900">
