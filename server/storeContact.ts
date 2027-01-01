@@ -1,5 +1,5 @@
 import { anyPhone } from "@/components/phone";
-import { cleanLine, cleanLines } from "@/components/safe";
+import { cleanLine, cleanLines, personName } from "@/components/safe";
 import { maskEmail } from "@/components/safeEmail";
 import { visitorEmail } from "@/components/safeOrder";
 import { db } from "./db";
@@ -53,7 +53,7 @@ async function hasContactForm(slug: string): Promise<boolean> {
 /** `o.email` false: the message goes to his bell only, with no email (all stores together sent their share of contact
     emails for now: the route) */
 export async function contactMessage(slug: unknown, body: Record<string, unknown>, o: { email?: boolean } = {}): Promise<ContactResult> {
-  const name = cleanLine(body.name, CONTACT_LIMITS.name);
+  const name = personName(cleanLine(body.name, CONTACT_LIMITS.name));
   const emailIn = typeof body.email === "string" ? body.email.trim() : "";
   const email = emailIn ? visitorEmail(emailIn.slice(0, CONTACT_LIMITS.email)) : "";
   const phone = phoneOf(body.phone);
@@ -90,8 +90,11 @@ export async function contactMessage(slug: unknown, body: Record<string, unknown
     asked for with a press (app/api/customer-email). New ones are kept masked; this also covers the ones kept before.
     The visitor's full address (`email`, kept only so Bastah can send the merchant's reply: server/customerMail.ts) and
     his language are not in it: the page gets `canReply` (a reply can be sent) and `replied` (how many were)
-    instead. Any other kind: as kept. */
-export function bellParams(kind: unknown, p: Record<string, unknown>): Record<string, unknown> {
+    instead. Any other kind: as kept. A person's name (a visitor's, a customer's) has its capitals, in a notice kept
+    before names were saved that way too. */
+const NAMES_A_PERSON = ["contactMessage", "orderPlaced", "returnRequested"];
+export function bellParams(kind: unknown, kept: Record<string, unknown>): Record<string, unknown> {
+  const p = NAMES_A_PERSON.includes(String(kind)) && typeof kept.name === "string" ? { ...kept, name: personName(kept.name) } : kept;
   if (kind !== "contactMessage") return p;
   const { email, lang: _lang, ...rest } = p;
   return {

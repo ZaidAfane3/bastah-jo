@@ -41,6 +41,12 @@ it("writes only the fields that were sent", async () => {
   expect((await put({ name: "Sara Omar" })).status).toBe(200);
   expect(columns()).toEqual(["name", "name_keys", "name_keys_v"]);
 });
+it("a name is kept with its capitals however it was typed", async () => {
+  for (const name of ["sara al-MASRI", "SARA AL-MASRI"]) expect((await put({ name })).status).toBe(200);
+  const { open, nameKeys } = await import("@/server/crypto");
+  for (const u of updates) expect([open(String(u.params[1])), u.params[2]]).toEqual(["Sara Al-Masri", nameKeys("Sara Al-Masri")]);
+  expect(updates).toHaveLength(2);
+});
 it("an old page's whole profile still saves, with the same email and mobile and no password; its date of birth and gender are ignored", async () => {
   expect((await put({ ...row, dob: "1990-01-02", gender: "female" })).status).toBe(200);
   expect(columns()).toEqual(["name", "name_keys", "name_keys_v", "phone", "phone_hash", "city"]);

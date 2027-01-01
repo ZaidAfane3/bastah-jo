@@ -7,7 +7,7 @@
    - emails/<name>.<lang>.html: each email on its own, to open in a browser;
    - bastah-email-*.png: the logo, the card's corner pieces and the receipt's paper, edges and watermark,
      cart-email-basket.jpg: the cart reminder's picture,
-     diwan-lockup-800.png: Diwan's logo on the emails to Diwan's team, and sample-*.jpg: the sample products' pictures, so the preview shows them without the live site (a real email loads
+     diwan-symbol-512.png: Diwan's symbol on the emails to Diwan's team, and sample-*.jpg: the sample products' pictures, so the preview shows them without the live site (a real email loads
      them from Bastah's own address, server/emailLayout.ts EMAIL_BRAND_URL).
 
    The emails are drawn by the very code that sends them: server/emailLayout.ts (the look) and server/emailWords.ts (the
@@ -278,8 +278,8 @@ const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$
 fs.mkdirSync(path.join(OUT, "emails"), { recursive: true });
 for (const f of fs.readdirSync(path.join(ROOT, "public/brand")).filter((f) => (f.startsWith("bastah-email-") && f.endsWith(".png")) || f === "cart-email-basket.jpg"))
   fs.copyFileSync(path.join(ROOT, "public/brand", f), path.join(OUT, f));
-/* Diwan's logo, on the emails to Diwan's team (server/emailLayout.ts EMAIL_DIWAN_LOGO_URL) */
-fs.copyFileSync(path.join(ROOT, "public/diwan/png/diwan-lockup-800.png"), path.join(OUT, "diwan-lockup-800.png"));
+/* Diwan's symbol, on the emails to Diwan's team (server/emailLayout.ts EMAIL_DIWAN_LOGO_URL) */
+fs.copyFileSync(path.join(ROOT, "public/diwan/png/diwan-symbol-512.png"), path.join(OUT, "diwan-symbol-512.png"));
 /* the sample products' pictures, next to index.html like the brand pictures */
 const PAY_PICTURES = Object.values(L.PAY_LOGOS).map((x) => x.url);
 for (const u of PAY_PICTURES) fs.copyFileSync(path.join(ROOT, "public/logos", path.basename(u)), path.join(OUT, path.basename(u)));
