@@ -39,12 +39,12 @@ const PAGE_DESCRIPTIONS: Record<string, Bi> = {
     "متجر إلكتروني يناسب مجالك في الأردن: أزياء وعطور ومجوهرات وتجميل وإلكترونيات وأدوات منزلية ومنتجات رقمية. اختر ثيمًا جاهزًا وابدأ مجانًا مع أول 5 طلبات.",
   ),
   "/industries/jewelry": bi(
-    "Open an online jewelry store in Jordan, with large photos, sizes and colors for each piece. No coding and no commission. Your first 5 orders are free.",
-    "أنشئ متجر مجوهرات وإكسسوارات في الأردن بصور كبيرة ومقاسات وألوان لكل قطعة، ومن دون برمجة. ابدأ مجانًا مع أول 5 طلبات، ولا نأخذ عمولة على مبيعاتك.",
+    "Open an online jewelry store in Jordan, with large photos and colors for each piece. No coding and no commission. Your first 5 orders are free.",
+    "أنشئ متجر مجوهرات وإكسسوارات في الأردن بصور كبيرة وألوان لكل قطعة، ومن دون برمجة. ابدأ مجانًا مع أول 5 طلبات، ولا نأخذ عمولة على مبيعاتك.",
   ),
   "/industries/beauty": bi(
-    "Open an online beauty store in Jordan, with shades and sizes for each product and customer reviews. No coding, no commission, and your first 5 orders are free.",
-    "أنشئ متجر عناية وتجميل في الأردن، بدرجات وأحجام لكل منتج وآراء عملائك في صفحته. من دون برمجة ولا عمولة على المبيعات، وأول 5 طلبات مجانية.",
+    "Open an online beauty store in Jordan, with shades for each product, and customer reviews on your home page. No coding, no commission. First 5 orders are free.",
+    "أنشئ متجر عناية وتجميل في الأردن، بدرجات ألوان لكل منتج وآراء عملائك في الصفحة الرئيسية. من دون برمجة ولا عمولة على المبيعات، وأول 5 طلبات مجانية.",
   ),
   "/industries/electronics": bi(
     "Open an online electronics store in Jordan, with stock and a code for each model and color, and every order in one place. Your first 5 orders are free.",

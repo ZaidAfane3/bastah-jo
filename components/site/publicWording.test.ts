@@ -11,6 +11,7 @@ import { FAQ_ITEMS } from "./faqContent";
 import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
 import { INDUSTRIES } from "./industriesContent";
 import { PAYMENTS, PAYMENTS_META } from "./paymentsContent";
+import { sitePageDescription } from "./pageTitles";
 import { withPlanFacts } from "./planFacts";
 import { PLANS_DEFAULT } from "@/components/plans";
 import { planCards } from "./pricingContent";
@@ -110,6 +111,19 @@ describe("what no public page says", () => {
     ["instant file delivery", /instant(ly)? deliver|تسليم فوري|توصيل فوري/i],
     ["ad management", /\bad management\b|manage your ads|إدارة الإعلانات|إدارة إعلاناتك/i],
   ];
+  /* an industry promises only what its stores have (owner, 2 Jan 2027): no sets of products, no stars or opinions on a
+     product's page (reviews are on the store's home page), and sizes only for clothing and shoes */
+  const said = (slug: string) => textsOf(sitePageDescription(`/industries/${slug}`, { en: "", ar: "" }), `description ${slug}`);
+  const CARDS = [...textsOf(INDUSTRIES, "industries"), ...textsOf(SITE_DEFAULTS, "siteContent.ts"), ...Object.keys(INDUSTRIES).flatMap((s) => said(s))];
+  it("sets of products, or stars and opinions on a product's page", () => {
+    expect(CARDS.length).toBeGreaterThan(100);
+    expect(CARDS.filter((t) => /\bbundles?\b|\broutines?\b|\bstars\b|\bopinions\b|product page with [^.]*reviews|روتين|ونجوم|آراء العملاء|عملائك في صفحته|وتقييمات/i.test(t.text))).toEqual([]);
+  });
+  it("sizes for jewelry or beauty", () => {
+    const texts = (["jewelry", "beauty"] as const).flatMap((s) => [...textsOf(INDUSTRIES[s], s), ...said(s)]);
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.filter((t) => /\bsizes?\b|مقاس|أحجام/i.test(t.text))).toEqual([]);
+  });
   it.each(NEVER)("%s", (_, never) => expect(TEXTS.filter((t) => never.test(t.text))).toEqual([]));
   it("and the dashboard keeps its own words about Bastah Ship's price", () => {
     expect(content.en.onboarding.shipping.perOrder).toBeTruthy();

@@ -62,14 +62,14 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
     name: bi("Fashion", "أزياء"),
     blurb: bi("A clothing store that looks like you.", "متجر ملابس يشبه ذوقك."),
     lead: bi(
-      "Hoodies, tees, caps or anything you can wear. Your store comes alive with bold colors, quick category buttons and a product page with sizes and reviews.",
-      "هوديز وتيشيرتات وكابات وكل ما يُلبس. يصير متجرك مليان حياة بألوان جريئة، وأزرار تصنيفات سريعة، وصفحة منتج فيها مقاسات وتقييمات.",
+      "Hoodies, tees, caps or anything you can wear. Your store comes alive with bold colors, quick category buttons and a product page with sizes and colors.",
+      "هوديز وتيشيرتات وكابات وكل ما يُلبس. يصير متجرك مليان حياة بألوان جريئة، وأزرار تصنيفات سريعة، وصفحة منتج فيها مقاسات وألوان.",
     ),
     themesTitle: bi("Themes for fashion stores", "ثيمات لمتاجر الأزياء"),
     listTitle: bi("Everything a fashion store needs.", "كل ما يحتاجه متجر أزياء."),
     points: [
       bi("Colorful quick buttons for Men, Women and more.", "أزرار ملوّنة سريعة لرجالي ونسائي وغيرها."),
-      bi("Product pages with sizes, stars and customer opinions.", "صفحات منتجات بمقاسات ونجوم وآراء العملاء."),
+      bi("Product pages with sizes and colors for each piece.", "صفحات منتجات بمقاسات وألوان لكل قطعة."),
       bi("A page for every category, ready to fill.", "صفحة جاهزة لكل تصنيف وتنتظر منتجاتك."),
       ...COMMON,
     ],
@@ -177,7 +177,7 @@ export const INDUSTRIES: Record<IndustrySlug, Industry> = {
   },
   beauty: {
     name: bi("Beauty", "العناية والتجميل"),
-    blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك."),
+    blurb: bi("Care and makeup products, with shades to choose from.", "منتجات عناية وتجميل بدرجات ألوان يختار منها العميل."),
     lead: bi("A store for care and beauty products that makes buying again easy.", "متجر لمنتجات العناية والتجميل يجعل الشراء المتكرر سهلًا."),
     themesTitle: bi("Themes for beauty stores", "ثيمات لمتاجر العناية والتجميل"),
     listTitle: bi("Everything a beauty store needs.", "كل ما يحتاجه متجر العناية والتجميل."),

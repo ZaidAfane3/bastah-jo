@@ -386,7 +386,7 @@ export const SITE_DEFAULTS: SiteContent = {
       { icon: "jewelry", name: bi("Jewelry", "المجوهرات"), blurb: bi("Premium presentation with secure checkout.", "عرض فاخر مع دفع آمن.") },
       { icon: "digital", name: bi("Digital products", "المنتجات الرقمية"), blurb: bi("Downloads, courses and licenses, with no shipping.", "ملفات ودورات وتراخيص، بدون شحن.") },
       { icon: "electronics", name: bi("Electronics", "الإلكترونيات"), blurb: bi("Warranty and fast fulfilment.", "ضمان وتجهيز سريع للطلبات.") },
-      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك.") },
+      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Care and makeup products, with shades to choose from.", "منتجات عناية وتجميل بدرجات ألوان يختار منها العميل.") },
       { icon: "home", name: bi("Home", "مستلزمات المنزل"), blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة.") },
     ],
     all: bi("All industries", "كل القطاعات"),
