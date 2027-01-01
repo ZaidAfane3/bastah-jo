@@ -67,7 +67,7 @@ describe("where the server takes a name", () => {
   });
   it("never a store's name or a delivery company's", () => {
     const s = cleanSetup({ name: "IKEA amman", shipping: { mode: "own", kind: 0, name: "aramex JO", phone: "", city: "", address: "" } });
-    expect([s.name, s.shipping?.name]).toEqual(["IKEA amman", "aramex JO"]);
+    expect([s?.name, s?.shipping?.name]).toEqual(["IKEA amman", "aramex JO"]);
   });
 });
 
