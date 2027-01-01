@@ -1,0 +1,169 @@
+/* Bastah's usage policy (UsagePolicy.tsx): a market stall, what is set aside from it, signs on a line and a report's path.
+   Every rule stays inside .up; the colours are the website's (home.css .lp, app/globals.css) and the drawings take the
+   two-tone pair (--icon-line, --icon-tint). */
+.lp .up { --hand: var(--font-lp-calli), serif; --cord: rgb(var(--control)); --awn: rgb(var(--lavender)); --fill: var(--card); --w: 336px; background: var(--page); color: var(--ink); font-family: var(--body); }
+html[lang="ar"] .lp .up { --hand: var(--font-ruqaa), var(--display); }
+.lp .up :where(p, ul, ol, h1, h2, h3, h4) { margin: 0; padding: 0; }
+.lp .up :is(ul, ol) { list-style: none; }
+.lp .up :is(h1, h2, h3, h4) { font-family: var(--display); font-weight: 700; text-wrap: balance; }
+.lp .up h2 { font-size: clamp(27px, 3.4vw, 42px); line-height: 1.35; }
+html[lang="en"] .lp .up h2 { line-height: 1.15; }
+.lp .up :where(p) { line-height: 1.8; color: var(--ink-2); }
+html[lang="en"] .lp .up :where(p) { line-height: 1.65; }
+.lp .up p a { color: var(--brand-deep); }
+.lp .up-lead { max-width: 62ch; font-size: 17px; }
+.lp .up-art { width: 96px; height: 96px; flex: none; overflow: visible; fill: none; stroke: var(--icon-line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lp .up-art .t { fill: var(--icon-tint); }
+.lp .up-art .w { fill: var(--fill); }
+.lp .up-art .d { fill: var(--icon-line); }
+.lp .up-art .dash { stroke-dasharray: 4 5; }
+
+/* ---------- the stall ---------- */
+.lp .up-open { position: relative; padding: clamp(28px, 5vw, 56px) 0 0; background: rgb(var(--lavender-wash)); overflow: hidden; }
+/* the ground it stands on */
+.lp .up-open::after { content: ""; display: block; height: 2px; background: var(--icon-line); }
+.lp .up-stall { position: relative; width: var(--w); margin-inline: auto; padding-bottom: 34px; text-align: center; }
+/* its two poles, from the awning to the ground */
+.lp .up-stall::before, .lp .up-stall::after { content: ""; position: absolute; top: 8px; bottom: 0; width: 12px; border: 2px solid var(--icon-line); border-bottom: 0; background: var(--fill); }
+.lp .up-stall::before { inset-inline-start: 6px; }
+.lp .up-stall::after { inset-inline-end: 6px; }
+.lp .up-awning { position: relative; z-index: 2; display: block; width: 100%; max-width: none; height: 96px; border-top: 12px solid var(--icon-line); border-radius: 8px 8px 0 0; overflow: visible; box-sizing: content-box; }
+.lp .up-awning path { stroke: var(--icon-line); stroke-width: 2; }
+.lp .up-awning .l { fill: var(--awn); }
+.lp .up-awning .w { fill: var(--fill); }
+.lp .up-inside { position: relative; z-index: 1; margin-inline: 18px; padding: 30px 12px 0; display: flex; flex-direction: column; align-items: center; background: var(--fill); margin-top: -48px; padding-top: 78px; }
+.lp .up h1 { font-size: clamp(36px, 6.4vw, 76px); line-height: 1.25; }
+html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
+.lp .up-hand { font: 700 clamp(22px, 2.8vw, 34px)/1.5 var(--hand); color: var(--brand-deep); }
+.lp .up-intro { max-width: 52ch; margin-top: 14px; font-size: 17px; text-wrap: pretty; }
+.lp .up-date { margin-top: 10px; font-size: 14.5px; color: var(--muted); }
+.lp .up-goods { display: flex; justify-content: space-evenly; align-items: flex-end; width: 100%; margin-top: 30px; }
+.lp .up-goods span { display: block; }
+.lp .up-goods .up-art { width: 66px; height: 66px; stroke-width: 2.8; }
+.lp .up-goods span:nth-child(n + 5) { display: none; }
+.lp .up-table { position: relative; z-index: 2; height: 18px; margin-inline: -8px; border: 2px solid var(--icon-line); border-radius: 6px; background: var(--fill); }
+.lp .up-cloth { position: relative; z-index: 1; margin-inline: 2px; padding: 26px 20px 46px; border: 2px solid var(--icon-line); border-top: 0; background: var(--icon-tint); }
+.lp .up-cloth h2 { font-size: clamp(23px, 2.6vw, 32px); }
+.lp .up-cloth p { max-width: 60ch; margin: 8px auto 0; font-size: 17.5px; color: var(--ink); text-wrap: pretty; }
+.lp .up-hem { position: absolute; inset-inline: 0; bottom: 8px; display: block; width: 100%; max-width: none; height: 20px; }
+.lp .up-hem path { fill: var(--brand-deep); }
+
+/* ---------- what is set aside ---------- */
+.lp .up-off, .lp .up-use, .lp .up-report, .lp .up-end { padding: 64px max(24px, calc((100% - 1080px) / 2)); }
+.lp .up-off { position: relative; background: rgb(var(--neutral)); }
+/* the rope between the stall and it, from post to post */
+.lp .up-off { padding-top: 104px; }
+.lp .up-rope { position: absolute; inset-inline: 0; top: 14px; display: block; width: 100%; max-width: none; height: 52px; fill: none; stroke: var(--cord); stroke-width: 3; }
+.lp .up-rope .p { fill: var(--fill); stroke: var(--icon-line); stroke-width: 2; }
+.lp .up-off > .up-lead { margin-top: 12px; }
+.lp .up-aside { margin-top: 44px; }
+.lp .up-aside h3 { display: flex; align-items: center; gap: 12px; font-size: clamp(20px, 2vw, 25px); line-height: 1.4; }
+.lp .up-aside > .up-lead { margin-top: 6px; }
+.lp .up-aside ul { display: grid; gap: 26px; margin-top: 26px; }
+.lp .up-aside li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; }
+.lp .up-aside h4 { font-size: 18.5px; line-height: 1.45; }
+.lp .up-aside li p { font-size: 16px; }
+.lp .up-thing { position: relative; display: block; width: 84px; padding-bottom: 4px; border-bottom: 2px solid var(--icon-line); }
+.lp .up-thing .up-art { display: block; width: 76px; height: 76px; margin-inline: auto; transform-origin: 50% 100%; stroke-width: 2.5; }
+/* put down in a hurry, not laid out */
+.lp .up-aside li:nth-child(3n + 1) .up-art { rotate: -5deg; }
+.lp .up-aside li:nth-child(3n + 2) .up-art { rotate: 4deg; }
+.lp .up-mark { width: 32px; height: 32px; flex: none; fill: none; stroke: var(--fill); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lp .up-mark circle { fill: var(--icon-line); stroke: none; }
+.lp .up-mark.is-licence { stroke: var(--icon-line); stroke-width: 1.8; }
+.lp .up-mark.is-licence circle { fill: var(--icon-tint); stroke: var(--icon-line); }
+.lp .up-mark.is-licence path { fill: var(--fill); }
+.lp .up-thing .up-mark { position: absolute; top: -6px; inset-inline-end: -13px; width: 30px; height: 30px; }
+
+/* ---------- the signs ---------- */
+.lp .up-use h2 { max-width: 20ch; }
+.lp .up-signs { display: grid; margin-top: 34px; }
+.lp .up-signs li { position: relative; display: grid; justify-items: center; gap: 6px; margin-top: 34px; padding: 22px 22px 26px; border: 2px solid var(--icon-line); border-radius: 14px; background: var(--fill); text-align: center; transform-origin: 50% -34px; }
+/* its two strings, up to the line or to the sign above */
+.lp .up-signs li::before { content: ""; position: absolute; inset-inline: 22%; bottom: 100%; height: 34px; border-inline: 2px solid var(--cord); }
+.lp .up-signs h3 { margin-top: 4px; font-size: 21px; line-height: 1.4; }
+.lp .up-signs p { max-width: 36ch; font-size: 16.5px; text-wrap: pretty; }
+.lp .up-signs { border-top: 3px solid var(--cord); }
+
+/* ---------- the way a report takes ---------- */
+.lp .up-report { background: rgb(var(--lavender-wash)); }
+.lp .up-path { position: relative; margin-top: 34px; }
+.lp .up-way { display: none; }
+.lp .up-path ol { display: grid; gap: 34px; }
+.lp .up-path li { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 18px; align-items: start; }
+.lp .up-path li:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: 45px; top: 92px; bottom: -34px; border-inline-start: 2px dashed var(--brand-deep); }
+.lp .up-stop { position: relative; display: grid; place-items: center; width: 92px; height: 92px; border: 2px solid var(--icon-line); border-radius: 50%; background: var(--fill); }
+.lp .up-stop .up-art { width: 56px; height: 56px; stroke-width: 3.2; }
+.lp .up-path h3 { padding-top: 6px; font-size: 19.5px; line-height: 1.45; text-wrap: pretty; }
+.lp .up-path p { margin-top: 4px; font-size: 16px; }
+.lp .up-other { margin-top: 36px; font-size: 17px; }
+
+.lp .up-end p { max-width: 68ch; margin-top: 12px; font-size: 17px; }
+.lp .up-end .up-also { font-size: 15.5px; color: var(--muted); }
+.lp .up-end .up-also + .up-also { margin-top: 4px; }
+.lp .up-end p + .up-also { margin-top: 34px; }
+
+@media (max-width: 359.98px) { .lp .up { --w: 288px; } .lp .up-goods span:nth-child(4) { display: none; } }
+@media (min-width: 580px) {
+  .lp .up { --w: 528px; }
+  .lp .up-goods .up-art { width: 84px; height: 84px; stroke-width: 2.4; }
+  .lp .up-goods span:nth-child(5) { display: block; }
+  .lp .up-aside ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 32px; }
+  .lp .up-signs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .lp .up-signs li { align-content: start; padding-inline: 16px; }
+  .lp .up-off, .lp .up-use, .lp .up-report, .lp .up-end { padding-block: 84px; }
+  .lp .up-off { padding-top: 116px; }
+}
+@media (min-width: 768px) {
+  .lp .up { --w: 720px; }
+  .lp .up-goods span:nth-child(n) { display: block; }
+  .lp .up-inside { padding-inline: 32px; }
+  .lp .up-cloth { padding-inline: 48px; }
+}
+@media (min-width: 1000px) {
+  .lp .up-aside li { grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  .lp .up-aside ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 46px 36px; margin-top: 34px; }
+  .lp .up-thing { width: 124px; }
+  .lp .up-thing .up-art { width: 104px; height: 104px; stroke-width: 2; }
+  .lp .up-thing .up-mark { width: 34px; height: 34px; }
+  .lp .up-signs { gap: 36px; margin-top: 44px; }
+  .lp .up-signs li { padding: 30px 26px 34px; }
+  .lp .up-signs li:nth-child(2) { margin-top: 62px; transform-origin: 50% -62px; }
+  .lp .up-signs li:nth-child(2)::before { height: 62px; }
+  .lp .up-path { margin-top: 44px; }
+  .lp .up-path ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+  .lp .up-path li { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 14px; text-align: center; }
+  .lp .up-path li:not(:last-child)::before { display: none; }
+  .lp .up-stop { width: 128px; height: 128px; }
+  .lp .up-stop .up-art { width: 78px; height: 78px; stroke-width: 2.6; }
+  .lp .up-path p { max-width: 30ch; margin-inline: auto; }
+  .lp .up-way { position: absolute; display: block; inset-inline: 0; top: 24px; width: 100%; max-width: none; height: 80px; overflow: visible; fill: none; stroke: var(--brand-deep); stroke-width: 2.5; stroke-dasharray: 2 10; stroke-linecap: round; }
+  .lp .up-way path { vector-effect: non-scaling-stroke; }
+  [dir="rtl"] .lp .up-way { scale: -1 1; }
+}
+@media (min-width: 1080px) { .lp .up { --w: 1008px; } .lp .up-goods { padding-inline: 20px; } .lp .up-goods .up-art { width: 104px; height: 104px; stroke-width: 2; } }
+
+/* ---------- once, as each part comes into view ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .lp .up-awning { animation: up-unroll .8s cubic-bezier(.22, 1, .36, 1) both; transform-origin: 50% 0; }
+  .lp .up-goods span { animation: up-put .5s var(--spring) both; animation-delay: calc(.45s + var(--n, 0) * .08s); }
+  .lp .up-goods span:nth-child(2) { --n: 1; } .lp .up-goods span:nth-child(3) { --n: 2; } .lp .up-goods span:nth-child(4) { --n: 3; } .lp .up-goods span:nth-child(5) { --n: 4; } .lp .up-goods span:nth-child(6) { --n: 5; }
+  .lp .up-aside.is-waiting .up-thing .up-mark { scale: 0; }
+  .lp .up-aside.is-playing .up-thing .up-mark { animation: up-stamp .38s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i) * .09s); }
+  .lp .up-signs.is-waiting li { rotate: 2.5deg; }
+  .lp .up-signs.is-playing li { animation: up-swing 1.8s ease-out both; animation-delay: calc(var(--i) * .1s); }
+  .lp .up-path.is-waiting .up-way { clip-path: inset(-20px 100% -20px 0); }
+  .lp .up-path.is-playing .up-way { animation: up-walk 1.8s ease-in-out both; }
+}
+@keyframes up-unroll { from { transform: scaleY(.15); } }
+@keyframes up-put { from { transform: translateY(-26px); opacity: 0; } }
+@keyframes up-stamp { from { scale: 0; } }
+@keyframes up-swing { 0% { rotate: 2.5deg; } 25% { rotate: -1.8deg; } 50% { rotate: 1.1deg; } 75% { rotate: -.5deg; } 100% { rotate: 0deg; } }
+@keyframes up-walk { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+
+/* the loading screen (site/SiteSkeleton.tsx): the same page as quiet blocks, still */
+[data-site-skeleton] .up { --icon-line: var(--sk-bar); --icon-tint: var(--sk-fill); --cord: var(--sk-bar); }
+[data-site-skeleton] .up * { animation: none !important; }
+/* the awning is a drawing, hidden here: the white behind the title goes up to its rail */
+[data-site-skeleton] .lp .up-inside { margin-top: -96px; padding-top: 126px; }
+@media print { .lp :is(.up-awning, .up-goods, .up-rope, .up-way) { display: none; } .lp .up-stall::before, .lp .up-stall::after { display: none; } .lp .up-inside { margin-top: 0; padding-top: 0; } }

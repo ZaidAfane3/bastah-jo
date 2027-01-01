@@ -107,6 +107,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
+- [ ] **Usage policy (/usage-policy): a lawyer checks the two lists of goods** ("Not for sale" and "Not without a licence",
+      `components/usagePolicyContent.ts`). They are a draft of 1 Jan 2027: examples, with no law named.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.

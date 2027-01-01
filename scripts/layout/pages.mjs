@@ -47,6 +47,7 @@ export const PAGES = [
   { file: his("signup"), at: "/signup?tab=login", who: "visitor", press: 10 },
   { file: "privacy", at: "/privacy", who: "visitor" },
   { file: "terms", at: "/terms", who: "visitor" },
+  { file: "usage-policy", at: "/usage-policy", who: "visitor" },
   { file: "your-store", at: "/your-store", who: "visitor", press: 5 },
 
   { file: "connect", at: "/connect?error=1", who: "visitor" },

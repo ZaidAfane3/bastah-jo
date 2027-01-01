@@ -7,7 +7,7 @@ describe("the website's footer", () => {
   const of = (title: string) => columns.find((c) => c.title.en === title)?.links.map((l) => l.href);
   it("the account's column holds only the account, the legal pages have their own place", () => {
     expect(of("Your account")).toEqual(["/signup", "/signup?tab=login", "/demo"]);
-    expect(legal.map((l) => l.href)).toEqual(["/privacy", "/terms"]);
+    expect(legal.map((l) => l.href)).toEqual(["/privacy", "/usage-policy", "/terms"]);
   });
   it("the blog, questions, about and contact pages are under Resources", () => {
     expect(of("Resources")).toEqual(["/blog", "/faq", "/about", "/contact"]);

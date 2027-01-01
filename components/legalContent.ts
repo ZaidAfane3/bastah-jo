@@ -42,7 +42,8 @@ import type { Bi } from "./siteContent";
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
    Text may hold {email} (Bastah support's email as staff set it in Diwan, shown as a link), {number} (the commercial
-   registration number in siteContent.ts legal), {privacy} and {terms} (links to the other page). */
+   registration number in siteContent.ts legal), {privacy}, {terms} and {usage} (links to the other pages; the usage policy
+   has its own words and look: components/usagePolicyContent.ts, UsagePolicy.tsx). */
 
 /** A paragraph, or a list of points */
 type LegalBlock = Bi | { list: Bi[] };
@@ -71,7 +72,8 @@ export const LEGAL_WORDS = {
   ),
   privacy: bi("Privacy policy", "سياسة الخصوصية"),
   terms: bi("Terms and conditions", "الشروط والأحكام"),
-  /* the link at the end of each page to the other one */
+  usage: bi("Usage policy", "سياسة الاستخدام"),
+  /* the links at the end of each page to the other two */
   seeAlso: bi("See also:", "اطّلع أيضًا على:"),
   details: bi("The details", "التفاصيل"),
   contents: bi("Contents", "المحتويات"),
@@ -387,7 +389,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-30",
+    updated: "2027-01-01",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
@@ -428,10 +430,6 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         title: bi("Your store and what you sell", "متجرك وما تبيعه"),
         body: [
           list(
-            bi(
-              "Sell only goods and services that are lawful in Jordan. No fake, stolen or banned goods, and no misleading descriptions or pictures.",
-              "بِع فقط السلع والخدمات المسموح بها قانونًا في الأردن. لا سلع مقلّدة أو مسروقة أو محظورة، ولا أوصاف أو صور مضلّلة.",
-            ),
             bi("Keep your prices and product details accurate. Prices are in Jordanian dinars.", "حافظ على دقة أسعارك وتفاصيل منتجاتك. الأسعار بالدينار الأردني."),
             bi(
               "Deliver what you sell as promised, with Bastah Ship, your own courier, or pickup from your store.",
@@ -535,10 +533,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
       {
         title: bi("What is not allowed", "ما هو غير مسموح"),
         body: [
-          list(
-            bi("Pretending to be Bastah, or using a store to collect passwords or payment details by deceit.", "انتحال صفة بسطة، أو استخدام متجر لجمع كلمات المرور أو بيانات الدفع بالخداع."),
-            bi("Sending spam, or messages to people who did not agree to get them.", "إرسال رسائل مزعجة، أو رسائل لأشخاص لم يوافقوا على تلقّيها."),
-            bi("Attacking, overloading or copying Bastah in bulk, or getting into what isn't yours.", "مهاجمة بسطة أو إثقالها أو نسخها على نطاق واسع، أو الدخول إلى ما لا يخصّك."),
+          /* the rules themselves are there only (components/usagePolicyContent.ts) */
+          bi(
+            "What can't be sold, and what can't be done with a store or an account, is in the {usage}, which is part of these terms.",
+            "ما لا يجوز بيعه، وما لا يجوز فعله بمتجر أو حساب، تجده في {usage}، وهي جزء من هذه الشروط.",
           ),
         ],
       },

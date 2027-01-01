@@ -9,7 +9,7 @@ PostgreSQL.
 
 ## What is in it
 
-- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy and terms, in Arabic (right to left,
+- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy, terms and usage policy, in Arabic (right to left,
   the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
   Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
   and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).
@@ -242,6 +242,9 @@ PostgreSQL.
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
+- **Usage policy** (`/usage-policy`): what can't be sold, what can't be done with a store or an account, and how to report a store, drawn as
+  a market stall with what stays off it set aside (`components/UsagePolicy.tsx`, `usageArt.tsx`, `usagePolicy.css`; the words:
+  `components/usagePolicyContent.ts`). It is part of the terms, which link to it and don't repeat its rules.
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
   over a soft fill, last month's in pale dashes, a day's amounts under the pointer, a name pressed in the legend, and for more than six weeks a strip
   to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;

@@ -186,7 +186,7 @@ function Details({ kind }: { kind: LegalKind }) {
             )}
           </section>
         ))}
-        <p className="lgl-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={`{${other}}`} /></p>
+        <p className="lgl-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={lang === "ar" ? `{${other}}، {usage}` : `{${other}}, {usage}`} /></p>
       </div>
     </div>
   );
