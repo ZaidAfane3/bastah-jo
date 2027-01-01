@@ -1,13 +1,13 @@
 import type { NextRequest } from "next/server";
 import type { PoolClient } from "pg";
-import { STAFF_CLAUDE_DAYS, type StaffConnection } from "@/components/diwan/staffClaude";
+import { type AllowedOn, STAFF_CLAUDE_DAYS, type StaffConnection } from "@/components/diwan/staffClaude";
 import { can, type Perm } from "@/components/diwan/perms";
 import { answerRequest, askToConnect, type Connected, inOne, markNow, markOf, readerOf, renew, requestApp, revoke, type Side, takeCode, type Tokens } from "../connect/access";
 import { db } from "../db";
 import { readSetting } from "../settings";
 import { audit, type Staff } from "../staff";
 import { sealDeep } from "../crypto";
-import { sameHex } from "../tokenHash";
+import { sameHex, tokenHash } from "../tokenHash";
 
 /* «Diwan في Claude»: how a staff member's Claude gets to read Diwan. The way is the merchants' own (server/connect/access.ts:
    PKCE, a one-time code, tokens that renew once), on tables of its own. What is different here:
@@ -59,10 +59,31 @@ const side = (req: NextRequest): Side => ({ ...SIDE, ended: (c, was) => line(req
 export const askStaff = (r: Parameters<typeof askToConnect>[0]) => askToConnect(r, SIDE);
 export const staffRequestApp = (id: string) => requestApp(id, SIDE);
 export const staffMark = (id: string) => markNow(id, SIDE);
-export const answerStaffRequest = (id: string, staffId: string, allow: boolean, mark?: string) => answerRequest(id, staffId, allow, SIDE, mark);
+
+/* the browsers and systems by what they write in their name; the first that fits (Edge and Opera say "Chrome" too, and
+   Chrome says "Safari") */
+const BROWSERS: [RegExp, string][] = [[/Edg(e|A|iOS)?\//, "Edge"], [/OPR\/|OPiOS\//, "Opera"], [/SamsungBrowser\//, "Samsung Internet"], [/Firefox\/|FxiOS\//, "Firefox"], [/Chrome\/|CriOS\//, "Chrome"], [/Safari\//, "Safari"]];
+const SYSTEMS: [RegExp, string][] = [[/iPhone|iPod/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/CrOS/, "ChromeOS"], [/Mac OS X|Macintosh/, "Mac"], [/Linux/, "Linux"]];
+/** Where a request came from, in three words the team knows itself by: never the internet address */
+export function allowedOn(h: Pick<Headers, "get">): AllowedOn {
+  const ua = (h.get("user-agent") ?? "").slice(0, 500);
+  const of = (list: [RegExp, string][]) => list.find(([r]) => r.test(ua))?.[1] ?? null;
+  const country = (h.get("cf-ipcountry") ?? "").toUpperCase();
+  /* XX: Cloudflare doesn't know; T1: Tor */
+  return { browser: of(BROWSERS), system: of(SYSTEMS), country: /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null };
+}
+/** A staff member's answer. Where they pressed Allow waits on the request for its connection (takeStaffCode). */
+export async function answerStaffRequest(req: NextRequest, id: string, staffId: string, allow: boolean, mark?: string): Promise<string | null> {
+  const to = await answerRequest(id, staffId, allow, SIDE, mark);
+  if (to && allow) await (await db()).query(`UPDATE staff_connect_requests SET allowed_on = $2 WHERE id_hash = $1`, [tokenHash(id), JSON.stringify(allowedOn(req.headers))]);
+  return to;
+}
 
 export const takeStaffCode = (req: NextRequest, r: Parameters<typeof takeCode>[0]): Promise<Connected | null> =>
-  takeCode(r, side(req), (c, k) => line(req, k.owner, "claude.connected", k.owner, k.app, null, c));
+  takeCode(r, side(req), async (c, k) => {
+    await c.query(`UPDATE staff_connections SET allowed_on = (SELECT allowed_on FROM staff_connect_requests WHERE code_hash = $2) WHERE id = $1`, [k.id, tokenHash(r.code)]);
+    await line(req, k.owner, "claude.connected", k.owner, k.app, null, c);
+  });
 export const renewStaff = (req: NextRequest, token: string, clientId: string): Promise<Tokens | null> => renew(token, clientId, side(req));
 /** An app ends its own token: "other-app" when it names another app than the token's */
 export const revokeStaff = (req: NextRequest, token: string, clientId: string | null) =>
@@ -77,7 +98,7 @@ export async function staffReaderOf(token: string): Promise<{ staff: Reader; app
 /** The connections that still work, newest first: one member's, or everyone's */
 export async function staffConnections(staffId: string | null): Promise<StaffConnection[]> {
   const { rows } = await (await db()).query(
-    `SELECT k.id, k.app, k.made_at, k.used_at, k.ends_at, k.password_mark, s.id AS staff_id, s.name, s.password_hash
+    `SELECT k.id, k.app, k.made_at, k.used_at, k.ends_at, k.password_mark, k.allowed_on, s.id AS staff_id, s.name, s.email, s.password_hash
        FROM staff_connections k JOIN staff s ON s.id = k.staff_id
       WHERE s.active AND k.ends_at > now() AND ($1::bigint IS NULL OR k.staff_id = $1) ORDER BY k.id DESC LIMIT 200`,
     [staffId],
@@ -90,7 +111,8 @@ export async function staffConnections(staffId: string | null): Promise<StaffCon
       madeAt: new Date(r.made_at).toISOString(),
       usedAt: r.used_at ? new Date(r.used_at).toISOString() : null,
       endsAt: new Date(r.ends_at).toISOString(),
-      who: { id: String(r.staff_id), name: String(r.name) },
+      who: { id: String(r.staff_id), name: String(r.name), email: String(r.email ?? "") },
+      on: (r.allowed_on as AllowedOn | null) ?? null,
     }));
 }
 
