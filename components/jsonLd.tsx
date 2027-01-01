@@ -3,10 +3,11 @@ import { SITE_DEFAULTS } from "./siteContent";
 import { SITE_HOST } from "./siteAddress";
 import { blogShare, type BlogPost } from "./site/blogContent";
 import { enPath } from "./site/sitePages";
-import { planCards } from "./site/pricingContent";
+import { planCards, PRICING_WORDS } from "./site/pricingContent";
 import { plansSaid, plansText, type PlansSaid } from "./site/freeOrders";
 import { PLANS_DEFAULT, type PlansSetting } from "./plans";
 import { keptMoney } from "./moneyText";
+import { fromJordanBox } from "./jordanTime";
 
 /* Structured data (schema.org JSON-LD) that search engines and AI tools read from a page's server HTML:
    - the landing page: Bastah as an Organization, the app as a SoftwareApplication, and the FAQ section as an FAQPage
@@ -57,7 +58,8 @@ export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: Plans
 }
 
 /* Bastah's app with its three monthly plans. Their names and prices are the Pricing page's own (pricingContent.ts
-   planCards: Diwan's prices), never typed here. No ratings: there are none to show. */
+   planCards: Diwan's prices), never typed here. No ratings: there are none to show.
+   That the price is monthly is said in words, the page's own: Google's test calls a `priceSpecification` here invalid (2 Jan 2027). */
 const appLd = (lang: "ar" | "en", plans: PlansSetting, publisher: Json): Json => ({
   "@type": "SoftwareApplication",
   "@id": `${SITE_URL}/#app`,
@@ -75,7 +77,7 @@ const appLd = (lang: "ar" | "en", plans: PlansSetting, publisher: Json): Json =>
     price: p.price,
     priceCurrency: "JOD",
     url: `${SITE_URL}${lang === "en" ? enPath("/pricing") : "/pricing"}`,
-    priceSpecification: { "@type": "UnitPriceSpecification", price: p.price, priceCurrency: "JOD", unitCode: "MON" },
+    description: PRICING_WORDS.lead[lang],
   })),
 });
 const orgLd = (lang: "ar" | "en"): Json => ({ "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: lang === "ar" ? "بسطة" : "Bastah", url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg` });
@@ -98,6 +100,9 @@ const faqLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSai
 /** The questions a page of the website shows (/faq and /pricing), word for word. `said`: what they say of the plans, Diwan's */
 export const faqJsonLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSaid): Json => ({ "@context": "https://schema.org", ...faqLd(items, path, lang, said) });
 
+/* A day as Google wants it, with a time and a time zone: noon in Jordan, so it is the same day wherever it is read */
+const noonOf = (day: string) => fromJordanBox(`${day}T12:00`) ?? day;
+
 /** A post of the website's blog, in the language of the address it is on */
 export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {
   const path = `/blog/${post.slug}`;
@@ -110,8 +115,8 @@ export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {
     headline: post.title[lang],
     description: post.summary[lang],
     image: abs(blogShare(post.slug)),
-    datePublished: post.date,
-    dateModified: post.updated ?? post.date,
+    datePublished: noonOf(post.date),
+    dateModified: noonOf(post.updated ?? post.date),
     inLanguage: lang,
     mainEntityOfPage: url,
     author: org,

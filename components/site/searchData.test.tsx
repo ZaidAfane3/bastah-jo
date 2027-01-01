@@ -22,7 +22,7 @@ import { moneyText } from "@/components/moneyText";
 import { PLAN_IDS, PLANS_DEFAULT, type PlansSetting } from "@/components/plans";
 import { PrefsProvider } from "@/components/Prefs";
 import { blogPost } from "./blogContent";
-import { planCards } from "./pricingContent";
+import { planCards, PRICING_WORDS } from "./pricingContent";
 import { BLOG_SLUGS, type BlogSlug } from "./sitePages";
 
 const at = vi.hoisted(() => ({ path: "/", plans: null as unknown }));
@@ -76,9 +76,11 @@ describe("the plans' prices", () => {
       const shown = cards(page.html);
       expect(shown.map((x) => x[1])).toEqual(PLAN_IDS.map((p) => now.plans[p].price));
       for (const { of } of [page, await sent(home, prefix || "/")]) {
-        const [app] = of("SoftwareApplication") as { offers: { name: string; price: number; priceCurrency: string; priceSpecification: { price: number } }[] }[];
+        const [app] = of("SoftwareApplication") as { offers: { name: string; price: number; priceCurrency: string; description: string }[] }[];
         expect(app.offers.map((o) => [o.name, o.price])).toEqual(shown);
-        for (const o of app.offers) expect([o.priceCurrency, o.priceSpecification.price]).toEqual(["JOD", o.price]);
+        for (const o of app.offers) expect([o.priceCurrency, o.description]).toEqual(["JOD", PRICING_WORDS.lead[prefix ? "en" : "ar"]]);
+        /* Google's Rich Results Test calls it invalid on an app */
+        expect(JSON.stringify(app)).not.toContain("priceSpecification");
         expect(JSON.stringify(app)).not.toMatch(/aggregateRating|"review"/);
         for (const org of of("Organization")) expect(org).not.toHaveProperty("sameAs");
       }
@@ -134,8 +136,10 @@ describe("an article's date", () => {
   it.each(["/blog/busy-season-checklist", "/en/blog/busy-season-checklist"])("%s: shows the date it gives", async (path) => {
     const { html, of } = await sent(path.startsWith("/en") ? EnPost : ArPost, path);
     const [post] = of("BlogPosting");
-    expect([post.datePublished, post.dateModified]).toEqual(["2026-12-24", "2026-12-27"]);
-    expect(/<div class="bl__byline">.*?<time dateTime="([^"]+)"/i.exec(html)![1]).toBe(post.dateModified);
+    /* noon in Jordan: with a time zone, as Google asks, and the same day everywhere */
+    expect([post.datePublished, post.dateModified].map((d) => new Date(String(d)).toISOString())).toEqual(["2026-12-24T09:00:00.000Z", "2026-12-27T09:00:00.000Z"]);
+    for (const d of [post.datePublished, post.dateModified]) expect(d).toMatch(/T\d\d:\d\d.*(Z|[+-]\d\d:\d\d)$/);
+    expect(/<div class="bl__byline">.*?<time dateTime="([^"]+)"/i.exec(html)![1]).toBe(String(post.dateModified).slice(0, 10));
   });
 });
 
