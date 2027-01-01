@@ -69,10 +69,11 @@ const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 /* a table the copy doesn't have yet (it is older than the table) has nothing to change */
 const there = async (table) => (await db.query(`SELECT to_regclass($1) IS NOT NULL AS yes`, [table])).rows[0].yes;
 
-/* The app closes a connection it hasn't used for 30 s (server/db.ts) and its sweeps come once a minute, so on a quiet site
-   there are moments without any: only a watch longer than a minute sees it. A connection stays open for those 30 s, so a
-   look every LOOK_S seconds misses none. One that is not a second old is left for the next look: the database's own
-   "is it up" check (docker-compose.yml) opens and closes one every few seconds. */
+/* The app keeps a connection open for 5 minutes after its last query (server/db.ts) and its sweeps come once a minute, so
+   it is nearly always connected. One that just lost its connections (the database was restarted) opens one at its next
+   sweep: only a watch longer than a minute sees it, and a look every LOOK_S seconds misses none. One that is not a second
+   old is left for the next look: the database's own "is it up" check (docker-compose.yml) opens and closes one every few
+   seconds. */
 const WATCH_S = 70;
 const LOOK_S = 2;
 const sleep = (seconds) => new Promise((r) => setTimeout(r, seconds * 1000));

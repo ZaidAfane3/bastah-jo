@@ -101,7 +101,15 @@ const pool = (g.dukkanPool ??= (() => {
     connectionString: process.env.DATABASE_URL,
     max: 10,
     connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 30_000,
+    /* A connection stays open for 5 minutes after its last query: open merchant pages ask once a minute, and with less than
+       that each quiet minute opened new ones, whose first queries are slower too (they read the tables' descriptions again).
+       keepAlive asks the other side after 10 s without traffic, so one the network cut without a word is noticed and closed
+       within about 20 s, not handed to a request that would wait on it. allowExitOnIdle: a script that forgot to close the
+       pool ends with its work, not 5 minutes later. */
+    idleTimeoutMillis: 5 * 60_000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+    allowExitOnIdle: true,
     statement_timeout: 30_000,
     idle_in_transaction_session_timeout: 60_000,
     options: `-c jit=off ${process.env.PGOPTIONS ?? ""}`.trim(),
