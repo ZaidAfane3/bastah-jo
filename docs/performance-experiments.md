@@ -252,6 +252,37 @@ The app is one Node process. Whatever fills its one main thread, or its 16 helpe
 - **Emails are claimed before they are sent,** so a server stopped halfway loses none. The faster way was built on that, and in the tests none went twice.
 - **The comments say what must stay true,** which made it possible to change these files safely.
 
+## Using Bastah in Claude: the steps
+
+What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3). It changes nothing in these steps. They are those of the public guide, `https://bastah.co/SKILL.md` (`components/skillGuide.ts`).
+
+**What is needed:** a store on the Growth or Pro plan. The address to give Claude: `https://bastah.co/api/mcp`
+
+**In Claude (web, computer or phone)**
+
+1. Open Claude's connectors page: `https://claude.ai/customize/connectors`.
+2. Press Add, then "Add custom connector". Paste the address, press Continue, then Add. (In a company team, an owner of the team does this first.)
+3. Press Connect. Bastah's own page opens: sign in there and press Allow.
+
+**In Claude Code**
+
+1. Run `claude mcp add --transport http bastah https://bastah.co/api/mcp`
+2. Run `/mcp`, choose bastah, then sign in and press Allow on Bastah's page.
+
+**Check that it works:** ask Claude "how is my store doing this month?". If the tools don't show, turn the connector on in the chat (the + button, then Connectors) or start a new chat.
+
+| Ask, for example | Tool it uses | With 5,000 orders, before → after #130 |
+| --- | --- | --- |
+| How is my store doing this month? | `store_summary` | 3,164 → 1,788 ms |
+| How is order 1050? | `get_order` | 1,432 → 10 ms |
+| What are my latest orders? Which came from Irbid? | `find_orders` | 1,193 → 139 ms (latest), 1,241 → 377 ms (one city) |
+| Which products are out of stock? | `find_products` | 1,056 → 16 ms |
+| What sold best last month? | `sales_report` | not changed |
+
+- **Claude only reads.** It can't add, change or delete anything, and never gets a customer's name, mobile, email, address or note. Never type a password or a code in the chat.
+- **Limits:** 120 questions in 10 minutes for a store, and two at a time.
+- **To disconnect:** in Bastah's dashboard, Connect Apps («ربط التطبيقات»), then Claude.
+
 ## How things are measured
 
 - A production build (`next build`, `next start`) on a 4-core Linux machine with Node 22 and PostgreSQL 16, on made-up data only.
