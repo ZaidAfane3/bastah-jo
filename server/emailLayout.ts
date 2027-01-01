@@ -11,8 +11,8 @@ import { SITE_HOST } from "@/components/siteAddress";
 
    What an email looks like, top to bottom, on Bastah's purple palette (light only: there is no dark mode):
    - the header: Bastah's full logo on light (public/brand/bastah-email-logo.png, from public/brand/bastah-logo-on-light.svg;
-     the name is part of the artwork, never typed beside it); Diwan's emails to its team show Diwan's logo instead
-     (public/diwan/png/diwan-lockup-800.png, 240px wide); a store's own
+     the name is part of the artwork, never typed beside it); Diwan's emails to its team show Diwan's symbol instead
+     (public/diwan/png/diwan-symbol-512.png, 48px high, no name beside it); a store's own
      email to its customers (a campaign, an order step, a cart reminder, back in stock) shows the store's name instead;
    - a white card with a big cropped piece of the B mark in two opposite corners (public/brand/bastah-email-corner-*.png,
      drawn by scripts/email-corners.mjs): the B's bottom-left part in the top corner at the end of the reading line, its
@@ -158,14 +158,16 @@ export const EMAIL_CART_BASKET_URL = `${EMAIL_BRAND_URL}cart-email-basket.jpg`;
 export const EMAIL_CART_MARK_URL = `${EMAIL_BRAND_URL}bastah-email-b-lavender.png`;
 /** Where Diwan's pictures live (public/diwan/png, the owner's files as they came). The preview swaps this too. */
 export const EMAIL_DIWAN_URL = `https://${SITE_HOST}/diwan/png/`;
-/** Diwan's logo for the emails Diwan sends its team (help "staff": sign-in codes, email changes, staff changes): the
-    symbol beside «ديوان» and "Diwan", an 800×309 PNG with a clear background, drawn 240px wide (owner's spec, 18 Dec 2026) */
-export const EMAIL_DIWAN_LOGO_URL = `${EMAIL_DIWAN_URL}diwan-lockup-800.png`;
+/** Diwan's logo for the emails to Bastah's own team (help "staff": sign-in codes, staff changes, the website's contact
+    form): the symbol alone, the D with «د» (owner, 1 Jan 2027: no big logo), a 512×476 PNG with a clear background drawn
+    at 52×48. Emails sent before load diwan-lockup-800.png, so that file stays where it is. */
+export const EMAIL_DIWAN_LOGO_URL = `${EMAIL_DIWAN_URL}diwan-symbol-512.png`;
 /* the corner pieces: 240px PNGs drawn at 120px (76px on a phone); "-rtl" is the mirrored pair for Arabic */
 const CORNER = 120;
 const cornerUrl = (where: "top" | "bottom", lang: EmailLang) => `${EMAIL_BRAND_URL}bastah-email-corner-${where}${lang === "ar" ? "-rtl" : ""}.png`;
 
 const NAME = { ar: "بسطة", en: "Bastah" };
+const DIWAN = { ar: "ديوان", en: "Diwan" };
 /* the centred line at the very bottom of every email (owner, 15 Dec 2026), stores' own emails too */
 const POWERED = { ar: "مدعوم من بسطة", en: "Powered by Bastah" };
 /* Bastah's website in the email's language (the English pages are under /en) */
@@ -367,17 +369,16 @@ function blockOf({ lang, text, button, code, details, receipt }: Omit<Email, "to
   return `<div dir="${dir}" lang="${lang}" style="text-align:${align}">${codeBox}${lines}${box}${buttonOf(lang, button)}</div>`;
 }
 
-/* the header: Bastah's full logo (its name drawn in it, so the picture's alt text is the only name read), Diwan's logo on
-   the emails Diwan sends its team, or a store's name on its own emails */
+/* the header: Bastah's full logo (its name drawn in it, so the picture's alt text is the only name read), Diwan's symbol on
+   the emails to Bastah's own team, or a store's name on its own emails */
 function headerOf(lang: EmailLang, sender: string | undefined, help?: Email["help"]): string {
   const dir = dirOf(lang);
   if (sender)
     return `<td dir="${dir}" style="padding:0 4px 18px;font-family:${DISPLAY};font-size:19px;font-weight:700;line-height:1.3;color:${INK};text-align:${startOf(lang)}">${escapeHtml(sender)}</td>`;
-  /* a fixed drawing: the symbol stays on the left whatever the email's direction */
   if (help === "staff")
     return `<td dir="${dir}" style="padding:0 4px 18px;text-align:${startOf(lang)}">
 <table role="presentation" dir="${dir}" cellpadding="0" cellspacing="0" align="${startOf(lang)}"><tr>
-<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_DIWAN_LOGO_URL)}" width="240" height="93" alt="ديوان Diwan" style="display:block;width:240px;height:93px;border:0"></td>
+<td style="padding:0;vertical-align:middle"><img src="${escapeHtml(EMAIL_DIWAN_LOGO_URL)}" width="52" height="48" alt="${escapeHtml(DIWAN[lang])}" style="display:block;width:52px;height:48px;border:0"></td>
 </tr></table></td>`;
   return `<td dir="${dir}" style="padding:0 4px 18px;text-align:${startOf(lang)}">
 <table role="presentation" dir="${dir}" cellpadding="0" cellspacing="0" align="${startOf(lang)}"><tr>
