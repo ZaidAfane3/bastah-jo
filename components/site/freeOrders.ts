@@ -23,6 +23,7 @@ const PHRASES: ((n: number) => string)[] = [
   (n) => `أول ${arCount(n, { one: "طلب مجاني", two: "طلبين مجانيان", few: `${AR_ORDERS.few} مجانية`, many: `${AR_ORDERS.many} مجانية` })}`,
   (n) => `أول ${arCount(n, { one: "طلب", two: "طلبين", ...AR_ORDERS })} مجانًا`,
   (n) => `جرّب ${arCount(n, { one: "طلبًا واحدًا", two: "طلبين", ...AR_ORDERS })} مجانًا`,
+  (n) => `مجانًا مع أول ${arCount(n, { one: "طلب", two: "طلبين", ...AR_ORDERS })}`,
   (n) => `بعد ${{ one: "الطلب المجاني", two: "الطلبين المجانيين", few: "", many: "" }[arForm(n)] || `الطلبات ${n <= 10 ? `${AR_WORDS[n - 3]} ` : ""}المجانية`}`,
 ];
 

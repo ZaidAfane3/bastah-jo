@@ -67,6 +67,7 @@
 - [Guide for AI apps / دليل لتطبيقات الذكاء الاصطناعي](https://bastah.co/SKILL.md): how an AI app helps a merchant start a store or connect an existing one. كيف يساعد تطبيق ذكاء اصطناعي التاجر على فتح متجر أو ربط متجر قائم.
 - [Questions and answers / الأسئلة الشائعة](https://bastah.co/faq): common questions from merchants.
 - [Pricing / الأسعار](https://bastah.co/pricing): the monthly plans, with no commission on sales.
+- [Solutions](https://bastah.co/en/solutions) / [الحلول](https://bastah.co/solutions): payments, delivery, store design, marketing, themes and Bastah in Claude, a page each.
 - [Payments / المدفوعات](https://bastah.co/solutions/payments): the ways shoppers pay a Bastah store: Visa, Apple Pay, CliQ and cash on delivery.
 - [Shipping / الشحن](https://bastah.co/solutions/shipping): Bastah Ship, your own courier, or pickup.
 - [Store design / تصميم المتجر](https://bastah.co/solutions/store-design): the store designer.
@@ -79,5 +80,5 @@
 - [About / من نحن](https://bastah.co/about) and [Contact / تواصل معنا](https://bastah.co/contact): a form that reaches Bastah's team by email, no account needed. نموذج تصل رسالته إلى فريق بسطة بالبريد الإلكتروني، دون حساب.
 - [Your store / متجرك](https://bastah.co/your-store): the page at the example store address.
 - [Privacy policy](https://bastah.co/en/privacy) / [سياسة الخصوصية](https://bastah.co/privacy) and [Terms](https://bastah.co/en/terms) / [الشروط والأحكام](https://bastah.co/terms).
-- Home, Questions and answers, Pricing, Payments, Shipping, Store design, Marketing, Bastah in Claude, Themes, Industries, About and Contact each have an English version under /en (for example https://bastah.co/en/solutions/payments).
+- Home, Questions and answers, Pricing, Solutions, Payments, Shipping, Store design, Marketing, Bastah in Claude, Themes, Industries, About and Contact each have an English version under /en (for example https://bastah.co/en/solutions/payments).
 - [Sitemap](https://bastah.co/sitemap.xml): the website's pages.

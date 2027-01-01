@@ -37,6 +37,7 @@ const BLOG_TITLES: Record<BlogSlug, Bi> = {
 };
 
 export const SITE_PAGES: SitePage[] = [
+  { path: "/solutions", title: bi("Solutions", "الحلول") },
   { path: "/solutions/payments", title: bi("Payments", "المدفوعات") },
   { path: "/solutions/shipping", title: bi("Shipping", "الشحن") },
   { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر") },

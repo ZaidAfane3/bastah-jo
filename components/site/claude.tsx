@@ -5,6 +5,7 @@ import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { ClaudeChat } from "./ClaudeChat";
 import { CLAUDE_META, CLAUDE_PAGE_WORDS as C } from "./claudeContent";
 import { PageCta, PageFaq, PageHero } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { RowText } from "./solutionsB";
 import "./claude.css";
 
@@ -16,7 +17,7 @@ export function ClaudePage() {
   const homeLink = useHomeLink();
   return (
     <>
-      <PageHero crumbs={[{ label: CLAUDE_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} beside={<ClaudeChat />} />
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: CLAUDE_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} beside={<ClaudeChat />} />
       <section className="sec sec--soft">
         <div className="wrap">
           <div className="cl-cols">

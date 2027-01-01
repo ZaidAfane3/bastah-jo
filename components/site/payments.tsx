@@ -5,6 +5,7 @@ import { Icon } from "@/components/Nav";
 import { jodText } from "@/components/moneyText";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { PAYMENTS } from "./paymentsContent";
 import { PaymentsReceipt } from "./PaymentsReceipt";
 import { PayArt, ShotBrowser, SiteRows, TextRow } from "./solutionsAParts";
@@ -186,7 +187,7 @@ export function PaymentsPage() {
   };
   return (
     <>
-      <PageHero crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.title} lead={p.lead}>
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: p.crumb }]} eyebrow={p.eyebrow} title={p.title} lead={p.lead}>
         <PayArt />
       </PageHero>
       <ShotBrowser name="dash-orders" alt={p.shotAlt[lang]} />

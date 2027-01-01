@@ -5,6 +5,7 @@ import { landingPicture } from "@/components/landingPicture";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { FloatPhone, Pic, RowText } from "./solutionsB";
 import { ThemePrice, type ThemePrices } from "./themeCards";
 import { THEMES_META, THEMES_PAGE as C } from "./themesContent";
@@ -18,7 +19,7 @@ export function ThemesPage({ prices }: { prices: ThemePrices }) {
   const lang = useSiteLang();
   return (
     <>
-      <PageHero crumbs={[{ label: THEMES_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} actions={false} />
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: THEMES_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} actions={false} />
       <section className="sec" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <div className="row">

@@ -10,6 +10,7 @@ import { bi, type Bi } from "./words";
    60 letters with our name where possible (pageTitles.test.tsx). */
 const PAGE_TITLES: Record<string, Bi> = {
   "/pricing": bi("Online store prices in Jordan", "أسعار إنشاء متجر إلكتروني في الأردن"),
+  "/solutions": bi("Online store solutions in Jordan", "حلول لمتجرك الإلكتروني في الأردن"),
   "/solutions/payments": bi("CliQ and cash on delivery for your store", "كليك والدفع عند الاستلام لمتجرك الإلكتروني"),
   "/solutions/shipping": bi("Delivery for online stores in Jordan", "توصيل طلبات المتاجر الإلكترونية في الأردن"),
   "/solutions/store-design": bi("Design your online store without code", "صمّم متجرك الإلكتروني بدون برمجة"),

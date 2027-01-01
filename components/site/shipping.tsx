@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { refreshPublicSettings, shipWords, usePublicSettings, useSettingsHeard } from "@/components/platformPublic";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { SHIPPING } from "./shippingContent";
 import { DELIVERY_Q } from "@/components/siteContent";
 import { ShipArt, ShotBrowser, SiteRows, TextRow } from "./solutionsAParts";
@@ -38,7 +39,7 @@ export function ShippingPage() {
   });
   return (
     <>
-      <PageHero crumbs={[{ label: p.crumb }]} eyebrow={p.eyebrow} title={p.title} lead={p.lead}>
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: p.crumb }]} eyebrow={p.eyebrow} title={p.title} lead={p.lead}>
         <ShipArt />
       </PageHero>
       <ShotBrowser name="dash-orders" alt={p.shotAlt[lang]} />
