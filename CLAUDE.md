@@ -21,6 +21,11 @@ a plan, a price, a limit or a setup step that changed. Before a pull request, go
   pages say.
 - The questions people ask (`components/site/faqContent.ts`): a new feature or price gets its short, direct answer there,
   as AI apps quote it.
+- **The table that compares the plans** («قارن بين الباقات» on `/pricing`, owner, 1 Jan 2027): a feature, limit or plan added,
+  changed or removed updates it in the same change. Its lines are in `components/site/planCompare.ts`: a plan feature or
+  number with no line there stops the build, and `components/site/planCompare.test.tsx` guards it. Something every plan gets
+  has no such guard: add its line to `EVERY` yourself, once it works. The values come from the plans' data, never typed there.
+  A plan's name is written only in `PLAN_NAMES` (`components/plans.ts`) and, by hand, in `public/llms.txt` and the README.
 
 Say only what is true for visitors today: a feature still switched off in Diwan is "soon", or not mentioned.
 

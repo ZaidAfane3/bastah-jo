@@ -95,8 +95,11 @@ PostgreSQL.
   `server/campaignResults.ts`.
 - **Store designer** (`/design`) and the **theme store** (`/themes`, `/themes/mine`).
 - **Public stores** at `/<store-address>`, with cart, checkout, order lookup and reviews.
-- **Plans:** Basic, Growth and Pro (`components/plans.ts`: prices, limits and the first plan with each feature, the
-  defaults of Diwan's `plans` setting). A store's plan and paid-until date are on its `shops` row and changed only from
+- **Plans:** Start, Launch and Growth («البداية»، «الانطلاقة»، «النمو»). Their ids in the code and the database are older:
+  `basic`, `growth` and `pro`. `components/plans.ts` has their names, prices, limits and the first plan with each feature, the
+  defaults of Diwan's `plans` setting. The pricing page's cards and its table, «قارن بين الباقات» / "Compare the plans"
+  (`components/site/planCompare.ts`), show Diwan's numbers and features (`server/websitePlans.ts`) and are drawn again as
+  soon as staff change them. A store's plan and paid-until date are on its `shops` row and changed only from
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
@@ -110,7 +113,7 @@ PostgreSQL.
   touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
   day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
-  **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
+  **The free start** (`server/freeStart.ts`): a store with no plan has Start's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. A cash order counts when
   it is placed; a card or CliQ one once its payment is marked received or it is delivered, whichever comes first, and only
@@ -145,7 +148,7 @@ PostgreSQL.
   product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
   studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new
   one. He accepts once that he may use the photo and will check the result (the date is on `accounts`). Every photo made
-  counts, up to his plan's a month (Basic 30, Growth 75, Pro 300) and Bastah's (3,000); a failed one doesn't. Only a photo of
+  counts, up to his plan's a month (Start 30, Launch 75, Growth 300) and Bastah's (3,000); a failed one doesn't. Only a photo of
   his own store is sent, drawn again without its hidden data. **Off** until staff turn it on in Diwan > Settings (setting
   `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
   shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
@@ -181,7 +184,7 @@ PostgreSQL.
   Campaigns and cart reminders carry the same one-click unsubscribe link, one list per store: whoever unsubscribes gets
   neither, and order emails still come (`server/campaigns.ts`). A shopper who turned promotional messages off in his
   account gets neither from any store.
-- **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
+- **Bastah in Claude** («بسطة في Claude»): a merchant on Launch or Growth connects Claude to his store and asks about his
   orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
   mobile, email, address or note. He connects and disconnects it on its page of Connect Apps (`/apps/claude`), and allows it once on `/connect`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
@@ -193,7 +196,7 @@ PostgreSQL.
   be connected to: Claude, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. Claude's page says whether it is connected and when it was last
   used, and has the address, the steps and Disconnect. The list of apps:
   `components/appsList.ts`; the pages: `components/Apps.tsx`.
-- **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
+- **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Launch and Growth): the merchant pastes
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
@@ -207,7 +210,7 @@ PostgreSQL.
   or the shopper's account pages. Another tool adds its word to `consent.ts` and its own frame.
 - **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock
   emails carry utm_source, utm_medium and utm_campaign, and the visitor report counts those visits under "Email".
-- **Meta Pixel** («بكسل ميتا», Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+- **Meta Pixel** («بكسل ميتا», Connect Apps > Meta Pixel, `/apps/meta-pixel`, Launch and Growth): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own

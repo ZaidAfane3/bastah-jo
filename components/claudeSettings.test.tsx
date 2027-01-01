@@ -108,7 +108,7 @@ describe("the Allow page", () => {
   });
   it("a plan without it: the lock and Cancel, no Allow", () => {
     const html = body("en", { state: ask(false) });
-    expect(html).toContain("Bastah in Claude: in the Growth plan");
+    expect(html).toContain("Bastah in Claude: in the Launch plan");
     expect(html).toContain(">Cancel</button>");
     expect(html).not.toContain(">Allow</button>");
   });

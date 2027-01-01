@@ -29,14 +29,14 @@ it("each payment is a row that opens it, with its numbers, amount and state", ()
   const h = html("en", null);
   for (const p of all) expect(h).toContain(`href="/settings/payments?payment=${p.key}"`);
   const t = words(h);
-  for (const said of ["The Growth plan, 1 month", "Lamma theme", "Photo credits: 50 photos", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
+  for (const said of ["The Launch plan, 1 month", "Lamma theme", "Photo credits: 50 photos", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
   const ar = words(html("ar", null));
   for (const said of ["باقة", "شهر واحد", "ثيم لَمّة", "رصيد الصور: 50 صورة", "رقم الدفعة P-000017", "رقم التحويل", "قيد التحقق", "لم تُؤكَّد"]) expect(ar).toContain(said);
 });
 
 it("one paid: every detail and a receipt to print, never called a tax invoice", () => {
   const h = html("en", "p17");
-  for (const said of ["Payment receipt", "P-000017", "The Growth plan, 1 month", "19.99", "CLQ-1", "My shop", "48213", "Paid", "Print the receipt"]) expect(words(h)).toContain(said);
+  for (const said of ["Payment receipt", "P-000017", "The Launch plan, 1 month", "19.99", "CLQ-1", "My shop", "48213", "Paid", "Print the receipt"]) expect(words(h)).toContain(said);
   expect(h).toContain("data-paper");
   expect(words(html("ar", "p17"))).toContain("إيصال دفع");
   for (const l of ["en", "ar"] as const) for (const k of [null, "p17", "r2"]) expect(html(l, k)).not.toMatch(/invoice|فاتورة|\btax\b|ضريب/i);

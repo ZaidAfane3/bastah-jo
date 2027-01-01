@@ -1,3 +1,4 @@
+import { plansWithText } from "@/components/plans";
 import { CLAUDE_Q } from "./faqContent";
 import { bi } from "./words";
 
@@ -41,7 +42,7 @@ export const CLAUDE_PAGE_WORDS = {
       bi("Disconnect it from Connect Apps whenever you want.", "افصله من «ربط التطبيقات» متى شئت."),
     ],
   },
-  plans: bi("Available on the Growth and Pro plans.", "متاح في باقتَي النمو والاحترافية."),
+  plans: bi(`Available on ${plansWithText("claudeConnect", "en")}.`, `متاح في ${plansWithText("claudeConnect", "ar")}.`),
   seePlans: bi("See the plans", "شاهد الباقات"),
   faq: [
     CLAUDE_Q,
