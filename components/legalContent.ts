@@ -11,6 +11,8 @@ import type { Bi } from "./siteContent";
      60 days, one device at a time (server/auth.ts)
    - sealed data: AES-256-GCM, "e1:" values, the key in the server's environment only (server/crypto.ts, the tables in
      server/encryptData.ts SEALED)
+   - a connected Instagram account: username, id and a sealed access key, deleted on disconnect (server/schema.ts
+     instagram_links, app/api/instagram DELETE); the chosen posts become products (server/instagram.ts)
    - photos merchants improve: OpenRouter (server/photoModel.ts); kept as long as server/photoAi.ts says
    - the website's contact form: one email to the team, nothing kept in the database (server/siteContact.ts)
    - emails: Resend (server/email.ts); traffic: Cloudflare in front of the site (server/auth.ts visitorIp, server/media.ts)
@@ -124,6 +126,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
             bi(
               "Papers you send us to check, such as proof for your own delivery courier.",
               "المستندات التي ترسلها إلينا للتحقق منها، مثل إثبات مندوب التوصيل الخاص بك.",
+            ),
+            bi(
+              "If you connect your Instagram account: we keep your Instagram username, your account's ID and an access key from Meta, stored encrypted. We use them to read your posts, so you can add them to your store as products. We copy the pictures and captions of the posts you choose. When you disconnect, we delete the key. Products you already added stay in your store.",
+              "إذا ربطت حسابك على إنستغرام: نحفظ اسم المستخدم ومعرّف حسابك ومفتاح وصول من ميتا، ونخزّنه مشفّرًا. نستخدمها لقراءة منشوراتك كي تضيفها إلى متجرك كمنتجات، وننسخ صور المنشورات التي تختارها ونصوصها. عند إلغاء الربط نحذف المفتاح، وتبقى المنتجات التي أضفتها في متجرك.",
             ),
             bi(
               "Your payments to Bastah: the plan, theme or photo credits (where they are available), the amount, the date, the transfer number you type, the transfer receipt you upload and any note our team adds. We use them to find your transfer and confirm it. The receipt is kept encrypted, and only you and Bastah's team can open it. One you upload without sending your request is deleted after about a day.",
