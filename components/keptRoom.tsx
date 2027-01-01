@@ -82,7 +82,7 @@ export function useHomeRoom(settled: boolean, lang: Lang) {
     seen.observe(page);
     return () => seen.disconnect();
   }, [settled, lang]);
-  /* on a phone the greeting keeps its room until the name's script font is in too: the line is lower without it */
+  /* on a phone the greeting keeps its room until the name's font is in too: a name can take a second line without it */
   const [free, setFree] = useState(false);
   useEffect(() => {
     if (!settled) return;

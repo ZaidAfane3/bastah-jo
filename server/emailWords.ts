@@ -1,7 +1,7 @@
 import { arCount, countNum, daysGivenText, spanText, arProducts } from "@/components/arCount";
 import { SITE_HOST } from "@/components/siteAddress";
 import { roundFils, jodText } from "@/components/moneyText";
-import { cutText } from "@/components/safe";
+import { cutText, personName } from "@/components/safe";
 import { colourName, KNOWN_CITIES } from "@/components/safeOrder";
 import { lineName } from "@/components/productWords";
 import { feeIsOpen, feeOpenWords } from "@/components/feeOpen";
@@ -95,13 +95,15 @@ const line = (s: unknown, max = 200) => {
 const LINK_WORD = /[/\\:@。]|\.(?:\p{L}\p{M}*\p{L}|\p{Nd})|(?:\p{Nd}\P{Nd}*){5}/u;
 const ARABIC_TITLE = /^(?:[أإآادم]\.|(?:(?!\p{Nd})[\p{Script=Arabic}\p{M}])+\/)+(?=[\p{Script=Arabic}\p{M}،]+$)/u;
 
-/** A customer's first name as every email writes it: the first word of what was typed at checkout, at most 40 letters.
+/** A customer's first name as every email writes it: the first word of what was typed at checkout, at most 40 letters,
+    with its capital (components/safe.ts personName).
     Anyone can type anything there, and the email goes to an address nobody checked, so a word that may become a link is
     left out: "" then, as when no name was given, and the email says its neutral word instead. */
 export function firstName(name: unknown): string {
   const word = String(name ?? "").trim().split(/\s+/)[0] ?? "";
   if (LINK_WORD.test(word.normalize("NFKC").replace(ARABIC_TITLE, ""))) return "";
-  return word.length > 40 ? `${cutText(word, 39)}…` : word;
+  const first = personName(word);
+  return first.length > 40 ? `${cutText(first, 39)}…` : first;
 }
 
 /* "متجر عطور" and not "متجر متجر عطور": an Arabic sentence names a store as «متجر X», unless its name already starts with
@@ -795,8 +797,8 @@ export type StaffChange = "added" | "deactivated" | "reactivated" | "passwordRes
 
 /** What changed on Diwan's staff, who did it and when. `target`: the member it was done to; `by`: who did it. */
 export function staffChangeEmail(lang: EmailLang, p: { change: StaffChange; target: string; by: string; at: Date }): EmailWords {
-  const target = line(p.target, 120);
-  const by = line(p.by, 120);
+  const target = line(personName(p.target), 120);
+  const by = line(personName(p.by), 120);
   const when = dateText(p.at, lang, "stamp");
   const button = { label: lang === "ar" ? "افتح سجل النشاط في ديوان" : "Open Diwan Activity", url: link("/diwan/activity") };
   if (lang === "ar") {
@@ -1347,14 +1349,14 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
   const replyId = /^\d{1,18}$/.test(String(p.reply ?? "")) ? String(p.reply) : "";
   const button = replyId ? { label: ar ? "الرد من بسطة" : "Reply in Bastah", url: link(`/dashboard?reply=${replyId}`) } : { label: ar ? "افتح بسطة" : "Open Bastah", url: link("/dashboard") };
   const details = [
-    { label: ar ? "الاسم" : "Name", value: cutText(String(p.name ?? ""), 80) },
+    { label: ar ? "الاسم" : "Name", value: cutText(personName(String(p.name ?? "")), 80) },
     ...(p.email ? [{ label: ar ? "البريد" : "Email", value: ltr(p.email) }] : []),
     ...(p.phone ? [{ label: ar ? "الهاتف" : "Phone", value: ltr(p.phone) }] : []),
     { label: ar ? "الرسالة" : "Message", value: message, long: true },
   ];
   return ar
-    ? { subject: "رسالة جديدة من نموذج التواصل في متجرك", heading: "رسالة جديدة من نموذج التواصل", text: `أرسل لك زائر رسالة من نموذج التواصل في متجرك. اسمه ورسالته أدناه كما كتبهما. للرد عليه اضغط «الرد من بسطة»: يصله ردّك من بسطة باسم متجرك${p.phone ? "، أو اتصل بهاتفه" : ""}.`, details, button }
-    : { subject: "New message from your store's contact form", heading: "New message from your contact form", text: `A visitor sent you a message from your store's contact form. Their name and message are below as they wrote them. To reply, press "Reply in Bastah": your reply reaches them from Bastah under your store's name${p.phone ? ", or call their phone" : ""}.`, details, button };
+    ? { subject: "رسالة جديدة من نموذج التواصل في متجرك", heading: "رسالة جديدة من نموذج التواصل", text: `أرسل لك زائر رسالة من نموذج التواصل في متجرك. اسمه أدناه، ورسالته كما كتبها. للرد عليه اضغط «الرد من بسطة»: يصله ردّك من بسطة باسم متجرك${p.phone ? "، أو اتصل بهاتفه" : ""}.`, details, button }
+    : { subject: "New message from your store's contact form", heading: "New message from your contact form", text: `A visitor sent you a message from your store's contact form. Their name is below, and their message as they wrote it. To reply, press "Reply in Bastah": your reply reaches them from Bastah under your store's name${p.phone ? ", or call their phone" : ""}.`, details, button };
 };
 
 /** A visitor wrote to Bastah's team from the website's Contact page (server/siteContact.ts). As above, nothing the visitor
@@ -1362,13 +1364,13 @@ export const contactMessageEmail = (lang: EmailLang, p: { name: string; email?: 
 export const siteContactEmail = (lang: EmailLang, p: { name: string; email: string; message: string }): EmailWords => {
   const ar = lang === "ar";
   const details = [
-    { label: ar ? "الاسم" : "Name", value: p.name },
+    { label: ar ? "الاسم" : "Name", value: personName(p.name) },
     { label: ar ? "البريد" : "Email", value: p.email },
     { label: ar ? "الرسالة" : "Message", value: p.message, long: true },
   ];
   return ar
-    ? { subject: "رسالة جديدة من موقع بسطة", heading: "رسالة جديدة من الموقع", text: "أرسل زائر هذه الرسالة من صفحة «تواصل معنا». اسمه ورسالته أدناه كما كتبهما. ردّك على هذا البريد يصل إليه مباشرة.", details }
-    : { subject: "New message from Bastah's website", heading: "New message from the website", text: "A visitor sent this message from the Contact page. Their name and message are below as they wrote them. Your reply to this email goes straight to them.", details };
+    ? { subject: "رسالة جديدة من موقع بسطة", heading: "رسالة جديدة من الموقع", text: "أرسل زائر هذه الرسالة من صفحة «تواصل معنا». اسمه أدناه، ورسالته كما كتبها. ردّك على هذا البريد يصل إليه مباشرة.", details }
+    : { subject: "New message from Bastah's website", heading: "New message from the website", text: "A visitor sent this message from the Contact page. Their name is below, and their message as they wrote it. Your reply to this email goes straight to them.", details };
 };
 
 /* One reminder email, as it is sent and as the merchant's preview shows it: the store's choice (`auto`), the cart's lines

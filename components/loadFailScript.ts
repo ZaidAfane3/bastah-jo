@@ -45,7 +45,7 @@ if(!document.body){document.addEventListener("DOMContentLoaded",errorPage);retur
 var p=prefs(),w=W[p.lang],c=L,h=document.documentElement;
 h.lang=p.lang;h.dir=p.lang==="ar"?"rtl":"ltr";delete h.dataset.boot;
 document.title=w.title+" · "+w.brand;
-var font="system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif";
+var font="var(--font-sans,system-ui),system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif";
 var st=document.createElement("style");
 st.textContent="html,body{background:"+c.page+"!important}body{visibility:visible!important}body>:not(#dk-load-failed){display:none!important}";
 var box=el("div","position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:64px 20px;box-sizing:border-box;overflow:auto;background:"+c.page+";color:"+c.fg+";font-family:"+font+";text-align:center");

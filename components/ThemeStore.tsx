@@ -204,7 +204,7 @@ export function ThemeStore() {
       <DashboardBar active="store" subtabs={[w.store.title]} activeSub={0} />
 
       <main data-lang-fade className="mx-auto max-w-[1280px] px-5 py-8 md:px-10">
-        <ThemesHead icon="roller" chip={w.store.title} title={w.store.head} lang={lang} />
+        <ThemesHead icon="roller" chip={w.store.title} title={w.store.head} />
         {ready && (
           <ThemePayNotice
             lang={lang}

@@ -36,8 +36,6 @@
 .wl-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 7px 14px; border-radius: 999px; background: var(--w-chip); color: var(--w-chip-ink); font-size: 12.5px; line-height: 1; font-weight: 600; }
 .wl-eyebrow svg { width: 15px; height: 15px; flex: none; }
 .wl-title { margin: 0; font-size: 32px; line-height: 1.2; font-weight: 700; }
-.wl-title em { font-style: normal; font-weight: 700; color: var(--w-brand-ink); font-family: var(--font-ruqaa), var(--font-sans); font-size: 1.12em; }
-html[lang="en"] .wl-title em { font-family: var(--font-lp-calli), Georgia, serif; font-style: italic; font-size: 1em; }
 .wl-sub { margin: 6px 0 0; font-size: 14px; color: var(--w-muted); }
 .wl-hbtns { display: flex; gap: 8px; margin-bottom: 4px; }
 .wl-hb { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--w-line); background: var(--w-white); color: var(--w-muted); display: grid; place-items: center; padding: 0; flex: none; cursor: pointer; transition: color 0.25s, border-color 0.25s, background 0.25s; }

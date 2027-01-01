@@ -10,6 +10,7 @@ import { send, type Outcome } from "./store/memory";
 import { notKept } from "./store/words";
 import type { RichBi } from "./richDoc";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* What the Info pages' list (InfoPages.tsx) and their full-page editor (InfoPageEditor.tsx) share */
 
@@ -121,8 +122,7 @@ export function Head({ eyebrow, title, lead, right }: { eyebrow: string; title: 
       <div className="mb-[22px] mt-2.5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-bold leading-[1.2] text-fg">
-            {title[0]}
-            <span className="sp-calli">{title[1]}</span>
+            <TitleWords before={title[0]} accent={title[1]} />
           </h1>
           {lead && <p className="mt-1.5 max-w-[620px] text-[15px] text-muted">{lead}</p>}
         </div>

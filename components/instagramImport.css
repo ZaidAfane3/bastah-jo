@@ -26,7 +26,7 @@
 .im-title:focus { outline: none; }
 .im {
   --head: var(--font-sans), system-ui, sans-serif;
-  --text: var(--font-plex), var(--font-sans), system-ui, sans-serif;
+  --text: var(--font-sans), system-ui, sans-serif;
   container: im / inline-size; color: rgb(var(--dark)); font-family: var(--text);
 }
 .im *, .im *::before, .im *::after { box-sizing: border-box; }

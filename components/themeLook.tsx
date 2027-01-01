@@ -4,6 +4,7 @@
 
 import { TwoTone, type KLName } from "./themeIcons";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* the main button has the dashboard's `ink` colour (Lavender), in the mock-up's pill shape */
 const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-200 hover:-translate-y-px dk-press disabled:pointer-events-none disabled:opacity-60 max-md:min-h-[44px]";
@@ -47,8 +48,8 @@ export const fadeUp = (delay = 0, duration = 0.45) => ({
 });
 
 /** The head both pages open with : an eyebrow chip with the page's own sidebar icon (owner, 12 Dec), a big title
-    whose last words are in the brand's script style, a short line, and the page's own button on the right. */
-export function ThemesHead({ icon, chip, title, sub, lang, children }: { icon: KLName; chip: string; title: readonly string[]; sub?: string; lang: "en" | "ar"; children?: React.ReactNode }) {
+    whose last words are purple, a short line, and the page's own button on the right. */
+export function ThemesHead({ icon, chip, title, sub, children }: { icon: KLName; chip: string; title: readonly string[]; sub?: string; children?: React.ReactNode }) {
   return (
     <header>
       <span className={headChip}>
@@ -58,8 +59,7 @@ export function ThemesHead({ icon, chip, title, sub, lang, children }: { icon: K
       <div className="mb-[22px] mt-2.5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-bold leading-[1.2] tracking-[-.01em]">
-            {title[0]}
-            <span className={`sp-calli !text-primary ${lang === "ar" ? "!text-[1.12em]" : ""}`}>{title[1]}</span>
+            <TitleWords before={title[0]} accent={title[1]} />
           </h1>
           {sub && <p className="mt-1.5 max-w-[620px] text-[14px] leading-[1.55] text-muted">{sub}</p>}
         </div>

@@ -1,0 +1,42 @@
+/* "Your payment is confirmed" (PaymentAccepted.tsx): one pen stroke that leaves the top of the pop-up. The rules start with
+   .dash.paid or .paid so they win over the box's own Tailwind classes (DashModal.tsx), the Arabic line heights
+   (app/globals.css [dir="rtl"] p, h2) and .dk-btn. */
+.dash.paid { position: relative; max-width: 500px; border-radius: 24px; }
+/* room for the end of the stroke, above the box */
+.dash.paid--check { margin-top: 96px; }
+.paid__x { position: absolute; z-index: 2; top: 12px; inset-inline-end: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: rgb(var(--fg)); cursor: pointer; }
+.paid__x:hover { background: rgb(var(--soft)); }
+.paid__x:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+.paid__x svg { width: 22px; height: 22px; stroke-width: 2; }
+.paid__check { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; color: rgb(var(--emerald)); }
+/* white: what the mask shows, never a colour on the page */
+.paid__ink { fill: none; stroke: #fff; stroke-width: 108; stroke-linejoin: round; stroke-dasharray: 1; animation: paid-draw .85s .2s cubic-bezier(.55, 0, .2, 1) both; }
+@keyframes paid-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.paid__body { padding: 8px 28px 28px; }
+.paid:not(.paid--check) .paid__body { padding-top: 30px; }
+.paid.paid h2 { margin: 0; font-size: 42px; line-height: 1.25; font-weight: 700; outline: 0; }
+.paid:not(.paid--check) h2 { padding-inline-end: 44px; }
+.paid.paid .paid__say { margin: 6px 0 0; font-size: 16px; line-height: 1.7; color: rgb(var(--muted)); }
+.paid dl, .paid dd { margin: 0; }
+.paid dt { color: rgb(var(--muted)); }
+.paid__big { display: flex; flex-wrap: wrap; gap: 14px 20px; padding: 24px 0 14px; }
+.paid__big > div { flex: 1 1 200px; }
+.paid__big dt { font-size: 15px; }
+.paid__big dd { font-size: 27px; line-height: 1.4; font-weight: 700; white-space: nowrap; }
+.paid__rows { border-top: 2px solid rgb(var(--fg)); padding: 10px 0 20px; }
+.paid__rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; font-size: 15.5px; }
+.paid__rows dt { flex: none; }
+.paid__rows dd { min-width: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.paid__acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.paid .paid__acts > * { flex: 1 1 170px; min-height: 50px; font-size: 16px; }
+@media (max-width: 480px) {
+  .dash.paid--check { margin-top: 68px; }
+  .paid__body { padding-inline: 20px; padding-bottom: 20px; }
+  .paid.paid h2 { font-size: 34px; }
+  .paid__big { padding-top: 18px; }
+  .paid__big > div { flex-basis: 130px; }
+  .paid__big dd { font-size: 21px; }
+  .paid__rows > div { font-size: 14.5px; }
+}
+@media (max-height: 700px) { .paid__check { width: 72%; margin-inline: auto; } }
+@media (prefers-reduced-motion: reduce) { .paid__ink { animation: none; } }

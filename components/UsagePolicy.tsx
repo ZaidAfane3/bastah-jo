@@ -7,6 +7,7 @@ import { dateText } from "./jordanTime";
 import { LEGAL_WORDS } from "./legalContent";
 import { LegalContents, PartNumber } from "./LegalContents";
 import { LegalText } from "./LegalText";
+import { Stretch } from "./Stretch";
 import { Mark, OFF_ART, SIGN_ART, STALL_ART, STEP_ART } from "./usageArt";
 import { USAGE_POLICY as P } from "./usagePolicyContent";
 import { useEntrance } from "./useEntrance";
@@ -59,7 +60,7 @@ function Stall() {
       <div className="up-stall">
         <Awning />
         <div className="up-inside">
-          <h1>{P.title[lang]}</h1>
+          <h1><Stretch>{P.title[lang]}</Stretch></h1>
           <p className="up-hand">{P.line[lang]}</p>
           <p className="up-intro"><LegalText text={P.intro[lang]} /></p>
           <p className="up-date">{`${LEGAL_WORDS.updated[lang]}: `}<time dateTime={P.updated}>{dateText(P.updated, lang, "day")}</time></p>
@@ -67,7 +68,7 @@ function Stall() {
         </div>
         <div className="up-table" aria-hidden="true" />
         <section className="up-cloth" id="sell" aria-labelledby="up-sell">
-          <h2 id="up-sell">{P.sell.title[lang]}</h2>
+          <h2 id="up-sell"><Stretch>{P.sell.title[lang]}</Stretch></h2>
           <p>{P.sell.rule[lang]}</p>
           <Hem />
         </section>
@@ -122,7 +123,7 @@ function Signs() {
   return (
     <section className="up-use" id="accounts" aria-labelledby="up-use">
       <PartNumber i={1} />
-      <h2 id="up-use">{P.use.title[lang]}</h2>
+      <h2 id="up-use"><Stretch>{P.use.title[lang]}</Stretch></h2>
       <ul ref={ref} className="up-signs">
         {P.use.items.map((x, i) => (
           <li key={x.art} style={{ "--i": i } as React.CSSProperties}>
@@ -143,7 +144,7 @@ function Report() {
   return (
     <section className="up-report" id="report" aria-labelledby="up-report">
       <PartNumber i={2} />
-      <h2 id="up-report">{P.report.title[lang]}</h2>
+      <h2 id="up-report"><Stretch>{P.report.title[lang]}</Stretch></h2>
       <p className="up-lead">{P.report.lead[lang]}</p>
       <div ref={ref} className="up-path">
         <svg className="up-way" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M125 50C210-12 290 112 375 50S540-12 625 50s165 62 250 0" /></svg>
@@ -176,7 +177,7 @@ export function UsageArticle() {
           </div>
           <section className="up-off" id="off" aria-labelledby="up-off">
             <PartNumber i={0} />
-            <h2 id="up-off">{P.off.title[lang]}</h2>
+            <h2 id="up-off"><Stretch>{P.off.title[lang]}</Stretch></h2>
             <p className="up-lead">{P.off.lead[lang]}</p>
             <Aside kind="banned" />
             <Aside kind="licence" />
@@ -185,12 +186,12 @@ export function UsageArticle() {
           <Report />
           <section className="up-broken" id="broken" aria-labelledby="up-broken">
             <PartNumber i={3} />
-            <h2 id="up-broken">{P.broken.title[lang]}</h2>
+            <h2 id="up-broken"><Stretch>{P.broken.title[lang]}</Stretch></h2>
             <div className="up-right"><span aria-hidden="true">{STEP_ART.closed}</span><p>{P.broken.body[lang]}</p></div>
           </section>
           <section className="up-end" id="suspended" aria-labelledby="up-suspended">
             <PartNumber i={4} />
-            <h2 id="up-suspended">{P.suspended.title[lang]}</h2>
+            <h2 id="up-suspended"><Stretch>{P.suspended.title[lang]}</Stretch></h2>
             <p><LegalText text={P.suspended.body[lang]} /></p>
             <p className="up-also">{LEGAL_WORDS.draft[lang]}</p>
             <p className="up-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={lang === "ar" ? "{terms}، {privacy}" : "{terms}, {privacy}"} /></p>

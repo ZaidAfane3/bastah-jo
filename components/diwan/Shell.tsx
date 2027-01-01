@@ -7,6 +7,7 @@ import { HiddenEmail } from "../HiddenEmail";
 import { DkIcon } from "../dash/Icon";
 import { DashScrollbars } from "../DashScrollbars";
 import { latin } from "../digits";
+import { SearchIcon, type SearchHandle } from "./SearchIcon";
 import { searchMatches } from "../foldText";
 import { usePageTitle } from "../pageTitle";
 import { LangSwitch, usePrefs } from "../Prefs";
@@ -24,7 +25,7 @@ export type ShellStaff = { name: string; email: string; role: Role };
 
 /* Diwan's look follows the redesign mock-up (13 Dec 2026): a white page under a
    white sidebar with thin Silver lines, Dark words, and purple only for what is chosen. The sidebar is Overview and three sections,
-   the top bar has the trail, search, the bell and «إعلان جديد». */
+   the top bar has the trail, the search icon, the bell and «إعلان جديد». */
 /** The sign-in page's paper (app/diwan/login): a warm off-white. The console itself is white, as the mock-up. */
 export const PAPER = "bg-page";
 
@@ -232,7 +233,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
   return (
     <StaffContext.Provider value={staff}>
-      {/* .diwan-frame (app/globals.css) turns the words Dark and the fonts to the mock-up's (Plex text, Readex titles) */}
+      {/* .diwan-frame (app/globals.css) turns the words Dark */}
       <div className="diwan-frame flex min-h-screen bg-white text-fg">
         {/* the sidebar: as tall as the window, it stays put while the page scrolls */}
         {/* a language switch slides it out past its own edge and in from the other one (data-lang-slide, Prefs.tsx) */}
@@ -295,7 +296,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
 type News = { href: string; label: string; n: number; icon: import("../dash/Icon").DkIconName };
 
-/* The top bar: the trail «Diwan / <page>», the search pill with «Ctrl K», the bell (a red dot
+/* The top bar: the trail «Diwan / <page>», the search icon (Ctrl K opens it too), the bell (a red dot
    when something is new, and it rings when the pointer comes over it) and «إعلان جديد». The language button stays at
    the end (the mock-up has its own review bar for that). Each part is a data-nav-item, so a language switch moves the
    whole bar together, as the merchant dashboard's (Prefs.tsx). */
@@ -415,13 +416,12 @@ function MenuScroll({ at, label, className, children }: { at: string; label: str
   );
 }
 
-/* The search pill: «ابحث عن متجر أو تذكرة…» with «Ctrl K». Typing offers the menu's pages that
-   match, a ticket by its number, and a search of the stores and of the tickets; Enter takes the first. It widens while
-   in use. */
+/* The search (SearchIcon): «ابحث عن متجر أو تذكرة…», opened by its icon or «Ctrl K». Typing offers the menu's pages that
+   match, a ticket by its number, and a search of the stores and of the tickets; Enter takes the first. */
 function TopSearch() {
   const t = useT();
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
+  const search = useRef<SearchHandle>(null);
   const [q, setQ] = useState("");
   const [on, setOn] = useState(false);
   const [pick, setPick] = useState(0);
@@ -430,7 +430,7 @@ function TopSearch() {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        input.current?.focus();
+        search.current?.open();
       }
     };
     window.addEventListener("keydown", key);
@@ -449,63 +449,62 @@ function TopSearch() {
   const go = (href: string) => {
     setQ("");
     setOn(false);
-    input.current?.blur();
+    /* the box is left empty, so it is the icon again */
+    (document.activeElement as HTMLElement | null)?.blur();
     /* asked first when a form of the page holds changes that are not saved (leaveGuard.ts) */
     leaveFirst(() => router.push(href));
   };
   return (
-    <div data-nav-item className={`relative ms-auto min-w-0 transition-[width] duration-300 [transition-timing-function:var(--dk-ease)] max-sm:w-auto max-sm:flex-1 ${on || q ? "w-[min(420px,40vw)]" : "w-[260px]"}`}>
-      <div className={`flex h-10 items-center gap-2.5 rounded-full border bg-white px-3.5 transition-[border-color,box-shadow] ${on ? "border-primary shadow-[0_0_0_3px_rgb(var(--brand)/.18)]" : "border-control hover:border-dk-muted"}`}>
-        <DkIcon name="search" size={20} />
-        <input
-          ref={input}
-          type="search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPick(0);
-          }}
-          onFocus={() => setOn(true)}
-          onBlur={() => setTimeout(() => setOn(false), 150)}
-          onKeyDown={(e) => {
+    <div data-nav-item className="ms-auto flex min-w-0 justify-end max-sm:flex-1">
+      <SearchIcon
+        ref={search}
+        keys="Ctrl K"
+        label={t("Search stores and tickets", "البحث في المتاجر والتذاكر")}
+        placeholder={t("Search a store or ticket…", "ابحث عن متجر أو تذكرة…")}
+        value={q}
+        onChange={(x) => {
+          setQ(x);
+          setPick(0);
+        }}
+        room="sm:w-[min(420px,40vw)]"
+        inputProps={{
+          onFocus: () => setOn(true),
+          onBlur: () => setTimeout(() => setOn(false), 150),
+          onKeyDown: (e) => {
             if (e.key === "ArrowDown") setPick((p) => Math.min(results.length - 1, p + 1));
             else if (e.key === "ArrowUp") setPick((p) => Math.max(0, p - 1));
             else if (e.key === "Enter" && results[pick]) go(results[pick].href);
-            else if (e.key === "Escape") input.current?.blur();
             else return;
             e.preventDefault();
-          }}
-          role="combobox"
-          aria-expanded={on && results.length > 0}
-          aria-controls="diwan-search-results"
-          aria-autocomplete="list"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={t("Search a store or ticket…", "ابحث عن متجر أو تذكرة…")}
-          aria-label={t("Search", "بحث")}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-dk-ink outline-none placeholder:text-dk-muted [&::-webkit-search-cancel-button]:hidden"
-        />
-        {!on && !q && <kbd className="rounded-md border border-dk-line px-1.5 font-body text-[11px] text-dk-muted max-sm:hidden">Ctrl K</kbd>}
-      </div>
-      {on && results.length > 0 && (
-        <ul id="diwan-search-results" role="listbox" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 rounded-[18px] border border-dk-line bg-white p-1.5 text-[13px] shadow-[var(--dk-shadow-lg)]">
-          {results.map((r, i) => (
-            <li key={r.href} role="option" aria-selected={i === pick}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => go(r.href)}
-                onMouseEnter={() => setPick(i)}
-                className={`flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-start transition-colors duration-200 ${i === pick ? "bg-dk-hover" : ""}`}
-              >
-                <DkIcon name={r.icon} size={20} />
-                <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                {i === pick && <span className="text-[11px] text-dk-muted">{t("Go ↵", "اذهب ↵")}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+          },
+          role: "combobox",
+          "aria-expanded": on && results.length > 0,
+          "aria-controls": "diwan-search-results",
+          "aria-autocomplete": "list",
+          autoComplete: "off",
+          spellCheck: false,
+        }}
+      >
+        {on && results.length > 0 && (
+          <ul id="diwan-search-results" role="listbox" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 rounded-[18px] border border-dk-line bg-white p-1.5 text-[13px] shadow-[var(--dk-shadow-lg)]">
+            {results.map((r, i) => (
+              <li key={r.href} role="option" aria-selected={i === pick}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(r.href)}
+                  onMouseEnter={() => setPick(i)}
+                  className={`flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-start transition-colors duration-200 ${i === pick ? "bg-dk-hover" : ""}`}
+                >
+                  <DkIcon name={r.icon} size={20} />
+                  <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                  {i === pick && <span className="text-[11px] text-dk-muted">{t("Go ↵", "اذهب ↵")}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SearchIcon>
     </div>
   );
 }

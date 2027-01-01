@@ -36,7 +36,7 @@ export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions 
     <div className="head">
       <span className={topic ? "eyebrow" : "eyebrow eyebrow--page"}>{eyebrow[lang]}</span>
       <h1 className={beside ? "display display--beside" : "display"}>
-        <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
+        <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} stretch={2} />
       </h1>
       <p className="lead">{lead[lang]}</p>
       {actions && (

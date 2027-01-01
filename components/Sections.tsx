@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
-import { useHomeLink, useSite } from "./useSiteContent";
+import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
 import { CursorGlow } from "./CursorGlow";
 import { HappyWord, StallGoods } from "./Stall";
+import { drawn, markStretch, Stretch } from "./Stretch";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -20,19 +21,67 @@ import "./glassCertificate.css";
 
 /* ---------- what the sections share ---------- */
 
-/** A heading with its one calligraphic word (home.css .calli); a heading with no such word is plain */
-export function Headline({ h }: { h: Localized<HeadlineParts> }) {
-  if (!h.highlight) return <>{h.before}</>;
+type Piece = { text: string; calli: boolean };
+
+/** A heading's words, each with what is joined to it (a full stop, a space that never breaks). Arabic letters are joined, so
+    a word is never cut */
+function wordsOf(h: Localized<HeadlineParts>): Piece[][] {
+  const words: Piece[][] = [[]];
+  const parts: Piece[] = [
+    { text: h.before + partGap(h.before, h.highlight), calli: false },
+    { text: h.highlight, calli: true },
+    { text: partGap(h.highlight, h.after) + h.after, calli: false },
+  ];
+  for (const { text, calli } of parts)
+    text.split(" ").forEach((t, i) => {
+      if (i) words.push([]);
+      if (t) words[words.length - 1].push({ text: t, calli });
+    });
+  return words.filter((w) => w.length);
+}
+
+/** A heading with its coloured words (home.css .calli); a heading without them is plain. `stretch`: how many of its Arabic
+    words are stretched at most (Stretch.tsx). In Arabic it comes in
+    cut: word after word rises from behind a clean edge (home.css .slice; owner, 1 Jan 2027), once, and then it is one plain
+    line of text again. Where nothing brings it in (a page's own title, reduced motion, no script) its words simply show. */
+export function Headline({ h: words, stretch = 1 }: { h: Localized<HeadlineParts>; stretch?: number }) {
+  const [before, highlight, after] = markStretch([words.before, words.highlight, words.after], stretch, 1);
+  const h = { before, highlight, after };
+  const arabic = useSiteLang() === "ar";
+  const last = useRef<HTMLSpanElement>(null);
+  const [done, setDone] = useState(false);
+  /* the first heading may have come in before the page's code ran */
+  useEffect(() => {
+    const e = last.current;
+    if (e && getComputedStyle(e).animationName === "slice" && !e.getAnimations?.().length) setDone(true);
+  }, []);
+  if (arabic && !done) {
+    const words = wordsOf(h);
+    const slices = words.map((w, i) => (
+      <span key={i} className="slice" style={{ "--i": i } as React.CSSProperties} ref={i === words.length - 1 ? last : undefined} onAnimationEnd={i === words.length - 1 ? () => setDone(true) : undefined}>
+        {w.map((p, n) => (p.calli ? <span key={n} className="calli">{drawn(p.text)}</span> : <Fragment key={n}>{drawn(p.text)}</Fragment>))}
+      </span>
+    ));
+    const spaced = (list: React.ReactNode[]) => list.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>);
+    /* coloured words stay on one line, as .calli keeps it */
+    const first = words.findIndex((w) => w.some((p) => p.calli));
+    const end = words.findLastIndex((w) => w.some((p) => p.calli)) + 1;
+    return <>{spaced(end - first > 1 ? [...slices.slice(0, first), <span key="calli" className="calli-run">{spaced(slices.slice(first, end))}</span>, ...slices.slice(end)] : slices)}</>;
+  }
+  if (!h.highlight) return <>{drawn(h.before)}</>;
   return (
     <>
-      {h.before}
+      {drawn(h.before)}
       {partGap(h.before, h.highlight)}
-      <span className="calli">{h.highlight}</span>
+      <span className="calli">{drawn(h.highlight)}</span>
       {partGap(h.highlight, h.after)}
-      {h.after}
+      {drawn(h.after)}
     </>
   );
 }
+
+/** A heading without coloured words, for Headline */
+export const plainTitle = (text: string): Localized<HeadlineParts> => ({ before: text, highlight: "", after: "" });
 
 /** A screenshot of the app in public/landing/shots, in the sizes it was made in (<name>-<width>.avif / .webp), so a phone
     loads a small one. `eager`: it is in the first screen, so it loads at once. */
@@ -72,12 +121,19 @@ export function Reveals() {
       (es) =>
         es.forEach((x) => {
           if (x.isIntersecting) show(x.target);
-          else if (x.boundingClientRect.top > 0) x.target.classList.remove("in");
+          else if (x.boundingClientRect.top > 0) {
+            x.target.classList.remove("in");
+            x.target.removeAttribute("data-rv-still");
+          }
         }),
       { threshold: 0.12 },
     );
     els.forEach((e) => {
-      if (e.getBoundingClientRect().top < window.innerHeight) show(e);
+      if (e.getBoundingClientRect().top < window.innerHeight) {
+        /* seen already: its heading is not taken away to come in again */
+        e.setAttribute("data-rv-still", "");
+        show(e);
+      }
       io.observe(e);
     });
     /* in case a part was skipped (a jump to an anchor), whatever is on screen shows after a moment */
@@ -184,7 +240,9 @@ export function Features() {
                 <span className="tile__ic">
                   <Icon>{featureIcons[t.kind]}</Icon>
                 </span>
-                <h3>{t.title}</h3>
+                <h3>
+                  <Stretch>{t.title}</Stretch>
+                </h3>
                 <p>{t.body}</p>
                 {media}
                 {t.more && (
@@ -215,10 +273,11 @@ export function Features() {
 /* ---------- buying, delivery, the dashboard ---------- */
 
 type Row = Localized<SiteRow>;
-/** `drawn`: its heading is drawn above the section (Stall.tsx), so it is not said twice */
+/** `drawn`: its heading is the drawn one (Stall.tsx), at the top of the column, above the small title */
 function RowText({ r, side, drawn, children }: { r: Row; side: "r" | "l"; drawn?: boolean; children?: React.ReactNode }) {
   return (
     <div data-rv={side}>
+      {drawn && <HappyWord title={`${r.title.before} ${r.title.highlight} ${r.title.after}`} />}
       <span className="eyebrow">{r.eyebrow}</span>
       {!drawn && (
         <h2 className="h2">
@@ -240,7 +299,7 @@ function RowText({ r, side, drawn, children }: { r: Row; side: "r" | "l"; drawn?
 
 /** Three rows, the picture on alternate sides: the phone that buys from a store (#payments), the order on its way
     (#shipping) and the dashboard's side menu with a button to the demo. In Arabic the first row's heading is the drawn
-    «زبونك مبســـــوط» above them all */
+    «زبونك مبســـــوط» */
 export function Experience() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
@@ -254,15 +313,11 @@ export function Experience() {
         </a>
       </div>
     );
-  const drawn = lang === "ar";
-  const { before, highlight, after } = e.buy.title;
   return (
-    <>
-    {drawn && <HappyWord id="payments" title={`${before} ${highlight} ${after}`} />}
-    <section className="sec sec--soft" id={drawn ? undefined : "payments"}>
+    <section className="sec sec--soft" id="payments">
       <div className="wrap">
         <div className="row">
-          <RowText r={e.buy} side="r" drawn={drawn}>
+          <RowText r={e.buy} side="r" drawn={lang === "ar"}>
             {textlink(e.buy.link)}
           </RowText>
           <div className="row__media" data-rv="l">
@@ -294,7 +349,6 @@ export function Experience() {
         </div>
       </div>
     </section>
-    </>
   );
 }
 
@@ -355,22 +409,31 @@ const industryIcons: Record<IndustryIcon, React.ReactNode> = {
   home: <><path d="M2 10.8473L10.7072 3.4703C11.4532 2.8383 12.5468 2.8383 13.2928 3.4703L22 10.8473M4 9.1528L4 19C4 20.1046 4.8954 21 6 21L18 21C19.1046 21 20 20.1046 20 19L20 9.1528M9 21L9 18C9 16.3431 10.3431 15 12 15C13.6569 15 15 16.3431 15 18L15 21" /></>,
 };
 
-/** The industries Bastah's stores sell in, and a way to all of them. In Arabic they stand on the drawn «البســـــطة» (Stall.tsx);
-    in English they are cards that come in from alternate sides */
+/** The industries on the drawn «البســـــطة» (Stall.tsx), in Arabic. `here`: on the industries page itself, so with no link to it,
+    and it stays on the clothes until the visitor picks another (owner, 1 Jan 2027) */
+export function IndustriesStall({ here = false }: { here?: boolean }) {
+  const { s } = useSite();
+  const homeLink = useHomeLink();
+  const d = s.industries;
+  return (
+    <StallGoods
+      id="industries"
+      before={d.title.before}
+      word={d.title.highlight + d.title.after}
+      items={d.items.map((x) => ({ name: x.name, line: x.blurb, href: homeLink(`/industries/${industrySlug(x.icon)}`) }))}
+      all={here ? undefined : { label: d.all, href: homeLink("/industries"), icon: <Arrow /> }}
+      turns={!here}
+    />
+  );
+}
+
+/** The industries Bastah's stores sell in, and a way to all of them. In Arabic they stand on the drawn «البســـــطة»; in
+    English they are cards that come in from alternate sides */
 export function Industries() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
   const d = s.industries;
-  if (lang === "ar")
-    return (
-      <StallGoods
-        id="industries"
-        before={d.title.before}
-        word={d.title.highlight + d.title.after}
-        items={d.items.map((x) => ({ name: x.name, line: x.blurb, href: homeLink(`/industries/${industrySlug(x.icon)}`) }))}
-        all={{ label: d.all, href: homeLink("/industries"), icon: <Arrow /> }}
-      />
-    );
+  if (lang === "ar") return <IndustriesStall />;
   return (
     <section className="sec" id="industries">
       <div className="wrap">
@@ -621,7 +684,9 @@ export function Faq({ items, title, id = "faq", all = true }: { items?: { q: str
       <div className="wrap" style={{ maxWidth: 980 }}>
         <div className="head head--c" data-rv="">
           <span className="eyebrow">{c.eyebrow}</span>
-          <h2 className="h2">{c.title}</h2>
+          <h2 className="h2">
+            <Headline h={plainTitle(c.title)} />
+          </h2>
         </div>
         <div className="faq" ref={box}>
           {c.items.map((x, i) => (
@@ -761,32 +826,6 @@ export function Footer() {
                   </span>
                 ))}
               </p>
-              {/* Instagram and WhatsApp, always shown (owner, 29 Dec 2026); each becomes a link once its address is there: Instagram's
-                  in siteContent.ts, WhatsApp's from Diwan */}
-              {s.social.length > 0 && (
-                <ul className="ftr__social">
-                  {s.social.map((x) => {
-                    const name = SOCIAL_NAMES[x.kind][lang];
-                    const href = x.kind === "whatsapp" ? support.whatsapp : x.href;
-                    const icon = (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        {socialIcons[x.kind]}
-                      </svg>
-                    );
-                    return (
-                      <li key={x.kind}>
-                        {href ? (
-                          <a {...linkAttrs(href)} aria-label={name} title={name}>
-                            {icon}
-                          </a>
-                        ) : (
-                          <span title={name}>{icon}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
             </div>
             {cols
               .filter((col) => col.links.length)
@@ -805,17 +844,48 @@ export function Footer() {
                 </div>
               ))}
           </div>
+          {/* the legal pages, however many, stand apart from the columns on a centred line of their own */}
+          <div className="ftr__legal">
+            {c.legal.map(fix).map((l) => (
+              <a key={l.href} {...linkAttrs(l.href)}>
+                {l.label}
+              </a>
+            ))}
+          </div>
           <div className="ftr__base">
+            {/* Instagram and WhatsApp, always shown (owner, 29 Dec 2026); each becomes a link once its address is there: Instagram's
+                in siteContent.ts, WhatsApp's from Diwan */}
+            <div className="ftr__follow">
+              {s.social.length > 0 && (
+                <>
+                  {c.follow}
+                  <ul className="ftr__social">
+                    {s.social.map((x) => {
+                      const name = SOCIAL_NAMES[x.kind][lang];
+                      const href = x.kind === "whatsapp" ? support.whatsapp : x.href;
+                      const icon = (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          {socialIcons[x.kind]}
+                        </svg>
+                      );
+                      return (
+                        <li key={x.kind}>
+                          {href ? (
+                            <a {...linkAttrs(href)} aria-label={name} title={name}>
+                              {icon}
+                            </a>
+                          ) : (
+                            <span title={name}>{icon}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
             <span>{c.rights}</span>
-            {/* the legal pages stand apart from the columns, on the last line */}
-            <span className="ftr__legal">
-              {c.legal.map(fix).map((l) => (
-                <a key={l.href} {...linkAttrs(l.href)}>
-                  {l.label}
-                </a>
-              ))}
-            </span>
-            <span>{c.made}</span>
+            <span className="ftr__made">{c.made}</span>
           </div>
         </div>
       </footer>

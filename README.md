@@ -253,9 +253,17 @@ PostgreSQL.
 
 ## Typography
 
-Both English and Arabic use **Readex Pro** (open license, SIL OFL), loaded through `next/font/google`. The setup's
-"your store is ready" card alone uses **Alexandria** (also SIL OFL). A page asks for its font early: Readex Pro, or on a
-store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
+The website, the dashboard and Diwan use **Thmanyah Sans** in English and Arabic (`next/font/local` in `app/bastahFont.ts`, the
+`--font-sans` variable), the purple words of a heading too. Arabic titles use its long tails (`--title-forms` in `app/globals.css`), and
+a word of a title can be stretched: the words and where each one stretches are listed in `components/Stretch.tsx`.
+
+Thmanyah's licence lets a website use the font but not pass its files on, so **they are never in git**. A build needs the
+five files of the official download (<https://thmanyah.com>) in `app/fonts/thmanyah/`:
+`thmanyahsans-Light`, `-Regular`, `-Medium`, `-Bold` and `-Black`, all `.woff2`. Without them the build stops.
+
+A merchant's store never uses it: a store is in **Readex Pro** (`--font-readex`) until its merchant picks another of the open-licensed
+fonts (`fontFamily` in `components/storefront/config.ts`). Emails also stay in Readex Pro. A page asks for its font early:
+Thmanyah, or on a store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
 
 ## Getting started
 
@@ -421,7 +429,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Logo | What it is | File |
 | --- | --- | --- |
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
+| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG symbol alone, small, on the emails to Bastah's own team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, the symbol for emails, and the lockup that emails already sent still load) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |

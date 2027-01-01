@@ -6,7 +6,7 @@ import { CopyStatus, StillGlyph, useCopyFeedback } from "./copyFeedback";
 import { useSiteLang } from "./useSiteContent";
 
 /* "Start with your agent" on the landing page (owner, 27 Dec 2026, after his three pictures): a see-through glass pill at
-   the side, in the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
+   the side, above the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
    "Copy prompt" under the mouse or with keyboard focus, copies the sentence a merchant gives his AI app
    (claudeConnect.ts AGENT_PROMPT) and says "Prompt copied" for a moment. On a phone one tap copies. The three texts lie on
    top of each other, so the pill keeps the width of the longest. The icon is Claude's star, with no square behind it (owner,

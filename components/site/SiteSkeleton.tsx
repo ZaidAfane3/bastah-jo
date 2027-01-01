@@ -6,7 +6,7 @@ import { PageLang } from "@/components/PageLang";
 import { UsageArticle } from "@/components/UsagePolicy";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
-import { BySlug, PhoneRows, W, WayRow } from "./SkeletonWords";
+import { BySlug, Only, PhoneRows, StallPlace, W, WayRow } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
 import { dateText } from "@/components/jordanTime";
 import { BLOG_META, BLOG_WORDS, blogCards, blogPost, type BlogCard } from "./blogContent";
@@ -134,26 +134,37 @@ function ThemesPart() {
   );
 }
 
-/** /industries: a card for every industry (industries.tsx IndustriesPage) */
+/** /industries: the line on industries, in Arabic with the stall under it, and a card for every one (industries.tsx
+    IndustriesPage) */
 function CardsPart() {
+  const { before, highlight, after } = SITE_DEFAULTS.industries.title;
   return (
-    <section className="sec" style={{ paddingTop: 0 }}>
-      <div className="wrap">
-        <div className="inds inds--rows" style={{ marginTop: 0 }}>
-          {INDUSTRY_ORDER.map((slug) => (
-            <div key={slug} className="ind">
-              <span className="ind__ic" />
-              <b>
-                <W t={INDUSTRIES[slug].name} />
-              </b>
-              <span>
-                <W t={INDUSTRIES[slug].blurb} />
-              </span>
-            </div>
-          ))}
+    <>
+      <StallPlace title={before} />
+      <section className="sec" style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <Only lang="en">
+            <h2 className="h2" style={{ margin: "24px 0 32px" }}>
+              {before.en} <span className="calli">{highlight.en}</span>
+              {after.en}
+            </h2>
+          </Only>
+          <div className="inds inds--rows" style={{ marginTop: 0 }}>
+            {INDUSTRY_ORDER.map((slug) => (
+              <div key={slug} className="ind">
+                <span className="ind__ic" />
+                <b>
+                  <W t={INDUSTRIES[slug].name} />
+                </b>
+                <span>
+                  <W t={INDUSTRIES[slug].blurb} />
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 

@@ -58,6 +58,7 @@ import { KindFailed, notKept } from "./store/words";
 import { createPortal } from "react-dom";
 import { OrderMessageDialog } from "./CustomerMail";
 import { field } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 
 /* the corner note about pieces that could not go back to stock (one at a time) */
@@ -1256,8 +1257,7 @@ export function Orders() {
         <div className="ob-head ob-reveal">
           <div>
             <h1>
-              {b.titleA}
-              <span className="ob-accent">{b.titleAccent}</span>
+              <TitleWords before={b.titleA} accent={b.titleAccent} />
               <span className="ob-help">
                 <button type="button" aria-label={b.helpTitle} aria-describedby="ob-help-tip">
                   <TwoTone {...IC.help} size={22} />
