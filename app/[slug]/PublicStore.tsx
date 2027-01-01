@@ -47,11 +47,15 @@ function OpenStore({ store, view, phone, lang, skeleton = false, clock, askFirst
       const r = await fetch(`/api/public/store/${encodeURIComponent(slug)}?fresh=${Date.now()}`, { cache: "no-store", headers: { accept: "application/json" } });
       const j = (await r.json().catch(() => null)) as { result?: string; store?: Store; clock?: unknown } | null;
       heardClock(j?.clock);
-      if (back && r.status < 500 && r.status !== 429 && (j?.result !== "ok" || storeShape(j.store) !== storeShape(store))) return loadAgain();
+      if (back && r.status < 500 && r.status !== 429 && (j?.result !== "ok" || storeShape(j.store) !== storeShape(store))) {
+        loadAgain();
+        return false;
+      }
       if (j?.result === "ok" && j.store?.status === "open") setLive({ ...j.store, ownHost });
     } catch {
       /* offline: the page keeps what it has; the server checks the stock at every order anyway */
     }
+    return true;
   }, [slug, ownHost, store]);
   /* the server's Jordan time as it drew the page: when this phone's is another, one of them is wrong (the phone's, or a
      page brought back from long ago), so a fresh answer is asked for and its time is the one gone by (storeClock.ts) */

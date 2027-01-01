@@ -11,16 +11,10 @@ let reload = vi.fn();
 let style: { opacity: string };
 /* a box he writes in: `over`: in a window over the page */
 class Box {
-  static heard: string[] = [];
-  tagName = "INPUT";
-  id = "";
-  readOnly = false;
-  #value = "";
-  constructor(public name: string, value = "", public type = "text", public over = false) { this.#value = value; }
-  get value() { return this.#value; }
-  set value(v: string) { this.#value = v; }
+  enterKeyHint = "";
+  inputMode = "";
+  constructor(public value: string, public type = "text", public over = false) {}
   closest(q: string) { return q === '[role="dialog"]' && this.over ? {} : null; }
-  dispatchEvent(e: Event) { Box.heard.push(`${this.name} ${e.type} ${this.#value}`); return true; }
 }
 let doc: { cookie: string; fields: Box[] };
 let win: EventTarget & { location: { reload: () => void; href: string; hostname: string; pathname: string; search: string } };
@@ -49,17 +43,7 @@ class Channel {
   close() { this.open = false; }
 }
 let nav: Record<string, unknown> = {};
-/* this visit's entry in the tab's history: it stays over a load, and is there again on Back */
-class Entry {
-  state: Record<string, unknown> | null = { next: 1 };
-  replaceState(state: Record<string, unknown>) { this.state = state; }
-}
-let entry = new Entry();
-/* what the page hears of his typing */
-let heard: Record<string, (e: Event) => void> = {};
-/* what waits for the page to be read whole */
-let parsed: (() => void) | null = null;
-let whole = true;
+const later = () => new Promise((r) => setTimeout(r));
 const go = (type: "pagehide" | "pageshow", persisted = true) => win.dispatchEvent(Object.assign(new Event(type), { persisted }));
 const covered = () => style.opacity === "0";
 const moveTo = (url: string) => {
@@ -67,7 +51,7 @@ const moveTo = (url: string) => {
   win.location = { reload, href: u.href, hostname: u.hostname, pathname: u.pathname, search: u.search };
 };
 /* a page loaded at this address */
-async function at(url: string, fields: Box[] = [], tab: object = new Kept()) {
+async function at(url: string, fields: Box[] = []) {
   vi.resetModules();
   merchant = false;
   reload = vi.fn();
@@ -78,32 +62,26 @@ async function at(url: string, fields: Box[] = [], tab: object = new Kept()) {
   fetched = vi.fn(() => Promise.resolve());
   beacon = vi.fn(() => true);
   Object.assign(win, { fetch: fetched });
-  parsed = null;
   sent = 0;
   handOver = null;
   Channel.all = [];
   vi.stubGlobal("BroadcastChannel", Channel);
   vi.stubGlobal("window", win);
   vi.stubGlobal("navigator", { sendBeacon: beacon });
-  vi.stubGlobal("document", { get cookie() { return doc.cookie; }, documentElement: { style }, get readyState() { return whole ? "complete" : "loading"; }, querySelectorAll: (q: string) => doc.fields.filter((b) => q.includes('"password"') || b.type !== "password"), addEventListener: (t: string, f: () => void) => { if (t === "DOMContentLoaded") parsed = f; else heard[t] = f; } });
-  vi.stubGlobal("History", Entry);
-  vi.stubGlobal("history", entry);
-  Object.assign(win, { history: entry });
-  heard = {};
+  vi.stubGlobal("document", { get cookie() { return doc.cookie; }, documentElement: { style }, querySelectorAll: () => doc.fields });
   vi.stubGlobal("localStorage", new Kept());
-  vi.stubGlobal("sessionStorage", tab);
-  vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "navigate", transferSize: 900, decodedBodySize: 4000, ...nav, name: win.location.href }] });
-  /* the page's first script (app/layout.tsx) */
-  const { diskCopyScript } = await import("./openPage");
-  new Function("window", "document", diskCopyScript)(win, document);
+  vi.stubGlobal("sessionStorage", new Kept());
+  vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "navigate", ...nav, name: win.location.href }] });
   const m = await import("./keptPage");
   m.watchKeptPage();
   return m;
 }
-beforeEach(() => void ([nav, entry] = [{}, new Entry()]));
-afterEach(() => {
-  vi.unstubAllGlobals();
+beforeEach(() => void (nav = {}));
+afterEach(async () => {
   vi.useRealTimers();
+  /* what a page left in the last step still does */
+  await later();
+  vi.unstubAllGlobals();
 });
 const loadsAgain = (change?: () => void) => {
   go("pagehide");
@@ -131,6 +109,24 @@ it("anything this browser keeps changed meanwhile: loaded again", async () => {
   }
 });
 
+it("another store opened meanwhile, which notes a cart number there, is no change; this store's own new number is", async () => {
+  const note = (slug: string, v: string) => localStorage.setItem(`bastah-cart-key:${slug}`, v);
+  for (const url of ["/", "/yasmin"]) {
+    const m = await at(url);
+    m.storeHere({ plain: () => true, back: vi.fn() });
+    note("yasmin", "1");
+    expect(loadsAgain(() => note("rose", "1")), url).toBe(false);
+    expect(loadsAgain(() => note("rose", "2")), url).toBe(true);
+    reload.mockClear();
+    style.opacity = "";
+    expect(loadsAgain(() => note("yasmin", "2")), url).toBe(true);
+    /* he signed out: every number is forgotten */
+    reload.mockClear();
+    style.opacity = "";
+    expect(loadsAgain(() => localStorage.removeItem("bastah-cart-key:rose")), url).toBe(true);
+  }
+});
+
 it("a browser that keeps nothing for the site (storage blocked): loaded again, as before", async () => {
   await at("/pricing");
   vi.stubGlobal("localStorage", new Proxy({}, { ownKeys: () => { throw new Error("blocked"); } }));
@@ -151,8 +147,8 @@ it("his own things are covered as he leaves, before the page is kept", async () 
     ["/", () => moveTo("/signup")],
     ["/pricing", () => moveTo("/pricing?token=x")],
     /* words in a window over the page (a report of the store), or a password */
-    ["/pricing", () => void (doc.fields = [new Box("a"), new Box("report", "my number", "text", true)])],
-    ["/pricing", () => void (doc.fields = [new Box("p", "secret", "password")])],
+    ["/pricing", () => void (doc.fields = [new Box(""), new Box("my number", "text", true)])],
+    ["/pricing", () => void (doc.fields = [new Box("secret", "password")])],
     /* a store that says nothing: closed, or still opening. The same at a merchant's own domain, whose top is no page of Bastah's */
     ["/yasmin", () => {}],
     ["https://www.my-shop.com/", () => {}],
@@ -192,17 +188,16 @@ it("a page opened private is not touched", async () => {
   expect([covered(), reload.mock.calls.length]).toEqual([false, 0]);
 });
 
-const afterDisk = () => new Promise((r) => setTimeout(r, 200));
-it("Back drawn from the disk with no question to the server: loaded again, once", async () => {
-  nav = { type: "back_forward", transferSize: 0 };
-  await at("/pricing");
-  expect(covered()).toBe(true);
-  await afterDisk();
-  expect(reload).toHaveBeenCalledTimes(1);
-  for (nav of [{ type: "back_forward", transferSize: 300 }, { type: "reload", transferSize: 0 }, { type: "navigate", transferSize: 0 }]) {
-    await at("/pricing");
-    await afterDisk();
-    expect([covered(), reload.mock.calls.length]).toEqual([false, 0]);
+it("a page that was not given the open header does nothing: signed in, his own address, PAGES_KEPT_FOR_BACK=off", async () => {
+  for (const url of ["/pricing", "/yasmin", "https://www.my-shop.com/"]) {
+    nav = { serverTiming: [{ name: "cfL4", description: "x" }, { name: "back", description: "off" }] };
+    await at(url, [new Box("Hello")]);
+    expect(loadsAgain(() => void (doc.cookie = "seen-lang=en")), url).toBe(false);
+    expect([covered(), sent], url).toEqual([false, 0]);
+    /* a proxy took the word away: it guards itself */
+    nav = { serverTiming: [] };
+    await at(url);
+    expect(loadsAgain(() => void (doc.cookie = "seen-lang=en")), url).toBe(true);
   }
 });
 
@@ -214,7 +209,6 @@ async function sending(url: string) {
   keepAttempt("yasmin", "basket", { key: KEY, of: "", fp: "{}" });
   return { m, keyLeft: () => keptAttempt("yasmin", "basket")?.key, answerCame: () => keepAttempt("yasmin", "basket", null) };
 }
-const later = () => new Promise((r) => setTimeout(r));
 
 it("an order's answer that comes once the page is left changes nothing: the new load still has its key to ask about", async () => {
   /* as soon as he has left, and as the browser wakes the page */
@@ -278,134 +272,29 @@ it("a page that comes back as it was goes on noting and asking", async () => {
   expect(fetched).toHaveBeenCalledTimes(1);
 });
 
-it("a page with words in a plain form comes back as it was, words and all, with no load", async () => {
-  for (const [url, box] of [["/contact", new Box("message", "Hello")], ["/en/contact", new Box("email", "a@b.jo", "email")], ["/pricing", new Box("q", "oud", "search")]] as const) {
-    await at(url, [box]);
-    expect(loadsAgain(), url).toBe(false);
-    expect([sent, covered(), box.value]).toEqual([0, false, box.value]);
+it("words typed on a store's page: it is not kept, and they are noted nowhere (he may sign out on another page)", async () => {
+  for (const url of ["/yasmin", "https://www.my-shop.com/"]) {
+    for (const box of [new Box("Rana"), new Box("rana@example.test", "email"), new Box("0791234567", "tel"), new Box("secret", "password")]) {
+      const m = await at(url, [new Box(""), box]);
+      m.storeHere({ plain: () => true, back: vi.fn() });
+      const before = JSON.stringify([localStorage, sessionStorage]);
+      go("pagehide");
+      expect([covered(), sent], box.value).toEqual([true, 1]);
+      expect(JSON.stringify([localStorage, sessionStorage])).toBe(before);
+    }
+    /* a search or a price to filter by is no word of his */
+    const m = await at(url, [Object.assign(new Box("oud"), { enterKeyHint: "search" }), Object.assign(new Box("5"), { inputMode: "decimal" })]);
+    m.storeHere({ plain: () => true, back: vi.fn() });
+    expect(loadsAgain()).toBe(false);
   }
 });
 
-it("a load made here gives back the words he typed, once, to their own boxes, as if typed; never a password or what was in a window", async () => {
-  const page = () => [new Box("name"), new Box("name"), new Box("message"), new Box("report", "", "text", true), new Box("pass", "", "password")];
-  const wrote = () => [new Box("name"), new Box("name", "Rana"), new Box("message", "Hello"), new Box("report", "private", "text", true), new Box("pass", "secret", "password")];
-  /* kept, then changed meanwhile; drawn from the disk */
-  for (const disk of [false, true]) {
-    Box.heard = [];
-    nav = disk ? { type: "back_forward", transferSize: 0 } : {};
-    const tab = new Kept();
-    await at("/contact", disk ? wrote() : wrote().slice(0, 3), tab);
-    if (disk) await afterDisk();
-    else loadsAgain(() => void (doc.cookie = "seen-lang=en"));
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(tab)).not.toMatch(/secret|private/);
-    nav = { type: "reload" };
-    const fields = page();
-    await at("/contact", fields, tab);
-    expect(fields.map((b) => b.value)).toEqual(["", "Rana", "Hello", "", ""]);
-    expect(Box.heard).toEqual(["name input Rana", "message input Hello"]);
-    expect(tab.length).toBe(0);
+it("words typed in the website's form come back with the page, which no load of ours empties", async () => {
+  for (const change of [undefined, () => void (doc.cookie = "seen-lang=en")]) {
+    await at("/contact", [new Box("Hello")]);
+    expect(loadsAgain(change)).toBe(false);
+    expect([covered(), sent]).toEqual([false, 0]);
   }
-  /* not on another page, nor over what he wrote since */
-  for (const [url, has, want] of [["/pricing", "", ""], ["/contact", "New", "New"]]) {
-    const tab = new Kept();
-    tab.setItem("bastah-typed", JSON.stringify({ at: "https://bastah.co/contact", text: [["INPUT  message 1", "Old"]] }));
-    const box = new Box("message", has);
-    await at(url, [box], tab);
-    expect([box.value, tab.length]).toEqual([want, 0]);
-  }
-});
-
-it("a page Chrome drew from its disk is covered at once, and loaded again once the browser has given back what he typed", async () => {
-  nav = { type: "back_forward", deliveryType: "cache", transferSize: 300 };
-  const tab = new Kept();
-  const box = new Box("message");
-  whole = false;
-  await at("/contact", [box], tab);
-  whole = true;
-  expect([covered(), reload.mock.calls.length]).toEqual([true, 0]);
-  parsed?.();
-  await later();
-  /* the browser gives it back only now, whenever that is */
-  expect(reload).not.toHaveBeenCalled();
-  box.value = "Hello";
-  await afterDisk();
-  expect(reload).toHaveBeenCalledTimes(1);
-  nav = { type: "reload", deliveryType: "cache" };
-  const empty = new Box("message");
-  await at("/contact", [empty], tab);
-  expect([empty.value, covered(), parsed]).toEqual(["Hello", false, null]);
-});
-
-it("what he typed is in this visit's own entry of the history: a page drawn from the disk needs no waiting for the browser, which may never give it back", async () => {
-  vi.useFakeTimers();
-  const tab = new Kept();
-  await at("/contact", [new Box("message", "Hello"), new Box("pass", "secret", "password")], tab);
-  entry.state = { next: 1 };
-  heard.input(new Event("input"));
-  vi.advanceTimersByTime(300);
-  expect(entry.state).toEqual({ next: 1, bastahText: [["INPUT  message 1", "Hello"]] });
-  /* straight from the box to a link: at once */
-  entry.state = { next: 1 };
-  heard.change(new Event("change"));
-  expect(entry.state).toHaveProperty("bastahText");
-  /* he left, and is back: the page is ready before the browser gave anything back, and its own start takes nothing away */
-  nav = { type: "back_forward", deliveryType: "cache", transferSize: 300 };
-  await at("/contact", [new Box("message")], tab);
-  expect([covered(), reload.mock.calls.length, tab.length]).toEqual([true, 1, 1]);
-  nav = { type: "reload" };
-  const box = new Box("message");
-  await at("/contact", [box], tab);
-  expect([box.value, tab.length]).toEqual(["Hello", 0]);
-  /* loaded again by himself: empty, as always */
-  const own = new Box("message");
-  await at("/contact", [own], tab);
-  expect([own.value, entry.state]).toEqual(["", { next: 1 }]);
-});
-
-it("what he sent is not in the history's entry, nor what he typed on an address of his own or as he moved on", async () => {
-  vi.useFakeTimers();
-  const box = new Box("message", "Hello");
-  await at("/contact", [box]);
-  expect(entry.state).toHaveProperty("bastahText");
-  heard.submit(new Event("submit"));
-  box.value = "";
-  vi.advanceTimersByTime(3000);
-  expect(entry.state).toEqual({ next: 1 });
-  for (const own of [true, false]) {
-    await at("/yasmin", []);
-    if (own) moveTo("/yasmin?account=profile");
-    doc.fields = [new Box("name", "Rana")];
-    heard.input(new Event("input"));
-    if (!own) moveTo("/yasmin?p=3");
-    vi.advanceTimersByTime(300);
-    expect(entry.state).toEqual({ next: 1 });
-  }
-});
-
-it("a form drawn again just after is filled again, but never once he has pressed anything", async () => {
-  vi.useFakeTimers();
-  const tab = new Kept();
-  tab.setItem("bastah-typed", JSON.stringify({ at: "https://bastah.co/contact", text: [["INPUT  message 1", "Hello"]] }));
-  const box = new Box("message");
-  await at("/contact", [box], tab);
-  expect(box.value).toBe("Hello");
-  box.value = "";
-  vi.advanceTimersByTime(300);
-  expect(box.value).toBe("Hello");
-  win.dispatchEvent(new Event("pointerdown"));
-  box.value = "";
-  vi.advanceTimersByTime(9000);
-  expect(box.value).toBe("");
-});
-
-it("nothing typed on an address of his own is carried over", async () => {
-  const tab = new Kept();
-  await at("/yasmin", [new Box("q")], tab);
-  moveTo("/yasmin?account=profile");
-  doc.fields = [new Box("name", "Rana")];
-  expect(loadsAgain()).toBe(true);
-  expect(tab.length).toBe(0);
 });
 
 it("a store's page where the cart, a checkout or his account was opened once, or an order has no answer, is never kept", () => {
@@ -421,4 +310,11 @@ it("an order that is in: the basket is kept without it in the same step that for
   const placed = src.match(/if \(done === "basket" && orderTo\) basketBought\(orderTo, [^]*?keepAttempt\(orderTo \?\? "", done, memory/)?.[0] ?? "await";
   /* nothing waits in between */
   expect(placed).not.toMatch(/\bawait\b|\.then\(|setTimeout/);
+});
+
+it("a page that is loaded again after all is not counted as a visit before it, as that load counts itself", () => {
+  const theme = readFileSync("components/storefront/StorefrontTheme.tsx", "utf8");
+  expect(theme.match(/setRound\(/g)).toHaveLength(1);
+  expect(theme).toContain("refreshNow.current?.(true).then((stays) => stays && setRound((n) => n + 1));");
+  expect(readFileSync("app/[slug]/PublicStore.tsx", "utf8")).toMatch(/loadAgain\(\);\s*return false;/);
 });

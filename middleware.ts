@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isBastahHost, STORE_HOST } from "@/components/customDomain";
-import { OPEN_PAGE, openSearch, SIGNED_IN_COOKIES } from "@/components/openPage";
+import { CLOSED_PAGE, isOpenAnswer, OPEN_PAGE, openSearch, SIGNED_IN_COOKIES } from "@/components/openPage";
 import { APP_PAGES, isSitePage, isStoreAddress, pageAccess, signInAddress } from "@/components/safe";
 import { SITE_HOST } from "@/components/siteAddress";
 import { GUEST_COOKIE } from "@/components/guest";
@@ -297,6 +297,12 @@ function signInFirst(req: NextRequest): NextResponse | null {
 }
 
 export async function middleware(req: NextRequest) {
+  const res = await answer(req);
+  if (pageLoad(req) && req.headers.get("accept")?.includes("text/html") && !isOpenAnswer((k) => res.headers.get(k))) for (const [k, v] of Object.entries(CLOSED_PAGE)) res.headers.set(k, v);
+  return res;
+}
+
+async function answer(req: NextRequest): Promise<NextResponse> {
   const path = req.nextUrl.pathname;
   if (unreadable(path)) {
     if (/^\/api\//.test(path)) return NextResponse.json({ result: "invalid" }, { status: 400 });

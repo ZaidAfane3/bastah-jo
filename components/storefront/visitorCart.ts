@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pageLocal } from "../pageStorage";
+import { CART_KEYS, pageLocal } from "../pageStorage";
 import { sendChange } from "../sendChange";
 import { jordanMobile } from "../phone";
 import { visitorEmail } from "../safeOrder";
@@ -20,8 +20,8 @@ import { dropKeys } from "./dropKeys";
    was bought): that one is sent again only once the basket or the contact changes. */
 
 /* a basket's key in this browser, per store, and whether the server holds an open cart for it now */
-const KEYS = "bastah-cart-key:";
-const keyStore = (slug: string) => `${KEYS}${slug.trim().toLowerCase()}`;
+/* (each store he opens gets one, also with an empty basket: keptPage.ts marks) */
+const keyStore = (slug: string) => `${CART_KEYS}${slug.trim().toLowerCase()}`;
 const KEY = /^[A-Za-z0-9-]{16,64}$/;
 /* how long after the last change the basket is sent (typing an email sends once, not at every letter) */
 const WAIT_MS = 2500;
@@ -70,7 +70,7 @@ function writeKey(slug: string, v: KeyRecord) {
     and the next person's basket and order would go into his. */
 export function forgetCartKeys(): void {
   memory.clear();
-  dropKeys(pageLocal, KEYS);
+  dropKeys(pageLocal, CART_KEYS);
 }
 
 /** This browser's key for its basket at this store (made the first time) */

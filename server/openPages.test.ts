@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { config, middleware } from "@/middleware";
-import { OPEN_PAGE } from "@/components/openPage";
+import { CLOSED_PAGE, OPEN_PAGE } from "@/components/openPage";
 import nextConfig from "@/next.config.mjs";
 
 let exists: () => Response;
@@ -113,4 +113,37 @@ it("no cache in between keeps any page: private and a CDN's own no-store here, n
   expect([h.get("cache-control"), h.get("cdn-cache-control")]).toEqual(["private, no-cache, max-age=0, must-revalidate", "no-store"]);
   const rules = ((await nextConfig.headers?.()) ?? []).filter((r) => r.headers.some((x) => x.key === "Cache-Control")).slice(-2);
   expect(rules.map((r) => [r.source, r.headers[0].value])).toEqual(["/", "/:path((?!_next/|api/|media/)[^.]*)"].map((s) => [s, "private, no-cache, no-store, max-age=0, must-revalidate"]));
+});
+
+it("every other page load says it is closed, so the page does nothing of keptPage.ts; what is not a page load says nothing", async () => {
+  const says = async (path: string, o?: Ask) => (await answer(path, o)).headers.get("server-timing");
+  const off = CLOSED_PAGE["Server-Timing"];
+  expect([await says("/pricing"), await says("/yasmin?p=3")]).toEqual([null, null]);
+  for (const p of ["/pricing", "/yasmin"]) expect(await says(p, { headers: { cookie: "bastah-session=1" } }), p).toBe(off);
+  expect(await says("/yasmin?account=orders")).toBe(off);
+  expect(await says("/pricing", { headers: { accept: "*/*" } })).toBeNull();
+  vi.stubEnv("PAGES_KEPT_FOR_BACK", "off");
+  for (const p of ["/", "/contact", "/yasmin"]) expect(await says(p), p).toBe(off);
+});
+
+it("an open page is never drawn from a copy on the disk: its Vary says *, put there as Next writes its own, last", async () => {
+  vi.stubEnv("NEXT_RUNTIME", "nodejs");
+  vi.stubEnv("DATABASE_URL", "");
+  const { ServerResponse, IncomingMessage } = await import("node:http");
+  const { setHeader } = ServerResponse.prototype;
+  try {
+    await (await import("@/instrumentation")).register();
+    const vary = (headers: Record<string, string>, value: string | string[] = "rsc, next-url") => {
+      const res = new ServerResponse(new IncomingMessage(null as never));
+      for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+      res.setHeader("Vary", value);
+      res.setHeader("Vary", res.getHeader("vary") as string);
+      return res.getHeader("vary");
+    };
+    expect(vary(OPEN_PAGE)).toBe("*, rsc, next-url");
+    expect(vary({ "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate" })).toBe("rsc, next-url");
+    expect(vary({ "Cache-Control": OPEN_PAGE["Cache-Control"] })).toBe("rsc, next-url");
+  } finally {
+    ServerResponse.prototype.setHeader = setHeader;
+  }
 });

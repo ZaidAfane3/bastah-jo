@@ -1021,9 +1021,9 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
     return storeHere({
       plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick"),
       back: () => {
-        setRound((n) => n + 1);
         void refreshShopper();
-        void refreshNow.current?.(true);
+        /* not when it is loaded again: that load counts itself */
+        void refreshNow.current?.(true).then((stays) => stays && setRound((n) => n + 1));
       },
     });
   }, [visitSlug]);

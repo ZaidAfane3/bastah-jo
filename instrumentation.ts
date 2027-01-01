@@ -10,6 +10,13 @@ export async function register() {
        check fails and the previous version is put back (deploy/deploy.sh), instead of running with data that is easy to
        unlock. The key itself is never written to the log. A development copy only warns (server/crypto.ts). */
     if (process.env.NODE_ENV === "production") (await import("./server/crypto")).stopOnWeakKey();
+    /* an open page's "Vary" (components/openPage.ts openVary): Next writes the header itself, after everything else */
+    const { ServerResponse } = await import("node:http");
+    const { isOpenAnswer, openVary } = await import("./components/openPage");
+    const set = ServerResponse.prototype.setHeader;
+    ServerResponse.prototype.setHeader = function (name, value) {
+      return set.call(this, name, name.toLowerCase() === "vary" && typeof value === "string" && isOpenAnswer((k) => this.getHeader(k)) ? openVary(value) : value);
+    };
     if (!process.env.DATABASE_URL) return;
     /* marketing campaigns that were sending when the server stopped go on (server/campaigns.ts); in a while, so the start
        isn't held up, and it tries again by itself while the database can't be reached */

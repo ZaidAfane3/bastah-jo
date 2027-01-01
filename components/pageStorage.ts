@@ -81,6 +81,9 @@ export function dropTour(): void {
 
 export const keysIn = (s: Storage): string[] => Array.from({ length: s.length }, (_, i) => s.key(i)).filter((k): k is string => k !== null);
 
+/** Where a visitor's cart number in each store is kept (storefront/visitorCart.ts): this and the store's link name */
+export const CART_KEYS = "bastah-cart-key:";
+
 export type PageStorage = Pick<Storage, "getItem" | "setItem" | "removeItem"> & { keys: () => string[] };
 
 /* The page was left and only waits to be loaded again (keptPage.ts endPage): it notes nothing any more */
