@@ -1,10 +1,11 @@
-/* What moves in the landing page's two drawings (components/Stall.tsx, components/stallArt.ts): the owner's own tested script
-   (30 Dec 2026), copied as given but for one thing: the stall waits unseen (opacity), not hidden, so the keyboard reaches its links. Each starts once, when its drawing is on screen, and stands still with "reduce motion".
+/* What moves in the website's two drawings (components/Stall.tsx, components/stallArt.ts): the owner's own tested script
+   (30 Dec 2026), copied as given but for two things: the stall waits unseen (opacity), not hidden, so the keyboard reaches its links, and it can stay on its first good (turns). Each starts once, when its drawing is on screen, and stands still with "reduce motion".
    Its types are in stallMotion.d.ts. */
 /* eslint-disable */
 
-/* root: the element with class "bst-goods". Returns { replay, stop }. Call stop() when the section leaves the page. */
-export function startStall(root) {
+/* root: the element with class "bst-goods". turns: each good takes its turn by itself; without it the stall stays on the first until the
+   visitor picks another. Returns { replay, stop }. Call stop() when the section leaves the page. */
+export function startStall(root,turns=true) {
   const $=(s,r)=>r.querySelector(s),$$=(s,r)=>[...r.querySelectorAll(s)];
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,OUT='cubic-bezier(.22,.8,.25,1)',IO='cubic-bezier(.65,0,.25,1)';
   const go=(el,frames,duration,o={})=>el.animate(frames,{duration,easing:OUT,fill:'backwards',...o});
@@ -49,7 +50,7 @@ const ACT=[
     if(act){goods[i].getAnimations({subtree:true}).forEach(a=>a.cancel());ACT[i](goods[i])}
   }
   function next(wait=2700){
-    clearTimeout(turn);if(still||left<=0)return;
+    clearTimeout(turn);if(still||!turns||left<=0)return;
     turn=setTimeout(()=>{if(seen&&ready&&!over&&!document.hidden){left--;show((now+1)%N);follow()}next()},wait);
   }
   function follow(){ /* small screens: walk along the stall with the goods, until the visitor swipes */

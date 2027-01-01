@@ -9,7 +9,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: page.lang, setLang: () => {} }) }));
 
 import { HappyWord } from "./Stall";
-import { Experience, Industries } from "./Sections";
+import { Experience, Headline, Industries } from "./Sections";
+import { IndustriesPage } from "./site/industries";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
 const css = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -28,6 +29,26 @@ describe("the drawn sections", () => {
     expect(ar.at(-1)).toMatch(/\/industries$/);
     /* the English cards lead to the same pages in the same order */
     expect(ar).toEqual(links("en").map((l) => l.replace(/^\/en/, "")));
+  });
+  /* Owner, 1 Jan 2027: the stall is on the industries page too; there it starts on the clothes and never changes by itself */
+  it("the industries page has the same stall in Arabic, without a link to itself, and the same line in English", () => {
+    const html = (lang: "en" | "ar") => {
+      page.lang = lang;
+      return renderToStaticMarkup(createElement(IndustriesPage));
+    };
+    const ar = html("ar");
+    expect(ar.match(/<h1/g)).toHaveLength(1);
+    expect(ar.match(/class="bst-item"/g)).toHaveLength(SITE_DEFAULTS.industries.items.length);
+    expect(ar).not.toContain("bst-goods__all");
+    expect(ar.indexOf("bst-goods")).toBeLessThan(ar.indexOf("inds--rows"));
+    const en = html("en");
+    expect(en).not.toContain("bst-goods");
+    expect(en).toContain(SITE_DEFAULTS.industries.title.before.en);
+  });
+  it("only the home page's stall goes on to the next good by itself", () => {
+    expect(css("Sections.tsx")).toContain("turns={!here}");
+    expect(css("Stall.tsx")).toContain("startStall(ref.current, turns)");
+    expect(css("stallMotion.js")).toMatch(/function next\([^)]*\)\{\s*clearTimeout\(turn\);if\(still\|\|!turns/);
   });
   it("the big words are read once, as one heading", () => {
     const html = renderToStaticMarkup(createElement(HappyWord, { title: "زبونك مبسوط" }));
@@ -50,6 +71,33 @@ describe("the drawn sections", () => {
     const en = first("en");
     expect(en).not.toContain("bst-mabsut");
     expect(en.match(/<h2/g)?.length).toBe(1);
+  });
+});
+
+/* Owner, 1 Jan 2027: Arabic headings come in cut, word after word. Arabic letters are joined, so a word is never split */
+describe("the headings' words", () => {
+  const draw = (lang: "en" | "ar", before: string, highlight: string, after: string) => {
+    page.lang = lang;
+    return renderToStaticMarkup(createElement(Headline, { h: { before, highlight, after } }));
+  };
+  it("are whole in Arabic, each with its full stop, and read as the same text", () => {
+    const html = draw("ar", "ابسط بضاعتك، ومتجرك\u00a0", "مفتوح", ".");
+    expect(html.match(/class="slice"/g)).toHaveLength(3);
+    expect(html.replace(/<[^>]+>/g, "")).toBe("ابسط بضاعتك، ومتجرك\u00a0مفتوح.");
+    expect(html).toContain('<span class="calli">مفتوح</span>.</span>');
+  });
+  it("keep calligraphy of two words together", () => {
+    const html = draw("ar", "من المتجر حتى", "باب البيت", ".");
+    expect(html.replace(/<[^>]+>/g, "")).toBe("من المتجر حتى باب البيت.");
+    expect(html.match(/class="calli-run"/g)).toHaveLength(1);
+  });
+  it("are untouched in English", () => {
+    expect(draw("en", "You're", "open", ".")).toBe('You&#x27;re <span class="calli">open</span>.');
+  });
+  it("move only where motion is welcome", () => {
+    const [before, after] = css("home.css").split(/@media screen and \(prefers-reduced-motion:no-preference\)\{\s*html:not\(\[lang=en\]\)/);
+    expect(after).toContain("animation:slice");
+    expect(before).not.toContain("animation:slice");
   });
 });
 

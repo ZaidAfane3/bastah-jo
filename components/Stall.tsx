@@ -5,19 +5,20 @@ import { HAPPY_ART, STALL_ART } from "./stallArt";
 import { startMabsut, startStall } from "./stallMotion";
 import "./stall.css";
 
-/* The landing page's two drawn sections, in Arabic only, as a stretched word needs Arabic letters (owner, 30 Dec 2026):
+/* The website's two drawn sections, in Arabic only, as a stretched word needs Arabic letters (owner, 30 Dec 2026):
    the goods standing on the line of «البســـــطة», and «زبونك مبســـــوط» with the rest of its sentence on the line. English keeps
-   its own sections (Sections.tsx Industries and Experience). Without the script both are whole and still. */
+   its own sections (Sections.tsx Industries and Experience). The goods stand on the industries page too (site/industries.tsx). Without the script both are whole and still. */
 
 /** The industries on the line of the word: each opens its page; the word's own place in the heading is for readers only.
-    The order of `items` is the order of the goods in the drawing (stallMotion.js joins them by number). */
-export function StallGoods({ id, before, word, items, all }: { id: string; before: string; word: string; items: { name: string; line: string; href: string }[]; all: { label: string; href: string; icon: ReactNode } }) {
+    The order of `items` is the order of the goods in the drawing (stallMotion.js joins them by number). `turns={false}`: it
+    stays on the first good until the visitor picks another; `all`: the link to every industry. */
+export function StallGoods({ id, before, word, items, all, turns = true }: { id: string; before: string; word: string; items: { name: string; line: string; href: string }[]; all?: { label: string; href: string; icon: ReactNode }; turns?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!ref.current) return;
-    const s = startStall(ref.current);
+    const s = startStall(ref.current, turns);
     return () => s.stop();
-  }, []);
+  }, [turns]);
   return (
     <section className="bst-goods" id={id} ref={ref}>
       <h2 className="h2">
@@ -37,10 +38,12 @@ export function StallGoods({ id, before, word, items, all }: { id: string; befor
       </div>
       <div className="bst-goods__foot">
         <p className="bst-goods__line" aria-hidden="true" />
-        <a className="bst-goods__all" href={all.href}>
-          {all.label}
-          {all.icon}
-        </a>
+        {all && (
+          <a className="bst-goods__all" href={all.href}>
+            {all.label}
+            {all.icon}
+          </a>
+        )}
       </div>
     </section>
   );

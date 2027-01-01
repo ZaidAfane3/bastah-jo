@@ -463,11 +463,28 @@ html[data-rv-on] .lp [data-rv].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.lp.is-home .hero__copy>*,.lp.is-home .stage{animation:none;opacity:1}}
 @media print{.lp .hdr,.lp .pbar,.lp .sheet,.lp .agent-side{display:none}
 html[data-rv-on] .lp [data-rv]{opacity:1;transform:none}}
+/* an Arabic heading comes in cut (Sections.tsx Headline; owner, 1 Jan 2027): its words rise one after another from behind a
+   clean edge. The word and its own cut move together, so the edge stands still; .35em under it and .5em over it leave room for dots
+   and tails. The parts around the heading rise as before; the heading itself is not faded with them. The last banner is a card
+   of its own: it fades in whole, its words a moment later. */
+@keyframes slice{0%{transform:translateY(calc(100% + .35em));clip-path:inset(0 -.4em 100%)}to{transform:none;clip-path:inset(-.5em -.4em -.35em)}}
+@media screen and (prefers-reduced-motion:no-preference){
+html:not([lang=en]) .lp.is-home .hero__copy>.display{opacity:1;animation:none}
+html:not([lang=en]) .lp.is-home .hero__copy .slice{--wait:.05s}
+html[data-rv-on]:not([lang=en]) .lp .cta .slice{--wait:.25s}
+html:not([lang=en]) .lp.is-home .hero__copy .slice,html[data-rv-on]:not([lang=en]) .lp [data-rv].in:not([data-rv-still]) .slice{display:inline-block;animation:slice .6s var(--ease) calc(var(--wait,0s) + var(--i)*.07s) backwards}
+html[data-rv-on]:not([lang=en]) .lp [data-rv]:not(.in) .slice{opacity:0}
+html[data-rv-on]:not([lang=en]) .lp [data-rv]:has(>.h2):not(.cta){opacity:1;transform:none}
+html[data-rv-on]:not([lang=en]) .lp [data-rv]:has(>.h2):not(.cta)>:not(.h2){transition:opacity .9s var(--ease),transform .9s var(--ease)}
+html[data-rv-on]:not([lang=en]) .lp [data-rv]:has(>.h2):not(.cta,.in)>:not(.h2){opacity:0;transform:translateY(28px)}
+html[data-rv-on]:not([lang=en]) .lp [data-rv=l]:has(>.h2):not(.cta,.in)>:not(.h2){transform:translate(-36px)}
+html[data-rv-on]:not([lang=en]) .lp [data-rv=r]:has(>.h2):not(.cta,.in)>:not(.h2){transform:translate(36px)}
+}
 .lp .theme__cap svg{width:20px;height:20px;flex:none}
 html[dir=rtl] .lp .theme__cap svg.flip{transform:scaleX(-1)}
 .lp .calli{font-family:var(--font-ruqaa),var(--display);font-weight:700;color:var(--brand-deep);letter-spacing:0;font-size:1.28em;line-height:.9}
 /* the painted words stay together on one line where there is room */
-@media(min-width:700px){.lp .calli{white-space:nowrap}}
+@media(min-width:700px){.lp .calli,.lp .calli-run{white-space:nowrap}}
 html[lang=en] .lp .calli{font-family:var(--font-lp-calli),Georgia,serif;font-style:italic;font-weight:700;font-size:1.02em;letter-spacing:-.01em}
 .lp .on-dark .calli,.lp .cta .calli{color:var(--on-night-brand)}
 .lp .eyebrow:before{content:"";width:11px;height:11px;background:currentColor;-webkit-mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDBsMy41IDYuNUwyMiA0bC0yLjUgNi41TDI0IDEybC00LjUgMS41TDIyIDIwbC02LjUtMi41TDEyIDI0bC0zLjUtNi41TDIgMjBsMi41LTYuNUwwIDEybDQuNS0xLjVMMiA0bDYuNSAyLjV6Ii8+PC9zdmc+Cg==") center / contain no-repeat;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDBsMy41IDYuNUwyMiA0bC0yLjUgNi41TDI0IDEybC00LjUgMS41TDIyIDIwbC02LjUtMi41TDEyIDI0bC0zLjUtNi41TDIgMjBsMi41LTYuNUwwIDEybDQuNS0xLjVMMiA0bDYuNSAyLjV6Ii8+PC9zdmc+Cg==") center / contain no-repeat;flex:none}

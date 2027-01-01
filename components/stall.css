@@ -1,10 +1,11 @@
-/* The landing page's two drawn sections in Arabic (components/Stall.tsx; owner, 30 Dec 2026): the goods on «البســـــطة» and
+/* The website's two drawn sections in Arabic (components/Stall.tsx; owner, 30 Dec 2026): the goods on «البســـــطة» and
    «زبونك مبســـــوط». The owner's own styles; the headings' size is the site's (.h2), the colours are the site's tokens, and both
    are drawn smaller than first given (owner, 30 Dec 2026: everything was too big). */
 .bst-goods{--ink:rgb(var(--dk-ink));--purple:rgb(var(--purple-text));max-width:1140px;margin-inline:auto;padding:64px 40px 52px;overflow:hidden;color:var(--ink)}
 .bst-goods svg{display:block;width:100%;overflow:visible}
 .bst-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.bst-goods__walk{position:relative;overflow:auto hidden;scrollbar-width:none;margin:-120px -40px 0;padding:120px 40px 0;pointer-events:none}
+/* the 8px under it: room for the tails of a name on two lines, which were cut */
+.bst-goods__walk{position:relative;overflow:auto hidden;scrollbar-width:none;margin:-120px -40px 0;padding:120px 40px 8px;pointer-events:none}
 .bst-goods__walk::-webkit-scrollbar{display:none}
 .bst-goods__stall{position:relative;pointer-events:auto}
 /* where there is no room for it whole, it is walked along; from 1140px it fits, so the word is never cut */
@@ -13,12 +14,12 @@
 .bst-item>span:first-child{height:19.5%;max-width:6.4em;font-size:clamp(14px,1.16vw,17px);line-height:1.45;font-weight:700;transition:color .25s}
 .bst-item.bst-is-on>span:first-child{color:var(--purple)}
 .bst-item:focus-visible{outline:3px solid var(--purple);outline-offset:-2px;border-radius:12px}
-.bst-goods__foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 24px;min-height:44px;margin-top:10px}
+.bst-goods__foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 24px;min-height:44px;margin-top:2px}
 .bst-goods__line{grid-column:2;margin:0;min-height:1.7em;text-align:center;font-size:clamp(17px,1.7vw,24px);line-height:1.7}
 .bst-goods__all{grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;font-weight:700;text-decoration:none}
 .bst-goods .bst-goods__all svg{width:20px;flex:none;transition:translate .25s}.bst-goods__all:hover{color:var(--purple)}.bst-goods__all:hover svg{translate:-5px 0}
 .bst-goods__all:focus-visible{outline:3px solid var(--purple);outline-offset:4px;border-radius:6px}
-@media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding:48px 16px}.bst-goods__walk{margin:-120px -16px 0;padding:120px 16px 0}}
+@media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding:48px 16px}.bst-goods__walk{margin:-120px -16px 0;padding:120px 16px 8px}}
 /* at the top of the buying row's words, as wide as their column. The row first: the site's own h2 rules set the margins */
 .lp .row .bst-mabsut{max-width:740px;margin:0 0 32px}
 .bst-mabsut svg{display:block;width:100%;overflow:visible}
