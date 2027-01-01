@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PLAN_ASK, TWO_STEP_ASK } from "./accounts";
+import { ClosedSign } from "./ClosedSign";
 import { dkBtn } from "./dash/Button";
 import { DashModal } from "./DashModal";
 import { demoActive, signedInAs } from "./demoSandbox";
@@ -18,6 +19,7 @@ import { planLately } from "./planClient";
 import type { MerchantPlan } from "./plans";
 import { usePrefs } from "./Prefs";
 import { guideOn } from "./welcomeGuideState";
+import "./paymentAccepted.css";
 
 /* His plan is about to end (owner, 29 Dec 2026): in its last days (Diwan's warnDays, 3) and on the last one, a pop-up says
    how many are left, that his store closes when they end, and leads to paying; once it ended, that his store is closed. He
@@ -106,25 +108,45 @@ export function PlanEndPopup() {
       setPlan(null);
     };
   }, [path]);
-  const said = renewText(plan, lang);
-  if (!said) return null;
+  if (!plan) return null;
   const done = () => {
     setPlan(null);
     free();
     popupSlotChanged();
   };
+  return <PlanEndBox lang={lang} plan={plan} onClose={done} />;
+}
+
+export function PlanEndBox({ lang, plan, onClose }: { lang: "en" | "ar"; plan: MerchantPlan; onClose: () => void }) {
+  const said = renewText(plan, lang);
+  if (!said) return null;
+  const button = (
+    <Link href={said.href} onClick={onClose} data-autofocus={plan.renewal?.state === "ending" ? true : undefined} className={dkBtn("ink")}>
+      {said.button}
+    </Link>
+  );
+  /* his store is closed: the sign on its door. In the last days it is still open, so no sign */
+  if (plan.renewal?.state !== "ending")
+    return (
+      <div data-bastah-popup data-plan-end>
+        <DashModal bare className="paid paid--check paid--closed" title={said.title} onClose={onClose} labelId="plan-end-title" closeLabel={close[lang]}>
+          <ClosedSign lang={lang} />
+          <div className="paid__body">
+            <h2 id="plan-end-title" tabIndex={-1} data-autofocus>{said.title}</h2>
+            <p className="paid__say">{said.text}</p>
+            <div className="paid__acts">{button}</div>
+          </div>
+        </DashModal>
+      </div>
+    );
   return (
     <div data-bastah-popup data-plan-end>
       <DashModal
         title={said.title}
-        onClose={done}
+        onClose={onClose}
         labelId="plan-end-title"
         closeLabel={close[lang]}
-        footer={
-          <Link href={said.href} onClick={done} data-autofocus className={dkBtn("ink")}>
-            {said.button}
-          </Link>
-        }
+        footer={button}
       >
         <p className="text-sm leading-relaxed text-muted">{said.text}</p>
       </DashModal>

@@ -30,6 +30,7 @@ vi.mock("./popupSlot", () => ({
   onPages: (p: string, all: string[]) => all.some((x) => p === x || p.startsWith(`${x}/`)),
   watchStarted: () => ({ busy: () => now.busy, stop: () => {} }),
 }));
+vi.mock("./jordanTime", async (real) => ({ ...(await real<object>()), storeToday: () => "2026-12-30" }));
 vi.stubGlobal("window", { location: { search: "" } });
 const { waitForAccepted } = await import("./PaymentAccepted");
 
@@ -146,4 +147,21 @@ it("never in the tour, signed out, in the designer or on staff pages", async () 
   Object.assign(now, { demo: false, server: false });
   expect(await open()).toEqual([]);
   expect(now.calls).toEqual([]);
+});
+
+it("a plan that has ended since is not told as confirmed: only marked, and the next one is told", async () => {
+  now.queue = [{ ...paid("1"), until: "2026-12-29" }, paid("2")];
+  expect(await open()).toEqual([]);
+  expect(posts()).toEqual(["1"]);
+  expect(await open("/orders")).toEqual(["2"]);
+});
+
+it("told on its last day, and a refused one as the bell brings it", async () => {
+  now.queue = [{ ...paid("1"), until: "2026-12-30" }];
+  expect(await open()).toEqual(["1"]);
+  for (const kind of ["planPaymentRefused", "themePaymentRefused", "creditsRefused"])
+    expect(await open("/orders", () => {
+      now.queue = [{ ...paid(kind), until: null }];
+      ring(kind, kind);
+    })).toEqual([kind]);
 });

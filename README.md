@@ -138,7 +138,7 @@ PostgreSQL.
   each plan month, theme and pack of photo credits he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
   number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
   number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
-  it. When staff confirm a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  it. When staff confirm or refuse a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
   that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`,
   `photo_credit_requests.told_at`). Credits staff add or remove by hand are no payment and are not in it.
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
