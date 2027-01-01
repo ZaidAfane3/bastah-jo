@@ -107,7 +107,7 @@ export const copy = {
     pick: "اختر باقتك",
     month: "/ شهريًا",
     yours: "باقتك الآن",
-    compare: "قارن الباقات",
+    compare: "قارن بين الباقات",
     start: "تبدأ حين يؤكد فريق بسطة وصول تحويلك.",
     renew: "شهر إضافي من باقتك.",
     change: "تبدأ يوم تأكيد تحويلك.",
@@ -459,7 +459,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
           </p>
         </div>
       )}
-      <PlansLink lang={lang} className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
+      <PlansLink lang={lang} compare className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
         {c.compare}
       </PlansLink>
     </section>

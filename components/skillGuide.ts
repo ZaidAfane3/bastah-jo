@@ -4,6 +4,7 @@
    Facts: public/llms.txt (the setup), components/plans.ts (the plans), server/connect (what the tools give). */
 
 import { MCP_ADDRESS } from "./claudeConnect";
+import { plansWithText } from "./plans";
 import { SITE_HOST } from "./siteAddress";
 
 const SITE = `https://${SITE_HOST}`;
@@ -17,7 +18,7 @@ export const GUIDE_TOOLS = {
   sales_report: "sales, orders and best sellers of a month, a quarter or a year.",
 } as const;
 
-const EXISTING = `Connecting lets you read the store's orders, products and reports. The store must be on Bastah's Growth or Pro plan (${SITE}/pricing).
+const EXISTING = `Connecting lets you read the store's orders, products and reports. The store must be on a plan that has it: ${plansWithText("claudeConnect", "en")} (${SITE}/pricing).
 
 In Claude (web, desktop or phone):
 
@@ -69,13 +70,13 @@ You cannot create the store yourself. Explain the steps, then send the person to
 2. Follow the guided setup: store name and logo, customer service number, store link, first product, delivery and payment, store design.
 3. Open the store and share its link: ${SITE}/ followed by the name they chose.
 
-It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales: ${SITE}/pricing
+It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales, and a table that compares the plans: ${SITE}/pricing
 
 The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time: they send the money from their bank's app, then upload the transfer receipt and type the transfer number there. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. Another plan paid for while one runs starts the day after that one's last paid day. Every payment to Bastah is listed in Settings, "Payments to Bastah", with its payment number, the transfer receipt they uploaded and a payment receipt to print. If a plan isn't renewed, the store closes to customers when its last paid day ends and opens again once a payment is confirmed; nothing is deleted. A transfer sent by the last paid day keeps the store open while it is checked, and the renewed month goes on from that day. You cannot pay for them, and never ask for bank details.
 
-To see their visitors in Google Analytics, on the Growth and Pro plans: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+To see their visitors in Google Analytics, on ${plansWithText("googleAnalytics", "en")}: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
-For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel, an advertising tool: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+For ads on Facebook and Instagram, use Meta Pixel, an advertising tool, on ${plansWithText("metaPixel", "en")}: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
 You can help them get ready: a store name, a product description in Arabic and English, or a list of what to photograph. They type it into Bastah themselves.
 

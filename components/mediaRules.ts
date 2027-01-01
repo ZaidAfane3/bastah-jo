@@ -22,7 +22,7 @@ export const mediaRule = (kind: MediaKind): ImageRule => (kind === "background" 
    - one video (page background only): 25 MB, what the designer already promises (PICTURE_VIDEO_MAX). Videos are never
      re-encoded in the browser.
    - one store in all: its plan's room (components/plans.ts pictureMb: 250 MB, 1 GB or 3 GB; checked in server/media.ts),
-     and 20,000 files, so a Pro store can fill its 3 GB. Files no saved page uses any more are
+     and 20,000 files, so a store on the top plan (Growth) can fill its 3 GB. Files no saved page uses any more are
      cleared now and then, and when a store reaches it (server/media.ts sweepUnusedMedia).
    - one store in a day: 250 MB. A first big import of shrunk photos fits (about 1,000 of them), but a new account can't
      pour its whole room in at once, so many fresh accounts can't fill the disk in an hour. Above all of this the

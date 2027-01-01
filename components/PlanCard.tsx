@@ -188,10 +188,10 @@ function mainPay(p: MerchantPlan, lang: Lang): { button: string; href: string } 
 
 /** The page with the plans, where each one has its own button (components/site/pricing.tsx). It opens in this same tab: its
     buttons come back to the payment page, which in a new tab would say Bastah is open in another one (oneTab.ts). Something
-    typed here and not saved is asked about first (leaveWatch.ts). */
-export function PlansLink({ lang, className, children }: { lang: Lang; className: string; children: React.ReactNode }) {
+    typed here and not saved is asked about first (leaveWatch.ts). `compare`: at its table that compares them. */
+export function PlansLink({ lang, className, compare = false, children }: { lang: Lang; className: string; compare?: boolean; children: React.ReactNode }) {
   return (
-    <a href={lang === "en" ? "/en/pricing" : "/pricing"} className={className}>
+    <a href={`${lang === "en" ? "/en/pricing" : "/pricing"}${compare ? "#compare" : ""}`} className={className}>
       {children}
     </a>
   );

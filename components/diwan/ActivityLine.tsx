@@ -309,7 +309,7 @@ export function ActivityText({ row }: { row: ActivityRow }) {
   /* a theme whose line kept no name is told by its id: one of Bastah's own is shown by its name */
   else if (d.title) bits.push(`“${row.action.startsWith("theme.") ? themeNameOf(t, d.title) : d.title}”`);
   if ((row.action === "shop.days" || row.action === "shop.days_back") && d.count) bits.push(t(daysGivenText(d.count, "en"), daysGivenText(d.count, "ar")));
-  /* a transfer by its plan, theme or photo credits, amount and number: "Growth · 19.99 JOD, CliQ · 884512" */
+  /* a transfer by its plan, theme or photo credits, amount and number: "Launch · 19.99 JOD, CliQ · 884512" */
   const transfer = row.action === "shop.payment_refused" || row.action === "shop.payment_linked";
   if (transfer && isPlanId(d.plan)) bits.push(t(PLAN_NAMES[d.plan].en, PLAN_NAMES[d.plan].ar));
   if ((row.action === "shop.payment" || transfer) && d.theme) bits.push(`${t("Theme: ", "ثيم: ")}${themeNameOf(t, d.theme.id, d.theme)}`);

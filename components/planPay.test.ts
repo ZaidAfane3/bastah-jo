@@ -28,7 +28,7 @@ describe("one month of a plan, paid today", () => {
   it("another plan, bigger or smaller, starts the day after the last paid day of the one he is on: no day is turned into another plan's", () => {
     for (const [now, to] of [["growth", "pro"], ["pro", "basic"]] as const)
       expect(payOutcome({ plan: now, paidUntil: "2027-01-17", planDay: 17 }, to, today)).toEqual({ kind: "change", until: "2027-02-17", planDay: 17, starts: "2027-01-18" });
-    /* a year of Basic is a year of Basic, and free days on Pro are days on Pro */
+    /* a year of Start is a year of Start, and free days on Growth are days on Growth */
     expect(payOutcome({ plan: "basic", paidUntil: "2027-12-28", planDay: 28 }, "pro", today)).toMatchObject({ until: "2028-01-28", starts: "2027-12-29" });
     /* today is the last day: tomorrow */
     expect(payOutcome({ plan: "growth", paidUntil: today, planDay: 28 }, "pro", today)).toMatchObject({ until: "2027-01-28", starts: "2026-12-29" });

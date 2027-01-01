@@ -459,11 +459,11 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     expect((overview.said.sales_of_all_stores as { by_day: unknown[] }).by_day).toHaveLength(30);
 
     const found = await tool(t, "find_stores", { search: "LAMP shop", status: "open", plan: "growth" });
-    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Growth", status: "open", products: 4 });
+    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Launch", status: "open", products: 4 });
     /* a merchant's own details find nothing */
     for (const q of ["Merchant Hidden", "merchant", "0790000009"]) expect((await tool(t, "find_stores", { search: q })).said.total, q).toBe(0);
     const one = await tool(t, "get_store", { store: `bastah.co/${s.slug}` });
-    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Growth", products: 4, first_opened: storeToday() });
+    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Launch", products: 4, first_opened: storeToday() });
     expect((await tool(t, "get_store", { store: String(s.no) })).said.link).toBe(one.said.link);
     const nobody = await tool(t, "get_store", { store: "no-such-store-here" });
     expect([nobody.bad, nobody.text]).toEqual([true, expect.stringContaining("No store has this")]);
