@@ -107,8 +107,8 @@ const PriceWords = () => (
   </>
 );
 
-/** The first row of themes' cards (themeCards.tsx) */
-function ThemeRow({ ids }: { ids: ThemeId[] }) {
+/** The first row of themes' cards (themeCards.tsx), with or without their prices */
+function ThemeRow({ ids, prices = false }: { ids: ThemeId[]; prices?: boolean }) {
   return (
     <ul className="thp">
       {ids.slice(0, 2).map((id) => (
@@ -119,9 +119,11 @@ function ThemeRow({ ids }: { ids: ThemeId[] }) {
               <b>
                 <W t={THEME_CARDS[id].name} />
               </b>
-              <span className="thp__price">
-                <PriceWords />
-              </span>
+              {prices && (
+                <span className="thp__price">
+                  <PriceWords />
+                </span>
+              )}
             </span>
             <span className="thp__line">
               <W t={THEME_CARDS[id].line} />
@@ -178,7 +180,7 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
         <h2 className="h2">
           <W t={INDUSTRIES[slug].themesTitle} />
         </h2>
-        <ThemeRow ids={INDUSTRY_THEMES[slug]} />
+        <ThemeRow ids={INDUSTRY_THEMES[slug]} prices />
       </div>
     </section>
   );
