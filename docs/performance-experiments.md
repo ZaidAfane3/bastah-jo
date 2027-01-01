@@ -6,7 +6,7 @@ decided, including the ones that failed or were dropped. Started 30 Dec 2026 on 
 ## Running rank of the pull requests
 
 Ranked by size of win (how many people feel it, how often, by how much), then by lower risk. The hunt merged nothing itself.
-**On 1 Jan 2027, 13:43 UTC:** the 25 the owner approved and #133 are merged and live. Of this table only #163 is still open; it is on hold.
+**On 1 Jan 2027, 13:43 UTC:** the 25 the owner approved and #133 are merged and live. The owner closed #163 later that day, so everything left in this table is merged.
 The live site has no real stores or orders yet, so "Matters" says whether a new, small store feels it now or only once stores grow.
 
 | Rank | Pull request | What gets faster, for whom | Before → after | Win | Risk | Matters |
@@ -35,9 +35,8 @@ The live site has no real stores or orders yet, so "Matters" says whether a new,
 | 22 | [#140](https://github.com/ZaidAfane3/bastah-jo/pull/140) Clean text not cleaned again | Shoppers of big stores, and of every store on the same server | Server CPU per view: 2,000 products about 490 → 275 ms; 200: 90 → 77 ms; 24: about the same | Medium | Low | A little now, more with growth |
 | 23 | [#134](https://github.com/ZaidAfane3/bastah-jo/pull/134) Home's figures worked out once | Merchants typing or pointing on Home | One key in the goal's box, 60,000 orders: about 105 → 5 ms (old device 803 → 41); 5,000: 13 → 5 ms | Medium | Low | With growth |
 | 24 | [#138](https://github.com/ZaidAfane3/bastah-jo/pull/138) No query compiling (JIT) | Staff on Diwan's home, store list and payment methods | Diwan home, 30 days: 1,520 → 113 ms (1,000 stores), 2,837 → 1,277 ms (10,000 stores) | Medium | Low | With growth |
-| 25 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | Visitors who leave a store or the website and come back with Back. Not inside a store: Back was at once there already | Small store, slow line: about 1,000 → 28 to 40 ms; fast line about 390 → 39 to 46 ms; old phone about 1,250 → 94 ms | Medium | Medium | Now |
-| 26 | [#165](https://github.com/ZaidAfane3/bastah-jo/pull/165) Prices written with a kept formatter | Shoppers of long categories; merchants with thousands of products | Server time of a long category page 99 → 87 ms; opening 2,000 products on an old computer about 1 s less of 8.5 to 12. Elsewhere under the noise | Low | Low | With growth |
-| 27 | [#159](https://github.com/ZaidAfane3/bastah-jo/pull/159) Diwan's later pages of stores | The team, past the first page | Page 20 of the stores: 665 → 16 ms; the first page: the same | Low | Low | With growth |
+| 25 | [#165](https://github.com/ZaidAfane3/bastah-jo/pull/165) Prices written with a kept formatter | Shoppers of long categories; merchants with thousands of products | Server time of a long category page 99 → 87 ms; opening 2,000 products on an old computer about 1 s less of 8.5 to 12. Elsewhere under the noise | Low | Low | With growth |
+| 26 | [#159](https://github.com/ZaidAfane3/bastah-jo/pull/159) Diwan's later pages of stores | The team, past the first page | Page 20 of the stores: 665 → 16 ms; the first page: the same | Low | Low | With growth |
 
 ### Closed by the owner's choice
 
@@ -48,6 +47,7 @@ Closed on 1 Jan 2027, not merged. Their branches are kept, so each can be reopen
 | [#160](https://github.com/ZaidAfane3/bastah-jo/pull/160) Quick restart | Every visitor of every store, at each update | No page while a merchant has a tab open: 14 to 15 → 3 to 4 s. Memory after the start 420 to 444 → 243 to 285 MB. Order emails no longer lost during it | High | Low (changes `Dockerfile`) |
 | [#162](https://github.com/ZaidAfane3/bastah-jo/pull/162) Orders confirmed together | Merchants with big stores who confirm many orders at once, and their shoppers meanwhile | 50 orders, 2,000 products: 5.9 → 0.4 s; 24 products: 0.65 → 0.3 s | High | Medium |
 | [#148](https://github.com/ZaidAfane3/bastah-jo/pull/148) Visitors of the same moment share a store page | Shoppers of a busy store, and every other store meanwhile | Pages a second, 50 visitors: 14 to 22 → 57 to 108 (24 products), 0 to 2.4 → 15 to 26 (2,000). Nothing for a quiet store | High | Medium |
+| [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | Visitors who leave a store or the website and come back with Back. Not inside a store: Back was at once there already | Small store, slow line: about 1,000 → 28 to 40 ms; fast line about 390 → 39 to 46 ms; old phone about 1,250 → 94 ms | Medium | Medium |
 | [#139](https://github.com/ZaidAfane3/bastah-jo/pull/139) A store's saved data opened once | Shoppers of big stores, and of every store on the same server | Reading 2,000 products: 131 to 151 → 7 ms; 24 products: 9 to 10 → 5 to 7 ms | Medium | Low |
 | [#129](https://github.com/ZaidAfane3/bastah-jo/pull/129) Phone-size photos kept over deploys | Shoppers of every store, after each deploy | 24 photos: 1,806 → 269 ms, server CPU 2,660 → 150 ms | Medium | Low (changes deployment files) |
 | [#132](https://github.com/ZaidAfane3/bastah-jo/pull/132) Old data repaired once, not at each deploy | Everyone who arrives while a deploy that changes the tables starts | First request's wait, 1.5 million history rows: about 1 s → 0.2 s; 60,000 rows: about 340 → 87 ms | Medium | Low |
@@ -56,7 +56,7 @@ Closed on 1 Jan 2027, not merged. Their branches are kept, so each can be reopen
 | [#131](https://github.com/ZaidAfane3/bastah-jo/pull/131) Diwan's store log through its index | Staff opening a store in Diwan | An ordinary store's page with 300,000 log lines: 90 → 21 ms. With 500 lines: 16 → 15 ms | Low | Low |
 | [#136](https://github.com/ZaidAfane3/bastah-jo/pull/136) Saved data made smaller, switched off | The database's log and backups, on each product change | Nothing as merged. Switched on: log for one price 1,991 → 106 KB (2,000 products), 25 → 5 KB (24), with made-up products; less with real ones | None as merged | Low (medium once switched on; advice: leave it off) |
 
-**In numbers,** of the 27 still wanted: 10 with a high win and a low risk, 14 medium and low, 1 medium and medium (#163), 2 low and low. No pull request is high risk.
+**In numbers,** of the 26 merged: 10 with a high win and a low risk, 14 medium and low, 2 low and low. No pull request is high risk.
 On 31 Dec the owners of every pull request that wasn't low went back to lower its risk; each experiment says how, and what of the win it cost.
 
 A short section of rules for `CLAUDE.md`, drawn from the report below, is in [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) (no speed of its own, low risk).
@@ -65,7 +65,7 @@ A short section of rules for `CLAUDE.md`, drawn from the report below, is in [#1
 
 ## Recommended merge order
 
-The owner approved the first 25 on 1 Jan 2027. They were merged that day, nearly in this order, and #133 after them; #163, #150 and #127 are still open. Other orders were not all tried.
+The owner approved the first 25 on 1 Jan 2027. They were merged that day, nearly in this order, and #133 after them; #150 and #127 are still open, and #163 was closed. Other orders were not all tried.
 
 **Each merge is a release.** A push to `main` builds and deploys the live site by itself (`.github/workflows/docker-publish.yml`), except for #150 and #127, which only change text files.
 So merge one, wait for its deploy to pass and open the site, then merge the next. If a deploy fails, the script puts the version before it back.
@@ -100,9 +100,8 @@ To undo one later, use **Revert** on its pull request: that is a new release too
 | 24 | [#137](https://github.com/ZaidAfane3/bastah-jo/pull/137) Share cards kept once drawn | Nothing | After: share a link of a store with an emoji in its name, and see its card | Nothing |
 | 25 | [#156](https://github.com/ZaidAfane3/bastah-jo/pull/156) Database connections kept | Nothing | Later: the database's memory (about 75 MB more at quiet times) | Nothing |
 | 26 | [#133](https://github.com/ZaidAfane3/bastah-jo/pull/133) Order emails: stores take turns, two a second | Nothing. The email service was only imitated in the tests | After: move about 20 test orders at once; in Diwan > Emails each went once, and none was refused with 429 | Nothing |
-| 27 | [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) Back shows the page at once | **Medium risk:** after the low ones, on its own. The code owner's approval (`docker-compose.yml`) | On an iPhone, best before: product, Back; an order, Back; sign in as a shopper, sign out, Back | Or without a new build: `PAGES_KEPT_FOR_BACK=off` in the server's `.env`, then make the container again |
-| 28 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
-| 29 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
+| 27 | [#150](https://github.com/ZaidAfane3/bastah-jo/pull/150) `CLAUDE.md` rules | After the fixes its rules name | Nothing | Nothing |
+| 28 | [#127](https://github.com/ZaidAfane3/bastah-jo/pull/127) This file | Last | Nothing | Nothing |
 
 **Where they meet.** Several change the same places. Their changes were moved apart, so nobody has to settle a clash by hand.
 
@@ -855,7 +854,7 @@ What [#130](https://github.com/ZaidAfane3/bastah-jo/pull/130) makes faster (E3).
 - **A browser that sends 6 requests at a time gains less:** 6.9 → 1.2 s with 2,000 products (one earlier round).
 
 ### E33. Back loads the whole page again
-- **Status:** pull request [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163). **Win medium, risk medium** (win lowered from high on 1 Jan: it only counts for someone who leaves the site and comes back, and how often shoppers do was not measured). `middleware.ts`, `components/openPage.ts`, `components/keptPage.ts`, `components/storefront/visitorBasket.ts`.
+- **Status:** dropped: [#163](https://github.com/ZaidAfane3/bastah-jo/pull/163) was closed by the owner on 1 Jan 2027, not merged; its branch is kept. **Win medium, risk medium** (win lowered from high on 1 Jan: it only counts for someone who leaves the site and comes back, and how often shoppers do was not measured). `middleware.ts`, `components/openPage.ts`, `components/keptPage.ts`, `components/storefront/visitorBasket.ts`.
 - **Before:** every page is sent with `no-store`, which also stops the browser from keeping the page a visitor leaves.
 - **Built:** the website's public pages and open stores, for someone not signed in, may be kept by his own browser. It is a list of what is open: anything else stays as it was. On return the store reads its prices and stock again.
 - **Before → after, until the page is seen again** (by turns, HTTP/2, 2 to 5 runs a round, one to three rounds):
