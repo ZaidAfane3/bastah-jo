@@ -62,7 +62,7 @@ Keep this list up to date: add an item whenever something is left "for launch", 
 
 Values are never written in this file, in chat or in git: the owner or Zaid types them on the server only.
 A new setting must also be named under the app's `environment` in docker-compose.yml (Zaid), or it never reaches the app.
-`server/serverSettings.test.ts` fails when one is forgotten. Not there yet, as what they are for is still off: `WHATSAPP_*` and
+`server/serverSettings.test.ts` fails when one is forgotten. Not there yet, as what it is for is still off:
 `OPENROUTER_API_KEY` (30 Dec 2026).
 
 - [ ] **Already there, keep as they are:** `POSTGRES_PASSWORD` (docker-compose.yml makes `DATABASE_URL` from it) and `DUKKAN_DATA_KEY`. Never rename or change `DUKKAN_DATA_KEY` for the Bastah name: it unlocks the customer details already
