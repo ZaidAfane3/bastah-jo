@@ -242,6 +242,16 @@ Set up once, in this order, by whoever has the server and Cloudflare:
 - [ ] An English /en/signup drawn on the server (today it answers 404 and /signup arrives in Arabic), and `lang="en"
       dir="ltr"` on the `<html>` tag of the /en pages (their content already arrives in English).
 - [ ] Readable product addresses (/store/product-name instead of ?p=).
+- [ ] **"Translate for me" button** (owner, 2 Jan 2027: later), for stores in Arabic and English: beside a product's name and
+      description, it writes the other language with Google's Cloud Translation. The product already keeps both languages
+      (`components/productWords.ts`).
+      - It is only a first draft: the merchant reads it, corrects it and saves. Nothing is translated or published by itself, as
+        a wrong size or material costs the merchant returns. Bastah's own pages don't use it: their words are written by hand.
+      - Cost (Google's price page, 2 Jan 2027): the first 500,000 characters a month are free, for all stores together, then $20
+        a million; spaces count too. At a guess of 300 characters a product, not measured, that is about 1,600 products a month
+        for free.
+      - A monthly limit for each store, and a spending limit for all of Bastah, so nobody can run up the bill.
+      - It needs a Google Cloud account with billing and its key on the server. The privacy policy then names Google for it.
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
