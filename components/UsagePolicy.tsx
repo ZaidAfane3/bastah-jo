@@ -5,6 +5,7 @@ import { Nav } from "./Nav";
 import { Footer } from "./Sections";
 import { dateText } from "./jordanTime";
 import { LEGAL_WORDS } from "./legalContent";
+import { LegalContents, PartNumber } from "./LegalContents";
 import { LegalText } from "./LegalText";
 import { Mark, OFF_ART, SIGN_ART, STALL_ART, STEP_ART } from "./usageArt";
 import { USAGE_POLICY as P } from "./usagePolicyContent";
@@ -16,7 +17,8 @@ import "./usagePolicy.css";
 /* Bastah's usage policy (/usage-policy), in the language on screen: a page of its own look among the legal ones (owner,
    1 Jan 2027). It is drawn as the thing Bastah is named after, a market stall: the title stands under the awning and the
    goods on the table, the first rule is on the cloth, what can't be sold is set aside behind a rope, the rules for a store
-   are signs on a line, and a report walks a short path. Every rule is plain text; the drawings (usageArt.tsx) only
+   are signs on a line, and a report walks a short path. Its parts are numbered beside contents that follow the reading,
+   as on the other two legal pages (LegalContents.tsx). Every rule is plain text; the drawings (usageArt.tsx) only
    decorate. What moves does so once, as it comes into view, and not at all when less motion is asked for. */
 
 /** The stall's awning: stripes of one size at any width */
@@ -119,6 +121,7 @@ function Signs() {
   useEntrance(ref, 2200);
   return (
     <section className="up-use" id="accounts" aria-labelledby="up-use">
+      <PartNumber i={1} />
       <h2 id="up-use">{P.use.title[lang]}</h2>
       <ul ref={ref} className="up-signs">
         {P.use.items.map((x, i) => (
@@ -139,6 +142,7 @@ function Report() {
   useEntrance(ref, 2400);
   return (
     <section className="up-report" id="report" aria-labelledby="up-report">
+      <PartNumber i={2} />
       <h2 id="up-report">{P.report.title[lang]}</h2>
       <p className="up-lead">{P.report.lead[lang]}</p>
       <div ref={ref} className="up-path">
@@ -165,21 +169,33 @@ export function UsageArticle() {
     <div className="lp lp--part">
       <article className="up">
         <Stall />
-        <section className="up-off" id="off" aria-labelledby="up-off">
+        <div className="up-parts">
           <Rope />
-          <h2 id="up-off">{P.off.title[lang]}</h2>
-          <p className="up-lead">{P.off.lead[lang]}</p>
-          <Aside kind="banned" />
-          <Aside kind="licence" />
-        </section>
-        <Signs />
-        <Report />
-        <section className="up-end" id="suspended" aria-labelledby="up-suspended">
-          <h2 id="up-suspended">{P.suspended.title[lang]}</h2>
-          <p><LegalText text={P.suspended.body[lang]} /></p>
-          <p className="up-also">{LEGAL_WORDS.draft[lang]}</p>
-          <p className="up-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={lang === "ar" ? "{terms}، {privacy}" : "{terms}, {privacy}"} /></p>
-        </section>
+          <div className="up-side">
+            <LegalContents parts={[{ id: "off", title: P.off.title[lang] }, { id: "accounts", title: P.use.title[lang] }, { id: "report", title: P.report.title[lang] }, { id: "broken", title: P.broken.title[lang] }, { id: "suspended", title: P.suspended.title[lang] }]} />
+          </div>
+          <section className="up-off" id="off" aria-labelledby="up-off">
+            <PartNumber i={0} />
+            <h2 id="up-off">{P.off.title[lang]}</h2>
+            <p className="up-lead">{P.off.lead[lang]}</p>
+            <Aside kind="banned" />
+            <Aside kind="licence" />
+          </section>
+          <Signs />
+          <Report />
+          <section className="up-broken" id="broken" aria-labelledby="up-broken">
+            <PartNumber i={3} />
+            <h2 id="up-broken">{P.broken.title[lang]}</h2>
+            <div className="up-right"><span aria-hidden="true">{STEP_ART.closed}</span><p>{P.broken.body[lang]}</p></div>
+          </section>
+          <section className="up-end" id="suspended" aria-labelledby="up-suspended">
+            <PartNumber i={4} />
+            <h2 id="up-suspended">{P.suspended.title[lang]}</h2>
+            <p><LegalText text={P.suspended.body[lang]} /></p>
+            <p className="up-also">{LEGAL_WORDS.draft[lang]}</p>
+            <p className="up-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={lang === "ar" ? "{terms}، {privacy}" : "{terms}, {privacy}"} /></p>
+          </section>
+        </div>
       </article>
     </div>
   );

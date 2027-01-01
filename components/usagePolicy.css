@@ -49,10 +49,15 @@ html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
 .lp .up-hem path { fill: var(--brand-deep); }
 
 /* ---------- what is set aside ---------- */
-.lp .up-off, .lp .up-use, .lp .up-report, .lp .up-end { padding: 64px max(24px, calc((100% - 1080px) / 2)); }
-.lp .up-off { position: relative; background: rgb(var(--neutral)); }
+/* its parts, with their contents above them, or beside them from 981px (at the end of this file) */
+.lp .up-parts { --edge: max(24px, calc((100% - 1200px) / 2)); position: relative; background: rgb(var(--neutral)); }
+.lp .up-side { padding: 104px var(--edge) 0; }
+.lp .up-off, .lp .up-use, .lp .up-report, .lp .up-broken, .lp .up-end { position: relative; padding: 64px var(--edge); scroll-margin-top: 62px; }
+.lp .up-parts > section > :not(.lgl-no) { position: relative; }
+.lp .up-parts .lgl-no { top: 34px; inset-inline-end: var(--edge); }
+.lp .up-use, .lp .up-broken { background: var(--page); }
 /* the rope between the stall and it, from post to post */
-.lp .up-off { padding-top: 104px; }
+.lp .up-off { padding-top: 44px; }
 .lp .up-rope { position: absolute; inset-inline: 0; top: 14px; display: block; width: 100%; max-width: none; height: 52px; fill: none; stroke: var(--cord); stroke-width: 3; }
 .lp .up-rope .p { fill: var(--fill); stroke: var(--icon-line); stroke-width: 2; }
 .lp .up-off > .up-lead { margin-top: 12px; }
@@ -98,6 +103,11 @@ html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
 .lp .up-path p { margin-top: 4px; font-size: 16px; }
 .lp .up-other { margin-top: 36px; font-size: 17px; }
 
+/* what Bastah has the right to do: the stall with its shutter down, and the words beside it */
+.lp .up-right { display: grid; gap: 18px; margin-top: 28px; padding: 24px; border: 2px solid var(--icon-line); border-radius: 14px; background: rgb(var(--lavender-wash)); }
+.lp .up-right p { max-width: 54ch; font-size: clamp(17.5px, 1.6vw, 20px); color: var(--ink); text-wrap: pretty; }
+.lp .up-right .up-art { display: block; }
+
 .lp .up-end p { max-width: 68ch; margin-top: 12px; font-size: 17px; }
 .lp .up-end .up-also { font-size: 15.5px; color: var(--muted); }
 .lp .up-end .up-also + .up-also { margin-top: 4px; }
@@ -111,8 +121,11 @@ html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
   .lp .up-aside ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 32px; }
   .lp .up-signs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .lp .up-signs li { align-content: start; padding-inline: 16px; }
-  .lp .up-off, .lp .up-use, .lp .up-report, .lp .up-end { padding-block: 84px; }
-  .lp .up-off { padding-top: 116px; }
+  .lp .up-right { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 32px; padding: 32px; }
+  .lp .up-off, .lp .up-use, .lp .up-report, .lp .up-broken, .lp .up-end { padding-block: 84px; }
+  .lp .up-off { padding-top: 56px; }
+  .lp .up-parts .lgl-no { top: 50px; }
+  .lp .up-off .lgl-no { top: 22px; }
 }
 @media (min-width: 768px) {
   .lp .up { --w: 720px; }
@@ -122,7 +135,7 @@ html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
 }
 @media (min-width: 1000px) {
   .lp .up-aside li { grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
-  .lp .up-aside ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 46px 36px; margin-top: 34px; }
+  .lp .up-aside ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 46px 24px; margin-top: 34px; }
   .lp .up-thing { width: 124px; }
   .lp .up-thing .up-art { width: 104px; height: 104px; stroke-width: 2; }
   .lp .up-thing .up-mark { width: 34px; height: 34px; }
@@ -142,6 +155,17 @@ html[lang="en"] .lp .up h1 { line-height: 1.08; letter-spacing: -.02em; }
   [dir="rtl"] .lp .up-way { scale: -1 1; }
 }
 @media (min-width: 1080px) { .lp .up { --w: 1008px; } .lp .up-goods { padding-inline: 20px; } .lp .up-goods .up-art { width: 104px; height: 104px; stroke-width: 2; } }
+
+/* the contents beside the parts: over the bands of colour, which still go from edge to edge */
+@media (min-width: 981px) {
+  .lp .up-side { position: absolute; z-index: 1; inset-block: 0; inset-inline-start: var(--edge); width: 232px; padding: 128px 0 84px; pointer-events: none; }
+  .lp .up-side .lgl-toc { pointer-events: auto; }
+  .lp .up-off, .lp .up-use, .lp .up-report, .lp .up-broken, .lp .up-end { padding-inline-start: calc(var(--edge) + 232px + clamp(36px, 4vw, 64px)); }
+  .lp .up-off { padding-top: 116px; }
+  .lp .up-off .lgl-no { top: 82px; }
+  .lp .up-signs { gap: 24px; }
+}
+@media (min-width: 1280px) { .lp .up-aside ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 /* ---------- once, as each part comes into view ---------- */
 @media (prefers-reduced-motion: no-preference) {

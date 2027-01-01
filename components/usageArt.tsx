@@ -63,14 +63,6 @@ export const STALL_ART: Record<string, React.ReactNode> = {
 
 /** The goods set aside, by the names components/usagePolicyContent.ts gives them */
 export const OFF_ART: Record<string, React.ReactNode> = {
-  /* one bag, and the same bag again in dashes: a copy */
-  copy: (
-    <Art>
-      <path className="dash" d="M48 24h32l5 46H64M56 24v-3c0-11 17-11 17 0v3" />
-      <path className="t" d="M17 39h42l6 49H11Z" />
-      <path d="M28 48V34c0-14 20-14 20 0v14" />
-    </Art>
-  ),
   /* a lock that was forced open */
   stolen: (
     <Art>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Nav } from "./Nav";
 import { Footer } from "./Sections";
 import { LEGAL_DOCS, LEGAL_LOOK, LEGAL_WORDS, readMinutes, type LegalKind } from "./legalContent";
+import { LegalContents, PartNumber } from "./LegalContents";
 import { LegalText } from "./LegalText";
 import { Icon } from "./siteIcon";
 import { arCount } from "./arCount";
@@ -116,39 +117,10 @@ function Short() {
   );
 }
 
-const two = (i: number) => String(i + 1).padStart(2, "0");
-
 function Details({ kind }: { kind: LegalKind }) {
   const lang = useSiteLang();
   const doc = LEGAL_DOCS[kind];
   const other: LegalKind = kind === "privacy" ? "terms" : "privacy";
-  const text = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLOListElement>(null);
-  /* the part being read: the last one whose title has passed the top third of the screen. The dot beside the contents goes
-     down with the reading (--at: 3.5 is halfway through the fourth part) */
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    const parts = [...(text.current?.querySelectorAll("section") ?? [])];
-    let asked = 0;
-    const read = () => {
-      asked = 0;
-      const line = innerHeight * 0.35;
-      const i = Math.max(0, parts.findLastIndex((p) => p.getBoundingClientRect().top <= line));
-      const box = parts[i]?.getBoundingClientRect();
-      const done = box && i < parts.length - 1 ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
-      list.current?.style.setProperty("--at", (i + done).toFixed(3));
-      setAt(i);
-    };
-    const ask = () => void (asked ||= requestAnimationFrame(read));
-    ask();
-    addEventListener("scroll", ask, { passive: true });
-    addEventListener("resize", ask);
-    return () => {
-      cancelAnimationFrame(asked);
-      removeEventListener("scroll", ask);
-      removeEventListener("resize", ask);
-    };
-  }, []);
   return (
     <div className="lgl-details">
       <div className="lgl-head">
@@ -156,26 +128,11 @@ function Details({ kind }: { kind: LegalKind }) {
         <p className="lgl-intro"><LegalText text={doc.intro[lang]} /></p>
         <p className="lgl-draft">{LEGAL_WORDS.draft[lang]}</p>
       </div>
-      <nav className="lgl-toc" aria-label={LEGAL_WORDS.contents[lang]}>
-        <p className="lgl-small">{LEGAL_WORDS.contents[lang]}</p>
-        {/* on a phone the list folds under this line, so the text starts sooner; the list stands beside it, not in it, so
-            wider screens show it whatever its state, with no script (legal.css) */}
-        <details className="lgl-fold">
-          <summary>
-            {LEGAL_WORDS.contents[lang]}
-            <Icon><path d="M12 5V19M5 12H19" /></Icon>
-          </summary>
-        </details>
-        <ol ref={list} style={{ "--n": doc.sections.length } as React.CSSProperties}>
-          {doc.sections.map((s, i) => (
-            <li key={i}><a href={`#part-${i + 1}`} aria-current={i === at ? "true" : undefined}><i>{two(i)}</i>{s.title[lang]}</a></li>
-          ))}
-        </ol>
-      </nav>
-      <div ref={text} className="lgl-text">
+      <LegalContents parts={doc.sections.map((s, i) => ({ id: `part-${i + 1}`, title: s.title[lang] }))} />
+      <div className="lgl-text">
         {doc.sections.map((sec, i) => (
           <section key={i} id={`part-${i + 1}`}>
-            <span className="lgl-no" aria-hidden="true">{two(i)}</span>
+            <PartNumber i={i} />
             <h2>{sec.title[lang]}</h2>
             {sec.body.map((b, j) =>
               "list" in b ? (

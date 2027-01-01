@@ -10,9 +10,11 @@ import type { Bi } from "./siteContent";
    - after a report: staff look into it in Diwan > Store reports and close it; suspending is a step of its own on the
      store's page, with a written reason (app/api/diwan/shops/[id]/status). Nothing is suspended by itself. No time is
      promised, and no answer to the sender, as Bastah has neither today
+   - if the rules are broken: what Bastah has the right to do (owner, 1 Jan 2027), not what it does each time
    - a suspended store: customers can't open it, its owner can't sign in, and the page shown then gives the reason and
      Bastah's contact (components/SuspendedNotice.tsx)
    - the two lists of goods are examples (1 Jan 2027), to be checked by a lawyer: docs/ON-LAUNCH.md. They name no law.
+     Tobacco and alcohol are not sold on Bastah at all, with a licence or without (owner, 1 Jan 2027)
 
    Text may hold {email}, {privacy}, {terms} (components/LegalText.tsx). */
 
@@ -48,10 +50,11 @@ export const USAGE_POLICY = {
     banned: {
       title: bi("Not for sale", "ممنوع بيعه"),
       items: [
-        { art: "copy", name: bi("Fake goods", "السلع المقلّدة"), body: bi("Copies of known brands, and pirated books, films and software.", "تقليد الماركات المعروفة، والكتب والأفلام والبرامج المنسوخة بلا إذن.") },
         { art: "stolen", name: bi("Stolen goods", "السلع المسروقة"), body: bi("Anything taken from its owner, new or used.", "أي شيء أُخذ من صاحبه، جديدًا كان أو مستعملًا.") },
         { art: "drugs", name: bi("Drugs", "المخدرات"), body: bi("Narcotics, and what is made for using them.", "المواد المخدّرة، وما صُنع لتعاطيها.") },
         { art: "medicine", name: bi("Medicines", "الأدوية"), body: bi("With or without a prescription. Their place is a licensed pharmacy.", "بوصفة أو بلا وصفة. مكانها الصيدلية المرخّصة.") },
+        { art: "tobacco", name: bi("Tobacco and e-cigarettes", "التبغ والسجائر الإلكترونية"), body: bi("Cigarettes, shisha tobacco, devices and liquids.", "السجائر والمعسّل والأجهزة والسوائل.") },
+        { art: "alcohol", name: bi("Alcohol", "المشروبات الكحولية"), body: bi("Of every kind.", "بكل أنواعها.") },
         { art: "fireworks", name: bi("Fireworks and explosives", "الألعاب النارية والمتفجرات"), body: bi("Firecrackers too, whatever their size.", "ومنها المفرقعات مهما كان حجمها.") },
         { art: "antiquities", name: bi("Antiquities", "الآثار"), body: bi("Old coins, pottery and pieces from historic sites.", "العملات والفخار والقطع القديمة من المواقع الأثرية.") },
         { art: "forged", name: bi("Forged papers and money", "الوثائق والنقود المزوّرة"), body: bi("IDs, certificates, stamps and banknotes.", "الهويات والشهادات والأختام والأوراق النقدية.") },
@@ -65,9 +68,7 @@ export const USAGE_POLICY = {
         "لا تعرضها إلا إذا كان لديك الترخيص أو الموافقة التي يطلبها القانون، وكان القانون يسمح ببيعها عبر الإنترنت.",
       ),
       items: [
-        { art: "tobacco", name: bi("Tobacco and e-cigarettes", "التبغ والسجائر الإلكترونية"), body: bi("Cigarettes, shisha tobacco, devices and liquids.", "السجائر والمعسّل والأجهزة والسوائل.") },
         { art: "weapons", name: bi("Weapons and ammunition", "الأسلحة والذخيرة"), body: bi("And their parts.", "وقطعها أيضًا.") },
-        { art: "alcohol", name: bi("Alcohol", "المشروبات الكحولية"), body: bi("Of every kind.", "بكل أنواعها.") },
         { art: "health", name: bi("Supplements and medical devices", "المكمّلات والأجهزة الطبية"), body: bi("Vitamins, slimming products and testing devices.", "الفيتامينات ومنتجات التنحيف وأجهزة الفحص.") },
       ],
     },
@@ -90,6 +91,13 @@ export const USAGE_POLICY = {
       { art: "closed", name: bi("A store that broke the rules can be suspended", "قد يُوقف المتجر المخالف"), body: bi("Customers can't open a suspended store.", "لا يستطيع العملاء فتح المتجر الموقوف.") },
     ],
     other: bi("You can also write to us at {email}.", "ويمكنك أيضًا أن تكتب إلينا على {email}."),
+  },
+  broken: {
+    title: bi("If the rules are broken", "إذا خُولفت القواعد"),
+    body: bi(
+      "If a store or an account breaks any rule of this policy, Bastah has the right to suspend it or close it for good, and to take legal action against its owner, including reporting it to the authorities.",
+      "إذا خالف متجر أو حساب أي قاعدة من هذه السياسة، يحق لبسطة إيقافه أو إغلاقه نهائيًا، واتخاذ الإجراءات القانونية بحق صاحبه، ومنها إبلاغ الجهات المختصة.",
+    ),
   },
   suspended: {
     title: bi("If your store was suspended", "إذا أُوقف متجرك"),

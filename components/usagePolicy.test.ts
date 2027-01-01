@@ -26,7 +26,20 @@ describe("the usage policy", () => {
     expect(words(P).filter((w) => !w.trim() || /[\u2013\u2014]/.test(w))).toEqual([]);
     for (const x of [...P.off.banned.items, ...P.off.licence.items]) expect(OFF_ART[x.art], x.art).toBeTruthy();
     for (const x of P.use.items) expect(SIGN_ART[x.art], x.art).toBeTruthy();
+    expect(Object.keys(OFF_ART).sort()).toEqual([...P.off.banned.items, ...P.off.licence.items].map((x) => x.art as string).sort());
     for (const x of P.report.steps) expect(STEP_ART[x.art], x.art).toBeTruthy();
+  });
+  it("tobacco and alcohol are never sold, with a licence or without (owner, 1 Jan 2027)", () => {
+    expect(P.off.banned.items.map((x) => x.art)).toEqual(expect.arrayContaining(["tobacco", "alcohol"]));
+    expect(P.off.licence.items.map((x) => x.art)).toEqual(["weapons", "health"]);
+  });
+  it("has the contents and the numbers of the other two legal pages, each part once", () => {
+    const page = readFileSync("components/UsagePolicy.tsx", "utf8");
+    const listed = [...page.matchAll(/\{ id: "([a-z]+)", title:/g)].map((m) => m[1]);
+    expect(listed).toEqual(["off", "accounts", "report", "broken", "suspended"]);
+    for (const id of listed) expect(page.match(new RegExp(`<section [^>]*id="${id}"`, "g")), id).toHaveLength(1);
+    expect([...page.matchAll(/<PartNumber i=\{(\d)\}/g)].map((m) => +m[1]).sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(readFileSync("components/LegalPage.tsx", "utf8")).toContain("<LegalContents parts=");
   });
   it("is a page of the website at a name no store can take, opened in English with ?lang=en", () => {
     expect(SITE_DEFAULTS.footer.legal.map((l) => l.href)).toContain("/usage-policy");
