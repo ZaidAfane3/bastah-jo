@@ -10,7 +10,7 @@ import { AnnouncementCard } from "@/components/AnnouncementBanner";
 import { content } from "@/components/content";
 import { RunTabs, StartAgain, type RunView } from "@/components/diwan/pastRuns";
 import { DkIcon } from "@/components/dash/Icon";
-import { Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, PageHead, reachOf, refusedWords, SavedNote, send, useApi, useFmt, useJustSaved, useMore, useStaff, useT, type Tone } from "@/components/diwan/ui";
+import { Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, PageHead, reachOf, refusedWords, SavedNote, send, useApi, useFmt, useJustSaved, useMore, useStaff, useDiwanMsg, useT, type DiwanMsg, type T, type Tone } from "@/components/diwan/ui";
 import { useSaveHold } from "@/components/saveHold";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { fromJordanBox, toJordanBox, agoOf } from "@/components/jordanTime";
@@ -131,7 +131,7 @@ export default function AnnouncementsPage() {
     setView("now");
   };
   /* the same announcement out again from now; the stores that read it already keep it read */
-  const startAgain = async (r: Row, endsAt: string | null) => {
+  const startAgain = async (r: Row, endsAt: string | null): Promise<DiwanMsg | ""> => {
     const res = await send(`/api/diwan/announcements/${r.id}`, "PATCH", { restart: true, endsAt, was: wordsOf(r) });
     /* changed, started again or deleted by someone else meanwhile: said over the list as it is now */
     const why = movedMeanwhile(t, res);
@@ -140,7 +140,7 @@ export default function AnnouncementsPage() {
       void tell({ title: why });
       return "";
     }
-    if (!res.ok) return t("It did not start. Try again.", "لم يبدأ. حاول مرة أخرى.");
+    if (!res.ok) return (t) => t("It did not start. Try again.", "لم يبدأ. حاول مرة أخرى.");
     reloadBoth();
     return "";
   };
@@ -306,9 +306,9 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
   const makeOnce = useMakeOnce(form.n);
   useUnsaved(null, 0, busy || saving.state === "success" || drafting.state === "success");
   const askUnsaved = useAskUnsaved();
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   /* a message about the form goes as soon as the form is changed: it may be fixed now, and Publish checks again */
-  useEffect(() => setErr(""), [form]);
+  useEffect(() => setErr(""), [form, setErr]);
   /* what another staff member saved since this one was opened: said until it is loaded or saved again */
   const [newer, setNewer] = useState<Row | null>(null);
   /* the saved one was deleted while it was open here: the form goes on as a new one */
@@ -317,7 +317,7 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
   const [look, setLook] = useState<Look>({ lang: "ar", phone: false });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
 
-  const fields: Record<string, string> = {
+  const fieldsIn = (t: T): Record<string, string> => ({
     titleEn: t("Write the title in English.", "اكتب العنوان بالإنجليزية."),
     titleAr: t("Write the title in Arabic.", "اكتب العنوان بالعربية."),
     bodyEn: t("Write the text in English.", "اكتب النص بالإنجليزية."),
@@ -325,7 +325,7 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
     audience: t("Choose who it is for (at least one store).", "اختر لمن هو (متجر واحد على الأقل)."),
     startsAt: t("Check the start date.", "تحقق من تاريخ البداية."),
     endsAt: t("The end must be after the start.", "يجب أن تكون النهاية بعد البداية."),
-  };
+  });
 
   /* draft: «حفظ كمسودة» (a title in one language is enough; it never reaches a merchant). Otherwise «نشر». */
   const save = async (e: React.FormEvent | null, draft = false) => {
@@ -360,11 +360,11 @@ function Editor({ form, setForm, onSaved, onGone, onLoad }: {
       /* publishing starts it now at the earliest, so an end that has passed while it waited is refused too */
       const passed = !draft && (form.draft || !form.id) && r.data?.field === "endsAt" && !!body.endsAt && new Date(body.endsAt) <= new Date();
       return setErr(
-        draft && r.data?.field === "titleEn"
+        (t) => draft && r.data?.field === "titleEn"
           ? t("Write a title first, in either language.", "اكتب عنوانًا أولًا، بأي لغة.")
           : passed
             ? t("The end has already passed. It goes out from now when published, so choose a later end.", "موعد النهاية مضى. يبدأ من الآن عند النشر، فاختر نهاية لاحقة.")
-            : fields[r.data?.field] ?? saveFailWords(t, saveFail(r)),
+            : fieldsIn(t)[r.data?.field] ?? saveFailWords(t, saveFail(r)),
       );
     }
     /* an edit keeps its id; a new one has the id the server answered with */

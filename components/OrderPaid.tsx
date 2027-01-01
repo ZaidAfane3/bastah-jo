@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Msg } from "./message";
 import { merchantCall } from "./merchantApi";
 import type { Lang } from "./content";
 import { canMarkPaid, type Row } from "./OrderBoard";
@@ -14,14 +15,14 @@ import { whyRefused } from "./whyRefused";
 /* «تم استلام الدفع» / "Payment received" on a card or CliQ order from his public store, the same on the Orders page and
    in the archive: asked first, then the server marks it paid and takes its stock (POST /api/orders/<id>/paid). */
 
-export type PaidAnswer = { ok: true; moved: boolean } | { ok: false; why: "no-stock"; short: StockLine[] } | { ok: false; why: "changed" } | { ok: false; why: "failed"; text: string };
+export type PaidAnswer = { ok: true; moved: boolean } | { ok: false; why: "no-stock"; short: StockLine[] } | { ok: false; why: "changed" } | { ok: false; why: "failed"; text: Msg };
 
 /** Asks the server to mark the order paid. "changed": cancelled meanwhile, or gone; "failed": `text` says why */
-export async function sendPaid(serverId: string, lang: Lang): Promise<PaidAnswer> {
+export async function sendPaid(serverId: string): Promise<PaidAnswer> {
   const r = await merchantCall(`/api/orders/${serverId}/paid`, "POST");
   if (r?.status === 200) return { ok: true, moved: r.data.moved === true };
   if (r?.status === 409 && r.data.result === "no-stock") return { ok: false, why: "no-stock", short: stockLines(r.data.short) };
-  return r?.status === 400 || r?.status === 404 ? { ok: false, why: "changed" } : { ok: false, why: "failed", text: whyRefused(lang, r) || ordersCopy[lang].payFailed };
+  return r?.status === 400 || r?.status === 404 ? { ok: false, why: "changed" } : { ok: false, why: "failed", text: (l) => whyRefused(l, r) || ordersCopy[l].payFailed };
 }
 
 /** The order as the server has it now; null when it did not come */

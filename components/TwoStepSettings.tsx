@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
+import { useMsg } from "./message";
 import { Select } from "./dash/Select";
 import { codeDigits } from "./digits";
 import { codeEnds, secondsText } from "./EmailCodeStep";
@@ -294,8 +295,8 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
   const [step, setStep] = useState<"on" | "off" | null>(inAsk ? "on" : null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [note, setNote] = useState("");
+  const [error, setError] = useMsg(lang);
+  const [note, setNote] = useMsg(lang);
   /* one request at a time; the open form holds still meanwhile (a wrong code is emptied when the answer comes) */
   const form = useSending();
   const { busy } = form;
@@ -381,16 +382,16 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
   const fail = (r: Answer, phone = false, recovery = false) => {
     const result = r?.data.result;
     setError(
-      result === "wrong" || result === "wrong-code" ? w[wrongCodeWord(recovery, phone)]
-      : result === "expired" ? w.expired
-      : result === "too-many" ? w.tooMany
-      : result === "locked" ? w.locked
-      : result === "wrong-password" ? w.wrongPassword
-      : result === "bad-phone" ? phoneError[lang]
-      : result === "slow-down" ? w.slow
-      : result === "send-failed" ? (phone ? w.sendFailedPhone : w.sendFailed)
-      : result === "unavailable" ? (phone ? w.unavailablePhone : w.unavailable)
-      : whyRefused(lang, r) || w.server,
+      (l) => result === "wrong" || result === "wrong-code" ? words[l][wrongCodeWord(recovery, phone)]
+      : result === "expired" ? words[l].expired
+      : result === "too-many" ? words[l].tooMany
+      : result === "locked" ? words[l].locked
+      : result === "wrong-password" ? words[l].wrongPassword
+      : result === "bad-phone" ? phoneError[l]
+      : result === "slow-down" ? words[l].slow
+      : result === "send-failed" ? (phone ? words[l].sendFailedPhone : words[l].sendFailed)
+      : result === "unavailable" ? (phone ? words[l].unavailablePhone : words[l].unavailable)
+      : whyRefused(l, r) || words[l].server,
     );
   };
 
@@ -421,7 +422,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
     setMethod(by);
     setLeft(null);
     setState("on");
-    setNote(lost ? w.codesLost : w.alreadyOn);
+    setNote((l) => lost ? words[l].codesLost : words[l].alreadyOn);
     /* how it is really on, and how many codes are left (not said about codes nobody saw) */
     void merchantCall("/api/auth/totp/setup", "GET").then((r) => {
       if (r?.status !== 200 || !r.data.on) return;
@@ -448,7 +449,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
      is sent (the server says so too): the code already sent still works. */
   const sendNumber = async (again = false) => {
     if (busy) return;
-    if (!isJordanMobile(number)) return setError(phoneError[lang]);
+    if (!isJordanMobile(number)) return setError((l) => phoneError[l]);
     if (phoneWait && (again || numberTo)) return;
     setError("");
     setNote("");
@@ -460,7 +461,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
     startPhoneWait();
     setNumberTo(typeof r.data.to === "string" ? r.data.to : number);
     setCode("");
-    if (again) setNote(w.resentPhone);
+    if (again) setNote((l) => words[l].resentPhone);
     requestAnimationFrame(() => codeBox.current?.querySelector("input")?.focus({ preventScroll: true }));
   };
 
@@ -506,7 +507,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
     startWait();
     setOffSent(true);
     setByRecovery(false);
-    if (again || byEmail) setNote(r.data.by === "phone" && !instead ? w.resentPhone : w.resent);
+    if (again || byEmail) setNote((l) => r.data.by === "phone" && !instead ? words[l].resentPhone : words[l].resent);
   };
 
   /* opened with a link to it (#two-step): scrolls to it */
@@ -560,7 +561,7 @@ export function TwoStepSettings({ email, inAsk }: { email?: string; inAsk?: InAs
       reset();
       setState("on");
     } else nowOff();
-    setNote(turnedOn ? w.nowOn : w.nowOff);
+    setNote((l) => turnedOn ? words[l].nowOn : words[l].nowOff);
     if (turnedOn && Array.isArray(r.data.recoveryCodes)) {
       setCodes(r.data.recoveryCodes);
       setCopied(false);

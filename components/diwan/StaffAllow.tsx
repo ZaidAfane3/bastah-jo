@@ -10,7 +10,7 @@ import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { PAPER } from "./Shell";
 import { STAFF_CLAUDE_DAYS, STAFF_CLAUDE_PAGE, type StaffConnectRequest } from "./staffClaude";
-import { Btn, send, useApi, useT } from "./ui";
+import { Btn, send, useApi, useDiwanMsg, useT } from "./ui";
 
 /* The page where a staff member lets Claude read Diwan (app/diwan/allow): which app, what it reads and never gets, until
    when, then their own password, Allow and Cancel. Signed out, they sign in first and come back here (useApi). Their answer
@@ -97,11 +97,11 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
   const t = useT();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"allow" | "cancel" | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
 
   const answer = async (allow: boolean) => {
     if (busy) return;
-    if (allow && !password) return setErr(t("Type your own password to allow.", "اكتب كلمة مرورك للسماح."));
+    if (allow && !password) return setErr((t) => t("Type your own password to allow.", "اكتب كلمة مرورك للسماح."));
     setBusy(allow ? "allow" : "cancel");
     setErr("");
     const r = await send(API, "POST", allow ? { id, allow, myPassword: password } : { id, allow });
@@ -114,7 +114,7 @@ function Ask({ id, asked, onOver }: { id: string; asked: StaffConnectRequest; on
     const said = r.data?.result;
     if (said === "expired" || said === "off") return onOver(said);
     setPassword("");
-    setErr(passwordAgainWords(t, r.data) ?? saveFailWords(t, saveFail(r)));
+    setErr((t) => passwordAgainWords(t, r.data) ?? saveFailWords(t, saveFail(r)));
   };
 
   const list = "mt-2 grid list-disc gap-1.5 ps-5 text-[13px] leading-relaxed";

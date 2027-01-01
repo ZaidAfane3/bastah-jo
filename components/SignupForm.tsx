@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { brandName, content } from "./content";
 import { FlagJO } from "./Flag";
 import { Logo } from "./LogoLink";
+import type { Msg } from "./message";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { thumbArea } from "./touchArea";
@@ -152,8 +153,7 @@ const inputClass =
 const bad = "!border-rose-500 focus:!ring-rose-500/25";
 
 /* A message kept as "how to say it" rather than the words: shown in the language the page is in now, so switching the
-   language after a mistake turns the message too (not only once the form is sent again) */
-type Msg = (l: Lang) => string;
+   language after a mistake turns the message too, not only once the form is sent again (message.ts) */
 const tr =
   (f: (c: (typeof content)["ar"]["signup"], w: (typeof words)["ar"], l: Lang) => string): Msg =>
   (l) =>

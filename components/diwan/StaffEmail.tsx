@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { saveFail, saveFailWords } from "./saveFail";
-import { useSaid } from "../useSending";
 import { codeDigits } from "@/components/digits";
 import { useLeaveGuard } from "@/components/leaveGuard";
 import { Dialog } from "./dialogs";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
-import { Btn, field, send, useT } from "./ui";
+import { Btn, field, send, useDiwanMsg, useT, type DiwanMsg } from "./ui";
 import { EMAIL_MAX } from "../limits";
 
 /* A staff member changes their own email (the Staff page, their own row). Their sign-in codes go to it, so the new one
@@ -25,8 +24,8 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
   const [myPassword, setMyPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useSaid([step, email, myPassword, code]);
-  const [note, setNote] = useState("");
+  const [err, setErr] = useDiwanMsg([step, email, myPassword, code]);
+  const [note, setNote] = useDiwanMsg();
   const [wait, setWait] = useState(0);
 
   useEffect(() => {
@@ -35,7 +34,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
     return () => window.clearTimeout(id);
   }, [wait]);
 
-  const why = ({ status, data }: { status: number; data: any }): string => {
+  const why = ({ status, data }: { status: number; data: any }): DiwanMsg => (t) => {
     const r = data?.result;
     /* "slow-down" can be about the password or about sending codes: said for both below */
     const again = r === "password" ? passwordAgainWords(t, data) : null;
@@ -57,8 +56,8 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
     setErr("");
     setNote("");
     if (step === "email") {
-      if (!email.trim()) return setErr(t("Type your new email.", "اكتب بريدك الجديد."));
-      if (!myPassword) return setErr(t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
+      if (!email.trim()) return setErr((t) => t("Type your new email.", "اكتب بريدك الجديد."));
+      if (!myPassword) return setErr((t) => t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
       setBusy(true);
       const r = await send("/api/diwan/account/email", "POST", { newEmail: email, myPassword }, { fresh: true });
       setBusy(false);
@@ -69,7 +68,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
       return;
     }
     const six = code.replace(/\s/g, "");
-    if (six.length !== 6) return setErr(t("Type the 6 digits from the email.", "اكتب الأرقام الستة الموجودة في الرسالة."));
+    if (six.length !== 6) return setErr((t) => t("Type the 6 digits from the email.", "اكتب الأرقام الستة الموجودة في الرسالة."));
     if (step === "old") {
       setBusy(true);
       const r = await send("/api/diwan/account/email", "POST", { oldCode: six, email });
@@ -99,7 +98,7 @@ export function ChangeEmailDialog({ current, onClose, onDone }: { current: strin
     setWait(RESEND_SECONDS);
     if (r.ok) {
       setCode("");
-      setNote(t("We sent a new code. Use the code in the newest email.", "أرسلنا رمزًا جديدًا. استخدم الرمز الموجود في أحدث رسالة."));
+      setNote((t) => t("We sent a new code. Use the code in the newest email.", "أرسلنا رمزًا جديدًا. استخدم الرمز الموجود في أحدث رسالة."));
     } else setErr(why(r));
   };
 
