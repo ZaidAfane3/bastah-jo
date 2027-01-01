@@ -868,6 +868,7 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 @property --light{syntax:"<number>";inherits:false;initial-value:0}
 .lp:not(.lp--part),.lp .lgl,.lp .sec--soft,.lp .sec.on-dark,.lp .ftr,.lp .bst-happy{background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}
 .lp:not(.lp--part),.lp :is(.lgl,.lgl-open,.lgl-short,.sec--soft,.sec.on-dark,.ftr,.pr-sky,.bst-happy),.soft-light{transition:--light .5s}
+[data-soft-lit]{--light:1}
 /* the same light on a page that isn't built from .lp (YourStore.tsx): behind what is in it, over its own colour */
 .soft-light{position:relative;isolation:isolate}
 .soft-light::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--light:inherit;--light-x:inherit;--light-y:inherit;background-image:radial-gradient(circle 270px at var(--light-x,-600px) var(--light-y,-600px),rgb(var(--lavender)/calc(.14*var(--light,0))),rgb(var(--lavender)/calc(.07*var(--light,0))) 56%,transparent)}

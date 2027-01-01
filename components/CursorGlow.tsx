@@ -14,26 +14,56 @@ const REACH = 280;
 /* the backgrounds that can hold it: the page, its coloured sections and the footer */
 const GROUNDS = ".lp:not(.lp--part), .lp :is(.lgl, .lgl-open, .lgl-short, .sec--soft, .sec.on-dark, .ftr, .pr-sky, .bst-happy), .soft-light";
 
+/** Tells the backgrounds where the light is, and takes it back with `end`. The two numbers are held by an animation that stands
+    still, not written in the element's style attribute: the app's CSS has rules that look into that attribute ([style*=...] in
+    globals.css), so for every frame the mouse moved the browser worked out the look of the whole page again. A browser that
+    can't animate them still gets them in the style attribute. */
+export function lightPlaces() {
+  const held = new Map<HTMLElement, Animation>();
+  /* whether this browser can: seen on the first one */
+  let can: boolean | undefined;
+  return {
+    move(el: HTMLElement, x: string, y: string) {
+      const at = { "--light-x": x, "--light-y": y };
+      const now = held.get(el);
+      if (now) return (now.effect as KeyframeEffect).setKeyframes([at, at]);
+      if (can !== false && typeof el.animate === "function") {
+        const still = el.animate([at, at], { duration: 1000, fill: "both" });
+        still.pause();
+        can ??= parseFloat(getComputedStyle(el).getPropertyValue("--light-x")) === parseFloat(x);
+        if (can) return void held.set(el, still);
+        still.cancel();
+      }
+      el.style.setProperty("--light-x", x);
+      el.style.setProperty("--light-y", y);
+    },
+    end() {
+      for (const still of held.values()) still.cancel();
+      held.clear();
+    },
+  };
+}
+
 export function CursorGlow() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let x = 0, y = 0, toX = 0, toY = 0, frame = 0, last = 0;
     let on = false;
-    /* the backgrounds lit now */
+    const places = lightPlaces();
+    /* the backgrounds lit now (data-soft-lit: home.css) */
     const lit = new Set<HTMLElement>();
     const draw = () => {
       const near: [HTMLElement, DOMRect][] = [];
       for (const el of document.querySelectorAll<HTMLElement>(GROUNDS)) {
         const r = el.getBoundingClientRect();
         if (x > r.left - REACH && x < r.right + REACH && y > r.top - REACH && y < r.bottom + REACH) near.push([el, r]);
-        else if (lit.delete(el)) el.style.removeProperty("--light");
+        else if (lit.delete(el)) el.removeAttribute("data-soft-lit");
       }
       for (const [el, r] of near) {
-        el.style.setProperty("--light-x", `${(x - r.left).toFixed(1)}px`);
-        el.style.setProperty("--light-y", `${(y - r.top).toFixed(1)}px`);
+        places.move(el, `${(x - r.left).toFixed(1)}px`, `${(y - r.top).toFixed(1)}px`);
         if (lit.has(el)) continue;
         lit.add(el);
-        el.style.setProperty("--light", "1");
+        el.setAttribute("data-soft-lit", "");
       }
     };
     const step = (now: number) => {
@@ -53,7 +83,7 @@ export function CursorGlow() {
       on = false;
       cancelAnimationFrame(frame);
       frame = 0;
-      for (const el of lit) el.style.removeProperty("--light");
+      for (const el of lit) el.removeAttribute("data-soft-lit");
       lit.clear();
     };
     const move = (e: PointerEvent) => {
@@ -81,6 +111,7 @@ export function CursorGlow() {
       window.removeEventListener("scroll", scroll);
       page.removeEventListener("pointerleave", hide);
       hide();
+      places.end();
     };
   }, []);
   return null;
