@@ -4,7 +4,7 @@ import { shareMeta } from "@/components/shareMeta";
 import { pageLanguages } from "@/components/site/sitePages";
 import SignupPage from "../../signup/page";
 
-const title = "Bastah | Create account";
+const title = "Create account | Bastah";
 const description = "Create your Bastah account and launch your online store in minutes.";
 
 export const metadata: Metadata = {

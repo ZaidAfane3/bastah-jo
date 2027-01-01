@@ -5,7 +5,7 @@ import { YourStorePage } from "@/components/YourStore";
 /* The example store address the site shows everywhere (.../your-store). No store may take it (components/safe.ts), so it
    has a page of its own: "this could be your store", with a box to check a name (components/YourStore.tsx). Public and
    open to search engines; /yourstore is sent here (next.config.mjs). */
-const title = "بسطة | هنا يمكن أن يكون متجرك";
+const title = "هنا يمكن أن يكون متجرك | بسطة";
 const description = "هذا هو العنوان الذي نضعه مثالًا في كل مكان على بسطة. اختر اسمًا لمتجرك، وتحقق إن كان متاحًا، وأطلق متجرك في دقائق.";
 
 /* made again each hour, for the year in the footer (components/SiteYear.tsx) */

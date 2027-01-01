@@ -81,7 +81,7 @@ const undoneKey = (t: string) => `unsub-undone:${t}`;
 export function Unsubscribe({ token, store, logo, lang: first }: { token: string; store: string; logo: string; lang: "ar" | "en" }) {
   const [lang, setLang] = useState(first);
   const w = words[lang];
-  usePageTitle(`${brandName(lang)} | ${w.again}`);
+  usePageTitle(`${w.again} | ${brandName(lang)}`);
   const [state, setState] = useState<State>("working");
   const [busy, setBusy] = useState<Action | null>(null);
   const [problem, setProblem] = useState<{ what: "fail" | "slow" | "bad"; retry: Action } | null>(null);

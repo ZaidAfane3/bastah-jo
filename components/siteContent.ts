@@ -462,7 +462,7 @@ export const SITE_DEFAULTS: SiteContent = {
     ],
   },
   seo: {
-    title: bi("Bastah | Launch your online store in minutes", "بسطة | أطلق متجرك الإلكتروني في دقائق"),
+    title: bi("Create your online store in Jordan | Bastah", "أنشئ متجرك الإلكتروني في الأردن | بسطة"),
     description: bi(
       "Bastah is the all-in-one e-commerce platform: store builder, payments, shipping, marketing and more.",
       "بسطة منصة التجارة الإلكترونية المتكاملة: إنشاء المتجر والمدفوعات والشحن والتسويق والمزيد.",

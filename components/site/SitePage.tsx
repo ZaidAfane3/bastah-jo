@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { SiteMeta } from "@/components/useSiteContent";
 import { SupportSeed } from "@/components/SupportSeed";
 import { PageLang } from "@/components/PageLang";
 import { siteContact } from "@/components/HomePage";
 import { Nav } from "@/components/Nav";
 import { Footer, Reveals } from "@/components/Sections";
 import { shareMeta } from "@/components/shareMeta";
+import { sitePageTitle } from "./pageTitles";
+import { SitePageHead } from "./SitePageHead";
 import { enPath, pageLanguages } from "./sitePages";
 import "@/components/home.css";
 
@@ -20,7 +21,7 @@ export async function SitePage({ lang, title, description, children }: { lang?: 
   const contact = await siteContact();
   const page = (
     <SupportSeed value={contact}>
-      <SiteMeta page={{ title: { en: `Bastah | ${title.en}`, ar: `بسطة | ${title.ar}` }, description }} />
+      <SitePageHead name={title} description={description} />
       <div className="lp lp--page">
         <Nav />
         <main id="main" data-lang-fade>
@@ -34,10 +35,10 @@ export async function SitePage({ lang, title, description, children }: { lang?: 
   return lang ? <PageLang lang={lang}>{page}</PageLang> : page;
 }
 
-/** A page's metadata in one language: its title, description, its own address as the one to keep, its language twin,
+/** A page's metadata in one language: its title (pageTitles.ts), description, its own address as the one to keep, its language twin,
     and the card shown when it is shared */
 export function sitePageMeta(path: string, lang: "ar" | "en", title: Bi, description: Bi): Metadata {
-  const t = lang === "en" ? `Bastah | ${title.en}` : `بسطة | ${title.ar}`;
+  const t = sitePageTitle(path, title, lang);
   const d = description[lang];
   const url = lang === "en" ? enPath(path) : path;
   return {

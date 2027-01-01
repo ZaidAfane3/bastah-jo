@@ -72,7 +72,9 @@ const alexandria = Alexandria({ subsets: ["arabic", "latin"], weight: ["400", "7
 
 /* What every page is first sent with: in Arabic, the language every page is first drawn in, so the tab and the page
    agree while it loads (an English tab over an Arabic page looked broken on slow loads). The pages then show their own
-   title in the visitor's language (SiteMeta in components/useSiteContent.ts; each dashboard page sets its own). */
+   title in the visitor's language (SiteMeta in components/useSiteContent.ts; each dashboard page sets its own).
+   The title here is only for a page that gives none (the tour while it opens): the website's are in
+   components/site/pageTitles.ts. */
 export const metadata: Metadata = {
   /* every canonical address and every other address in a page's metadata is made on the site's address
      (components/siteAddress.ts SITE_HOST, or NEXT_PUBLIC_SITE_HOST): moving to the final domain changes them all */
