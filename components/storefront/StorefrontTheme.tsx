@@ -1009,7 +1009,8 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   const visitSlug = visitor && !design && !skeleton ? visitor.setup.slug : "";
   /* Back to this page as the browser kept it (components/keptPage.ts): only when nobody is signed in and nothing of his own
      was opened in it since it was loaded (his account, the cart and its checkout, "Buy it now"), closed since or not: a
-     page an order may have been sent from is always loaded again, and so is one still asking about an order (keptAttempt). It is another visit, counted like the one a load makes,
+     page an order may have been sent from is always loaded again, and so is one still asking about an order (keptAttempt),
+     and one with words in its search that its address does not have (a load shows only those). It is another visit, counted like the one a load makes,
      and whether he signed in meanwhile is asked again. */
   const [round, setRound] = useState(0);
   const opened = useRef(false);
@@ -1019,7 +1020,7 @@ function Store({ config: given = defaultConfig, device = "auto", interactive = t
   useEffect(() => {
     if (!visitSlug) return;
     return storeHere({
-      plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick"),
+      plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick") && queryNow.current.trim() === (new URLSearchParams(window.location.search).get("q") ?? "").trim(),
       back: () => {
         void refreshShopper();
         /* not when it is loaded again: that load counts itself */

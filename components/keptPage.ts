@@ -23,10 +23,17 @@ export function storeHere(s: StoreHere): () => void {
   };
 }
 
-/* what he wrote in a box: not a search nor a price to filter by, which are no words of his */
+/* What he typed, ticked or picked in a box or a list is his own, and the page may hold it after the box is gone: a report of
+   the store he closed with Cancel is still written when it is opened again. So once he did, the page is not kept. Only these
+   are no one's: the store's search (StorefrontTheme.tsx looks at its words itself), and what is marked data-stays: the
+   filters and the order of a list of products, and the form of the website's /contact. */
+const STAYS = '[enterkeyhint="search"],[data-stays]';
+const his = (e: Element) => !e.closest(STAYS);
+let touched = false;
+const onTouch = (e: Event) => void (touched ||= his(e.target as Element));
+/* the boxes with words on screen, also those a store put back itself (storefront/keptWords.ts), which no event tells */
 type Box = HTMLInputElement | HTMLTextAreaElement;
-const TYPED = 'input:not([type]),input[type="text"],input[type="email"],input[type="tel"],input[type="password"],textarea';
-const typed = (): Box[] => [...document.querySelectorAll<Box>(TYPED)].filter((b) => b.value !== "" && b.enterKeyHint !== "search" && b.inputMode !== "decimal");
+const written = (): Box[] => [...document.querySelectorAll<Box>("input,textarea")].filter((b) => b.value !== "" && !/^(?:checkbox|radio|hidden|submit|button)$/.test(b.type));
 
 /* covered: nobody sees what was on it, also in the moment the browser shows it before it is loaded again */
 const cover = () => void (document.documentElement.style.opacity = "0");
@@ -66,13 +73,12 @@ function endPage(): void {
   navigator.sendBeacon = () => true;
 }
 
-/* Words he typed on a store's page: it is not kept. He may have been signed in as he wrote them, and sign out on another
-   page; loaded again, the page shows only what it may (storefront/keptWords.ts). The website's only form (/contact) keeps
-   nothing by itself and is no customer's: the browser gives its words back on Back, kept whole or not, as before. */
+/* He may have been signed in as he wrote his words, and sign out on another page; loaded again, the page shows only what it
+   may (storefront/keptWords.ts). The website's only form (/contact) keeps nothing by itself and is no customer's: the
+   browser gives its words back on Back, kept whole or not, as before. */
 function plain(): boolean {
-  if (merchantHere() || !openSearch(window.location.search)) return false;
-  if (onSite()) return !typed().some((b) => b.type === "password" || b.closest('[role="dialog"]'));
-  return !typed().length && (store?.plain() ?? false);
+  if (touched || merchantHere() || !openSearch(window.location.search) || written().some(his)) return false;
+  return onSite() || (store?.plain() ?? false);
 }
 
 const onSite = () => isBastahHost(window.location.hostname) && isSitePage(window.location.pathname);
@@ -92,7 +98,7 @@ function marks(since?: string): string | null {
 let left: { at: number; marks: string | null; words: boolean } | null = null;
 function onLeave(e: PageTransitionEvent) {
   if (!e.persisted) return;
-  left = { at: Date.now(), marks: plain() ? marks() : null, words: typed().length > 0 };
+  left = { at: Date.now(), marks: plain() ? marks() : null, words: onSite() && written().length > 0 };
   if (left.marks !== null) return;
   cover();
   throwAway();
@@ -120,6 +126,7 @@ export function watchKeptPage(): void {
   const { hostname, pathname } = new URL(load?.name || window.location.href, window.location.href);
   if (isBastahHost(hostname) && !isSitePage(pathname) && !isStoreAddress(pathname)) return;
   if (load?.serverTiming?.some((t) => `${t.name};desc="${t.description}"` === CLOSED_PAGE["Server-Timing"])) return;
+  for (const type of ["input", "change"]) window.addEventListener(type, onTouch, true);
   window.addEventListener("pagehide", onLeave);
   window.addEventListener("pageshow", onShow);
 }

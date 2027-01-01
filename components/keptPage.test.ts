@@ -1,7 +1,7 @@
 /* Back to a page the browser kept whole (components/keptPage.ts): as he left it when it is the same for everyone and
    nothing changed since; anything else is covered as he leaves and loaded again. (A stand-in for the browser: this project
    tests without a page.) */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 let merchant = false;
@@ -9,13 +9,15 @@ vi.mock("./accountMarks", () => ({ merchantHere: () => merchant }));
 
 let reload = vi.fn();
 let style: { opacity: string };
-/* a box he writes in: `over`: in a window over the page */
+/* a box he writes in; `is`: what it, or what holds it, is marked with */
 class Box {
-  enterKeyHint = "";
-  inputMode = "";
-  constructor(public value: string, public type = "text", public over = false) {}
-  closest(q: string) { return q === '[role="dialog"]' && this.over ? {} : null; }
+  constructor(public value: string, public type = "text", public is = "") {}
+  closest(q: string) { return q.split(",").includes(this.is) ? this : null; }
 }
+const SEARCH = '[enterkeyhint="search"]';
+const STAYS = "[data-stays]";
+/* he types, ticks or picks in it */
+const touch = (type: "input" | "change", box: Box) => win.dispatchEvent(Object.defineProperty(new Event(type), "target", { value: box }));
 let doc: { cookie: string; fields: Box[] };
 let win: EventTarget & { location: { reload: () => void; href: string; hostname: string; pathname: string; search: string } };
 let fetched = vi.fn();
@@ -146,8 +148,8 @@ it("his own things are covered as he leaves, before the page is kept", async () 
     ["/", () => moveTo("/dashboard")],
     ["/", () => moveTo("/signup")],
     ["/pricing", () => moveTo("/pricing?token=x")],
-    /* words in a window over the page (a report of the store), or a password */
-    ["/pricing", () => void (doc.fields = [new Box(""), new Box("my number", "text", true)])],
+    /* words in any box but the form of /contact, or a password */
+    ["/pricing", () => void (doc.fields = [new Box(""), new Box("my number")])],
     ["/pricing", () => void (doc.fields = [new Box("secret", "password")])],
     /* a store that says nothing: closed, or still opening. The same at a merchant's own domain, whose top is no page of Bastah's */
     ["/yasmin", () => {}],
@@ -282,16 +284,45 @@ it("words typed on a store's page: it is not kept, and they are noted nowhere (h
       expect([covered(), sent], box.value).toEqual([true, 1]);
       expect(JSON.stringify([localStorage, sessionStorage])).toBe(before);
     }
-    /* a search or a price to filter by is no word of his */
-    const m = await at(url, [Object.assign(new Box("oud"), { enterKeyHint: "search" }), Object.assign(new Box("5"), { inputMode: "decimal" })]);
+    /* a search or a price to filter by is no word of his; a tick box says nothing by being there */
+    const m = await at(url, [new Box("oud", "search", SEARCH), new Box("5", "text", STAYS), new Box("on", "checkbox"), new Box("scam", "radio")]);
     m.storeHere({ plain: () => true, back: vi.fn() });
     expect(loadsAgain()).toBe(false);
   }
 });
 
+it("what he typed, ticked or picked in a window he closed again (a report of the store): the page is not kept", async () => {
+  for (const url of ["/yasmin", "https://www.my-shop.com/", "/pricing"]) {
+    for (const [type, box] of [["input", new Box("They took my money", "textarea")], ["input", new Box("rana@example.test", "email")], ["change", new Box("fake", "radio")], ["change", new Box("", "file")], ["change", new Box("amman", "select-one")]] as const) {
+      const m = await at(url);
+      m.storeHere({ plain: () => true, back: vi.fn() });
+      touch(type, box);
+      /* nothing of it is on screen any more */
+      go("pagehide");
+      expect([covered(), sent], `${url} ${box.type}`).toEqual([true, 1]);
+    }
+    /* the search, the filters and the order of a list are no one's */
+    const m = await at(url);
+    m.storeHere({ plain: () => true, back: vi.fn() });
+    touch("input", new Box("oud", "text", SEARCH));
+    touch("change", new Box("price-up", "select-one", STAYS));
+    expect(loadsAgain(), url).toBe(false);
+  }
+});
+
+it("what is marked as no one's: the filters and the order of a list, and the website's own form, nothing else", () => {
+  const files = (readdirSync("components", { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx") && !f.includes(".test."));
+  const marked = files.flatMap((f) => (readFileSync(`components/${f}`, "utf8").match(/<[^<]*\bdata-stays\b/g) ?? []).map((x) => `${f} ${x.split(/\s/)[0]}`));
+  expect(marked.sort()).toEqual(["site/contact.tsx <form", "storefront/ShopFilters.tsx <div", "storefront/ShopFilters.tsx <label"]);
+  /* and every box of a search in a store says so itself */
+  const theme = readFileSync("components/storefront/StorefrontTheme.tsx", "utf8");
+  expect(theme.match(/enterKeyHint="search"/g)).toEqual(theme.match(/<input\b/g)?.map(() => 'enterKeyHint="search"'));
+});
+
 it("words typed in the website's form come back with the page, which no load of ours empties", async () => {
   for (const change of [undefined, () => void (doc.cookie = "seen-lang=en")]) {
-    await at("/contact", [new Box("Hello")]);
+    await at("/contact", [new Box("Hello", "textarea", STAYS)]);
+    touch("input", doc.fields[0]);
     expect(loadsAgain(change)).toBe(false);
     expect([covered(), sent]).toEqual([false, 0]);
   }
@@ -302,7 +333,7 @@ it("a store's page where the cart, a checkout or his account was opened once, or
   expect(src).toContain("opened.current ||= !!acct || cartOpen || !!quick;");
   /* never taken back */
   expect(src.match(/opened\.current/g)).toHaveLength(2);
-  expect(src).toContain('plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick"),');
+  expect(src).toContain('plain: () => ready.current && !opened.current && meNow().status === "out" && !keptAttempt(visitSlug, "basket") && !keptAttempt(visitSlug, "quick") && queryNow.current.trim() === (new URLSearchParams(window.location.search).get("q") ?? "").trim(),');
 });
 
 it("an order that is in: the basket is kept without it in the same step that forgets its key", () => {

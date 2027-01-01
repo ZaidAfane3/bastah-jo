@@ -63,7 +63,7 @@ it("what is his own is private: signed in, his account, his cart's link, an addr
   for (const p of ["/yasmin", "/pricing", "/"]) {
     for (const c of ["bastah-session", "bastah-guest", "bastah-shopper", "bastah-diwan"]) expect(await open(p, { headers: { cookie: `seen-lang=en; ${c}=1` } }), `${p} ${c}`).toBe(false);
     for (const q of ["account=orders", "account=returns", "cart=5-abc", "p=3&account=profile", "order=7", "token=x"]) expect(await open(`${p}?${q}`), `${p} ${q}`).toBe(false);
-    for (const q of ["", "p=3", "category=%D8%B9&lang=en", "q=x", "page=about", "utm_source=ig&fbclid=1"]) expect(await open(`${p}?${q}`, { headers: { cookie: "seen-lang=en" } }), `${p} ${q}`).toBe(true);
+    for (const q of ["", "p=3", "category=%D8%B9&lang=en", "q=x", "page=about", "utm_source=ig&fbclid=1", "gad_source=1&gad_campaignid=2&gclid=x&gbraid=y", "srsltid=x", "ScCid=x&msclkid=y"]) expect(await open(`${p}?${q}`, { headers: { cookie: "seen-lang=en" } }), `${p} ${q}`).toBe(true);
   }
 });
 

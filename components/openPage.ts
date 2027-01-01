@@ -11,8 +11,9 @@ export const OPEN_PAGE = { "Cache-Control": "private, no-cache, max-age=0, must-
 /** Someone signed in: a merchant, "Continue without an account", a shopper, Diwan's staff */
 export const SIGNED_IN_COOKIES = ["bastah-session", "bastah-guest", "bastah-shopper", "bastah-diwan"];
 
-/* what a store shows by its address (never ?account= or ?cart=, which are the shopper's own), and what ads and apps add */
-const OPEN_WORDS = /^(?:p|page|category|q|lang|ref|utm_[a-z_]{1,30}|fbclid|gclid|gbraid|wbraid|ttclid|igsh|igshid)$/;
+/* what a store shows by its address (never ?account= or ?cart=, which are the shopper's own), and what ads and apps add
+   (Google: gad_source, gad_campaignid, gclsrc, dclid and srsltid beside its click's code; Microsoft, Snapchat, Facebook) */
+const OPEN_WORDS = /^(?:p|page|category|q|lang|ref|utm_[a-z_]{1,30}|fbclid|mibextid|gclid|gbraid|wbraid|gad_source|gad_campaignid|gclsrc|dclid|srsltid|msclkid|ScCid|ttclid|igsh|igshid)$/;
 /** An address's query that names nothing of his own */
 export const openSearch = (search: string): boolean => [...new URLSearchParams(search).keys()].every((k) => OPEN_WORDS.test(k));
 

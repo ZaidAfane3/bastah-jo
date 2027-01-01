@@ -131,6 +131,7 @@ export function ContactPage() {
           <form
             className={`form ct__form${sent ? " sent" : ""}`}
             data-rv="l"
+            data-stays
             noValidate
             onSubmit={(e) => {
               e.preventDefault();

@@ -194,7 +194,7 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
   };
 
   const panel = tools && (
-    <div data-shop-filters className={`space-y-6 ${side ? "" : "rounded-[var(--sf-r2,16px)] p-4 ring-1 ring-black/[0.1]"}`}>
+    <div data-shop-filters data-stays className={`space-y-6 ${side ? "" : "rounded-[var(--sf-r2,16px)] p-4 ring-1 ring-black/[0.1]"}`}>
       {offered.map(group)}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {n > 0 && (
@@ -231,7 +231,7 @@ export function ShopTools({ items, lang, compact, pageCat, cfg, count = true, ke
             </button>
           )}
           {set.sort && items.length > 1 && (
-            <label htmlFor={sortId} className="inline-flex items-center gap-2 text-sm font-semibold">
+            <label htmlFor={sortId} data-stays className="inline-flex items-center gap-2 text-sm font-semibold">
               {/* on a phone the box alone, so it fits beside the filters button (the label is still read out) */}
               <span className={compact ? "sr-only" : "opacity-70"}>{t.sortBy}</span>
               <select id={sortId} value={sortNow} onChange={(e) => setSort(e.target.value as SortKey)} className="h-10 rounded-[var(--sf-ri,8px)] border border-black/20 bg-transparent pe-8 ps-3 text-sm font-bold outline-none focus:border-[var(--sf-primary)]">
