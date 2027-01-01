@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pickedIn } from "../safeOrder";
 import { withoutOrdered } from "./basketKeys";
-import { attemptRefused, keepAttempt, keepNow, keptAttempt, orderAnswered, refusedChoice } from "./checkoutAttempt";
+import { attemptRefused, keepAttempt, keepNow, keptAttempt, orderAnswered, refusedChoice, whoOf } from "./checkoutAttempt";
 
 const K1 = "11111111-1111-1111-1111-111111111111";
 const K2 = "22222222-2222-2222-2222-222222222222";
@@ -55,14 +55,25 @@ describe("the checkout remembered in the tab", () => {
   });
 
   it("an order he was told of keeps its key and how much it holds, for a day at most", () => {
-    keepAttempt("shop", "quick", null, [{ key: K1, of: "1||", told: 2 }]);
-    expect(keptAttempt("shop", "quick")).toEqual({ key: "", of: "", fp: "", prev: [{ key: K1, of: "1||", told: 2 }], now: {} });
+    const it = { key: K1, of: "1||", who: "abc", at: Date.now(), told: { no: 1001, pieces: 2 } };
+    keepAttempt("shop", "quick", null, [it]);
+    expect(keptAttempt("shop", "quick")).toEqual({ key: "", of: "", fp: "", prev: [it], now: {} });
     /* (none of his notes beside it) */
     keepNow("shop", "quick", now);
     expect(keptAttempt("shop", "quick")?.now).toEqual({});
-    vi.useFakeTimers({ now: Date.now() + 25 * 3_600_000 });
+    vi.useFakeTimers({ now: Date.now() + 23 * 3_600_000 });
+    /* (kept again meanwhile: no younger) */
+    keepAttempt("shop", "quick", null, keptAttempt("shop", "quick")?.prev);
+    vi.setSystemTime(Date.now() + 2 * 3_600_000);
     expect(keptAttempt("shop", "quick")).toBeNull();
     vi.useRealTimers();
+  });
+
+  it("knows the same customer again, however he wrote it, and no two orders' marks are alike", () => {
+    const him = { name: "Sara Ali", phone: "0791234567", email: "sara@example.com", city: "Amman", address: "Street 7" };
+    expect(whoOf({ ...him, name: " sara  ali ", phone: "+962 79 123 4567", email: "Sara@Example.com" }, K1)).toBe(whoOf(him, K1));
+    for (const k of Object.keys(him)) expect(whoOf({ ...him, [k]: "0781111111" }, K1)).not.toBe(whoOf(him, K1));
+    expect(whoOf(him, K2)).not.toBe(whoOf(him, K1));
   });
 
   it("knows an answer from none", () => {

@@ -56,11 +56,13 @@ vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "v
 vi.stubGlobal("localStorage", local);
 vi.stubGlobal("sessionStorage", tab);
 
-type Sent = { lines?: { id: number }[]; attempt?: string; previous?: string[]; lookup?: string; feeOpen?: boolean; customer?: { phone?: string; email?: string } };
+type Sent = { lines?: { id: number }[]; attempt?: string; previous?: string[]; lookup?: string; feeOpen?: boolean; customer?: { name?: string; phone?: string; email?: string } };
 /* the server: the orders that are in, by their key. `lost`: their answers do not come back. */
 let sent: Sent[];
-let placed: Map<string, { number: number; id: number }>;
+let placed: Map<string, { number: number; id: number; to?: string }>;
 let lost: boolean;
+/* what its answers wait for */
+let held: Promise<void> | undefined;
 /* who the order reaches, when it isn't who he typed (server/storeOrders.ts PlacedOrder contact) */
 let contact: { phone: string; email: string } | undefined;
 /* a 409 "changed" it answers with, instead of taking the order */
@@ -73,11 +75,14 @@ vi.stubGlobal("fetch", async (url: string, o?: { body?: string }) => {
   if (!url.endsWith("/orders")) return new Response("{}", { status: 404 });
   const b = JSON.parse(o?.body ?? "{}") as Sent;
   sent.push(b);
-  const said = (x?: { number: number; id: number }) => new Response(JSON.stringify(x ? { result: "ok", order: { number: x.number, total: 5, items: [{ id: x.id, name: `P${x.id}`, qty: 1, price: 5 }], contact } } : { result: "not-placed" }));
+  const said = (x?: { number: number; id: number }) => new Response(JSON.stringify(x ? { result: "ok", order: { number: x.number, total: 5, items: [{ id: x.id, name: `P${x.id}`, qty: 1, price: 5 }], contact: contact ?? (b.lookup && !b.customer?.phone ? { phone: "+962 7• ••• •567", email: "sar***@example.com" } : undefined) } } : { result: "not-placed" }));
   if (b.lookup) return said(placed.get(b.lookup));
   if (refused) return new Response(JSON.stringify({ result: "changed", total: 6, terms: {}, ...refused }), { status: 409 });
   const had = [b.attempt, ...(b.previous ?? [])].flatMap((k) => placed.get(k ?? "") ?? []);
-  if (!had.length) placed.set(b.attempt ?? "", { number: 1001 + placed.size, id: b.lines?.[0].id ?? 0 });
+  if (!had.length) placed.set(b.attempt ?? "", { number: 1001 + placed.size, id: b.lines?.[0].id ?? 0, to: b.customer?.name });
+  /* (an earlier send's order takes the details sent now: server/storeOrders.ts putRight) */
+  else had[0].to = b.customer?.name;
+  await held;
   if (lost) throw new TypeError("offline");
   return said(had[0] ?? placed.get(b.attempt ?? ""));
 });
@@ -126,7 +131,7 @@ beforeEach(() => {
   local.clear();
   tab.clear();
   local.setItem("bastah-details:s", JSON.stringify({ name: "Sara Ali", phone: "0791234567", email: "sara@example.com" }));
-  [sent, placed, lost, contact, refused] = [[], new Map(), true, undefined, undefined];
+  [sent, placed, lost, held, contact, refused] = [[], new Map(), true, undefined, undefined, undefined];
   [shop, kept, store, shopper] = [[product(1), product(2)], [], {}, undefined];
 });
 
@@ -274,7 +279,7 @@ describe("who the thank-you says the order reaches", () => {
     expect(sent.map((b) => b.feeOpen)).toEqual([false, false]);
   });
 
-  it("is the order's own on a reloaded page too, which asks with what it holds", async () => {
+  it("is the order's own on a reloaded page too, which asks without his mobile or email", async () => {
     await buy(1);
     contact = { phone: "+962 7• ••• •111", email: "" };
     reload();
@@ -283,7 +288,7 @@ describe("who the thank-you says the order reaches", () => {
     const page = words(draw(null));
     expect(page).toContain("+962 7• ••• •111");
     expect(page).not.toContain("0791234567");
-    expect(sent.filter((b) => b.lookup).map((b) => b.customer?.phone)).toEqual(["0791234567"]);
+    expect(sent.filter((b) => b.lookup).map((b) => b.customer)).toEqual([{}]);
   });
 });
 
@@ -405,10 +410,10 @@ describe("the page left as the answer came", () => {
     }
   });
 
-  it("nothing of him is kept with it: its key and what it was of", async () => {
+  it("nothing of him can be read in what is kept with it", async () => {
     await buy(1);
-    const { prev, at, ...more } = JSON.parse(tab.getItem(key) ?? "") as { prev: object[]; at: number };
-    expect([prev, typeof at, more]).toEqual([[{ key: sent[0].attempt, of: "1||", told: 1 }], "number", {}]);
+    /* (not among `prev`: a page from before this would take it for one that got no answer) */
+    expect(JSON.parse(tab.getItem(key) ?? "")).toEqual({ prev: [], told: [{ key: sent[0].attempt, of: "1||", who: expect.stringMatching(/^[a-z0-9]{1,11}$/), at: expect.any(Number), told: { no: 1001, pieces: 1 } }] });
   });
 
   it("pressed again before the store could say: the same order; another quantity is another order", async () => {
@@ -446,7 +451,7 @@ describe("the page left as the answer came", () => {
     expect(await back()).toMatch(/Thank you.*P1/);
     expect([opened, emptied]).toEqual([1, []]);
     /* left before the basket was emptied: it is now */
-    tab.setItem("bastah-checkout:s", JSON.stringify({ prev: [{ key: sent[0].attempt, of: "" }] }));
+    tab.setItem("bastah-checkout:s", JSON.stringify({ prev: [{ key: sent[0].attempt, of: "", at: Date.now() }] }));
     expect(await back()).toMatch(/Thank you.*P1/);
     expect([opened, emptied]).toEqual([1, ["basket"]]);
   });
@@ -471,6 +476,124 @@ describe("the page left as the answer came", () => {
     store = { ...store, open: false };
     draw(null);
     expect(opened).toBe(1);
+  });
+
+  /* the next person at the same phone writes their own details, then buys the same thing */
+  const type = (id: string, value: string) => (all(draw(1)).find((e) => e.props.id === id)?.props.onChange as (e: object) => void)({ target: { value } });
+  const next = (o: object = { "co-name": "Omar Nasser" }) => Object.entries(o).forEach(([id, v]) => type(id, v as string));
+  const to = () => [...placed.values()].map((o) => o.to);
+
+  it.each([{ "co-name": "Omar Nasser" }, { "co-phone": "0781111111" }, { "co-email": "omar@example.com" }])("its thank-you closed at once, then bought for somebody else (%o): a second order, the first as it was", async (who) => {
+    await buy(1);
+    draw(null);
+    next(who);
+    expect(await buy(1)).toMatch(/Thank you.*P1/);
+    expect(to()).toEqual(["Sara Ali", "co-name" in who ? "Omar Nasser" : "Sara Ali"]);
+    expect(sent.map((b) => b.previous)).toEqual([undefined, undefined]);
+    /* and that one closed at once and bought again by them: still theirs */
+    draw(null);
+    await buy(1);
+    expect(placed.size).toBe(2);
+    expect(sent[2].previous).toEqual([sent[1].attempt]);
+  });
+
+  it("opened by itself, closed at once by the next person, who then buys: a second order; by himself: the same one", async () => {
+    await buy(1);
+    expect(await back()).toMatch(/Thank you/);
+    store = { ...store, open: false };
+    draw(null);
+    store = {};
+    await buy(1);
+    expect(to()).toEqual(["Sara Ali"]);
+    await back();
+    store = {};
+    next();
+    await buy(1);
+    expect(to()).toEqual(["Sara Ali", "Omar Nasser"]);
+  });
+
+  it("the store could not say when he was back, then the next person buys: a second order", async () => {
+    await buy(1);
+    const was = placed;
+    placed = new Map();
+    await back();
+    placed = was;
+    store = {};
+    next();
+    await buy(1);
+    expect(to()).toEqual(["Sara Ali", "Omar Nasser"]);
+  });
+
+  it("closed while it was being sent, then bought for somebody else: a second order; for himself: the same one", async () => {
+    for (const other of [false, true]) {
+      reload();
+      tab.clear();
+      [sent, placed] = [[], new Map()];
+      let answer = () => {};
+      held = new Promise((r) => (answer = r));
+      await buy(1);
+      store = { open: false };
+      draw(null);
+      answer();
+      await settle();
+      draw(null);
+      store = {};
+      if (other) next();
+      await buy(1);
+      expect(to()).toEqual(other ? ["Sara Ali", "Omar Nasser"] : ["Sara Ali"]);
+    }
+  });
+
+  it("no answer heard, then his name put right: the same order, as he wrote it now", async () => {
+    lost = true;
+    await buy(1);
+    lost = false;
+    next({ "co-name": "Sara Ali Haddad" });
+    await buy(1);
+    expect(to()).toEqual(["Sara Ali Haddad"]);
+    /* and the same again, by the name it has now */
+    draw(null);
+    await buy(1);
+    expect(placed.size).toBe(1);
+  });
+
+  it.each([14, 16])("%i minutes later: opens by itself only within 15, his mobile and email hidden; never a second order", async (min) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (const basket of [true, false]) {
+        reload();
+        tab.clear();
+        [sent, placed, store] = [[], new Map(), {}];
+        await (basket ? order() : buy(1));
+        /* (pages opened meanwhile make it no younger) */
+        vi.setSystemTime(Date.now() + 8 * 60_000);
+        await back();
+        vi.setSystemTime(Date.now() + (min - 8) * 60_000);
+        const page = await back();
+        expect([opened, /Thank you.*P1/.test(page)]).toEqual(min < 15 ? [1, true] : [0, false]);
+        if (min < 15) expect(page).toContain("+962 7• ••• •567");
+        expect(page).not.toMatch(/0791234567|sara@/);
+        store = {};
+        if (!basket) await buy(1);
+        expect(placed.size).toBe(1);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("no answer heard, back after 16 minutes: found, and waits for him to open the cart", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      lost = true;
+      await buy(1);
+      vi.setSystemTime(Date.now() + 16 * 60_000);
+      const page = await back();
+      expect(opened).toBe(0);
+      expect(page).toMatch(/Thank you.*P1/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(["signed out", "another store"])("%s before the answer: nothing opens", async (what) => {

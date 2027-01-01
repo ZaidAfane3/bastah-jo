@@ -3,6 +3,7 @@
 
 import { dropKeys } from "./dropKeys";
 import { pageLocal, pageTab } from "../pageStorage";
+import { jordanMobile } from "../phone";
 import { forgetCartKeys } from "./visitorCart";
 
 /** The basket's checkout and «اشترِ الآن» / "Buy it now" each keep their own: one never answers for the other */
@@ -13,9 +14,10 @@ export type CheckoutNow = { note: string; deliveryNote: string; fulfil: string; 
 const NOW_KEYS = ["note", "deliveryNote", "fulfil", "pay", "speed"] as const;
 
 /** The key of an order as it was sent. `of`: what a "Buy it now" is of (its product, size and colour), as one of another
-    product is another purchase; "" for the basket, which is one checkout however it changes. `told`: this page was told
-    the order is in, but he has not seen its thank-you yet; how many pieces it holds. */
-export type SentKey = { key: string; of: string; told?: number };
+    product is another purchase; "" for the basket, which is one checkout however it changes. `who`: whose it is
+    (whoOf). `at`: when he last pressed Place with it. `told`: a page was told the order is in, but he has not seen its
+    thank-you yet: its number and how many pieces it holds. */
+export type SentKey = { key: string; of: string; who?: string; at?: number; told?: { no: number; pieces: number } };
 /** An order on its way: `fp` is the order as sent (JSON) */
 export type Attempt = SentKey & { fp: string };
 /** `key` and `fp`: the order on its way; both "" once the server refused it. `prev`: the sends before it that got no
@@ -25,21 +27,59 @@ export type KeptAttempt = Attempt & { prev: SentKey[]; now: Partial<CheckoutNow>
 const ATTEMPTS = "bastah-checkout";
 /** Where a customer's details are kept for a store, in this browser (Cart.tsx keepDetails), before the store's link */
 export const DETAILS = "bastah-details:";
-/* one left this long is not brought back (a tab the browser opened again days later) */
+/* an order sent this long ago is not brought back (a tab the browser opened again days later) */
 const KEEP_MS = 86_400_000;
+/** Only one sent this lately opens the cart by itself: later it may be somebody else at the same computer */
+const OPENS_MS = 15 * 60_000;
+export const opensItself = (k: SentKey): boolean => k.at !== undefined && Date.now() - k.at < OPENS_MS;
+
+type Customer = Record<"name" | "phone" | "email" | "city" | "address", string>;
+/* (cyrb53: a short mark to compare by, not a secret) */
+function markOf(text: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+/** A mark of who an order is for, to tell the same customer again after a reload: his five details and the order's own
+    random key together, so it is another mark on each order. Somebody at this tab who already has the other four could
+    still try every mobile against it, so it is never sent nor kept outside the tab, and goes with the key. */
+export const whoOf = (c: Customer, key: string): string =>
+  markOf(JSON.stringify([key, ...[c.name, jordanMobile(c.phone) || c.phone, c.email, c.city, c.address].map((v) => v.trim().replace(/\s+/g, " ").toLowerCase())]));
+
+/** Whether an earlier send goes along with a new one (`previous`), so that order is the answer and no second one is made.
+    The server then writes the new details on it (server/storeOrders.ts putRight). One that got no answer: always, as he
+    may be correcting them. One a page was told of: only the very same "Buy it now" by the same customer, as somebody
+    else's details must never go on an order known to be in. Another quantity is a new choice, and the basket was emptied
+    of its order, so what is in it now is another one. */
+export const goesAlong = (k: SentKey, which: Checkout, pieces: number, c: Customer): boolean =>
+  !k.told || (which === "quick" && k.told.pieces === pieces && k.who === whoOf(c, k.key));
+
 const attemptStore = (slug: string, which: Checkout) => `${ATTEMPTS}${which === "quick" ? "-quick" : ""}:${slug.trim().toLowerCase()}`;
 const ATTEMPT_KEY = /^[A-Za-z0-9-]{16,64}$/;
 /* (one kept before 24 Dec 2026 is a key alone, with no word on what it was of) */
 const sentKey = (k: unknown): SentKey | null => {
   const v = typeof k === "string" ? { key: k } : (k as Partial<SentKey> | null);
-  return v && ATTEMPT_KEY.test(String(v.key)) && (v.of === undefined || typeof v.of === "string") ? { key: String(v.key), of: v.of ?? "", ...(typeof v.told === "number" ? { told: v.told } : {}) } : null;
+  if (!v || !ATTEMPT_KEY.test(String(v.key)) || (v.of !== undefined && typeof v.of !== "string")) return null;
+  const at = typeof v.at === "number" ? v.at : undefined;
+  if (at !== undefined && Date.now() - at > KEEP_MS) return null;
+  const { no, pieces } = v.told ?? {};
+  return { key: String(v.key), of: v.of ?? "", ...(typeof v.who === "string" ? { who: v.who } : {}), ...(at === undefined ? {} : { at }), ...(typeof no === "number" && typeof pieces === "number" ? { told: { no, pieces } } : {}) };
 };
+/* the ones known to be in are written apart: a page from before they were kept would take them for unanswered */
+const parted = (keys: readonly SentKey[]) => ({ prev: keys.filter((k) => !k.told), ...(keys.some((k) => k.told) ? { told: keys.filter((k) => k.told) } : {}) });
 
 export function keptAttempt(slug: string, which: Checkout): KeptAttempt | null {
   try {
-    const v = JSON.parse(pageTab.getItem(attemptStore(slug, which)) ?? "null") as { key?: unknown; of?: unknown; fp?: unknown; prev?: unknown; now?: unknown; at?: unknown } | null;
-    if (!v || typeof v !== "object" || (typeof v.at === "number" && Date.now() - v.at > KEEP_MS)) return null;
-    const prev = Array.isArray(v.prev) ? v.prev.flatMap((k) => sentKey(k) ?? []).slice(-5) : [];
+    const v = JSON.parse(pageTab.getItem(attemptStore(slug, which)) ?? "null") as { key?: unknown; of?: unknown; fp?: unknown; prev?: unknown; now?: unknown; told?: unknown } | null;
+    if (!v || typeof v !== "object") return null;
+    const keys = (x: unknown) => (Array.isArray(x) ? x.flatMap((k) => sentKey(k) ?? []).slice(-5) : []);
+    const prev = [...keys(v.told), ...keys(v.prev)];
     const n = v.now && typeof v.now === "object" ? (v.now as Record<string, unknown>) : {};
     const now: Partial<CheckoutNow> = {};
     for (const k of NOW_KEYS) if (typeof n[k] === "string") now[k] = (n[k] as string).slice(0, 1000);
@@ -56,8 +96,8 @@ export function keptAttempt(slug: string, which: Checkout): KeptAttempt | null {
 export function keepAttempt(slug: string, which: Checkout, v: Attempt | null, prev: SentKey[] = []) {
   if (!slug) return;
   try {
-    if (v) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, prev: prev.filter((k) => k.key !== v.key), now: keptAttempt(slug, which)?.now, at: Date.now() }));
-    else if (prev.length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, at: Date.now() }));
+    if (v) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...v, ...parted(prev.filter((k) => k.key !== v.key)), now: keptAttempt(slug, which)?.now }));
+    else if (prev.length) pageTab.setItem(attemptStore(slug, which), JSON.stringify(parted(prev)));
     else pageTab.removeItem(attemptStore(slug, which));
   } catch {
     /* storage turned off: the key still holds until the page is left */
@@ -70,7 +110,7 @@ export function attemptRefused(slug: string, which: Checkout, prev: SentKey[]) {
   if (!slug) return;
   try {
     const now = keptAttempt(slug, which)?.now ?? {};
-    if (prev.length || Object.keys(now).length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ prev, now, at: Date.now() }));
+    if (prev.length || Object.keys(now).length) pageTab.setItem(attemptStore(slug, which), JSON.stringify({ ...parted(prev), now }));
     else pageTab.removeItem(attemptStore(slug, which));
   } catch {
     /* storage turned off: nothing was kept */
