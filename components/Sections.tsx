@@ -14,6 +14,7 @@ import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
+import { ButtonRing } from "./ButtonRing";
 import { CursorGlow } from "./CursorGlow";
 import { DrawnTitle, StallGoods } from "./Stall";
 import { drawn, markStretch, Stretch } from "./Stretch";
@@ -791,6 +792,7 @@ export function Footer() {
   return (
     <div className="lp lp--part">
       <CursorGlow />
+      <ButtonRing />
       <WhatsAppButton />
       <footer className="ftr pattern" data-lang-fade>
         <div className="wrap">

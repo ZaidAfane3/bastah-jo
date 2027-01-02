@@ -773,6 +773,14 @@ html[lang=en] .sp-h2 { line-height: 1.08; letter-spacing: -.02em; }
 .gb-i svg { width: 1.05em; height: 1.05em; transition: translate .35s var(--dk-ease); }
 .gb-i svg.flip { transform: scaleX(var(--gb-way)); }
 .gb:hover .gb-i svg.flip { translate: calc(var(--gb-way) * 3px); }
+/* the circle the mouse becomes over these buttons (components/ButtonRing.tsx); light and dark edges, so it shows on both */
+.gb-ring { display: contents; }
+.gb-ring > span { position: fixed; top: 0; left: 0; z-index: 2147483000; width: 0; height: 0; pointer-events: none; }
+.gb-ring :is(i, b) { position: absolute; border-radius: 50%; translate: -50% -50%; opacity: 0; transition: scale .28s var(--dk-ease), opacity .2s; }
+.gb-ring i { width: 68px; height: 68px; border: 1.5px solid rgb(var(--purple-text)); background: rgb(var(--lavender) / .16); box-shadow: 0 0 0 1px rgb(255 255 255 / .5); scale: .3; }
+.gb-ring b { width: 9px; height: 9px; background: rgb(var(--purple-text)); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .8); scale: .5; }
+.gb-ring.is-on i { opacity: 1; scale: 1; }
+.gb-ring.is-on b { opacity: .6; scale: 1; }
 @media (prefers-reduced-motion: reduce) { .gb::before, .gb-i svg { transition: none; } }
 /* a dashboard button keeps its height without its line */
 .dk-btn.gb { padding: 10px 17px; }

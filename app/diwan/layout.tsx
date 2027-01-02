@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ButtonRing } from "@/components/ButtonRing";
 
 /* Diwan's own tab icons and home-screen app (the owner's Diwan logo, 18 Dec 2026: public/diwan/, the files kept as they
    came). Named here so every Diwan page, its sign-in included, shows Diwan's icon instead of Bastah's (app/layout.tsx):
@@ -17,5 +18,10 @@ export const metadata: Metadata = {
 };
 
 export default function DiwanRootLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      <ButtonRing />
+    </>
+  );
 }

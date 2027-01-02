@@ -121,7 +121,7 @@ export function SiteLogo({ navItem = false, label, dark = false }: { navItem?: b
   const lang = useSiteLang();
   return (
     <a className="logo" href={lang === "en" ? "/en" : "/"} aria-label={label || "Bastah"} {...(navItem ? { "data-nav-item": "" } : {})}>
-      <BastahLogo tone={dark ? "on-dark" : "on-light"} height={46} className="logo__art" hidden />
+      <BastahLogo tone={dark ? "on-dark" : "on-light"} height={dark ? 46 : 40} className="logo__art" hidden />
     </a>
   );
 }

@@ -128,10 +128,9 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 @media(prefers-reduced-motion:reduce){.lp .hdr,.lp .hdr:before{transition:none}}
 .lp .hdr__in{display:flex;align-items:center;gap:20px;height:64px}
 .lp .logo{display:inline-flex;align-items:center;text-decoration:none;flex:none}
-/* the logo: Bastah's full logo (components/BastahLogo.tsx: on light in the header, on dark in the night footer), 46px
-   tall in the 64px header; 40px on the narrowest phones, so the language link and the menu button keep their room (its size
-   is written on the svg itself, so !important). No glow, sheen or slide-in: the brand kit allows no effect or animation on the logo. */
-@media(max-width:359px){.lp .hdr__in{gap:16px}.lp .hdr .logo__art{height:40px!important;width:104.5px!important}}
+/* the logo: Bastah's full logo (components/BastahLogo.tsx: on light in the header, on dark in the night footer), 40px
+   tall in the 64px header (owner, 2 Jan 2027: 46px was too big in it; the full logo is never under 40), 46px in the footer. No glow, sheen or slide-in: the brand kit allows no effect or animation on the logo. */
+@media(max-width:359px){.lp .hdr__in{gap:16px}}
 .lp .nav{display:flex;align-items:center;gap:4px;margin-inline-start:18px}
 .lp .nav>a,.lp .nav>.dd>button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;font:500 15.5px/1 var(--display);color:var(--ink-2);text-decoration:none;background:none;border:0;cursor:pointer;transition:background .25s}
 .lp .nav>a:hover,.lp .nav>.dd>button:hover,.lp .nav>.dd.open>button{background:var(--soft);color:var(--ink)}
