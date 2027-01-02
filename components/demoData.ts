@@ -575,7 +575,7 @@ export function readTourCarts(): TourCart[] {
   }
 }
 
-/** The tour store's plan: Pro, so no screen of the tour is locked, paid for another 20 days, with what the store used of
+/** The tour store's plan: the top one (Growth), so no screen of the tour is locked, paid for another 20 days, with what the store used of
     its limits (`products`: its own, not the deleted ones; pictures and campaign emails made up). Nothing here is saved. */
 export function tourPlan(products: number, nowMs = Date.now()): MerchantPlan {
   const day = (add: number) => jordanDayKey(nowMs + add * DAY);

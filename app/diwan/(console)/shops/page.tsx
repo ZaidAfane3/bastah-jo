@@ -5,7 +5,7 @@ import { Select, statusOptions, storeLink } from "@/components/diwan/shopBits";
 import { Accent, downloadCsv, Empty, ListTop, Loaded, LoadMore, PageHelp, send, useFmt, useMore, useT } from "@/components/diwan/ui";
 import { tell } from "@/components/diwan/dialogs";
 import { cutNote } from "@/components/diwan/exportCut";
-import { PLAN_STATES } from "@/components/plans";
+import { PLAN_NAMES, PLAN_STATES } from "@/components/plans";
 import { PLAN_STATE_WORDS } from "@/components/diwan/planBits";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
 import { FilterGlyph } from "@/components/diwan/Filters";
@@ -100,7 +100,7 @@ export default function ShopsPage() {
         r.email,
         r.phone,
         r.status,
-        r.plan ?? "free start",
+        r.plan ? PLAN_NAMES[r.plan].en : "free period",
         r.plan_paid_until ?? "",
         `${r.setup_done}/6`,
         r.opened ? "yes" : "no",

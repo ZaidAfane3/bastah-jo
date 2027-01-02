@@ -460,12 +460,14 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     expect(overview.said).toMatchObject({ stores: { all: shown.total }, sales_of_all_stores: { total: Number(shown.sales.total) } });
     expect((overview.said.sales_of_all_stores as { by_day: unknown[] }).by_day).toHaveLength(30);
 
-    const found = await tool(t, "find_stores", { search: "LAMP shop", status: "open", plan: "growth" });
-    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Growth", status: "open", products: 4 });
+    const found = await tool(t, "find_stores", { search: "LAMP shop", status: "open", plan: "launch" });
+    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Launch", status: "open", products: 4 });
+    /* asked by the plans' names: "growth" is the top plan, not the one whose id that is */
+    expect((await tool(t, "find_stores", { search: "LAMP shop", plan: "growth" })).said.total).toBe(0);
     /* a merchant's own details find nothing */
     for (const q of ["Merchant Hidden", "merchant", "0790000009"]) expect((await tool(t, "find_stores", { search: q })).said.total, q).toBe(0);
     const one = await tool(t, "get_store", { store: `bastah.co/${s.slug}` });
-    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Growth", products: 4, first_opened: storeToday() });
+    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Launch", products: 4, first_opened: storeToday() });
     const own = (await pool.query(`SELECT email, phone FROM accounts WHERE id = $1`, [s.id])).rows[0];
     /* not what was asked: only their last visit, so a question about many stores carries nobody's contacts */
     expect(one.said.merchant).toEqual({ last_visit: storeToday() });
@@ -498,7 +500,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
     /* the log: each question, its store when it is about one, a wrong one too; never what was typed or answered */
     const lines = (await logOf(m.id)).filter((r) => r.action === "claude.asked");
-    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
+    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
     for (const r of lines) expect([Object.keys(r.meta).sort(), r.target_id]).toEqual([["app", "tool"], ["get_store", "find_tickets"].includes(r.meta.tool) && r.target_id ? s.id : null]);
     expect(lines.filter((r) => r.target_id).length).toBe(3);
     expect(JSON.stringify(lines)).not.toMatch(/lamp|no-such-store|Merchant/i);

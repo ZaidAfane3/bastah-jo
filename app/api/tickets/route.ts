@@ -68,8 +68,8 @@ export const POST = merchantRoute(async (req, me) => {
     /* the account's room for ticket pictures (server/tickets.ts pictureRoom) */
     const room = await pictureRoom(c, me.id, pictures);
     if (room !== "ok") return room;
-    /* a store given a plan with priority support (Pro): marked High and first in Diwan's list (server/tickets.ts
-       SORTS). A store on the free start isn't, though it has Pro's features, or every new store would be */
+    /* a store given a plan with priority support (Growth): marked High and first in Diwan's list (server/tickets.ts
+       SORTS). A store on the free start isn't, though it can have that plan's features, or every new store would be */
     const plan = await planOf(me.id, c);
     const first = plan.given && planHas(plan, "priority");
     const { rows } = await c.query(

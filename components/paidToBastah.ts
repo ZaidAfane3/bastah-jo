@@ -58,7 +58,7 @@ export function readPaymentNumber(typed: string): string | null {
   return m && Number(m[1]) > 0 ? m[1] : null;
 }
 
-/** What he bought, in words: "The Growth plan, 1 month", "Lamma theme", "Photo credits: 50 photos" */
+/** What he bought, in words: "The Launch plan, 1 month", "Lamma theme", "Photo credits: 50 photos" */
 export function boughtText(p: Pick<BastahPayment, "plan" | "months" | "theme" | "credits">, lang: Lang): string {
   const ar = lang === "ar";
   if (p.theme) return ar ? `ثيم ${p.theme.ar}` : `${p.theme.en} theme`;
