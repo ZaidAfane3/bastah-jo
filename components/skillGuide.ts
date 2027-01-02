@@ -10,6 +10,7 @@ import { AFTER_FREE } from "./site/freeOrders";
 import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY_NOW } from "./site/facts";
 import { plansWithText } from "./plans";
 import { SITE_HOST } from "./siteAddress";
+import { SETTING_DEFAULTS } from "./diwan/platformSettings";
 
 const SITE = `https://${SITE_HOST}`;
 
@@ -120,5 +121,5 @@ ${EXISTING}
 - Questions and answers: ${SITE}/faq
 - Privacy policy: ${SITE}/en/privacy (in Arabic: ${SITE}/privacy)
 - Usage policy (what can't be sold): ${SITE}/en/usage-policy (in Arabic: ${SITE}/usage-policy)
-- Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
+- Contact: ${SITE}/contact (a form that reaches Bastah's team by email), or WhatsApp at ${SETTING_DEFAULTS.support_contact.whatsapp} (messages only)
 `;

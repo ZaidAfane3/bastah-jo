@@ -16,7 +16,7 @@ import type { Bi } from "./siteContent";
    - the two lists of goods are examples (1 Jan 2027), to be checked by a lawyer: docs/ON-LAUNCH.md. They name no law.
      Tobacco, alcohol, weapons and ammunition are not sold on Bastah at all, with a licence or without (owner, 1 Jan 2027)
 
-   Text may hold {email}, {privacy}, {terms} (components/LegalText.tsx). */
+   Text may hold {email}, {whatsapp}, {privacy}, {terms} (components/LegalText.tsx). */
 
 const bi = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -90,7 +90,7 @@ export const USAGE_POLICY = {
       { art: "check", name: bi("Bastah's team checks", "يتحقق فريق بسطة"), body: bi("A person looks into the report. No store is suspended by a report alone.", "يراجع شخص من الفريق البلاغ. ولا يُوقف متجر بمجرد وصول بلاغ عنه.") },
       { art: "closed", name: bi("A store that broke the rules can be suspended", "قد يُوقف المتجر المخالف"), body: bi("Customers can't open a suspended store.", "لا يستطيع العملاء فتح المتجر الموقوف.") },
     ],
-    other: bi("You can also write to us at {email}.", "ويمكنك أيضًا أن تكتب إلينا على {email}."),
+    other: bi("You can also write to us at {email} or on WhatsApp at {whatsapp}.", "ويمكنك أيضًا أن تكتب إلينا على {email} أو على واتساب {whatsapp}."),
   },
   broken: {
     title: bi("If the rules are broken", "إذا خُولفت القواعد"),
@@ -102,7 +102,7 @@ export const USAGE_POLICY = {
   suspended: {
     title: bi("If your store was suspended", "إذا أُوقف متجرك"),
     body: bi(
-      "You can't sign in or change anything while it is suspended. When you try to sign in, you see the reason our team wrote and how to reach us. If you think it is a mistake, write to us at {email}.",
+      "You can't sign in or change anything while it is suspended. When you try to sign in, you see the reason our team wrote and how to reach us. If you think it is a mistake, write to us at {email} or on WhatsApp at {whatsapp}.",
       "لا يمكنك تسجيل الدخول أو تغيير أي شيء طوال فترة الإيقاف. وحين تحاول تسجيل الدخول، يظهر لك السبب الذي كتبه فريقنا وكيف تتواصل معنا. وإن رأيت أن في الأمر خطأ، فاكتب إلينا على {email}.",
     ),
   },

@@ -28,9 +28,9 @@ type Json = Record<string, unknown>;
 
 export { JsonLd } from "./JsonLdScript";
 
-/** Bastah, its app and its FAQ, for the landing page. `email`: support's address as staff set it in Diwan. `lang`: the
+/** Bastah, its app and its FAQ, for the landing page. `email` and `whatsapp` (the chat's address): support's, as staff set them in Diwan. `lang`: the
     language of the address it is on (/ or /en), the FAQ's questions and answers are given in it */
-export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: PlansSetting = PLANS_DEFAULT): Json {
+export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: PlansSetting = PLANS_DEFAULT, whatsapp = ""): Json {
   const s = SITE_DEFAULTS;
   const org = `${SITE_URL}/#organization`;
   const sameAs = s.social.map((x) => x.href).filter((h) => /^https?:\/\//.test(h));
@@ -45,6 +45,8 @@ export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: Plans
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon.svg`,
         ...(email ? { email } : {}),
+        /* an address of a chat, not a telephone: the number takes messages only */
+        ...(whatsapp ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: whatsapp, availableLanguage: ["ar", "en"] } } : {}),
         address: { "@type": "PostalAddress", addressLocality: "Amman", addressCountry: "JO" },
         ...(s.legal.number
           ? { identifier: { "@type": "PropertyValue", propertyID: "Jordan commercial registration number", value: s.legal.number } }

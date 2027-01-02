@@ -270,8 +270,8 @@ export const SETTING_DEFAULTS: PlatformSettings = {
     levels: LEVEL_DEFAULTS,
     rules: RULES_DEFAULTS,
   },
-  /* the email the website gave before; no phone or WhatsApp until staff write a real one (the old +962 6 000 0000 was a placeholder) */
-  support_contact: { phone: "", whatsapp: "", email: "hello@bastah.co" },
+  /* Bastah's own number (owner, 2 Jan 2027), for WhatsApp only: no phone, so no page offers a call */
+  support_contact: { phone: "", whatsapp: "0795995324", email: "hello@bastah.co" },
   plans: PLANS_DEFAULT,
   plan_cliq: PLAN_CLIQ_DEFAULT,
   meta_pixel: { on: true },

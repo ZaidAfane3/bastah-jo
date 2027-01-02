@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
 import { supportLinks, useSupportContact } from "./platformPublic";
+import { WhatsAppButton } from "./WhatsAppButton";
 import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
 import { usePlansText } from "./site/PlansSeed";
@@ -784,6 +785,7 @@ export function Footer() {
   return (
     <div className="lp lp--part">
       <CursorGlow />
+      <WhatsAppButton />
       <footer className="ftr pattern" data-lang-fade>
         <div className="wrap">
           <div className="ftr__grid">

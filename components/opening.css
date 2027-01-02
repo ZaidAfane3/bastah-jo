@@ -2,7 +2,7 @@
 .bst-open{display:none}
 @media screen and (prefers-reduced-motion:no-preference){
 /* visible: an English visitor's page waits hidden until it is in English (app/globals.css, data-boot), and the logo shows meanwhile */
-html[data-open] .bst-open{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:10000;display:grid;visibility:visible;background:rgb(var(--white,255 255 255));animation:bst-open-up .8s cubic-bezier(.76,0,.24,1) .95s both}
+html[data-open] .bst-open{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:10000;display:grid;visibility:visible;background:rgb(var(--card));animation:bst-open-up .8s cubic-bezier(.76,0,.24,1) .95s both}
 html[data-open] .bst-open__logo{position:absolute;top:50vh;top:50dvh;left:50%;translate:-50% -50%;animation:bst-open-logo .6s cubic-bezier(.22,.8,.25,1) .05s both}
 }
 @keyframes bst-open-up{0%{transform:none;visibility:visible}to{transform:translateY(-100%);visibility:hidden}}

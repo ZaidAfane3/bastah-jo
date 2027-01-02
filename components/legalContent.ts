@@ -247,6 +247,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "النموذج في صفحة «تواصل معنا»: يصل اسمك وبريدك الإلكتروني ورسالتك إلى فريق بسطة بالبريد الإلكتروني، ونستخدمها للرد عليك.",
             ),
             bi(
+              "WhatsApp: if you write to us there, we see your number, the name on your WhatsApp account and what you send, and we use them to answer you. WhatsApp is run by Meta, under its own privacy policy.",
+              "واتساب: إذا راسلتنا عليه، نرى رقمك والاسم الظاهر في حسابك وما ترسله، ونستخدمها للرد عليك. وواتساب تديره شركة Meta وفق سياسة الخصوصية الخاصة بها.",
+            ),
+            bi(
               "Companies that help us run Bastah: Cloudflare, which carries traffic to Bastah and protects it from attacks, and Resend, which delivers Bastah's emails. They get only what they need for this.",
               "شركات تساعدنا في تشغيل بسطة: Cloudflare التي تنقل حركة الزيارات إلى بسطة وتحميها من الهجمات، وResend التي توصل رسائل بسطة البريدية. ولا تحصل إلا على ما تحتاجه لذلك.",
             ),
@@ -386,8 +390,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         title: bi("Contact us", "تواصل معنا"),
         body: [
           bi(
-            "Bastah, Amman, Jordan. Commercial registration {number}. Email: {email}.",
-            "بسطة، عمّان، الأردن. رقم السجل التجاري {number}. البريد الإلكتروني: {email}.",
+            "Bastah, Amman, Jordan. Commercial registration {number}. Email: {email}. WhatsApp: {whatsapp}.",
+            "بسطة، عمّان، الأردن. رقم السجل التجاري {number}. البريد الإلكتروني: {email}. واتساب: {whatsapp}.",
           ),
         ],
       },
@@ -395,7 +399,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and which law applies.",
@@ -586,8 +590,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         title: bi("Contact us", "تواصل معنا"),
         body: [
           bi(
-            "Bastah, Amman, Jordan. Commercial registration {number}. Email: {email}.",
-            "بسطة، عمّان، الأردن. رقم السجل التجاري {number}. البريد الإلكتروني: {email}.",
+            "Bastah, Amman, Jordan. Commercial registration {number}. Email: {email}. WhatsApp: {whatsapp}.",
+            "بسطة، عمّان، الأردن. رقم السجل التجاري {number}. البريد الإلكتروني: {email}. واتساب: {whatsapp}.",
           ),
         ],
       },

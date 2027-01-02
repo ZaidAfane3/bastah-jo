@@ -1,0 +1,17 @@
+/* The website's WhatsApp button (WhatsAppButton.tsx). #25D366 is WhatsApp's own green (a third-party colour, owner 16 Dec 2026),
+   with Dark words as on the suspended-store page (white on it is hard to read); #1da851 is a darker one of it, under the white logo (3:1). Every rule stays inside .lp. */
+.lp .wa{position:fixed;z-index:90;inset-inline-start:max(20px,env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;min-height:54px;padding-block:5px;padding-inline:20px 5px;border-radius:999px;background:#25d366;color:rgb(var(--dark));font:600 15px/1.2 var(--display);white-space:nowrap;text-decoration:none;box-shadow:0 8px 24px rgb(var(--dark)/.2);animation:wa-ring 3s ease-in-out 2.5s infinite}
+.lp .wa__ic{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#1da851;color:#fff}
+.lp .wa__ic svg{width:25px;height:25px}
+/* the mark is on the right in both languages, as on his picture */
+html:not([lang=en]) .lp .wa{flex-direction:row-reverse;padding-inline:5px 20px}
+/* the ring that leaves the mark with each shake */
+.lp .wa__ic::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#25d366;animation:wa-wave 3s ease-out 2.5s infinite}
+.lp .wa:is(:hover,:focus-visible),.lp .wa:is(:hover,:focus-visible) .wa__ic::before{animation-play-state:paused}
+.lp .wa:focus-visible{outline:2px solid rgb(var(--purple-text));outline-offset:3px}
+/* half the time it rings, half it rests */
+@keyframes wa-ring{0%,50%,to{transform:none}5%,15%,25%,35%{transform:rotate(-5deg)}10%,20%,30%,40%{transform:rotate(5deg)}}
+@keyframes wa-wave{0%{transform:none;opacity:.55}55%,to{transform:scale(1.75);opacity:0}}
+@media(max-width:640px){.lp .wa{inset-inline-start:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:5px!important}.lp .wa__words{display:none}}
+@media(prefers-reduced-motion:reduce){.lp .wa,.lp .wa__ic::before{animation:none}}
+@media print{.lp .wa{display:none}}

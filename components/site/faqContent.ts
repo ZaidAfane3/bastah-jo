@@ -95,8 +95,8 @@ export const FAQ_ITEMS: SiteQuestion[] = [
   {
     q: bi("How do I reach Bastah's team?", "كيف أتواصل مع فريق بسطة؟"),
     a: bi(
-      "Write to us in the form on the Contact page. Your message reaches the team by email, and we reply to the email address you give. If you have a store, you can also open a support ticket from your dashboard.",
-      "اكتب لنا في النموذج في صفحة «تواصل معنا». تصل رسالتك إلى الفريق بالبريد الإلكتروني، ونرد على البريد الذي تكتبه. وإن كان لديك متجر، يمكنك أيضًا فتح تذكرة دعم من لوحة التحكم.",
+      "Message us on WhatsApp at 0795995324, or write in the form on the Contact page. The form's message reaches the team by email, and we reply to the email address you give. If you have a store, you can also open a support ticket from your dashboard.",
+      "راسلنا على واتساب على الرقم 0795995324، أو اكتب لنا في النموذج في صفحة «تواصل معنا». تصل رسالة النموذج إلى الفريق بالبريد الإلكتروني، ونرد على البريد الذي تكتبه. وإن كان لديك متجر، يمكنك أيضًا فتح تذكرة دعم من لوحة التحكم.",
     ),
   },
   {

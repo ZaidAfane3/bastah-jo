@@ -167,12 +167,12 @@ describe("disconnecting one AI app", () => {
     };
     page();
     await settle();
-    expect([own(page()), cards(page())]).toEqual([["id-chatgpt"], ["on", "on", "on"]]);
+    expect([own(page()), cards(page())]).toEqual([["id-chatgpt"], ["on", "on"]]);
     (page().find((e) => e.type === "button" && e.props.children === "Disconnect")?.props.onClick as () => void)();
     (page().find((e) => "onAnswer" in e.props)?.props.onAnswer as (yes: boolean) => void)(true);
     await settle();
     expect(sent).toEqual([{ disconnect: "id-chatgpt" }]);
-    expect([own(page()), cards(page())]).toEqual([[], ["on", "ready", "on"]]);
+    expect([own(page()), cards(page())]).toEqual([[], ["on", "ready"]]);
   });
 });
 

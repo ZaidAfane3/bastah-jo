@@ -785,6 +785,13 @@ export const DIWAN_SCHEMA = `
         WHERE key = 'support_contact' AND value->>'email' = 'hello@bastah.store';
       INSERT INTO start_seeds (key) VALUES ('bastah-co-domain');
     END IF;
+    /* Bastah's WhatsApp number (owner, 2 Jan 2027): put once into a contact saved from Diwan before there was one (only an empty
+       one; a number staff wrote stays, and so does one they empty later) */
+    IF NOT EXISTS (SELECT 1 FROM start_seeds WHERE key = 'bastah-whatsapp') THEN
+      UPDATE platform_settings SET value = jsonb_set(value, '{whatsapp}', '"0795995324"')
+        WHERE key = 'support_contact' AND COALESCE(value->>'whatsapp', '') = '';
+      INSERT INTO start_seeds (key) VALUES ('bastah-whatsapp');
+    END IF;
   END $$;
   INSERT INTO catalog_themes (id, source, status, price, sort, released_at) VALUES
     ('atelier', 'code', 'live', 19.99, 10, now()), ('lamma', 'code', 'live', 39, 20, now()),

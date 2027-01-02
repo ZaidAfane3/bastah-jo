@@ -53,14 +53,14 @@ describe("the page about the AI apps", () => {
     page.lang = lang;
     const html = renderToStaticMarkup(createElement(ConnectSteps));
     const text = html.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
-    expect([html.match(/role="tab"/g)?.length, html.match(/aria-selected="true"/g)?.length, html.match(/role="tabpanel"/g)?.length, html.match(/ hidden=""/g)?.length]).toEqual([3, 1, 3, 2]);
+    expect([html.match(/role="tab"/g)?.length, html.match(/aria-selected="true"/g)?.length, html.match(/role="tabpanel"/g)?.length, html.match(/ hidden=""/g)?.length]).toEqual([2, 1, 2, 1]);
     expect(html.match(/<span[^>]*role="tab"[^>]*tabindex="0"/g)).toHaveLength(1);
     for (const s of CLAUDE_PAGE_WORDS.connect.claude) expect(text).toContain(s[lang]);
     for (const { steps, plans, open } of Object.values(AI_APP_SETUP)) {
       for (const s of [...steps[lang], plans[lang]]) expect(text).toContain(s);
       expect(html).toContain(`href="${open}"`);
     }
-    expect(text.split(MCP_ADDRESS)).toHaveLength(3);
+    expect(text.split(MCP_ADDRESS)).toHaveLength(2);
   });
 });
 
@@ -69,7 +69,7 @@ describe("wherever the website names the apps it works with", () => {
   const lines = PLANS.flatMap((p) => p.points).filter((x) => x.feature === "claudeConnect");
   const said = [CLAUDE_META.title, CLAUDE_META.description, CLAUDE_Q.q, FEATURE_NAMES.claudeConnect, ...lines.map((x) => x.text(PLANS_DEFAULT))];
 
-  it.each(["en", "ar"] as const)("%s: it names all three", (lang) => {
+  it.each(["en", "ar"] as const)("%s: it names both", (lang) => {
     expect(said).toHaveLength(5);
     for (const s of said) for (const n of names) expect(s[lang]).toContain(n);
     const ai = JSON.stringify(LEGAL_DOCS).match(lang === "en" ? /An AI app the merchant connects[^"]+/ : /تطبيق ذكاء اصطناعي يربطه التاجر[^"]+/)?.[0];

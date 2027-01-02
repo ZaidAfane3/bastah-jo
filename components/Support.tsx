@@ -20,7 +20,8 @@ import { Skeleton } from "./Skeleton";
 import { draftOwner, dropDraft, HeldSendBar, heldWords, keepDraft, takeDraft, useHeldSend } from "./heldSend";
 import { pageText, useMerchant } from "./FromBastah";
 import type { MerchantPage } from "./bastahPages";
-import { SUPPORT_REPLY } from "./platformPublic";
+import { SUPPORT_REPLY, supportLinks, usePublicSettings } from "./platformPublic";
+import { WHATSAPP_LOGO } from "./whatsappLogo";
 import { useOwnLeave } from "./leaveGuard";
 import { leaveUnasked } from "./session";
 import { DRAFTS_MAX, loadDrafts, newDraftId, putDraft, removeDraft, type TicketDraft } from "./ticketDrafts";
@@ -696,7 +697,10 @@ export function Support() {
         {/* on a phone his tickets come before the help articles */}
         <section className="dk-card dk-reveal mt-6 p-[18px] max-md:mt-0 max-md:flex max-md:flex-col">
           {/* the reply time, help articles and drafts are the app's own (kept: the owner's choice) */}
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink max-md:self-start">{clockIcon}{SUPPORT_REPLY[lang]}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-dk-soft px-3 py-1 text-xs font-semibold text-dk-ink">{clockIcon}{SUPPORT_REPLY[lang]}</p>
+            <WhatsAppWay />
+          </div>
 
           <HelpArticles />
 
@@ -1044,5 +1048,19 @@ function HelpArticles() {
         <EmptyState compact live icon="book" hint={w.none} className="mt-3" />
       )}
     </section>
+  );
+}
+
+/** Bastah's number on WhatsApp, as set in Diwan. WhatsApp's own green #25D366 with Dark words, as on the suspended-store page */
+function WhatsAppWay() {
+  const { lang } = usePrefs();
+  const set = usePublicSettings();
+  const { whatsapp } = supportLinks(set);
+  if (!whatsapp) return null;
+  return (
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1 text-xs font-semibold text-fg max-md:min-h-11">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4"><path d={WHATSAPP_LOGO} /></svg>
+      {lang === "ar" ? "واتساب" : "WhatsApp"} <span dir="ltr">{set.support_contact.whatsapp}</span>
+    </a>
   );
 }

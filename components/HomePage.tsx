@@ -6,6 +6,7 @@ import { plansSaid } from "@/components/site/freeOrders";
 import { PlansSeed } from "@/components/site/PlansSeed";
 import { websitePlans } from "@/server/websitePlans";
 import { SupportSeed } from "@/components/SupportSeed";
+import { supportLinks } from "@/components/supportLinks";
 import { PageLang } from "@/components/PageLang";
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { Nav } from "@/components/Nav";
@@ -41,7 +42,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
   const email = contact?.email ?? SETTING_DEFAULTS.support_contact.email;
   const page = (
     <SupportSeed value={contact}>
-      <JsonLd data={homeJsonLd(email, lang ?? "ar", plans)} />
+      <JsonLd data={homeJsonLd(email, lang ?? "ar", plans, supportLinks({ support_contact: contact ?? SETTING_DEFAULTS.support_contact }).whatsapp)} />
       <SiteMeta />
       <Opening />
       <div className="lp is-home">
