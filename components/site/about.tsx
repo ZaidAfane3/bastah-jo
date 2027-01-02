@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { useSiteLang } from "@/components/useSiteContent";
 import { PageCta, PageHero } from "./parts";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
@@ -26,11 +27,13 @@ export function AboutPage() {
             ))}
           </div>
           <div className="actions">
-            <a className="btn btn--ghost" href={w.registerUrl} rel="noopener" target="_blank">
+            <a className="btn gb gb-box gb-quiet" href={w.registerUrl} rel="noopener" target="_blank">
               {w.check[lang]}
+              <GlowBox />
             </a>
-            <a className="btn btn--ink" href={`mailto:${w.email}`} dir="ltr">
+            <a className="btn gb gb-box gb-quiet" href={`mailto:${w.email}`} dir="ltr">
               {w.email}
+              <GlowBox />
             </a>
           </div>
           <p className="muted" style={{ marginTop: 28 }}>

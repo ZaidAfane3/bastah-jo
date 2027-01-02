@@ -13,6 +13,7 @@ import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Opening } from "@/components/Opening";
 import { Experience, Faq, Features, FinalCta, Footer, Industries, Payments, Reveals, Themes, Trust } from "@/components/Sections";
+import { Story } from "@/components/Story";
 import "@/components/home.css";
 
 /* Bastah's landing page, at / in Arabic and at /en in English (app/page.tsx, app/en/page.tsx): the redesign approved on
@@ -54,6 +55,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
           <Experience />
           <Themes />
           <Industries />
+          <Story />
           <Trust />
           <PlansSeed value={plansSaid(plans)}>
             <Faq />

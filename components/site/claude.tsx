@@ -1,10 +1,10 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { useId, useRef, useState } from "react";
 import { AI_APP_IDS, AI_APP_SETUP, AI_APPS, type AiAppId } from "@/components/aiApps";
 import { MCP_ADDRESS } from "@/components/claudeConnect";
 import { CopyButton } from "@/components/CopyButton";
-import { Arrow } from "@/components/Nav";
 import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
 import { AppMark, AppTitle, WorksWith } from "./AppTurn";
 import { ClaudeChat } from "./ClaudeChat";
@@ -83,10 +83,10 @@ export function ConnectSteps() {
             {setup && (
               <>
                 <p className="cl-needs">{setup.plans[lang]}</p>
-                <a className="btn btn--ghost" href={setup.open} target="_blank" rel="noopener">
+                <a className="btn gb gb-box gb-quiet" href={setup.open} target="_blank" rel="noopener">
                   {w.open(AI_APPS[x].name)[lang]}
                   <span className="sr-only"> {w.newTab[lang]}</span>
-                  <Arrow />
+                  <GlowBox />
                 </a>
               </>
             )}
@@ -115,9 +115,9 @@ export function ClaudePage() {
           </div>
           <p className="cl-plans">
             {C.plans[lang]}
-            <a className="btn btn--ghost" href={homeLink("/pricing")}>
+            <a className="btn gb gb-box gb-quiet" href={homeLink("/pricing")}>
               {C.seePlans[lang]}
-              <Arrow />
+              <GlowBox />
             </a>
           </p>
         </div>

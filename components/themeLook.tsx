@@ -26,8 +26,8 @@ export const pillFeatured = `${pill} bg-brand text-onink`;
    sweeps across once each time the mouse comes onto them (never on a loop, and not at all with reduced motion). The
    button is the group `buy`: its icon and the sweep react to it. */
 const cardBtn = "group/buy relative isolate inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full font-bold transition duration-300 hover:-translate-y-px dk-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
-/* Buy: the Lavender fill (Dark words), lit from above, with a Lavender glow under it on hover */
-export const buyBtn = `${cardBtn} bg-ink text-onink shadow-[inset_0_1px_0_rgb(255_255_255/.35),0_6px_16px_-8px_rgb(var(--lavender)/.9)] hover:bg-deep hover:shadow-[inset_0_1px_0_rgb(255_255_255/.35),0_12px_24px_-10px_rgb(var(--lavender))]`;
+/* Buy: the Dark button with the light inside (app/globals.css .gb-main) */
+export const buyBtn = `${cardBtn} gb gb-main`;
 /* Owned (or free): the pale Lavender wash with Purple words, so it never reads as another Buy */
 export const ownedBtn = `${cardBtn} border border-brand-2 bg-dk-tint text-dk-brand-ink hover:bg-dk-hover`;
 /* the light that sweeps across a card button once on hover (drawn for left to right, mirrored in Arabic) */

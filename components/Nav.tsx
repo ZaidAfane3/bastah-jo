@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "./GlowBox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { demoActive, signedInAs } from "./demoSandbox";
@@ -348,8 +349,9 @@ export function Nav() {
               </a>
             )}
             {start && (
-              <a ref={magnet} data-nav-item className="btn btn--fill btn--sm" {...linkAttrs(start.href)}>
+              <a ref={magnet} data-nav-item className="btn gb gb-box gb-main btn--sm" {...linkAttrs(start.href)}>
                 {start.label}
+                <GlowBox />
               </a>
             )}
             <button ref={burger} data-nav-item className="burger" type="button" aria-expanded={sheet} aria-controls="sheet" aria-label={nav.menu} onClick={() => setSheet(true)}>
@@ -413,13 +415,15 @@ export function Nav() {
           </a>
           <div className="sheet__cta">
             {start && (
-              <a className="btn btn--fill btn--lg" {...linkAttrs(start.href)} onClick={closeSheet}>
+              <a className="btn gb gb-box gb-main btn--lg" {...linkAttrs(start.href)} onClick={closeSheet}>
                 {start.label}
+                <GlowBox />
               </a>
             )}
             {login && (
-              <a className="btn btn--ghost btn--lg" {...linkAttrs(login.href)} onClick={closeSheet}>
+              <a className="btn gb gb-box gb-quiet btn--lg" {...linkAttrs(login.href)} onClick={closeSheet}>
                 {login.label}
+                <GlowBox />
               </a>
             )}
           </div>

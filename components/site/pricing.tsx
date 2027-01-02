@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { useEffect, useRef } from "react";
 import { inLang } from "./sitePages";
 import { Icon, useSignedIn } from "@/components/Nav";
@@ -173,8 +174,9 @@ export function PricingSky({ plans = PLANS_DEFAULT }: { plans?: PlansSetting }) 
                   </span>
                 </p>
                 <p className="pr-blurb">{counted(p.blurb[lang])}</p>
-                <a className={`pr-go dk-press${p.free ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
+                <a className={`pr-go gb gb-box dk-press ${p.main ? "gb-main" : "gb-quiet"}`} {...linkAttrs(goOf(p).href)}>
                   {goOf(p).label[lang]}
+                  <GlowBox />
                 </a>
                 <h3>
                   <Stretch>{p.listTitle[lang]}</Stretch>

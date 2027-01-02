@@ -129,7 +129,7 @@ const inputClass =
   "h-12 w-full rounded-xl border border-control bg-card px-4 text-sm outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
 const bad = "!border-rose-500 focus:!ring-rose-500/25";
 const primaryBtn =
-  "h-12 w-full rounded-xl bg-ink text-sm font-semibold text-onink transition enabled:hover:-translate-y-0.5 enabled:hover:bg-deep disabled:cursor-not-allowed disabled:bg-primary/20 disabled:text-muted";
+  "h-12 w-full gb gb-main text-sm font-semibold transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed";
 const linkBtn = `text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline ${thumbArea}`;
 
 /* the sign-in form's eye icons, for showing the password */

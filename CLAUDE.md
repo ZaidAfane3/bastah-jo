@@ -142,7 +142,11 @@ Success text `#1B6E37`, Line `#D9D2DF` (`divider`), Control border `#8E7FA0` (`c
 
 Rules:
 - Lavender and Emerald are never text or thin icons on light surfaces: use Purple text / Success text there.
-- Text on a Lavender fill is Dark, never white: primary button = `bg-ink text-onink hover:bg-deep`.
+- Text on a Lavender fill is Dark, never white: a Lavender button = `bg-ink text-onink hover:bg-deep`.
+- Main buttons on the website, sign-in, the dashboard's home, theme store and settings, and in Diwan (not its Payments page): `gb gb-main`
+  (Dark, white words, a Lavender light in the corner), the second one `gb gb-quiet`, and `gb-box` with `components/GlowBox.tsx` when it
+  leads somewhere or adds something (`app/globals.css`; owner, 2 Jan 2027). Orders, Products and Support keep their round pills.
+- Deleting and removing: white with red words, `dk-btn--bad` or `dk-del`. Only the last "Yes, delete" of a question may be solid red.
 - Inputs, checkboxes, radios and switch edges use `border-control`; Silver/Line are only for decorative lines.
 - Focus rings: 2px Purple text on light, Lavender on Dark/Royal.
 - Switches ON: Lavender track, white knob.

@@ -114,14 +114,10 @@ function PageSkeleton() {
               <Bar className="h-[0.75em] w-[2.3em] ltr:w-[5.1em]" />
             </div>
           </div>
-          {/* the two text links (home.css .actions, .btn--lg) */}
-          <div className="mt-8 flex flex-wrap justify-center gap-x-[34px] gap-y-3.5">
-            <div className="flex h-[52px] w-[195px] items-center ltr:w-[272px]">
-              <Bar className="h-4 flex-1" />
-            </div>
-            <div className="flex h-[52px] w-[122px] items-center ltr:w-[130px]">
-              <Bar className="h-4 flex-1" />
-            </div>
+          {/* the two buttons (home.css .actions, .btn) */}
+          <div className="mt-8 flex flex-wrap justify-center gap-3.5">
+            <Bone className="h-[50px] w-[195px] !rounded-xl ltr:w-[269px]" />
+            <Bone className="h-[50px] w-[164px] !rounded-xl ltr:w-[176px]" />
           </div>
           {/* the registered-company line (home.css .hero__note) with its map pin at the start (.rgp: 88 px wide, 72 px on
               phones, where English wraps to two lines); the bone is the pin's flag, which the picture never mirrors */}

@@ -773,7 +773,7 @@ export function Settings() {
 
           {/* Save under both cards, at the end */}
           <div className="mt-[18px] flex animate-[fadeIn_0.5s_cubic-bezier(.22,1,.36,1)_both] justify-end">
-            <StatefulButton type="submit" state={saving.state} className="min-w-[132px] justify-center rounded-full bg-btn-ink max-md:min-h-[44px] px-[26px] py-3 text-sm font-semibold text-white transition hover:-translate-y-px enabled:hover:bg-btn-ink-hover disabled:opacity-60">
+            <StatefulButton type="submit" state={saving.state} className="min-w-[132px] justify-center gb gb-main max-md:min-h-[44px] px-[26px] py-3 text-sm font-semibold transition hover:-translate-y-px">
               {s.save}
             </StatefulButton>
           </div>

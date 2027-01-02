@@ -215,7 +215,7 @@ function ContactForm({ title, address }: { title?: string; address: string }) {
         </label>
         {err("message")}
       </div>
-      <button className="ct__send bg-ink text-onink hover:bg-deep" type="submit" aria-busy={sending.busy} data-save-state="">
+      <button className="ct__send gb gb-main" type="submit" aria-busy={sending.busy} data-save-state="">
         {(sending.busy ? w.sending : w.send)[lang]}
       </button>
       {note && (

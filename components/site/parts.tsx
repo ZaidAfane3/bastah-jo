@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { Arrow, useAppLink, useMagnetic } from "@/components/Nav";
 import { usePathname } from "next/navigation";
 import { JsonLd } from "@/components/JsonLdScript";
@@ -52,14 +53,15 @@ export function PageHero({ crumbs, eyebrow, topic = false, title, heading, lead,
       {actions && (
         <div className="actions">
           {s.nav.start.href && (
-            <a ref={magnet} className="btn btn--fill btn--lg" {...linkAttrs(appLink(s.nav.start.href))}>
+            <a ref={magnet} className="btn gb gb-box gb-main btn--lg" {...linkAttrs(appLink(s.nav.start.href))}>
               {s.nav.start.label}
-              <Arrow />
+              <GlowBox />
             </a>
           )}
           {s.hero.cta2.href && (
-            <a className="btn btn--ghost btn--lg" {...linkAttrs(s.hero.cta2.href)}>
+            <a className="btn gb gb-box gb-quiet btn--lg" {...linkAttrs(s.hero.cta2.href)}>
               {s.hero.cta2.label}
+              <GlowBox />
             </a>
           )}
         </div>

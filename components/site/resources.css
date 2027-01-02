@@ -58,7 +58,7 @@ html[dir=rtl] .lp .ct-faq:hover>svg.flip{transform:scaleX(-1) translate(4px)}
 .lp .ct .form>.ct__title{margin-bottom:2px}
 /* inside .lp, --ink is the website's Dark text colour; the button takes back the app's token (Lavender channels), which
    Tailwind's bg-ink reads */
-.lp .ct__send{--ink:var(--lavender);justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 34px;border:0;border-radius:999px;font:600 16px/1 var(--display);cursor:pointer;transition:background-color .2s}
+.lp .ct__send{justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 34px;font:500 16px/1.3 var(--display);cursor:pointer}
 .lp .ct__send:focus-visible{outline:2px solid var(--brand-deep);outline-offset:3px}
 .lp .ct__box{display:grid;gap:6px}
 .lp .ct__err{margin:0;font-size:14.5px;line-height:1.5}

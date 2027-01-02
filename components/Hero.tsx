@@ -1,7 +1,8 @@
 "use client";
 
+import { GlowBox } from "./GlowBox";
 import { useId } from "react";
-import { Arrow, useAppLink, useMagnetic } from "./Nav";
+import { useAppLink, useMagnetic } from "./Nav";
 import { linkAttrs } from "./siteContent";
 import { Headline, Shot } from "./Sections";
 import { useSite } from "./useSiteContent";
@@ -25,14 +26,15 @@ export function Hero() {
           <p className="lead">{h.sub}</p>
           <div className="actions">
             {h.cta1.href && (
-              <a ref={magnet} className="btn btn--fill btn--lg" {...linkAttrs(appLink(h.cta1.href))}>
+              <a ref={magnet} className="btn gb gb-box gb-main btn--lg" {...linkAttrs(appLink(h.cta1.href))}>
                 {h.cta1.label}
-                <Arrow />
+                <GlowBox />
               </a>
             )}
             {h.cta2.href && (
-              <a className="btn btn--ghost btn--lg" {...linkAttrs(h.cta2.href)}>
+              <a className="btn gb gb-box gb-quiet btn--lg" {...linkAttrs(h.cta2.href)}>
                 {h.cta2.label}
+                <GlowBox />
               </a>
             )}
           </div>

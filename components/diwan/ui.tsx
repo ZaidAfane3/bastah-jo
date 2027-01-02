@@ -410,11 +410,13 @@ export function Badge({ tone = "grey", children }: { tone?: Tone; children: Reac
   return <span className={`inline-block whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11px] font-semibold leading-[1.55] ${tones[tone]}`}>{children}</span>;
 }
 
-/* Diwan's buttons are the mock-up's pills (the shared .dk-btn): the main action black, the second white with
-   a thin line, a removal or decline white with red words, an approval green. They lift 1px on hover and shrink while pressed. */
-type BtnKind = "primary" | "ghost" | "danger" | "good";
+/* Diwan's buttons are the shared .dk-btn with the light inside (app/globals.css .gb): the main action Dark, the second white
+   with a thin line, a removal or decline white with red words, an approval green. They lift 1px on hover and shrink while pressed. */
+/* pill: the round white one, kept on the Payments page (owner, 2 Jan 2027) */
+type BtnKind = "primary" | "ghost" | "danger" | "good" | "pill";
+const GLOW: Partial<Record<BtnKind, string>> = { primary: "gb gb-main", ghost: "gb gb-quiet", good: "!rounded-xl" };
 const btnClass = (kind: BtnKind, className: string) =>
-  dkBtn(kind === "primary" ? "ink" : kind === "danger" ? "bad" : kind === "good" ? "good" : "ghost", "md", className);
+  dkBtn(kind === "primary" ? "ink" : kind === "danger" ? "bad" : kind === "good" ? "good" : "ghost", "md", `${GLOW[kind] ?? ""} ${className}`.trim());
 
 export function Btn({ kind = "primary", className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind }) {
   return <button {...p} className={btnClass(kind, className)} />;
@@ -490,7 +492,7 @@ export function LoadProblem({ error, reload, missing }: { error: string; reload?
           title={missing?.title ?? t("This wasn't found. It may have been deleted.", "لم يُعثر على هذا. ربما حُذف.")}
           sub={missing && t("Check the link, or find it again from the list.", "تحقّق من الرابط، أو ابحث عنه مجددًا في القائمة.")}
           action={missing && (
-            <Link href={missing.back.href} className={dkBtn("ghost")}>
+            <Link href={missing.back.href} className={dkBtn("ghost", "md", "gb gb-quiet")}>
               {missing.back.label}
             </Link>
           )}
@@ -842,7 +844,7 @@ export function useMore<T extends { rows: unknown[] }>(url: string | null, nextO
 }
 
 /** The button under a growing list, and how many are shown of how many */
-export function LoadMore({ s, total }: { s: MoreState<{ rows: unknown[] }>; total?: number }) {
+export function LoadMore({ s, total, kind = "ghost" }: { s: MoreState<{ rows: unknown[] }>; total?: number; kind?: "ghost" | "pill" }) {
   const t = useT();
   const f = useFmt();
   const shown = s.data?.rows.length ?? 0;
@@ -851,7 +853,7 @@ export function LoadMore({ s, total }: { s: MoreState<{ rows: unknown[] }>; tota
     <div className="mt-5 flex flex-col items-center gap-2 text-sm">
       {total != null && <p className="text-xs text-muted">{t(`Showing ${f.num(shown)} of ${f.num(Math.max(total, shown))}`, `يظهر ${f.num(shown)} من ${f.num(Math.max(total, shown))}`)}</p>}
       {s.hasMore && (
-        <Btn kind="ghost" onClick={s.more} disabled={s.moreLoading}>
+        <Btn kind={kind} onClick={s.more} disabled={s.moreLoading}>
           {s.moreLoading ? t("Loading…", "جارٍ التحميل…") : t("Load more", "عرض المزيد")}
         </Btn>
       )}

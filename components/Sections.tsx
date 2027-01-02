@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "./GlowBox";
 import { SiteYear } from "./SiteYear";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { landingPicture } from "./landingPicture";
@@ -340,8 +341,9 @@ export function Experience() {
           <RowText r={e.dashboard} side="r">
             {e.dashboard.link.href && (
               <div className="actions">
-                <a className="btn btn--ink" {...linkAttrs(e.dashboard.link.href)}>
+                <a className="btn gb gb-box gb-quiet" {...linkAttrs(e.dashboard.link.href)}>
                   {e.dashboard.link.label}
+                  <GlowBox />
                 </a>
               </div>
             )}
@@ -683,6 +685,9 @@ export function Faq({ items, title, id = "faq", all = true, open: first = false 
             </details>
           ))}
         </div>
+        <p className="faq__more">
+          {s.faq.more} <a href={homeLink(s.faq.ask.href)}>{s.faq.ask.label}</a>
+        </p>
         {c.all.href && (
           <div className="actions" style={{ justifyContent: "center" }}>
             <a className="textlink" {...linkAttrs(homeLink(c.all.href))}>
@@ -715,14 +720,15 @@ export function FinalCta() {
           <p className="lead">{c.body}</p>
           <div className="actions">
             {c.cta1.href && (
-              <a ref={magnet} className="btn btn--fill btn--lg" {...linkAttrs(appLink(c.cta1.href))}>
+              <a ref={magnet} className="btn gb gb-box gb-main btn--lg" {...linkAttrs(appLink(c.cta1.href))}>
                 {c.cta1.label}
-                <Arrow />
+                <GlowBox />
               </a>
             )}
             {c.cta2.href && (
-              <a className="btn btn--ghost btn--lg" {...linkAttrs(c.cta2.href)}>
+              <a className="btn gb gb-box gb-quiet btn--lg" {...linkAttrs(c.cta2.href)}>
                 {c.cta2.label}
+                <GlowBox />
               </a>
             )}
           </div>

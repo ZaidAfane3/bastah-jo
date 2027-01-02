@@ -752,6 +752,33 @@ html[lang=en] .sp-h2 { line-height: 1.08; letter-spacing: -.02em; }
 /* the row size (34px) */
 .dk-btn--row { height: 34px; padding: 0 14px; font-size: 12.5px; }
 
+/* ---- Bastah's buttons with a light inside (owner, 2 Jan 2027: the website, sign-in, the dashboard's home, theme store and
+   settings, and Diwan but its Payments page; Orders, Products and Support keep the round pills above) ----
+   .gb + .gb-main: Dark, white words, a Lavender light in the corner where the words end; it grows under the mouse.
+   .gb + .gb-quiet: white with a thin Silver line. .gb-box: it ends with an icon box (components/GlowBox.tsx). */
+:root, [dir=rtl] { --gb-at: 4%; --gb-from: 0 100%; --gb-way: -1; }
+[dir=ltr] { --gb-at: 96%; --gb-from: 100% 100%; --gb-way: 1; }
+.gb { position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 12px; }
+.gb-main { --icon-line: #fff; --icon-tint: rgb(255 255 255 / .28); background: rgb(var(--dark)); color: #fff; box-shadow: 0 4px 20px rgb(var(--dark) / .18); }
+.gb-main::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 120% at var(--gb-at) 130%, rgb(var(--lavender)) 0, rgb(var(--purple-text)) 42%, transparent 100%); transform-origin: var(--gb-from); transition: transform .5s var(--dk-ease); }
+.gb-main.gb-box::before { background: radial-gradient(75% 115% at var(--gb-at) 114%, rgb(var(--lavender-wash)) 0, rgb(var(--lavender-tint)) 13%, rgb(var(--lavender)) 32%, rgb(var(--purple-text)) 56%, transparent 100%); }
+.gb-main:hover:not(:disabled) { background: rgb(var(--dark)); }
+.gb-main:hover:not(:disabled)::before { transform: scale(1.35); }
+.gb-main:disabled { opacity: .5; }
+.gb-quiet { background: #fff; color: rgb(var(--dark)); box-shadow: inset 0 0 0 1px rgb(var(--silver)), 0 3px 14px rgb(var(--dark) / .07); }
+.gb-quiet:hover:not(:disabled) { background: rgb(var(--lavender-wash)); }
+.gb-box { gap: 12px; }
+.gb-i { display: grid; place-items: center; flex: none; width: 1.9em; height: 1.9em; border-radius: .42em; background: #fff; color: rgb(var(--purple-text)); }
+.gb-quiet .gb-i { background: rgb(var(--royal)); color: #fff; }
+.gb-i svg { width: 1.05em; height: 1.05em; transition: translate .35s var(--dk-ease); }
+.gb-i svg.flip { transform: scaleX(var(--gb-way)); }
+.gb:hover .gb-i svg.flip { translate: calc(var(--gb-way) * 3px); }
+@media (prefers-reduced-motion: reduce) { .gb::before, .gb-i svg { transition: none; } }
+/* a dashboard button keeps its height without its line */
+.dk-btn.gb { padding: 10px 17px; }
+.dk-btn--sm.gb { padding: 7px 13px; }
+.dk-btn.gb-box { padding-block: 0; padding-inline: 15px 7px; min-height: 42px; }
+
 /* a text link: Purple text words, an underline in the same colour that grows on hover, an arrow that slides */
 .dk-link { color: rgb(var(--brand-deep)); font: 600 13px/1.55 var(--font-sans), system-ui, sans-serif; display: inline-flex; gap: 6px; align-items: center; position: relative; cursor: pointer; }
 .dk-link::after { content: ""; position: absolute; inset-inline: 0; bottom: -3px; height: 2px; background: rgb(var(--brand-deep)); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--dk-ease); }

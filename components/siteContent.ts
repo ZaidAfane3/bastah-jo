@@ -101,7 +101,10 @@ export type SiteContent = {
   };
   themes: { eyebrow: Bi; title: Headline; sub: Bi; items: SiteTheme[] };
   industries: { eyebrow: Bi; title: Headline; items: SiteIndustry[]; all: Bi; explore: Bi };
-  faq: { eyebrow: Bi; title: Bi; items: SiteQuestion[]; all: SiteLink };
+  /** the dark band that says who Bastah is (components/Story.tsx) */
+  story: { title: Bi; text: Bi };
+  /** more + ask: the line under the questions, to the contact page */
+  faq: { eyebrow: Bi; title: Bi; items: SiteQuestion[]; all: SiteLink; more: Bi; ask: SiteLink };
   finalCta: { title: Headline; body: Bi; cta1: SiteLink; cta2: SiteLink };
   footer: {
     tagline: Bi;
@@ -394,6 +397,13 @@ export const SITE_DEFAULTS: SiteContent = {
     all: bi("All industries", "كل القطاعات"),
     explore: bi("Explore", "استكشف"),
   },
+  story: {
+    title: bi("Bastah, behind every store…", "بسطة، خلف كل متجر…"),
+    text: bi(
+      "Bastah is a registered Jordanian company, based in Amman. We help merchants show their goods, take orders and payments, and follow deliveries from one place. We build every feature with care, so your Bastah always stays open.",
+      "بسطة شركة أردنية مسجّلة، مقرّها في عمّان. نساعد التاجر على أن يعرض بضاعته، ويستقبل طلباته ومدفوعاته، ويتابع توصيلها من مكان واحد. نبني كل ميزة بتأنٍّ، لتبقى بسطتك مفتوحة دائمًا.",
+    ),
+  },
   /* The FAQ section near the end of the page (/#faq), opened from the Resources menu and the footer */
   faq: {
     eyebrow: bi("FAQ", "الأسئلة الشائعة"),
@@ -419,6 +429,8 @@ export const SITE_DEFAULTS: SiteContent = {
       DELIVERY_Q,
     ],
     all: link("All questions", "كل الأسئلة", "/faq"),
+    more: bi("Still have a question?", "لسه عندك سؤال؟ أبشر،"),
+    ask: link("Our support team is here for you", "فريق الدعم حاضر لك", "/contact"),
   },
   finalCta: {
     title: head(bi("Your Bastah is ready. It only needs your\u00a0", "البسطة جاهزة. تنقصها\u00a0"), bi("goods", "بضاعتك"), bi(".", ".")),

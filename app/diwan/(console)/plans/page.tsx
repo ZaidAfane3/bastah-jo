@@ -51,7 +51,7 @@ export default function PlansPage() {
         }
         sub={t("Open a store to give or change its plan.", "افتح المتجر لتعطيه باقة أو تغيّرها.")}
         actions={
-          <Link href="/diwan/settings#plans" className="dk-btn dk-btn--ghost">
+          <Link href="/diwan/settings#plans" className="dk-btn dk-btn--ghost gb gb-quiet">
             {t("Prices, limits and features", "الأسعار والحدود والمزايا")}
           </Link>
         }

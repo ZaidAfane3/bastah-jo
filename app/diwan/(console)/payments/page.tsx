@@ -206,7 +206,7 @@ export default function PaymentsPage() {
         title={t("Payments", "المدفوعات")}
         sub={t("What stores paid Bastah, and how they paid it.", "ما دفعته المتاجر لبسطة، وكيف دفعته.")}
         actions={
-          <Btn kind="ghost" onClick={exportCsv} disabled={exporting || !s.data?.count} aria-busy={exporting}>
+          <Btn kind="pill" onClick={exportCsv} disabled={exporting || !s.data?.count} aria-busy={exporting}>
             {exporting ? t("Preparing…", "جارٍ التجهيز…") : t("Export CSV", "تصدير CSV")}
           </Btn>
         }
@@ -368,7 +368,7 @@ export default function PaymentsPage() {
                         {notCharged(r) ? <span className="text-muted">-</span> : <MethodBadge method={r.method} />}
                       </td>
                       <td className={`${td} whitespace-nowrap`} dir="ltr">{r.reference || "-"}</td>
-                      <td className={`${td} text-end`}>{!notCharged(r) && <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>{t("Correct", "تصحيح")}</Btn>}</td>
+                      <td className={`${td} text-end`}>{!notCharged(r) && <Btn kind="pill" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>{t("Correct", "تصحيح")}</Btn>}</td>
                     </tr>
                   ))}
                 </DataTable>
@@ -414,7 +414,7 @@ export default function PaymentsPage() {
                       <td className={`${td} min-w-[10rem] max-w-[18rem] break-words ltr:text-left rtl:text-right`} dir="auto">{r.note || "-"}</td>
                       <td className={`${td} text-end`}>
                         {!notCharged(r) && (
-                          <Btn kind="ghost" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>
+                          <Btn kind="pill" className="h-8 px-3 text-xs" onClick={() => setEditing(r.id)}>
                             {t("Correct", "تصحيح")}
                           </Btn>
                         )}
@@ -423,7 +423,7 @@ export default function PaymentsPage() {
                   ))}
                 </DataTable>
               )}
-              <LoadMore s={s} total={d.count} />
+              <LoadMore kind="pill" s={s} total={d.count} />
               {editing && (
                 <EditPaymentDialog
                   id={editing}

@@ -363,7 +363,7 @@ function TopBar({ pageName, menuButton, news, canAnnounce }: { pageName: string;
           </div>
         )}
         {canAnnounce && (
-          <Link href="/diwan/announcements?new=1" data-nav-item className="dk-btn dk-btn--ghost max-md:hidden">
+          <Link href="/diwan/announcements?new=1" data-nav-item className="dk-btn dk-btn--ghost gb gb-quiet max-md:hidden">
             {t("New announcement", "إعلان جديد")}
           </Link>
         )}

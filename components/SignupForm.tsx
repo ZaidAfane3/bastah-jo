@@ -644,7 +644,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
               type="submit"
               disabled={!ready || busy || (tab === "login" && !loginValid)}
               aria-disabled={!ready || undefined}
-              className={`h-12 w-full rounded-xl bg-ink text-sm font-semibold text-onink transition enabled:hover:-translate-y-0.5 enabled:hover:bg-deep disabled:cursor-not-allowed disabled:bg-primary/20 disabled:text-muted ${ready ? "" : "!cursor-wait"}`}
+              className={`h-12 w-full gb gb-main text-sm font-semibold transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${ready ? "" : "!cursor-wait"}`}
             >
               {!ready ? w.loading : tab === "create" ? c.register : c.loginBtn}
             </button>

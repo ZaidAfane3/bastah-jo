@@ -66,26 +66,23 @@ html[lang=en] .lp .h2{line-height:1.06}
 .lp .muted{color:var(--muted)}
 .lp .accent{color:var(--brand-deep)}
 .lp p{margin:0 0 14px}
-.lp .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;font:600 16px/1 var(--display);text-decoration:none;cursor:pointer;white-space:nowrap;border:1.5px solid transparent;will-change:transform;transition:background .4s var(--ease),color .4s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease),transform .4s var(--ease)}
-.lp .btn svg{width:18px;height:18px;flex:none}
-html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
-.lp .btn--fill{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
-.lp .btn--fill:hover{background:transparent;color:var(--brand-deep);box-shadow:0 14px 36px -8px color-mix(in srgb,var(--brand) 45%,transparent)}
-.lp .btn--ghost{background:transparent;color:var(--ink);border-color:rgba(var(--shade),.22)}
-.lp .btn--ghost:hover{background:rgba(var(--shade),.05);border-color:var(--ink)}
-.lp .btn--ink{background:var(--ink);color:var(--page);border-color:var(--ink)}
-.lp .btn--ink:hover{background:transparent;color:var(--ink)}
-.lp .on-dark .btn--ghost{color:var(--on-night);border-color:color-mix(in srgb,var(--on-night) 40%,transparent)}
-.lp .on-dark .btn--ghost:hover{background:color-mix(in srgb,var(--on-night) 10%,transparent);border-color:var(--on-night)}
-.lp .on-dark .btn--fill:hover{color:var(--brand)}
-.lp .btn--lg{min-height:58px;padding:0 32px;font-size:17px}
-.lp .btn--sm{min-height:44px;padding:0 18px;font-size:15px}
-.lp .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+/* the website's buttons: their look is .gb in app/globals.css; here their size, and how they are on the dark bands */
+.lp .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding-inline:18px 9px;font:500 17px/1.3 var(--display);text-decoration:none;cursor:pointer;white-space:nowrap}
+.lp .gb-main{color:var(--on-night)}
+.lp .btn:focus-visible{border-radius:12px}
+.lp .btn--sm{min-height:42px;padding-inline:14px 7px;font-size:14.5px}
+.lp :is(.on-dark,.cta) .gb-main,.lp :is(.on-dark,.cta) .gb-main:hover{background:var(--card);color:var(--ink);box-shadow:0 4px 24px rgb(0 0 0/.25)}
+.lp :is(.on-dark,.cta) .gb-main:before{display:none}
+.lp :is(.on-dark,.cta) .gb-main .gb-i{background:var(--brand-deep);color:var(--card)}
+.lp :is(.on-dark,.cta) .gb-quiet{background:rgb(255 255 255/.1);color:var(--on-night);box-shadow:inset 0 0 0 1px rgb(255 255 255/.28)}
+.lp :is(.on-dark,.cta) .gb-quiet:hover{background:rgb(255 255 255/.18)}
+.lp :is(.on-dark,.cta) .gb-quiet .gb-i{background:rgb(255 255 255/.16)}
+.lp .actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:32px}
 /* "Start with your agent" (AgentButton.tsx): see-through glass at the edge of the window, a little above the corner, small enough to stand
    beside the dashboard picture on his screen without covering it (owner's picture, 1 Jan 2027). It stays there. Over the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
 .lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(5px,env(safe-area-inset-right));--up:80px;bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
 .lp .agent-side>*{pointer-events:auto}
-/* its three texts share one place, so the pill never changes size. Not a .btn: those are text links here, this one is a pill (owner).
+/* its three texts share one place, so the pill never changes size. Not a .btn: this one is a pill (owner).
    At rest the three apps' marks, then its words; under the mouse, with the keyboard and once copied it is Bastah's own copy button
    (CopyButton.tsx, "big"): a quiet outline on a plain ground, the glyph, then the words. The mouse's text only where there is a mouse: on
    a phone a tap goes straight to "copied". Its width is what the picture leaves: 206px at 1515 wide, so measure it again before a word or a mark grows. */
@@ -134,7 +131,11 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .nav>a:hover,.lp .nav>.dd>button:hover,.lp .nav>.dd.open>button{background:var(--soft);color:var(--ink)}
 .lp .nav>a[aria-current=page]{color:var(--brand-deep)}
 /* the links and the buttons on one line down to the phone menu (1080px) */
-@media(max-width:1240px){.lp .nav{gap:0;margin-inline-start:8px}.lp .nav>a,.lp .nav>.dd>button{padding:0 9px;font-size:15px}.lp .hdr__in :is(.nav>a,.nav>.dd>button,.hdr__end a){white-space:nowrap}.lp .nav svg{flex:none}}
+/* one line each; English words are longer, so they stand closer */
+.lp .hdr__in :is(.nav>a,.nav>.dd>button,.hdr__end a){white-space:nowrap}
+html[dir=ltr] .lp .nav{gap:0;margin-inline-start:8px}
+html[dir=ltr] .lp .nav>a,html[dir=ltr] .lp .nav>.dd>button{padding:0 10px}
+@media(max-width:1240px){.lp .nav{gap:0;margin-inline-start:8px}.lp .nav>a,.lp .nav>.dd>button{padding:0 9px;font-size:15px}.lp .nav svg{flex:none}}
 /* the link to a new page (Nav.tsx isNew): orange with a small star. It flickers on like a shop sign when the page opens and
    under the mouse (under three flashes a second), then the star twinkles. No background of its own (owner, 28 Dec 2026) */
 .lp :is(.nav>a,.sheet__body a.sl)[data-new]{color:rgb(var(--new-orange));font-weight:600}
@@ -177,7 +178,6 @@ html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .sheet__group{font:600 13px/1 var(--display);color:var(--muted);margin:22px 0 6px}
 .lp .sheet__body a.sl{display:flex;align-items:center;min-height:50px;font:500 19px/1.3 var(--display);color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
 .lp .sheet__cta{display:grid;gap:10px;margin-top:26px}
-.lp .sheet__cta .btn{width:100%}
 @media(max-width:1080px){.lp .nav,.lp .hdr__end .login,.lp .hdr__end .btn{display:none}
 .lp .burger{display:inline-flex}}
 .lp .sec{padding-block:clamp(52px,6vw,84px)}
@@ -396,13 +396,27 @@ html[dir=ltr] .lp .frame--crop img{object-position:top right}
 .lp .fact span{font-size:15px;color:var(--muted)}
 @media(max-width:900px){.lp .trust{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.lp .facts{grid-template-columns:minmax(0,1fr)}}
-.lp .faq{margin-top:40px;border-top:1px solid var(--line)}
-.lp .faq details{border-bottom:1px solid var(--line)}
-.lp .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px 0;font:600 clamp(16px,1.25vw,17.5px)/1.45 var(--display);min-height:44px}
+/* each question is a box; the open one has a thick edge that goes from light to Dark to Lavender (owner, 2 Jan 2027). Its edge takes
+   the room of the padding, so opening one never moves its words */
+.lp .faq{margin-top:40px;display:grid;gap:12px}
+.lp .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 20px;border:1px solid rgb(var(--lavender-tint));border-radius:13px;background:var(--card);font:500 clamp(16px,1.25vw,17.5px)/1.45 var(--display);min-height:44px}
+.lp .faq summary:hover{border-color:var(--brand)}
+.lp .faq summary:focus-visible{border-radius:16px}
 .lp .faq summary::-webkit-details-marker{display:none}
-.lp .faq summary svg{width:22px;height:22px;flex:none;transition:transform .35s var(--ease);color:var(--brand-deep)}
+.lp .faq summary svg{width:22px;height:22px;flex:none;transition:transform .35s var(--ease);color:var(--ink)}
+.lp .faq details[open] summary{padding:11px 16px;border:5px solid transparent;border-radius:16px;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(270deg,rgb(var(--lavender-wash)) 0,rgb(var(--lavender-tint)) 14%,rgb(var(--royal)) 32%,rgb(var(--dark)) 44%,rgb(var(--purple-text)) 66%,rgb(var(--lavender)) 100%) border-box}
 .lp .faq details[open] summary svg{transform:rotate(45deg)}
-.lp .faq .ans{padding:0 0 22px;color:var(--ink-2);max-width:820px}
+.lp .faq .ans{padding:14px 8px 10px;color:var(--muted);max-width:820px}
+.lp .faq__more{margin:30px 0 0;text-align:center;font:500 clamp(18px,1.8vw,22px)/1.5 var(--display);color:var(--ink)}
+.lp .faq__more a{color:var(--brand-deep);text-decoration:none}
+.lp .faq__more a:hover{text-decoration:underline;text-underline-offset:.3em}
+/* who Bastah is, on the dark band before "Reliability" (components/Story.tsx): its words light up with the scroll */
+.lp .story{padding:clamp(64px,8vw,104px) 0;background:radial-gradient(36% 90% at 100% 0,rgb(var(--lavender)) 0,rgb(var(--purple-text)/.75) 32%,transparent 100%),radial-gradient(40% 70% at 62% 0,rgb(var(--purple-text)/.6),transparent),radial-gradient(60% 75% at 15% 112%,rgb(var(--purple-text)/.85),transparent),var(--night)}
+.lp .story .wrap{max-width:908px}
+.lp .story h2{margin:0 0 20px;font:500 clamp(24px,2.6vw,32px)/1.35 var(--display);color:rgb(var(--lavender-wash))}
+.lp .story p{margin:0;font:500 clamp(20px,2.3vw,29px)/1.75 var(--display);color:var(--card)}
+.lp .story p span{transition:color .35s}
+.lp .story .is-on span:not(.lit){color:rgb(var(--muted-on-dark)/.7)}
 .lp .ph{display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 var(--display);color:#7a4a00;background:#fff3d6;border:1px dashed #e0a100;padding:6px 10px;border-radius:999px;white-space:nowrap;vertical-align:middle}
 .lp .cta{position:relative;border-radius:clamp(24px,3vw,40px);padding:clamp(40px,6vw,80px) clamp(24px,6vw,80px);overflow:hidden;text-align:center;background:radial-gradient(700px 360px at 50% 120%,rgb(var(--lavender) / .55),transparent 70%),var(--night);color:var(--on-night-2)}
 .lp .cta h2{color:var(--on-night)}
@@ -420,7 +434,6 @@ html[dir=rtl] .lp .phero:before{inset:-40% auto auto -20%}
 .lp .plan h3{font:600 22px/1.3 var(--display)}
 .lp .plan .price{font:700 40px/1.1 var(--display)}
 .lp .plan .ticks{margin-top:6px}
-.lp .plan .btn{margin-top:auto}
 @media(max-width:900px){.lp .plans{grid-template-columns:minmax(0,1fr)}}
 .lp .table{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:28px}
 .lp .table table{width:100%;border-collapse:collapse;min-width:560px;font-size:16px}
@@ -526,24 +539,8 @@ html[dir=rtl] .lp .theme__cap svg.flip{transform:scaleX(-1)}
 .lp .ui__pay span.cod svg{width:22px;height:22px;flex:none;color:var(--good)}
 .lp .strip img{height:28px}
 .lp .arch{overflow:visible}
-.lp .btn,.lp .btn--fill,.lp .btn--ghost,.lp .btn--ink,.lp .on-dark .btn--ghost,.lp .on-dark .btn--fill{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 2px;min-height:44px;position:relative;gap:10px;font-weight:600}
-.lp .btn:after{content:"";position:absolute;inset-inline:0;bottom:6px;height:2px;background:var(--brand);transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
-html[dir=ltr] .lp .btn:after{transform-origin:left}
-.lp .btn:hover:after,.lp .btn:focus-visible:after,.lp .btn:active:after{transform:scaleX(1)}
-.lp .btn--fill,.lp .btn--fill:hover{color:var(--brand-deep)}
-.lp .btn--ghost,.lp .btn--ghost:hover,.lp .btn--ink,.lp .btn--ink:hover{color:var(--ink)}
-.lp .on-dark .btn--fill,.lp .on-dark .btn--fill:hover,.lp .cta .btn--fill{color:var(--on-night-brand)}
-.lp .on-dark .btn--ghost,.lp .on-dark .btn--ghost:hover,.lp .cta .btn--ghost{color:var(--on-night)}
-.lp .btn--lg{min-height:52px;padding:0 2px;font-size:19px}
-.lp .btn--sm{min-height:44px;padding:0 2px;font-size:15.5px}
-.lp .btn svg{width:17px;height:17px;transition:transform .45s var(--ease)}
-html[dir=rtl] .lp .btn:hover svg.flip{transform:scaleX(-1) translate(4px)}
-html[dir=ltr] .lp .btn:hover svg{transform:translate(4px)}
-.lp .actions{gap:14px 34px;align-items:center}
 .lp .hdr__end{gap:18px}
 .lp .sheet__cta{gap:4px;justify-items:center}
-.lp .sheet__cta .btn{width:auto}
-.lp .plan .btn{align-self:flex-start}
 .lp .ui__pay span.cod{flex-direction:column;gap:4px;padding:8px 6px;font-size:13px;line-height:1.2;white-space:nowrap}
 .lp .ui__pay span.cod svg{width:20px;height:20px}
 .lp .dd__panel .dd__ic,.lp .tile__ic,.lp .ind .ind__ic,.lp .chip__ic,.lp .ui__ok{display:grid!important;place-items:center;padding:0;line-height:0}

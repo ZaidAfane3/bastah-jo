@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "./GlowBox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brandName, content } from "./content";
@@ -512,7 +513,7 @@ export function Dashboard() {
               disabled={opening || !canOpen}
               aria-busy={opening || undefined}
               title={!canOpen ? w.readyNeeds : undefined}
-              className="dh-ink rounded-xl px-6 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              className="gb gb-main px-6 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
             >
               {opening ? w.readyOpening : w.readyOpen}
             </button>
@@ -753,7 +754,7 @@ export function Dashboard() {
                       <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">{cur}</span>
                     </div>
                     {/* the bar is always Bastah's colours (owner, 16 Dec 2026) */}
-                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="dh-ink rounded-full px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-5 disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
+                    <StatefulButton type="submit" state={goalSaving.state} disabled={!(goalTyped > 0)} className="gb gb-main px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-5 disabled:cursor-not-allowed disabled:opacity-45">{h.goalSave}</StatefulButton>
                     {/* changing a saved goal can be given up: the old one stays */}
                     {goal > 0 && (
                       <button type="button" onClick={() => leaveGoal(closeGoal)} className="rounded-full border border-fg/15 bg-card px-3 py-1.5 text-xs font-semibold transition hover:bg-soft max-md:min-h-[44px]">
@@ -874,7 +875,7 @@ export function Dashboard() {
                     <span className="text-[13px] text-muted">{h.cartsWaiting}</span>
                     <b className="tabular-nums"><Jod n={carts.sums?.openValue ?? 0} lang={lang} fixed curAs="span" /></b>
                   </div>
-                  <a href="/marketing/abandoned-carts" className="dh-ink inline-flex items-center rounded-full px-4 py-[9px] text-[13px] font-semibold transition hover:-translate-y-px max-md:min-h-[44px]">{h.cartsRemind}</a>
+                  <a href="/marketing/abandoned-carts" className="gb gb-main gb-box inline-flex min-h-[40px] items-center pe-[7px] ps-[15px] text-[13px] font-semibold transition hover:-translate-y-px max-md:min-h-[44px]">{h.cartsRemind}<GlowBox /></a>
                 </div>
               )}
             </section>

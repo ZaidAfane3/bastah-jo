@@ -1,3 +1,4 @@
+import { GlowBox } from "@/components/GlowBox";
 import type { ComponentProps } from "react";
 import { LegalArticle } from "@/components/LegalPage";
 import type { LegalKind } from "@/components/legalContent";
@@ -245,11 +246,13 @@ function FactsPart() {
           ))}
         </div>
         <div className="actions">
-          <span className="btn btn--ghost">
+          <span className="btn gb gb-box gb-quiet">
             <W t={w.check} />
+            <GlowBox />
           </span>
-          <span className="btn btn--ink" dir="ltr">
+          <span className="btn gb gb-box gb-quiet" dir="ltr">
             {w.email}
+            <GlowBox />
           </span>
         </div>
         <p className="muted sk-phone" style={{ marginTop: 28 }}>

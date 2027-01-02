@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { movedMeanwhile, saveFail, saveFailWords } from "@/components/diwan/saveFail";
@@ -94,7 +95,7 @@ export default function ThemesPage() {
         actions={
           <>
             <Btn kind="ghost" disabled={!s.data} onClick={() => setOrdering(true)}>{t("Order themes", "ترتيب الثيمات")}</Btn>
-            <Btn onClick={() => setMaking(true)}>+ {t("New theme", "ثيم جديد")}</Btn>
+            <Btn className="gb-box" onClick={() => setMaking(true)}>{t("New theme", "ثيم جديد")}<GlowBox plus /></Btn>
           </>
         }
       />

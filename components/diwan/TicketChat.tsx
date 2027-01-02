@@ -459,12 +459,12 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
             type="button"
             aria-expanded={details}
             onClick={() => setDetails((v) => !v)}
-            className={`dk-btn dk-btn--sm ${details ? "dk-btn--ink" : "dk-btn--ghost"}`}
+            className={`dk-btn dk-btn--sm gb ${details ? "dk-btn--ink gb-main" : "dk-btn--ghost gb-quiet"}`}
           >
             {t("Details", "التفاصيل")}
           </button>
           {shown.status !== "closed" && (
-            <button type="button" disabled={!!saving} onClick={() => void closeTicket()} className="dk-btn dk-btn--ghost dk-btn--sm">
+            <button type="button" disabled={!!saving} onClick={() => void closeTicket()} className="dk-btn dk-btn--ghost dk-btn--sm gb gb-quiet">
               {t("Close ticket", "إغلاق التذكرة")}
             </button>
           )}
@@ -790,7 +790,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
             </span>
           </StatefulButton>
         ) : (
-          <button type="submit" className="dk-btn dk-btn--ink h-[38px] shrink-0 max-sm:ms-auto" disabled={busy || (!text.trim() && !pics.length)}>
+          <button type="submit" className="dk-btn dk-btn--ink gb gb-main h-[38px] shrink-0 max-sm:ms-auto" disabled={busy || (!text.trim() && !pics.length)}>
             {busy ? t("Sending…", "جارٍ الإرسال…") : t("Send", "إرسال")}
           </button>
         )}

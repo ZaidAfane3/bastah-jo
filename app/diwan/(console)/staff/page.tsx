@@ -1,5 +1,6 @@
 "use client";
 
+import { GlowBox } from "@/components/GlowBox";
 import { useRouter } from "next/navigation";
 import { usePrefs } from "@/components/Prefs";
 import { HiddenEmail } from "@/components/HiddenEmail";
@@ -107,7 +108,7 @@ export default function StaffPage() {
             {t(" team", "")}
           </>
         }
-        actions={<Btn onClick={() => askMember(() => setAdding((v) => !v))}>{adding ? t("Close", "إغلاق") : `+ ${t("Add member", "عضو جديد")}`}</Btn>}
+        actions={<Btn className={adding ? "" : "gb-box"} onClick={() => askMember(() => setAdding((v) => !v))}>{adding ? t("Close", "إغلاق") : <>{t("Add member", "عضو جديد")}<GlowBox plus /></>}</Btn>}
       />
       {msg && <p role="status" className={`mb-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-success-tint text-success" : "bg-red-500/15 text-red-700"}`}>{msg.text(t, f)}</p>}
       {adding && (
