@@ -25,6 +25,7 @@ import { storeToday } from "./jordanTime";
 import { kindNow, ready as known } from "./store/memory";
 import { roundFils } from "./moneyText";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* Marketing > Automatic reminders (owner, 16 Dec 2026: «make it تذكيرات تلقائية, not one button that sends to all, so it
    limits spam; he chooses the time and what to include, and show him what the automatic reminder email looks like»).
@@ -224,7 +225,7 @@ export function CartAutoReminders() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   /* the languages his store is in (server/storeEnglish.ts): the message is asked in those only */
   const [languages, setLanguages] = useState<StoreLanguage>("both");
-  const [problem, setProblem] = useSaid(v);
+  const [problem, setProblem] = useSaid(v, lang);
   /* his plan has no automatic reminders (the server says) */
   const [locked, setLocked] = useState(false);
   const plan = usePlan();
@@ -300,13 +301,13 @@ export function CartAutoReminders() {
       setSaved(s);
       return;
     }
-    if (r?.status === 400) return setProblem(t.problems[String(r.data.problem)] ?? t.saveFail);
-    if (r?.status === 423) return setProblem(t.suspended);
+    if (r?.status === 400) return setProblem((l) => words[l].problems[String(r.data.problem)] ?? words[l].saveFail);
+    if (r?.status === 423) return setProblem((l) => words[l].suspended);
     if (r?.status === 403 && r.data.result === "plan") {
       setLocked(true);
-      return setProblem(t.problems.plan);
+      return setProblem((l) => words[l].problems.plan);
     }
-    setProblem(whyRefused(lang, r) || t.saveFail);
+    setProblem((l) => whyRefused(l, r) || words[l].saveFail);
   };
 
   const box = "rounded-[18px] border border-dk-line bg-card p-5";
@@ -324,8 +325,7 @@ export function CartAutoReminders() {
         </span>
         <div className="mb-[22px] mt-2.5">
           <h1 className="text-[32px] font-bold leading-[1.2]">
-            {t.h1[0]}
-            <span className={`text-primary ${lang === "ar" ? "text-[1.12em] [font-family:var(--font-ruqaa),var(--font-sans)]" : "italic [font-family:var(--font-lp-calli),Georgia,serif]"}`}>{t.h1[1]}</span>
+            <TitleWords before={t.h1[0]} accent={t.h1[1]} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{t.sub}</p>
         </div>

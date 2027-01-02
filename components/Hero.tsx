@@ -6,7 +6,7 @@ import { linkAttrs } from "./siteContent";
 import { Headline, Shot } from "./Sections";
 import { useSite } from "./useSiteContent";
 
-/* The top of the landing page: the headline with its calligraphic word, the two buttons and the registered-company line,
+/* The top of the landing page: the headline with its coloured word, the two buttons and the registered-company line,
    and beside them the dashboard in a browser window with a store on a phone in front and two small cards (a CliQ payment,
    Bastah Ship). Its words come one after another and the pictures rise in after them (home.css .is-home heroIn). */
 export function Hero() {
@@ -20,7 +20,7 @@ export function Hero() {
         <div className="hero__copy">
           <span className="eyebrow">{h.eyebrow}</span>
           <h1 className="display" style={{ marginTop: 22 }}>
-            <Headline h={h.title} />
+            <Headline h={h.title} stretch={2} />
           </h1>
           <p className="lead">{h.sub}</p>
           <div className="actions">

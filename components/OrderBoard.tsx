@@ -738,7 +738,7 @@ export function ManualOrderPanel({
   const [told, setTold] = useState<ManualBox[]>([]);
   const form = useSending();
   const [id] = useState(tempId);
-  const [why, setWhy] = useSaid([lines, name, phone, way, city, fee, address, pay, note]);
+  const [why, setWhy] = useSaid([lines, name, phone, way, city, fee, address, pay, note], lang);
   const leave = useLeaveGuard(useChanged([lines, name, phone, way, city, fee, address, pay, note]) && !form.saved, form.busy);
   const close = () => leave(onClose);
 
@@ -773,7 +773,7 @@ export function ManualOrderPanel({
     if (first) return document.getElementById(`mo-${first}`)?.focus();
     if (next.products) return;
     const r = await form.send(() => onCreate(typed, id, total), (x) => x.result === "ok");
-    if (r && r.result !== "ok") setWhy(notKept[lang][r.result]);
+    if (r && r.result !== "ok") setWhy((l) => notKept[l][r.result]);
   };
   const inv = (k: ManualBox) => (err[k] ? { "aria-invalid": true as const, "aria-describedby": `mo-${k}-e` } : {});
   const errLine = (k: ManualBox) => err[k] && <small className="ob-mo-err" id={`mo-${k}-e`}>{err[k]}</small>;

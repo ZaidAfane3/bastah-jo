@@ -4,13 +4,16 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Nav } from "./Nav";
 import { Footer } from "./Sections";
 import { LEGAL_DOCS, LEGAL_LOOK, LEGAL_WORDS, readMinutes, type LegalKind } from "./legalContent";
+import { LegalContents, PartNumber } from "./LegalContents";
 import { LegalText } from "./LegalText";
 import { Icon } from "./siteIcon";
 import { arCount } from "./arCount";
+import { brandLast } from "./site/pageTitles";
 import { SiteMeta, useSiteLang } from "./useSiteContent";
 import "./home.css";
 import "./legal.css";
 import { dateText } from "./jordanTime";
+import { Stretch } from "./Stretch";
 
 /* Bastah's own privacy policy (/privacy) and terms of use (/terms), in the language on screen like the rest of the
    website: an opening picture (a sky in Bastah's purple; owner, 29 Dec 2026, after a design he showed us), for the privacy
@@ -61,7 +64,9 @@ function Opening({ kind }: { kind: LegalKind }) {
       <div className="lgl-sky" aria-hidden="true"><i className="lgl-cloud is-a" /><i className="lgl-cloud is-b" /><i className="lgl-cloud is-c" /></div>
       <div className="lgl-title">
         <p className="lgl-small">{look.small[lang]}</p>
-        <h1>{doc.title[lang]}</h1>
+        <h1>
+          <Stretch>{doc.title[lang]}</Stretch>
+        </h1>
         <p className="lgl-hand">{look.line[lang]}</p>
         <p className="lgl-chips"><span>{updated}</span><span>{lang === "ar" ? `قراءة ${arCount(min, { one: "دقيقة", two: "دقيقتين", few: "دقائق", many: "دقيقة" })}` : `${min} min read`}</span></p>
       </div>
@@ -117,12 +122,16 @@ function Short() {
   return (
     <section ref={box} className="lgl-short" aria-labelledby="lgl-short">
       <div className="lgl-stay">
-        <h2 id="lgl-short" className="lgl-hand">{look.short[lang]}</h2>
+        <h2 id="lgl-short" className="lgl-hand">
+          <Stretch>{look.short[lang]}</Stretch>
+        </h2>
         <div className="lgl-window">
           {look.steps.map((s, i) => (
             <div key={i} className="lgl-step" data-on={i === step || undefined}>
               <p className="lgl-name">{s.name[lang]}</p>
-              <h3>{s.title[lang]}</h3>
+              <h3>
+                <Stretch>{s.title[lang]}</Stretch>
+              </h3>
               <p>{s.body[lang]}</p>
               <span className="lgl-cube" aria-hidden="true">{STEP_ICONS[i]}</span>
             </div>
@@ -134,39 +143,10 @@ function Short() {
   );
 }
 
-const two = (i: number) => String(i + 1).padStart(2, "0");
-
 function Details({ kind }: { kind: LegalKind }) {
   const lang = useSiteLang();
   const doc = LEGAL_DOCS[kind];
   const other: LegalKind = kind === "privacy" ? "terms" : "privacy";
-  const text = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLOListElement>(null);
-  /* the part being read: the last one whose title has passed the top third of the screen. The dot beside the contents goes
-     down with the reading (--at: 3.5 is halfway through the fourth part) */
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    const parts = [...(text.current?.querySelectorAll("section") ?? [])];
-    let asked = 0;
-    const read = () => {
-      asked = 0;
-      const line = innerHeight * 0.35;
-      const i = Math.max(0, parts.findLastIndex((p) => p.getBoundingClientRect().top <= line));
-      const box = parts[i]?.getBoundingClientRect();
-      const done = box && i < parts.length - 1 ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
-      list.current?.style.setProperty("--at", (i + done).toFixed(3));
-      setAt(i);
-    };
-    const ask = () => void (asked ||= requestAnimationFrame(read));
-    ask();
-    addEventListener("scroll", ask, { passive: true });
-    addEventListener("resize", ask);
-    return () => {
-      cancelAnimationFrame(asked);
-      removeEventListener("scroll", ask);
-      removeEventListener("resize", ask);
-    };
-  }, []);
   return (
     <div className="lgl-details">
       <div className="lgl-head">
@@ -174,27 +154,14 @@ function Details({ kind }: { kind: LegalKind }) {
         <p className="lgl-intro"><LegalText text={doc.intro[lang]} /></p>
         <p className="lgl-draft">{LEGAL_WORDS.draft[lang]}</p>
       </div>
-      <nav className="lgl-toc" aria-label={LEGAL_WORDS.contents[lang]}>
-        <p className="lgl-small">{LEGAL_WORDS.contents[lang]}</p>
-        {/* on a phone the list folds under this line, so the text starts sooner; the list stands beside it, not in it, so
-            wider screens show it whatever its state, with no script (legal.css) */}
-        <details className="lgl-fold">
-          <summary>
-            {LEGAL_WORDS.contents[lang]}
-            <Icon><path d="M12 5V19M5 12H19" /></Icon>
-          </summary>
-        </details>
-        <ol ref={list} style={{ "--n": doc.sections.length } as React.CSSProperties}>
-          {doc.sections.map((s, i) => (
-            <li key={i}><a href={`#part-${i + 1}`} aria-current={i === at ? "true" : undefined}><i>{two(i)}</i>{s.title[lang]}</a></li>
-          ))}
-        </ol>
-      </nav>
-      <div ref={text} className="lgl-text">
+      <LegalContents parts={doc.sections.map((s, i) => ({ id: `part-${i + 1}`, title: s.title[lang] }))} />
+      <div className="lgl-text">
         {doc.sections.map((sec, i) => (
           <section key={i} id={`part-${i + 1}`}>
-            <span className="lgl-no" aria-hidden="true">{two(i)}</span>
-            <h2>{sec.title[lang]}</h2>
+            <PartNumber i={i} />
+            <h2>
+              <Stretch>{sec.title[lang]}</Stretch>
+            </h2>
             {sec.body.map((b, j) =>
               "list" in b ? (
                 <ul key={j}>{b.list.map((x, k) => <li key={k}><LegalText text={x[lang]} /></li>)}</ul>
@@ -204,7 +171,7 @@ function Details({ kind }: { kind: LegalKind }) {
             )}
           </section>
         ))}
-        <p className="lgl-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={`{${other}}`} /></p>
+        <p className="lgl-also">{LEGAL_WORDS.seeAlso[lang]} <LegalText text={lang === "ar" ? `{${other}}، {usage}` : `{${other}}, {usage}`} /></p>
       </div>
     </div>
   );
@@ -229,7 +196,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   const doc = LEGAL_DOCS[kind];
   return (
     <>
-      <SiteMeta page={{ title: { en: `Bastah | ${doc.title.en}`, ar: `بسطة | ${doc.title.ar}` }, description: doc.description }} />
+      <SiteMeta page={{ title: { en: brandLast(doc.title.en, "en"), ar: brandLast(doc.title.ar, "ar") }, description: doc.description }} />
       <Nav />
       <main id="main" data-lang-fade>
         <LegalArticle kind={kind} />

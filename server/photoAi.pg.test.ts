@@ -192,7 +192,7 @@ describe.skipIf(!ok)("Improve photo on a local Postgres", () => {
     }
   });
 
-  it("a store on its free start has Basic's photos", async () => {
+  it("a store on its free start has Start's photos", async () => {
     await setting({ limits: { basic: 7, growth: 8, pro: 9 } });
     expect((await info(await merchant(null))).limit).toBe(7);
   });

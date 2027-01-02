@@ -11,7 +11,8 @@ import { isStoreAddress, pageAccess } from "./safe";
 /* The first thing on every page (app/layout.tsx). It says who is here before any page reads its data, and draws the
    merchant's part (DemoBoot.tsx: his session's check, notes and toasts, "open in another tab", the tour's bar). That part
    is big, and a website page or a store is mostly opened by visitors with nothing for it to do, so it is not in this file:
-   - the merchant's pages (app/(merchant)) bring it with them, so it is there from their first moment;
+   - the merchant's pages (app/(merchant), and signing in: app/(signin)) bring it with them, so it is there from their
+     first moment;
    - on any other page it is loaded only when a merchant, a guest or the tour is here (accountMarks.ts merchantHere).
    Drawn from here either way, so it stays as it is while the pages change. */
 
@@ -37,7 +38,8 @@ export function Boot() {
   const path = usePageAddress();
   /* (a store at its merchant's own domain is at "/": only the page's own address tells it from Bastah's home page) */
   const store = isStoreAddress(path);
-  const brought = useSelectedLayoutSegment() === "(merchant)";
+  const folder = useSelectedLayoutSegment();
+  const brought = folder === "(merchant)" || folder === "(signin)";
   if (typeof window !== "undefined" && !store && !notMerchantPage()) {
     installTour();
     /* each account's own store (not while the tour runs) */

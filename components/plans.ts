@@ -1,5 +1,10 @@
-/* Bastah's plans (owner, 22 Dec 2026): Basic, Growth and Pro. The one place that says what each plan has, for the server
+/* Bastah's plans (owner, 22 Dec 2026), cheapest first: Start, Launch and Growth («البداية»، «الانطلاقة»، «النمو»). The one place that says what each plan has, for the server
    and the pages alike: no React, no database.
+
+   - Their ids in the code and the database are older than their names (owner, 1 Jan 2027: only the names changed): "basic"
+     is Start, "growth" is Launch and "pro" is Growth. The names are written in PLAN_NAMES alone; a sentence takes them from
+     there (planPhrase, plansWithText).
+   - The free start is "the free period" / «الفترة المجانية» on the pages, so nobody takes it for the plan «البداية».
 
    - The prices and numbers are Diwan's (platform setting "plans", PLANS_DEFAULT until saved); which features each plan
      has too (`features`). A number of 0 means the plan does not have that feature at all.
@@ -63,7 +68,7 @@ export const PLANS_DEFAULT: PlansSetting = {
     growth: { price: 19.99, products: 1_000, pictureMb: 1_000, campaignEmails: 5_000, cartReminders: 1, reportMonths: 0 },
     pro: { price: 39.99, products: 2_000, pictureMb: 3_000, campaignEmails: 40_000, cartReminders: 3, reportMonths: 0 },
   },
-  /* the free start has Basic's features and limits (owner, 22 Dec 2026) */
+  /* the free start has Start's features and limits (owner, 22 Dec 2026) */
   fallback: "basic",
   features: {
     ownDomain: "growth",
@@ -95,7 +100,7 @@ const WARN_DAYS_MAX = 30;
 export const PLAN_NUMBER_MAX: PlanNumbers = { price: 1_000, products: 20_000, pictureMb: 20_000, campaignEmails: 1_000_000, cartReminders: 3, reportMonths: 120 };
 
 /** What a plan has or doesn't have */
-const PLAN_FEATURES = [
+export const PLAN_FEATURES = [
   "campaigns",
   "cartReminders",
   "ownDomain",
@@ -347,6 +352,8 @@ export type MerchantPlan = {
   /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
       checked, never to pay */
   checking: boolean;
+  /** the last transfer he sent for a plan was refused, and nothing was paid since: he is never told that he didn't pay */
+  refused: boolean;
   /** published and not closed by him (StorePlanRow live), so "your store stays open" is only said of an open one */
   live: boolean;
   limits: PlanNumbers;
@@ -361,7 +368,7 @@ export type MerchantPlan = {
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false, refused = false): MerchantPlan {
   const plan = planIn(s, row);
   const renewal = renewalOf(s, row, today);
   const more = (key: keyof MerchantPlan["more"]) => planWithMore(s, plan, key);
@@ -377,6 +384,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     renewal,
     /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
     checking: checking || renewal?.state === "held",
+    refused,
     live: row.live === true,
     limits: s.plans[plan],
     pictureBytes: pictureBytes(s, plan),
@@ -395,10 +403,11 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
 
 /* ---------- words ---------- */
 
+/** The plans' names (owner, 1 Jan 2027). The top plan's name was the middle one's before: «النمو» / "Growth" is "pro" here. */
 export const PLAN_NAMES: Record<PlanId, Record<Lang, string>> = {
-  basic: { en: "Basic", ar: "الأساسية" },
-  growth: { en: "Growth", ar: "النمو" },
-  pro: { en: "Pro", ar: "الاحترافية" },
+  basic: { en: "Start", ar: "البداية" },
+  growth: { en: "Launch", ar: "الانطلاقة" },
+  pro: { en: "Growth", ar: "النمو" },
 };
 /** Each feature as the pages name it */
 export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
@@ -413,12 +422,20 @@ export const FEATURE_NAMES: Record<PlanFeature, Record<Lang, string>> = {
   reportProfit: { en: "Costs and profit", ar: "التكاليف والربح" },
   busiestTimes: { en: "Your busiest times", ar: "أكثر الأوقات ازدحامًا" },
   reportFiles: { en: "Report files", ar: "ملفات التقارير" },
-  claudeConnect: { en: "Bastah in Claude", ar: "بسطة في Claude" },
+  claudeConnect: { en: "Bastah in Claude, ChatGPT and Perplexity", ar: "بسطة في Claude وChatGPT وPerplexity" },
   googleAnalytics: { en: "Google Analytics", ar: "Google Analytics" },
   metaPixel: { en: "Meta Pixel", ar: "بكسل ميتا" },
   priority: { en: "Priority support", ar: "أولوية الدعم" },
 };
 
-/** The plan inside a sentence: "the Growth plan" / «باقة النمو» */
-export const planPhrase = (plan: PlanId, lang: Lang): string =>
-  lang === "ar" ? (plan === "growth" ? `باقة ${PLAN_NAMES.growth.ar}` : `الباقة ${PLAN_NAMES[plan].ar}`) : `the ${PLAN_NAMES[plan].en} plan`;
+/** The plan inside a sentence: "the Launch plan" / «باقة الانطلاقة» */
+export const planPhrase = (plan: PlanId, lang: Lang): string => (lang === "ar" ? `باقة ${PLAN_NAMES[plan].ar}` : `the ${PLAN_NAMES[plan].en} plan`);
+
+/** The plans that have a feature, for the website's sentences, after "on" / «في»: "the Launch and Growth plans" /
+    «باقتَي الانطلاقة والنمو», "the Growth plan" / «باقة النمو», "every plan" / «كل الباقات» */
+export function plansWithText(feature: PlanFeature, lang: Lang, s: PlansSetting = PLANS_DEFAULT): string {
+  const names = PLAN_IDS.filter((p) => allows(s, p, feature)).map((p) => PLAN_NAMES[p][lang]);
+  if (names.length === PLAN_IDS.length) return lang === "ar" ? "كل الباقات" : "every plan";
+  if (names.length === 1) return lang === "ar" ? `باقة ${names[0]}` : `the ${names[0]} plan`;
+  return lang === "ar" ? `باقتَي ${names.join(" و")}` : `the ${names.join(" and ")} plans`;
+}

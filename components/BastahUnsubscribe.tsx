@@ -7,7 +7,7 @@ import { brandName } from "./content";
 import { usePageTitle } from "./pageTitle";
 import { noteUndone, Problem, ReasonLine, undoneHere, useReason } from "./unsubscribeParts";
 import { UNSUB_REASONS, UNSUB_REASON_WORDS, type UnsubReason, type UnsubText } from "./merchantCampaignRules";
-import { LangSwitch, usePrefs } from "./Prefs";
+import { LangSwitch, usePrefs, usePrefsReady } from "./Prefs";
 
 /* The page "Stop Bastah's marketing emails" in a campaign from Bastah's team leads to (app/unsubscribe/bastah,
    server/merchantCampaigns.ts), and where a mail app's own "Unsubscribe" leads when it opens the address in a browser.
@@ -16,7 +16,8 @@ import { LangSwitch, usePrefs } from "./Prefs";
    them as it loads, then says "You're unsubscribed" with Bastah's team's message under it (changed in Diwan, Marketing >
    Campaigns to merchants), an "Undo" that turns them on again for that same account, and an optional reason in one line
    (Diwan sees counts per reason only). It opens in the language of the email the link came from (signed in the link),
-   without keeping that as the visitor's choice; the site's language switch changes it in place like on any page. After
+   without keeping that as the visitor's choice; the site's language switch changes it in place like on any page, and in the
+   address too (&l=), so a reload keeps it. After
    an "Undo", a reload of this tab doesn't stop them again (kept in this tab only); a fresh open of the email's link
    does. His account's own emails (sign-in codes, new orders, tickets) are not marketing and still come. A link that
    isn't a real one says so and does nothing. */
@@ -67,17 +68,31 @@ export function BastahUnsubscribe(props: { token: string; linkLang: "ar" | "en";
   const { token, linkLang, text } = props;
   const { lang, setLang } = usePrefs();
   const w = words[lang];
-  usePageTitle(`${brandName(lang)} | ${w.title}`);
+  usePageTitle(`${w.title} | ${brandName(lang)}`);
   /* the email's language first (quietly: not kept as the visitor's choice); hidden until then, so it never flashes in
      another */
   const [shown, setShown] = useState(false);
-  const opened = useRef(false);
+  /* the language this address opens in; not before the visitor's own has been read, which would then take its place */
+  const opens = useRef<"ar" | "en" | null>(null);
+  const ready = usePrefsReady();
   useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
+    if (!ready || opens.current) return;
+    opens.current = linkLang;
     setLang(linkLang, { quiet: true });
     setShown(true);
-  }, [linkLang, setLang]);
+  }, [linkLang, setLang, ready]);
+  /* switched: a reload opens the page in the language he chose (Unsubscribe.tsx does the same) */
+  useEffect(() => {
+    if (!shown || lang === opens.current) return;
+    opens.current = lang;
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set("l", lang);
+      window.history.replaceState(window.history.state, "", u.toString());
+    } catch {
+      /* the words changed; the address may stay */
+    }
+  }, [lang, shown]);
 
   const [state, setState] = useState<State>("working");
   const [busy, setBusy] = useState<Action | null>(null);

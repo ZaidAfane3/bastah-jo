@@ -8,6 +8,7 @@ import { onAccountChange } from "../accountChange";
 import { BastahLogo } from "../BastahLogo";
 import { leaveFirst } from "../leaveGuard";
 import { tabState } from "../oneTab";
+import type { Msg } from "../message";
 import { usePrefs } from "../Prefs";
 import { getNotifications, markRead, notificationLink, notificationsComplete, onNotificationsChange, refreshServerNotifications } from "../notifications";
 import { jodText, MERCHANT_MONEY } from "../moneyText";
@@ -37,8 +38,10 @@ type ToastTone = "good" | "bad" | "warn" | "info" | "none";
 export type ToastInput = {
   /** a toast with the same key takes the place of the one showing (that one leaves) */
   key?: string;
-  title: React.ReactNode;
-  sub?: React.ReactNode;
+  /** the words. One that stays longer than a moment gives how to say them (message.ts), so a switch of the language
+      changes them too */
+  title: React.ReactNode | Msg;
+  sub?: React.ReactNode | Msg;
   /** the icon's colour and shape: good ✓ (default), bad !, warn !, info i, none (no icon) */
   tone?: ToastTone;
   /** an icon of its own instead of the tone's */
@@ -143,12 +146,15 @@ export function ToastHost() {
   return owner === me ? <Stack /> : null;
 }
 
+/* a toast's words as its version: the same in both languages, so a switch of the language is not a new toast */
+const wordsOf = (x: React.ReactNode | Msg) => (typeof x === "function" ? x("en") : typeof x === "string" ? x : "");
+
 /** A toast that shows while this is on the page (and `show` is not false): for a note a page keeps in its own state. It
     goes when this goes. A new `version` (by default its words, when they are text) brings it in as a new toast in
     front; the one before stays tucked behind it for a moment (LINGER_MS) and goes by itself. */
 export function StackToast({ show = true, version, ...t }: ToastInput & { show?: boolean; version?: string | number }) {
   const base = useId();
-  const v = version ?? `${typeof t.title === "string" ? t.title : ""}|${typeof t.sub === "string" ? t.sub : ""}`;
+  const v = version ?? `${wordsOf(t.title)}|${wordsOf(t.sub)}`;
   const key = `${t.key ?? base}:${v}`;
   const latest = useRef(t);
   latest.current = t;
@@ -388,6 +394,8 @@ function Card({
   const tone = t.order ? "order" : t.tone ?? "good";
   const icon = t.order ? <BastahLogo variant="mark" height={22} hidden /> : t.icon ?? TONE_ICON[tone as ToastTone];
   const action = typeof t.action === "function" ? t.action({ left }) : t.action;
+  const title = typeof t.title === "function" ? t.title(lang) : t.title;
+  const sub = typeof t.sub === "function" ? t.sub(lang) : t.sub;
   const closeLabel = t.closeLabel ?? (lang === "ar" ? "إغلاق" : "Close");
 
   return (
@@ -414,8 +422,8 @@ function Card({
           </span>
         )}
         <div className="tst-text">
-          <b className="tst-title">{t.title}</b>
-          {t.sub && <div className="tst-sub">{t.sub}</div>}
+          <b className="tst-title">{title}</b>
+          {sub && <div className="tst-sub">{sub}</div>}
         </div>
         {action}
         {closable && (

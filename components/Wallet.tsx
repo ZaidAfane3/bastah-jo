@@ -37,6 +37,7 @@ import { EmptyState } from "./dash/EmptyState";
 import { Jod } from "./Jod";
 import { PAY_WORDS } from "./orderWords";
 import { calm } from "./playOnce";
+import { TitleWords } from "./Stretch";
 
 /* The merchant's Wallet («المحفظة»): his store's money, as the owner approved it on 12 Dec 2026 (the mock-up's
    words, word for word). Customers pay him directly; Bastah never holds their money. His
@@ -409,8 +410,7 @@ export function Wallet() {
               {t("المحفظة", "Wallet")}
             </p>
             <h1 className="wl-title">
-              {t("أموال متجرك، ", "Your store's money, ")}
-              <em>{t("بوضوح", "clearly")}</em>
+              <TitleWords before={t("أموال متجرك، ", "Your store's money, ")} accent={t("بوضوح", "clearly")} />
             </h1>
             <p className="wl-sub">{t("كل ما دفعه عملاؤك، وبأي طريقة دفعوا.", "Everything your customers paid, and how they paid.")}</p>
             {/* what is counted (server/wallet.ts): the orders of his online store only */}

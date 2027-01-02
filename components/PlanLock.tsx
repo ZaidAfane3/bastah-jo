@@ -21,27 +21,28 @@ export function LockIcon({ size = 22 }: { size?: number }) {
 
 export const planLockWords = {
   en: {
-    title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].en}: in ${plan ? planPhrase(plan, "en") : "a higher plan"}`,
+    title: (feature: PlanFeature, plan: PlanId | null, name = FEATURE_NAMES[feature].en) => `${name}: in ${plan ? planPhrase(plan, "en") : "a higher plan"}`,
     chip: (plan: PlanId | null) => (plan ? `In ${planPhrase(plan, "en")}` : "In a higher plan"),
     upgrade: "Upgrade",
     /* the end of a sentence that offers it beside something else */
     orUpgrade: " or upgrade",
   },
   ar: {
-    title: (feature: PlanFeature, plan: PlanId | null) => `${FEATURE_NAMES[feature].ar}: ضمن ${plan ? planPhrase(plan, "ar") : "باقة أعلى"}`,
+    title: (feature: PlanFeature, plan: PlanId | null, name = FEATURE_NAMES[feature].ar) => `${name}: ضمن ${plan ? planPhrase(plan, "ar") : "باقة أعلى"}`,
     chip: (plan: PlanId | null) => (plan ? `ضمن ${planPhrase(plan, "ar")}` : "ضمن باقة أعلى"),
     upgrade: "رقِّ باقتك",
     orUpgrade: " أو رقِّ باقتك",
   },
 };
 
-export function PlanLock({ lang, feature, plan, text, className = "", style }: { lang: Lang; feature: PlanFeature; plan: PlanId | null; text?: string; className?: string; style?: React.CSSProperties }) {
+/** `name`: what it is called here, when it isn't the feature's own name */
+export function PlanLock({ lang, feature, name, plan, text, className = "", style }: { lang: Lang; feature: PlanFeature; name?: string; plan: PlanId | null; text?: string; className?: string; style?: React.CSSProperties }) {
   const w = planLockWords[lang];
   return (
     <section role="note" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[18px] border border-dk-line bg-card p-5 ${className}`} style={style}>
       <LockIcon size={28} />
       <div className="min-w-0 flex-1 basis-[220px]">
-        <p className="text-[15px] font-bold text-fg">{w.title(feature, plan)}</p>
+        <p className="text-[15px] font-bold text-fg">{w.title(feature, plan, name)}</p>
         {text && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{text}</p>}
       </div>
       <Link href={payPlanHref(plan)} className={dkBtn("ink", "sm")}>

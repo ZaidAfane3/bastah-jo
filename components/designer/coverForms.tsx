@@ -198,7 +198,7 @@ export function HeroBackgrounds({ lang, id, settings, onChange }: { lang: Lang; 
   const pickPhoto = async (file: File | undefined, key?: number) => {
     if (!file) return;
     const pick = key === undefined ? 0 : (picks.current[key] = (picks.current[key] ?? 0) + 1);
-    const { url, note } = await readPicture(file, lang);
+    const { url, note } = await readPicture(file);
     if (!alive.current || (key !== undefined && picks.current[key] !== pick)) return;
     setBad(note);
     setHeld(null);
@@ -223,7 +223,7 @@ export function HeroBackgrounds({ lang, id, settings, onChange }: { lang: Lang; 
     const i = key === undefined ? cur.length : keysNow.current.indexOf(key);
     /* its background was removed meanwhile, or others filled the list */
     if (i < 0) return;
-    if (key === undefined && (cur.length >= 6 || cur.filter((b) => b.kind === "image").length >= 4)) return setBad({ tone: "warn", text: cur.length >= 6 ? limitWords[lang].backgrounds.full(6) : coverPicsFull[lang](4) });
+    if (key === undefined && (cur.length >= 6 || cur.filter((b) => b.kind === "image").length >= 4)) return setBad({ tone: "warn", text: (l) => (cur.length >= 6 ? limitWords[l].backgrounds.full(6) : coverPicsFull[l](4)) });
     const old = key === undefined ? undefined : cur[i];
     const backgrounds: HeroBg[] = old ? cur.map((b, j) => (j === i ? { ...b, image: url, pos: undefined } : b)) : [...cur, { kind: "image", color: "", image: url }];
     const next = { ...now, backgrounds };

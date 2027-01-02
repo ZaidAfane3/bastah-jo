@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { brandName } from "../content";
+import { useMsg } from "../message";
 import { onCategoryRenames } from "../categoryChanges";
 import { refreshCatalog, useCatalog } from "../catalog";
 import { demoActive, setOwnCopy } from "../demoSandbox";
@@ -494,7 +495,7 @@ export function Designer() {
   /* The name being typed to save this design as a theme (null: the form is closed) */
   const [themeName, setThemeName] = useState<string | null>(null);
   /* The name of the theme in use, as My themes shows it (his own name for it, a saved design's name, or the theme's) */
-  const [activeTheme, setActiveTheme] = useState("");
+  const [activeTheme, setActiveTheme] = useMsg(lang);
   /* the theme this page is (or is built over): the options of a theme show only while that theme is used */
   const [usingTheme, setUsingTheme] = useState("");
   /* read again whenever the design on screen becomes the store's own once more (see "Load the newest design") */
@@ -503,7 +504,7 @@ export function Designer() {
     if (staffStorePage()) return setUsingTheme(defaultTheme.id);
     const s = loadThemeState();
     const id = themeInUse(s);
-    setActiveTheme(s.names?.[id] || s.custom.find((c) => c.id === id)?.name || findTheme(id)?.name[lang] || "");
+    setActiveTheme((l) => s.names?.[id] || s.custom.find((c) => c.id === id)?.name || findTheme(id)?.name[l] || "");
     setUsingTheme(baseTheme(id));
   }, [lang]);
   const design = useKind("design", mine);
@@ -1636,7 +1637,7 @@ export function Designer() {
     if (r.result === "refused" && r.code === "too-big") return tellNote("design-too-big");
     if (r.result === "refused" && (r.picture === "day" || r.picture === "full")) return tellNote(`media-${r.picture}`);
     /* it stays until he closes it or saves again: a phone has no other word that this is not saved */
-    toast({ key: "designer-save", title: notKept[lang][r.result], tone: "bad", duration: null, closable: true });
+    toast({ key: "designer-save", title: (l) => notKept[l][r.result], tone: "bad", duration: null, closable: true });
   };
   /* Sends the design as it is now, and gives whether it was kept. `asDraft`: the store can't open yet. */
   const sendDesign = (asDraft: boolean): Promise<boolean> => {

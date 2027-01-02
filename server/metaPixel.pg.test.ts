@@ -59,7 +59,7 @@ describe.skipIf(!ok)("Meta Pixel on a local Postgres", () => {
   }, 120_000);
   afterAll(async () => void (await pool?.end()));
 
-  it("Growth and Pro save it, and the public store gets it; taken away, it is gone from the store", async () => {
+  it("Launch and Growth save it, and the public store gets it; taken away, it is gone from the store", async () => {
     for (const plan of ["growth", "pro"] as const) {
       const s = await store(plan);
       expect(await s.shown()).toBeUndefined();
@@ -71,7 +71,7 @@ describe.skipIf(!ok)("Meta Pixel on a local Postgres", () => {
     }
   });
 
-  it("Basic and the free start are refused, and nothing is kept", async () => {
+  it("Start and the free start are refused, and nothing is kept", async () => {
     for (const plan of ["basic", null] as const) {
       const s = await store(plan);
       expect(await s.put(ID)).toMatchObject({ status: 403, body: { result: "plan", plan: "growth" } });

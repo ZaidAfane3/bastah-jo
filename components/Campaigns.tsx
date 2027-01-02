@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { campaignLang, EVERYONE, UNSUB_REASONS } from "./campaignRules";
+import { useMsg, type Msg } from "./message";
 import { brandName, type Lang } from "./content";
 import { countNum } from "./arCount";
 import { DashboardBar } from "./DashboardBar";
@@ -17,7 +18,7 @@ import { PLANS_DEFAULT } from "./plans";
 import { usePlan } from "./planClient";
 import { PlanLock } from "./PlanLock";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { calm, usePlay } from "./playOnce";
 import { cmFunnelPath, sharePct } from "./campaignFunnel";
 import "./campaignsList.css";
@@ -79,14 +80,14 @@ export function Campaigns() {
   const [moreFailed, setMoreFailed] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [delFailed, setDelFailed] = useState<{ id: string; text: string } | null>(null);
+  const [delFailed, setDelFailed] = useState<{ id: string; text: Msg } | null>(null);
   /* the form: a new campaign (null id) or a draft; the details of one that started */
   const [form, setForm] = useState<{ draft: Full | null } | null>(null);
   const [viewing, setViewing] = useState<Full | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   /* the campaign asked for last: the answer about an earlier one opens nothing over it */
   const asked = useRef(0);
-  const [openFail, setOpenFail] = useState("");
+  const [openFail, setOpenFail] = useMsg(lang);
   const reading = useRef(0);
   const shownRows = useRef(rows);
   shownRows.current = rows;
@@ -185,10 +186,10 @@ export function Campaigns() {
       void refresh();
     } else if (r?.data.result === "not-draft") {
       /* it started meanwhile (another tab): its row shows it as it is now, with no Delete */
-      setDelFailed({ id, text: c.delStarted });
+      setDelFailed({ id, text: (l) => copy[l].delStarted });
       void readRow(id);
       void refresh();
-    } else setDelFailed({ id, text: r && c.why[String(r.data.result)] ? c.why[String(r.data.result)] : whyRefused(lang, r) || c.delFail });
+    } else setDelFailed({ id, text: (l) => (r && copy[l].why[String(r.data.result)]) || whyRefused(l, r) || copy[l].delFail });
   };
 
   /* a campaign's texts, for the form (a draft) or its details */
@@ -203,7 +204,7 @@ export function Campaigns() {
     const r = await call(`/api/campaigns/${encodeURIComponent(x.id)}`, "GET");
     if (n !== asked.current) return;
     setOpening(null);
-    if (r?.status !== 200 || !r.data.campaign) return setOpenFail(whyOf(c, lang, r));
+    if (r?.status !== 200 || !r.data.campaign) return setOpenFail((l) => whyOf(copy[l], l, r));
     const full = r.data.campaign as Full;
     if (full.status === "draft") setForm({ draft: full });
     else setViewing(full);
@@ -268,8 +269,7 @@ export function Campaigns() {
               {c.eyebrow}
             </span>
             <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-              {c.head.title}
-              <span className={accent(lang)}>{c.head.accent}</span>
+              <TitleWords before={c.head.title} accent={c.head.accent} />
               <InfoNote title={marketingNotes.campaigns.title[lang]} text={marketingNotes.campaigns[lang]} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>
@@ -360,7 +360,7 @@ export function Campaigns() {
                     busy={opening === x.id}
                     asking={asking === x.id}
                     deleting={deleting === x.id}
-                    delFailed={delFailed?.id === x.id ? delFailed.text : ""}
+                    delFailed={delFailed?.id === x.id ? delFailed.text(lang) : ""}
                     tour={live === false}
                     onOpen={() => void open(x)}
                     onAsk={() => { setAsking(x.id); setDelFailed(null); }}

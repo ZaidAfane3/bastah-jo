@@ -2,7 +2,8 @@
 
 import { useSiteLang } from "@/components/useSiteContent";
 import { MARKETING as C, MARKETING_META } from "./marketingContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { BrowserShot, Pic, RowText } from "./solutionsB";
 import { CouponsCard, HeroArt } from "./solutionsBLive";
 
@@ -13,7 +14,7 @@ export function MarketingPage() {
   const lang = useSiteLang();
   return (
     <>
-      <PageHero crumbs={[{ label: MARKETING_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} />
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: MARKETING_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} />
       <HeroArt kind="burst" />
       <BrowserShot url="bastah.co/marketing">
         <Pic name={`abandoned-carts-${lang}`} widths={[800, 1600]} sizes="(max-width: 1240px) 100vw, 1200px" alt={C.hero.alt[lang]} width={1600} height={1000} eager />
@@ -39,6 +40,7 @@ export function MarketingPage() {
         </div>
       </section>
       <PageFaq items={C.faq} />
+      <PageLinks path="/solutions/marketing" />
       <PageCta />
     </>
   );

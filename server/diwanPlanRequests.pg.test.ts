@@ -93,7 +93,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     expect(JSON.stringify(r)).not.toContain("@shop.test");
     expect((await answerTo(a.id, { confirm: true, until: a.until })).status).toBe(200);
     expect(await row()).toBeUndefined();
-    /* the plan he is on goes on, and Pro waits for it to end */
+    /* the plan he is on goes on, and Growth waits for it to end */
     expect(await shopNow(a.shop)).toMatchObject({ plan: "growth", until: at(20), next_plan: "pro", next_months: 1 });
   });
 
@@ -112,7 +112,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
     await pool.query(`UPDATE accounts SET lang = 'en' WHERE id = $1`, [b.shop]);
     expect((await answerTo(b.id, { confirm: true, until: b.until })).status).toBe(200);
     const says = (words: string) => sent.filter((m) => m.text.includes(words)).length;
-    await vi.waitFor(() => expect([says(`آخر يوم مدفوع هو ${dateText(a.until, "ar", "day")}.`), says(`the Basic plan.\nIts last paid day is ${dateText(b.until, "en", "day")}.`)]).toEqual([1, 1]));
+    await vi.waitFor(() => expect([says(`آخر يوم مدفوع هو ${dateText(a.until, "ar", "day")}.`), says(`the Start plan.\nIts last paid day is ${dateText(b.until, "en", "day")}.`)]).toEqual([1, 1]));
   });
 
   it("a renewal goes on from the last paid day and keeps the day the plan began", async () => {
@@ -407,7 +407,7 @@ describe.skipIf(!ok)("a plan's CliQ transfer in Diwan", () => {
 
   it("by hand for another plan than the transfer asks for: nothing saved and the plan told, then as he decides", async () => {
     for (const reference of ["", "typed"]) {
-      /* he paid for Pro; the form has the plan he is on */
+      /* he paid for Growth; the form has the plan he is on */
       const a = await ask("pro", { plan: "growth", paidUntil: at(20) });
       const form = { amount: PLANS_DEFAULT.plans.pro.price, plan: "growth", reference: reference && a.reference.toLowerCase() };
       expect(await byHand(a, form)).toEqual({ status: 409, body: { result: "other-plan", plan: "pro", until: a.until, starts: at(21) } });

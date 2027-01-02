@@ -3,10 +3,10 @@
    Owner's final art, 16 Dec 2026: everything from here to the "wiring" block below is copied byte for byte from the
    owner's spec. Its hex colours are the owner's art (allowed here, like
    emails and print pages); do not "fix" them to tokens, merge layers, change numbers or rewrite the keyframes. */
-.lr { box-sizing: border-box; background: #1F0433; border-radius: 28px; padding: 26px 36px 18px; color: #FFFFFF; font-family: "Readex Pro", system-ui, sans-serif; }
+.lr { box-sizing: border-box; background: #1F0433; border-radius: 28px; padding: 26px 36px 18px; color: #FFFFFF; font-family: var(--font-sans), system-ui, sans-serif; }
 .lr-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .lr-title { margin: 0; font-size: 24px; line-height: 34px; font-weight: 700; }
-.lr-store { color: #AE72FF; font-family: "El Messiri", "Readex Pro", sans-serif; }
+.lr-store { color: #AE72FF; }
 .lr-side { display: flex; align-items: center; gap: 18px; min-height: 42px; }
 .lr-count { font-size: 19px; line-height: 28px; font-weight: 700; }
 .lr-count b { font-weight: 700; }
@@ -91,9 +91,6 @@
 }
 
 /* ---- wiring into the app (not the owner's art) ---- */
-/* the app's fonts come from next/font, whose family names are hashed: the same two fonts, through their variables */
-.lr { font-family: var(--font-sans), system-ui, sans-serif; }
-.lr-store { font-family: var(--font-messiri), var(--font-sans), sans-serif; }
 /* a length of ribbon opens its step, as the old track's step icons did (the demo's own rule) */
 .lr-seg { cursor: pointer; }
 /* each step name is its step's link (as on the old track) */

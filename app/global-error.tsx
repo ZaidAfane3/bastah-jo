@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LoadErrorPage, savedPrefs } from "@/components/LoadError";
+import { sans } from "./bastahFont";
 import "./globals.css";
 
 /* When even the site's frame fails (app/layout.tsx; every other failure is app/error.tsx's): this page replaces the
@@ -10,7 +11,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   const [prefs] = useState(savedPrefs);
   return (
     <html lang={prefs.lang} dir={prefs.lang === "ar" ? "rtl" : "ltr"}>
-      <body>
+      <body className={`${sans.variable} font-sans`}>
         <LoadErrorPage error={error} lang={prefs.lang} />
       </body>
     </html>

@@ -14,7 +14,7 @@ const ACCOUNT = "990021";
    and one customer who bought by email; nothing else */
 const answer = async (sql: string): Promise<Rows> => {
   const s = sql.replace(/\s+/g, " ");
-  /* its plan has campaigns (a store with no plan has Basic's features: none) */
+  /* its plan has campaigns (a store with no plan has Start's features: none) */
   if (s.includes("SELECT plan, plan_since")) return { rows: [{ plan: "pro" }] };
   if (/FROM shops WHERE lower\(slug\)/.test(s)) return { rows: [{ account_id: ACCOUNT, slug: "held-shop", status: "active", paused: false, published: true }] };
   if (/FROM shops s LEFT JOIN store_data/.test(s)) return { rows: [{ slug: "held-shop", name: "Held shop", status: "active", setup: null }] };

@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { syncOnOpen } from "./accounts";
 import { merchantPart, notMerchantPage } from "./Boot";
-import { isSitePage } from "./safe";
+import { isSignUpPage, isSitePage } from "./safe";
+import { inLang } from "./site/sitePages";
 import { carryTour, demoActive, dropCarryFromAddress, endDemo, guideStoreOn, tourLang } from "./demoSandbox";
 import { installDemoIfActive, reseedDemo } from "./tourStart";
 import { usePrefs, usePrefsReady } from "./Prefs";
@@ -38,7 +39,7 @@ function useFormLock(on: boolean, lang: "en" | "ar") {
 
     const lock = () => {
       /* The sign-up page is where the tour ends, so its form stays usable */
-      if (window.location.pathname.startsWith("/signup")) return;
+      if (isSignUpPage(window.location.pathname)) return;
       document.querySelectorAll<HTMLFormElement>("form").forEach((form) => {
         form.dataset.demoLock = "1";
         /* a form marked data-demo-quiet says it itself (a one-row form the note would squeeze into: StoreLink.tsx) */
@@ -154,7 +155,7 @@ function DemoBoot() {
   return (
     <div role="status" data-undo-avoid className={`demo-pill dash fixed ${inDesigner ? "bottom-20" : "bottom-4"} start-1/2 z-[70] flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl bg-brand-dark px-4 py-2.5 text-white shadow-2xl ring-1 ring-white/15 rtl:translate-x-1/2`}>
       <div className="flex gap-2">
-        <button type="button" onClick={() => endDemo("/signup")} className={create}>{w.create}</button>
+        <button type="button" onClick={() => endDemo(inLang("/signup", lang))} className={create}>{w.create}</button>
         <button type="button" onClick={() => endDemo()} className={end}>{w.end}</button>
       </div>
     </div>
@@ -165,7 +166,7 @@ merchantPart(DemoBoot);
 
 /** The tour bar under the dashboard's top bar. It hides the floating one while it is on the page. */
 export function DemoStrip() {
-  const { on, w } = useTour();
+  const { on, lang, w } = useTour();
   useEffect(() => {
     if (!on) return;
     document.documentElement.dataset.demoStrip = "1";
@@ -178,7 +179,7 @@ export function DemoStrip() {
   return (
     <div role="status" className="dash flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-brand-dark px-5 py-2 text-white md:px-10">
       <div className="flex gap-2">
-        <button type="button" onClick={() => endDemo("/signup")} className={create}>{w.create}</button>
+        <button type="button" onClick={() => endDemo(inLang("/signup", lang))} className={create}>{w.create}</button>
         <button type="button" onClick={() => endDemo()} className={end}>{w.end}</button>
       </div>
     </div>

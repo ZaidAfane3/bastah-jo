@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { AI_APP_IDS, AI_APPS } from "@/components/aiApps";
 import { planPhrase } from "@/components/plans";
 import { baseOf, readerOf, SCOPE } from "@/server/connect/access";
 import { knownVersion, reply } from "@/server/connect/rpc";
@@ -7,7 +8,7 @@ import { planHas, planOf, planRefusal } from "@/server/plans";
 
 export const dynamic = "force-dynamic";
 
-/* «بسطة في Claude»: where Claude reads a merchant's store (server/connect). It carries a token he allowed, never his sign-in
+/* «بسطة في Claude», ChatGPT and Perplexity: where a merchant's own AI app reads their store (server/connect). It carries a token he allowed, never his sign-in
    cookie: a page open in his browser can't ask here for him. Every answer is made for the one store the token is for. */
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 const refuse = (req: NextRequest, had: boolean) =>
@@ -15,11 +16,14 @@ const refuse = (req: NextRequest, had: boolean) =>
     "WWW-Authenticate": `Bearer ${had ? 'error="invalid_token", ' : ""}resource_metadata="${baseOf(req)}/.well-known/oauth-protected-resource/api/mcp", scope="${SCOPE}"`,
   });
 
+/* the web pages that may ask from a browser: the apps' own */
+const PAGES = new Set(AI_APP_IDS.flatMap((id) => AI_APPS[id].callbacks.map((c) => new URL(c).origin)));
+
 export const POST = guarded(async (req) => {
   /* a web page of another site has nothing to ask here */
   const origin = req.headers.get("origin");
-  if (origin && origin !== "https://claude.ai" && origin !== baseOf(req)) return json({ error: "forbidden" }, 403);
-  /* every merchant's Claude comes from the same few addresses: a ceiling against floods only */
+  if (origin && !PAGES.has(origin) && origin !== baseOf(req)) return json({ error: "forbidden" }, 403);
+  /* every merchant's AI app comes from the same few addresses: a ceiling against floods only */
   if (tooMany(req, "mcp", 6000, 10)) return json({ error: "slow-down" }, 429, { "Retry-After": "60" });
   const token = /^Bearer ([\w-]+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? "";
   const who = token ? await readerOf(token) : null;

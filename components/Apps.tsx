@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { AI_APP_IDS, AI_APPS, type AiAppId } from "./aiApps";
 import { AppAccess } from "./AppAccess";
-import { APPS, appPath, type AppId, type StoreApp } from "./appsList";
-import { CLAUDE_STAR, SHOW_CLAUDE_ICON } from "./claudeConnect";
+import { aiOf, APPS, appPath, type AppId, type StoreApp } from "./appsList";
+import { SHOW_CLAUDE_ICON } from "./claudeConnect";
 import type { ConnectionsState } from "./claudeConnections";
-import { ClaudeBody, CLAUDE_AT } from "./ClaudeSettings";
+import { AiAppBody, aiAt } from "./ClaudeSettings";
 import { brandName, type Lang } from "./content";
 import { dkBtn, TextLink } from "./dash/Button";
 import { DkIcon } from "./dash/Icon";
@@ -20,12 +21,12 @@ import { payPlanHref } from "./planPay";
 import type { PlanId } from "./plans";
 import { usePrefs } from "./Prefs";
 import { Skeleton } from "./Skeleton";
-import { connectionWords, useConnections } from "./useConnections";
+import { connectionWords, onlyOf, useConnections } from "./useConnections";
 import { whyRefused } from "./whyRefused";
 import { thumbArea } from "./touchArea";
 
 /* «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026): a card for each app (appsList.ts), and a page for each one
-   (/apps/<id>) with what it does and, on the same page, where he connects it (Claude: ClaudeSettings.tsx, Google Analytics:
+   (/apps/<id>) with what it does and, on the same page, where he connects it (the AI apps: ClaudeSettings.tsx, Google Analytics:
    GoogleAnalyticsForm.tsx, Meta Pixel: MetaPixelForm.tsx). This is the only place they are connected (owner, 30 Dec 2026). */
 
 const words = {
@@ -54,9 +55,12 @@ const metaLogo = (
     <path d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z" />
   </svg>
 );
+/* eslint-disable-next-line @next/next/no-img-element -- a small fixed logo, the company's own drawing as it is */
+const aiLogo = (id: AiAppId) => <img src={AI_APPS[id].mark} alt="" className="h-[54%] w-[54%]" />;
 const LOGOS: Record<AppId, React.ReactNode> = {
-  /* eslint-disable-next-line @next/next/no-img-element -- a small fixed logo */
-  claude: SHOW_CLAUDE_ICON ? <img src={CLAUDE_STAR} alt="" className="h-[54%] w-[54%]" /> : <DkIcon name="chat" size={28} />,
+  claude: SHOW_CLAUDE_ICON ? aiLogo("claude") : <DkIcon name="chat" size={28} />,
+  chatgpt: aiLogo("chatgpt"),
+  perplexity: aiLogo("perplexity"),
   "meta-pixel": metaLogo,
   "google-analytics": analyticsLogo,
 };
@@ -71,14 +75,21 @@ const Logo = ({ id, size }: { id: AppId; size: string }) => <span className={`gr
     paused for every store. `from`: the plan that has it, for `plan`. */
 type Stands = { is: "ready" | "on" | "plan" | "off" | "rest" | null; from: PlanId | null };
 type AllStand = Record<AppId, Stands>;
-const claudeStands = (s: ConnectionsState): Stands =>
-  s.is !== "ready" ? { is: null, from: null } : { is: s.answer.apps.length ? "on" : s.answer.allowed ? "ready" : "plan", from: s.answer.from };
+/* an AI app stands by its own connections alone */
+const aiStands = (all: ConnectionsState, ai: AiAppId): Stands => {
+  const s = onlyOf(all, ai);
+  return s.is !== "ready" ? { is: null, from: null } : { is: s.answer.apps.length ? "on" : s.answer.allowed ? "ready" : "plan", from: s.answer.from };
+};
 const analyticsStands = (s: AnalyticsState): Stands =>
   s.is !== "ready" ? { is: null, from: null } : { is: !s.allowed ? "plan" : !s.offered ? "rest" : analyticsWorks(s) ? "on" : s.id ? "off" : "ready", from: s.from };
 /** Each app by its own answer */
 const pixelStands = (s: PixelState): Stands =>
   s.is !== "ready" ? { is: null, from: null } : { is: !s.allowed ? "plan" : !s.live ? "rest" : !s.id ? "ready" : s.on ? "on" : "off", from: s.from };
-const standsOf = (claude: ConnectionsState, analytics: AnalyticsState, pixel: PixelState): AllStand => ({ claude: claudeStands(claude), "google-analytics": analyticsStands(analytics), "meta-pixel": pixelStands(pixel) });
+const standsOf = (connections: ConnectionsState, analytics: AnalyticsState, pixel: PixelState): AllStand => ({
+  ...(Object.fromEntries(AI_APP_IDS.map((ai) => [ai, aiStands(connections, ai)])) as Record<AiAppId, Stands>),
+  "google-analytics": analyticsStands(analytics),
+  "meta-pixel": pixelStands(pixel),
+});
 /** The same in words: a plan without it names the plan that has it */
 const sayStands = (s: Stands, lang: Lang) => (s.is === "plan" ? planLockWords[lang].chip(s.from) : s.is && words[lang][s.is]);
 
@@ -134,14 +145,15 @@ export function AppPage({ app }: { app: StoreApp }) {
   const { lang } = usePrefs();
   const w = words[lang];
   const { id } = app;
-  const claude = id === "claude";
-  const { state, going, home, askOff, retry, box: question } = useConnections(lang);
+  const ai = aiOf(id);
+  const { state: connections, going, home, askOff, retry, box: question } = useConnections(lang);
   const analytics = useGoogleAnalytics();
   const pixel = usePixelSettings();
-  const all = standsOf(state, analytics.state, pixel.state);
+  const all = standsOf(connections, analytics.state, pixel.state);
   const stands = all[id];
-  /* the connections are Claude's: another app's page shows none of them */
-  const made = claude && state.is === "ready" ? state.answer.apps : [];
+  /* the connections are the AI apps', each page with its own: another app's shows none of them */
+  const state = ai && onlyOf(connections, ai);
+  const made = state?.is === "ready" ? state.answer.apps : [];
   /* of several, the newest use; 0: none was used */
   const lastUsed = Math.max(0, ...made.map((a) => (a.usedAt ? Date.parse(a.usedAt) : 0)));
   const busy = made.length === 1 && going.includes(made[0].id);
@@ -169,9 +181,9 @@ export function AppPage({ app }: { app: StoreApp }) {
             {/* so one he removed inside Claude is easy to notice: an app may not tell Bastah it was removed */}
             {made.length > 0 && <p className="mt-2 text-[13px] text-muted">{lastUsed ? connectionWords[lang].used(agoText(lastUsed, lang)) : connectionWords[lang].unused}</p>}
             <p className="mt-3 max-w-[460px] leading-relaxed text-muted">{app.line[lang]}</p>
-            {made.length > 0 && state.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
-            {claude && state.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full max-md:h-[44px] max-md:w-[160px]" />}
-            {claude && state.is === "failed" && (
+            {made.length > 0 && state?.is === "ready" && !state.answer.allowed && <p className="mt-2 max-w-[460px] text-sm font-semibold leading-relaxed">{w.paused}</p>}
+            {state?.is === "loading" && <Skeleton className="mt-5 h-[38px] w-40 !rounded-full max-md:h-[44px] max-md:w-[160px]" />}
+            {state?.is === "failed" && (
               <div role="alert" className="mt-4 max-w-[460px]">
                 <p className="text-sm font-semibold leading-relaxed">{whyRefused(lang, state.said) || connectionWords[lang].failed}</p>
                 {/* the button goes while it is read again: the focus waits on the app's name */}
@@ -187,7 +199,7 @@ export function AppPage({ app }: { app: StoreApp }) {
                 </button>
               </div>
             )}
-            {claude && state.is === "ready" && (
+            {ai && state?.is === "ready" && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 {/* connected before, and his plan no longer has it: the way back to it stays beside Disconnect */}
                 {made.length > 0 && !state.answer.allowed && (
@@ -202,7 +214,7 @@ export function AppPage({ app }: { app: StoreApp }) {
                   </button>
                 )}
                 {made.length !== 1 && (
-                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : made.length ? CLAUDE_AT.apps : CLAUDE_AT.connect} className={dkBtn(made.length && !state.answer.allowed ? "ghost" : "ink", "md", "min-w-[160px] justify-center")}>
+                  <Link href={stands.is === "plan" ? payPlanHref(state.answer.from) : made.length ? aiAt(ai).apps : aiAt(ai).connect} className={dkBtn(made.length && !state.answer.allowed ? "ghost" : "ink", "md", "min-w-[160px] justify-center")}>
                     {made.length ? w.manage : stands.is === "plan" ? planLockWords[lang].upgrade : w.connect}
                   </Link>
                 )}
@@ -219,7 +231,7 @@ export function AppPage({ app }: { app: StoreApp }) {
         </section>
 
         {/* set up here, on its own page */}
-        {claude && <ClaudeBody lang={lang} state={state} going={going} onDisconnect={askOff} />}
+        {ai && state && <AiAppBody ai={ai} lang={lang} state={state} going={going} onDisconnect={askOff} />}
         {id === "google-analytics" && (
           <div className="mt-[18px]">
             <GoogleAnalyticsForm lang={lang} state={analytics.state} onRetry={analytics.retry} onSaved={analytics.onSaved} />
@@ -244,7 +256,7 @@ export function AppPage({ app }: { app: StoreApp }) {
                 </li>
               ))}
             </ul>
-            {claude && (
+            {ai && (
               <>
                 <h2 className="mt-6 text-[17px] !font-bold">{w.access}</h2>
                 <AppAccess lang={lang} className="mt-3" />

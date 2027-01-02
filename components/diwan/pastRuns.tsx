@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { fromJordanBox } from "../jordanTime";
-import { Btn, useT, chip } from "./ui";
+import { Btn, useDiwanMsg, useT, chip, type DiwanMsg } from "./ui";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import { WhenBox } from "./WhenBox";
 
@@ -36,13 +36,13 @@ export function RunTabs({ view, setView, label }: { view: RunView; setView: (v: 
 }
 
 /** "Start again" under one of the past: the button, then the question with an optional new end. Its old end has passed
-    (or it was ended), so the end starts empty: no end unless one is chosen. `start` sends it and gives an error or "". */
-export function StartAgain({ note, start }: { note: string; start: (endsAt: string | null) => Promise<string> }) {
+    (or it was ended), so the end starts empty: no end unless one is chosen. `start` sends it and gives an error (how to say it) or "". */
+export function StartAgain({ note, start }: { note: string; start: (endsAt: string | null) => Promise<DiwanMsg | ""> }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const id = useId();
   const ask = useAskUnsaved("again");
   useUnsaved(open ? end : null, 0, busy, "again");
@@ -51,7 +51,7 @@ export function StartAgain({ note, start }: { note: string; start: (endsAt: stri
   const go = async () => {
     setErr("");
     const endsAt = fromJordanBox(end);
-    if (endsAt && new Date(endsAt) <= new Date()) return setErr(t("The new end must be later than now.", "يجب أن تكون النهاية الجديدة بعد الآن."));
+    if (endsAt && new Date(endsAt) <= new Date()) return setErr((t) => t("The new end must be later than now.", "يجب أن تكون النهاية الجديدة بعد الآن."));
     setBusy(true);
     const e = await start(endsAt);
     setBusy(false);

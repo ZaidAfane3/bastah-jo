@@ -19,7 +19,7 @@
   border-radius: 22px;
   background: #FFFFFF;
   color: var(--rb-ink);
-  font-family: var(--font-alexandria), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 /* The ribbon is drawn here, behind the words. --rb-room is the width it must leave free in the middle. */
 .rb-ribbon {

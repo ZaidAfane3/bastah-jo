@@ -5,7 +5,7 @@
    so the browser and the server can share them. */
 
 import { isJordanNumber } from "./phone";
-import { sitePageOf } from "./site/sitePages";
+import { inLang, sitePageOf, twinPageOf } from "./site/sitePages";
 
 /* ============================== uploads ============================== */
 
@@ -685,6 +685,8 @@ const PAGES_ADDED_LATER = [
   "connect",
   /* the dashboard's Apps page (app/(merchant)/apps), added 2026-12-29 */
   "apps",
+  /* Bastah's usage policy (app/usage-policy), added 2027-01-01 */
+  "usage-policy",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -696,14 +698,17 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return", "connect", "apps",
+  "store-design", "invoice", "pricing", "return", "connect", "apps", "usage-policy",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,
-    the terms and the example store address's page. Not a page of the merchant's dashboard: a signed-out tab is not sent from it to sign in (accounts.ts),
+    the terms, the usage policy and the example store address's page. Not a page of the merchant's dashboard: a signed-out tab is not sent from it to sign in (accounts.ts),
     and it never takes the account's one working tab (oneTab.ts). */
 export const isSitePage = (pathname: string): boolean =>
-  ["/", "/en", "/privacy", "/terms", "/your-store"].includes(pathname.replace(/(.)\/+$/, "$1")) || sitePageOf(pathname) !== null;
+  sitePageOf(pathname) !== null || ["/privacy", "/terms", "/usage-policy", "/your-store"].includes(twinPageOf(pathname) ?? "");
+
+/** The page for signing up and in, in either language (/signup, /en/signup) */
+export const isSignUpPage = (pathname: string): boolean => twinPageOf(pathname) === "/signup";
 
 /* The merchant's dashboard: the pages (and every page under them) only a signed-in merchant may open. Each one shows
    that merchant's own store, so a visitor with no session is sent to sign in (middleware.ts before the page is sent,
@@ -741,7 +746,7 @@ export function pageAccess(pathname: string, search: string | URLSearchParams): 
 }
 
 /** The sign-in form, coming back to `next` (a page's path and query) once signed in (SignupForm.tsx, dashboardNext) */
-export const signInAddress = (next: string) => `/signup?tab=login&next=${encodeURIComponent(next)}`;
+export const signInAddress = (next: string, lang: "ar" | "en" = "ar") => inLang(`/signup?tab=login&next=${encodeURIComponent(next)}`, lang);
 
 /** The page to go to after signing in, from the sign-in form's ?next=: only a dashboard page of this same site (never
     another site, "//host", a backslash trick, or a page that isn't the merchant's), else null */

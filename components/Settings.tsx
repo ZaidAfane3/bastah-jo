@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMsgs, type Msg, type Msgs } from "./message";
 import { brandName, content } from "./content";
 import { pageTab } from "./pageStorage";
 import { inLang } from "./safeOrder";
@@ -320,8 +321,8 @@ export function Settings() {
   const [confirm, setConfirm] = useState("");
   /* the password typed in the box that opens under Phone and Email when either changes */
   const [contactPw, setContactPw] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [toast, setToast] = useState("");
+  const [errors, setErrors] = useMsgs(lang);
+  const [toast, setToast] = useState<{ text: Msg } | null>(null);
   /* the note says something went through (a green tick) or that something did not (a red mark) */
   const [toastOk, setToastOk] = useState(true);
   /* signed in (not the tour): the profile is Bastah's, saved on the server */
@@ -333,11 +334,11 @@ export function Settings() {
   const [emailWait, setEmailWait] = useState<EmailWait | null>(null);
   /* the note at the bottom: a new note ends the one before it, timer and all (an older timer never cuts a newer note short) */
   const toastTimer = useRef(0);
-  const flash = (text: string, ms = 3000, ok = false) => {
+  const flash = (text: Msg, ms = 3000, ok = false) => {
     window.clearTimeout(toastTimer.current);
-    setToast(text);
+    setToast({ text });
     setToastOk(ok);
-    toastTimer.current = window.setTimeout(() => setToast(""), ms);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   };
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const l = live[lang];
@@ -407,7 +408,7 @@ export function Settings() {
 
   /* typing in a field clears its own mistake at once; Phone and Email also clear the
      password box's */
-  const clearError = (...keys: string[]) => setErrors((x) => (keys.some((k) => x[k]) ? { ...x, ...Object.fromEntries(keys.map((k) => [k, ""])) } : x));
+  const clearError = (...keys: string[]) => setErrors((x) => (keys.some((k) => x[k]) ? { ...x, ...Object.fromEntries(keys.map((k) => [k, undefined])) } : x));
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => {
     setP((old) => ({ ...old, [key]: value }));
     clearError(key, ...(key === "phone" || key === "email" ? ["contactPw"] : []));
@@ -420,12 +421,12 @@ export function Settings() {
 
   const save = async () => {
     if (saving.state === "loading") return;
-    const e: Record<string, string> = {};
-    if (visibleLength(p.name) < 2) e.name = s.errors.name;
+    const e: Msgs = {};
+    if (visibleLength(p.name) < 2) e.name = (x) => content[x].settings.errors.name;
     /* a name over the limit is refused, never cut */
-    else if (lineLength(p.name) > ACCOUNT_LIMITS.name) e.name = nameTooLong(ACCOUNT_LIMITS.name)[lang];
-    if (!emailOf(p.email)) e.email = s.errors.email;
-    if (!isJordanMobile(p.phone)) e.phone = phoneError[lang];
+    else if (lineLength(p.name) > ACCOUNT_LIMITS.name) e.name = (x) => nameTooLong(ACCOUNT_LIMITS.name)[x];
+    if (!emailOf(p.email)) e.email = (x) => content[x].settings.errors.email;
+    if (!isJordanMobile(p.phone)) e.phone = (x) => phoneError[x];
 
     /* Signed out or in the tour, passwords are only checked, never stored. Signed in, the server changes it. */
     /* a new email or mobile (what the account signs in with) is kept by the server only with the current password */
@@ -434,18 +435,18 @@ export function Settings() {
     const changing = current !== "" || next !== "" || confirm !== "";
     /* a new email or mobile needs his password: the box under them, or the current password of a password change made
        in the same save */
-    if (identity && !changing && isBlank(contactPw)) e.contactPw = l.contactPwWrong;
+    if (identity && !changing && isBlank(contactPw)) e.contactPw = (x) => live[x].contactPwWrong;
     /* the password that proves it is him, and the field a wrong one is said under */
     const idPw = !changing || !isBlank(contactPw) ? contactPw : current;
     const idField = !changing || !isBlank(contactPw) ? "contactPw" : "current";
     if (changing) {
-      if (isBlank(current)) e.current = s.errors.current;
+      if (isBlank(current)) e.current = (x) => content[x].settings.errors.current;
       const pw = passwordProblem(next);
-      if (pw) e.next = pw === "short" ? s.errors.short : passwordError[pw][lang];
-      else if (next !== confirm) e.confirm = s.errors.mismatch;
+      if (pw) e.next = (x) => (pw === "short" ? content[x].settings.errors.short : passwordError[pw][x]);
+      else if (next !== confirm) e.confirm = (x) => content[x].settings.errors.mismatch;
     }
     /* the first field with a mistake comes into view with the cursor in it */
-    const showErrors = (found: Record<string, string>) => {
+    const showErrors = (found: Msgs) => {
       setErrors(found);
       const first = (["name", "phone", "email", "contactPw", "current", "next", "confirm"] as const).find((k) => found[k]);
       if (!first) return false;
@@ -479,31 +480,31 @@ export function Settings() {
          again", and the field or the note says why */
       let reached = false;
       /* a refusal after the password was changed says the password did change (the fields are empty by then) */
-      const stop = (found: Record<string, string>) => {
+      const stop = (found: Msgs) => {
         showErrors(found);
-        if (pwChanged) flash(l.pwChangedOnly, 8000);
+        if (pwChanged) flash((x) => live[x].pwChangedOnly, 8000);
       };
-      const stopNote = (text: string) => flash(pwChanged ? `${l.pwChangedOnly} ${text}` : text, pwChanged ? 9000 : 5000);
+      const stopNote = (text: Msg) => flash(pwChanged ? (x) => `${live[x].pwChangedOnly} ${text(x)}` : text, pwChanged ? 9000 : 5000);
       try {
         /* a new password with a new email or mobile: those are checked first (the password, and that no other account has
            them), so a refused email never leaves the password changed behind it */
         if (changing && identity && unsurePw.current !== JSON.stringify([current, next])) {
           const c = await merchantCall("/api/account", "PUT", { ...changes, password: idPw, check: true, lang });
-          if (c?.data.result === "password-needed") return void showErrors({ [idField]: l.contactPwWrong });
-          if (c?.data.result === "wrong-password") return void showErrors({ [idField]: l.wrongCurrent });
-          if (c?.data.result === "taken") return void showErrors({ email: l.takenEmail });
-          if (c?.data.result === "taken-phone") return void showErrors({ phone: l.takenPhone });
-          if (c?.data.result === "invalid") return void showErrors({ name: s.errors.name });
-          if (c?.status === 429) return flash(l.slow, 5000);
-          if (c?.status !== 200) return flash(whyRefused(lang, c) || l.failed, 5000);
+          if (c?.data.result === "password-needed") return void showErrors({ [idField]: (x) => live[x].contactPwWrong });
+          if (c?.data.result === "wrong-password") return void showErrors({ [idField]: (x) => live[x].wrongCurrent });
+          if (c?.data.result === "taken") return void showErrors({ email: (x) => live[x].takenEmail });
+          if (c?.data.result === "taken-phone") return void showErrors({ phone: (x) => live[x].takenPhone });
+          if (c?.data.result === "invalid") return void showErrors({ name: (x) => content[x].settings.errors.name });
+          if (c?.status === 429) return flash((x) => live[x].slow, 5000);
+          if (c?.status !== 200) return flash((x) => whyRefused(x, c) || live[x].failed, 5000);
         }
         if (changing) {
           const r = await merchantCall("/api/account/password", "POST", { current, next });
           unsurePw.current = !r || r.status >= 500 ? JSON.stringify([current, next]) : "";
-          if (r?.data.result === "wrong") return void showErrors({ current: l.wrongCurrent });
-          if (r?.data.result === "invalid") return void showErrors({ next: s.errors.short });
-          if (r?.status === 429) return flash(l.slow, 5000);
-          if (r?.status !== 200) return flash(whyRefused(lang, r) || l.failed, 5000);
+          if (r?.data.result === "wrong") return void showErrors({ current: (x) => live[x].wrongCurrent });
+          if (r?.data.result === "invalid") return void showErrors({ next: (x) => content[x].settings.errors.short });
+          if (r?.status === 429) return flash((x) => live[x].slow, 5000);
+          if (r?.status !== 200) return flash((x) => whyRefused(x, r) || live[x].failed, 5000);
           /* changed: the fields are emptied now, so a problem with the profile below never sends it again */
           pwChanged = true;
           emptyPasswords();
@@ -513,13 +514,13 @@ export function Settings() {
         try {
           /* the password as it is now: the new one when it was just changed above */
           const r = await merchantCall("/api/account", "PUT", { ...changes, ...(identity ? { password: changing ? next : idPw } : {}), lang });
-          if (r?.data.result === "password-needed") return void stop({ [idField]: l.contactPwWrong });
-          if (r?.data.result === "wrong-password") return void stop({ [idField]: l.wrongCurrent });
-          if (r?.data.result === "taken") return void stop({ email: l.takenEmail });
-          if (r?.data.result === "taken-phone") return void stop({ phone: l.takenPhone });
-          if (r?.data.result === "invalid") return void stop({ name: s.errors.name });
-          if (r?.status === 429) return stopNote(l.slow);
-          if (r?.status !== 200 || !r.data.profile) return stopNote(whyRefused(lang, r) || l.failed);
+          if (r?.data.result === "password-needed") return void stop({ [idField]: (x) => live[x].contactPwWrong });
+          if (r?.data.result === "wrong-password") return void stop({ [idField]: (x) => live[x].wrongCurrent });
+          if (r?.data.result === "taken") return void stop({ email: (x) => live[x].takenEmail });
+          if (r?.data.result === "taken-phone") return void stop({ phone: (x) => live[x].takenPhone });
+          if (r?.data.result === "invalid") return void stop({ name: (x) => content[x].settings.errors.name });
+          if (r?.status === 429) return stopNote((x) => live[x].slow);
+          if (r?.status !== 200 || !r.data.profile) return stopNote((x) => whyRefused(x, r) || live[x].failed);
           clean = cleanProfile(r.data.profile);
           if (before && clean.email !== before) takeEmail(before, clean.email);
           /* a new email waits for its code: the account (and these fields) keep the old one until then. The box asking
@@ -550,17 +551,17 @@ export function Settings() {
     if (!pwChanged) emptyPasswords();
     setContactPw((v) => (v === contactPw ? "" : v));
     /* a new password in the same save is said too */
-    const withPw = (text: string) => (changing ? `${text} ${l.pwAlso}` : text);
+    const withPw = (text: Msg): Msg => (changing ? (x) => `${text(x)} ${live[x].pwAlso}` : text);
     if (waiting) {
       const w = waiting;
       setEmailWait(w);
-      flash(withPw(w.step === "old" ? (w.sent ? l.oldWaiting : l.oldNotSent) : w.sent ? l.emailWaiting : l.emailNotSent), changing ? 9000 : 6000, w.sent);
+      flash(withPw((x) => (w.step === "old" ? (w.sent ? live[x].oldWaiting : live[x].oldNotSent) : w.sent ? live[x].emailWaiting : live[x].emailNotSent)), changing ? 9000 : 6000, w.sent);
       setTimeout(() => document.getElementById("email-change")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
       return;
     }
-    if (refused) return flash(withPw(refused === "locked" ? l.emailLocked : l.emailSlow), 9000);
+    if (refused) return flash(withPw(refused === "locked" ? (x) => live[x].emailLocked : (x) => live[x].emailSlow), 9000);
     /* every save ends with the note «تم حفظ الإعدادات.», or the longer one when the password changed too */
-    flash(changing && server ? l.savedPassword : s.saved, changing && server ? 5000 : 3000, true);
+    flash(changing && server ? (x) => live[x].savedPassword : (x) => content[x].settings.saved, changing && server ? 5000 : 3000, true);
   };
 
   /* the box closes by itself when what it waits for is gone: the email was taken by another account meanwhile (the field
@@ -568,9 +569,9 @@ export function Settings() {
   const endWait = (a: CodeAnswer): boolean => {
     if (a !== "taken" && a !== "gone") return false;
     setEmailWait(null);
-    if (a === "gone") flash(l.gone, 6000);
+    if (a === "gone") flash((x) => live[x].gone, 6000);
     else {
-      setErrors((x) => ({ ...x, email: l.takenNow }));
+      setErrors((was) => ({ ...was, email: (x) => live[x].takenNow }));
       const el = document.getElementById("set-email");
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.focus({ preventScroll: true });
@@ -590,10 +591,10 @@ export function Settings() {
     const email = r.data.email;
     if (r.data.waiting === true) {
       setEmailWait({ step: "new", email, to: email, sent: r.data.sent === "sent" });
-      flash(r.data.sent === "sent" ? l.approved : l.emailNotSent, 6000, r.data.sent === "sent");
+      flash(r.data.sent === "sent" ? (x) => live[x].approved : (x) => live[x].emailNotSent, 6000, r.data.sent === "sent");
     } else {
       setEmailWait(null);
-      flash(r.data.sent === "locked" ? l.emailLocked : l.emailSlow, 9000);
+      flash(r.data.sent === "locked" ? (x) => live[x].emailLocked : (x) => live[x].emailSlow, 9000);
     }
     return "ok";
   };
@@ -614,7 +615,7 @@ export function Settings() {
       setP((cur) => ({ ...cur, email }));
       setKept((k) => JSON.stringify({ ...(JSON.parse(k) as Profile), email }));
       setEmailWait(null);
-      flash(l.emailChanged(email), 5000, true);
+      flash((x) => live[x].emailChanged(email), 5000, true);
       return "ok";
     } finally {
       resume();
@@ -629,7 +630,7 @@ export function Settings() {
     const r = await merchantCall("/api/account/email", "POST", { cancel: true });
     if (r?.status === 200) return;
     setEmailWait((now) => now ?? was);
-    flash(whyRefused(lang, r) || l.failed, 5000);
+    flash((x) => whyRefused(x, r) || live[x].failed, 5000);
   };
 
   /* the email-change box and the cards after the form */
@@ -811,7 +812,7 @@ export function Settings() {
       </main>
 
       {/* the note, in the shared toast stack (components/dash/Toast.tsx): a green tick, or a red mark when something did not go through */}
-      {toast && <StackToast tone={toastOk ? "good" : "bad"} title={toast} />}
+      {toast && <StackToast tone={toastOk ? "good" : "bad"} title={toast.text} />}
     </div>
   );
 }

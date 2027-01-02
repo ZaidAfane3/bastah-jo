@@ -7,8 +7,9 @@ let lang: "en" | "ar" = "en";
 vi.mock("./Prefs", () => ({ usePrefs: () => ({ lang }) }));
 type Conn = import("./claudeConnections").ConnectionsState;
 type Said = import("./merchantApi").Said;
+type Ai = import("./aiApps").AiAppId;
 let claude: Conn;
-const made = (n: number, allowed = true): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
+const made = (n: number, allowed = true, of: Ai = "claude"): Conn => ({ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, of, app: "Claude", madeAt: "2026-12-20T10:00:00Z", usedAt: null })) } });
 vi.mock("./useConnections", async (real) => ({ ...(await real<typeof import("./useConnections")>()), useConnections: () => ({ state: claude, going: [], home: { current: null }, askOff: () => {}, retry: () => {}, box: null }) }));
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
 type Ga = import("./GoogleAnalyticsForm").AnalyticsState;
@@ -20,7 +21,7 @@ let px: Px;
 const meta = (over: Partial<Extract<Px, { is: "ready" }>> = {}): Px => ({ is: "ready", allowed: true, from: null, live: true, id: "", on: true, ...over });
 vi.mock("./MetaPixelForm", async (real) => ({ ...(await real<typeof import("./MetaPixelForm")>()), usePixelSettings: () => ({ state: px, retry: () => {}, keep: () => {} }) }));
 const { Apps, AppPage } = await import("./Apps");
-const { APPS, appOf } = await import("./appsList");
+const { aiOf, APPS, appOf } = await import("./appsList");
 const { agoText } = await import("./jordanTime");
 const { connectionWords } = await import("./useConnections");
 const { SettingsTop } = await import("./Settings");
@@ -56,15 +57,17 @@ describe("the Apps page", () => {
     }
   });
 
-  it("Claude is connected on its own page (its button goes down to the steps there), never in Settings", () => {
+  it("an AI app is connected on its own page (its button goes down to the steps there), never in Settings", () => {
     for (const l of ["en", "ar"] as const)
       for (const a of APPS) {
         const page = html(l, createElement(AppPage, { app: a }));
         for (const x of [a.name[l], a.about[l], ...a.gets[l]]) expect(page).toContain(x);
         const top = page.slice(0, page.indexOf("</section>"));
         expect(top).not.toContain(soon[l]);
-        expect(top.includes("dk-btn")).toBe(a.id === "claude");
-        for (const x of ['href="#connect-claude"', 'id="connect-claude"', MCP_ADDRESS]) expect(page.includes(x), `${a.id} ${x}`).toBe(a.id === "claude");
+        const ai = aiOf(a.id);
+        expect(top.includes("dk-btn")).toBe(!!ai);
+        expect(page.includes(MCP_ADDRESS), a.id).toBe(!!ai);
+        for (const x of ["claude", "chatgpt", "perplexity"]) for (const at of [`href="#connect-${x}"`, `id="connect-${x}"`]) expect(page.includes(at), `${a.id} ${at}`).toBe(a.id === x);
         /* its tabs: account, notifications, payments to Bastah */
         const settings = html(l, createElement(SettingsTop, { page: "account" }));
         expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([3, false]);
@@ -102,7 +105,7 @@ describe("the Apps page", () => {
       [meta({ id }), "Connected"],
       [meta({ id, on: false }), "Turned off"],
       [meta({ id, live: false }), "Paused for now"],
-      [meta({ id, allowed: false, from: "growth" }), "In the Growth plan"],
+      [meta({ id, allowed: false, from: "growth" }), "In the Launch plan"],
     ] as const) {
       px = state;
       expect(html("en", createElement(Apps)).split("<li ")[APPS.indexOf(app) + 1]).toContain(said);
@@ -124,7 +127,7 @@ describe("the Apps page", () => {
       [google({ id: ID, on: true }), "Connected"],
       [google({ id: ID }), "Turned off"],
       [google({ id: ID, on: true, offered: false }), "Paused for now"],
-      [google({ id: ID, on: true, allowed: false, from: "growth" }), "In the Growth plan"],
+      [google({ id: ID, on: true, allowed: false, from: "growth" }), "In the Launch plan"],
     ] as const) {
       ga = state;
       for (const x of [card(), page()]) expect(x, says).toContain(`>${says}<`);
@@ -161,7 +164,7 @@ describe("the Apps page", () => {
     expect(html("en", createElement(AppPage, { app: c })).split('id="claude-apps"')[1].split("</section>")[0].match(/>Disconnect</g)).toHaveLength(2);
     /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
     claude = made(0, false);
-    for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
+    for (const x of [card(), top()]) expect([x.includes("In the Launch plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
     /* the button pays for that plan (a plan that ended keeps what it has: never his own once more) */
     expect(top()).toMatch(/href="\/settings\/plan\?plan=growth"[^>]*>Upgrade</);
     claude = made(1, false);
@@ -170,6 +173,31 @@ describe("the Apps page", () => {
     for (const s of [{ is: "loading" }, { is: "failed", said: null }] as Conn[]) {
       claude = s;
       for (const x of [card(), top()]) expect(/>(Connected|Ready to connect|Connect|Disconnect)</.test(x)).toBe(false);
+    }
+  });
+
+  it("each AI app counts only its own connections, on its card and on its page", () => {
+    const ids = ["claude", "chatgpt", "perplexity"] as const;
+    for (const of of ids)
+      for (const n of [1, 2]) {
+        claude = made(n, true, of);
+        const cards = html("en", createElement(Apps)).split("<li ").slice(1);
+        for (const a of APPS.filter((x) => aiOf(x.id))) {
+          const his = a.id === of;
+          const page = html("en", createElement(AppPage, { app: a }));
+          const top = page.slice(0, page.indexOf("</section>"));
+          for (const x of [cards[APPS.indexOf(a)], top]) expect([x.includes(">Connected<"), x.includes(">Ready to connect<")], `${of} on ${a.id}`).toEqual([his, !his]);
+          expect([top.includes(">Disconnect<"), page.includes(`id="${a.id}-apps"`)]).toEqual([his && n === 1, his && n === 2]);
+        }
+      }
+    /* one of each: every page has its own and no list */
+    claude = made(1);
+    if (claude.is === "ready") claude.answer.apps = ids.map((of) => ({ id: of, of, app: of, madeAt: "2026-12-20T10:00:00Z", usedAt: null }));
+    for (const id of ids) {
+      const app = appOf(id);
+      if (!app) throw new Error("no such app");
+      const page = html("en", createElement(AppPage, { app }));
+      expect([page.match(/>Disconnect</g)?.length, page.includes("-apps\"")]).toEqual([1, false]);
     }
   });
 
@@ -185,14 +213,14 @@ describe("the Apps page", () => {
       }
   });
 
-  it("Claude's connection not read: its page says so with Try again, and the other apps' pages don't", () => {
+  it("the connections not read: each AI app's page says so with Try again, and the other apps' pages don't", () => {
     /* no internet, then an answer that isn't the list: the reason is the known one, or the page's own */
     for (const said of [null, { status: 500, data: {} }] as Said[]) {
       claude = { is: "failed", said };
       for (const l of ["en", "ar"] as const)
         for (const a of APPS) {
           const page = html(l, createElement(AppPage, { app: a }));
-          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(a.id === "claude");
+          for (const x of [whyRefused(l, said) || connectionWords[l].failed, `>${connectionWords[l].retry}<`, 'role="alert"']) expect(page.includes(x)).toBe(!!aiOf(a.id));
         }
     }
   });
@@ -207,7 +235,7 @@ describe("the Apps page", () => {
       expect(menuEntries(l).slice(-2).map((e) => e.href)).toEqual(["/reports", "/apps"]);
       expect(menuEntries(l).flatMap((e) => e.sub ?? []).some((s) => s.href === "/apps")).toBe(false);
     }
-    expect([pageAccess("/apps", ""), pageAccess("/apps/claude", "")]).toEqual(["merchant", "merchant"]);
+    expect(["/apps", "/apps/claude", "/apps/chatgpt", "/apps/perplexity"].map((p) => pageAccess(p, ""))).toEqual(Array(4).fill("merchant"));
     expect(APP_PAGES.has("apps") && isPlatformPage("apps")).toBe(true);
     vi.stubEnv("SEARCH_INDEXING", "on");
     expect(JSON.stringify(robots())).toContain('"/apps/"');

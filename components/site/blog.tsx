@@ -9,6 +9,7 @@ import { PageCta, PageHero, type Bi } from "./parts";
 import { inLang } from "./sitePages";
 import "./resources.css";
 import "./blog.css";
+import { Stretch } from "@/components/Stretch";
 
 /* The blog: /blog (the newest post large, the others as cards) and /blog/<slug> (one post, then others to read). The
    pages' server files give the posts (components/site/blogContent.ts); nothing here knows where they are kept. */
@@ -33,12 +34,15 @@ function Cover({ slug, alt, sizes, first }: { slug: string; alt: string; sizes: 
   );
 }
 
-/** "24 December 2026 · 3 min read". */
-function Facts({ date, minutes }: { date: string; minutes: Bi }) {
+/** "24 December 2026 · 3 min read"; with `updated`, "Last updated: 1 January 2027 · 3 min read" */
+function Facts({ date, updated, minutes }: { date: string; updated?: string; minutes: Bi }) {
   const lang = useSiteLang();
   return (
     <span className="bl__facts">
-      <time dateTime={date}>{dateText(date, lang, "day")}</time>
+      <span>
+        {updated && `${BLOG_WORDS.updated[lang]} `}
+        <time dateTime={updated ?? date}>{dateText(updated ?? date, lang, "day")}</time>
+      </span>
       <span aria-hidden="true">·</span>
       <span>{minutes[lang]}</span>
     </span>
@@ -111,7 +115,7 @@ export function BlogPostPage({ post, minutes, others }: { post: BlogPost; minute
         actions={false}
       >
         <div className="bl__byline">
-          <Facts date={post.date} minutes={minutes} />
+          <Facts date={post.date} updated={post.updated} minutes={minutes} />
         </div>
       </PageHero>
       <section className="sec bl-post">
@@ -120,14 +124,16 @@ export function BlogPostPage({ post, minutes, others }: { post: BlogPost; minute
             <Cover slug={post.slug} alt={post.coverAlt[lang]} sizes="(max-width: 860px) 100vw, 812px" first />
           </div>
           <article className="prose bl-post__text">
-            <PageBody text={text} />
+            <PageBody text={text} article />
           </article>
         </div>
       </section>
       {others.length > 0 && (
         <section className="sec sec--tight sec--soft">
           <div className="wrap">
-            <h2 className="h3">{BLOG_WORDS.more[lang]}</h2>
+            <h2 className="h3">
+              <Stretch>{BLOG_WORDS.more[lang]}</Stretch>
+            </h2>
             <div className="bl__grid">
               {others.map((p) => (
                 <PostCard key={p.slug} post={p} level="h3" />

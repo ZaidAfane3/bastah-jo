@@ -12,7 +12,7 @@ import { useSaveHold } from "../saveHold";
 import { daysGivenText } from "../arCount";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
-import { area, Btn, card, field, send, useApi, useT } from "./ui";
+import { area, Btn, card, field, send, useApi, useDiwanMsg, useT, type T } from "./ui";
 import { useUnsaved } from "./useUnsaved";
 
 /* «أيام إضافية» / "Extra days" on a store's page in Diwan (owner, 30 Dec 2026): free days for one store. 7, 14, 30 or a
@@ -36,7 +36,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
      typed here still goes by the older one, so a change made meanwhile is refused, not added to */
   const [was] = useState({ plan: plan.free ? null : plan.plan, last: plan.free ? plan.free.endsAt : plan.paidUntil });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useDiwanMsg();
   const hold = useSaveHold<HTMLElement>(busy);
   /* a second press before the first answer is ignored at once (the busy state can arrive a frame late) */
   const sending = useRef(false);
@@ -53,7 +53,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
   const gives = n && asked.data?.days === n && !asked.error && (asked.data.ends !== undefined) === back ? asked.data : null;
   const day = (d: string) => dateText(d, lang, "day");
 
-  const errors: Record<string, string> = {
+  const errorsIn = (t: T): Record<string, string> => ({
     "reason-needed": t("Write a reason (at least 5 characters).", "اكتب السبب (5 أحرف على الأقل)."),
     invalid: t("Check the fields.", "تحقق من الحقول."),
     "not-allowed": t("Your role can't do this.", "صلاحياتك لا تسمح بذلك."),
@@ -61,7 +61,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
     waiting: t("Its transfer for the renewal is still being checked. Answer it in Payments first, then give the days.", "ما زال تحويل تجديد الباقة قيد التحقق. أجب عنه في المدفوعات أولًا، ثم أعطِ الأيام."),
     "too-many": t("Fewer free days are left than that. Reload the page and try again.", "الأيام المجانية المتبقية أقل من ذلك. أعد تحميل الصفحة وحاول مجددًا."),
     date: t("The new last day has changed since. Check it above, then confirm again.", "تغيّر آخر يوم الجديد في هذه الأثناء. تحقق منه في الأعلى ثم أكّد من جديد."),
-  };
+  });
 
   const give = async () => {
     if (sending.current || !gives) return;
@@ -76,7 +76,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
       return done();
     }
     if (r.data?.result === "date") asked.reload();
-    setError(passwordAgainWords(t, r.data) ?? errors[r.data?.result] ?? saveFailWords(t, saveFail(r)));
+    setError((t) => passwordAgainWords(t, r.data) ?? errorsIn(t)[r.data?.result] ?? saveFailWords(t, saveFail(r)));
   };
 
   return (
@@ -164,7 +164,7 @@ export function ExtraDaysPanel({ shopId, plan, close, done }: { shopId: string; 
             </>
           ) : asked.error && !asked.loading ? (
             <p role="alert" className="text-red-600">
-              {errors[asked.error] ?? t("The new last day couldn't be worked out.", "تعذّر حساب آخر يوم الجديد.")}{" "}
+              {errorsIn(t)[asked.error] ?? t("The new last day couldn't be worked out.", "تعذّر حساب آخر يوم الجديد.")}{" "}
               <button type="button" onClick={asked.reload} className="font-semibold text-primary hover:underline">
                 {t("Try again", "حاول مجددًا")}
               </button>

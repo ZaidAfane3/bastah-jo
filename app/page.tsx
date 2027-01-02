@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HOME_LANGUAGES, HomePage } from "@/components/HomePage";
 import { shareMeta } from "@/components/shareMeta";
+import { SITE_DEFAULTS } from "@/components/siteContent";
 
 /* The page is made again at most once an hour, so the support email in its structured data (set by staff in Diwan >
    Platform settings) follows a change within the hour without asking the database on every visit. While the app is
@@ -8,11 +9,16 @@ import { shareMeta } from "@/components/shareMeta";
    visit after the hour. */
 export const revalidate = 3600;
 
+const title = SITE_DEFAULTS.seo.title.ar;
+const description = SITE_DEFAULTS.seo.description.ar;
+
 /* the one address search engines should keep for this page (also when it is opened as /?ref=... or /#faq), and its
    English twin */
 export const metadata: Metadata = {
+  title,
+  description,
   alternates: { canonical: "/", languages: HOME_LANGUAGES },
-  ...shareMeta({ title: "بسطة | أطلق متجرك الإلكتروني في دقائق", description: "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد.", url: "/" }),
+  ...shareMeta({ title, description, url: "/" }),
 };
 
 export default function Home() {

@@ -14,7 +14,7 @@ import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
 import { ContactButton } from "@/components/diwan/Contact";
 import { ShopAndOwner } from "@/components/diwan/shopBits";
 import { jordanDayKey, dateText } from "@/components/jordanTime";
-import { area, Badge, Btn, card, field, Loaded, LoadProblem, refusedWords, SaveBtn, send, useApi, useFmt, useStaff, useT } from "@/components/diwan/ui";
+import { area, Badge, Btn, card, field, Loaded, LoadProblem, refusedWords, SaveBtn, send, useApi, useFmt, useStaff, useDiwanMsg, useT } from "@/components/diwan/ui";
 import { useSaveState } from "@/components/saveState";
 import { StatefulButton } from "@/components/StatefulButton";
 import { ChatPaneSkeleton, ChatSkeleton } from "@/components/diwan/skeletons";
@@ -137,7 +137,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
   const [saving, setSaving] = useState<keyof Fields | null>(null);
   const savingRef = useRef<keyof Fields | null>(null);
   const [saved, setSaved] = useState<keyof Fields | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const shown: Fields = { status: pending.status ?? tk.status, priority: pending.priority ?? tk.priority, assignee: pending.assignee ?? tk.assigneeId ?? "" };
 
   /* Loads the ticket again without a loading screen: after each change, and each time the live stream (or its fallback
@@ -218,7 +218,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
       /* back to what is really saved */
       setPending((p) => ({ ...p, [k]: undefined }));
       setErr(
-        refusedWords(t, r) ??
+        (t) => refusedWords(t, r) ??
           (offline(r.status) || r.ok
             ? t("It could not be saved. Check the connection and try again.", "تعذّر الحفظ. تحقّق من الاتصال وحاول مرة أخرى.")
             : t("The change was not saved. Try again.", "لم يُحفظ التغيير. حاول مجددًا.")),
@@ -496,7 +496,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
       <div className="mb-5 mt-2 flex flex-wrap items-start gap-3">
         {/* what it is and its number: "Ticket #1001", "Bug report #1003", "Idea #1004" */}
         <span className="mt-0.5 whitespace-nowrap rounded-xl bg-primary/10 px-3 py-1.5 text-lg font-extrabold text-primary ring-1 ring-primary/25">
-          {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="font-mono">#{tk.number}</span>
+          {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="tabular-nums">#{tk.number}</span>
         </span>
         <div className="min-w-0 flex-1 max-sm:basis-full">
           <h1 className="break-words text-2xl font-bold">{tk.subject}</h1>
@@ -555,9 +555,9 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
   /* pictures still being read: Send waits for them, so a reply never goes without them */
   const [reading, setReading] = useState(0);
   /* why a picked picture was not added (too many, too big, a kind the server refuses): said, never dropped quietly */
-  const [picNote, setPicNote] = useState("");
+  const [picNote, setPicNote] = useDiwanMsg();
   const [busy, setBusy] = useState(() => !!sendingNow(number));
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   /* the box as it is now, for a send that ends after it changed */
   const inBox = useRef<TicketDraft>(draft);
   useEffect(() => {
@@ -598,7 +598,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
     if (!files) return;
     const all = Array.from(files);
     const list = all.slice(0, Math.max(0, 5 - pics.length - reading));
-    setPicNote(all.length > list.length ? t("A message has up to 5 pictures: the rest were not added.", "للرسالة 5 صور على الأكثر: لم تُضف البقية.") : "");
+    setPicNote((t) => all.length > list.length ? t("A message has up to 5 pictures: the rest were not added.", "للرسالة 5 صور على الأكثر: لم تُضف البقية.") : "");
     if (!list.length) return;
     setReading((n) => n + list.length);
     const picked = await Promise.all(list.map((f) => pickPicture(f, TICKET_PICTURE_RULE, 1600, "image/jpeg", 0.78)));
@@ -606,7 +606,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
     const read: string[] = [];
     for (const p of picked) {
       if ("url" in p && /^data:image\/(jpeg|png|webp);/.test(p.url)) read.push(p.url);
-      else setPicNote(uploadProblemFor("problem" in p ? p.problem : "type", TICKET_PICTURE_RULE, t("en", "ar") as "en" | "ar"));
+      else setPicNote((t) => uploadProblemFor("problem" in p ? p.problem : "type", TICKET_PICTURE_RULE, t("en", "ar") as "en" | "ar"));
     }
     /* another ticket was opened meanwhile: they join this ticket's draft */
     if (!shown.current) {
@@ -619,7 +619,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim() && !pics.length) return;
-    if (reading > 0) return setErr(t("Pictures are still loading. Send again in a moment.", "ما زالت الصور قيد التحميل. أرسل مرة أخرى بعد لحظة."));
+    if (reading > 0) return setErr((t) => t("Pictures are still loading. Send again in a moment.", "ما زالت الصور قيد التحميل. أرسل مرة أخرى بعد لحظة."));
     const sent: TicketDraft = { text, note, pics };
     const what = { body: text, internal: note, pictures: pics };
     let r: Awaited<ReturnType<typeof send>> = { ok: false, status: 0, data: null };
@@ -644,7 +644,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
     /* not sent: the text and pictures stay, to send again */
     if (!r.ok || r.data?.result !== "ok")
       return setErr(
-        r.data?.field === "pictures"
+        (t) => r.data?.field === "pictures"
           ? t("One of the pictures could not be sent. Remove it and try again.", "تعذّر إرسال إحدى الصور. احذفها وحاول مرة أخرى.")
           : offline(r.status) || r.ok
             ? note
@@ -802,7 +802,7 @@ function Composer({ number, canned, manage, onManage, onSent }: { number: number
 function CannedEditor({ initial, onSaved }: { initial: Canned[]; onSaved: () => void }) {
   const t = useT();
   const [list, setList] = useState<Canned[]>(initial);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useDiwanMsg();
   /* the saved list these came from, and a newer one another staff member saved meanwhile */
   const [was, setWas] = useState<Canned[]>(initial);
   const [newer, setNewer] = useState<Canned[] | null>(null);
@@ -825,7 +825,7 @@ function CannedEditor({ initial, onSaved }: { initial: Canned[]; onSaved: () => 
       setWas(r.data.replies);
     }
     setMsg(
-      ok
+      (t) => ok
         ? ""
         : r.status === 400
           ? t("Not saved: each one needs a title and a text in at least one language.", "لم يُحفظ: كل رد يحتاج عنوانًا ونصًا بلغة واحدة على الأقل.")

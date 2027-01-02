@@ -78,10 +78,12 @@ const config: Config = {
         "sf-text": mix("sf-text"),
         "sf-primary": mix("sf-primary"),
       },
-      /* the dashboard's two faces: Readex Pro for titles and buttons, IBM Plex Sans Arabic for text */
+      /* titles and text are both in Bastah's own font, Thmanyah Sans */
       fontFamily: {
-        display: ["var(--font-sans)", "var(--font-plex)", "system-ui", "sans-serif"],
-        body: ["var(--font-plex)", "var(--font-sans)", "system-ui", "sans-serif"],
+        /* `font-sans` too: Tailwind's own is the computer's font (the sign-up page was in Segoe UI) */
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
+        body: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       /* "transition" also carries `scale`, so the press in globals.css eases on every button that already has a
          transition, without touching its hover lift (scale and transform add up) */

@@ -5,8 +5,9 @@ import { SITE_HOST } from "@/components/siteAddress";
 import { open } from "../crypto";
 import { db } from "../db";
 import { sameHex, tokenHash } from "../tokenHash";
+import { appOfClient } from "./clients";
 
-/* «بسطة في Claude»: how an app gets to read one store, and nothing else (OAuth 2.1 with PKCE, as the MCP rules ask).
+/* «بسطة في Claude», ChatGPT and Perplexity: how an app gets to read one store, and nothing else (OAuth 2.1 with PKCE, as the MCP rules ask).
      1. the app opens /api/oauth/authorize: what it asked is kept (askToConnect) and the merchant's browser goes to /connect;
      2. signed in, he presses Allow (answerRequest): the app gets a one-time code at its own address;
      3. the app changes the code for two tokens (takeCode): one it reads with for an hour, one that renews it (renew).
@@ -17,6 +18,9 @@ import { sameHex, tokenHash } from "../tokenHash";
    own side's tables, so one side's can't open the other. */
 
 export const SCOPE = "store:read";
+/** What an app may name when it asks. Every one is given a token that renews; ChatGPT looks for the second word before it
+    counts on that. */
+export const SCOPES = [SCOPE, "offline_access"];
 const REQUEST_MIN = 10;
 const CODE_MIN = 5;
 export const ACCESS_SECONDS = 3600;
@@ -109,6 +113,13 @@ const goTo = (redirect: string, state: string | null, add: Record<string, string
   return u.href;
 };
 export { goTo as backToApp };
+/** An answer to an app, an error too, with who gives it (RFC 9207): `issuer` of the file about this server, letter for
+    letter. ChatGPT asks for it before it uses its one fixed address; the others pass it by. */
+export function fromHere(base: string, to: string): string {
+  const u = new URL(to);
+  u.searchParams.set("iss", base);
+  return u.href;
+}
 
 /** The mark of the password someone has now, or null when they can't connect */
 export async function markNow(who: string, side: Side = STORE): Promise<string | null> {
@@ -117,8 +128,9 @@ export async function markNow(who: string, side: Side = STORE): Promise<string |
 }
 
 /** He pressed Allow or Cancel: the app's address to go on to, or null when nothing waits any more. `mark`: the password's
-    mark (markNow) when it was read before his password was checked again, so one changed meanwhile ends the connection. */
-export async function answerRequest(id: string, accountId: string, allow: boolean, side: Side = STORE, mark?: string): Promise<string | null> {
+    mark (markNow) when it was read before his password was checked again, so one changed meanwhile ends the connection.
+    `allowedOn`: where Allow was pressed, kept with the answer itself (Diwan's side alone has the column). */
+export async function answerRequest(id: string, accountId: string, allow: boolean, side: Side = STORE, mark?: string, allowedOn?: object): Promise<string | null> {
   const q = await db();
   if (!allow) {
     const { rows } = await q.query(`DELETE FROM ${side.tables.requests} WHERE ${WAITING} RETURNING redirect_uri, state`, [tokenHash(id)]);
@@ -128,8 +140,8 @@ export async function answerRequest(id: string, accountId: string, allow: boolea
   if (!his) return null;
   const code = secret();
   const { rows } = await q.query(
-    `UPDATE ${side.tables.requests} SET ${side.owner} = $2, password_mark = $3, code_hash = $4, expires_at = now() + make_interval(mins => $5) WHERE ${WAITING} RETURNING redirect_uri, state`,
-    [tokenHash(id), accountId, his, tokenHash(code), CODE_MIN],
+    `UPDATE ${side.tables.requests} SET ${side.owner} = $2, password_mark = $3, code_hash = $4, expires_at = now() + make_interval(mins => $5)${allowedOn ? ", allowed_on = $6" : ""} WHERE ${WAITING} RETURNING redirect_uri, state`,
+    [tokenHash(id), accountId, his, tokenHash(code), CODE_MIN, ...(allowedOn ? [JSON.stringify(allowedOn)] : [])],
   );
   return rows[0] ? goTo(rows[0].redirect_uri, rows[0].state, { code }) : null;
 }
@@ -299,8 +311,8 @@ export async function readerOf(token: string, side: Side = STORE): Promise<{ acc
 export async function connectionsOf(accountId: string): Promise<AppConnection[]> {
   const q = await db();
   const { rows: a } = await q.query(`SELECT password_hash FROM accounts WHERE id = $1`, [accountId]);
-  const { rows } = await q.query(`SELECT id, app, made_at, used_at FROM app_connections WHERE account_id = $1 AND password_mark = $2 ORDER BY id DESC`, [accountId, markOf(a[0]?.password_hash)]);
-  return rows.map((r) => ({ id: String(r.id), app: String(r.app), madeAt: new Date(r.made_at).toISOString(), usedAt: r.used_at ? new Date(r.used_at).toISOString() : null }));
+  const { rows } = await q.query(`SELECT id, client_id, app, made_at, used_at FROM app_connections WHERE account_id = $1 AND password_mark = $2 ORDER BY id DESC`, [accountId, markOf(a[0]?.password_hash)]);
+  return rows.map((r) => ({ id: String(r.id), of: appOfClient(String(r.client_id)), app: String(r.app), madeAt: new Date(r.made_at).toISOString(), usedAt: r.used_at ? new Date(r.used_at).toISOString() : null }));
 }
 
 /** Ends one connection of this store: its tokens go with it. The app's name, or null when it was gone already */

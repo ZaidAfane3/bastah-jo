@@ -16,7 +16,7 @@ import { DkIcon } from "@/components/dash/Icon";
 import { ticketHref } from "@/components/diwan/TicketChat";
 import { cityName, creditsWords, MethodBadge, Select, STATUS_LOOK, StatusBadge, StatusIcon, storeLink, storeLinkHref, StoreNo, type ShopStatus } from "@/components/diwan/shopBits";
 import { PRIORITY, STATUS as TICKET_STATUS, KIND, type TKind, type TPriority, type TStatus } from "@/components/diwan/ticketWords";
-import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
+import { area, Badge, Btn, card, Empty, field, Loaded, send, useApi, useFmt, useDiwanMsg, useT, type T, type Tone } from "@/components/diwan/ui";
 import { ExtraDaysPanel } from "@/components/diwan/ExtraDays";
 import { noDaysText, timeLeftText } from "@/components/diwan/planBits";
 import { ShopSkeleton } from "@/components/diwan/skeletons";
@@ -878,7 +878,7 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
     <Info title={t("Plan", "الباقة")}>
       {p.free ? (
         <>
-          <Line k={t("Plan", "الباقة")} v={t("None yet (free start)", "لا باقة بعد (بداية مجانية)")} />
+          <Line k={t("Plan", "الباقة")} v={t("None yet (free period)", "لا باقة بعد (فترة مجانية)")} />
           <Line k={t("Free orders used", "الطلبات المجانية المستخدمة")} v={of(f.num(p.free.used), f.num(p.free.total))} />
           {p.free.done && (
             <Line
@@ -1067,10 +1067,10 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
   const hold = useSaveHold<HTMLElement>(busy);
   /* a second press before the first answer is ignored at once (the busy state can arrive a frame late) */
   const sending = useRef(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useDiwanMsg();
   useUnsaved({ reason, note, planTo, until }, 0, busy, "panel");
 
-  const errors: Record<string, string> = {
+  const errorsIn = (t: T): Record<string, string> => ({
     "reason-needed": t("Write a reason (at least 5 characters).", "اكتب السبب (5 أحرف على الأقل)."),
     invalid: t("Check the fields.", "تحقق من الحقول."),
     already: t("Already done.", "تم ذلك بالفعل."),
@@ -1078,7 +1078,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
     changed: t("Someone changed this store's plan meanwhile. Reload the page and try again.", "غيّر أحد باقة هذا المتجر في هذه الأثناء. أعد تحميل الصفحة وحاول مجددًا."),
     next: t("Another plan is already paid and starts when this one ends, so this plan needs a last day.", "دُفعت باقة أخرى وتبدأ عند انتهاء هذه، فلا بد من تاريخ لآخر يوم في هذه الباقة."),
     "next-past": t("Another plan is already paid and starts when this one ends. Pick yesterday or a later day, or days of that plan are lost.", "دُفعت باقة أخرى وتبدأ عند انتهاء هذه. اختر أمس أو يومًا بعده، وإلا ضاعت أيام من تلك الباقة."),
-  };
+  });
 
   /* shop: what the store's state is once the server said yes, for the page to show before it has loaded again */
   const go = async (url: string, body: unknown, shop?: Partial<Shop>) => {
@@ -1089,7 +1089,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
     const r = await send(url, "POST", { ...(body as object), myPassword });
     sending.current = false;
     setBusy(false);
-    if (!r.ok) return setError(passwordAgainWords(t, r.data) ?? errors[r.data?.result] ?? saveFailWords(t, saveFail(r)));
+    if (!r.ok) return setError((t) => passwordAgainWords(t, r.data) ?? errorsIn(t)[r.data?.result] ?? saveFailWords(t, saveFail(r)));
     setMyPassword("");
     done(shop);
   };
@@ -1182,7 +1182,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
         {!planTo && d.noPlan?.done && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {d.noPlan.paused
-              ? t("This store already used its free start: its new orders pause at once.", "استخدم هذا المتجر بدايته المجانية من قبل: تتوقف طلباته الجديدة فورًا.")
+              ? t("This store already used its free period: its new orders pause at once.", "استخدم هذا المتجر فترته المجانية من قبل: تتوقف طلباته الجديدة فورًا.")
               : d.noPlan.endsAt
                 ? t(`This store already used its free orders: its new orders pause on ${f.dateTime(d.noPlan.endsAt)}.`, `استخدم هذا المتجر طلباته المجانية من قبل: تتوقف طلباته الجديدة في ${f.dateTime(d.noPlan.endsAt)}.`)
                 : t("This store already has all its free orders: its days to choose a plan start now, then its new orders pause.", "استخدم هذا المتجر كل طلباته المجانية: تبدأ الآن أيام اختيار الباقة، ثم تتوقف طلباته الجديدة.")}
@@ -1205,7 +1205,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
                 if (!v) setUntil("");
               }}
               className="w-full"
-              options={[{ value: "", label: t("None (free start)", "بلا باقة (بداية مجانية)") }, ...PLAN_IDS.map((x) => ({ value: x, label: t(PLAN_NAMES[x].en, PLAN_NAMES[x].ar) }))]}
+              options={[{ value: "", label: t("None (free period)", "بلا باقة (فترة مجانية)") }, ...PLAN_IDS.map((x) => ({ value: x, label: t(PLAN_NAMES[x].en, PLAN_NAMES[x].ar) }))]}
             />
           </label>
           <label className="block text-sm">

@@ -217,7 +217,7 @@ function IdForm({ lang, state, onSaved }: { lang: Lang; state: AnalyticsReady; o
   /* what he types stays as he typed it (capitals by its look alone), or the caret would jump to the end; `draft` is the ID it stands for */
   const [typed, setDraft] = useState(state.id);
   const draft = typedGaId(typed);
-  const [problem, setProblem] = useSaid([draft, state.on]);
+  const [problem, setProblem] = useSaid([draft, state.on], lang);
   const saving = useSending();
   const removing = useSending();
   const flipping = useSending();
@@ -240,12 +240,12 @@ function IdForm({ lang, state, onSaved }: { lang: Lang; state: AnalyticsReady; o
     }
     if (r?.status === 401) void bounceIfSuspended();
     const why = r?.data.result;
-    setProblem(why === "invalid" ? c.bad : why === "plan" ? c.notPlan : why === "off" ? c.paused : whyRefused(lang, r) || c.notSaved);
+    setProblem((l) => why === "invalid" ? copy[l].bad : why === "plan" ? copy[l].notPlan : why === "off" ? copy[l].paused : whyRefused(l, r) || copy[l].notSaved);
   };
   const save = () => {
     if (off || !changed || busy) return;
     const wrong = gaIdProblem(draft);
-    if (wrong) return setProblem(c[wrong]);
+    if (wrong) return setProblem((l) => copy[l][wrong]);
     /* a new ID works at once; one he changes stays on or off as it was */
     void put(saving, { id: draft, on: state.id ? state.on : true });
   };

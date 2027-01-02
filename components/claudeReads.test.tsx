@@ -70,7 +70,7 @@ let session: FakeStorage;
 let doc: EventTarget & { visibilityState: string };
 
 /* a tab signed in to his account, opened on `at`; the server's answers: `answer`, by the address asked */
-async function tab(at: string, answer: (path: string, method: string) => Promise<Said>) {
+async function tab(at: string, answer: (path: string, method: string, body?: string) => Promise<Said>) {
   vi.resetModules();
   went = [];
   session = new FakeStorage();
@@ -88,8 +88,8 @@ async function tab(at: string, answer: (path: string, method: string) => Promise
   vi.stubGlobal("sessionStorage", session);
   vi.stubGlobal("navigator", { cookieEnabled: false });
   vi.stubGlobal("document", doc);
-  vi.stubGlobal("fetch", async (path: string, o?: { method?: string }) => {
-    const r = await answer(String(path), o?.method ?? "GET");
+  vi.stubGlobal("fetch", async (path: string, o?: { method?: string; body?: string }) => {
+    const r = await answer(String(path), o?.method ?? "GET", o?.body);
     if (!r) throw new TypeError("no connection");
     return new Response(JSON.stringify(r.data), { status: r.status });
   });
@@ -98,7 +98,7 @@ async function tab(at: string, answer: (path: string, method: string) => Promise
 
 describe("Claude's page of Connect Apps, when he goes to Claude and comes back before it is read", () => {
   type Page = { is: string; answer?: { apps: { id: string }[] } };
-  const apps = (...ids: string[]): Said => ({ status: 200, data: { result: "ok", allowed: true, from: null, apps: ids.map((id) => ({ id, app: "Claude", madeAt: "2026-12-20T09:00:00.000Z", usedAt: null })) } });
+  const apps = (...ids: string[]): Said => ({ status: 200, data: { result: "ok", allowed: true, from: null, apps: ids.map((id) => ({ id, of: "claude", app: "Claude", madeAt: "2026-12-20T09:00:00.000Z", usedAt: null })) } });
   let answers: ((r: Said) => void)[];
   let cells: typeof hand.cells;
   let page: () => Page;
@@ -106,10 +106,10 @@ describe("Claude's page of Connect Apps, when he goes to Claude and comes back b
     answers = [];
     cells = [];
     await tab("/apps/claude", (path) => (path === "/api/connections" ? new Promise((r) => answers.push(r)) : Promise.resolve({ status: 200, data: {} })));
-    const [{ ClaudeBody }, { AppPage }, { appOf }] = await Promise.all([import("./ClaudeSettings"), import("./Apps"), import("./appsList")]);
+    const [{ AiAppBody }, { AppPage }, { appOf }] = await Promise.all([import("./ClaudeSettings"), import("./Apps"), import("./appsList")]);
     const app = appOf("claude");
     if (!app) throw new Error("no such app");
-    page = () => draw(() => AppPage({ app }), cells).find((e) => (e.type as unknown) === ClaudeBody)?.props.state as Page;
+    page = () => draw(() => AppPage({ app }), cells).find((e) => (e.type as unknown) === AiAppBody)?.props.state as Page;
     page();
     doc.dispatchEvent(new Event("visibilitychange"));
     await settle();
@@ -141,6 +141,38 @@ describe("Claude's page of Connect Apps, when he goes to Claude and comes back b
     await say(1, apps("2", "1"));
     await say(0, apps("1"));
     expect(page().answer?.apps.map((a) => a.id)).toEqual(["2", "1"]);
+  });
+});
+
+describe("disconnecting one AI app", () => {
+  it("ends that one alone: the others stay connected, on its page and on theirs", async () => {
+    const apps = (["claude", "chatgpt", "perplexity"] as const).map((of) => ({ id: `id-${of}`, of, app: of, madeAt: "2026-12-20T09:00:00.000Z", usedAt: null }));
+    const sent: unknown[] = [];
+    await tab("/apps/chatgpt", async (path, method, body) => {
+      if (path !== "/api/connections") return { status: 200, data: {} };
+      if (method === "POST") sent.push(JSON.parse(body ?? "null"));
+      return { status: 200, data: method === "POST" ? { result: "ok" } : { result: "ok", allowed: true, from: null, apps } };
+    });
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    const [{ AppPage }, { AiAppBody }, { appOf }] = await Promise.all([import("./Apps"), import("./ClaudeSettings"), import("./appsList")]);
+    const app = appOf("chatgpt");
+    if (!app) throw new Error("no such app");
+    const cells: typeof hand.cells = [];
+    const page = () => draw(() => AppPage({ app }), cells);
+    const own = (els: El[]) => (els.find((e) => (e.type as unknown) === AiAppBody)?.props.state as { answer?: { apps: { id: string }[] } }).answer?.apps.map((a) => a.id);
+    /* where each of the other apps stands, by the cards under the page */
+    const cards = (els: El[]) => {
+      const all = els.find((e) => "all" in e.props)?.props.all as Record<string, { is: string }>;
+      return [all.claude.is, all.chatgpt.is, all.perplexity.is];
+    };
+    page();
+    await settle();
+    expect([own(page()), cards(page())]).toEqual([["id-chatgpt"], ["on", "on", "on"]]);
+    (page().find((e) => e.type === "button" && e.props.children === "Disconnect")?.props.onClick as () => void)();
+    (page().find((e) => "onAnswer" in e.props)?.props.onAnswer as (yes: boolean) => void)(true);
+    await settle();
+    expect(sent).toEqual([{ disconnect: "id-chatgpt" }]);
+    expect([own(page()), cards(page())]).toEqual([[], ["on", "ready", "on"]]);
   });
 });
 

@@ -5,6 +5,7 @@ import { BlogPostPage } from "@/components/site/blog";
 import { blogCards, blogPost, readTime } from "@/components/site/blogContent";
 import { blogPostMeta } from "@/components/site/blogMeta";
 import { BLOG_SLUGS } from "@/components/site/sitePages";
+import { websitePlans } from "@/server/websitePlans";
 
 export const revalidate = 3600;
 /* only the posts there are; any other address is "not found" */
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const post = blogPost((await params).slug);
+  const post = blogPost((await params).slug, await websitePlans());
   if (!post) notFound();
   return (
     <SitePage title={post.title} description={post.summary}>

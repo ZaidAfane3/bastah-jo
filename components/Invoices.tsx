@@ -25,6 +25,7 @@ import { useReturnDays } from "./storeReturnsNow";
 import { InvoiceSheet, sampleSheet } from "./InvoiceSheet";
 import { useStoreLanguage, useStoreLanguageWaits } from "./storefront/storeLanguageNow";
 import { INVOICE_MAX } from "./records";
+import { TitleWords } from "./Stretch";
 
 /* «تخصيص الفواتير»: the settings of the merchant's one invoice, the A4 invoice, with a live preview beside them. Built from
    the owner's mock-up of 13 Dec 2026: the same boxes in the same order (the
@@ -199,7 +200,7 @@ export function Invoices() {
   const [typed, setTyped] = useState({ title: false, store: false });
   /* Save shows the settings reaching the server (StatefulButton.tsx) */
   const saving = useSending();
-  const [why, say] = useSaid(s);
+  const [why, say] = useSaid(s, lang);
   /* the watermark or the stamp on its way to the server: Save waits for it */
   const [busy, setBusy] = useState({ watermark: false, stamp: false });
   const uploading = busy.watermark || busy.stamp;
@@ -248,9 +249,9 @@ export function Invoices() {
       }
       /* the watermark or the stamp could not go */
       const picture = r.result === "refused" ? r.picture : undefined;
-      if (picture === "full" || picture === "day") return say(pictureLimitWords[lang][picture]);
-      if (picture && picture !== "refused") return say(pictureProblem(picture, lang));
-      return say(notKept[lang][r.result]);
+      if (picture === "full" || picture === "day") return say((l) => pictureLimitWords[l][picture]);
+      if (picture && picture !== "refused") return say((l) => pictureProblem(picture, l));
+      return say((l) => notKept[l][r.result]);
     }
     setSaved(now);
     /* changes typed since stay */
@@ -299,8 +300,7 @@ export function Invoices() {
         <div className="mb-[22px] mt-[10px] flex flex-wrap items-end justify-between gap-4 max-md:mb-3.5 max-md:mt-0 max-md:gap-3">
           <div>
             <h1 className="text-[32px] font-bold leading-[1.2] tracking-[-.01em]">
-              {c.headTitle}
-              <span className={`font-bold text-primary ${lang === "ar" ? "text-[1.12em] [font-family:var(--font-ruqaa),serif]" : "italic [font-family:var(--font-elegant-ar),Georgia,serif]"}`}>{c.headAccent}</span>
+              <TitleWords before={c.headTitle} accent={c.headAccent} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.headSub}</p>
           </div>

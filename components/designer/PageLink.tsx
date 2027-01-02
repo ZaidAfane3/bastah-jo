@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLeaveGuard } from "../leaveGuard";
+import { useMsg } from "../message";
 import type { Lang } from "../content";
 import { editLocked } from "../demoSandbox";
 import { picFill } from "../storefront/parts";
@@ -345,7 +346,7 @@ export function NewPageDialog({ lang, textLang = lang, onClose: closed, onCreate
   const other = tl === "ar" ? "en" : "ar";
   const [tpl, setTpl] = useState(pageTemplates[0]);
   const [title, setTitle] = useState(pageTemplates[0].title[tl]);
-  const [error, setError] = useState("");
+  const [error, setError] = useMsg(lang);
   /* a title he typed is not lost by a press outside, Escape or leaving (leaveGuard.ts) */
   const leave = useLeaveGuard(title !== tpl.title[tl]);
   const onClose = useCallback(() => leave(closed), [leave, closed]);
@@ -357,8 +358,8 @@ export function NewPageDialog({ lang, textLang = lang, onClose: closed, onCreate
   }, [onClose]);
 
   const create = () => {
-    if (editLocked()) return setError(w.demo);
-    if (!visibleLength(title)) return setError(w.errTitle);
+    if (editLocked()) return setError((l) => words[l].demo);
+    if (!visibleLength(title)) return setError((l) => words[l].errTitle);
     const list = loadPages();
     /* never the number of a page deleted before: a link that still names it must not lead to this new page */
     const id = newPageId(list, loadSavedPages());
@@ -374,7 +375,7 @@ export function NewPageDialog({ lang, textLang = lang, onClose: closed, onCreate
       content: returnsBoth(tpl.content, returnDaysNow()),
       created: Date.now(),
     };
-    if (!savePages([page, ...list])) return setError(w.full);
+    if (!savePages([page, ...list])) return setError((l) => words[l].full);
     /* the store preview reads its pages again */
     window.dispatchEvent(new Event("storage"));
     onCreated(id);

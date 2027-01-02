@@ -9,7 +9,7 @@ vi.mock("react", async (real) => ({ ...(await real<object>()), cache: <T,>(f: (k
 vi.mock("@/server/publicStore", () => ({ storeRows: db.rows, publicStore: db.store, storeLoadingLook: db.look, returnsWhilePaused: async () => null }));
 vi.mock("@/server/customDomains", () => ({ hostOfStore: async () => null }));
 vi.mock("@/server/slugHolds", () => ({ movedStore: async () => null }));
-vi.mock("@/server/fontFiles", () => ({ fontFiles: async () => [] }));
+vi.mock("@/server/fontFiles", () => ({ fontFiles: async () => [], bastahFontFiles: async () => [] }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("./PublicStore", () => ({ PublicStore: () => null }));
 import StorePage from "./page";

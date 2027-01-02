@@ -3,13 +3,15 @@ import { LegalArticle } from "@/components/LegalPage";
 import type { LegalKind } from "@/components/legalContent";
 import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
+import { UsageArticle } from "@/components/UsagePolicy";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
 import { BySlug, Only, PhoneRows, StallPlace, W, WayRow } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
 import { dateText } from "@/components/jordanTime";
 import { BLOG_META, BLOG_WORDS, blogCards, blogPost, type BlogCard } from "./blogContent";
-import { CLAUDE_META, CLAUDE_PAGE_WORDS } from "./claudeContent";
+import { AppTitle, WorksWith } from "./AppTurn";
+import { AI_APPS_NAME, CLAUDE_PAGE_WORDS } from "./claudeContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import { FAQ_ITEMS, FAQ_META, FAQ_WORDS } from "./faqContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER } from "./industriesContent";
@@ -18,7 +20,7 @@ import { PAYMENTS } from "./paymentsContent";
 import { PricingSky } from "./pricing";
 import { SHIPPING } from "./shippingContent";
 import { STORE_DESIGN, STORE_DESIGN_META } from "./storeDesignContent";
-import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE } from "./themesContent";
+import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE, type ThemeId } from "./themesContent";
 import { BLOG_SLUGS, CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
 import type { Bi } from "./words";
 import "@/components/home.css";
@@ -98,12 +100,6 @@ function RowWords({ eyebrow, title, lead, points }: { eyebrow: Bi; title: Bi; le
   );
 }
 
-const Picture = () => (
-  <div className="row__media">
-    <div className="frame frame--crop sk-fill" />
-  </div>
-);
-
 /** "Price:", and on a phone the length of a sum after it. Spaces, never a sum: search engines and AI apps read a loading
     screen's words, and a made-up price there is false */
 const PriceWords = () => (
@@ -113,56 +109,83 @@ const PriceWords = () => (
   </>
 );
 
-/** /solutions/themes: the first theme's row, straight under the top (themes.tsx) */
+/** The first row of themes' cards (themeCards.tsx), with or without their prices */
+function ThemeRow({ ids, prices = false }: { ids: ThemeId[]; prices?: boolean }) {
+  return (
+    <ul className="thp">
+      {ids.slice(0, 2).map((id) => (
+        <li key={id}>
+          <div className="thp__card">
+            <span className="thp__pic sk-fill" />
+            <span className="thp__top">
+              <b>
+                <W t={THEME_CARDS[id].name} />
+              </b>
+              {prices && (
+                <span className="thp__price">
+                  <PriceWords />
+                </span>
+              )}
+            </span>
+            <span className="thp__line">
+              <W t={THEME_CARDS[id].line} />
+            </span>
+            <span className="thp__open sk-phone">
+              <W t={THEME_CARD_WORDS.open} />
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** /solutions/themes: the first row of its themes, straight under the top (themes.tsx) */
 function ThemesPart() {
-  const c = THEMES_PAGE.lamma;
   return (
     <section className="sec" style={{ paddingTop: 0 }}>
       <div className="wrap">
-        <div className="row">
-          <div>
-            <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
-            <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
-              <PriceWords />
-            </p>
-          </div>
-          <Picture />
-        </div>
+        <ThemeRow ids={THEMES_PAGE.list} />
       </div>
     </section>
   );
 }
 
-/** /industries: the line on industries, in Arabic with the stall under it, and a card for every one (industries.tsx
-    IndustriesPage) */
+/** /industries: in Arabic the first row of the themes under the stall, in English a card for every industry under the line on
+    them (industries.tsx IndustriesPage) */
 function CardsPart() {
   const { before, highlight, after } = SITE_DEFAULTS.industries.title;
   return (
     <>
-      <StallPlace title={before} />
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <Only lang="en">
+      <Only lang="ar">
+        <section className="sec thp-sec">
+          <div className="wrap">
+            <div className="thp-head">
+              <h2 className="h2">{THEMES_META.title.ar}</h2>
+            </div>
+            <ThemeRow ids={THEMES_PAGE.list} />
+          </div>
+        </section>
+      </Only>
+      <Only lang="en">
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
             <h2 className="h2" style={{ margin: "24px 0 32px" }}>
               {before.en} <span className="calli">{highlight.en}</span>
               {after.en}
             </h2>
-          </Only>
-          <div className="inds inds--rows" style={{ marginTop: 0 }}>
-            {INDUSTRY_ORDER.map((slug) => (
-              <div key={slug} className="ind">
-                <span className="ind__ic" />
-                <b>
-                  <W t={INDUSTRIES[slug].name} />
-                </b>
-                <span>
-                  <W t={INDUSTRIES[slug].blurb} />
-                </span>
-              </div>
-            ))}
+            <div className="inds inds--rows" style={{ marginTop: 0 }}>
+              {INDUSTRY_ORDER.map((slug) => (
+                <div key={slug} className="ind">
+                  <span className="ind__ic" />
+                  <b>{INDUSTRIES[slug].name.en}</b>
+                  <span>{INDUSTRIES[slug].blurb.en}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Only>
     </>
   );
 }
@@ -175,29 +198,7 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
         <h2 className="h2">
           <W t={INDUSTRIES[slug].themesTitle} />
         </h2>
-        <ul className="thp">
-          {INDUSTRY_THEMES[slug].slice(0, 2).map((id) => (
-            <li key={id}>
-              <div className="thp__card">
-                <span className="thp__pic sk-fill" />
-                <span className="thp__top">
-                  <b>
-                    <W t={THEME_CARDS[id].name} />
-                  </b>
-                  <span className="thp__price">
-                    <PriceWords />
-                  </span>
-                </span>
-                <span className="thp__line">
-                  <W t={THEME_CARDS[id].line} />
-                </span>
-                <span className="thp__open sk-phone">
-                  <W t={THEME_CARD_WORDS.open} />
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ThemeRow ids={INDUSTRY_THEMES[slug]} prices />
       </div>
     </section>
   );
@@ -416,7 +417,8 @@ const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.R
     part: <ShotPart url="bastah.co/marketing" next={MARKETING.offers} />,
   },
   [CLAUDE_PAGE]: {
-    hero: { crumbs: [{ label: CLAUDE_META.title }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
+    hero: { crumbs: [{ label: AI_APPS_NAME }], eyebrow: CLAUDE_PAGE_WORDS.hero.eyebrow, title: CLAUDE_PAGE_WORDS.hero.title, heading: <AppTitle title={CLAUDE_PAGE_WORDS.hero.title} still />, lead: CLAUDE_PAGE_WORDS.hero.lead, beside: <div className="cl-wait sk-fill" /> },
+    under: <WorksWith label={CLAUDE_PAGE_WORDS.works} />,
     part: null,
   },
   "/solutions/themes": {
@@ -424,7 +426,7 @@ const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.R
     part: <ThemesPart />,
   },
   "/industries": {
-    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false },
+    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false, drawn: <StallPlace title={SITE_DEFAULTS.industries.title.before} /> },
     part: <CardsPart />,
   },
   ...Object.fromEntries(
@@ -502,15 +504,15 @@ export function SiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   );
 }
 
-/** /privacy and /terms (components/LegalPage.tsx): the header and the column of text on the app's page colour, as bars
+/** /privacy and /terms (components/LegalPage.tsx), and /usage-policy (UsagePolicy.tsx): the header and the column of text on the app's page colour, as bars
     (only the first screen of it is kept) */
-export function LegalSkeleton({ kind }: { kind: LegalKind }) {
+export function LegalSkeleton({ kind }: { kind: LegalKind | "usage" }) {
   return (
     <div role="status" aria-label="Loading" data-site-skeleton className="sk-on-page h-screen overflow-hidden">
       <div aria-hidden inert>
         <Nav />
         <main>
-          <LegalArticle kind={kind} />
+          {kind === "usage" ? <UsageArticle /> : <LegalArticle kind={kind} />}
         </main>
       </div>
     </div>
@@ -528,8 +530,9 @@ export function BlogSkeleton({ lang }: { lang?: "en" }) {
 }
 
 /** The same, picked by address in app/loading.tsx (components/Skeleton.tsx RouteSkeleton): a website page by its Arabic
-    address, or "/privacy" / "/terms" */
+    address, or "/privacy" / "/terms" / "/usage-policy" */
 export function RouteSiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   if (page === "/privacy" || page === "/terms") return <LegalSkeleton kind={page.slice(1) as LegalKind} />;
+  if (page === "/usage-policy") return <LegalSkeleton kind="usage" />;
   return <SiteSkeleton page={page} lang={lang} />;
 }

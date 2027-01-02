@@ -84,29 +84,56 @@ A new setting must also be named under the app's `environment` in docker-compose
 
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
+- [ ] **Brave Search:** send `https://bastah.co` at https://search.brave.com/submit-url, once the site is open to search
+      engines. Claude's web search seems to use Brave (reported in March 2025).
 - [ ] **A sitemap for each store** (owner, 29 Dec 2026), as Shopify's stores have: `/<store>/sitemap.xml` with that store's
       own address, products, pages and categories only, so its merchant can give it to Google and be found faster. Close to
       the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
       `/robots.txt` never lead to it (that would list the stores again). A store that is closed, paused or suspended
       answers 404. To settle when building: how a merchant proves to Google that the store is his (his own tag in its pages).
-- [ ] Check the Rich Results test on the home page (Organization, FAQPage) and on one product address (`/<store>?p=<id>`).
+- [ ] Check the Rich Results test on the home page (Organization, FAQPage), `/faq` and `/pricing` (FAQPage) and on one product address (`/<store>?p=<id>`).
 - [ ] Bastah's logo beside its connection in Claude: Claude shows the icon Google holds for bastah.co, and Google holds none
       while the site is closed to it (checked 29 Dec 2026). Some days after opening to search engines,
       `https://www.google.com/s2/favicons?domain=bastah.co&sz=128` should show the logo, then Claude does too.
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics for Bastah's own website (not the stores' Google Analytics): choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
-- [ ] Free link and listing work (QA report section 07: directories, listings, profiles), then re-test what AI assistants
-      answer about Bastah about a month after launch.
+- [ ] **Make the name Bastah ours in search** (SEO list, problem 7, owner, 1 Jan 2027). The App Store has two other apps called
+      "Bastah", both for people selling their goods, and one search answered "Bastah" with a company from the UAE. bastah.co
+      came up in none of 16 searches in Arabic and English, which is normal while the site is closed; Shopify, Zid, Salla,
+      ShopGo, Zegashop, Shoplazza, Hostinger and OpenSooq came up instead.
+      - Open Bastah's Instagram and LinkedIn pages, with the same sentence on both and everywhere else Bastah is listed:
+        "Bastah (بسطة), online store builder for merchants in Jordan, bastah.co".
+      - Ask Jordanian directories and news sites to list Bastah, with that sentence (the free link and listing work of the QA
+        report, section 07: directories, listings, profiles).
+      - Ask the first merchants to mention Bastah.
+      - About a month after launch, do the searches again, and ask the AI assistants about Bastah again.
 
 ## 3. Content that waits for the owner
 
 - [ ] **Bastah's Instagram link** (owner, 29 Dec 2026: later): the website's footer shows the Instagram icon, but it can't be
       pressed until its address is in `components/siteContent.ts` (`social`, `instagram`). The WhatsApp icon beside it opens the
       number set in Diwan > Platform settings > Support contact, and needs one there.
+- [ ] **Unfinished notes on About and Contact** (SEO list, problem 15, owner, 2 Jan 2027: later). Visitors can read both today:
+      - About says "Founder story and photos: Content to come from Bastah". The owner gives the story and the photos, in Arabic and
+        English, and the developer puts them in (`components/site/aboutContent.ts`, `components/site/about.tsx`).
+      - Contact says the phone number is "To confirm". It goes by itself once a phone or WhatsApp number is set in Diwan >
+        Platform settings > Support contact.
+      - If the story is not ready when Bastah opens, hide its line until it is.
+- [ ] **Later: the commercial registration papers, so codes by WhatsApp can be added** (owner, 1 Jan 2027). They come before the
+      WhatsApp codes steps in section 1:
+      1. Have the commercial registration papers ready, with the business's legal name on them.
+      2. Use them for Meta's business verification. Check Meta's own list of accepted documents first.
+      3. Then follow section 1: the real WhatsApp account and number, the payment method, and the template in Arabic and English.
+      - **Check with Meta before paying for anything:** Vonage, a WhatsApp provider, says a code template also needs a daily limit
+        of 2,000+ conversations started by the business on that number (its help page of 7 Sep 2026). Meta's page on these
+        templates doesn't say so. On 1 Jan 2027 Meta's test account refused to make one: "does not have permission to create
+        message template", with no reason.
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
+- [ ] **Usage policy (/usage-policy): a lawyer checks the two lists of goods** ("Not for sale" and "Not without a licence",
+      `components/usagePolicyContent.ts`). They are a draft of 1 Jan 2027: examples, with no law named.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
@@ -141,7 +168,8 @@ A new setting must also be named under the app's `environment` in docker-compose
         (Facebook Login for Business > Settings > Valid OAuth Redirect URIs, and the Instagram API setup's "Redirect URL"),
         and remove the `http://localhost:3001/...` test address there before launch.
 - [ ] Meta business verification of Bastah's business portfolio, then App Review for `instagram_basic` (advanced access),
-      so merchants who are not testers of the app can connect.
+      so merchants who are not testers of the app can connect. Then the comparison table on the pricing page shows the
+      import: in `components/site/planCompare.ts`, `instagram` gets its group instead of `leftOut`.
 - [ ] Remove the guest Instagram button check (`app/api/instagram/guest`, `igGuestCall` in `app/api/instagram/guard.ts`,
       the guest parts of `components/InstagramImport.tsx`) together with "Continue without an account".
 
@@ -212,7 +240,8 @@ Set up once, in this order, by whoever has the server and Cloudflare:
       certificates of its own; then root domains get an A record and open the store themselves, and nothing here asks
       Cloudflare.
 - [ ] Connect one domain of ours to a test store and watch it become "Working": open it at www, buy something, open a product link.
-- [ ] Then say it everywhere: "(soon)" goes from `components/site/pricingContent.ts`, and `public/llms.txt`,
+- [ ] Then say it everywhere: `soon: true` goes from the domain's line in `components/site/pricingContent.ts` (the card and the
+      comparison table both read it), and `public/llms.txt`,
       `components/skillGuide.ts` and `components/site/faqContent.ts` name own domains with their plan.
 
 ## 4. Later improvements (not needed for launch)
@@ -223,13 +252,30 @@ Set up once, in this order, by whoever has the server and Cloudflare:
 - [ ] An English /en/signup drawn on the server (today it answers 404 and /signup arrives in Arabic), and `lang="en"
       dir="ltr"` on the `<html>` tag of the /en pages (their content already arrives in English).
 - [ ] Readable product addresses (/store/product-name instead of ?p=).
+- [ ] **"Translate for me" button** (owner, 2 Jan 2027: later), for stores in Arabic and English: beside a product's name and
+      description, it writes the other language with Google's Cloud Translation. The product already keeps both languages
+      (`components/productWords.ts`).
+      - It is only a first draft: the merchant reads it, corrects it and saves. Nothing is translated or published by itself, as
+        a wrong size or material costs the merchant returns. Bastah's own pages don't use it: their words are written by hand.
+      - Cost (Google's price page, 2 Jan 2027): the first 500,000 characters a month are free, for all stores together, then $20
+        a million; spaces count too. At a guess of 300 characters a product, not measured, that is about 1,600 products a month
+        for free.
+      - A monthly limit for each store, and a spending limit for all of Bastah, so nobody can run up the bill.
+      - It needs a Google Cloud account with billing and its key on the server. The privacy policy then names Google for it.
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
-      storage is decided; a page's background video can be uploaded, Growth and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
+      storage is decided; a page's background video can be uploaded, Launch and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
       picker (when stores can sell outside Jordan).
 - [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
       (`components/site/contactContent.ts`, `components/site/questions.ts`).
+      - **All on the same day** (SEO list, problem 17, owner, 2 Jan 2027: later): or visitors look for a button that isn't there.
+        The words are in "Can I try Bastah before signing up?" (the questions, Marketing and Store design pages) and in the
+        Contact page's description for search engines. The SEO list's new words: "Open the demo".
+      - **Decide first what the demo opens.** Without that cookie, `/demo` sends a signed-out visitor to sign-up
+        (`middleware.ts`), so "Open the demo" would not be true. Either the demo dashboard stays open to everyone, or these words
+        and the links "Try the demo" and "Open the demo dashboard" (`components/siteContent.ts`) lead to the demo store
+        (`/store?theme=mada`), which opens without an account.
 
 ## Orders and customer data (owner, 10 Dec 2026)
 
@@ -264,8 +310,15 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
-- [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, instant
-      digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
+- [ ] **Visa and Apple Pay:** the website says shoppers can pay with them (owner, 1 Jan 2027), but the app has no card payment yet.
+      **Before the site opens to the public, one real Visa payment and one real Apple Pay payment must work in a live store.** If
+      they don't yet, change `WAYS_TO_PAY` in `components/site/facts.ts` and the pages its test names. The Pricing page, `llms.txt`
+      and `SKILL.md` say only what works today (`WAYS_TO_PAY_NOW`): give them the longer list on that day. The terms
+      (`components/legalContent.ts`) still say "coming later", and the checkout "Card · coming soon".
+- [ ] **Build each one or change its words, in Arabic and English:** "within a day", "Arrives today" and "Expected by 6 PM".
+- [ ] **Keep a record of each merchant's acceptance of the terms** (owner, 1 Jan 2027). The terms ("Law and courts",
+      `components/legalContent.ts`) say Bastah keeps the version, date and time of it. Nothing saves that today: build it
+      before the first real merchant signs up, for the email and the Google sign-up alike.
       In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,
       shippingContent and faqContent in `components/site/`. #71 changes only the payments words of the landing page.
 - [ ] **Loyalty rewards** («مكافآت ولاء», owner, 30 Dec 2026): not built yet. The website used to offer them to beauty stores;
@@ -279,38 +332,45 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
       separate report files.
 - [ ] **Perfume size on the card:** the Perfumes page says each card shows "notes and size" (`components/site/industriesContent.ts`).
       The notes show (the product's short description, once "Short line under the name" is switched on in the designer); the size does not.
-- [ ] **"Track every order from pickup to the doorstep"** («تتبّع كل طلب من الاستلام حتى باب البيت»): there is no live tracking. The
-      merchant arranges the delivery with Bastah Ship by phone or WhatsApp and marks the order himself (owner, 29 Dec 2026). The same promise: "Your customer knows where the order is at every step"
-      (`components/siteContent.ts`, `components/site/shippingContent.ts`).
-- [ ] **"Flat price per order" for Bastah Ship** («سعر ثابت لكل طلب»): each delivery speed has its own price since 22 Dec 2026
-      (`components/siteContent.ts` in four places, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
-## Bastah in Claude (owner, 27 Dec 2026)
+## Bastah in Claude, ChatGPT and Perplexity (owner, 27 Dec 2026; ChatGPT and Perplexity 1 Jan 2027)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
       2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude`, on the landing page's
       button, on Connect Apps and on the Allow page. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
-      `components/claudeConnect.ts`: it then goes from all four.
+      `components/claudeConnect.ts`: it then goes from all of them, and from the page's title and choices.
+- [ ] **The names and marks of ChatGPT and Perplexity** are shown without having asked OpenAI and Perplexity: on
+      `/solutions/claude`, on the landing page's button, on Connect Apps and on the Allow page. Before the site opens to the public, read each company's brand
+      rules and ask if they want it. They have no switch: `SHOW_CLAUDE_ICON` is for Claude's only (`components/aiApps.ts` has the marks).
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
       Claude and check that it leaves the list on Connect Apps.
+- [ ] **Test it in the real ChatGPT** before announcing it, with an account on Business, Enterprise or Edu, on the web. Nobody has tried it there yet.
+      Follow the steps on `/apps/chatgpt` word by word: add https://bastah.co/api/mcp, sign in, press Allow, ask about
+      orders, products and a report. Check that the Allow page shows ChatGPT's name and mark, that it stays connected after an hour and the next
+      day, and that the buttons have the names our steps give. Then disconnect it in Bastah, and check that ChatGPT can't read any more and that Claude still can.
+- [ ] **Test it in the real Perplexity** before announcing it, the same way, with the steps on `/apps/perplexity`. Nobody has tried it there yet. Write down which
+      plan the account has: Perplexity's page names none, so the website promises none. Once more with a company's account
+      (enterprise.perplexity.ai), which has a sign-in address of its own.
+- [ ] **Read the two companies' help pages again** on that day (the links are in `components/aiApps.ts`): if a step, a plan or a
+      sign-in address changed, change it there. `public/llms.txt` has ChatGPT's plans by hand.
 - [ ] **Bastah's icon inside Claude:** the server sends it (`server/connect/rpc.ts`), but Claude takes a connector's icon from
       the site's own as Google has it, so it may show a globe until Google has read the site. Check it some days after
       `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
-- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings): first decide whether the privacy policy has to say that
-      Bastah's team may read store names, sales totals and ticket subjects with Claude. Then turn it on and test it in the real
+- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings; the privacy page says what it reads, under "Who else
+      sees it"). Turn it on and test it in the real
       Claude at https://bastah.co/api/diwan/mcp: add it, type your password and press Allow, ask each kind of question,
       look at the staff log, then disconnect.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
 ## Google Analytics in stores (owner, 29 Dec 2026)
-On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
+On for Launch and Growth (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
       in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
       too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`, and `advertising: true` for Meta Pixel) asks everyone again.
@@ -331,7 +391,7 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **Check the steps** on the Google Analytics page (`components/GoogleAnalyticsForm.tsx`) against Google's own menus.
 
 ## Meta Pixel in stores (owner, 28 Dec 2026)
-On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
+On for Launch and Growth (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked before Meta gets their visit.** The owner chose
       (29 Dec 2026) to ask only in Europe and the UK, as for Google Analytics. It is advertising, so the answer may differ from
       Google's. If they must: `advertising: true` in `ASKS_ALL` (`components/storefront/consent.ts`), and the texts that say who is asked.
@@ -369,6 +429,11 @@ On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops 
 - [ ] **Closed months:** the first report opened after a long time can be slow (it closes every month back to the store's
       first).
 
-## Lamma's price on the website's Themes page (23 Dec 2026)
-- [ ] **Say one price for the Lamma theme everywhere.** The website's Themes page says its price is still to be confirmed,
-      while the theme store in the dashboard sells it for 39 JOD.
+## Free themes on the website's Themes page (SEO list, problem 26, owner, 2 Jan 2027)
+- [ ] **Show that most themes are free.** `/solutions/themes` shows prices for two themes only, both paid (Lamma 39 JOD, Misk
+      19.99 JOD), and says "Buy one". Yet the pricing page says every plan has free themes, and the industry pages show many
+      (checked 2 Jan 2027: 26 of the theme store's 28 are free in `components/themePrices.ts`). For the developer, in Arabic and
+      English:
+      - Add the free themes to the page, or one line with a link to them (the industry pages, `/industries`, already show them).
+      - Change the words that only speak of buying: the line under the title and the page's description for search engines
+        (`components/site/themesContent.ts`).

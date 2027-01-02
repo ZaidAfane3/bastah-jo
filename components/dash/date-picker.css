@@ -14,7 +14,7 @@
 :where(.dk-dp-field) {
   display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 14px;
   border: 1px solid rgb(var(--control)); border-radius: 12px; background: #fff; color: rgb(var(--dk-ink));
-  font: 400 14px/1.4 var(--font-plex), var(--font-sans), system-ui, sans-serif; text-align: start; cursor: pointer;
+  font: 400 14px/1.4 var(--font-sans), system-ui, sans-serif; text-align: start; cursor: pointer;
   transition: border-color .2s, box-shadow .2s;
 }
 /* (the base style of every button, padding 0, beat the zero above: the words touched the edge where a page gives none) */
@@ -35,7 +35,7 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 .dk-dp-pop {
   position: fixed; z-index: 400; background: #fff; color: rgb(var(--dk-ink)); border: 1px solid rgb(var(--dk-line));
   border-radius: 14px; box-shadow: 0 1px 2px rgb(var(--dark) / .06), 0 14px 40px -12px rgb(var(--dark) / .28);
-  font-family: var(--font-plex), var(--font-sans), system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+  font-family: var(--font-sans), system-ui, sans-serif; user-select: none; -webkit-user-select: none;
   max-width: calc(100vw - 16px);
 }
 .dk-dp-months { display: flex; gap: 22px; padding: 12px; }
@@ -87,7 +87,7 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 
 .dk-dp-day {
   position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px;
-  background: none; color: rgb(var(--dk-ink)); font: 500 13px/1 var(--font-plex), var(--font-sans), system-ui, sans-serif;
+  background: none; color: rgb(var(--dk-ink)); font: 500 13px/1 var(--font-sans), system-ui, sans-serif;
   font-variant-numeric: tabular-nums; cursor: pointer; outline: none; transition: background-color .15s, color .15s;
 }
 .dk-dp-day:hover { background: rgb(var(--dk-soft)); }
@@ -112,7 +112,7 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 /* years / months */
 .dk-dp-page.dk-dp-ym { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 4px; inset: 4px; }
 .dk-dp-ymb {
-  border: 0; border-radius: 9px; background: none; color: rgb(var(--dk-ink)); font: 500 13px/1 var(--font-plex), var(--font-sans), system-ui, sans-serif;
+  border: 0; border-radius: 9px; background: none; color: rgb(var(--dk-ink)); font: 500 13px/1 var(--font-sans), system-ui, sans-serif;
   font-variant-numeric: tabular-nums; cursor: pointer; outline: none; transition: background-color .15s;
 }
 .dk-dp-ymb:hover { background: rgb(var(--dk-soft)); }
@@ -130,7 +130,7 @@ html button:where(.dk-dp-field) { padding: 0 14px; }
 .dk-dp-sum i { font-style: normal; }
 .dk-dp-fb {
   border: 1px solid rgb(var(--dk-line)); background: #fff; color: rgb(var(--dk-ink)); border-radius: 9px; padding: 6px 11px;
-  font: 600 12.5px/1 var(--font-plex), var(--font-sans), system-ui, sans-serif; cursor: pointer; transition: background-color .15s;
+  font: 600 12.5px/1 var(--font-sans), system-ui, sans-serif; cursor: pointer; transition: background-color .15s;
 }
 .dk-dp-fb:hover { background: rgb(var(--dk-soft)); }
 .dk-dp-fb:disabled { opacity: .4; pointer-events: none; }

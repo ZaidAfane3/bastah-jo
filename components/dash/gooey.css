@@ -16,7 +16,7 @@
 }
 
 /* the pill that stands in for a <select> */
-.dk-gx-trig { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; height: var(--gx-h, 44px); padding: 0 18px; border: 0; border-radius: 999px; background: var(--gx-bg); color: var(--gx-fg); font: 500 14px/1.2 var(--font-plex), var(--font-sans), system-ui, sans-serif; letter-spacing: .1px; cursor: pointer; text-align: start; vertical-align: middle; transition: box-shadow .2s; }
+.dk-gx-trig { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; height: var(--gx-h, 44px); padding: 0 18px; border: 0; border-radius: 999px; background: var(--gx-bg); color: var(--gx-fg); font: 500 14px/1.2 var(--font-sans), system-ui, sans-serif; letter-spacing: .1px; cursor: pointer; text-align: start; vertical-align: middle; transition: box-shadow .2s; }
 .dk-gx-trig.dk-gx-sm { --gx-h: 36px; padding: 0 14px; font-size: 13px; }
 @media (max-width: 767.98px) { .dk-gx-trig.dk-gx-sm { --gx-h: 44px; } }
 .dk-gx-trig > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; padding-block: 0.2em; margin-block: -0.2em; }
@@ -33,7 +33,7 @@
 .dk-gx-surf { position: absolute; pointer-events: none; transform: translateZ(0); isolation: isolate; }
 .dk-gx-pill, .dk-gx-panel { position: absolute; left: 0; top: 0; background: var(--gx-bg); }
 .dk-gx-panel { transform-origin: 0 0; will-change: translate, scale; }
-.dk-gx-head { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px; border: 0; background: none; color: var(--gx-fg); font: 500 14px/1.2 var(--font-plex), var(--font-sans), system-ui, sans-serif; cursor: pointer; text-align: start; }
+.dk-gx-head { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px; border: 0; background: none; color: var(--gx-fg); font: 500 14px/1.2 var(--font-sans), system-ui, sans-serif; cursor: pointer; text-align: start; }
 .dk-gx-head.dk-gx-sm { padding: 0 14px; font-size: 13px; }
 .dk-gx-head > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 0.2em; margin-block: -0.2em; }
 .dk-gx-layer.is-open .dk-gx-head > svg, .dk-gx-layer.is-open .dk-gx-head .dk-ach > svg { rotate: 180deg; }
@@ -51,7 +51,7 @@
 .dk-gx-layer.is-open .dk-gx-row, .dk-gx-layer.is-open .dk-gx-stag > * { opacity: 1; translate: 0 0; transition: background-color .2s ease-out, color .2s ease-out, opacity var(--gx-row, .3s ease), translate var(--gx-row, .3s ease); transition-delay: 0ms, 0ms, calc(120ms + var(--i, 0) * 35ms), calc(120ms + var(--i, 0) * 35ms); }
 .dk-gx-stag > :nth-child(2) { --i: 1; } .dk-gx-stag > :nth-child(3) { --i: 2; } .dk-gx-stag > :nth-child(4) { --i: 3; }
 .dk-gx-stag > :nth-child(5) { --i: 4; } .dk-gx-stag > :nth-child(6) { --i: 5; } .dk-gx-stag > :nth-child(7) { --i: 6; } .dk-gx-stag > :nth-child(8) { --i: 7; }
-.dk-gx-row { margin: 0 10px; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 14px; color: var(--gx-row-fg); font: 400 14.5px/1.2 var(--font-plex), var(--font-sans), system-ui, sans-serif; cursor: pointer; width: calc(100% - 20px); border: 0; background: none; text-align: start; }
+.dk-gx-row { margin: 0 10px; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 14px; color: var(--gx-row-fg); font: 400 14.5px/1.2 var(--font-sans), system-ui, sans-serif; cursor: pointer; width: calc(100% - 20px); border: 0; background: none; text-align: start; }
 .dk-gx-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; min-width: 0; padding-block: 0.2em; margin-block: -0.2em; }
 .dk-gx-row.is-act { background: var(--gx-act); color: var(--gx-act-fg); }
 .dk-gx-row[aria-disabled="true"] { opacity: .4 !important; cursor: default; }

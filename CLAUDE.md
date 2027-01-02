@@ -8,24 +8,70 @@ landing page, `components/site/` pages, privacy/terms, any page anyone can open 
 a plan, a price, a limit or a setup step that changed. Before a pull request, go through this list:
 
 - `server/sitemaps.ts`: the page's address in `/sitemap_ar.xml` and its `/en` twin in `/sitemap_en.xml` (`/sitemap.xml` lists
-  the lists). Never a merchant's store (owner, 29 Dec 2026). Website pages come from `components/site/sitePages.ts` (`SITE_PAGES`): add the page there and both follow. The
+  the lists). Never a merchant's store (owner, 29 Dec 2026). Website pages come from `components/site/sitePages.ts` (`SITE_PAGES`; sign-up, privacy, terms and `/your-store`: `TWIN_PAGES`): add the page there and both follow. The
   language alternates live in each page's own metadata, not in the sitemap.
 - `app/robots.ts`: public pages stay open; a new private top-level page (dashboard, Diwan, anything signed-in) goes in
   `PAGES` so crawlers stay out. Keep its comment's list of open pages accurate.
-- `public/llms.txt`: the "Key links" list, and the facts above it (features, plans, prices, steps).
+- `public/llms.txt`, in English and Arabic: the "Key links" list, and the facts above it (features, plans, prices, steps). Plan names,
+  prices and limits are never typed there: `{growth.price}` is filled from the Pricing page (`components/site/planFacts.ts`),
+  whose prices and limits are Diwan's (`planCards`). When the owner changes them in Diwan, `PLANS_DEFAULT` (`components/plans.ts`) gets the same ones.
 - `components/skillGuide.ts` (`/SKILL.md`, the guide AI apps follow): the steps to start a store, the steps to connect
   Claude, the tools of `/api/mcp` (`server/connect/tools.ts`), the plans it names and its links.
 - Each page's own title, description, canonical address and language alternates (its `metadata` / `generateMetadata`), in
   Arabic and English, true to what the page now says.
-- `components/jsonLd.tsx` (the structured data): the company, the app, the questions and the articles say what the
+- `components/jsonLd.tsx` (the structured data; the path at the top gives its own, `parts.tsx` PageHero. An article whose words changed
+  gets its new date in `updated`, `blogContent.ts`): the company, the app, the questions and the articles say what the
   pages say.
 - The questions people ask (`components/site/faqContent.ts`): a new feature or price gets its short, direct answer there,
   as AI apps quote it.
+- **The table that compares the plans** («قارن بين الباقات» on `/pricing`, owner, 1 Jan 2027): a feature, limit or plan added,
+  changed or removed updates it in the same change. Its lines are in `components/site/planCompare.ts`: a plan feature or
+  number with no line there stops the build, and `components/site/planCompare.test.tsx` guards it. Something every plan gets
+  has no such guard: add its line to `EVERY` yourself, once it works. The values come from the plans' data, never typed there.
+  A plan's name is written only in `PLAN_NAMES` (`components/plans.ts`) and, by hand, in `public/llms.txt` and the README.
 
 Say only what is true for visitors today: a feature still switched off in Diwan is "soon", or not mentioned.
 
 A new top-level address also goes in `components/safe.ts` (`PAGES_ADDED_LATER` and `APP_PAGES`) so no store can take
 that name.
+
+## Plans and prices: one change, everywhere
+
+Owner's rule (2 Jan 2027): when a plan or a price changes, everything that mentions it changes too, in the same piece of work, in
+Arabic and English, without being asked. That is a plan's name, price, limit or feature, a plan added or removed, the free first
+orders, the days to choose a plan, and a theme's price. If one place can't change yet, say which one and why in the pull request.
+
+**The real numbers are in Diwan** (Settings > Plans, the `plans` setting), and staff can change them there with no code. So when
+the owner says a price changed in Diwan, the places typed by hand below still need a change in the code. `PLANS_DEFAULT`
+(`components/plans.ts`) is only the start until Diwan saves: change it to match. If it and Diwan differ, ask which is right.
+
+Follow Diwan by themselves, so never type a number there: the dashboard, the payment page, the plan checks on the server, the
+plan emails, and the cards and the comparison table of `/pricing` (`server/websitePlans.ts`). Plan names come from `PLAN_NAMES`
+(`components/plans.ts`), also in the questions, the Claude page and `/SKILL.md` (`plansWithText`).
+
+Typed by hand, so go through all of them each time (one that reads the plans' data by now needs no edit: take it off this list):
+
+- `components/site/pricingContent.ts`: the page's title and description (`PRICING_META`), and which lines a card holds.
+- The questions: `components/site/questions.ts` (`COST_Q`: the lowest price, the free orders and a theme's price),
+  `components/site/faqContent.ts`, and the landing page's own copy in `components/siteContent.ts`.
+- Any other page, title or description that names a plan or price.
+- `public/llms.txt`, its English part and its Arabic part: the prices, the free orders, which plans have each feature, and what
+  each plan allows (products and campaign emails a month) once that is written there.
+- `components/skillGuide.ts` (`/SKILL.md`): the free orders.
+- `components/jsonLd.tsx`, the hidden data search engines read: the landing page's questions follow `siteContent.ts`. Once it gives
+  the plan prices, take them from the plans' data; typed ones change with the rest.
+- Blog articles, wherever they are kept (`components/site/blogContent.ts`, or Diwan): text, title and summary. An article about cost,
+  such as `/blog/online-store-cost-jordan` once it is published, is checked at every price change, sums and examples too.
+- `components/legalContent.ts` (the terms): the free orders, and how plans are paid and end. It sends people to the pricing page for
+  prices: keep it so.
+- `README.md`, `docs/ON-LAUNCH.md`, `scripts/email-samples.mjs` (the sample email), and the tests that check these words.
+
+A theme's price is set in Diwan > Themes, and the industry pages follow it (the themes page shows none). By hand: `components/themePrices.ts`, and the
+theme named in `COST_Q`.
+
+Before the pull request, search the whole repository for the old number, the old plan name in Arabic and English, and the old limit
+with and without its comma (`1,000`, `1_000`, `1000`). Every result is changed, or is about something else. An old payment or
+receipt keeps the price that was paid.
 
 ## README: keep it up to date
 

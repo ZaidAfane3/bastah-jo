@@ -60,8 +60,8 @@ export function PlansCard({ e }: { e: Entry<"plans"> }) {
       id="plans"
       title={t("Plans", "الباقات")}
       sub={t(
-        "Each plan's price and limits. They count at once for every store. Going over a limit never deletes anything: it only stops adding more. Change the pricing page's text too when a price changes.",
-        "سعر كل باقة وحدودها. تسري فورًا على كل المتاجر. تجاوز الحد لا يحذف شيئًا أبدًا: يمنع إضافة المزيد فقط. غيّر نص صفحة الأسعار أيضًا إن تغيّر سعر.",
+        "Each plan's price and limits. They count at once for every store. Going over a limit never deletes anything: it only stops adding more. The website's Pricing page, FAQ and llms.txt follow them.",
+        "سعر كل باقة وحدودها. تسري فورًا على كل المتاجر. تجاوز الحد لا يحذف شيئًا أبدًا: يمنع إضافة المزيد فقط. تتبعها صفحة الأسعار والأسئلة الشائعة وllms.txt في الموقع تلقائيًا.",
       )}
       s={s}
       /* a number that fails the rules is still sent, so the server refuses it and the card says so */

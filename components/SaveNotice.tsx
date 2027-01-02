@@ -12,7 +12,7 @@ import { payThemeHref } from "./themePay";
 import type { PlanFeature } from "./plans";
 import { usePlan } from "./planClient";
 import { planLockWords } from "./PlanLock";
-import { signInAddress } from "./safe";
+import { isSignUpPage, signInAddress } from "./safe";
 import { NOTE, type Note, type Told } from "./session";
 import { notSavedText } from "./ReadyToSell";
 import { StackToast, ToastHost } from "./dash/Toast";
@@ -100,7 +100,7 @@ export function SaveNotice() {
      without loading the whole site, so this stays mounted), it goes */
   const pathname = usePathname() ?? "";
   useEffect(() => {
-    if (!pathname.startsWith("/signup")) drop((x) => x === "signed-out");
+    if (!isSignUpPage(pathname)) drop((x) => x === "signed-out");
   }, [pathname]);
   /* ...and it goes as soon as the account is signed in again, here or in another tab of this browser (the page may stay
      where it is: the bar must never outlive the sign-out it is about) */
@@ -146,7 +146,7 @@ export function SaveNotice() {
   /* straight to paying for that theme */
   const buy = note?.what === "theme-not-bought" ? (note.theme ? payThemeHref(note.theme) : "/themes") : null;
   /* off the sign-in page, "You were signed out" carries the way to sign in, back to this page afterwards */
-  const signInTo = signedOutNote && !pathname.startsWith("/signup") && typeof window !== "undefined" ? signInAddress(`${window.location.pathname}${window.location.search}`) : null;
+  const signInTo = signedOutNote && !isSignUpPage(pathname) && typeof window !== "undefined" ? signInAddress(`${window.location.pathname}${window.location.search}`, lang) : null;
   return (
     <>
       <ToastHost />

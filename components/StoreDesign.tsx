@@ -10,6 +10,7 @@ import { usePageTitle } from "./pageTitle";
 import { usePrefs } from "./Prefs";
 import { STORE_PREFIX } from "./siteAddress";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* The Store design page of the dashboard (owner, 13 Dec 2026): the store
    designer itself (app/(merchant)/design, components/designer) is not drawn inside the dashboard. This page says what it holds and
@@ -61,12 +62,6 @@ const extIcon = (
   </svg>
 );
 
-/* the title's last words in the brand's script (Ruqaa in Arabic, the calligraphic italic in English) */
-const accent = "font-[family-name:var(--font-ruqaa)] text-[1.12em] ltr:font-[family-name:var(--font-lp-calli)] ltr:text-[1em] ltr:italic";
-/* its colour: Purple text on the light page, Lavender on the dark card (Lavender text on white is too faint) */
-const accentLight = `${accent} text-primary`;
-const accentDark = `${accent} text-lavender`;
-
 export function StoreDesign() {
   const { lang } = usePrefs();
   const w = words[lang];
@@ -91,8 +86,7 @@ export function StoreDesign() {
         </span>
         <div className="mb-[22px] mt-2.5">
           <h1 className="text-[32px] font-bold leading-tight">
-            {w.headPre}
-            <span className={accentLight}>{w.headAccent}</span>
+            <TitleWords before={w.headPre} accent={w.headAccent} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{w.line}</p>
         </div>
@@ -109,8 +103,8 @@ export function StoreDesign() {
               {w.card}
             </span>
             <h2 className="mb-2.5 mt-3 text-[28px] font-bold leading-[1.25]">
-              {w.h2Pre}
-              <span className={accentDark}>{w.h2Accent}</span>
+              {/* Lavender on the dark card */}
+              <TitleWords before={w.h2Pre} accent={w.h2Accent} className="text-lavender" />
             </h2>
             <p className="m-0 max-w-[460px] leading-[1.7] text-[rgb(var(--muted-on-dark))]">{w.text}</p>
             <div className="mt-[22px] flex flex-wrap items-center gap-2.5">

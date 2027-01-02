@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChangedMeanwhile } from "@/components/diwan/ChangedMeanwhile";
 import { movedMeanwhile, saveFail, saveFailWords } from "@/components/diwan/saveFail";
-import { useSaid, useSending } from "@/components/useSending";
+import { useSending } from "@/components/useSending";
 import { createPortal } from "react-dom";
 import { motion, Reorder } from "framer-motion";
 import { askConfirm } from "@/components/diwan/dialogs";
-import { Accent, Empty, area, Badge, Btn, SaveBtn, chip, field, Loaded, PageHead, send, useApi, useFmt, useT, type Tone } from "@/components/diwan/ui";
+import { Accent, Empty, area, Badge, Btn, SaveBtn, chip, field, Loaded, PageHead, send, useApi, useFmt, useDiwanMsg, useT, type DiwanMsg, type T, type Tone } from "@/components/diwan/ui";
 import { useSaveState } from "@/components/saveState";
 import { OrderRow } from "@/components/dash/OrderRow";
 import { useAskUnsaved } from "@/components/diwan/useUnsaved";
@@ -40,8 +40,8 @@ const noNums: Nums = { stores: 0, bought: 0, revenue: 0 };
 const statusTone: Record<ThemeStatus, Tone> = { draft: "grey", review: "amber", live: "green", hidden: "red" };
 const FREE = [defaultTheme, madaTheme];
 
-function useWords() {
-  const t = useT();
+const useWords = () => wordsIn(useT());
+function wordsIn(t: T) {
   return {
     /* draft and review only exist in old rows, which start-up turns into hidden */
     status: (s: ThemeStatus) => (s === "live" ? t("Live", "منشور") : t("Hidden", "مخفي")),
@@ -299,7 +299,7 @@ function OrderThemes({ entries, rows, reload, onClose }: { entries: Entry[]; row
   const order = orderWith(base, featured, others);
   const was = base.map((r) => r.id);
   const dirty = order.join() !== was.join();
-  const [msg, setMsg] = useSaid([order.join()]);
+  const [msg, setMsg] = useDiwanMsg([order.join()]);
   const [changed, setChanged] = useState(false);
   const leave = useLeaveGuard(dirty, busy);
   const byId = new Map(entries.map((e) => [e.row.id, e]));
@@ -326,7 +326,7 @@ function OrderThemes({ entries, rows, reload, onClose }: { entries: Entry[]; row
     } else if (r.status === 409) {
       setChanged(true);
       reload();
-    } else setMsg(saveFailWords(t, saveFail(r)));
+    } else setMsg((t) => saveFailWords(t, saveFail(r)));
   };
 
   const group = (ids: string[], set: (x: string[]) => void, from: number) => {
@@ -393,7 +393,7 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
   const [tab, setTab] = useState<"release" | "details">("release");
   const [asking, setAsking] = useState<ThemeStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: DiwanMsg } | null>(null);
   const next = NEXT_STATUS[row.source][row.status];
   /* Details stays open behind the Release tab, so what is typed there is kept; closing the window asks about it */
   const askUnsaved = useAskUnsaved();
@@ -419,11 +419,11 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
         /* not when somebody else's change came in between: that one is not on this window yet */
         if (r.data.was === seen) setMine(r.data.updatedAt);
       }
-      setMsg({ ok: true, text: t(`Now: ${w.status(to)}`, `الآن: ${w.status(to)}`) });
+      setMsg({ ok: true, text: (t) => t(`Now: ${wordsIn(t).status(to)}`, `الآن: ${wordsIn(t).status(to)}`) });
       reload();
     } else {
       if (r.status === 409) reload();
-      setMsg({ ok: false, text: r.data?.result === "not-ready" ? w.missing(r.data.missing) : movedMeanwhile(t, r) ?? saveFailWords(t, saveFail(r)) });
+      setMsg({ ok: false, text: (t) => r.data?.result === "not-ready" ? wordsIn(t).missing(r.data.missing) : movedMeanwhile(t, r) ?? saveFailWords(t, saveFail(r)) });
     }
   };
 
@@ -436,7 +436,7 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
       reload();
     } else {
       if (r.status === 409) reload();
-      setMsg({ ok: false, text: r.data?.result !== "not-allowed" || r.status !== 409 ? saveFailWords(t, saveFail(r)) : t("Only a hidden theme nobody bought can be deleted. Hide it instead.", "يمكن حذف الثيم المخفي الذي لم يشترِه أحد فقط. أخفِه بدلًا من ذلك.") });
+      setMsg({ ok: false, text: (t) => r.data?.result !== "not-allowed" || r.status !== 409 ? saveFailWords(t, saveFail(r)) : t("Only a hidden theme nobody bought can be deleted. Hide it instead.", "يمكن حذف الثيم المخفي الذي لم يشترِه أحد فقط. أخفِه بدلًا من ذلك.") });
     }
   };
 
@@ -493,7 +493,7 @@ function ThemePanel({ entry: { row, theme: th }, nums: n, reload, onClose }: { e
                     ))}
                   </div>
                 )}
-                {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-success" : "text-red-600"}`}>{msg.text}</p>}
+                {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-success" : "text-red-600"}`}>{msg.text(t, f)}</p>}
               </div>
               {row.source === "design" && (
                 <div className="space-y-2">
@@ -547,7 +547,7 @@ const valuesOf = (r: ListingRow) => ({
 
 function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row: ListingRow; code: ThemeInfo | null; reload: () => void; moved: { was: string; now: string } | null; /* the new "last changed" */ onSaved: (now: string) => void; busy: boolean; setBusy: (busy: boolean) => void }) {
   const t = useT();
-  const w = useWords();
+  const f = useFmt();
   const [name, setName] = useState(biText(row.name));
   const [tagline, setTagline] = useState(biText(row.tagline));
   const [about, setAbout] = useState(biText(row.about));
@@ -591,7 +591,7 @@ function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row
   /* Save shows the save reaching the server (StatefulButton.tsx): its "Saved" is the confirmation; the line beside it says
      why when it was not kept */
   const saving = useSaveState();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: DiwanMsg } | null>(null);
   /* a message about the form goes when the form is changed */
   useEffect(() => setMsg(null), [typed]);
   /* what another staff member saved since this form was filled */
@@ -605,7 +605,7 @@ function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row
     if (busy) return;
     const words = { name, tagline, about, features: listOf(features), tags: listOf(tags), demo: row.source === "design" ? demo : undefined };
     const over = listingProblem(words);
-    if (over) return setMsg({ ok: false, text: listingProblemText(over, t("en", "ar") as "en" | "ar") });
+    if (over) return setMsg({ ok: false, text: (t) => listingProblemText(over, t("en", "ar") as "en" | "ar") });
     setBusy(true);
     saving.start();
     setMsg(null);
@@ -626,10 +626,10 @@ function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row
       reload();
     } else if (r.data?.result === "not-ready") {
       /* it is in the store: it can't be saved without what merchants see there */
-      setMsg({ ok: false, text: w.missing(r.data.missing) });
+      setMsg({ ok: false, text: (t) => wordsIn(t).missing(r.data.missing) });
     } else {
       const fieldName = r.data?.field;
-      setMsg({ ok: false, text: r.data?.why === "long" || r.data?.why === "many" ? listingProblemText(r.data, t("en", "ar") as "en" | "ar") : fieldName === "price" ? t(`The price must be 0 to ${LISTING_LIMITS.maxPrice} JOD.`, `يجب أن يكون السعر بين 0 و${LISTING_LIMITS.maxPrice} د.أ.`) : fieldName === "name" ? t("A theme made here needs a name.", "الثيم المصنوع هنا يحتاج اسمًا.") : fieldName === "sort" ? t("The place must be a whole number.", "يجب أن يكون الترتيب رقمًا صحيحًا.") : saveFailWords(t, saveFail(r)) });
+      setMsg({ ok: false, text: (t) => r.data?.why === "long" || r.data?.why === "many" ? listingProblemText(r.data, t("en", "ar") as "en" | "ar") : fieldName === "price" ? t(`The price must be 0 to ${LISTING_LIMITS.maxPrice} JOD.`, `يجب أن يكون السعر بين 0 و${LISTING_LIMITS.maxPrice} د.أ.`) : fieldName === "name" ? t("A theme made here needs a name.", "الثيم المصنوع هنا يحتاج اسمًا.") : fieldName === "sort" ? t("The place must be a whole number.", "يجب أن يكون الترتيب رقمًا صحيحًا.") : saveFailWords(t, saveFail(r)) });
     }
   };
 
@@ -687,7 +687,7 @@ function DetailsForm({ row, code, reload, moved, onSaved, busy, setBusy }: { row
       <div className="flex items-center gap-3">
         <SaveBtn type="submit" state={saving.state}>{t("Save", "حفظ")}</SaveBtn>
         {newer && <p><ChangedMeanwhile onLoad={() => (fill(newer), setNewer(null))} /></p>}
-        {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-success" : "text-red-600"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-success" : "text-red-600"}`}>{msg.text(t, f)}</p>}
       </div>
     </form>
   );
@@ -739,7 +739,7 @@ function NewTheme({ from, taken, onClose, onMade }: { from: ThemeInfo[]; taken: 
   const [start, setStart] = useState("starter");
   const making = useSending();
   const busy = making.busy;
-  const [err, setErr] = useSaid([name, start]);
+  const [err, setErr] = useDiwanMsg([name, start]);
   const leave = useLeaveGuard(!!(name.en.trim() || name.ar.trim()), busy);
   const close = () => leave(onClose);
   /* what was sent and got no answer: the same choices send exactly that again (the list may have loaded since, with the
@@ -750,15 +750,15 @@ function NewTheme({ from, taken, onClose, onMade }: { from: ThemeInfo[]; taken: 
   const make = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
-    if (visibleLength(name.en) < 2 || visibleLength(name.ar) < 2) return setErr(t("Give it a name in English and Arabic.", "أعطه اسمًا بالعربية والإنجليزية."));
+    if (visibleLength(name.en) < 2 || visibleLength(name.ar) < 2) return setErr((t) => t("Give it a name in English and Arabic.", "أعطه اسمًا بالعربية والإنجليزية."));
     const over = listingProblem({ name });
-    if (over) return setErr(listingProblemText(over, t("en", "ar") as "en" | "ar"));
+    if (over) return setErr((t) => listingProblemText(over, t("en", "ar") as "en" | "ar"));
     const r = await making.send(makeIt, (x) => x !== "no-design" && x.ok);
     if (!r) return;
     /* no answer from the starter design: nothing is made from the wrong one */
-    if (r === "no-design") return setErr(t("The starter design could not be loaded, so no theme was made. Try again.", "تعذّر تحميل التصميم الأساسي، فلم يُنشأ أي ثيم. حاول مجددًا."));
+    if (r === "no-design") return setErr((t) => t("The starter design could not be loaded, so no theme was made. Try again.", "تعذّر تحميل التصميم الأساسي، فلم يُنشأ أي ثيم. حاول مجددًا."));
     if (r.ok) onMade(r.data?.id ?? tried.current.body.id);
-    else setErr(saveFailWords(t, saveFail(r)));
+    else setErr((t) => saveFailWords(t, saveFail(r)));
   };
   const makeIt = async () => {
     const choice = JSON.stringify([name, start]);

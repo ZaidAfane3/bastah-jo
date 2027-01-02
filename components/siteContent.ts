@@ -1,4 +1,6 @@
 import { isObj } from "./isObj";
+import { appInLang } from "./site/sitePages";
+import { FOLLOW_ORDERS, sentence, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./site/facts";
 
 /* The words, links and pictures of Bastah's own landing page (the page at "/"), its nav and its footer. This
    file is the only source of the website's copy (nothing in the database or Diwan changes it): to change the website, edit
@@ -13,7 +15,7 @@ export type Bi = { en: string; ar: string };
 /** A link: its words in both languages and where it goes. An empty `href` hides the link instead of a dead "#".
     `soon`: a part that does not exist yet (none today): it gets a «قريبًا» / "Coming soon" badge (home.css a[data-pricing]). */
 type SiteLink = { label: Bi; href: string; soon?: boolean };
-/** A heading with one word in the purple calligraphic hand: before, the word, after (partGap puts the spaces) */
+/** A heading with one word in purple: before, the word, after (partGap puts the spaces) */
 export type Headline = { before: Bi; highlight: Bi; after: Bi };
 
 /** A link's address that stands for Bastah support's email as staff set it in Diwan (Platform settings > Support
@@ -48,7 +50,8 @@ export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLi
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
 type SiteTheme = { name: Bi; href: string; src: Bi; widths: number[]; width: number; height: number; alt: Bi };
 /** One question of the FAQ section (/#faq) and its answer */
-export type SiteQuestion = { q: Bi; a: Bi };
+/** `link`: the answer's last words lead somewhere (they stay in `a` too, for the structured data) */
+export type SiteQuestion = { q: Bi; a: Bi; link?: { words: Bi; href: string } };
 type PaymentLogo = { name: Bi; src: string; width: number; height: number };
 
 export type SiteContent = {
@@ -106,8 +109,9 @@ export type SiteContent = {
     /** the industries column lists the industries above; its place among the columns */
     industriesTitle: Bi;
     industriesAt: number;
-    /** the legal pages, on the last line */
+    /** the legal pages and the file for AI apps (public/llms.txt), on a line of their own */
     legal: SiteLink[];
+    follow: Bi;
     rights: Bi;
     made: Bi;
   };
@@ -140,8 +144,8 @@ const none = bi("", "");
 
 /* the links several parts share (header menus, phone menu, footer) */
 const SOLUTIONS = [
-  menu("Payments", "المدفوعات", "/solutions/payments", bi("Cards, wallets, CliQ and cash on delivery.", "بطاقات ومحافظ إلكترونية وكليك والدفع عند الاستلام."), "card"),
-  menu("Shipping", "الشحن", "/solutions/shipping", bi("Bastah Ship at a flat price per order, or your own courier.", "شحن بسطة بسعر ثابت لكل طلب، أو شركة التوصيل التي تعمل معها."), "truck"),
+  menu("Payments", "المدفوعات", "/solutions/payments", sentence(WAYS_TO_PAY), "card"),
+  menu("Shipping", "الشحن", "/solutions/shipping", sentence(WAYS_TO_DELIVER), "truck"),
   menu("Store design", "تصميم المتجر", "/solutions/store-design", bi("Click any element and edit it live.", "اضغط على أي عنصر وعدّله مباشرة."), "brush"),
   menu("Marketing", "التسويق", "/solutions/marketing", bi("Coupons, offers and abandoned cart recovery.", "كوبونات وعروض واسترجاع السلات المتروكة."), "megaphone"),
 ];
@@ -159,8 +163,9 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
-const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
+/* Claude, ChatGPT and Perplexity: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
+   itself (Nav.tsx NewLink). In orange there (home.css a[data-new]) */
+const CLAUDE = link("Bastah in AI apps", "بسطة في مساعدك الذكي", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */
@@ -174,8 +179,8 @@ export const WHAT_Q = {
 export const PAY_Q = {
   q: bi("Which payment methods can my customers use?", "ما طرق الدفع التي يستطيع عملائي استخدامها؟"),
   a: bi(
-    "Visa, Apple Pay, CliQ and cash on delivery: cards, wallets and local payment methods your customers already know and trust.",
-    "فيزا وآبل باي وكليك والدفع عند الاستلام، أي بطاقات ومحافظ إلكترونية ووسائل دفع محلية يعرفها عملاؤك ويثقون بها.",
+    `${WAYS_TO_PAY.en}: cards, wallets and local payment methods your customers already know and trust.`,
+    `${WAYS_TO_PAY.ar}، أي بطاقات ومحافظ إلكترونية ووسائل دفع محلية يعرفها عملاؤك ويثقون بها.`,
   ),
 };
 export const MONEY_Q = {
@@ -185,8 +190,8 @@ export const MONEY_Q = {
 export const DELIVERY_Q = {
   q: bi("How are orders delivered?", "كيف يتم توصيل الطلبات؟"),
   a: bi(
-    "Bastah Ship is our own delivery at a flat price per order. Already have a courier? Add them and keep working together. Every order is tracked from pickup to the doorstep.",
-    "شحن بسطة هو توصيلنا الخاص بسعر ثابت لكل طلب. وإذا كانت لديك شركة توصيل، أضفها وواصل العمل معها. وتتبّع كل طلب من الاستلام حتى باب البيت.",
+    `${WAYS_TO_DELIVER.en}. Already have a courier? Add them and keep working together. ${FOLLOW_ORDERS.en}.`,
+    `${WAYS_TO_DELIVER.ar}. لديك شركة توصيل؟ أضفها وواصل العمل معها. ${FOLLOW_ORDERS.ar}.`,
   ),
 };
 
@@ -215,8 +220,8 @@ export const SITE_DEFAULTS: SiteContent = {
     eyebrow: bi("Built for merchants in Jordan", "مُصمّم للتجّار في الأردن"),
     title: head(bi("Lay out your goods. You're\u00a0", "ابسط بضاعتك، ومتجرك\u00a0"), bi("open", "مفتوح"), bi(".", ".")),
     sub: bi(
-      "Build your store in minutes and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
-      "أنشئ متجرك الإلكتروني في دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
+      "Create your online store in Jordan in minutes, and connect payments, shipping, inventory and marketing in one place. Your success shouldn't need complexity.",
+      "أنشئ متجرك الإلكتروني في الأردن خلال دقائق، واربط المدفوعات والشحن والمخزون والتسويق في مكانٍ واحد. نجاحك لا يحتاج إلى تعقيد.",
     ),
     cta1: CREATE,
     cta2: DEMO,
@@ -225,7 +230,7 @@ export const SITE_DEFAULTS: SiteContent = {
     dashboardAlt: bi("Bastah dashboard: sales, visits and orders summary", "لوحة تحكم بسطة: ملخص المبيعات والزيارات والطلبات"),
     phoneAlt: bi("A demo fashion store on Bastah, on a phone", "متجر أزياء تجريبي على بسطة كما يظهر على الجوال"),
     paid: { title: bi("Paid with CliQ", "تم الدفع عبر كليك"), sub: bi("Order #1025 · 23 JOD", "طلب #1025 · 23 د.أ") },
-    ship: { title: bi("Bastah Ship", "شحن بسطة"), sub: bi("Or your own courier", "أو شركة التوصيل الخاصة بك") },
+    ship: { title: bi("Bastah Ship", "شحن بسطة"), sub: bi("Your own courier, or pickup", "أو شركة التوصيل الخاصة بك، أو الاستلام من المتجر") },
   },
   payments: {
     title: bi("Payment methods", "طرق الدفع"),
@@ -268,7 +273,7 @@ export const SITE_DEFAULTS: SiteContent = {
       {
         kind: "payments",
         title: bi("Payments", "المدفوعات"),
-        body: bi("Cards, wallets and local payment methods. Activate payments within a day.", "بطاقات ومحافظ إلكترونية ووسائل دفع محلية. فعّل المدفوعات خلال يوم واحد."),
+        body: bi(`${WAYS_TO_PAY.en}. Activate payments within a day.`, `${WAYS_TO_PAY.ar}. فعّل المدفوعات خلال يوم واحد.`),
         href: "/solutions/payments",
         wide: false,
         tone: "brand",
@@ -278,7 +283,7 @@ export const SITE_DEFAULTS: SiteContent = {
       {
         kind: "shipping",
         title: bi("Shipping", "الشحن"),
-        body: bi("Bastah Ship: our own delivery at a flat price per order. Or add the courier you already use.", "شحن بسطة: توصيلنا الخاص بسعر ثابت لكل طلب. أو أضف شركة التوصيل التي تعمل معها."),
+        body: sentence(WAYS_TO_DELIVER),
         href: "/solutions/shipping",
         wide: false,
         tone: "",
@@ -288,7 +293,7 @@ export const SITE_DEFAULTS: SiteContent = {
       {
         kind: "marketing",
         title: bi("Marketing", "التسويق"),
-        body: bi("Discount coupons, full control of offers, abandoned cart recovery and ad management.", "كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة وإدارة الإعلانات."),
+        body: bi("Discount coupons, full control of offers, abandoned cart recovery and campaign results.", "كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة ونتائج الحملات."),
         href: "/solutions/marketing",
         wide: false,
         tone: "",
@@ -327,18 +332,18 @@ export const SITE_DEFAULTS: SiteContent = {
       points: [
         bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
         bi("Sign in with an email.", "تسجيل دخول بالبريد الإلكتروني."),
-        bi("Visa, Apple Pay, CliQ and cash on delivery.", "فيزا وآبل باي وكليك والدفع عند الاستلام."),
+        sentence(WAYS_TO_PAY),
       ],
       link: link("Explore payments", "تعرّف على المدفوعات", "#payments"),
       phoneAlt: bi("Buying from your store on Bastah, step by step", "شراء من متجرك على بسطة خطوة بخطوة"),
     },
     ship: {
       eyebrow: bi("Delivery", "التوصيل"),
-      title: head(bi("Track every order, step by step, to the doorstep.", "تتبّع كل طلب خطوة بخطوة حتى باب البيت."), none, none),
+      title: head(bi("Follow each order's status, step by step.", "تابع حالة كل طلب خطوة بخطوة."), none, none),
       points: [
-        bi("Bastah Ship: our own delivery at a flat price per order.", "شحن بسطة: توصيلنا الخاص بسعر ثابت لكل طلب."),
+        sentence(WAYS_TO_DELIVER),
         bi("Already have a courier? Add them and keep working together.", "لديك شركة توصيل؟ أضفها وواصل العمل معها."),
-        bi("Track every order from pickup to the doorstep.", "تتبّع كل طلب من الاستلام حتى باب البيت."),
+        sentence(FOLLOW_ORDERS),
       ],
       link: link("Explore shipping", "تعرّف على الشحن", "#shipping"),
     },
@@ -381,9 +386,9 @@ export const SITE_DEFAULTS: SiteContent = {
       { icon: "fashion", name: bi("Fashion", "أزياء"), blurb: bi("A clothing store that looks like you.", "متجر ملابس يشبه ذوقك.") },
       { icon: "perfume", name: bi("Perfumes", "العطور"), blurb: bi("Smart tools for selling your perfumes.", "حلول ذكية لبيع عطورك.") },
       { icon: "jewelry", name: bi("Jewelry", "المجوهرات"), blurb: bi("Premium presentation with secure checkout.", "عرض فاخر مع دفع آمن.") },
-      { icon: "digital", name: bi("Digital products", "المنتجات الرقمية"), blurb: bi("Instant delivery for downloads, courses and licenses.", "تسليم فوري للملفات والدورات والتراخيص.") },
-      { icon: "electronics", name: bi("Electronics", "الإلكترونيات"), blurb: bi("Warranty, serial tracking and fast fulfilment.", "ضمان وتتبع للأرقام التسلسلية وتجهيز سريع للطلبات.") },
-      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Routines and bundles for your customers.", "روتين وباقات لعملائك.") },
+      { icon: "digital", name: bi("Digital products", "المنتجات الرقمية"), blurb: bi("Downloads, courses and licenses, with no shipping.", "ملفات ودورات وتراخيص، بدون شحن.") },
+      { icon: "electronics", name: bi("Electronics", "الإلكترونيات"), blurb: bi("Warranty and fast fulfilment.", "ضمان وتجهيز سريع للطلبات.") },
+      { icon: "beauty", name: bi("Beauty", "العناية والتجميل"), blurb: bi("Care and makeup products, with shades to choose from.", "منتجات عناية وتجميل بدرجات ألوان يختار منها العميل.") },
       { icon: "home", name: bi("Home", "مستلزمات المنزل"), blurb: bi("Large catalogs with flexible shipping.", "كتالوجات كبيرة مع خيارات شحن مرنة.") },
     ],
     all: bi("All industries", "كل القطاعات"),
@@ -430,8 +435,9 @@ export const SITE_DEFAULTS: SiteContent = {
     ],
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
-    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
-    rights: bi("© 2026 Bastah. All rights reserved.", "© 2026 جميع الحقوق محفوظة لبسطة"),
+    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Usage policy", "سياسة الاستخدام", "/usage-policy"), link("Terms of service", "الشروط والأحكام", "/terms"), link("For AI apps", "لتطبيقات الذكاء الاصطناعي", "/llms.txt")],
+    follow: bi("Follow us", "تابعنا على"),
+    rights: bi("Bastah. All rights reserved.", "جميع الحقوق محفوظة لبسطة"), /* after "© " and the year (SiteYear.tsx) */
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },
   social: [
@@ -460,7 +466,7 @@ export const SITE_DEFAULTS: SiteContent = {
     ],
   },
   seo: {
-    title: bi("Bastah | Launch your online store in minutes", "بسطة | أطلق متجرك الإلكتروني في دقائق"),
+    title: bi("Create your online store in Jordan | Bastah", "أنشئ متجرك الإلكتروني في الأردن | بسطة"),
     description: bi(
       "Bastah is the all-in-one e-commerce platform: store builder, payments, shipping, marketing and more.",
       "بسطة منصة التجارة الإلكترونية المتكاملة: إنشاء المتجر والمدفوعات والشحن والتسويق والمزيد.",
@@ -495,7 +501,8 @@ const isBi = (v: unknown): v is Bi => isObj(v) && typeof v.en === "string" && ty
 export function localize<T>(v: T, lang: "en" | "ar"): Localized<T> {
   if (isBi(v)) return v[lang] as Localized<T>;
   if (Array.isArray(v)) return v.map((x) => localize(x, lang)) as Localized<T>;
-  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, localize(x, lang)])) as Localized<T>;
+  /* (a link into the app opens in this language too: site/sitePages.ts) */
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "href" && typeof x === "string" ? appInLang(x, lang) : localize(x, lang)])) as Localized<T>;
   return v as Localized<T>;
 }
 export type SiteView = Localized<SiteContent>;

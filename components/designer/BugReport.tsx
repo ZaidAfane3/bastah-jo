@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../content";
+import { useMsg } from "../message";
 import { pushNotification, serverMode } from "../notifications";
 import { pageTab } from "../pageStorage";
 import { cleanLine, cleanLines, imageRules, uploadProblemFor, visibleLength } from "../safe";
@@ -160,13 +161,13 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
   const [kind, setKind] = useState<Kind>("bug");
   const [text, setText] = useState("");
   const [pics, setPics] = useState<string[]>([]);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useMsg(lang);
   const [error, setError] = useState(false);
   /* while a snap is taken the tab steps out of the way */
   const [hidden, setHidden] = useState(false);
   const [sentId, setSentId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sendError, setSendError] = useState("");
+  const [sendError, setSendError] = useMsg(lang);
   /* pictures still being read: Send waits for them, so a report never goes without them */
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -186,7 +187,7 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
   /* no phone browser can take a picture of the screen: there, uploading one is the main button */
   const noSnap = open && !(navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia;
   const snap = async () => {
-    if (room <= 0) return setNote(w.full);
+    if (room <= 0) return setNote((l) => words[l].full);
     setNote("");
     setHidden(true);
     /* two frames, so the page is drawn without the tab before the browser asks */
@@ -194,14 +195,14 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
     const url = await snapScreen();
     setHidden(false);
     if (url) add([url]);
-    else setNote((navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia ? w.snapNo : w.snapNone);
+    else setNote((l) => (navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia ? words[l].snapNo : words[l].snapNone);
   };
 
   const upload = async (files: FileList | null) => {
     if (!files) return;
     const list = Array.from(files);
     const take = list.slice(0, Math.max(0, room));
-    setNote(list.length > take.length ? w.full : "");
+    setNote((l) => list.length > take.length ? words[l].full : "");
     if (!take.length) return;
     const server = serverMode();
     const rule = picRule(server);
@@ -212,7 +213,7 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
     for (const p of picked) {
       if ("url" in p && (!server || sendable([p.url]).length)) ok.push(p.url);
       /* why it was not added, with the real kinds and limits: never dropped without a word */
-      else setNote(uploadProblemFor("problem" in p ? p.problem : "type", rule, lang));
+      else setNote((l) => uploadProblemFor("problem" in p ? p.problem : "type", rule, l));
     }
     add(ok);
   };
@@ -233,7 +234,7 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
     if (visibleLength(text) < TICKET_MIN.message) return setError(true);
     if (busy || held.holding) return;
     /* pictures still being read would be left out: it waits for them */
-    if (reading > 0) return setNote(lang === "ar" ? "ما زالت الصور قيد التحميل. أرسل مرة أخرى بعد لحظة." : "Pictures are still loading. Send again in a moment.");
+    if (reading > 0) return setNote((l) => l === "ar" ? "ما زالت الصور قيد التحميل. أرسل مرة أخرى بعد لحظة." : "Pictures are still loading. Send again in a moment.");
     setSendError("");
     setOpen(false);
     held.hold();
@@ -249,7 +250,7 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
     setText(d.text.slice(0, ACCOUNT_LIMITS.message));
     if (d.kind === "bug" || d.kind === "idea") setKind(d.kind);
     if (Array.isArray(d.pictures)) setPics(d.pictures.filter((p): p is string => typeof p === "string" && p.startsWith("data:image/")).slice(0, TICKET_PICTURES));
-    setSendError(w.failed);
+    setSendError((l) => words[l].failed);
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -275,15 +276,15 @@ export function BugReport({ lang, where, lift, over, under }: { lang: Lang; wher
         dropDraft(DRAFT_KEY, owner);
         setOpen(true);
         return setSendError(
-          r.why === "too-many"
-            ? w.tooMany
+          (l) => r.why === "too-many"
+            ? words[l].tooMany
             : r.why === "pictures-full"
-              ? lang === "ar"
+              ? l === "ar"
                 ? "أرسلت صورًا كثيرة إلى الدعم هذا الشهر. أرسل البلاغ دون صور أو بصور أقل."
                 : "You've sent a lot of pictures to support this month. Send this without pictures, or with fewer."
               : r.field === "pictures"
-                ? w.badPics
-                : (r.said && whyRefused(lang, r.said)) || w.failed,
+                ? words[l].badPics
+                : (r.said && whyRefused(l, r.said)) || words[l].failed,
         );
       }
       dropDraft(DRAFT_KEY, owner);

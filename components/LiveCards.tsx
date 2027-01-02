@@ -7,6 +7,7 @@ import { TruckArt } from "./TruckArt";
 import "./orderTracking.css";
 import { pageLocal } from "./pageStorage";
 import { calm } from "./playOnce";
+import { Stretch } from "./Stretch";
 
 /* The live cards of the landing page (components/Sections.tsx): the receipt printer of «فواتير بهويتك», the order
    tracking card of the delivery row and the phone that buys from a store in the buying row. Each plays when it comes into
@@ -421,7 +422,9 @@ export function OrderTracking({ lang, title, courier, order, arrives, steps }: {
       <article ref={card} className="bt-card" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
         <header className="bt-head">
           <div>
-            <h3 className="bt-title">{title}</h3>
+            <h3 className="bt-title">
+              <Stretch>{title}</Stretch>
+            </h3>
             <p className="bt-sub">
               {order} · {courier}
             </p>

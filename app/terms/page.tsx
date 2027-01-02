@@ -1,19 +1,11 @@
-import type { Metadata } from "next";
-import { LEGAL_DOCS } from "@/components/legalContent";
 import { LegalPage } from "@/components/LegalPage";
-import { shareMeta } from "@/components/shareMeta";
+import { legalMeta } from "@/components/legalMeta";
 
-/* Bastah's own terms of use (components/LegalPage.tsx; its words are in components/legalContent.ts). Sent in Arabic,
-   the language every page is first drawn in; the page puts its title in the visitor's language once open. */
-const doc = LEGAL_DOCS.terms;
-const title = `بسطة | ${doc.title.ar}`;
+/* Bastah's own terms in Arabic (components/LegalPage.tsx; the words are in components/legalContent.ts). In English: app/en/terms. */
+/* made again each hour, for the year in the footer (components/SiteYear.tsx) */
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title,
-  description: doc.description.ar,
-  alternates: { canonical: "/terms" },
-  ...shareMeta({ title, description: doc.description.ar, url: "/terms" }),
-};
+export const metadata = legalMeta("terms", "ar");
 
 export default function TermsPage() {
   return <LegalPage kind="terms" />;

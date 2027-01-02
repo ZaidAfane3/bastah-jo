@@ -1,5 +1,6 @@
 import { PAY_Q, MONEY_Q } from "@/components/siteContent";
 import { COST_Q, NO_ACCOUNT_Q } from "./questions";
+import { WAYS_TO_PAY } from "./facts";
 import { bi, type Bi } from "./words";
 
 /* The words of the Payments page (/solutions/payments and /en/solutions/payments, components/site/payments.tsx), in both
@@ -10,8 +11,8 @@ import { bi, type Bi } from "./words";
 export const PAYMENTS_META = {
   title: bi("Payments", "المدفوعات"),
   description: bi(
-    "Accept Visa, Apple Pay, CliQ and cash on delivery in your Bastah store. Activate payments within a day, and your customers pay you directly.",
-    "اقبل الدفع بفيزا وآبل باي وكليك والدفع عند الاستلام في متجرك على بسطة. فعّل المدفوعات خلال يوم واحد، ويدفع لك زبائنك مباشرةً.",
+    `Accept ${WAYS_TO_PAY.en} in your Bastah store. Activate payments within a day, and your customers pay you directly.`,
+    `طرق الدفع في متجرك على بسطة: ${WAYS_TO_PAY.ar}. فعّل المدفوعات خلال يوم واحد، ويدفع لك زبائنك مباشرةً.`,
   ),
 };
 
@@ -21,13 +22,13 @@ export const PAYMENTS = {
   crumb: bi("Payments", "المدفوعات"),
   eyebrow: bi("Payments", "المدفوعات"),
   title: { before: bi("Familiar payment methods your customers already", "طرق دفع مألوفة"), highlight: bi("trust", "يثق"), after: bi(".", "بها عملاؤك.") },
-  lead: bi("Cards, wallets and local payment methods, in one store. Activate payments within a day.", "بطاقات ومحافظ إلكترونية ووسائل دفع محلية، في متجر واحد. فعّل المدفوعات خلال يوم واحد."),
+  lead: bi(`${WAYS_TO_PAY.en}, in one store. Activate payments within a day.`, `${WAYS_TO_PAY.ar}، في متجر واحد. فعّل المدفوعات خلال يوم واحد.`),
   shotAlt: bi("Order management in Bastah", "إدارة الطلبات في بسطة"),
   checkout: {
     eyebrow: bi("At checkout", "عند الدفع"),
     title: bi("Every way your customer likes to pay.", "كل طريقة دفع يعرفها عميلك."),
     points: [
-      bi("Visa and Apple Pay for cards and wallets.", "فيزا وآبل باي للبطاقات والمحافظ."),
+      bi("Visa and Apple Pay for cards and wallets.", "فيزا وApple Pay للبطاقات والمحافظ."),
       bi("CliQ for instant transfers.", "كليك للتحويل الفوري."),
       bi("Cash on delivery for those who prefer it.", "الدفع عند الاستلام لمن يفضّله."),
       bi("Buy directly, with no account needed.", "شراء مباشر دون تعقيد أو إنشاء حساب."),
@@ -65,7 +66,7 @@ export const PAYMENTS = {
   report: {
     label: bi("Bastah payments", "مدفوعات بسطة"),
     sub: bi("Total this week", "المجموع هذا الأسبوع"),
-    names: { visa: bi("Visa", "فيزا"), ap: bi("Apple Pay", "آبل باي"), cliq: bi("CliQ", "كليك"), cod: bi("Cash on delivery", "الدفع عند الاستلام") },
+    names: { visa: bi("Visa", "فيزا"), ap: bi("Apple Pay", "Apple Pay"), cliq: bi("CliQ", "كليك"), cod: bi("Cash on delivery", "الدفع عند الاستلام") },
     rows: [
       { kind: "visa" as const, amount: 37 },
       { kind: "ap" as const, amount: 24.5 },

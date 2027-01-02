@@ -339,7 +339,7 @@ function FormatIcon({ pdf, className }: { pdf: boolean; className: string }) {
       ) : (
         <path d="M7 13 H26 V25 H7 Z M7 19 H26 M13.3 13 V25 M19.6 13 V25" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" />
       )}
-      <text x="20" y="42.5" textAnchor="middle" direction="ltr" fontFamily="Readex Pro, system-ui, sans-serif" fontSize="10" fontWeight="700" fill="#FFFFFF">
+      <text x="20" y="42.5" textAnchor="middle" direction="ltr" fontSize="10" fontWeight="700" fill="#FFFFFF">
         {pdf ? "PDF" : "CSV"}
       </text>
     </svg>
@@ -402,7 +402,7 @@ function CreateForm({ lang, noProfit, initial, onCancel, onCreate, firstAt }: { 
   const [bad, setBad] = useState(false);
   const form = useSending();
   const [id] = useState(tempId);
-  const [why, setWhy] = useSaid([name, section, picked ?? range, format, columns]);
+  const [why, setWhy] = useSaid([name, section, picked ?? range, format, columns], lang);
   useLeaveGuard(useChanged([name, section, picked ?? range, format, columns]) && !form.saved, form.busy);
   const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLElement>(null);
@@ -439,7 +439,7 @@ function CreateForm({ lang, noProfit, initial, onCancel, onCreate, firstAt }: { 
     if (!pickedOnly(section, ticked).length) return showToast({ title: w.picker.needOne, tone: "bad", duration: 2400 });
     /* a fixed period keeps no `period` (an edit from a picked one to a fixed one drops it) */
     const r = await form.send(() => onCreate({ name: clean, section, range, format, ...(range >= PICKED_RANGE && picked ? { period: picked } : {}), columns: ticked }, id), (x) => x.result === "ok");
-    if (r && r.result !== "ok") setWhy(notKept[lang][r.result]);
+    if (r && r.result !== "ok") setWhy((l) => notKept[l][r.result]);
   };
   const typed = name.trim();
   const meta = `${w.types[section]} · ${range >= PICKED_RANGE && picked ? reportsCopy[lang].periodName(picked) : w.ranges[range]}`;

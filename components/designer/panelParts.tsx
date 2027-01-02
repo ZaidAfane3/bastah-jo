@@ -484,7 +484,7 @@ export function StyleBar({ lang, value, onChange, boldNow, drawn, alignNow }: { 
         ))}
         <span aria-hidden className="mx-1 h-6 w-px bg-fg/15" />
         <button type="button" onClick={() => onChange({ ...v, bold: !bold })} aria-pressed={bold} aria-label={w.bold} title={w.bold} className={`${btn(bold)} font-extrabold`}>B</button>
-        <button type="button" onClick={() => onChange({ ...v, italic: !v.italic })} aria-pressed={!!v.italic} aria-label={w.italic} title={w.italic} className={`${btn(!!v.italic)} font-serif italic`}>I</button>
+        <button type="button" onClick={() => onChange({ ...v, italic: !v.italic })} aria-pressed={!!v.italic} aria-label={w.italic} title={w.italic} className={`${btn(!!v.italic)} italic`}>I</button>
       </div>
     </div>
   );
@@ -807,7 +807,7 @@ export function UploadBox<W>({ lang, current, onImage, onRemove, had, onBack, si
   const take = async (f: File) => {
     /* kept bigger than the result, so cropping closer stays sharp */
     const picked = await pickPicture(f, imageRules.picture, Math.max(1024, size), "image/png");
-    setProblem(pickedNote(picked, imageRules.picture, lang));
+    setProblem(pickedNote(picked, imageRules.picture));
     if (!("url" in picked)) return;
     const url = picked.url;
     /* a moving GIF or WebP is kept as it is: cropping would redraw it and stop it */
@@ -952,7 +952,7 @@ export function PhotoPicker({ lang, value, onChange, max = 1200 }: { lang: Lang;
   const before = useRef("");
   /* reads the chosen photo; what it gives back opens the cropper */
   const pick = async (file: File) => {
-    const { url, note } = await readPicture(file, lang, { max });
+    const { url, note } = await readPicture(file, { max });
     setBad(note);
     if (!url) return;
     return () => {
