@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useMakeOnce } from "@/components/useSending";
 import { sendChange } from "@/components/sendChange";
 import { askConfirm, tell } from "@/components/diwan/dialogs";
+import { NoteFold } from "@/components/diwan/NoteFold";
 import { AnnouncementsSkeleton, DailyLineSkeleton, MerchantCampaignsSkeleton } from "@/components/diwan/skeletons";
 import { arCount } from "@/components/arCount";
 import { Accent, Empty, area, Badge, Btn, DataTable, SaveBtn, card, field, Loaded, LoadMore, PageHead, refusedWords, send, useApi, useFmt, useMore, useT, type ArForms, type Tone, chip } from "@/components/diwan/ui";
@@ -658,12 +659,12 @@ function UnsubPage() {
         <div className="space-y-4">
           <section className={card}>
             <h2 className="font-bold">{t("Who stopped these emails", "من أوقف هذه الرسائل")}</h2>
-            <p className="mt-1 text-sm text-muted">
+            <NoteFold title={t("How merchants stop them, and what we see", "كيف يوقفها التجار، وما يظهر لنا")}>
               {t(
                 `Merchants stop Bastah's marketing emails in one click (the link in the email or their mail app's own "Unsubscribe"). Pauses for ${MARKETING_PAUSE_DAYS} days made before still count until they end. Counts only, never who.`,
                 `يوقف التاجر رسائل بسطة التسويقية بنقرة واحدة (الرابط في الرسالة أو زر «إلغاء الاشتراك» في تطبيق البريد). الإيقاف المؤقت لمدة ${MARKETING_PAUSE_DAYS} يومًا الذي سبق يبقى محسوبًا حتى ينتهي. أعداد فقط، دون معرفة من هم.`,
               )}
-            </p>
+            </NoteFold>
             <dl className="mt-4 grid grid-cols-2 gap-3 sm:max-w-sm">
               {[
                 [t("Stopped", "أوقفوها نهائيًا"), d.stats.off],

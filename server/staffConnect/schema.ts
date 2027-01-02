@@ -36,4 +36,8 @@ export const STAFF_CONNECT_SCHEMA = `
     used_at       TIMESTAMPTZ
   );
   CREATE INDEX IF NOT EXISTS staff_connect_tokens_connection ON staff_connect_tokens (connection_id);
+  /* where Allow was pressed (1 Jan 2027): { browser, system, country }, kept on the request until its connection is made.
+     Empty for the ones made before. */
+  ALTER TABLE staff_connect_requests ADD COLUMN IF NOT EXISTS allowed_on JSONB;
+  ALTER TABLE staff_connections ADD COLUMN IF NOT EXISTS allowed_on JSONB;
 `;
