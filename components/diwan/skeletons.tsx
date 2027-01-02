@@ -135,7 +135,7 @@ export const ClaudeSkeleton = () => (
       <div className="mt-5 grid gap-3">
         {[0, 1, 2].map((i) => <Bone key={i} className="h-6 w-4/5" />)}
       </div>
-      <Bone className="mt-5 h-20 w-full !rounded-[14px]" />
+      <Bone className="mt-7 h-4 w-56" />
     </div>
     <div className="mt-7"><SkelTable cols={4} rows={2} /></div>
   </>
@@ -352,7 +352,7 @@ export const ShipRouteSkeleton = () => (
         ))}
       </div>
     </div>
-    <SkelBar tabs={w(96, 94, 122, 156, 45)} chips={false} search="w-72" filters={false} className="mb-4" />
+    <SkelBar tabs={w(96, 94, 122, 156, 45)} chips={false} search filters={false} className="mb-4" />
     <ShipOrderCardsSkeleton />
   </>
 );
@@ -576,19 +576,18 @@ export function DeskSkeleton() {
   );
 }
 
-/** The Tickets page's top row while its route loads: the status chips, the search with its Find button, Filters */
 /* The row above each list (its tabs, search and filters), in grey: on the route's loading page, and on the page itself until
    it knows whether there is anything to filter (ui.tsx ListTop) */
 export const DocumentsBarSkeleton = () => <SkelBar tabs={w(83, 80, 70, 74, 41)} className="mb-4" />;
 export const EmailsBarSkeleton = () => <SkelBar tabs={w(41, 95, 95)} filters={false} className="mb-4" />;
 export const ComplaintsBarSkeleton = () => <SkelBar tabs={w(58, 45, 95, 60, 41)} className="mb-4" />;
 export const CampaignsBarSkeleton = () => <SkelBar tabs={w(41, 75, 53, 77, 61)} filters={false} />;
-export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search="w-56" />;
-export const PaymentsBarSkeleton = () => <SkelBar tabs={w(45, 128, 150)} chips={false} search="w-10 rounded-full" />;
+export const PlansBarSkeleton = () => <SkelBar tabs={w(41, 82, 110, 104, 56, 66, 44, 126)} filters={false} search />;
+export const PaymentsBarSkeleton = () => <SkelBar tabs={w(45, 128, 150)} chips={false} search />;
 export const ActivityBarSkeleton = () => <SkelBar tabs={w(78, 68, 54, 128, 58, 66, 76, 64, 62, 68)} />;
 export const MerchantLogBarSkeleton = () => <SkelBar tabs={w(104, 78, 68, 74, 88, 56, 132)} />;
 export const FeedbackBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} filters={false} end={w(113, 44, 50).map((x) => <Bone key={x} className="h-[31px]" style={{ width: x }} />)} />;
-export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search="w-56 max-sm:w-full 2xl:w-64" />;
+export const TicketsBarSkeleton = () => <SkelBar tabs={w(97, 53, 58, 110, 153, 66, 66, 41)} search />;
 
 /** A ticket or a bug report: the conversation */
 export const ChatSkeleton = SkelChat;

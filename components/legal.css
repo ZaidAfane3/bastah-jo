@@ -40,6 +40,12 @@ html[lang="en"] .lp .lgl h1 { line-height: 1; }
 .lp .lgl-glass b { font: 700 clamp(18px, 2vw, 24px)/1.5 var(--display); }
 .lp .lgl-glass span { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: var(--card); color: var(--brand-deep); box-shadow: 0 6px 18px -8px rgba(var(--shade), .5); }
 .lp .lgl-glass svg { width: 30px; height: 30px; }
+/* the fingerprint: pale lines, and the same lines drawn over them in purple, from the middle out */
+.lp .lgl-print { overflow: visible; }
+.lp .lgl-print g:first-child { stroke: rgb(var(--lavender-tint)); }
+.lp .lgl-print g:last-child path { stroke-dasharray: 1 2; }
+@media (prefers-reduced-motion: no-preference) { .lp .lgl-print g:last-child path { animation: lgl-print 5.2s calc(.5s + var(--i) * .11s) cubic-bezier(.45, 0, .2, 1) infinite both; } }
+@keyframes lgl-print { 0% { stroke-dashoffset: 1.1; } 16%, 76% { stroke-dashoffset: 0; } 92%, 100% { stroke-dashoffset: -1.1; } }
 @keyframes lgl-float { from { transform: translateY(-5px); } to { transform: translateY(7px); } }
 .lp .is-privacy .lgl-note.is-0 { right: calc(100% + 12px); top: -36px; }
 .lp .is-privacy .lgl-note.is-1 { left: calc(100% + 12px); top: -36px; }

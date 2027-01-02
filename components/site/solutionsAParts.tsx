@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Nav";
-import { Shot } from "@/components/Sections";
+import { Headline, plainTitle, Shot } from "@/components/Sections";
 import { TruckArt } from "@/components/TruckArt";
 import { useSiteLang } from "@/components/useSiteContent";
 import type { Bi } from "./words";
@@ -93,7 +93,7 @@ export function TextRow({ r, side }: { r: { eyebrow: Bi; title: Bi; points: Bi[]
     <div data-rv={side}>
       <span className="eyebrow">{r.eyebrow[lang]}</span>
       <h2 className="h2">
-        {r.title[lang]}
+        <Headline h={plainTitle(r.title[lang])} />
       </h2>
       <ul className="ticks">
         {r.points.map((x, i) => (

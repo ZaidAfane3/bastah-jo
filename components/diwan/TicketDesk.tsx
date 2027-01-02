@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShopOnly, useUrlParam } from "./shopBits";
-import { ListTop, Accent, Badge, Btn, Busy, Empty, field, Loaded, LoadMore, PageHead, useFmt, useMore, useT, chip } from "./ui";
+import { ListTop, Accent, Badge, Busy, Empty, field, Loaded, LoadMore, PageHead, useFmt, useMore, useT, chip } from "./ui";
 import { PRIORITY, PRIORITY_ORDER, STATUS, STATUS_ORDER } from "./ticketWords";
 import type { TicketRow } from "./TicketBits";
 import { TicketChat, type TicketNow } from "./TicketChat";
 import { TicketsBarSkeleton, ChatPaneSkeleton, TicketListSkeleton } from "./skeletons";
 import { FilterBar } from "./Filters";
+import { SearchIcon } from "./SearchIcon";
 import { PHONE } from "../scrollLock";
 import { oneOf, shaped, typedText, useListScroll, useListState } from "./useListState";
 
@@ -63,8 +64,12 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
   const label = "mb-1 block text-xs font-medium text-muted";
   /* no ticket at all (the counts are every status's, for the same filters and search): not "none match", so the tabs,
      search and filters hide and the page is only the empty state, until there is one (owner, 16 Dec 2026) */
-  const nothingAtAll =
-    !fixed && !!s.data && Object.values(s.data.counts).every((n) => !n) && !filters.q && !q.trim() && !filters.priority && !filters.assignee;
+  const narrowed = !!(filters.q || q.trim() || filters.priority || filters.assignee);
+  /* once it was searched or filtered the bar stays: for a moment after that is cleared the last answer is still the
+     narrowed one, and the box he types in must not go */
+  const [used, setUsed] = useState(false);
+  if (!used && narrowed) setUsed(true);
+  const nothingAtAll = !used && !narrowed && !fixed && !!s.data && Object.values(s.data.counts).every((n) => !n);
 
   /* the chosen ticket: the address's, else the first in the list (the mock-up opens on the first one) */
   const asked = fixed ?? sp?.get("t") ?? "";
@@ -138,16 +143,16 @@ export function TicketDesk({ fixed }: { fixed?: string }) {
         count={(filters.priority ? 1 : 0) + (filters.assignee ? 1 : 0) + (filters.sort !== "updated" ? 1 : 0)}
         onClear={() => setFilters({ priority: "", assignee: "", sort: "updated" })}
         search={
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              set("q", q.trim());
+          <SearchIcon
+            label={t("Search tickets", "البحث في التذاكر")}
+            placeholder={t("Store, full email, mobile or ticket number…", "المتجر أو البريد كاملًا أو الجوال أو رقم التذكرة…")}
+            value={q}
+            onChange={setQ}
+            onSearch={(x) => {
+              if (x.trim() !== filters.q) set("q", x.trim());
             }}
-            className="flex gap-2"
-          >
-            <input id="tq" className={field} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Store, full email, mobile or ticket number", "المتجر أو البريد كاملًا أو الجوال أو رقم التذكرة")} placeholder={t("Store, full email, mobile or ticket number…", "المتجر أو البريد كاملًا أو الجوال أو رقم التذكرة…")} />
-            <Btn kind="ghost" type="submit">{t("Find", "بحث")}</Btn>
-          </form>
+            room="sm:w-80 xl:w-64 2xl:w-72"
+          />
         }
       >
         <div className="grid gap-3 sm:grid-cols-3">

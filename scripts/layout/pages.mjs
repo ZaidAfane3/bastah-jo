@@ -103,7 +103,8 @@ export const PAGES = [
   { file: "diwan/login", at: "/diwan/login", who: "visitor", press: 5 },
   /* with no request it says so */
   { file: "diwan/allow", at: "/diwan/allow", who: "staff", press: 5 },
-  ...["", "activity", "announcements", "campaigns", "claude", "complaints", "documents", "emails", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "photos", "plans", "popups", "ship", "shops", "signins", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  ...["", "activity", "announcements", "campaigns", "complaints", "documents", "emails", "feedback", "funnel", "merchant-campaigns", "merchant-log", "pages", "payments", "photos", "plans", "popups", "ship", "shops", "signins", "staff", "themes", "tickets"].map((f) => diwan(f)),
+  diwan("claude", 30, { steps: [["the privacy note open", click("details[data-note] summary")]] }),
   diwan("settings", 30, { steps: FOLDS }),
   diwan("feedback/[number]", 20, { at: "/diwan/feedback/{feedback}" }),
   diwan("tickets/[number]", 20, { at: "/diwan/tickets/{ticket}" }),

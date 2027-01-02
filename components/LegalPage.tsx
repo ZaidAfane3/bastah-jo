@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Nav } from "./Nav";
 import { Footer } from "./Sections";
 import { LEGAL_DOCS, LEGAL_LOOK, LEGAL_WORDS, readMinutes, type LegalKind } from "./legalContent";
@@ -22,6 +22,24 @@ const ShieldIcon = () => <Icon><path d="M12 3 5 5.5V11c0 4.6 2.9 8.2 7 10 4.1-1.
 const BagIcon = () => <Icon><path d="M5 8h14l1 12H4L5 8ZM9 10V7a3 3 0 0 1 6 0v3" /></Icon>;
 const StoreIcon = () => <Icon><path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5" /></Icon>;
 const CheckIcon = () => <Icon><path d="m5 13 4 4L19 7" /></Icon>;
+const LINES = [
+  "M12 11C12 15.0294 10.5687 18.9278 7.9615 22",
+  "M3.9443 19C5.9121 16.7999 7 13.9517 7 11C7 8.2386 9.2386 6 12 6C12.5833 6 13.162 6.1021 13.7101 6.3015",
+  "M16.6359 9.127C16.8764 9.7222 17 10.3581 17 11C17 11.6677 16.9696 12.3351 16.9089 13",
+  "M16.166 17C15.6706 18.7475 14.9607 20.427 14.0526 22",
+  "M3 11C3 10.581 3.0293 10.1624 3.0876 9.7474",
+  "M4.9079 5.459C6.6135 3.2759 9.2296 2 12 2",
+  "M16 2.9377C18.7417 4.298 20.6042 6.9584 20.9443 10",
+  "M20.8263 14C20.7091 15.0095 20.5327 16.0112 20.2982 17",
+];
+/* a fingerprint (Keyline Icons "fingerprint-pattern", licenses/keyline-icons-LICENSE.txt), its lines from the middle out: pale,
+   and the same ones drawn over them (legal.css lgl-print) */
+const PrintIcon = () => (
+  <svg className="lgl-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <g>{LINES.map((d) => <path key={d} d={d} />)}</g>
+    <g>{LINES.map((d, i) => <path key={d} d={d} pathLength={1} style={{ "--i": i } as CSSProperties} />)}</g>
+  </svg>
+);
 const STEP_ICONS = [<BagIcon key="0" />, <StoreIcon key="1" />, <ShieldIcon key="2" />];
 
 /* a word written by hand, and the arrow under it */
@@ -51,7 +69,7 @@ function Opening({ kind }: { kind: LegalKind }) {
       {kind === "privacy" ? (
         <div className="lgl-scene">
           <div className="lgl-around">
-            <div className="lgl-glass"><span><ShieldIcon /></span><b>{LEGAL_LOOK.privacy.card[lang]}</b></div>
+            <div className="lgl-glass"><span><PrintIcon /></span><b>{LEGAL_LOOK.privacy.card[lang]}</b></div>
             {LEGAL_LOOK.privacy.notes.map((n, i) => <Note key={i} at={i}>{n[lang]}</Note>)}
           </div>
         </div>

@@ -7,6 +7,7 @@ import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useSending } from "@/components/useSending";
 import { useState } from "react";
 import { Dialog } from "@/components/diwan/dialogs";
+import { NoteFold } from "@/components/diwan/NoteFold";
 import { askOwnPassword, OwnPasswordField, passwordAgainWords } from "@/components/diwan/passwordAgain";
 import { ChangeEmailDialog } from "@/components/diwan/StaffEmail";
 import { PasswordField, ShowPasswordOnce, usePasswordProblem } from "@/components/diwan/StaffPassword";
@@ -268,9 +269,9 @@ export default function StaffPage() {
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted">
+            <NoteFold className="mt-3" title={t("What each member can do", "ما يستطيع كل عضو فعله")}>
               {t("Every staff member can do everything in Diwan, including payments, settings and adding or removing staff.", "كل عضو في الفريق يستطيع كل شيء في Diwan، بما فيه المدفوعات والإعدادات وإضافة الأعضاء أو إزالتهم.")}
-            </p>
+            </NoteFold>
           </>
         )}
       </Loaded>

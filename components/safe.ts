@@ -429,6 +429,29 @@ export function cleanLine(s: unknown, max = 200): string {
   return cutText(cleanText(s.replace(NO_WIDTH, "").replace(/\s+/g, " "), max * 2).replace(EDGE_BLANKS, ""), max).replace(EDGE_BLANKS, "");
 }
 
+/* a word of a name: letters, their marks and digits ("Mo2men", "7asan"), with the apostrophes inside it */
+const NAME_WORD = /[\p{L}\p{M}\p{N}]+(?:['\u2018\u2019`\u00b4][\p{L}\p{M}\p{N}]+)*/gu;
+/* one letter and an apostrophe (O'Neil, D'Angelo): the next letter is a capital too. Not after an A (A'isha), nor after
+   more letters, where the apostrophe is a sound inside the word (Ala'a, Ra'ed) */
+const NAME_PREFIX = /^((?!a)\p{L}\p{M}*['\u2018\u2019\u02bc`\u00b4])(\p{L})/u;
+/* a capital only where the letter has one of its own (not "SS" for "ß"); Georgian is never written with one */
+const capital = (c: string) => {
+  const up = c.toUpperCase();
+  return Array.from(up).length === 1 && !/\p{Script=Georgian}/u.test(c) ? up : c;
+};
+/* (the first letter from the word itself: a small "İ" is two characters) */
+function nameWord(w: string): string {
+  const [first] = Array.from(w);
+  const low = w.toLowerCase().replace(NAME_PREFIX, (_, before: string, c: string) => before + capital(c));
+  return capital(first) + low.slice(first.toLowerCase().length);
+}
+/** A PERSON's name as it is always written (owner, 1 Jan 2027): the first letter of each word a capital, the rest small,
+    however it was typed: "sara AL-MASRI" is "Sara Al-Masri". Said of a name already cleaned, when the server takes it and
+    where it goes out in an email or a notice (a name saved before). Arabic has no capitals and stays as it is, as an email
+    address typed in the name does. Never for a store, a product, a company, a delivery company or a bank name. */
+export const personName = (name: string): string =>
+  name.replace(/\S+/g, (part) => (part.includes("@") ? part : part.replace(NAME_WORD, nameWord)));
+
 /** What stands for a name that is missing */
 export const NO_NAME = "-";
 /** A name as shown: older saved rows hold a long dash for a missing one, and no long dash is ever shown */
