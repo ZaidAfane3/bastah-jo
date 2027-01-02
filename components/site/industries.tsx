@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Nav";
 import { landingPicture } from "@/components/landingPicture";
 import { Headline, IndustriesStall, plainTitle, Shot } from "@/components/Sections";
@@ -8,9 +9,10 @@ import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type Indust
 import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
-import { INDUSTRY_THEMES } from "./themesContent";
+import { INDUSTRY_THEMES, THEMES_META, THEMES_PAGE } from "./themesContent";
 
-/* /industries (in Arabic the landing page's drawn stall is the page's title; in English the landing page's line on industries stands over the cards; then a card each) and /industries/<slug> (one industry: every theme made for it, what a
+/* /industries (in Arabic the landing page's drawn stall is the page's title, and under it the themes of the industry picked on it; in English
+   the landing page's line on industries, then a card each) and /industries/<slug> (one industry: every theme made for it, what a
    store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
@@ -32,34 +34,88 @@ const tick = (
   </Icon>
 );
 
-/** /industries: a card for every industry, each leading to its page */
+/** The themes under the stall: the themes page's own, in a new order each visit, until an industry is picked on the stall; then
+    the ones made for it, with a way to its page and a way back to them all (owner, 2 Jan 2027). No prices, as on the themes page. */
+function StallThemes({ picked, clear }: { picked: IndustrySlug | null; clear: () => void }) {
+  const lang = useSiteLang();
+  const homeLink = useHomeLink();
+  const title = useRef<HTMLHeadingElement>(null);
+  /* mixed once the page is open: the page is kept for an hour for everyone, so the server sends the list's own order */
+  const [mixed, setMixed] = useState(THEMES_PAGE.list);
+  useEffect(() => setMixed((list) => shuffled(list)), []);
+  const d = picked && INDUSTRIES[picked];
+  return (
+    <section className="sec thp-sec">
+      <div className="wrap">
+        <div className="thp-head">
+          <h2 className="h2" ref={title} tabIndex={-1} aria-live="polite">
+            {(d ? d.themesTitle : THEMES_META.title)[lang]}
+          </h2>
+          {d && (
+            <p className="thp-ways">
+              <a href={homeLink(`/industries/${picked}`)}>{d.listTitle[lang]}</a>
+              <button
+                type="button"
+                onClick={() => {
+                  clear();
+                  title.current?.focus({ preventScroll: true });
+                }}
+              >
+                {THEMES_PAGE.all[lang]}
+              </button>
+            </p>
+          )}
+        </div>
+        <div key={picked ?? "all"} className={picked ? "thp-in" : undefined}>
+          <ThemeCards ids={picked ? INDUSTRY_THEMES[picked] : mixed} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The same things in a random order, each order as likely as any other */
+export function shuffled<T>(list: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** /industries: in Arabic the stall, where each good picks its industry, and the themes under it; in English a card for every
+    industry, each leading to its page */
 export function IndustriesPage() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
+  const [picked, setPicked] = useState<IndustrySlug | null>(null);
   const p = INDUSTRIES_PAGE;
   return (
     <>
-      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here />} />
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          {lang === "en" && (
+      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here pick={{ now: picked, set: setPicked }} />} />
+      {lang === "ar" ? (
+        <StallThemes picked={picked} clear={() => setPicked(null)} />
+      ) : (
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
             <h2 className="h2" style={{ margin: "24px 0 32px" }}>
               <Headline h={s.industries.title} />
             </h2>
-          )}
-          <div className="inds inds--rows" style={{ marginTop: 0 }}>
-            {INDUSTRY_ORDER.map((slug, i) => (
-              <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
-                <span className="ind__ic">
-                  <Icon>{icons[slug]}</Icon>
-                </span>
-                <b>{INDUSTRIES[slug].name[lang]}</b>
-                <span>{INDUSTRIES[slug].blurb[lang]}</span>
-              </a>
-            ))}
+            <div className="inds inds--rows" style={{ marginTop: 0 }}>
+              {INDUSTRY_ORDER.map((slug, i) => (
+                <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
+                  <span className="ind__ic">
+                    <Icon>{icons[slug]}</Icon>
+                  </span>
+                  <b>{INDUSTRIES[slug].name[lang]}</b>
+                  <span>{INDUSTRIES[slug].blurb[lang]}</span>
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <PageCta />
     </>
   );
