@@ -1,6 +1,7 @@
 "use client";
 
 import { rowIcons } from "./setupIcons";
+import { useMsg } from "./message";
 import { Skeleton } from "./Skeleton";
 import { StoreReadyCard } from "./StoreReadyCard";
 import { useRouter } from "next/navigation";
@@ -180,7 +181,7 @@ function SetupTasks({ now }: { now: SetupValue }) {
   const saw = useRef(now);
   /* the open task's Save button (StepSave above), and why its last Save was not kept */
   const stepSave = useSaveState();
-  const [why, setWhy] = useState("");
+  const [why, setWhy] = useMsg(lang);
   /* nothing typed in a step while it saves, or as it closes, is lost: its fields wait */
   /* and no other task opens under it: its answer (a logo still going up) would save the closed task and say "Saved" on
      the open one */
@@ -255,11 +256,12 @@ function SetupTasks({ now }: { now: SetupValue }) {
       }
       return r.result === "ok";
     });
-    if (r && r.result !== "ok") {
-      const taken = r.result === "refused" && (r.code === "slug-taken" || r.code === "slug-reserved");
+    const no = r;
+    if (no && no.result !== "ok") {
+      const taken = no.result === "refused" && (no.code === "slug-taken" || no.code === "slug-reserved");
       /* the link's own field says it */
       if (taken) stepSave.reset();
-      else setWhy((r.result === "refused" && r.missing && notSavedText(lang, r.missing, r.why)) || notKept[lang][r.result]);
+      else setWhy((l) => (no.result === "refused" && no.missing && notSavedText(l, no.missing, no.why)) || notKept[l][no.result]);
     }
     if (!ok) return r;
     pushNotification("taskDone", { task: String(index) });

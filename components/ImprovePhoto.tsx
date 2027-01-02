@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DkIcon } from "./dash/Icon";
+import { useMsg } from "./message";
 import { dateText, jordanMonthEnd } from "./jordanTime";
 import { pictureLimitWords } from "./mediaRules";
 import { merchantCall, onServer } from "./merchantApi";
@@ -71,7 +72,7 @@ export function ImprovePhoto({
   const [style, setStyle] = useState<PhotoStyle>(edit?.style ?? "clean");
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState<"ask" | "use" | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useMsg(lang);
   /* the server said none is left (another tab used the last one), true until it is read again */
   const [spent, setSpent] = useState<{ info: On; why: "limit" | "full" } | null>(null);
   const alive = useRef(true);
@@ -136,7 +137,7 @@ export function ImprovePhoto({
         const last = (await onInfo())?.open.find((e) => e.photo === photo);
         if (!on) return;
         setEdit(last?.status === "done" ? last : null);
-        setProblem(now?.refused ? w.problems.refused : w.problems.failed);
+        setProblem((l) => now?.refused ? PHOTO_WORDS[l].problems.refused : PHOTO_WORDS[l].problems.failed);
         return;
       }
       timer = setTimeout(ask, 2_500);
@@ -151,7 +152,7 @@ export function ImprovePhoto({
   const make = async () => {
     if (busy) return;
     setBusy("ask");
-    setProblem(null);
+    setProblem("");
     const r = await merchantCall("/api/photo-edits", "POST", { photo, style, ...(info.accepted ? {} : { accept }), productId: product.id, product: product.name });
     if (!alive.current) return;
     setBusy(null);
@@ -162,7 +163,7 @@ export function ImprovePhoto({
     } else if (r?.data.result === "limit" || r?.data.result === "full") setSpent({ info, why: r.data.result });
     else {
       const why = String(r?.data.result ?? "");
-      setProblem(w.problems[(PROBLEMS.has(why) ? why : r ? "failed" : "offline") as Problem]);
+      setProblem((l) => PHOTO_WORDS[l].problems[(PROBLEMS.has(why) ? why : r ? "failed" : "offline") as Problem]);
     }
     void onInfo();
   };
@@ -170,7 +171,7 @@ export function ImprovePhoto({
   const use = async () => {
     if (busy || !edit) return;
     setBusy("use");
-    setProblem(null);
+    setProblem("");
     const r = await merchantCall(`/api/photo-edits/${edit.id}`, "POST", {});
     if (!alive.current) return;
     setBusy(null);
@@ -180,7 +181,7 @@ export function ImprovePhoto({
       return;
     }
     const why = String(r?.data.result ?? "");
-    setProblem(why === "full" || why === "day" ? pictureLimitWords[lang][why] : why === "gone" ? w.problems.gone : r ? w.notUsed : w.problems.offline);
+    setProblem((l) => why === "full" || why === "day" ? pictureLimitWords[l][why] : why === "gone" ? PHOTO_WORDS[l].problems.gone : r ? PHOTO_WORDS[l].notUsed : PHOTO_WORDS[l].problems.offline);
   };
 
   const cancel = () => {
@@ -239,7 +240,7 @@ export function ImprovePhoto({
             </figure>
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/photo-edits/${edit.id}/picture`} alt={w.result} onError={() => setProblem(w.problems.gone)} />
+              <img src={`/api/photo-edits/${edit.id}/picture`} alt={w.result} onError={() => setProblem((l) => PHOTO_WORDS[l].problems.gone)} />
               <figcaption className="is-done"><StatusGlyph is="received" draw />{w.result}</figcaption>
             </figure>
           </div>

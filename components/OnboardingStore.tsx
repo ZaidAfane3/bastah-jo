@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import { content } from "./content";
+import { useMsg } from "./message";
 import { usePrefs } from "./Prefs";
 import { useChanged, useLeaveGuard } from "./leaveGuard";
 import { cleanFileName, cleanLine, cleanLines, imageRules, normalizeHex, uploadProblemFor, visibleLength, type UploadProblem } from "./safe";
@@ -116,7 +117,7 @@ export function IdentityStep({ store, onSave }: StepProps) {
   const [logoColor, setLogoColor] = useState<string | null>(null);
   const [color, setColor] = useState(store.color);
   const [hex, setHex] = useState(store.color.toUpperCase());
-  const [nameError, setNameError] = useState("");
+  const [nameError, setNameError] = useMsg(lang);
   const changed = useChanged([name, descriptions, logo?.url ?? "", hex]);
   useLeaveGuard(saving?.state !== "success" && (changed || (pickedLanguage !== null && pickedLanguage !== savedLanguage)));
   const created = useRef<string[]>([]);
@@ -344,7 +345,7 @@ export function IdentityStep({ store, onSave }: StepProps) {
           onClick={async () => {
             /* The store name is the one thing he must fill here */
             if (visibleLength(name) < 2) {
-              setNameError(c.errName);
+              setNameError((l) => content[l].onboarding.errName);
               focusFirst(["ob-name"]);
               return;
             }

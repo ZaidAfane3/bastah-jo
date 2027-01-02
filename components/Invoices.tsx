@@ -199,7 +199,7 @@ export function Invoices() {
   const [typed, setTyped] = useState({ title: false, store: false });
   /* Save shows the settings reaching the server (StatefulButton.tsx) */
   const saving = useSending();
-  const [why, say] = useSaid(s);
+  const [why, say] = useSaid(s, lang);
   /* the watermark or the stamp on its way to the server: Save waits for it */
   const [busy, setBusy] = useState({ watermark: false, stamp: false });
   const uploading = busy.watermark || busy.stamp;
@@ -248,9 +248,9 @@ export function Invoices() {
       }
       /* the watermark or the stamp could not go */
       const picture = r.result === "refused" ? r.picture : undefined;
-      if (picture === "full" || picture === "day") return say(pictureLimitWords[lang][picture]);
-      if (picture && picture !== "refused") return say(pictureProblem(picture, lang));
-      return say(notKept[lang][r.result]);
+      if (picture === "full" || picture === "day") return say((l) => pictureLimitWords[l][picture]);
+      if (picture && picture !== "refused") return say((l) => pictureProblem(picture, l));
+      return say((l) => notKept[l][r.result]);
     }
     setSaved(now);
     /* changes typed since stay */

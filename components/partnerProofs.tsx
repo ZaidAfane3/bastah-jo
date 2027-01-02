@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { content } from "./content";
+import { useMsg, type Msg } from "./message";
 import { toBase64 } from "./fileBase64";
 import { FILE_TIMEOUT, merchantCall, onServer, type Said } from "./merchantApi";
 import { whyRefused } from "./whyRefused";
@@ -44,6 +45,7 @@ type ProofStatus = "waiting" | "approved" | "rejected";
 export type ProofFile = { id: string; name: string; size: string; url: string | null; status?: ProofStatus; note?: string; approvedPhone?: string | null };
 
 type Words = (typeof content)["en"]["onboarding"]["shipping"];
+const proofWords = (l: "en" | "ar"): Words => content[l].onboarding.shipping;
 type ServerDoc = { id: string; kind: string; name: string; status: ProofStatus; note: string; mime: string | null; bytes: number; hasFile: boolean; approvedPhone?: string | null };
 
 /* A file's size in the units its limit is said in: "5 MB" is 5,000,000 bytes (components/safe.ts MB), so a 4.9 MB
@@ -136,7 +138,8 @@ export function keepHeld(toastId: number, ids: string[], since: number) {
 const notNow = (r: { status: number }) => r.status >= 500 || r.status === 429;
 
 /** What a refused upload or removal tells the merchant */
-function refusal(r: Said, s: Words, lang: "en" | "ar"): string {
+function refusal(r: Said, lang: "en" | "ar"): string {
+  const s = proofWords(lang);
   const status = r?.status ?? 0;
   const result = r?.data.result;
   if (result === "too-many") return s.proofMax;
@@ -186,9 +189,9 @@ export function askUntilRead<T>(ask: () => Promise<T | null>, got: (v: T) => voi
 
 /** The partner's proofs: the list, what went wrong last, whether a file is on its way, and whether files go to the
     server (`sends`) or stay in this browser. `initial` is what the page already holds (only used when nothing is sent). */
-export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "ar") {
+export function usePartnerProofs(initial: ProofFile[], lang: "en" | "ar") {
   const [proofs, setProofs] = useState<ProofFile[]>(initial);
-  const [error, setError] = useState("");
+  const [error, setError] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   /* signed in, files can be added only once the server's list is here: it replaces the whole list when it comes */
   const [ready, setReady] = useState(true);
@@ -243,20 +246,20 @@ export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "a
       don't count) */
   const add = async (picked: File[], partner: { name: string; kind: number; phone?: string }) => {
     if (!ready) return;
-    let message = "";
+    let message: Msg | "" = "";
     setBusy(true);
     const added: ProofFile[] = [];
     /* when the first of them started to go up: the server's hold counts from its upload */
     let since = 0;
     for (const file of picked) {
       if (proofsInPlay(current.current) >= MAX_PROOFS) {
-        message = s.proofMax;
+        message = (l) => proofWords(l).proofMax;
         break;
       }
       /* what the file really is, from its bytes (a renamed file is refused); the server checks again */
       const check = await checkImage(file, imageRules.proof);
       if ("problem" in check) {
-        message = check.problem === "type" ? s.proofType : check.problem === "size" ? s.proofTooBig : uploadProblemText[check.problem][lang];
+        message = (l) => (check.problem === "type" ? proofWords(l).proofType : check.problem === "size" ? proofWords(l).proofTooBig : uploadProblemText[check.problem][l]);
         continue;
       }
       if (sends) {
@@ -264,14 +267,14 @@ export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "a
         try {
           data = await toBase64(file);
         } catch {
-          message = uploadProblemText.broken[lang];
+          message = (l) => uploadProblemText.broken[l];
           continue;
         }
         since ||= Date.now();
         /* the type its bytes are, not the one its name gives (a PNG named .jpg is still a good PNG) */
         const r = await merchantCall("/api/documents", "POST", { kind: "courier_proof", data, type: PROOF_MIME[check.kind] ?? "", name: file.name, partner: partner.name, partnerKind: partner.kind, partnerPhone: partner.phone ?? "" }, { wait: FILE_TIMEOUT });
         if (!r || r.status !== 200 || !r.data.document) {
-          message = refusal(r, s, lang);
+          message = (l) => refusal(r, l);
           /* a full list, too many tries or a full Bastah won't change on the next file */
           if (r && (r.data.result === "too-many" || r.status === 429 || r.status === 503)) break;
           continue;
@@ -279,7 +282,7 @@ export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "a
         const one = fromServer(r.data.document as ServerDoc);
         /* the server already had this file and gave it back (an upload whose answer was lost, then sent again) */
         if (current.current.some((x) => x.id === one.id)) {
-          message = alreadyHere[lang];
+          message = (l) => alreadyHere[l];
           continue;
         }
         /* one that already went to Bastah is listed with no Undo */
@@ -339,7 +342,7 @@ export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "a
       const r = await merchantCall(`/api/documents/${id}`, "DELETE");
       /* already gone from the server counts as removed */
       if (!r || (r.status !== 200 && r.status !== 404)) {
-        setError(refusal(r, s, lang));
+        setError((l) => refusal(r, l));
         return;
       }
     }
@@ -386,10 +389,14 @@ export function usePartnerProofs(initial: ProofFile[], s: Words, lang: "en" | "a
 }
 
 /** What the page says while his files could not be read, and when he saves meanwhile */
-export const unreadWords = {
+const unreadWords = {
   en: { line: "We couldn't load the files you sent before.", again: "Try again", save: "Your files must load before you can save. Press «Try again» below." },
   ar: { line: "تعذّر تحميل الملفات التي أرسلتها من قبل.", again: "حاول مجددًا", save: "يجب أن تُحمَّل ملفاتك قبل الحفظ. اضغط «حاول مجددًا» بالأسفل." },
 };
+/** The mistake under the proofs when he saves before his files could be read. One and the same each time, so the page finds
+    it again and takes it away once they load. */
+export const unreadSave: Msg = (l) => unreadWords[l].save;
+
 /** The line under the upload box while his files could not be read, with a way to ask again */
 export function ProofsUnread({ lang, onRetry }: { lang: "en" | "ar"; onRetry: () => void }) {
   return (

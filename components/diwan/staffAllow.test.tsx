@@ -18,6 +18,8 @@ vi.mock("react", async (real) => {
     },
     useRef: (v: unknown) => (hand.on ? cell({ current: v }).v : m.useRef(v)),
     useEffect: (f: () => void, deps?: unknown[]) => void (hand.on || m.useEffect(f, deps)),
+    /* its message is kept as how to say it (useDiwanMsg), set with this */
+    useCallback: <F extends (...a: never[]) => unknown>(f: F, deps: unknown[]) => (hand.on ? f : m.useCallback(f, deps)),
   };
 });
 const net = vi.hoisted(() => ({ lang: "en" as "en" | "ar", sent: [] as unknown[], answer: { ok: true, status: 200, data: {} as Record<string, unknown> } }));

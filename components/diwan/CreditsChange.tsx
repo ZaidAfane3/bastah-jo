@@ -10,7 +10,7 @@ import { Dialog } from "./dialogs";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { StoreNo } from "./shopBits";
-import { area, Btn, chip, field, send, useApi, useFmt, useT } from "./ui";
+import { area, Btn, chip, field, send, useApi, useFmt, useDiwanMsg, useT } from "./ui";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 
 /* A store's photo credits added or removed by hand (owner, 30 Dec 2026; app/api/diwan/shops/[id]/credits), opened from the
@@ -29,7 +29,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
   const [reason, setReason] = useState("");
   const [myPassword, setMyPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useDiwanMsg();
   /* a second press before the first answer is ignored at once (the busy state can arrive a frame late) */
   const sending = useRef(false);
   useUnsaved({ typed, reason: reason.trim() }, 0, busy, "credits");
@@ -59,7 +59,7 @@ export function CreditsChange({ shopId, name, number, onClose, onDone }: { shopI
     const why = r.data?.result;
     if (why === "changed" || why === "too-few") s.reload();
     setError(
-      why === "changed"
+      (t) => why === "changed"
         ? t("This store's credits changed while this was open. Check the numbers above, then confirm again.", "تغيّر رصيد هذا المتجر أثناء فتح هذه النافذة. تحقق من الأرقام في الأعلى ثم أكّد من جديد.")
         : why === "too-few"
           ? t("The store doesn't have that many credits. Nothing was changed.", "رصيد المتجر أقل من هذا العدد. لم يتغيّر شيء.")

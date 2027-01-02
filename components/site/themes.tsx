@@ -1,5 +1,6 @@
 "use client";
 
+import { inLang } from "./sitePages";
 import { landingPicture } from "@/components/landingPicture";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
@@ -54,7 +55,7 @@ export function ThemesPage({ prices }: { prices: ThemePrices }) {
           <div className="row">
             <RowText eyebrow={C.founders.eyebrow} title={C.founders.title} lead={C.founders.lead} side="r">
               <div className="actions">
-                <a className="btn btn--ink" {...linkAttrs(C.founders.link.href)}>
+                <a className="btn btn--ink" {...linkAttrs(inLang(C.founders.link.href, lang))}>
                   {C.founders.link.label[lang]}
                 </a>
               </div>

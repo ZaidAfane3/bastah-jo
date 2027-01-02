@@ -14,6 +14,7 @@ vi.mock("react", async (real) => ({
   },
   useRef: (v: unknown) => ({ current: v ?? true }),
   useEffect: () => {},
+  useCallback: (f: unknown) => f,
 }));
 vi.mock("./merchantApi", () => ({ merchantCall: h.call, onServer: () => true }));
 vi.mock("next/link", () => ({ default: (p: { href: string; children: ReactNode }) => <a href={p.href}>{p.children}</a> }));

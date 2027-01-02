@@ -13,7 +13,7 @@ import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { saveFail, saveFailWords } from "./saveFail";
 import { PAPER } from "./Shell";
 import { STAFF_CLAUDE_DAYS, STAFF_CLAUDE_PAGE, type StaffConnectRequest } from "./staffClaude";
-import { Btn, send, useApi, useT } from "./ui";
+import { Btn, send, useApi, useDiwanMsg, useT } from "./ui";
 
 /* The page where a staff member lets Claude read Diwan (app/diwan/allow), in two short steps as Google asks (owner,
    1 Jan 2027): first who asks, for which account, what it reads, with Cancel and Allow; then «أكّد أنك
@@ -133,7 +133,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
   const [step, setStep] = useState<"tell" | "confirm">("tell");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"allow" | "cancel" | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const form = useRef<HTMLFormElement>(null);
 
   /* the keyboard goes where the step starts: the password, or back on the first step its title. Not when the page opens. */
@@ -160,7 +160,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
 
   const answer = async (allow: boolean) => {
     if (busy) return;
-    if (allow && !password) return setErr(t("Type your own password to allow.", "اكتب كلمة مرورك للسماح."));
+    if (allow && !password) return setErr((t) => t("Type your own password to allow.", "اكتب كلمة مرورك للسماح."));
     setBusy(allow ? "allow" : "cancel");
     setErr("");
     const r = await send(API, "POST", allow ? { id, allow, myPassword: password } : { id, allow });
@@ -173,7 +173,7 @@ export function Ask({ id, asked, who, onOver }: { id: string; asked: StaffConnec
     const said = r.data?.result;
     if (said === "expired" || said === "off") return onOver(said);
     setPassword("");
-    setErr(passwordAgainWords(t, r.data) ?? saveFailWords(t, saveFail(r)));
+    setErr((t) => passwordAgainWords(t, r.data) ?? saveFailWords(t, saveFail(r)));
     form.current?.querySelector("input")?.focus();
   };
 
