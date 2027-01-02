@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { DkIcon } from "../dash/Icon";
+import { useId, useState } from "react";
 import { ListBar, useT } from "./ui";
 
 /** The icon of "Filters" */
@@ -13,15 +12,12 @@ export const FilterGlyph = ({ size = 16 }: { size?: number }) => (
 
 /* Diwan's filters: a "Filters" button that opens and closes the extra choices (lists, dates, ids), closed when the page
    opens. The button says how many are on, and "Clear" stays next to it while any is on, even when the panel is closed.
-   A search box that is the page's main way to find things (`search`) stays in view, beside the button, or folds to a
-   search icon that opens it (`searchIcon`). They sit at the
-   end of the list's top row, on the same line as the page's tabs (`tabs`, at the start: ListBar), and the panel opens
+   The page's search (`search`: a SearchIcon) is beside the button. They sit at the end of the list's top row, on the same line as the page's tabs (`tabs`, at the start: ListBar), and the panel opens
    under the whole row. */
 export function FilterBar({
   count,
   onClear,
   search,
-  searchIcon,
   tabs,
   children,
   className = "mb-5",
@@ -31,9 +27,6 @@ export function FilterBar({
   /** puts every filter back (and the search, if the page wants); shown only while something is on */
   onClear?: () => void;
   search?: React.ReactNode;
-  /** the search box is a search icon until it is pressed, and again when it is left empty. `label`: the icon's name;
-      `typed`: something is in the box, so it stays open */
-  searchIcon?: { label: string; typed: boolean };
   /** the list's status tabs or chips, shown at the start of the same row */
   tabs?: React.ReactNode;
   children: React.ReactNode;
@@ -42,14 +35,6 @@ export function FilterBar({
   const t = useT();
   const [open, setOpen] = useState(false);
   const panel = useId();
-  const [looking, setLooking] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const folded = !!searchIcon && !looking && !searchIcon.typed;
-  /* pressed: ready to type */
-  useEffect(() => {
-    if (looking) box.current?.querySelector("input")?.focus();
-  }, [looking]);
-  const leave = () => searchIcon && !searchIcon.typed && setLooking(false);
   return (
     <div className={className}>
       <ListBar
@@ -57,21 +42,7 @@ export function FilterBar({
         tabs={tabs}
         filters={
           <>
-            {/* a fixed width, so the box keeps its place at the end of the row; wider when it has the row to itself, so a
-                long hint ("Store name or link, owner's name, …") still shows whole. Beside tabs on one line (from xl,
-                ListBar) it is narrower, so the tabs keep as much of the line as they can */}
-            {search && folded && (
-              <button
-                type="button"
-                aria-label={searchIcon.label}
-                title={searchIcon.label}
-                onClick={() => setLooking(true)}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-fg/15 bg-card transition hover:bg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <DkIcon name="search" size={20} />
-              </button>
-            )}
-            {search && !folded && <div ref={box} onBlur={leave} onKeyDown={(e) => e.key === "Escape" && leave()} className={`w-full min-w-0 ${tabs ? "sm:w-72 xl:w-56 2xl:w-64" : "sm:w-80 lg:w-[28rem]"}`}>{search}</div>}
+            {search}
             <button
               type="button"
               aria-expanded={open}

@@ -79,6 +79,18 @@ export function FieldCheck() {
       owner = null;
     };
 
+    /* its words and its place under the field, in the page's language now */
+    const write = () => {
+      if (!tip || !owner) return;
+      const rtl = document.documentElement.dir === "rtl";
+      const r = owner.getBoundingClientRect();
+      tip.dir = rtl ? "rtl" : "ltr";
+      tip.textContent = messageFor(owner, langOr(document.documentElement.lang));
+      tip.style.top = `${Math.round(r.bottom + 8)}px`;
+      tip.style.right = rtl ? `${Math.max(8, Math.round(window.innerWidth - r.right))}px` : "";
+      tip.style.left = rtl ? "" : `${Math.max(8, Math.round(r.left))}px`;
+    };
+
     const onInvalid = (e: Event) => {
       const el = e.target;
       if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return;
@@ -89,22 +101,16 @@ export function FieldCheck() {
       window.setTimeout(() => (shownThisTurn = false), 0);
       hide();
 
-      const lang = langOr(document.documentElement.lang);
-      const rtl = document.documentElement.dir === "rtl";
       const r = el.getBoundingClientRect();
       tip = document.createElement("div");
       tip.id = "dk-field-check";
       tip.setAttribute("role", "alert");
       tip.className = "dk-field-check";
-      tip.dir = rtl ? "rtl" : "ltr";
-      tip.textContent = messageFor(el, lang);
-      tip.style.top = `${Math.round(r.bottom + 8)}px`;
-      if (rtl) tip.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
-      else tip.style.left = `${Math.max(8, Math.round(r.left))}px`;
+      owner = el;
+      write();
       document.body.appendChild(tip);
       quietUntil = Date.now() + 500;
 
-      owner = el;
       el.setAttribute("aria-invalid", "true");
       el.setAttribute("aria-errormessage", "dk-field-check");
       el.addEventListener("input", hide);
@@ -121,11 +127,19 @@ export function FieldCheck() {
     const onMove = () => {
       if (tip && Date.now() > quietUntil) hide();
     };
+    /* the language was switched: the same note in the new one, once the page is drawn in it */
+    const switched = new MutationObserver(() => {
+      if (!tip) return;
+      quietUntil = Date.now() + 500;
+      requestAnimationFrame(write);
+    });
+    switched.observe(document.documentElement, { attributeFilter: ["lang", "dir"] });
     document.addEventListener("invalid", onInvalid, true);
     window.addEventListener("scroll", onMove, { capture: true, passive: true });
     window.addEventListener("resize", onMove);
     return () => {
       hide();
+      switched.disconnect();
       document.removeEventListener("invalid", onInvalid, true);
       window.removeEventListener("scroll", onMove, true);
       window.removeEventListener("resize", onMove);

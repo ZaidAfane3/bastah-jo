@@ -1,5 +1,6 @@
 "use client";
 
+import type { Msg } from "./message";
 import { content, type Lang } from "./content";
 import { jordanDayKey, dateText } from "./jordanTime";
 import { imageRules, uploadProblemFor } from "./safe";
@@ -43,14 +44,17 @@ export const failText = (lang: Lang, r: Sent<unknown>, failed = content[lang].su
    server takes, else its first frame), so nothing
    is dropped later without a word. Gives the pictures and, when some were refused, why (the first reason, with the real
    kinds and limits). */
-export async function readTicketPictures(files: File[], server: boolean, lang: Lang): Promise<{ urls: string[]; problem: string }> {
+export async function readTicketPictures(files: File[], server: boolean): Promise<{ urls: string[]; problem: Msg | null }> {
   const rule = server ? imageRules.ticket : imageRules.photo;
   const picked = await Promise.all(files.map((f) => pickPicture(f, rule, 1200, "image/jpeg", 0.78)));
   const urls: string[] = [];
-  let problem = "";
+  let problem: Msg | null = null;
   for (const p of picked) {
     if ("url" in p && (!server || sendable([p.url]).length)) urls.push(p.url);
-    else if (!problem) problem = uploadProblemFor("problem" in p ? p.problem : "type", rule, lang);
+    else if (!problem) {
+      const why = "problem" in p ? p.problem : "type";
+      problem = (l) => uploadProblemFor(why, rule, l);
+    }
   }
   return { urls, problem };
 }

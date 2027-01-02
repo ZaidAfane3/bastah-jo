@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Nav";
+import { Headline, plainTitle } from "@/components/Sections";
 import { useSiteLang } from "@/components/useSiteContent";
 import type { Bi } from "./words";
 import "./solutions-b.css";
@@ -25,7 +26,7 @@ export function RowText({ eyebrow, title, points, lead, side, children }: { eyeb
     <div data-rv={side}>
       <span className="eyebrow">{eyebrow[lang]}</span>
       <h2 className="h2">
-        {title[lang]}
+        <Headline h={plainTitle(title[lang])} />
       </h2>
       {lead && <p className="lead">{lead[lang]}</p>}
       {points && (

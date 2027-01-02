@@ -41,7 +41,7 @@ describe("the first name in an email", () => {
   it.each(LINKS)("%s is left out", (w) => expect(firstName(`${w} Ali`)).toBe(""));
   it.each(NAMES)("%s stays", (w) => expect(firstName(` ${w} Ali`)).toBe(w));
   it("at most 40 letters; none without a name", () => {
-    expect(firstName("x".repeat(80))).toBe(`${"x".repeat(39)}…`);
+    expect(firstName("x".repeat(80))).toBe(`X${"x".repeat(38)}…`);
     expect([firstName(undefined), firstName("  ")]).toEqual(["", ""]);
   });
   it("no email of an order says it", () => {

@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { jodText } from "@/components/moneyText";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
+import { inLang } from "./sitePages";
 import { THEME_CARDS, THEME_CARD_WORDS as C, type ThemeId } from "./themesContent";
 import "./themeCards.css";
 
@@ -43,7 +44,7 @@ export function ThemeCards({ ids, prices = {} }: { ids: ThemeId[]; prices?: Them
         const t = THEME_CARDS[id];
         return (
           <li key={id}>
-            <a className="thp__card" {...linkAttrs(C.demo(id))}>
+            <a className="thp__card" {...linkAttrs(inLang(C.demo(id), lang))}>
               <span className="thp__pic" style={run(t.tall)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...shot(id)} alt={C.alt(t.name[lang])[lang]} width={1440} height={t.tall} loading="lazy" decoding="async" />

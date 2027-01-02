@@ -128,6 +128,14 @@ describe("the end of every email", () => {
     expect(textOf(e)).toContain(`Powered by Bastah: https://${SITE_HOST}/en`);
     expect(textOf(e).split("\n")).not.toContain(SITE_HOST);
   });
+  /* owner, 1 Jan 2027: "just keep the Dد logo" */
+  it.each([["en", "Diwan", "left"], ["ar", "ديوان", "right"]] as const)("the team's email in %s: Diwan's small symbol on top, not its big logo", (lang, alt, side) => {
+    const html = htmlOf({ ...of({ help: "staff" }), lang });
+    expect(html).toContain(`<img src="https://${SITE_HOST}/diwan/png/diwan-symbol-512.png" width="52" height="48" alt="${alt}"`);
+    expect(html).toMatch(new RegExp(`align="${side}"><tr>\\s*<td[^>]*><img src="[^"]*diwan-symbol-512`));
+    expect(html).not.toMatch(/lockup|bastah-email-logo/);
+    expect(htmlOf({ ...of({ help: "dashboard" }), lang })).toContain("bastah-email-logo.png");
+  });
   it.each([["a store's email", of(store)], ["a cart reminder", mail("en")]] as const)("%s: Contact the store alone", (_, e) => {
     for (const out of [htmlOf(e), textOf(e)]) {
       expect(out).toContain("Contact the store");

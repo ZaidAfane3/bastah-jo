@@ -4,7 +4,7 @@ import { roundFils } from "../moneyText";
 import { ORDER_MAX, cleanProduct, recordId, type Order, type OrderItem, type Product } from "../records";
 import { lineFacts, taxNumberAtSale, taxRegistered } from "../reportFacts";
 import { isCity, ORDER_LIMITS, ownCities, SIZE_MAX, unitPrice } from "../safeOrder";
-import { visibleLength } from "../safe";
+import { personName, visibleLength } from "../safe";
 import { jordanMobile } from "../phone";
 import { fromFils, toFils } from "../storeNumbers";
 import { hasExactly, same, TEMP_ID } from "./item";
@@ -56,7 +56,7 @@ export function manualWrong(f: ManualForm, products: readonly Product[]): Manual
 function manualWords(f: ManualForm, cities: { en: readonly string[]; ar: readonly string[] }) {
   const pickup = f.way === "pickup";
   return {
-    customer: f.customer.trim(),
+    customer: personName(f.customer.trim()),
     phone: `0${mobileOf(f.phone)}`,
     fulfil: pickup ? ("pickup" as const) : ("delivery" as const),
     shipBy: f.way,
@@ -133,7 +133,8 @@ export const addOrder = {
     if (had) {
       const again = cleanOwnOrder({ ...blank(had), ...manualWords(form, cities) });
       const lines = (had.items ?? []).map((it) => ({ id: it.id, qty: it.qty, size: it.size }));
-      if (same(again, had) && same(lines, form.lines)) return { data: { number: had.id } };
+      /* (an order added before names were written with capitals is the same one) */
+      if (same(again, { ...had, customer: personName(had.customer) }) && same(lines, form.lines)) return { data: { number: had.id } };
       if (had.status !== "pending" || had.channel === 1 || ctx.facts.formSold) return { no: "changed", id: String(had.id) };
     }
     const ids = new Set(form.lines.map((l) => l.id));

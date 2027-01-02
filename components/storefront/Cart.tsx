@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMsgs, type Msg } from "../message";
 import type { UnderHead } from "./headEnd";
 import { pageLocal, pageTab } from "../pageStorage";
 import { sendChange } from "../sendChange";
@@ -179,7 +180,7 @@ const SEEN_MS = 1200;
 type ChangedNote = false | true | { why: "items" | "delivery" | "both" | "total"; fee?: number; ask?: boolean; gone?: Gone[] };
 type Step = "cart" | "details" | "done";
 /* one checkout's own view (CartPanel `views`): its step, its stock notes, what changed, why its last press stopped, its thank-you */
-type CheckoutView = { step: Step; lost: LostLine[]; changed: ChangedNote; sendErr: string; placed: Placed | null };
+type CheckoutView = { step: Step; lost: LostLine[]; changed: ChangedNote; sendErr: Msg | ""; placed: Placed | null };
 const freshView = (step: Step): CheckoutView => ({ step, lost: [], changed: false, sendErr: "", placed: null });
 
 /* The checkout's key in this tab's storage while the order is on its way (one per store), with the order it was made
@@ -283,7 +284,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   }, [basketAsked]);
   const setLost = (v: LostLine[]) => setView(which, { lost: v });
   const setStep = (v: Step | ((x: Step) => Step)) => setView(which, (x) => ({ step: typeof v === "function" ? v(x.step) : v }));
-  const setSendErr = (v: string) => setView(which, { sendErr: v });
+  const setSendErr = (v: Msg | "") => setView(which, { sendErr: v });
   const setChanged = (v: ChangedNote) => setView(which, { changed: v });
   /* "Buy it now" starts again each time it opens and is gone once closed: an answer to one that is no longer open (or
      to an earlier one) shows nothing and changes nothing but its thank-you (see placeRemote) */
@@ -612,7 +613,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   }, [orderTo, form, fulfilRaw, payPicked, speedPicked]);
   /* a way to pay switched off in Diwan while the page is open is never kept: the first one still on is chosen */
   const pay: Pay | null = pays.includes(payPicked) ? payPicked : pays[0] ?? null;
-  const [errors, setErrors] = useState<Partial<Record<"name" | "phone" | "email" | "city" | "address", string>>>({});
+  const [errors, setErrors] = useMsgs<"name" | "phone" | "email" | "city" | "address">(lang);
   const [doneId, setDoneId] = useState(0);
   /* he signed out: this checkout, still on the page, starts again with none of his details, and its
      basket under a new key (the cart he left stays on the server as it is) */
@@ -750,7 +751,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
   const dropQuickCode = (why: CouponRefusal | "slow") => {
     setQuickDrop(true);
     setQuickWhy(why);
-    setSendErr(w.changedTotal);
+    setSendErr((l) => words[l].changedTotal);
   };
   const code = quick && quickDrop ? "" : coupon;
   /* the public store: the code taken is kept for the visit (keptCoupon); removed, used by an order, or refused when it
@@ -1229,7 +1230,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     if (j.result === "no-delivery") {
       if (storeNow) setChoicesFix(storeNow);
       /* pickup is still on: the cart now offers only that */
-      setSendErr(storeNow?.pickup ? w.optionsChanged : w.noDelivery);
+      setSendErr((l) => (storeNow?.pickup ? words[l].optionsChanged : words[l].noDelivery));
       return;
     }
     if (j.result === "invalid") {
@@ -1240,7 +1241,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         const raw = j.choices && typeof j.choices === "object" ? (j.choices as { speeds?: unknown }).speeds : null;
         setSpeedFix({ city: form.city, speeds: takeSpeeds(raw) });
         void refreshPublicSettings(true);
-        setSendErr(w.speedChanged);
+        setSendErr((l) => words[l].speedChanged);
         document.getElementById("co-speed")?.focus();
         return;
       }
@@ -1248,22 +1249,22 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
         setChoicesFix(storeNow);
         if (!storeNow.cities || !(storeNow.cities.en.includes(form.city) || storeNow.cities.ar.includes(form.city))) setForm((x) => ({ ...x, city: "" }));
       }
-      const next: typeof errors = {};
-      if (f.has("name")) next.name = w.errName;
-      if (f.has("phone")) next.phone = w.errMobile;
-      if (f.has("email")) next.email = w.errEmail;
-      if (f.has("city")) next.city = w.errCity;
-      if (f.has("address")) next.address = w.errAddress;
+      const next: Parameters<typeof setErrors>[0] & object = {};
+      if (f.has("name")) next.name = (l) => words[l].errName;
+      if (f.has("phone")) next.phone = (l) => words[l].errMobile;
+      if (f.has("email")) next.email = (l) => words[l].errEmail;
+      if (f.has("city")) next.city = (l) => words[l].errCity;
+      if (f.has("address")) next.address = (l) => words[l].errAddress;
       setErrors(next);
       const first = (["name", "phone", "email", "city", "address"] as const).find((k) => next[k]);
       const choice = storeNow && refusedChoice(f, storeNow.pays.length);
-      if (choice) setSendErr(w[choice]);
-      else if (f.has("pay")) setSendErr(pays.length ? w.errPay : w.noPay);
-      else if (f.has("fulfil")) setSendErr(w.noDelivery);
+      if (choice) setSendErr((l) => words[l][choice]);
+      else if (f.has("pay")) setSendErr((l) => (pays.length ? words[l].errPay : words[l].noPay));
+      else if (f.has("fulfil")) setSendErr((l) => words[l].noDelivery);
       else if (f.has("lines")) {
         setChanged(true);
         setStep("cart");
-      } else if (!first) setSendErr(w.errCheck);
+      } else if (!first) setSendErr((l) => words[l].errCheck);
       /* the first field to fix gets the cursor, with its message under it */
       if (first) document.getElementById(`co-${first}`)?.focus();
       return;
@@ -1271,19 +1272,22 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     /* paused since the page opened: the store is read again, so its bar and cart say so from now on */
     if (j.result === "orders-paused") void refreshStore?.();
     /* what really happened, not always "check your connection" */
-    setSendErr(
-      j.result === "store-busy" ? w.errBusy
-      : status === 429 ? w.errSlow
-      : j.result === "closed" ? w.errClosed
-      : j.result === "orders-paused" ? w.ordersPaused
-      : status === 409 && j.result === "too-big" ? w.errTooBig
-      : status === 404 ? w.errGone
-      : status === 403 ? w.errForbidden
-      : status === 413 ? w.errBig
-      : status >= 500 ? w.errServer
-      : status === 0 && timedOut ? w.errTimeout
-      : w.errNet,
-    );
+    setSendErr((l) => {
+      const w = words[l];
+      return (
+        j.result === "store-busy" ? w.errBusy
+        : status === 429 ? w.errSlow
+        : j.result === "closed" ? w.errClosed
+        : j.result === "orders-paused" ? w.ordersPaused
+        : status === 409 && j.result === "too-big" ? w.errTooBig
+        : status === 404 ? w.errGone
+        : status === 403 ? w.errForbidden
+        : status === 413 ? w.errBig
+        : status >= 500 ? w.errServer
+        : status === 0 && timedOut ? w.errTimeout
+        : w.errNet
+      );
+    });
   };
   /* the speeds a refusal carried (server/storeOrders.ts StoreChoices), checked: known speeds, a price, a time in both
      languages; standard always first (none sent: standard alone, at the price this page knows) */
@@ -1430,7 +1434,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     } else if (asked.result === "changed") {
       setChanged({ why: "total" });
       setStep("cart");
-    } else setSendErr(why === "too-big" ? w.errTooBig : why === "invalid" ? w.errCheck : asked.result === "offline" ? w.errNet : w.errSave);
+    } else setSendErr((l) => (why === "too-big" ? words[l].errTooBig : why === "invalid" ? words[l].errCheck : asked.result === "offline" ? words[l].errNet : words[l].errSave));
   };
 
   const place = () => {
@@ -1438,19 +1442,19 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
     goesOn();
     /* a press never does nothing: whatever stops the order is said next to the button or under its field */
     setSendErr("");
-    if (noDelivery) return setSendErr(w.noDelivery);
-    if (!pays.length) return setSendErr(w.noPay);
+    if (noDelivery) return setSendErr((l) => words[l].noDelivery);
+    if (!pays.length) return setSendErr((l) => words[l].noPay);
     /* the terms' message shows together with the missing fields, so one press says everything that is left */
     const mustAgree = !!terms && !agreed;
-    if (mustAgree) setSendErr(lang === "ar" ? "حدّد مربع الموافقة على الشروط لإرسال طلبك." : "Tick the box to agree to the terms before placing your order.");
+    if (mustAgree) setSendErr((l) => l === "ar" ? "حدّد مربع الموافقة على الشروط لإرسال طلبك." : "Tick the box to agree to the terms before placing your order.");
     const checked = checkCheckout({ ...sent, pay, fulfil }, { pickup, delivery: canDeliver, pays, cities, ships });
     const bad = new Set<CheckoutField>(checked.ok ? [] : checked.errors);
-    const next: typeof errors = {};
-    if (bad.has("name")) next.name = w.errName;
-    if (bad.has("phone")) next.phone = w.errMobile;
-    if (bad.has("email")) next.email = w.errEmail;
-    if (bad.has("city")) next.city = w.errCity;
-    if (bad.has("address")) next.address = w.errAddress;
+    const next: Parameters<typeof setErrors>[0] & object = {};
+    if (bad.has("name")) next.name = (l) => words[l].errName;
+    if (bad.has("phone")) next.phone = (l) => words[l].errMobile;
+    if (bad.has("email")) next.email = (l) => words[l].errEmail;
+    if (bad.has("city")) next.city = (l) => words[l].errCity;
+    if (bad.has("address")) next.address = (l) => words[l].errAddress;
     setErrors(next);
     const first = (["name", "phone", "email", "city", "address"] as const).find((k) => next[k]);
     if (first) {
@@ -1458,7 +1462,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
       return;
     }
     if (mustAgree) return;
-    if (!checked.ok) return setSendErr(bad.has("pay") ? w.errPay : bad.has("fulfil") ? w.noDelivery : w.errCheck);
+    if (!checked.ok) return setSendErr((l) => (bad.has("pay") ? words[l].errPay : bad.has("fulfil") ? words[l].noDelivery : words[l].errCheck));
     /* the public store: the server prices it and keeps it for the merchant (its stock is taken once it is confirmed) */
     if (orderTo) return void placeRemote(total);
     return void placePreviewOrder(checked.value, pay);
@@ -1658,7 +1662,7 @@ export function CartPanel({ fx = [], moveLine, sampleOffers, page: pageIn = fals
           </label>
         </div>
       )}
-      {(cantOrder || (sendErr && step === "details")) && <p role="alert" className="mb-2 text-center text-xs font-semibold text-rose-600">{cantOrder ? cantOrderText : sendErr}</p>}
+      {(cantOrder || (sendErr && step === "details")) && <p role="alert" className="mb-2 text-center text-xs font-semibold text-rose-600">{cantOrder ? cantOrderText : sendErr && sendErr(lang)}</p>}
       <button type="button" onClick={next} disabled={sending || blocked} aria-disabled={sending || blocked} aria-busy={sending} data-sf-button="" className={`${s.cta} ${blocked ? "disabled:cursor-not-allowed disabled:opacity-40 disabled:saturate-0" : "disabled:cursor-wait disabled:opacity-70"}`} style={s.ctaStyle}>
         <span>{step === "cart" ? checkoutWord || w.checkout : sending ? w.placing : `${w.place} · ${amount(total)}`}</span>
         {sending ? <span aria-hidden className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" /> : <span aria-hidden>{icons.arrow}</span>}

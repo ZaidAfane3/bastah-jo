@@ -105,7 +105,7 @@ function ContactForm({ title, address }: { title?: string; address: string }) {
   const id = useId();
   const [form, setForm] = useState(EMPTY);
   /* which words (contactContent.ts) each box shows; `note`: why the whole message did not go */
-  const [errs, setErrs] = useBoxErrors<Partial<Record<Box, "needName" | "needEmail" | "badEmail" | "needMessage">> & { note?: "failed" | "slow" }>({ ...form, note: form });
+  const [errs, setErrs] = useBoxErrors<Partial<Record<Box, "needName" | "needEmail" | "badEmail" | "needMessage">> & { note?: "failed" | "slow" }>({ ...form, note: form }, lang);
   const sending = useSending();
   const [sent, setSent] = useState(false);
   const sentAt = useRef(0);

@@ -4,11 +4,34 @@ import { useParams } from "next/navigation";
 import { supportLinks, useSupportContact } from "@/components/platformPublic";
 import { useSiteLang } from "@/components/useSiteContent";
 import type { Bi } from "./words";
+import "@/components/stall.css";
 
 /** Words of a loading screen (components/site/SiteSkeleton.tsx) in the language on screen, like the page's own: they are
     never seen (they turn into bars), but they give each bar the length of the real line */
 export function W({ t }: { t: Bi }) {
   return <>{t[useSiteLang()]}</>;
+}
+
+/** A part that only one language's page has */
+export function Only({ lang, children }: { lang: "en" | "ar"; children: React.ReactNode }) {
+  return useSiteLang() === lang ? <>{children}</> : null;
+}
+
+/** /industries in Arabic: the drawn stall at the top, its title and its place (Stall.tsx StallGoods) */
+export function StallPlace({ title }: { title: Bi }) {
+  return (
+    <section className="bst-goods">
+      <h1 className="h2">
+        <W t={title} />
+      </h1>
+      <div className="bst-goods__walk">
+        <div className="bst-goods__stall sk-fill" style={{ aspectRatio: "1400 / 300", borderRadius: 24 }} />
+      </div>
+      <div className="bst-goods__foot">
+        <p className="bst-goods__line" />
+      </div>
+    </section>
+  );
 }
 
 /** The loading screen of /industries/<slug>: a loading screen gets no address, so the one of the industry being opened

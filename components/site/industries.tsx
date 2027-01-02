@@ -2,15 +2,15 @@
 
 import { Icon } from "@/components/Nav";
 import { landingPicture } from "@/components/landingPicture";
-import { Shot } from "@/components/Sections";
-import { useHomeLink, useSiteLang } from "@/components/useSiteContent";
+import { Headline, IndustriesStall, plainTitle, Shot } from "@/components/Sections";
+import { useHomeLink, useSite, useSiteLang } from "@/components/useSiteContent";
 import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type IndustryPicture } from "./industriesContent";
 import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
 
-/* /industries (every industry, a card each) and /industries/<slug> (one industry: every theme made for it, what a
+/* /industries (in Arabic the landing page's drawn stall is the page's title; in English the landing page's line on industries stands over the cards; then a card each) and /industries/<slug> (one industry: every theme made for it, what a
    store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
@@ -34,14 +34,19 @@ const tick = (
 
 /** /industries: a card for every industry, each leading to its page */
 export function IndustriesPage() {
-  const lang = useSiteLang();
+  const { s, lang } = useSite();
   const homeLink = useHomeLink();
   const p = INDUSTRIES_PAGE;
   return (
     <>
-      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} />
+      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here />} />
       <section className="sec" style={{ paddingTop: 0 }}>
         <div className="wrap">
+          {lang === "en" && (
+            <h2 className="h2" style={{ margin: "24px 0 32px" }}>
+              <Headline h={s.industries.title} />
+            </h2>
+          )}
           <div className="inds inds--rows" style={{ marginTop: 0 }}>
             {INDUSTRY_ORDER.map((slug, i) => (
               <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
@@ -103,7 +108,7 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
           <div data-rv="r">
             <span className="eyebrow">{INDUSTRY_PAGE.listEyebrow[lang]}</span>
             <h2 className="h2">
-              {d.listTitle[lang]}
+              <Headline h={plainTitle(d.listTitle[lang])} />
             </h2>
             <ul className="ticks">
               {d.points.map((x, i) => (

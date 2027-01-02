@@ -3,7 +3,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import type { Pool, PoolClient } from "pg";
 import { feeIsOpen } from "@/components/feeOpen";
 import { jordanMobile, savedMobile } from "@/components/phone";
-import { cleanLine, cleanLines, safeStoredImage } from "@/components/safe";
+import { cleanLine, cleanLines, personName, safeStoredImage } from "@/components/safe";
 import { lineNames } from "@/components/productWords";
 import { RATING_TEXT_MAX } from "@/components/storefront/ratingRules";
 import { cleanSetup } from "@/components/safeAccount";
@@ -338,8 +338,8 @@ export async function shopperProfile(id: string): Promise<ShopperProfile | null>
     was saved before is erased (server/shopperSchema.ts).
     Answers the fields that were refused. */
 export async function saveShopperProfile(id: string, body: Record<string, unknown>): Promise<{ ok: true } | { ok: false; fields: string[] }> {
-  const firstName = cleanLine(body.firstName, SHOPPER_NAME_MAX);
-  const lastName = cleanLine(body.lastName, SHOPPER_NAME_MAX);
+  const firstName = personName(cleanLine(body.firstName, SHOPPER_NAME_MAX));
+  const lastName = personName(cleanLine(body.lastName, SHOPPER_NAME_MAX));
   const phoneIn = typeof body.phone === "string" ? body.phone.trim().slice(0, 30) : "";
   const phone = phoneIn ? savedMobile(phoneIn) : "";
   const fields: string[] = [];

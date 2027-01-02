@@ -33,7 +33,7 @@ export function OrderReturnOpen({ lang, source, number, onOpened }: { lang: "ar"
   const [pick, setPick] = useState<Record<number, number>>({});
   const [reason, setReason] = useState<ReturnReason>("damaged");
   const [note, setNote] = useState("");
-  const [error, setError] = useSaid([pick, reason, note]);
+  const [error, setError] = useSaid([pick, reason, note], lang);
   const form = useSending();
   /* a send whose answer was lost: a return the order has now is the one it opened */
   const lost = useRef(false);
@@ -85,7 +85,7 @@ export function OrderReturnOpen({ lang, source, number, onOpened }: { lang: "ar"
       return load();
     }
     if (!r || r.status >= 500) lost.current = true;
-    setError(j?.result === "open" ? c.openBusy : j?.result === "many" ? c.openUsed : j?.result === "not-delivered" ? c.notDelivered : whyRefused(lang, r) || c.saveFailed);
+    setError((l) => j?.result === "open" ? returnsCopy[l].openBusy : j?.result === "many" ? returnsCopy[l].openUsed : j?.result === "not-delivered" ? returnsCopy[l].notDelivered : whyRefused(l, r) || returnsCopy[l].saveFailed);
   };
 
   return (

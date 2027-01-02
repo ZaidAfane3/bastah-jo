@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { field, useT } from "./ui";
+import { SearchIcon } from "./SearchIcon";
+import { useT } from "./ui";
 
 /* "Who sees it" for what Bastah's team sends merchants (announcements, pop-ups, pages): every store, new stores (the
    stores that sign up while it is live), or chosen stores. There is no audience by plan. A row
@@ -86,18 +87,16 @@ export function AudiencePicker({ value, onChange, name }: { value: AudienceForm;
       </div>
       {value.who === "accounts" && (
         <div className="mt-3 space-y-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {value.shops.map((x) => (
               <span key={x.id} className="inline-flex items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-xs font-semibold">
                 {x.name}
                 <button type="button" onClick={() => set({ shops: value.shops.filter((y) => y.id !== x.id) })} aria-label={t("Remove", "إزالة")} className="text-muted hover:text-red-600">×</button>
               </span>
             ))}
+            {/* it sits inside the form of what is being written: Enter in it is his search, never a press of its button */}
+            <SearchIcon label={t("Search stores", "البحث في المتاجر")} placeholder={t("Search by store name or full email…", "ابحث باسم المتجر أو البريد كاملًا…")} value={q} onChange={setQ} room="sm:w-80" />
           </div>
-          <input className={`${field} max-w-md`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
-            /* it sits inside the form of what is being written: Enter here is his search, never a press of its button */
-            if (e.key === "Enter") e.preventDefault();
-          }} placeholder={t("Search by store name or full email…", "ابحث باسم المتجر أو البريد كاملًا…")} />
           {!!found.length && (
             <ul className="max-w-md divide-y divide-fg/10 rounded-xl ring-1 ring-fg/10">
               {found.map((x) => (

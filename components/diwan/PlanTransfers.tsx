@@ -21,7 +21,7 @@ import { saveFail, saveFailWords } from "./saveFail";
 import { creditsWords, ShopAndOwner, StatusBadge, StoreNo } from "./shopBits";
 import { useAskUnsaved, useUnsaved } from "./useUnsaved";
 import { REFUSE_REASONS, type WaitingTransfer, type WaitingTransfers } from "./waitingTransfer";
-import { chip, area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useT } from "./ui";
+import { chip, area, Btn, Busy, card, LoadProblem, send, SkelBlock, useApi, useFmt, useDiwanMsg, useT } from "./ui";
 
 /* The CliQ transfers merchants say they sent for a plan (components/planPay.ts), a theme (components/themePay.ts) or photo
    credits (components/photoCredits.ts), a plan that has ended first (its store stays open only for this answer, or is
@@ -160,7 +160,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
   const [reason, setReason] = useState("");
   const [myPassword, setMyPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useDiwanMsg();
   /* the last paid day the staff member sees: what confirming sends, and is held to */
   const theme = "theme" in row ? row : null;
   const pack = "credits" in row ? row : null;
@@ -207,7 +207,7 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     if (r.status === 409 && d?.result === "changed" && typeof d.until === "string") {
       setUntil(d.until);
       setMoved(true);
-      return setError(t(`The date changed: the plan would now be paid until ${f.date(d.until)}. Confirm again if that is right.`, `تغيّر التاريخ: ستكون الباقة مدفوعة حتى ${f.date(d.until)}. أكّد مرة أخرى إذا كان ذلك صحيحًا.`));
+      return setError((t, f) => t(`The date changed: the plan would now be paid until ${f.date(d.until)}. Confirm again if that is right.`, `تغيّر التاريخ: ستكون الباقة مدفوعة حتى ${f.date(d.until)}. أكّد مرة أخرى إذا كان ذلك صحيحًا.`));
     }
     if (d?.result === "same-payment" && d.payments?.length) {
       setOthers(dismissed({ about: "", ids: others }, "", d.payments).ids);
@@ -215,28 +215,28 @@ function AnswerDialog({ row, how, onClose, onDone }: { row: WaitingTransfer; how
     }
     if (d?.result === "closes") {
       setHeld(true);
-      return setError(t("The store's plan ended meanwhile, so refusing now closes the store. Refuse again if that is right.", "انتهت باقة المتجر في هذه الأثناء، فرفض التحويل الآن يُغلق المتجر. ارفض مرة أخرى إذا كان ذلك صحيحًا."));
+      return setError((t) => t("The store's plan ended meanwhile, so refusing now closes the store. Refuse again if that is right.", "انتهت باقة المتجر في هذه الأثناء، فرفض التحويل الآن يُغلق المتجر. ارفض مرة أخرى إذا كان ذلك صحيحًا."));
     }
     if (d?.result === "spent") {
       setHeld(true);
-      return setError(t("Not closed: that payment already paid for an earlier month.", "لم يُغلق الطلب: سبق أن دُفع بتلك الدفعة عن شهر سابق."));
+      return setError((t) => t("Not closed: that payment already paid for an earlier month.", "لم يُغلق الطلب: سبق أن دُفع بتلك الدفعة عن شهر سابق."));
     }
     if (d?.result === "no-payment") {
       /* he said it is one of them, not that it is none: asked about them all again */
       setFound([]);
       setOthers([]);
-      return setError(t("That payment changed meanwhile. Press Confirm to check again.", "تغيّرت تلك الدفعة في هذه الأثناء. اضغط «تأكيد» للتحقق مجددًا."));
+      return setError((t) => t("That payment changed meanwhile. Press Confirm to check again.", "تغيّرت تلك الدفعة في هذه الأثناء. اضغط «تأكيد» للتحقق مجددًا."));
     }
-    if (d?.result === "owned") return setError(t("This store bought this theme with another payment already. Refuse this transfer with the reason, and return the money if it arrived.", "سبق أن اشترى هذا المتجر الثيم بدفعة أخرى. ارفض هذا التحويل مع كتابة السبب، وأعد المبلغ إن كان قد وصل."));
+    if (d?.result === "owned") return setError((t) => t("This store bought this theme with another payment already. Refuse this transfer with the reason, and return the money if it arrived.", "سبق أن اشترى هذا المتجر الثيم بدفعة أخرى. ارفض هذا التحويل مع كتابة السبب، وأعد المبلغ إن كان قد وصل."));
     if (d?.result === "decided" || r.status === 404) {
       setGone(true);
       return setError(
-        d?.status === "received" ? t("Already confirmed: the payment is recorded.", "أُكّد هذا التحويل من قبل، والدفعة مسجّلة.")
+        (t) => d?.status === "received" ? t("Already confirmed: the payment is recorded.", "أُكّد هذا التحويل من قبل، والدفعة مسجّلة.")
         : d?.status === "refused" ? t("Already refused.", "رُفض هذا التحويل من قبل.")
         : t("This request changed: the merchant sent another one in its place. Close this to see it in the list.", "تغيّر هذا الطلب: أرسل التاجر طلبًا آخر مكانه. أغلق هذه النافذة لتراه في القائمة."),
       );
     }
-    setError(passwordAgainWords(t, d) ?? saveFailWords(t, saveFail(r)));
+    setError((t) => passwordAgainWords(t, d) ?? saveFailWords(t, saveFail(r)));
   };
 
   const plan = forPlan ? PLAN_NAMES[forPlan.plan][lang] : "";

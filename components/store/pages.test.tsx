@@ -135,8 +135,8 @@ describe("the other pages", () => {
   });
   it("the invoice form says why its picture could not go, with the words of its box", () => {
     const code = read("components/Invoices.tsx");
-    expect(code).toContain("return say(pictureLimitWords[lang][picture])");
-    expect(code).toContain("return say(pictureProblem(picture, lang))");
+    expect(code).toContain("return say((l) => pictureLimitWords[l][picture])");
+    expect(code).toContain("return say((l) => pictureProblem(picture, l))");
   });
   it("the invoice form keeps only what he changed over a newer one", () => {
     expect(read("components/Invoices.tsx")).toContain('setS((cur) => onTop("invoice", was, cur, now))');

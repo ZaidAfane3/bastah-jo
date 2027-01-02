@@ -10,12 +10,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { brandName, content } from "./content";
 import { FlagJO } from "./Flag";
 import { Logo } from "./LogoLink";
+import type { Msg } from "./message";
 import { pageTab } from "./pageStorage";
 import { LangSwitch, usePrefs } from "./Prefs";
 import { thumbArea } from "./touchArea";
 import type { Lang } from "./content";
 import { isJordanMobile, phoneError, savedMobile, typedPhone } from "./phone";
-import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
+import { cleanLine, dashboardNext, emailOf, isBlank, passwordProblem, personName, visibleLength } from "./safe";
 import { hasErrors, RequiredMark, RequiredNote, requiredNote } from "./Required";
 import { ACCOUNT_LIMITS, passwordError } from "./safeAccount";
 import { LengthCounter, lineLength, nameTooLong } from "./LengthCounter";
@@ -152,8 +153,7 @@ const inputClass =
 const bad = "!border-rose-500 focus:!ring-rose-500/25";
 
 /* A message kept as "how to say it" rather than the words: shown in the language the page is in now, so switching the
-   language after a mistake turns the message too (not only once the form is sent again) */
-type Msg = (l: Lang) => string;
+   language after a mistake turns the message too, not only once the form is sent again (message.ts) */
 const tr =
   (f: (c: (typeof content)["ar"]["signup"], w: (typeof words)["ar"], l: Lang) => string): Msg =>
   (l) =>
@@ -315,7 +315,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     }
     /* Each account has its own store: a new email makes an empty one, and logging in needs an account that exists */
     /* what is kept: the name cleaned, the email in lower case and the 9 digits of the mobile */
-    const name = cleanLine(form.name, ACCOUNT_LIMITS.name);
+    const name = personName(cleanLine(form.name, ACCOUNT_LIMITS.name));
     const email = emailOf(form.email);
     const phone = savedMobile(form.phone);
     if (valid && tab === "create") {

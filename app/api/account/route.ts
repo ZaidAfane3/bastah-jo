@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isJordanMobile, savedMobile } from "@/components/phone";
-import { cleanLine, emailOf, visibleLength } from "@/components/safe";
+import { cleanLine, emailOf, personName, visibleLength } from "@/components/safe";
 import { ACCOUNT_LIMITS } from "@/components/safeAccount";
 import { accountBusy, answer, checkPassword, clearFailures, currentAccount, failedTooOften, guarded, noteFailure, readJson, sameOrigin, signedOut, tooMany, otherAccount } from "@/server/auth";
 import { emailKey, NAME_KEYS_VERSION, nameKeys, phoneKey, seal } from "@/server/crypto";
@@ -55,7 +55,7 @@ export const PUT = guarded(async (req: NextRequest) => {
   const email = emailOf(body.email);
   /* a name longer than the limit is refused, never cut (the page says so while it is typed) */
   const nameTooLong = cleanLine(body.name, 100_000).length > ACCOUNT_LIMITS.name;
-  const name = cleanLine(body.name, ACCOUNT_LIMITS.name);
+  const name = personName(cleanLine(body.name, ACCOUNT_LIMITS.name));
   const phone = typeof body.phone === "string" && isJordanMobile(body.phone) ? savedMobile(body.phone) : "";
   const city = cleanLine(body.city ?? "", ACCOUNT_LIMITS.city);
   if ((sent("email") && !email) || (sent("name") && (nameTooLong || visibleLength(name) < 2)) || (sent("phone") && !phone)) return answer({ result: "invalid" }, 400);

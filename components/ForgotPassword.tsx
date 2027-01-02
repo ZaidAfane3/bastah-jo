@@ -1,6 +1,7 @@
 "use client";
 
 import { maskEmail } from "./safeEmail";
+import { useMsg, type Msg } from "./message";
 import { useEffect, useRef, useState } from "react";
 import { sendChange } from "./sendChange";
 import { content } from "./content";
@@ -200,9 +201,9 @@ export function ForgotPassword({
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   /* a mistake about the field of this step (role=alert), and a calm note (role=status) */
-  const [error, setError] = useState("");
-  const [confirmError, setConfirmError] = useState("");
-  const [note, setNote] = useState("");
+  const [error, setError] = useMsg(lang);
+  const [confirmError, setConfirmError] = useMsg(lang);
+  const [note, setNote] = useMsg(lang);
   /* resetting by code can't be done here (no sender in production): support is the way */
   const [noSender, setNoSender] = useState(false);
   /* one request at a time; the step's boxes hold still meanwhile, so a wrong code emptied is the one that was sent */
@@ -235,8 +236,8 @@ export function ForgotPassword({
   }, [step, resendAt]);
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
-  const errorFor = (result: string | undefined) =>
-    result === "slow-down" ? w.slowDown : result === "no-sender" ? w.noSender : c.errServer;
+  const errorFor = (result: string | undefined): Msg => (l) =>
+    result === "slow-down" ? words[l].slowDown : result === "no-sender" ? words[l].noSender : content[l].signup.errServer;
 
   /* asks the server for a code (first time, or again) */
   const ask = async (to: string): Promise<boolean> => {
@@ -246,7 +247,7 @@ export function ForgotPassword({
     if (r === undefined) return false;
     if (r?.result === "sent") {
       setNoSender(false);
-      setNote(r.long ? w.sentLong : r.via === "email" ? w.sentEmail : w.sent);
+      setNote((l) => r.long ? words[l].sentLong : r.via === "email" ? words[l].sentEmail : words[l].sent);
       setLong(!!r.long);
       setViaEmail(r.via === "email");
       setResendAt(Date.now() + RESEND_SECONDS * 1000);
@@ -259,7 +260,7 @@ export function ForgotPassword({
       setNoSender(true);
       return false;
     }
-    setError(r?.result === "invalid" ? w.contactError : errorFor(r?.result));
+    setError(r?.result === "invalid" ? (l) => words[l].contactError : errorFor(r?.result));
     return false;
   };
 
@@ -268,7 +269,7 @@ export function ForgotPassword({
     if (busy) return;
     const typed = contact.trim();
     if (!savedMobile(typed) && !emailOf(typed)) {
-      setError(w.contactError);
+      setError((l) => words[l].contactError);
       document.getElementById("fp-contact")?.focus();
       return;
     }
@@ -294,16 +295,19 @@ export function ForgotPassword({
     /* no answer (the connection dropped): the code he typed stays, to send again as it is */
     if (!r) {
       lostCode.current = true;
-      setError(w.noAnswer);
+      setError((l) => words[l].noAnswer);
       document.getElementById("fp-code")?.focus();
       return;
     }
     setCode("");
     /* a dead code: a new one can be asked for at once */
     if (r?.result === "expired" || r?.result === "too-many") setResendAt(0);
-    const expired = lostCode.current ? w.codeSpent : w.expired;
+    const spent = lostCode.current;
     lostCode.current = false;
-    setError(r?.result === "wrong" ? w.wrongCode : r?.result === "expired" ? expired : r?.result === "too-many" ? w.tooManyTries : errorFor(r?.result));
+    setError((l) => {
+      const w = words[l];
+      return r.result === "wrong" ? w.wrongCode : r.result === "expired" ? (spent ? w.codeSpent : w.expired) : r.result === "too-many" ? w.tooManyTries : errorFor(r.result)(l);
+    });
     document.getElementById("fp-code")?.focus();
   };
 
@@ -318,11 +322,10 @@ export function ForgotPassword({
     e.preventDefault();
     if (busy) return;
     const pw = passwordProblem(password);
-    const pwErr = pw ? (pw === "short" ? w.short : passwordError[pw][lang]) : "";
-    const cfErr = !pwErr && password !== confirm ? w.mismatch : "";
-    setError(pwErr);
-    setConfirmError(cfErr);
-    if (pwErr) return void document.getElementById("fp-password")?.focus();
+    const cfErr = !pw && password !== confirm;
+    setError(pw ? (l) => (pw === "short" ? words[l].short : passwordError[pw][l]) : "");
+    setConfirmError(cfErr ? (l) => words[l].mismatch : "");
+    if (pw) return void document.getElementById("fp-password")?.focus();
     if (cfErr) return void document.getElementById("fp-confirm")?.focus();
     const r = await run(() => post("/api/auth/reset/set", { token, password }));
     if (r === undefined) return;
@@ -330,7 +333,7 @@ export function ForgotPassword({
     if (!r) lostAnswer.current = true;
     /* the token was used by a try whose answer was lost: the password was most likely changed then */
     if (r?.result === "expired" && lostAnswer.current) {
-      setError(w.maybeSet);
+      setError((l) => words[l].maybeSet);
       return;
     }
     if (r?.result === "expired") {
@@ -341,7 +344,7 @@ export function ForgotPassword({
       setResendAt(0);
       setCode("");
       setStep("code");
-      setError(w.tokenExpired);
+      setError((l) => words[l].tokenExpired);
       return;
     }
     setError(errorFor(r?.result));
