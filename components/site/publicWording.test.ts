@@ -57,14 +57,14 @@ const WAYS: Record<string, RegExp> = {
   CliQ: /\bcliq\b|كليك/i,
   cash: /cash on delivery|(?:^|[^ا-ي])و?الدفع عند الاستلام/i,
 };
-/* read as facts (the plans' cards and table, llms.txt, SKILL.md, the share picture): only the ways that work today, until Visa and Apple Pay have
+/* read as facts (the plans' cards and table, llms.txt, SKILL.md): only the ways that work today, until Visa and Apple Pay have
    been tried for real (facts.ts) */
-const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|share card|SKILL|public\/llms|components\/skillGuide)/i;
+const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|SKILL|public\/llms|components\/skillGuide)/i;
 const waysIn = (s: string) => Object.keys(WAYS).filter((w) => WAYS[w].test(s));
 /* texts about two of the ways on purpose, not a list of what a store offers */
 const SOME_WAYS = (t: Text) =>
-  /* the article that compares CliQ with cash, and the links to it */
-  t.at.startsWith("blogContent.ts") || /cliq-or-cash-on-delivery|CliQ or cash on delivery\?|كليك أم الدفع عند الاستلام/.test(t.text) ||
+  /* the article that compares CliQ with cash, and the links to it; the share picture (checked below) */
+  t.at.startsWith("blogContent.ts") || t.at.startsWith("share card") || /cliq-or-cash-on-delivery|CliQ or cash on delivery\?|كليك أم الدفع عند الاستلام/.test(t.text) ||
   /* a page's short title (the owner's own for Payments: "CliQ and cash on delivery for your store") */
   /^(sitePages\.ts\.|.*_META\.title$)/.test(t.at) || ["CliQ and cash on delivery for your store", "كليك والدفع عند الاستلام لمتجرك الإلكتروني"].includes(t.text) ||
   /* one line of four, which together name every way (checked below) */
@@ -108,8 +108,7 @@ describe("the same sentence on every page", () => {
     }
   });
   it("the share picture (drawn from its page, in Arabic)", () => {
-    expect(SHARE_CARD).toContain(WAYS_TO_PAY_NOW.ar);
-    expect(SHARE_CARD).not.toMatch(WAYS.Visa);
+    expect(waysIn(SHARE_CARD)).toEqual(["CliQ", "cash"]);
   });
 });
 
