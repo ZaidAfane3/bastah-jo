@@ -63,7 +63,7 @@ describe.skipIf(!ok)("Google Analytics on a local Postgres", { timeout: 30_000 }
   beforeEach(() => setting("google_analytics", { on: true }));
   afterAll(async () => void (await pool?.end()));
 
-  it("Growth and Pro save it, and the public store gets it only while it is on", async () => {
+  it("Launch and Growth save it, and the public store gets it only while it is on", async () => {
     for (const plan of ["growth", "pro"] as const) {
       const s = await store(plan);
       expect(await s.shown()).toBeUndefined();
@@ -78,7 +78,7 @@ describe.skipIf(!ok)("Google Analytics on a local Postgres", { timeout: 30_000 }
     }
   });
 
-  it("Basic and the free start are refused, and nothing is kept", async () => {
+  it("Start and the free start are refused, and nothing is kept", async () => {
     for (const plan of ["basic", null] as const) {
       const s = await store(plan);
       expect(await s.put({ id: ID, on: true })).toMatchObject({ status: 403, body: { result: "plan", plan: "growth" } });

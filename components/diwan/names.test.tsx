@@ -48,6 +48,17 @@ describe("a theme in the logs", () => {
   });
 });
 
+describe("a plan in the logs", () => {
+  /* the ids are older than the names: "growth" is the plan called Launch, and the top plan is the one called Growth */
+  it("a changed plans setting says the plans' names, not their ids", async () => {
+    const { ActivityText } = await import("./ActivityLine");
+    const row = { id: "1", at: "", action: "settings.change", targetId: "plans", detail: { changes: [{ field: "fallback", from: "basic", to: "growth" }] } };
+    expect(words(draw(ActivityText, { row }))).toContain("Start → Launch");
+    now.lang = "ar";
+    expect(words(draw(ActivityText, { row }))).toContain("البداية ← الانطلاقة");
+  });
+});
+
 describe("a saved pickup city", () => {
   const order = (pickupCity: string) => ({
     id: "1", number: 1001, createdAt: "2026-12-24T10:00:00Z", status: "pending", ship: { state: "waiting", note: null, at: null, by: null },

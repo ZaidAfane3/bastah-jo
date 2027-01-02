@@ -2114,7 +2114,7 @@ export const DIWAN_SCHEMA = `
      (server/badges.ts). None: from before 30 Dec 2026, then created_at. */
   ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
   ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
-  /* when the pop-up said his transfer was confirmed (server/bastahPayments.ts); empty: not told yet */
+  /* when the pop-up said his transfer was confirmed or refused (server/bastahPayments.ts); empty: not told yet */
   ALTER TABLE plan_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   ALTER TABLE theme_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   /* the payment a theme was bought with; none: a free theme, or one taken before themes were paid for (nothing was
@@ -2193,7 +2193,7 @@ export const DIWAN_SCHEMA = `
   CREATE UNIQUE INDEX IF NOT EXISTS photo_credit_requests_payment ON photo_credit_requests (payment_id) WHERE payment_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS photo_credit_requests_account ON photo_credit_requests (account_id, id DESC);
   CREATE INDEX IF NOT EXISTS photo_credit_requests_receipt ON photo_credit_requests (receipt_id);
-  /* as plan_requests: when the pop-up said it was confirmed, and when this very number was sent */
+  /* as plan_requests: when the pop-up said it was confirmed or refused, and when this very number was sent */
   ALTER TABLE photo_credit_requests ADD COLUMN IF NOT EXISTS told_at TIMESTAMPTZ;
   ALTER TABLE photo_credit_requests ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;
   /* photo_credits: the record, one line for every credit added (request_id: what was paid for, staff_id: who confirmed it),

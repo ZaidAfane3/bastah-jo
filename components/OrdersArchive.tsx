@@ -186,7 +186,7 @@ export function OrdersArchive() {
   /* «تم استلام الدفع»: the customer of a delivered card or CliQ order paid after it left the board */
   const markPaid = async (row: Row) => {
     if (!row.serverId) return;
-    const r = await sendPaid(row.serverId, lang);
+    const r = await sendPaid(row.serverId);
     /* the order as it is now; one no longer in the archive leaves the list */
     const take = (to: (x: Row) => Row | null) => {
       const one = (x: Row) => (x.serverId === row.serverId ? to(x) ?? [] : x);
@@ -199,7 +199,7 @@ export function OrdersArchive() {
       return;
     }
     if (r.why === "no-stock") return toast(shortText(r.short, lang), "", true);
-    if (r.why === "failed") return toast(r.text, "", true);
+    if (r.why === "failed") return toast(r.text(lang), "", true);
     toast(o.statusChanged, "", true);
     const got = await orderNow(row);
     if (got) take(() => (got.archived ? got : null));

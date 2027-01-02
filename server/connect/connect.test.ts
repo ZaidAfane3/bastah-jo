@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Order, Product } from "@/components/records";
 import { serverRows } from "@/components/storeOrderRows";
 import { baseOf, challengeOf, rightResource } from "./access";
-import { CLAUDE_CALLBACK, clientFile, clientFrom, clientOf, REGISTERED_ID, sameRedirect } from "./clients";
+import { AI_APP_IDS, AI_APPS, aiAppAt, aiAppAtHost } from "@/components/aiApps";
+import { appOfClient, CHATGPT_FILE, CLAUDE_CALLBACK, clientFile, clientFrom, clientOf, nameAt, REGISTERED_ID, sameRedirect } from "./clients";
 import { knownVersion, reply } from "./rpc";
 import { AskAgain, orderOut, periodArg, productOut, TOOLS } from "./tools";
 
@@ -17,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("the apps that may ask", () => {
   it("one that registered: its answer goes to Claude's own address only", async () => {
     const c = await clientOf(REGISTERED_ID);
-    expect(c?.app).toBe("Claude");
+    expect(c?.of).toBe("claude");
     expect(c?.takes(CLAUDE_CALLBACK)).toBe(true);
     for (const to of [`${CLAUDE_CALLBACK}/`, `${CLAUDE_CALLBACK}?x=1`, "https://claude.ai.evil.test/api/mcp/auth_callback", "http://localhost/callback", "javascript:alert(1)", ""]) expect(c?.takes(to), to).toBe(false);
   });
@@ -34,7 +35,9 @@ describe("the apps that may ask", () => {
   });
 
   it("the file must be its own, for a public app, and its addresses Claude's or this computer's", () => {
-    expect(clientFrom(CODE, doc())?.app).toBe("Claude Code");
+    expect(clientFrom(CODE, doc())?.of).toBe("claude");
+    /* what it calls itself is never used: its name comes from where the answer goes */
+    expect(nameAt("http://localhost:51234/callback")).toBe("Claude Code");
     expect(clientFrom(CODE, doc({ client_id: "https://claude.ai/other" }))).toBe(null);
     expect(clientFrom(CODE, doc({ token_endpoint_auth_method: "client_secret_post" }))).toBe(null);
     expect(clientFrom(CODE, doc({ redirect_uris: ["https://evil.test/cb", "http://192.168.1.5/callback"] }))).toBe(null);
@@ -42,6 +45,34 @@ describe("the apps that may ask", () => {
     const c = clientFrom(CODE, doc({ redirect_uris: ["http://localhost/callback", "https://evil.test/cb"] }));
     expect(c?.takes("http://localhost:51234/callback")).toBe(true);
     for (const to of ["https://evil.test/cb", "http://localhost:51234/other", "http://127.0.0.1:51234/callback", "https://localhost/callback", "http://localhost@evil.test/callback", CLAUDE_CALLBACK]) expect(c?.takes(to), to).toBe(false);
+  });
+
+  it("each app's answer goes to its own exact addresses, and to no other app's", async () => {
+    for (const id of AI_APP_IDS) {
+      const c = await clientOf(id);
+      for (const of of AI_APP_IDS) for (const a of AI_APPS[of].callbacks) expect(c?.takes(a), `${id} ${a}`).toBe(of === id);
+      expect([c?.of, appOfClient(id)]).toEqual([id, id]);
+      for (const a of AI_APPS[id].callbacks) {
+        expect([aiAppAt(a), nameAt(a), aiAppAtHost(new URL(a).host)]).toEqual([id, AI_APPS[id].name, id]);
+        const u = new URL(a);
+        /* one letter, port, query or host away is a stranger */
+        const near = [`${a}/`, `${a}?x=1`, `${a}#x`, a.replace("https:", "http:"), a.toUpperCase(), a.slice(0, -1), `https://${u.host}:8443${u.pathname}`, `https://${u.host}.evil.test${u.pathname}`, `https://evil.test/${u.host}${u.pathname}`, `https://x.${u.host}${u.pathname}`, `https://${u.host}@evil.test${u.pathname}`, `https://${u.host}/other`, ` ${a}`];
+        for (const x of near) expect([c?.takes(x), aiAppAt(x)], x).toEqual([false, null]);
+      }
+    }
+    for (const x of ["https://chatgpt.com/connector/oauth/abc123", "https://chat.openai.com/connector_platform_oauth_redirect", "https://perplexity.ai/rest/connections/oauth_callback", "http://localhost/callback"]) for (const id of ["chatgpt", "perplexity"]) expect((await clientOf(id))?.takes(x), x).toBe(false);
+    expect(aiAppAtHost("evil.test")).toBe(null);
+  });
+
+  it("ChatGPT's file is known without being read, and no other file of it or of Perplexity is taken", async () => {
+    const asked = vi.fn();
+    vi.stubGlobal("fetch", asked);
+    const c = await clientOf(CHATGPT_FILE);
+    expect([c?.of, c?.takes(AI_APPS.chatgpt.callbacks[0]), c?.takes(CLAUDE_CALLBACK), appOfClient(CHATGPT_FILE)]).toEqual(["chatgpt", true, false, "chatgpt"]);
+    for (const id of ["https://chatgpt.com/oauth/other.json", `${CHATGPT_FILE}?x`, "https://chatgpt.com/oauth/client.json/", "https://www.perplexity.ai/client.json", "ChatGPT", "toString", "__proto__"]) expect(await clientOf(id), id).toBe(null);
+    expect(asked).not.toHaveBeenCalled();
+    /* connections made before the other two apps were there are Claude's */
+    expect([appOfClient("claude"), appOfClient(CODE)]).toEqual(["claude", "claude"]);
   });
 
   it("any port on this computer, nothing else different", () => {
@@ -56,9 +87,9 @@ describe("the apps that may ask", () => {
     vi.stubGlobal("fetch", asked);
     vi.spyOn(console, "error").mockImplementation(() => {});
     for (let i = 0; i < 3; i++) expect(await clientOf(CODE)).toBe(null);
-    expect((await clientOf(CODE))?.app).toBe("Claude Code");
+    expect((await clientOf(CODE))?.of).toBe("claude");
     /* kept now: not asked a fifth time */
-    expect((await clientOf(CODE))?.app).toBe("Claude Code");
+    expect((await clientOf(CODE))?.of).toBe("claude");
     expect(asked).toHaveBeenCalledTimes(4);
   });
 });
@@ -153,6 +184,7 @@ describe("the protocol", () => {
     const { tools } = (await say("tools/list"))?.result as { tools: { name: string; annotations: object; run?: unknown }[] };
     expect(tools.map((t) => t.name)).toEqual(["store_summary", "find_orders", "get_order", "find_products", "sales_report"]);
     for (const t of tools) expect(t).toMatchObject({ inputSchema: { type: "object" }, annotations: { readOnlyHint: true, destructiveHint: false } });
+    for (const t of tools) expect(t).toMatchObject({ securitySchemes: [{ type: "oauth2", scopes: ["store:read"] }] });
     expect(tools.some((t) => "run" in t)).toBe(false);
   });
 

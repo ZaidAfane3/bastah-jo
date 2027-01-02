@@ -29,7 +29,7 @@ describe.skipIf(!ok)("report files by plan, on a local Postgres", () => {
   const setPlans = (features: Partial<typeof PLANS_DEFAULT.features> = {}) =>
     pool.query(`INSERT INTO platform_settings (key, value) VALUES ('plans', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify({ ...PLANS_DEFAULT, features: { ...PLANS_DEFAULT.features, ...features } })]);
 
-  /* a store on Growth made 200 days ago, with a product whose cost is 3.217 */
+  /* a store on Launch made 200 days ago, with a product whose cost is 3.217 */
   async function store() {
     const k = ++n;
     const { rows } = await pool.query(`INSERT INTO accounts (name, email, phone, password_hash, created_at) VALUES ('T', $1, $2, 'none', now() - interval '200 days') RETURNING id`, [`r${k}@example.test`, `+9628${k}`]);
@@ -57,7 +57,7 @@ describe.skipIf(!ok)("report files by plan, on a local Postgres", () => {
     pool = await (await import("./db")).db();
   }, 60_000);
 
-  it("Growth with files but no costs and profit: no such column or number in any file, this month or a closed one", async () => {
+  it("Launch with files but no costs and profit: no such column or number in any file, this month or a closed one", async () => {
     const s = await store();
     const { placeStoreOrder } = await import("./storeOrders");
     const placed = await placeStoreOrder(s.slug, { lines: [{ id: 1, qty: 1 }], customer: { name: "Test Person", phone: "0791234567", email: "c@example.test", fulfil: "pickup", pay: "cash" }, lang: "en" });

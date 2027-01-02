@@ -1,8 +1,9 @@
+import { TitleWords } from "../Stretch";
 import { DkIcon, type DkIconName } from "./Icon";
 
 /** The header every merchant page opens with:
     a Lavender-wash eyebrow pill with the page's own two-tone icon and its group name, then the 32px title whose last word is
-    the accent word (Aref Ruqaa in Arabic, Amiri italic in English, brand purple), a muted line under it, and the page's
+    the accent word (brand purple), a muted line under it, and the page's
     main button on the far side. Both rows rise in when the page opens (.dk-reveal).
 
     <PageHead icon="support" eyebrow="الدعم" title="تذاكر " accent="الدعم" note="يقرأ فريق دعم بسطة كل تذكرة…"
@@ -21,8 +22,8 @@ export function PageHead({
 }: {
   icon?: DkIconName;
   eyebrow: React.ReactNode;
-  title: React.ReactNode;
-  accent?: React.ReactNode;
+  title: string;
+  accent?: string;
   note?: React.ReactNode;
   action?: React.ReactNode;
   still?: boolean;
@@ -37,8 +38,7 @@ export function PageHead({
       <div className={`dk-phead${rise}`}>
         <div className="min-w-0">
           <h1>
-            {title}
-            {accent && <span className="dk-accent">{accent}</span>}
+            <TitleWords before={title} accent={accent ?? ""} />
           </h1>
           {note && <p>{note}</p>}
         </div>

@@ -7,6 +7,7 @@ import { LaunchStall } from "@/components/LaunchStall";
 import "./paySlide.css";
 import "./shipSlide.css";
 import { jodText } from "@/components/moneyText";
+import { TitleWords } from "../Stretch";
 
 /* The dark panel beside the sign-up form on wide screens (the redesign, owner 5-6 Dec 2026), the same as the approved
    mock-up (Desktop/Websites/Dukkan-Dashboard-Redesign/signup.html): three short pages that take turns, with story bars
@@ -39,8 +40,7 @@ function Heading({ kicker, heading }: { kicker: string; heading: [string, string
         {kicker}
       </span>
       <h2 className="sp-in sp-h2 m-0 max-w-[400px] font-sans font-bold text-fg">
-        {heading[0]}
-        <span className="sp-calli">{heading[1]}</span>
+        <TitleWords before={heading[0]} accent={heading[1]} />
       </h2>
     </>
   );

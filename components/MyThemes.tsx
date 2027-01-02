@@ -318,7 +318,7 @@ export function MyThemes() {
       <DashboardBar active="store" subtabs={[w.title]} activeSub={0} />
 
       <main data-lang-fade className="mx-auto max-w-[1100px] px-5 py-8 md:px-10">
-        <ThemesHead icon="palette" chip={w.title} title={w.head} sub={w.sub} lang={lang}>
+        <ThemesHead icon="palette" chip={w.title} title={w.head} sub={w.sub}>
           {/* the head's own button; it steps aside while its box is open */}
           {naming === null && (
             <button type="button" onClick={() => { setNote(""); setAsking(null); namingId.current = newThemeId(); namingSave.reset(); setNaming(w.defaultName); }} className={`${btnGhost} px-4 py-[9px] text-[13px]`}>{w.saveCurrent}</button>

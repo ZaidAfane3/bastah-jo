@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { forwardRef } from "react";
 
-/** The dashboard's one button style (app/globals.css .dk-btn): a round pill in Readex Pro that lifts
+/** The dashboard's one button style (app/globals.css .dk-btn): a round pill that lifts
     1px on hover and shrinks a little while pressed (components/PressFeel.tsx).
     - ink: the Dark main button («+ تذكرة جديدة», «إنشاء التذكرة», «فتح»)
     - ghost: white with a thin line («إلغاء»)

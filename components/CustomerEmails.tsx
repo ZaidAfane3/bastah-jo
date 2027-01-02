@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { arCount, countNum, lettersText } from "./arCount";
+import { useMsg, type Msg } from "./message";
 import { brandName, type Lang } from "./content";
 import { DashboardBar } from "./DashboardBar";
 import { VisitorsShape } from "./DashSkeleton";
@@ -29,7 +30,7 @@ import { whyRefused } from "./whyRefused";
 import { EmptyState } from "./dash/EmptyState";
 import { useStoreLanguage } from "./storefront/storeLanguageNow";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { dateText } from "./jordanTime";
 import { field, headChip } from "./dash/looks";
 
@@ -57,7 +58,7 @@ type Group = { productId: number; product: string; size: string; /* a colour ask
 type BackStats = { waiting: number; sending: number; notified: number; products: number; groups: Group[] };
 /* what the last press on one row said */
 /* plan: what stopped it is his plan, so a link to it follows the words */
-type Said = { tone: "ok" | "bad"; text: string; plan?: boolean };
+type Said = { tone: "ok" | "bad"; text: Msg; plan?: boolean };
 
 const copy = {
   en: {
@@ -173,6 +174,9 @@ const NO_BACK: BackStats = { waiting: 0, sending: 0, notified: 0, products: 0, g
 const dateOf = (iso: string, lang: Lang) =>
   dateText(iso, lang, "dayShort");
 
+/* "being sent", one and the same each time, so the row finds it again once they went */
+const sendingNowText: Msg = (l) => copy[l].sendingNow;
+
 /* one row of the back-in-stock list: a product and the size asked for */
 const keyOf = (g: Pick<Group, "productId" | "size">) => `${g.productId}|${g.size}`;
 
@@ -245,7 +249,7 @@ export function CustomerEmails() {
     }
   }, [live, kind, read]);
 
-  const failText = (r: { status: number; data: Record<string, any> } | null) => c.fail[String(r?.data?.result ?? "")] ?? (whyRefused(lang, r) || c.fail.other);
+  const failText = (r: { status: number; data: Record<string, any> } | null): Msg => (l) => copy[l].fail[String(r?.data?.result ?? "")] ?? (whyRefused(l, r) || copy[l].fail.other);
 
   /* while some emails are being sent, the numbers are read again now and then: the server finishes them by itself */
   const sendingNow = kind === "back_in_stock" && !!live && (back?.sending ?? 0) > 0;
@@ -269,10 +273,10 @@ export function CustomerEmails() {
        them in a few minutes, so it is no failure of his and pressing again changes nothing */
     const sending = r?.data?.result === "sending";
     const text = (s: Said) => setSaid((x) => ({ ...x, [k]: s }));
-    text(ok ? { tone: "ok", text: r.data.stub ? c.stub : c.sent(Number(r.data.sent) || 0, Number(r.data.left) || 0) } : sending ? { tone: "ok", text: c.sendingNow } : { tone: "bad", text: failText(r), plan: r?.data?.result === "orders-paused" });
+    text(ok ? { tone: "ok", text: (l) => (r.data.stub ? copy[l].stub : copy[l].sent(Number(r.data.sent) || 0, Number(r.data.left) || 0)) } : sending ? { tone: "ok", text: sendingNowText } : { tone: "bad", text: failText(r), plan: r?.data?.result === "orders-paused" });
     const fresh = await read("back_in_stock", true);
     /* no answer in time (the press may still be going on the server): what the numbers say now, not "your connection" */
-    if (!r && (fresh?.groups.find((x) => keyOf(x) === k)?.sending ?? 0) > 0) text({ tone: "ok", text: c.sendingNow });
+    if (!r && (fresh?.groups.find((x) => keyOf(x) === k)?.sending ?? 0) > 0) text({ tone: "ok", text: sendingNowText });
   };
 
   const clear = async (g: Group) => {
@@ -283,7 +287,7 @@ export function CustomerEmails() {
     setBusy(null);
     setAsking(null);
     const ok = r?.status === 200 && r.data.result === "ok";
-    setSaid((x) => ({ ...x, [k]: ok ? { tone: "ok", text: c.cleared } : { tone: "bad", text: failText(r) } }));
+    setSaid((x) => ({ ...x, [k]: ok ? { tone: "ok", text: (l) => copy[l].cleared } : { tone: "bad", text: failText(r) } }));
     void read("back_in_stock", true);
   };
 
@@ -370,7 +374,7 @@ export function CustomerEmails() {
               {s.groups.map((g) => {
                 const k = keyOf(g);
                 /* "being sent" is dropped once the server finished them (the numbers read again say so) */
-                const note = said[k]?.text === c.sendingNow && g.sending === 0 ? undefined : said[k];
+                const note = said[k]?.text === sendingNowText && g.sending === 0 ? undefined : said[k];
                 return (
                   <tr key={k} className="border-t border-fg/10">
                     <td className={`${td} font-medium`}><bdi>{g.product || `#${g.productId}`}</bdi></td>
@@ -427,8 +431,8 @@ export function CustomerEmails() {
                         </button>
                       )}
                       {!g.ready && g.waiting > 0 && !g.gone && <p className="mt-1 text-xs text-muted">{c.notifyHint}</p>}
-                      {g.sending > 0 && note?.text !== c.sendingNow && <p className="mt-1 text-xs text-primary">{c.sendingNow}</p>}
-                      {note && <p role={note.tone === "bad" ? "alert" : "status"} className={`mt-1 text-xs ${note.tone === "bad" ? "text-rose-600" : "text-success"}`}>{note.text}{note.plan && <> <Link href="/settings#plan" className="font-semibold text-primary hover:underline">{c.seePlan}</Link></>}</p>}
+                      {g.sending > 0 && note?.text !== sendingNowText && <p className="mt-1 text-xs text-primary">{c.sendingNow}</p>}
+                      {note && <p role={note.tone === "bad" ? "alert" : "status"} className={`mt-1 text-xs ${note.tone === "bad" ? "text-rose-600" : "text-success"}`}>{note.text(lang)}{note.plan && <> <Link href="/settings#plan" className="font-semibold text-primary hover:underline">{c.seePlan}</Link></>}</p>}
                     </td>
                   </tr>
                 );
@@ -450,8 +454,7 @@ export function CustomerEmails() {
             {c.title}
           </span>
           <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-            {c.head.title}
-            <span className={accent(lang)}>{c.head.accent}</span>
+            <TitleWords before={c.head.title} accent={c.head.accent} />
             <InfoNote title={marketingNotes.emails.title[lang]} text={marketingNotes.emails[lang]} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>
@@ -620,7 +623,7 @@ function OrderNotices({ lang, live }: { lang: Lang; live: boolean | null }) {
   const [list, setList] = useState<Notice[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [flipping, setFlipping] = useState<NoticeStep | null>(null);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const [editing, setEditing] = useState<Notice | null>(null);
 
   const read = useCallback(async () => {
@@ -647,9 +650,9 @@ function OrderNotices({ lang, live }: { lang: Lang; live: boolean | null }) {
     /* not kept: back as it was, and why */
     setList((l) => l && l.map((x) => (x.step === n.step ? { ...x, on: n.on } : x)));
     if (r?.status === 403 && r.data.result === "off") {
-      setProblem(c.off);
+      setProblem((l) => noticeCopy[l].off);
       void read();
-    } else setProblem((r && whyRefused(lang, r)) || c.flipFail(c.names[n.step]));
+    } else setProblem((l) => (r && whyRefused(l, r)) || noticeCopy[l].flipFail(noticeCopy[l].names[n.step]));
   };
 
   if (live && failed && !list)
@@ -735,7 +738,7 @@ function NoticeEditor({ c, lang, notice, tour, onClose, onSaved, onOff }: {
   const langs: ("ar" | "en")[] = storeLang === "both" ? ["ar", "en"] : [storeLang];
   const [text, setText] = useState<NoticeText>(notice.text);
   const [long, setLong] = useState<NoticeLong[]>([]);
-  const [problem, setProblem] = useSaid(text);
+  const [problem, setProblem] = useSaid(text, lang);
   const form = useSending(notice.step);
   /* the box a word goes into, and where its cursor was */
   const last = useRef<{ lang: "ar" | "en"; field: "subject" | "body"; at: number } | null>(null);
@@ -790,11 +793,11 @@ function NoticeEditor({ c, lang, notice, tour, onClose, onSaved, onOff }: {
     }
     /* Bastah's team switched this step off: his words stay here, the cards behind are read again */
     if (r?.status === 403 && r.data.result === "off") {
-      setProblem(c.off);
+      setProblem((l) => noticeCopy[l].off);
       return onOff();
     }
     if (r?.status === 400 && Array.isArray(r.data.long)) return setLong(r.data.long as NoticeLong[]);
-    setProblem(whyRefused(lang, r) || e.fail);
+    setProblem((l) => whyRefused(l, r) || noticeCopy[l].editor.fail);
   };
 
   const bad = "!border-rose-500 focus:!ring-rose-500/25";

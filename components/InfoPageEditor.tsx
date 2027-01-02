@@ -667,7 +667,7 @@ export function Editor({
                           id: "style",
                           items: [
                             { id: "bold", label: c.bold, on: marks.bold, press: () => run("bold"), face: <b>B</b> },
-                            { id: "italic", label: c.italic, on: marks.italic, press: () => run("italic"), face: <i className="font-serif">I</i> },
+                            { id: "italic", label: c.italic, on: marks.italic, press: () => run("italic"), face: <i>I</i> },
                             { id: "underline", label: c.underline, on: marks.underline, press: () => run("underline"), face: <u>U</u> },
                           ],
                         },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { brandName } from "./content";
+import { useMsg } from "./message";
 import { DashboardBar } from "./DashboardBar";
 import { demoOffText, useDemo } from "./demoSandbox";
 import { usePrefs } from "./Prefs";
@@ -25,6 +26,7 @@ import { storeIsLive } from "./storefront/storage";
 import { StoreQrCard } from "./StoreQrCard";
 import { CustomDomainCard } from "./CustomDomainCard";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* the undo note at the bottom (UndoToast.tsx) */
 const undoLink: Record<Lang, (s: string) => string> = { en: (s) => `Store link changed to ${s}`, ar: (s) => `تغيّر رابط المتجر إلى ${s}` };
@@ -132,7 +134,7 @@ export function StoreLink() {
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
   /* a save the server refused, said under the box until he types again */
-  const [saveError, setSaveError] = useState("");
+  const [saveError, setSaveError] = useMsg(lang);
   /* he typed something a link can't hold (Arabic letters, symbols): said under the box instead of dropped silently */
   const [dropped, setDropped] = useState(false);
   /* the new link he asked for, waiting for him to confirm it (a live store's old links stop working: testing S-2) */
@@ -229,7 +231,7 @@ export function StoreLink() {
       const code = r.result === "refused" ? r.code : "";
       /* changed elsewhere: the link it has now is his current one, and what he typed stays */
       if (r.result === "changed") setSlug(kindNow("setup")?.slug ?? was);
-      setSaveError(code === "slug-taken" ? `${c.taken} ${c.cant}` : code === "slug-reserved" ? `${r.result === "refused" && r.said?.held ? c.held : reservedSlugError[lang]} ${c.cant}` : notKept[lang][r.result]);
+      setSaveError((l) => code === "slug-taken" ? `${copy[l].taken} ${copy[l].cant}` : code === "slug-reserved" ? `${r.result === "refused" && r.said?.held ? copy[l].held : reservedSlugError[l]} ${copy[l].cant}` : notKept[l][r.result]);
       return false;
     }
     setSlug(v);
@@ -271,8 +273,7 @@ export function StoreLink() {
         </span>
         <div className="mb-[22px] mt-2.5">
           <h1 className="text-[32px] font-bold leading-tight">
-            {c.headPre}
-            <span className="font-[family-name:var(--font-ruqaa)] text-[1.12em] text-primary ltr:font-[family-name:var(--font-lp-calli)] ltr:text-[1em] ltr:italic">{c.headAccent}</span>
+            <TitleWords before={c.headPre} accent={c.headAccent} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{c.headLine}</p>
         </div>

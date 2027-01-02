@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { brandName } from "./content";
+import { useMsg } from "./message";
 import { DashboardBar } from "./DashboardBar";
 import { usePrefs } from "./Prefs";
 import { PreviewWindow } from "./ThemePopup";
@@ -204,7 +205,7 @@ export function ThemeStore() {
       <DashboardBar active="store" subtabs={[w.store.title]} activeSub={0} />
 
       <main data-lang-fade className="mx-auto max-w-[1280px] px-5 py-8 md:px-10">
-        <ThemesHead icon="roller" chip={w.store.title} title={w.store.head} lang={lang} />
+        <ThemesHead icon="roller" chip={w.store.title} title={w.store.head} />
         {ready && (
           <ThemePayNotice
             lang={lang}
@@ -689,7 +690,7 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
   /* "Use it now": on its way, on the store, or in the designer's draft (the store is not live yet); `unused`: why it was
      not kept */
   const [used, setUsed] = useState<"" | "going" | "applied" | "appliedDraft">("");
-  const [unused, setUnused] = useState("");
+  const [unused, setUnused] = useMsg(lang);
   const router = useRouter();
   /* "Customize it" takes the place of "Use it now" at once: the second press of a double click is not for it */
   const putAt = useRef(0);
@@ -705,7 +706,7 @@ function Checkout({ theme, pay, onClose, onDone, onPrice, onGone, onSee }: Check
     putAt.current = performance.now();
     if (typeof r === "string") return setUsed(r === "held" ? "" : r);
     setUsed("");
-    setUnused(r.result === "refused" ? w.mine.failed : notKept[lang][r.result]);
+    setUnused((l) => r.result === "refused" ? themeWords[l].mine.failed : notKept[l][r.result]);
   };
   const on = used === "applied" || used === "appliedDraft";
   /* his store at its address; with no account or in the tour, as customers would see it (as the profile menu does) */

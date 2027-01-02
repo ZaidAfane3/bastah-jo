@@ -2,10 +2,13 @@ import { existsSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { themes } from "@/components/themes";
-import { INDUSTRY_THEMES, THEME_CARDS, type ThemeId } from "./themesContent";
+import { INDUSTRY_THEMES, THEME_CARDS, THEMES_PAGE, type ThemeId } from "./themesContent";
 
 /* The website writes the themes' names and lines itself, so they are checked against the themes */
 describe("the themes on the website", () => {
+  it("shows the seven chosen themes on the themes page, in their order", () => {
+    expect(THEMES_PAGE.list).toEqual(["atyab", "raneen", "wishah", "majlis", "hadiya", "lamma", "wahj"]);
+  });
   it("has a card for every theme of the theme store", () => {
     expect(Object.keys(THEME_CARDS).sort()).toEqual(themes.filter((t) => t.inStore !== false).map((t) => t.id).sort());
   });

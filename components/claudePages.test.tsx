@@ -1,5 +1,5 @@
 /* What a search engine or an AI app reads without running scripts: the server's own HTML of the website's pages
-   names Bastah in Claude, and saving support's contact in Diwan makes those pages again. */
+   names Bastah in Claude, ChatGPT and Perplexity, and saving support's contact in Diwan makes those pages again. */
 import { createElement, type ComponentType } from "react";
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,8 +42,8 @@ beforeEach(() => {
 
 describe("the server's HTML", () => {
   it.each([
-    ["/pricing", ArPricing, "اسأل Claude عن متجرك"],
-    ["/en/pricing", EnPricing, "Ask Claude about your store"],
+    ["/pricing", ArPricing, "اسأل Claude أو ChatGPT أو Perplexity عن متجرك"],
+    ["/en/pricing", EnPricing, "Ask Claude, ChatGPT or Perplexity about your store"],
   ] as const)("%s: the line is there, also when Diwan's settings can't be read", async (_path, Page, line) => {
     expect(await html(Page)).toContain(`${line}</li>`);
     setting.broken = true;

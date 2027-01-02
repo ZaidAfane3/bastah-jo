@@ -5,7 +5,10 @@ import { brandName } from "./brandName";
 import { MaintenanceArt } from "./MaintenanceArt";
 import { OwnerBar } from "./MaintenancePage";
 import { Arrow } from "./siteIcon";
-import { usePrefs } from "./Prefs";
+import { LangSwitch, usePrefs, usePrefsReady } from "./Prefs";
+import { inLang } from "./site/sitePages";
+import { addressRest } from "./langAddress";
+import { StoreBootScript } from "@/app/[slug]/StoreBootScript";
 import { isStoreAddress } from "./safe";
 import { usePageTitle } from "./pageTitle";
 import { STORE_PREFIX } from "./siteAddress";
@@ -82,6 +85,18 @@ function SadMark() {
   );
 }
 
+/* Before the first paint: an /en address is never hidden while its language is read, as its pages are sent in English
+   (app/layout.tsx). This page is one for every address, sent in Arabic, so there it waits like any other until it is in
+   English. */
+export const missingBootScript = `try{var d=document.documentElement;if(d.lang==="en"&&/^\\/en(\\/|$)/.test(location.pathname))d.dataset.boot="1"}catch(e){}`;
+
+/** The site's language switch at the top, over the page so the words and the picture stay in the middle */
+const MissingBar = () => (
+  <header className="absolute inset-x-0 top-0 flex justify-end p-4 sm:px-10 sm:py-6 max-sm:[&_button]:h-[44px]">
+    <LangSwitch />
+  </header>
+);
+
 /** An address that leads nowhere, in the visitor's language. No store at the address: one centred column, the 404 with
     the magnifying glass (StoreMissingArt), the title, two lines, and one link «سجّل متجرك الآن» / "Register your store
     now" (to sign-up) drawn as a raised key, all of it this page's own (storeMissing.css). Any other missing page: a big
@@ -95,6 +110,13 @@ export function MissingPage({ kind }: { kind?: "store" | "page" } = {}) {
   const [path, setPath] = useState<string | null>(null);
   /* before the first paint after the page takes over, so the other words never show */
   useLayoutEffect(() => setPath(window.location.pathname), []);
+  /* Arabic chosen at an /en address, which always opens in English: the address goes to its Arabic twin, as on the website's
+     pages (Nav.tsx), so a reload keeps his choice */
+  const ready = usePrefsReady();
+  useEffect(() => {
+    const p = window.location.pathname;
+    if (ready && lang === "ar" && /^\/en(\/|$)/.test(p)) window.history.replaceState(null, "", (p.slice(3) || "/") + addressRest());
+  }, [lang, ready]);
   const parts = (path ?? "/").split("/").filter(Boolean);
   const which = kind ?? (path === null ? "page" : parts.length === 1 ? "store" : "page");
   const w = missing[which][lang];
@@ -119,14 +141,16 @@ export function MissingPage({ kind }: { kind?: "store" | "page" } = {}) {
   /* the tab says what happened, in the visitor's language ("Store not found · Bastah"), not only the site's name */
   usePageTitle(`${w.title.replace(/!$/, "")} · ${brandName(lang)}`);
   if (which === "store" && !back) return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-page text-fg">
-      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 py-16">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="relative flex min-h-screen flex-col bg-page text-fg">
+      <StoreBootScript code={missingBootScript} />
+      <MissingBar />
+      <main data-lang-fade className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 py-16">
         {/* the picture, the title, the two lines and the link, centred; nothing moves */}
         <div className="nf max-w-xl">
           <StoreMissingArt />
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-fg/80 sm:text-4xl">{w.title}</h1>
           {w.lines.map((l) => <p key={l} className="mt-2 leading-relaxed text-muted first-of-type:mt-5">{l}</p>)}
-          <a href="/signup" className="nf-key">
+          <a href={inLang("/signup", lang)} className="nf-key">
             <span className="nf-key-face">
               <span className="nf-key-label">{missing.register[lang]}</span>
               <span className="nf-key-arrow"><Arrow flip={false} /></span>
@@ -137,8 +161,10 @@ export function MissingPage({ kind }: { kind?: "store" | "page" } = {}) {
     </div>
   );
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-page text-fg">
-      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 py-16">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="relative flex min-h-screen flex-col bg-page text-fg">
+      <StoreBootScript code={missingBootScript} />
+      <MissingBar />
+      <main data-lang-fade className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 py-16">
         <div className="w-full max-w-xl">
           <div dir="ltr" className={`flex items-center gap-5 ${lang === "ar" ? "justify-end" : "justify-start"}`}>
             <span className="text-7xl font-extrabold leading-none tracking-tight text-primary sm:text-8xl">404</span>

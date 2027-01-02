@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CAMPAIGN_NAME_MAX, CAMPAIGN_PAGE_MAX, cleanCampaign, PLACES, placeLink, RESULT_PERIODS, type CampaignFigures, type CampaignReport, type CampaignResult, type ResultPeriod } from "./campaignLinks";
+import { useMsg } from "./message";
 import { copy, type ResultsCopy } from "./campaignResultsWords";
 import { countNum } from "./arCount";
 import { brandName, type Lang } from "./content";
@@ -16,7 +17,7 @@ import { DkIcon } from "./dash/Icon";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
 import { field, headChip } from "./dash/looks";
 import { PillGroup } from "./dash/PillGroup";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { dateText } from "./jordanTime";
 import { merchantCall, onServer } from "./merchantApi";
 import { jodText, MERCHANT_MONEY } from "./moneyText";
@@ -69,7 +70,7 @@ export function CampaignResults() {
   /* when the question was asked: a double tap on Delete does not answer it (secondTap.ts) */
   const askedAt = useRef(0);
   const [deleting, setDeleting] = useState(false);
-  const [delFailed, setDelFailed] = useState("");
+  const [delFailed, setDelFailed] = useMsg(lang);
   /* the answer about an earlier period never lands over a newer one */
   const reading = useRef(0);
 
@@ -93,7 +94,7 @@ export function CampaignResults() {
     setDelFailed("");
     const r = await merchantCall(`/api/campaign-results/${encodeURIComponent(id)}`, "DELETE");
     setDeleting(false);
-    if (r?.status !== 200 && r?.status !== 404) return setDelFailed(whyRefused(lang, r) || c.delFail);
+    if (r?.status !== 200 && r?.status !== 404) return setDelFailed((l) => whyRefused(l, r) || copy[l].delFail);
     setAsking(null);
     void read(period);
   };
@@ -114,8 +115,7 @@ export function CampaignResults() {
               {c.eyebrow}
             </span>
             <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-              {c.head.title}
-              <span className={accent(lang)}>{c.head.accent}</span>
+              <TitleWords before={c.head.title} accent={c.head.accent} />
               <InfoNote title={marketingNotes.results.title[lang]} text={marketingNotes.results[lang]} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>
@@ -263,7 +263,7 @@ function CreateForm({ c, lang, slug, tour, onClose, onDone }: { c: ResultsCopy; 
   const [name, setName] = useState("");
   const [page, setPage] = useState("");
   const [wrong, setWrong] = useState<("name" | "page")[]>([]);
-  const [fail, setFail] = useState("");
+  const [fail, setFail] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -277,7 +277,7 @@ function CreateForm({ c, lang, slug, tour, onClose, onDone }: { c: ResultsCopy; 
     setBusy(false);
     if (r?.status === 200 && r.data.campaign) return onDone({ name: x.name, code: String(r.data.campaign.code), page: x.page });
     if (r?.data.result === "invalid") return setWrong(r.data.fields ?? []);
-    setFail(r?.data.result === "too-many" ? f.tooMany : whyRefused(lang, r) || f.fail);
+    setFail((l) => r?.data.result === "too-many" ? copy[l].form.tooMany : whyRefused(l, r) || copy[l].form.fail);
   };
   const bad = "!border-rose-500 focus:!ring-rose-500/25";
   return (

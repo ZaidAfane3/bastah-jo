@@ -1,3 +1,4 @@
+import { plansWithText } from "@/components/plans";
 import { WHAT_Q, PAY_Q, MONEY_Q, DELIVERY_Q, type SiteQuestion } from "@/components/siteContent";
 import { COST_Q, PAID_Q, PLAN_END_Q, PLAN_PAY_Q, TECHNICAL_Q, NO_ACCOUNT_Q, TRY_Q } from "./questions";
 import { bi } from "./words";
@@ -24,10 +25,10 @@ export const FAQ_WORDS = {
 
 /** Asked last (faq.tsx) */
 export const CLAUDE_Q: SiteQuestion = {
-  q: bi("Can I ask Claude about my store?", "هل يمكنني أن أسأل Claude عن متجري؟"),
+  q: bi("Can I ask Claude, ChatGPT or Perplexity about my store?", "هل يمكنني أن أسأل Claude أو ChatGPT أو Perplexity عن متجري؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Connect Claude from Connect Apps, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. اربط Claude من صفحة «ربط التطبيقات»، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    `Yes, on ${plansWithText("claudeConnect", "en")}. Connect the app you use from Connect Apps, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails, addresses or notes. Your plan in that app has to allow the connection too.`,
+    `نعم، في ${plansWithText("claudeConnect", "ar")}. اربط التطبيق الذي تستخدمه من صفحة «ربط التطبيقات»، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم. ويجب أن تسمح باقتك في ذلك التطبيق بالربط أيضًا.`,
   ),
 };
 
@@ -44,8 +45,8 @@ const ADS_Q: SiteQuestion = {
 export const PIXEL_Q: SiteQuestion = {
   q: bi("Can I use Meta Pixel for my Facebook and Instagram ads?", "هل يمكنني استخدام بكسل ميتا لإعلاناتي على فيسبوك وإنستغرام؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Add your Pixel ID in Connect Apps, with no code. Meta Pixel is for advertising: it measures your ads and helps you choose who sees them. Meta then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. أضف رقم البكسل من «ربط التطبيقات» دون أي كود. بكسل ميتا أداة إعلانية: يقيس إعلاناتك ويساعدك على اختيار من يراها. وعندها تصل إلى ميتا زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماء الزوار أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    `Yes, on ${plansWithText("metaPixel", "en")}. Add your Pixel ID in Connect Apps, with no code. Meta Pixel is for advertising: it measures your ads and helps you choose who sees them. Meta then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.`,
+    `نعم، في ${plansWithText("metaPixel", "ar")}. أضف رقم البكسل من «ربط التطبيقات» دون أي كود. بكسل ميتا أداة إعلانية: يقيس إعلاناتك ويساعدك على اختيار من يراها. وعندها تصل إلى ميتا زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماء الزوار أو أرقام هواتفهم أو بريدهم أو عناوينهم.`,
   ),
 };
 
@@ -53,8 +54,8 @@ export const PIXEL_Q: SiteQuestion = {
 export const ANALYTICS_Q: SiteQuestion = {
   q: bi("Can I use Google Analytics with my store?", "هل يمكنني استخدام Google Analytics مع متجري؟"),
   a: bi(
-    "Yes, on the Growth and Pro plans. Paste your Google Analytics ID in Connect Apps, with no code. Google then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.",
-    "نعم، في باقتَي النمو والاحترافية. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. عندها تصل إلى Google زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.",
+    `Yes, on ${plansWithText("googleAnalytics", "en")}. Paste your Google Analytics ID in Connect Apps, with no code. Google then gets your store's visits, carts and orders. Your store never sends visitors' names, phones, emails or addresses.`,
+    `نعم، في ${plansWithText("googleAnalytics", "ar")}. الصق معرّف Google Analytics في صفحة «ربط التطبيقات» دون أي كود. عندها تصل إلى Google زيارات متجرك وسلاته وطلباته. ولا يرسل متجرك أبدًا أسماءهم أو أرقام هواتفهم أو بريدهم أو عناوينهم.`,
   ),
 };
 

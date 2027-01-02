@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
-import { useSaid, useSending } from "@/components/useSending";
+import { useSending } from "@/components/useSending";
 import { ContactButton } from "@/components/diwan/Contact";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
-import { ListTop, Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { ListTop, Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useDiwanMsg, useT, type DiwanMsg, type Tone, chip } from "@/components/diwan/ui";
 import { DocumentsBarSkeleton, DocumentsSkeleton } from "@/components/diwan/skeletons";
 import { FilterBar } from "@/components/diwan/Filters";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
@@ -66,7 +66,7 @@ export default function DocumentsPage() {
   /* and stays outlined (a link inside Diwan changes the address without the browser marking the card as its target) */
   const [picked, setPicked] = useState("");
   /* said above the list when a document was removed while staff were checking it (its card may leave this tab) */
-  const [gone, setGone] = useState("");
+  const [gone, setGone] = useDiwanMsg();
   useEffect(() => {
     if (jumped || !s.data || typeof window === "undefined" || !window.location.hash.startsWith("#doc-")) return;
     setJumped(true);
@@ -174,7 +174,7 @@ export default function DocumentsPage() {
 
 /* A document's row (store, what it is, status, «عرض →» to its file) and, when picked, its details under it */
 function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
-  row: Row; picked: boolean; onPick: () => void; statusName: (x: Status) => string; kindName: (k: Kind) => string; onDone: () => void; onGone: (message: string) => void;
+  row: Row; picked: boolean; onPick: () => void; statusName: (x: Status) => string; kindName: (k: Kind) => string; onDone: () => void; onGone: (message: DiwanMsg) => void;
 }) {
   const t = useT();
   const td = "px-5 py-[11px] align-middle";
@@ -222,7 +222,7 @@ function DocRow({ row, picked, onPick, statusName, kindName, onDone, onGone }: {
 }
 
 function DocCard({ row, statusName, kindName, onDone, onGone }: {
-  row: Row; statusName: (x: Status) => string; kindName: (k: Kind) => string; onDone: () => void; onGone: (message: string) => void;
+  row: Row; statusName: (x: Status) => string; kindName: (k: Kind) => string; onDone: () => void; onGone: (message: DiwanMsg) => void;
 }) {
   const t = useT();
   const f = useFmt();
@@ -230,7 +230,7 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
   const [note, setNote] = useState("");
   const sending = useSending(row.id);
   const busy = sending.state === "loading";
-  const [err, setErr] = useSaid([next, note]);
+  const [err, setErr] = useDiwanMsg([next, note]);
   const ask = useAskUnsaved("document");
   useUnsaved(next && note.trim(), next, busy, "document");
   /* the answer just saved, shown at once until the list comes back with it (the reload can take a moment) */
@@ -243,7 +243,7 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!next) return;
-    if (next === "rejected" && !note.trim()) return setErr(t("Say why: the merchant reads this note.", "اكتب السبب: يقرأ التاجر هذه الملاحظة."));
+    if (next === "rejected" && !note.trim()) return setErr((t) => t("Say why: the merchant reads this note.", "اكتب السبب: يقرأ التاجر هذه الملاحظة."));
     /* from: the status this card shows, so a document someone else reviewed meanwhile isn't changed a second time;
        courierPhone: the courier it shows, so an approval never goes to another one */
     const r = await sending.send(() => send(`/api/diwan/documents/${row.id}`, "POST", { status: next, note, from: row.status, courierPhone: row.courierPhone }));
@@ -256,15 +256,15 @@ function DocCard({ row, statusName, kindName, onDone, onGone }: {
     } else if ((r.status === 409 && r.data?.result === "removed") || (r.status === 404 && r.data?.result === "missing")) {
       /* trying again can't work: the merchant removed it meanwhile, so say so and show the list as it is now */
       setNext(null);
-      onGone(t("The merchant removed this document, so it can't be approved or rejected.", "حذف التاجر هذا المستند، فلا يمكن قبوله أو رفضه."));
+      onGone((t) => t("The merchant removed this document, so it can't be approved or rejected.", "حذف التاجر هذا المستند، فلا يمكن قبوله أو رفضه."));
     } else if (r.status === 409 && r.data?.result === "reviewed") {
       /* another staff member got there first: nothing was changed, and the list shows the document as it is now */
       setNext(null);
-      onGone(t("Someone else already reviewed this document, so your change wasn't saved. The list is up to date now.", "راجع شخص آخر هذا المستند قبلك، فلم يُحفظ تغييرك. القائمة محدَّثة الآن."));
+      onGone((t) => t("Someone else already reviewed this document, so your change wasn't saved. The list is up to date now.", "راجع شخص آخر هذا المستند قبلك، فلم يُحفظ تغييرك. القائمة محدَّثة الآن."));
     } else if (r.status === 409 && r.data?.result === "courier-changed") {
       setNext(null);
-      onGone(t("The merchant changed the courier meanwhile, so nothing was approved. Check the proof again for the courier shown now.", "غيّر التاجر المندوب في هذه الأثناء، فلم يُقبل شيء. راجع الإثبات مجددًا للمندوب الظاهر الآن."));
-    } else setErr(saveFailWords(t, saveFail(r)));
+      onGone((t) => t("The merchant changed the courier meanwhile, so nothing was approved. Check the proof again for the courier shown now.", "غيّر التاجر المندوب في هذه الأثناء، فلم يُقبل شيء. راجع الإثبات مجددًا للمندوب الظاهر الآن."));
+    } else setErr((t) => saveFailWords(t, saveFail(r)));
   };
 
   return (

@@ -9,6 +9,7 @@ import { PageCta, PageHero, type Bi } from "./parts";
 import { inLang } from "./sitePages";
 import "./resources.css";
 import "./blog.css";
+import { Stretch } from "@/components/Stretch";
 
 /* The blog: /blog (the newest post large, the others as cards) and /blog/<slug> (one post, then others to read). The
    pages' server files give the posts (components/site/blogContent.ts); nothing here knows where they are kept. */
@@ -127,7 +128,9 @@ export function BlogPostPage({ post, minutes, others }: { post: BlogPost; minute
       {others.length > 0 && (
         <section className="sec sec--tight sec--soft">
           <div className="wrap">
-            <h2 className="h3">{BLOG_WORDS.more[lang]}</h2>
+            <h2 className="h3">
+              <Stretch>{BLOG_WORDS.more[lang]}</Stretch>
+            </h2>
             <div className="bl__grid">
               {others.map((p) => (
                 <PostCard key={p.slug} post={p} level="h3" />

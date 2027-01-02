@@ -7,7 +7,8 @@ import type { ThemeFont } from "@/components/storefront/config";
    it gives no file's address: they are read here from the styles the build made, once. None found (the dev server): no
    page asks early, and each font still loads as the styles name it. */
 
-export type Face = { family: string; weight: number; script: "arabic" | "latin"; file: string };
+/** script "all": one file with every letter (Bastah's own font, which its licence doesn't let us cut into parts) */
+export type Face = { family: string; weight: number; script: "arabic" | "latin" | "all"; file: string };
 
 /** The upright faces a style sheet has, with the letters each is for. A variable font (one file for all its weights) counts
     as the regular weight. */
@@ -16,7 +17,7 @@ export function facesIn(css: string): Face[] {
     const said = (name: string) => new RegExp(`[{;]\\s*${name}:\\s*([^;}]*)`).exec(block)?.[1].trim().replace(/["']/g, "") ?? "";
     const file = /url\(["']?[^)"']*\/media\/([\w.~-]+\.woff2)/.exec(block)?.[1];
     const range = said("unicode-range");
-    const script = /U\+0?6(\?\?|00-)/i.test(range) ? "arabic" : /U\+(\?\?|0+-0*FF)(,|$)/i.test(range) ? "latin" : null;
+    const script = !range ? "all" : /U\+0?6(\?\?|00-)/i.test(range) ? "arabic" : /U\+(\?\?|0+-0*FF)(,|$)/i.test(range) ? "latin" : null;
     if (!file || !script || said("font-style") !== "normal") return [];
     const [from, to] = said("font-weight").split(/\s+/).map(Number);
     return [{ family: said("font-family"), weight: to ? 400 : from, script, file }];
@@ -61,6 +62,9 @@ export function filesOf(faces: Face[], font: ThemeFont): string[] {
   });
 }
 
+/** The files Bastah's own pages ask for early: its text and its titles (regular and bold) */
+export const bastahFilesOf = (faces: Face[]): string[] => [400, 700].flatMap((w) => faces.filter((f) => f.script === "all" && f.weight === w).slice(0, 1).map((f) => `/_next/static/media/${f.file}`));
+
 let faces: Promise<Face[]> | null = null;
 async function read(): Promise<Face[]> {
   const dir = path.join(/* turbopackIgnore: true */ process.cwd(), process.env.NEXT_DIST_DIR || ".next", "static", "chunks");
@@ -68,9 +72,12 @@ async function read(): Promise<Face[]> {
   return (await Promise.all(sheets.map(async (f) => facesIn(await readFile(/* turbopackIgnore: true */ path.join(dir, f), "utf8"))))).flat();
 }
 
-/** The files a page drawn in this font asks for early (a font we don't have: Readex Pro, as the store itself does) */
+const builtFaces = async (): Promise<Face[]> => (process.env.NODE_ENV === "production" ? (faces ??= read().catch(() => [])) : []);
+
+/** The files one of Bastah's own pages asks for early */
+export const bastahFontFiles = async (): Promise<string[]> => bastahFilesOf(await builtFaces());
+
+/** The files a store drawn in this font asks for early (a font we don't have: Readex Pro, as the store itself does) */
 export async function fontFiles(font: unknown = "readex"): Promise<string[]> {
-  if (process.env.NODE_ENV !== "production") return [];
-  const all = await (faces ??= read().catch(() => []));
-  return filesOf(all, typeof font === "string" && Object.hasOwn(FAMILIES, font) ? (font as ThemeFont) : "readex");
+  return filesOf(await builtFaces(), typeof font === "string" && Object.hasOwn(FAMILIES, font) ? (font as ThemeFont) : "readex");
 }

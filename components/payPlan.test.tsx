@@ -139,7 +139,7 @@ describe("the page", () => {
   });
   it("says a transfer was confirmed, over his own plan", () => {
     const i = info({ request: request({ status: "received", plan: "growth" }) });
-    expect(draw("en", ready(i))).toMatch(/Your transfer was confirmed.*Growth, paid until 17 January 2027/);
+    expect(draw("en", ready(i))).toMatch(/Your transfer was confirmed.*Launch, paid until 17 January 2027/);
     expect(draw("ar", ready(i))).toContain("تأكد وصول تحويلك");
     expect(pickedPlan(null, info({ plan: "pro", request: request({ status: "received", plan: "growth" }) }))).toBe("pro");
   });
@@ -189,7 +189,7 @@ describe("the page", () => {
     };
     for (const lang of ["en", "ar"] as const) {
       const { plan, renewal } = words[lang];
-      /* he is on Growth, paid for: one more month of it; another plan is the next test. With his days over, Pro is his at once. */
+      /* he is on Launch, paid for: one more month of it; another plan is the next test. With his days over, Growth is his at once. */
       for (const [asked, said, other] of [["growth", renewal, plan]] as const)
         for (const i of [info(), info({ request: request({ plan: asked }) })]) {
           const html = draw(lang, ready(i), asked);
@@ -231,8 +231,8 @@ describe("the page", () => {
     expect(draw("en", refused(29.99), "basic")).not.toContain("Your last request was for");
   });
   it("says another plan starts after the one he is on, with the day, and that this one starts at once when the old one ended", () => {
-    expect(draw("en", ready(info()), "pro")).toContain("You keep the Growth plan until its last paid day. This one starts on 18 January 2027.");
-    expect(draw("ar", ready(info()), "basic")).toContain("تبقى على باقة النمو حتى آخر يوم مدفوع فيها، ثم تبدأ هذه الباقة في");
+    expect(draw("en", ready(info()), "pro")).toContain("You keep the Launch plan until its last paid day. This one starts on 18 January 2027.");
+    expect(draw("ar", ready(info()), "basic")).toContain("تبقى على باقة الانطلاقة حتى آخر يوم مدفوع فيها، ثم تبدأ هذه الباقة في");
     expect(draw("en", ready(info()), "pro")).not.toContain("if confirmed today");
     const ended = ready(info({ paidUntil: "2026-12-20", plans: samplePay("growth", "2026-12-20", today).plans }));
     expect(draw("en", ended, "pro")).toContain("It starts the day your transfer is confirmed.");
@@ -240,13 +240,13 @@ describe("the page", () => {
   it("shows the next plan he paid for, and nothing to pay until it starts", () => {
     const next = { plan: "pro", from: "2027-01-18", until: "2027-02-17" } as const;
     const html = draw("en", ready(info({ next })), "basic");
-    expect(html).toContain("The Pro plan starts by itself on 18 January 2027");
+    expect(html).toContain("The Growth plan starts by itself on 18 January 2027");
     expect(html).not.toMatch(/<form|TESTNAME|radio/);
     expect(draw("ar", ready(info({ next })))).toContain("باقتك التالية مدفوعة");
   });
   it("opens the plans page in the same tab, from here and from Settings, so its buttons come back to the payment page", () => {
     for (const [lang, href] of [["en", "/en/pricing"], ["ar", "/pricing"]] as const) {
-      const link = draw(lang, ready(info()), "pro").match(new RegExp(`<a [^>]*href="${href}"[^>]*>`))?.[0];
+      const link = draw(lang, ready(info()), "pro").match(new RegExp(`<a [^>]*href="${href}#compare"[^>]*>`))?.[0];
       expect(link).toBeTruthy();
       expect(link).not.toContain("target");
       expect(renderToStaticMarkup(<PlansLink lang={lang} className="x">x</PlansLink>)).toBe(`<a href="${href}" class="x">x</a>`);
