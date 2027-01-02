@@ -199,6 +199,9 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
   it("is off until it is turned on, and off again for what was connected", async () => {
     const m = await member();
+    /* and for no other app, on or off (owner, 1 Jan 2027) */
+    for (const [client_id, redirect_uri] of [["chatgpt", "https://chatgpt.com/connector_platform_oauth_redirect"], ["https://chatgpt.com/oauth/client.json", "https://chatgpt.com/connector_platform_oauth_redirect"], ["perplexity", "https://www.perplexity.ai/rest/connections/oauth_callback"]])
+      expect((await ask(DIWAN, { client_id, redirect_uri })).href, client_id).toBe(`${BASE}/diwan/allow?error=1`);
     await pool.query(`DELETE FROM platform_settings WHERE key = 'staff_claude'`);
     const pr = (await import("@/app/.well-known/oauth-protected-resource/[[...path]]/route")).GET;
     const as = (await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route")).GET;
@@ -211,8 +214,8 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     await turn(true);
     expect(await known()).toEqual([200, 200]);
     expect(await (await pr(req("/.well-known/oauth-protected-resource/api/diwan/mcp"))).json()).toMatchObject({ resource: DIWAN, scopes_supported: ["diwan:read"] });
-    /* the merchants' own answers are what they were */
-    expect(await (await pr(req("/.well-known/oauth-protected-resource"))).json()).toMatchObject({ resource: SHOP, scopes_supported: ["store:read"], resource_name: "Bastah" });
+    /* the merchants' own answers are not Diwan's */
+    expect(await (await pr(req("/.well-known/oauth-protected-resource"))).json()).toMatchObject({ resource: SHOP, scopes_supported: ["store:read", "offline_access"], resource_name: "Bastah" });
     const t = await connect(m);
     const [waiting, code] = [await askId(), codeIn(await press(m, await askId()))];
 
@@ -456,7 +459,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     const t = (await connect(m)).access_token;
     const overview = await tool(t, "platform_overview", { period: "30_days" });
     const { GET } = await import("@/app/api/diwan/overview/route");
-    const shown = (await (await GET(req("/api/diwan/overview?days=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
+    const shown = (await (await GET(req("/api/diwan/overview?period=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
     expect(overview.said).toMatchObject({ stores: { all: shown.total }, sales_of_all_stores: { total: Number(shown.sales.total) } });
     expect((overview.said.sales_of_all_stores as { by_day: unknown[] }).by_day).toHaveLength(30);
 

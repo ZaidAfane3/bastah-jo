@@ -1,7 +1,7 @@
 import { MCP_PATH } from "@/components/claudeConnect";
 import { STAFF_MCP_PATH } from "@/components/diwan/staffClaude";
 import { answer, guarded } from "@/server/auth";
-import { baseOf, SCOPE } from "@/server/connect/access";
+import { baseOf, SCOPES } from "@/server/connect/access";
 import { STAFF_SCOPE, staffClaudeOn } from "@/server/staffConnect/access";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,8 @@ export const GET = guarded(async (req) => {
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
     client_id_metadata_document_supported: true,
-    scopes_supported: [staff ? STAFF_SCOPE : SCOPE],
+    /* every answer names this server (fromHere): ChatGPT then uses its one fixed address */
+    authorization_response_iss_parameter_supported: true,
+    scopes_supported: staff ? [STAFF_SCOPE] : SCOPES,
   });
 });

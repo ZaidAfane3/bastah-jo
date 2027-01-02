@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { STAFF_ALLOW_PAGE, STAFF_MCP_PATH } from "@/components/diwan/staffClaude";
-import { askToConnect, backToApp, baseOf, namesPath, rightResource } from "@/server/connect/access";
-import { clientOf } from "@/server/connect/clients";
+import { askToConnect, backToApp, baseOf, fromHere, namesPath, rightResource } from "@/server/connect/access";
+import { clientOf, nameAt } from "@/server/connect/clients";
 import { guarded, tooMany } from "@/server/auth";
 import { askStaff, staffClaudeOn } from "@/server/staffConnect/access";
 
@@ -20,12 +20,13 @@ export const GET = guarded(async (req) => {
   if (tooMany(req, "connect-ask", 60, 10)) return go(`${page}?error=1`);
   const [clientId, redirect, state] = [sp.get("client_id") ?? "", sp.get("redirect_uri") ?? "", sp.get("state")];
   const client = await clientOf(clientId);
-  if (!client || redirect.length > 500 || !client.takes(redirect) || (state !== null && state.length > 2000)) return go(`${page}?error=1`);
-  const no = (error: string) => go(backToApp(redirect, state, { error }));
+  /* Diwan is for Claude alone (owner, 1 Jan 2027) */
+  if (!client || (staff && client.of !== "claude") || redirect.length > 500 || !client.takes(redirect) || (state !== null && state.length > 2000)) return go(`${page}?error=1`);
+  const no = (error: string) => go(fromHere(base, backToApp(redirect, state, { error })));
   if (sp.get("response_type") !== "code") return no("unsupported_response_type");
   const challenge = sp.get("code_challenge") ?? "";
   if (sp.get("code_challenge_method") !== "S256" || !/^[\w-]{43}$/.test(challenge)) return no("invalid_request");
   if (!staff && !rightResource(base, sp.get("resource"))) return no("invalid_target");
   if (staff && !(await staffClaudeOn())) return no("temporarily_unavailable");
-  return go(`${page}?request=${await (staff ? askStaff : askToConnect)({ clientId, app: client.app, redirect, challenge, state })}`);
+  return go(`${page}?request=${await (staff ? askStaff : askToConnect)({ clientId, app: nameAt(redirect), redirect, challenge, state })}`);
 });

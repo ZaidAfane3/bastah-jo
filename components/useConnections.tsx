@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AiAppId } from "./aiApps";
 import type { AppConnection } from "./claudeConnect";
 import { connectionsState, tourConnections, type ConnectionsState } from "./claudeConnections";
 import type { Lang } from "./content";
@@ -11,8 +12,8 @@ import { merchantCall, onServer } from "./merchantApi";
 import { bounceIfSuspended } from "./suspended";
 import { whyRefused } from "./whyRefused";
 
-/* Claude's connections to his store and Disconnect, for its page and its card in Connect Apps
-   (Apps.tsx): read when the page opens and when he comes back to it, asked about before one is disconnected. */
+/* The AI apps connected to his store and Disconnect, for their pages and their cards in Connect Apps
+   (Apps.tsx; each takes its own with onlyOf): read when the page opens and when he comes back to it, asked about before one is disconnected. */
 
 export const connectionWords = {
   en: {
@@ -44,6 +45,10 @@ export const connectionWords = {
 };
 
 const API = "/api/connections";
+
+/** The same answer with one app's connections alone, for its page and its card */
+export const onlyOf = (s: ConnectionsState, ai: AiAppId): ConnectionsState =>
+  s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: s.answer.apps.filter((a) => a.of === ai) } } : s;
 
 /** `home`: where the focus goes once a connection is gone. `askOff` asks first; the page draws `box`, the question. */
 export function useConnections(lang: Lang) {
@@ -84,7 +89,7 @@ export function useConnections(lang: Lang) {
     };
     setState({ is: "loading" });
     void read();
-    /* back from Claude, where he just connected it */
+    /* back from the app, where he just connected it */
     const back = () => document.visibilityState === "visible" && void read();
     document.addEventListener("visibilitychange", back);
     return () => {
@@ -101,14 +106,14 @@ export function useConnections(lang: Lang) {
       setGoing((g) => g.filter((id) => id !== a.id));
       if (r?.status !== 200 || r.data.result !== "ok") {
         if (r?.status === 401) void bounceIfSuspended();
-        toast({ key: "claude-off", tone: "bad", title: whyRefused(lang, r) || c.notDone, role: "alert" });
+        toast({ key: "ai-app-off", tone: "bad", title: whyRefused(lang, r) || c.notDone, role: "alert" });
         return;
       }
     }
     from.current = ++turn.current;
     const left = (apps: AppConnection[]) => apps.filter((x) => x.id !== a.id);
     setState((s) => (s.is === "ready" ? { is: "ready", answer: { ...s.answer, apps: left(s.answer.apps) } } : s));
-    toast({ key: "claude-off", title: c.done(a.app) });
+    toast({ key: "ai-app-off", title: c.done(a.app) });
     /* its button is gone: the focus goes to `home`, unless he moved on meanwhile */
     requestAnimationFrame(() => (!document.activeElement || document.activeElement === document.body) && home.current?.focus());
   };

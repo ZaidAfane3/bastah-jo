@@ -65,7 +65,7 @@ describe("what it says is the plans' own rule", () => {
       expect(h).toContain(`Up to ${s.plans.basic.products} products`);
     }
     const card = (id: string, s: PlansSetting) => PLANS.filter((p) => p.id === id).flatMap((p) => pointsOf(p, s)).map((x) => x.text.en);
-    expect([card("growth", PLANS_DEFAULT), card("growth", moved)].map((x) => x.includes("Ask Claude about your store"))).toEqual([true, false]);
+    expect([card("growth", PLANS_DEFAULT), card("growth", moved)].map((x) => x.includes("Ask Claude, ChatGPT or Perplexity about your store"))).toEqual([true, false]);
   });
   it("what a card says is (soon) is Soon in the table, never a tick", () => {
     const soon = PLANS.flatMap((p) => pointsOf(p, PLANS_DEFAULT)).filter((x) => x.text.en.endsWith("(soon)"));

@@ -1,8 +1,9 @@
 import { isObj } from "@/components/isObj";
 import { SITE_HOST } from "@/components/siteAddress";
+import { SCOPE } from "./access";
 import { AskAgain, TOOLS } from "./tools";
 
-/* The words Claude and Bastah speak (the Model Context Protocol over HTTP, JSON-RPC 2.0), as far as a server that only
+/* The words an AI app and Bastah speak (the Model Context Protocol over HTTP, JSON-RPC 2.0), as far as a server that only
    reads needs them: hello, the list of questions, and one question. Nothing is kept between two requests. */
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
@@ -31,8 +32,10 @@ export type Server<W, R> = {
   me: object;
   tools: readonly { name: string; title: string; description: string; inputSchema: object; run: (who: W, args: Record<string, unknown>) => Promise<R> }[];
   failed: string;
+  /* what each question needs, for an app that asks it of every one (ChatGPT): nothing is answered without signing in */
+  scope?: string;
 };
-const STORE: Server<string, unknown> = { about: ABOUT, me: ME, tools: TOOLS, failed: "Bastah could not read the store just now. Try again in a minute." };
+const STORE: Server<string, unknown> = { about: ABOUT, me: ME, tools: TOOLS, scope: SCOPE, failed: "Bastah could not read the store just now. Try again in a minute." };
 
 type Reply = { jsonrpc: "2.0"; id: string | number; result?: unknown; error?: { code: number; message: string } };
 const text = (t: string, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError ? { isError: true } : {}) });
@@ -58,7 +61,7 @@ export async function reply<W, R>(m: unknown, ask: Ask<W, R>, server: Server<W, 
     case "ping":
       return ok({});
     case "tools/list":
-      return ok({ tools: server.tools.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, annotations: { title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } })) });
+      return ok({ tools: server.tools.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema, ...(server.scope ? { securitySchemes: [{ type: "oauth2", scopes: [server.scope] }] } : {}), annotations: { title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } })) });
     case "tools/call": {
       const tool = server.tools.find((t) => t.name === params.name);
       if (!tool) return wrong(-32602, "Unknown tool");

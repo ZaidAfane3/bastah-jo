@@ -13,15 +13,17 @@ export { type Bi };
 
 /** The top of a page: the way back to the home page (breadcrumbs), a small label, the big title with its purple word,
     one short paragraph, and the two buttons (start free, try the demo) unless `actions={false}`. `beside`: what stands beside the words (the
-    Claude page's chat; its styles: claude.css). On a phone the label goes, as the breadcrumbs over it name the page
-    already. `drawn`: in Arabic, a drawing with a title of its own (an <h1>) that stands in place of the title and the
-    paragraph (the industries' stall). `topic`: it says something they don't (an article's topic), so it stays, and the breadcrumbs leave out the
-    title written under them. */
-export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions = true, beside, drawn, children }: {
+    Claude page's chat; its styles: claude.css); `heading`: what is drawn in place of the title's words (that page's changing
+    name, AppTurn.tsx). On a phone the label goes, as the breadcrumbs over it name the page already. `drawn`: in Arabic, a
+    drawing with a title of its own (an <h1>) that stands in place of the title and the paragraph (the industries' stall).
+    `topic`: it says something they don't (an article's topic), so it stays, and the breadcrumbs leave out the title written
+    under them. */
+export function PageHero({ crumbs, eyebrow, topic = false, title, heading, lead, actions = true, beside, drawn, children }: {
   crumbs: { label: Bi; href?: string }[];
   eyebrow: Bi;
   topic?: boolean;
   title: { before: Bi; highlight: Bi; after: Bi };
+  heading?: React.ReactNode;
   lead: Bi;
   actions?: boolean;
   beside?: React.ReactNode;
@@ -39,7 +41,7 @@ export function PageHero({ crumbs, eyebrow, topic = false, title, lead, actions 
     <div className="head">
       {label}
       <h1 className={beside ? "display display--beside" : "display"}>
-        <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />
+        {heading ?? <Headline h={{ before: title.before[lang], highlight: title.highlight[lang], after: title.after[lang] }} />}
       </h1>
       <p className="lead">{lead[lang]}</p>
       {actions && (

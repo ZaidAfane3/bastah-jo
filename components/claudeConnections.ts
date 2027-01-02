@@ -1,3 +1,4 @@
+import { AI_APP_IDS } from "./aiApps";
 import type { AppConnection, ConnectionsAnswer, ConnectRequest } from "./claudeConnect";
 import { isObj } from "./isObj";
 import type { Said } from "./merchantApi";
@@ -8,7 +9,7 @@ import { isPlanId, type PlanId } from "./plans";
 
 const planOf = (v: unknown): PlanId | null => (isPlanId(v) ? v : null);
 const isApp = (v: unknown): v is AppConnection =>
-  isObj(v) && typeof v.id === "string" && typeof v.app === "string" && typeof v.madeAt === "string" && (v.usedAt === null || typeof v.usedAt === "string");
+  isObj(v) && typeof v.id === "string" && (AI_APP_IDS as readonly unknown[]).includes(v.of) && typeof v.app === "string" && typeof v.madeAt === "string" && (v.usedAt === null || typeof v.usedAt === "string");
 
 export type ConnectionsState = { is: "loading" } | { is: "failed"; said: Said } | { is: "ready"; answer: ConnectionsAnswer };
 
@@ -59,5 +60,5 @@ export function appAddress(to: unknown): string | null {
 
 /** The tour's one connection, made up: disconnecting it changes the page alone */
 export const tourConnections = (now = Date.now()): AppConnection[] => [
-  { id: "tour-claude", app: "Claude", madeAt: new Date(now - 9 * 24 * 60 * 60_000).toISOString(), usedAt: new Date(now - 2 * 60 * 60_000).toISOString() },
+  { id: "tour-claude", of: "claude", app: "Claude", madeAt: new Date(now - 9 * 24 * 60 * 60_000).toISOString(), usedAt: new Date(now - 2 * 60 * 60_000).toISOString() },
 ];

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signedOutHere } from "./accounts";
+import { aiAppAtHost, AI_APPS } from "./aiApps";
 import { ACCESS_WORDS } from "./AppAccess";
 import { BastahLogo } from "./BastahLogo";
 import { CLAUDE_ICON, SHOW_CLAUDE_ICON } from "./claudeConnect";
@@ -21,6 +22,7 @@ import { whyRefused } from "./whyRefused";
 /* The page an AI app opens to ask a merchant for his store (app/connect, /connect?request=<id>; the routes:
    claudeConnect.ts): which app and which store, what it can and can't see, Allow and Cancel. His answer goes to the
    server, which gives the app's address to go on to. Signed out (a guest too), he signs in first and comes back here.
+   ChatGPT and Perplexity ask here too (owner, 1 Jan 2027), each told by the address its answer goes to (aiApps.ts).
    It looks like Google's own "wants access to your account" page (owner, 28 Dec 2026): who asks, by its icon, the store,
    what it will see line by line, what it never sees, then Cancel and Allow.
    It is a page of its own, beside the dashboard's one tab (oneTab.ts), since Settings is often still open. */
@@ -160,10 +162,23 @@ export function ConnectApp() {
 /* what it will see, each with the dashboard's own icon for it, in the order of ACCESS_WORDS.sees */
 const SEES: DkIconName[] = ["orders", "products", "reports"];
 
-/** Who asks: Claude by its icon alone (its name is read out); another of Claude's apps ("Claude Code") by the icon and its
-    name, since that one runs on his own computer. Only Claude's own apps can ask (server/connect/clients.ts). */
-function Who({ app }: { app: string }) {
-  if (!SHOW_CLAUDE_ICON) return <bdi>{app}</bdi>;
+/** Who asks, by the mark of the app at `host`, the address its answer goes to, never by what it calls itself: Claude by
+    its icon alone (its name is read out); another of Claude's apps ("Claude Code") by the icon and its name, since that one
+    runs on his own computer; ChatGPT and Perplexity by their mark and name. An address of none of them: no mark. Only these
+    can ask (server/connect/clients.ts). */
+function Who({ app, host }: { app: string; host: string }) {
+  const of = aiAppAtHost(host);
+  if (!of || (of === "claude" && !SHOW_CLAUDE_ICON)) return <bdi>{app}</bdi>;
+  if (of !== "claude")
+    return (
+      <>
+        <span className="grid h-11 w-11 flex-none place-items-center rounded-xl border border-fg/10 bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the company's own mark, as it is */}
+          <img src={AI_APPS[of].mark} alt="" width={26} height={26} className="h-[26px] w-[26px]" />
+        </span>
+        <bdi>{app}</bdi>
+      </>
+    );
   const alone = app === "Claude";
   return (
     <>
@@ -242,16 +257,19 @@ export function ConnectBody({ lang, state, busy = null, unsent = null, onAnswer,
       </div>
     );
   const { app, host, store, allowed, from } = state.request;
+  const of = aiAppAtHost(host);
+  /* the plan's feature is named after all three apps (plans.ts): here, after the one that asks */
+  const inApp = of ? `${lang === "ar" ? "بسطة في" : "Bastah in"} ${AI_APPS[of].name}` : undefined;
   return (
     <div>
-      <h1 className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 break-words text-center text-[22px] font-bold leading-snug">{w.ask(<Who app={app} />)}</h1>
+      <h1 className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 break-words text-center text-[22px] font-bold leading-snug">{w.ask(<Who app={app} host={host} />)}</h1>
       {store && (
         <p className="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-fg/15 px-4 py-2 text-sm font-semibold">
           <DkIcon name="store" size={18} />
           <bdi className="min-w-0 truncate">{store}</bdi>
         </p>
       )}
-      {allowed ? <Access lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" plan={from} text={w.lock} className="mt-6" />}
+      {allowed ? <Access lang={lang} /> : <PlanLock lang={lang} feature="claudeConnect" name={inApp} plan={from} text={w.lock} className="mt-6" />}
       <div id="connect-goes" className="mt-5 grid gap-3">
         {allowed && onThisComputer(host) && <p className="rounded-xl bg-amber-500/15 px-4 py-2.5 text-sm font-medium leading-relaxed text-amber-900">{w.here}</p>}
         <p className="text-[13px] leading-relaxed text-muted">

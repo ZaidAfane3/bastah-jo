@@ -7,7 +7,7 @@
 type Bi = { en: string; ar: string };
 const bi = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The page about Bastah in Claude, shown as new in the header (Nav.tsx) */
+/** The page about Bastah in Claude, ChatGPT and Perplexity (Claude alone at first, and its address stayed), shown as new in the header (Nav.tsx) */
 export const CLAUDE_PAGE = "/solutions/claude";
 
 export type SitePage = { path: string; title: Bi };
@@ -40,7 +40,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: "/solutions/shipping", title: bi("Shipping", "الشحن") },
   { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر") },
   { path: "/solutions/marketing", title: bi("Marketing", "التسويق") },
-  { path: CLAUDE_PAGE, title: bi("Bastah in Claude", "بسطة في كلود") },
+  { path: CLAUDE_PAGE, title: bi("Bastah in AI apps", "بسطة في مساعدك الذكي") },
   { path: "/solutions/themes", title: bi("Themes", "الثيمات") },
   { path: "/industries", title: bi("Industries", "القطاعات") },
   ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s] })),
