@@ -229,7 +229,7 @@ function Welcome({ tabs }: { tabs: React.ReactNode }) {
       headline={
         <>
           {greet}
-          {first && <Accent>{first}</Accent>}
+          {first && <span className="dk-accent">{first}</span>}
         </>
       }
       sub={t("What is waiting for the team today, in counts only.", "ما ينتظر الفريق اليوم، بالأرقام فقط.")}

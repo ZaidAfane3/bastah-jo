@@ -11,6 +11,7 @@ import { SiteMeta, useSiteLang } from "./useSiteContent";
 import "./home.css";
 import "./legal.css";
 import { dateText } from "./jordanTime";
+import { Stretch } from "./Stretch";
 
 /* Bastah's own privacy policy (/privacy) and terms of use (/terms), in the language on screen like the rest of the
    website: an opening picture (a sky in Bastah's purple; owner, 29 Dec 2026, after a design he showed us), for the privacy
@@ -61,7 +62,9 @@ function Opening({ kind }: { kind: LegalKind }) {
       <div className="lgl-sky" aria-hidden="true"><i className="lgl-cloud is-a" /><i className="lgl-cloud is-b" /><i className="lgl-cloud is-c" /></div>
       <div className="lgl-title">
         <p className="lgl-small">{look.small[lang]}</p>
-        <h1>{doc.title[lang]}</h1>
+        <h1>
+          <Stretch>{doc.title[lang]}</Stretch>
+        </h1>
         <p className="lgl-hand">{look.line[lang]}</p>
         <p className="lgl-chips"><span>{updated}</span><span>{lang === "ar" ? `قراءة ${arCount(min, { one: "دقيقة", two: "دقيقتين", few: "دقائق", many: "دقيقة" })}` : `${min} min read`}</span></p>
       </div>
@@ -117,12 +120,16 @@ function Short() {
   return (
     <section ref={box} className="lgl-short" aria-labelledby="lgl-short">
       <div className="lgl-stay">
-        <h2 id="lgl-short" className="lgl-hand">{look.short[lang]}</h2>
+        <h2 id="lgl-short" className="lgl-hand">
+          <Stretch>{look.short[lang]}</Stretch>
+        </h2>
         <div className="lgl-window">
           {look.steps.map((s, i) => (
             <div key={i} className="lgl-step" data-on={i === step || undefined}>
               <p className="lgl-name">{s.name[lang]}</p>
-              <h3>{s.title[lang]}</h3>
+              <h3>
+                <Stretch>{s.title[lang]}</Stretch>
+              </h3>
               <p>{s.body[lang]}</p>
               <span className="lgl-cube" aria-hidden="true">{STEP_ICONS[i]}</span>
             </div>
@@ -194,7 +201,9 @@ function Details({ kind }: { kind: LegalKind }) {
         {doc.sections.map((sec, i) => (
           <section key={i} id={`part-${i + 1}`}>
             <span className="lgl-no" aria-hidden="true">{two(i)}</span>
-            <h2>{sec.title[lang]}</h2>
+            <h2>
+              <Stretch>{sec.title[lang]}</Stretch>
+            </h2>
             {sec.body.map((b, j) =>
               "list" in b ? (
                 <ul key={j}>{b.list.map((x, k) => <li key={k}><LegalText text={x[lang]} /></li>)}</ul>

@@ -111,9 +111,10 @@ describe("the headings' words", () => {
     const html = draw("ar", "ابسط بضاعتك، ومتجرك\u00a0", "مفتوح", ".");
     expect(html.match(/class="slice"/g)).toHaveLength(3);
     expect(html.replace(/<[^>]+>/g, "")).toBe("ابسط بضاعتك، ومتجرك\u00a0مفتوح.");
-    expect(html).toContain('<span class="calli">مفتوح</span>.</span>');
+    /* the stretched word is whole too (Stretch.tsx), and the full stop is in the same slice */
+    expect(html).toContain('<span class="calli"><span class="kash" data-w="مفتـــوح"><span>مفتوح</span></span></span>.</span>');
   });
-  it("keep calligraphy of two words together", () => {
+  it("keep two coloured words together", () => {
     const html = draw("ar", "من المتجر حتى", "باب البيت", ".");
     expect(html.replace(/<[^>]+>/g, "")).toBe("من المتجر حتى باب البيت.");
     expect(html.match(/class="calli-run"/g)).toHaveLength(1);

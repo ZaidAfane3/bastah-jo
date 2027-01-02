@@ -17,7 +17,7 @@ import { DkIcon } from "./dash/Icon";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
 import { field, headChip } from "./dash/looks";
 import { PillGroup } from "./dash/PillGroup";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { dateText } from "./jordanTime";
 import { merchantCall, onServer } from "./merchantApi";
 import { jodText, MERCHANT_MONEY } from "./moneyText";
@@ -115,8 +115,7 @@ export function CampaignResults() {
               {c.eyebrow}
             </span>
             <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-              {c.head.title}
-              <span className={accent(lang)}>{c.head.accent}</span>
+              <TitleWords before={c.head.title} accent={c.head.accent} />
               <InfoNote title={marketingNotes.results.title[lang]} text={marketingNotes.results[lang]} />
             </h1>
             <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>

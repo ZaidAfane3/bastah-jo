@@ -14,7 +14,7 @@ export type Bi = { en: string; ar: string };
 /** A link: its words in both languages and where it goes. An empty `href` hides the link instead of a dead "#".
     `soon`: a part that does not exist yet (none today): it gets a «قريبًا» / "Coming soon" badge (home.css a[data-pricing]). */
 type SiteLink = { label: Bi; href: string; soon?: boolean };
-/** A heading with one word in the purple calligraphic hand: before, the word, after (partGap puts the spaces) */
+/** A heading with one word in purple: before, the word, after (partGap puts the spaces) */
 export type Headline = { before: Bi; highlight: Bi; after: Bi };
 
 /** A link's address that stands for Bastah support's email as staff set it in Diwan (Platform settings > Support
@@ -107,8 +107,9 @@ export type SiteContent = {
     /** the industries column lists the industries above; its place among the columns */
     industriesTitle: Bi;
     industriesAt: number;
-    /** the legal pages, on the last line */
+    /** the legal pages, on a line of their own */
     legal: SiteLink[];
+    follow: Bi;
     rights: Bi;
     made: Bi;
   };
@@ -433,6 +434,7 @@ export const SITE_DEFAULTS: SiteContent = {
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
     legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms")],
+    follow: bi("Follow us", "تابعنا على"),
     rights: bi("© 2026 Bastah. All rights reserved.", "© 2026 جميع الحقوق محفوظة لبسطة"),
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },

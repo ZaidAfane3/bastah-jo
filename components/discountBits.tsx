@@ -8,6 +8,7 @@ import { type Lang } from "./content";
 import { type DiscountType } from "./records";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
 import { holdScrollOnPhone } from "./scrollLock";
+import { TitleWords } from "./Stretch";
 
 /* The page's colours, in one place */
 export const tone = {
@@ -86,8 +87,7 @@ export function Head({ lang, eyebrow, h1, sub, right }: { lang: Lang; eyebrow: s
       <div className="mb-[22px] mt-2.5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-bold leading-[1.2]">
-            {h1[0]}
-            <span className={`text-primary ${lang === "ar" ? "text-[1.12em] [font-family:var(--font-ruqaa),var(--font-sans)]" : "italic [font-family:var(--font-lp-calli),Georgia,serif]"}`}>{h1[1]}</span>
+            <TitleWords before={h1[0]} accent={h1[1]} />
             <InfoNote title={marketingNotes.discounts.title[lang]} text={marketingNotes.discounts[lang]} />
           </h1>
           {sub && <p className={`mt-1.5 max-w-[620px] ${tone.muted}`}>{sub}</p>}

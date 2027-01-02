@@ -131,7 +131,7 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
             <Skeleton className="h-3 w-1 !rounded-sm max-md:hidden" />
             <Skeleton className={`h-3 !rounded-md ${crumb}`} />
           </div>
-          <Skeleton className="ms-auto h-[44px] w-[44px] flex-none !rounded-full md:h-[40px] md:w-[260px]" />
+          <Skeleton className="ms-auto h-[44px] w-[44px] flex-none !rounded-full md:h-[40px] md:w-[284px]" />
           <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
             <span className="dk-proof-room md:!hidden">
               <Skeleton className="h-full w-full !rounded-lg" />

@@ -12,6 +12,7 @@ import { DashMenuPicture } from "./DashMenuPicture";
 import { useEntrance } from "./useEntrance";
 import { CursorGlow } from "./CursorGlow";
 import { HappyWord, StallGoods } from "./Stall";
+import { drawn, markStretch, Stretch } from "./Stretch";
 import "./glassCertificate.css";
 
 /* The landing page's sections under the hero, in order (components/HomePage.tsx): the payment methods strip, the
@@ -39,10 +40,13 @@ function wordsOf(h: Localized<HeadlineParts>): Piece[][] {
   return words.filter((w) => w.length);
 }
 
-/** A heading with its one calligraphic word (home.css .calli); a heading with no such word is plain. In Arabic it comes in
+/** A heading with its coloured words (home.css .calli); a heading without them is plain. `stretch`: how many of its Arabic
+    words are stretched at most (Stretch.tsx). In Arabic it comes in
     cut: word after word rises from behind a clean edge (home.css .slice; owner, 1 Jan 2027), once, and then it is one plain
     line of text again. Where nothing brings it in (a page's own title, reduced motion, no script) its words simply show. */
-export function Headline({ h }: { h: Localized<HeadlineParts> }) {
+export function Headline({ h: words, stretch = 1 }: { h: Localized<HeadlineParts>; stretch?: number }) {
+  const [before, highlight, after] = markStretch([words.before, words.highlight, words.after], stretch, 1);
+  const h = { before, highlight, after };
   const arabic = useSiteLang() === "ar";
   const last = useRef<HTMLSpanElement>(null);
   const [done, setDone] = useState(false);
@@ -55,28 +59,28 @@ export function Headline({ h }: { h: Localized<HeadlineParts> }) {
     const words = wordsOf(h);
     const slices = words.map((w, i) => (
       <span key={i} className="slice" style={{ "--i": i } as React.CSSProperties} ref={i === words.length - 1 ? last : undefined} onAnimationEnd={i === words.length - 1 ? () => setDone(true) : undefined}>
-        {w.map((p, n) => (p.calli ? <span key={n} className="calli">{p.text}</span> : p.text))}
+        {w.map((p, n) => (p.calli ? <span key={n} className="calli">{drawn(p.text)}</span> : <Fragment key={n}>{drawn(p.text)}</Fragment>))}
       </span>
     ));
     const spaced = (list: React.ReactNode[]) => list.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>);
-    /* calligraphy of several words stays on one line, as .calli keeps it */
+    /* coloured words stay on one line, as .calli keeps it */
     const first = words.findIndex((w) => w.some((p) => p.calli));
     const end = words.findLastIndex((w) => w.some((p) => p.calli)) + 1;
     return <>{spaced(end - first > 1 ? [...slices.slice(0, first), <span key="calli" className="calli-run">{spaced(slices.slice(first, end))}</span>, ...slices.slice(end)] : slices)}</>;
   }
-  if (!h.highlight) return <>{h.before}</>;
+  if (!h.highlight) return <>{drawn(h.before)}</>;
   return (
     <>
-      {h.before}
+      {drawn(h.before)}
       {partGap(h.before, h.highlight)}
-      <span className="calli">{h.highlight}</span>
+      <span className="calli">{drawn(h.highlight)}</span>
       {partGap(h.highlight, h.after)}
-      {h.after}
+      {drawn(h.after)}
     </>
   );
 }
 
-/** A heading without a calligraphic word, for Headline */
+/** A heading without coloured words, for Headline */
 export const plainTitle = (text: string): Localized<HeadlineParts> => ({ before: text, highlight: "", after: "" });
 
 /** A screenshot of the app in public/landing/shots, in the sizes it was made in (<name>-<width>.avif / .webp), so a phone
@@ -236,7 +240,9 @@ export function Features() {
                 <span className="tile__ic">
                   <Icon>{featureIcons[t.kind]}</Icon>
                 </span>
-                <h3>{t.title}</h3>
+                <h3>
+                  <Stretch>{t.title}</Stretch>
+                </h3>
                 <p>{t.body}</p>
                 {media}
                 {t.more && (
@@ -824,32 +830,6 @@ export function Footer() {
                   </span>
                 ))}
               </p>
-              {/* Instagram and WhatsApp, always shown (owner, 29 Dec 2026); each becomes a link once its address is there: Instagram's
-                  in siteContent.ts, WhatsApp's from Diwan */}
-              {s.social.length > 0 && (
-                <ul className="ftr__social">
-                  {s.social.map((x) => {
-                    const name = SOCIAL_NAMES[x.kind][lang];
-                    const href = x.kind === "whatsapp" ? support.whatsapp : x.href;
-                    const icon = (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        {socialIcons[x.kind]}
-                      </svg>
-                    );
-                    return (
-                      <li key={x.kind}>
-                        {href ? (
-                          <a {...linkAttrs(href)} aria-label={name} title={name}>
-                            {icon}
-                          </a>
-                        ) : (
-                          <span title={name}>{icon}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
             </div>
             {cols
               .filter((col) => col.links.length)
@@ -868,17 +848,48 @@ export function Footer() {
                 </div>
               ))}
           </div>
+          {/* the legal pages, however many, stand apart from the columns on a centred line of their own */}
+          <div className="ftr__legal">
+            {c.legal.map(fix).map((l) => (
+              <a key={l.href} {...linkAttrs(l.href)}>
+                {l.label}
+              </a>
+            ))}
+          </div>
           <div className="ftr__base">
+            {/* Instagram and WhatsApp, always shown (owner, 29 Dec 2026); each becomes a link once its address is there: Instagram's
+                in siteContent.ts, WhatsApp's from Diwan */}
+            <div className="ftr__follow">
+              {s.social.length > 0 && (
+                <>
+                  {c.follow}
+                  <ul className="ftr__social">
+                    {s.social.map((x) => {
+                      const name = SOCIAL_NAMES[x.kind][lang];
+                      const href = x.kind === "whatsapp" ? support.whatsapp : x.href;
+                      const icon = (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          {socialIcons[x.kind]}
+                        </svg>
+                      );
+                      return (
+                        <li key={x.kind}>
+                          {href ? (
+                            <a {...linkAttrs(href)} aria-label={name} title={name}>
+                              {icon}
+                            </a>
+                          ) : (
+                            <span title={name}>{icon}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
             <span>{c.rights}</span>
-            {/* the legal pages stand apart from the columns, on the last line */}
-            <span className="ftr__legal">
-              {c.legal.map(fix).map((l) => (
-                <a key={l.href} {...linkAttrs(l.href)}>
-                  {l.label}
-                </a>
-              ))}
-            </span>
-            <span>{c.made}</span>
+            <span className="ftr__made">{c.made}</span>
           </div>
         </div>
       </footer>

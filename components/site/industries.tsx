@@ -10,6 +10,7 @@ import { PageCta, PageHero } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES, THEMES_META, THEMES_PAGE } from "./themesContent";
+import { Stretch } from "@/components/Stretch";
 
 /* /industries (in Arabic the landing page's drawn stall is the page's title, and under it the themes of the industry picked on it; in English
    the landing page's line on industries, then a card each) and /industries/<slug> (one industry: every theme made for it, what a
@@ -184,7 +185,9 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
       </section>
       <section className="sec sec--tight">
         <div className="wrap">
-          <h2 className="h3">{INDUSTRY_PAGE.others[lang]}</h2>
+          <h2 className="h3">
+            <Stretch>{INDUSTRY_PAGE.others[lang]}</Stretch>
+          </h2>
           <div className="inds inds--rows" style={{ marginTop: 22 }}>
             {INDUSTRY_ORDER.filter((s) => s !== slug).map((s) => (
               <a key={s} className="ind" href={homeLink(`/industries/${s}`)}>

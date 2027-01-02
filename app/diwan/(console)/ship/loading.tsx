@@ -5,7 +5,7 @@ import { ShipRouteSkeleton, SkelPage } from "@/components/diwan/skeletons";
 export default function Loading() {
   /* the page opens on its Orders tab (Settings only with ?tab=settings) */
   return (
-    <SkelPage accent={false}>
+    <SkelPage>
       <ShipRouteSkeleton />
     </SkelPage>
   );

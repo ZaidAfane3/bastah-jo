@@ -532,7 +532,7 @@ export function Dashboard() {
           </p>
         )}
 
-        {/* Greeting: today's date in a pill, the store's name in the script font, and the Monthly / Daily switch. On a phone
+        {/* Greeting: today's date in a pill, the store's name in brand purple, and the Monthly / Daily switch. On a phone
             the date and the switch share the first row, and the line under the name goes: the summary's own title says it. */}
         <div {...room.greet} className={`${rise} ${room.greetClass} max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-3 max-md:gap-y-2`}>
           <span className="inline-flex items-center gap-2 rounded-full bg-brand-mist px-3.5 py-[7px] text-[12.5px] font-semibold text-brand-deep">
@@ -544,12 +544,11 @@ export function Dashboard() {
           </span>
           <div className="mb-1 mt-2.5 flex flex-wrap items-end justify-between gap-4 max-md:contents">
             <div className="max-md:order-last max-md:w-full">
-              {/* on a phone as tall before the name is known: its script font makes the line taller */}
-              <h1 className="text-[32px] font-bold leading-[1.2] max-md:min-h-[35.9px] max-md:rtl:min-h-[48.3px]">
+              <h1 className="text-[32px] font-bold leading-[1.2]">
                 {name ? (
                   <>
                     {h.welcome.split("{name}")[0]}
-                    <span dir="auto" className="dh-acc">{name}</span>
+                    <span dir="auto" className="dk-accent">{name}</span>
                     {h.welcome.split("{name}")[1] ?? ""}
                   </>
                 ) : (

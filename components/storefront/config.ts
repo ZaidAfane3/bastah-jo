@@ -901,32 +901,32 @@ export function newSlides(id: string): SectionConfig {
   return { id, type: "slides", visible: true, settings: { slides: [], autoplay: true, seconds: 5, ratio: "wide" } };
 }
 
-/* The fonts a merchant can pick for his store. "" means the platform's own font (Readex Pro). The others are loaded
+/* The fonts a merchant can pick for his store. "" means a store's usual font (Readex Pro; Bastah's own, --font-sans, is never a store's). The others are loaded
    in the app layout (all are open-licensed) and used through these CSS variables. */
 export const fontFamily: Record<ThemeFont, string> = {
-  readex: "var(--font-sans), sans-serif",
-  plex: "var(--font-plex), var(--font-sans), sans-serif",
+  readex: "var(--font-readex), sans-serif",
+  plex: "var(--font-plex), var(--font-readex), sans-serif",
   elegant: "var(--font-elegant-latin), var(--font-elegant-ar), Georgia, serif",
   cairo: "var(--font-cairo), sans-serif",
   tajawal: "var(--font-tajawal), sans-serif",
-  baloo: "var(--font-baloo), var(--font-sans), sans-serif",
-  messiri: "var(--font-messiri), var(--font-sans), sans-serif",
-  almarai: "var(--font-almarai), var(--font-sans), sans-serif",
-  kufi: "var(--font-kufi), var(--font-sans), sans-serif",
+  baloo: "var(--font-baloo), var(--font-readex), sans-serif",
+  messiri: "var(--font-messiri), var(--font-readex), sans-serif",
+  almarai: "var(--font-almarai), var(--font-readex), sans-serif",
+  kufi: "var(--font-kufi), var(--font-readex), sans-serif",
   fraunces: "var(--font-fraunces), var(--font-elegant-ar), Georgia, serif",
-  instrument: "var(--font-instrument), var(--font-plex), var(--font-sans), sans-serif",
-  inter: "var(--font-inter), var(--font-plex), var(--font-sans), sans-serif",
+  instrument: "var(--font-instrument), var(--font-plex), var(--font-readex), sans-serif",
+  inter: "var(--font-inter), var(--font-plex), var(--font-readex), sans-serif",
   newsreader: "var(--font-newsreader), var(--font-elegant-ar), Georgia, serif",
-  mono: "var(--font-mono-store), var(--font-plex), var(--font-sans), monospace",
-  prompt: "var(--font-prompt), var(--font-sans), sans-serif",
-  work: "var(--font-work), var(--font-plex), var(--font-sans), sans-serif",
-  geist: "var(--font-geist), var(--font-plex), var(--font-sans), sans-serif",
-  harmattan: "var(--font-harmattan), var(--font-sans), sans-serif",
-  oswald: "var(--font-oswald), var(--font-cairo), var(--font-sans), sans-serif",
-  archivo: "var(--font-archivo), var(--font-plex), var(--font-sans), sans-serif",
-  rubik: "var(--font-rubik), var(--font-sans), sans-serif",
-  vazir: "var(--font-vazir), var(--font-sans), sans-serif",
-  epilogue: "var(--font-epilogue), var(--font-plex), var(--font-sans), sans-serif",
+  mono: "var(--font-mono-store), var(--font-plex), var(--font-readex), monospace",
+  prompt: "var(--font-prompt), var(--font-readex), sans-serif",
+  work: "var(--font-work), var(--font-plex), var(--font-readex), sans-serif",
+  geist: "var(--font-geist), var(--font-plex), var(--font-readex), sans-serif",
+  harmattan: "var(--font-harmattan), var(--font-readex), sans-serif",
+  oswald: "var(--font-oswald), var(--font-cairo), var(--font-readex), sans-serif",
+  archivo: "var(--font-archivo), var(--font-plex), var(--font-readex), sans-serif",
+  rubik: "var(--font-rubik), var(--font-readex), sans-serif",
+  vazir: "var(--font-vazir), var(--font-readex), sans-serif",
+  epilogue: "var(--font-epilogue), var(--font-plex), var(--font-readex), sans-serif",
 };
 
 /* A new picture-tiles element starts empty: he adds his own pictures. */
@@ -997,7 +997,7 @@ export const sectionTitleSizeOf = (theme: Pick<StorefrontConfig["theme"], "secti
 export const displayFamily: Record<DisplayFont, string> = {
   default: "var(--sf-heading)",
   ruqaa: "var(--font-ruqaa), var(--font-elegant-ar), serif",
-  lemonada: "var(--font-lemonada), var(--font-sans), sans-serif",
+  lemonada: "var(--font-lemonada), var(--font-readex), sans-serif",
   amiri: "var(--font-elegant-ar), serif",
 };
 

@@ -4,9 +4,7 @@
 .dh { --dh-ease: cubic-bezier(.22, 1, .36, 1);
   --dh-tint: rgb(var(--lavender-tint)); --dh-goal: rgb(var(--dark)), rgb(var(--royal)) 45%, rgb(var(--lavender-hover)) 80%, rgb(var(--lavender)); }
 
-/* a word in the script font: the store's name in the greeting */
-.dh-acc { font-family: var(--font-ruqaa), var(--font-sans); font-weight: 700; color: rgb(var(--primary)); font-size: 1.12em; }
-html[lang=en] .dh-acc { font-family: var(--font-elegant-ar), Georgia, serif; font-style: italic; }
+
 
 /* ---- the month summary's chart: bars that grow in one by one, and the tooltip over the one pointed at ---- */
 .dh-bars { display: flex; align-items: flex-end; gap: 9px; height: 118px; padding-inline: 4px; direction: ltr; }
