@@ -685,6 +685,8 @@ const PAGES_ADDED_LATER = [
   "connect",
   /* the dashboard's Apps page (app/(merchant)/apps), added 2026-12-29 */
   "apps",
+  /* Bastah's usage policy (app/usage-policy), added 2027-01-01 */
+  "usage-policy",
 ];
 
 /* The platform's pages that really answer at a name of their own at the top of the site: each folder in app/ with a page
@@ -696,14 +698,14 @@ export const APP_PAGES = new Set([
   "dashboard", "delivery", "demo", "design", "diwan", "en", "from-bastah", "from-dukkan", "onboarding", "orders", "pages", "preview",
   "privacy", "products", "reports", "settings", "signup", "store", "store-link", "support", "suspended", "terms", "themes",
   "unsubscribe", "your-store", "solutions", "industries", "blog", "faq", "about", "contact", "wallet",
-  "store-design", "invoice", "pricing", "return", "connect", "apps",
+  "store-design", "invoice", "pricing", "return", "connect", "apps", "usage-policy",
 ]);
 
 /** Bastah's public website, for anyone, signed in or not: the landing page (in Arabic and English), the privacy policy,
-    the terms and the example store address's page. Not a page of the merchant's dashboard: a signed-out tab is not sent from it to sign in (accounts.ts),
+    the terms, the usage policy and the example store address's page. Not a page of the merchant's dashboard: a signed-out tab is not sent from it to sign in (accounts.ts),
     and it never takes the account's one working tab (oneTab.ts). */
 export const isSitePage = (pathname: string): boolean =>
-  ["/", "/en", "/privacy", "/terms", "/your-store"].includes(pathname.replace(/(.)\/+$/, "$1")) || sitePageOf(pathname) !== null;
+  ["/", "/en", "/privacy", "/terms", "/usage-policy", "/your-store"].includes(pathname.replace(/(.)\/+$/, "$1")) || sitePageOf(pathname) !== null;
 
 /* The merchant's dashboard: the pages (and every page under them) only a signed-in merchant may open. Each one shows
    that merchant's own store, so a visitor with no session is sent to sign in (middleware.ts before the page is sent,

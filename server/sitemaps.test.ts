@@ -20,7 +20,7 @@ describe("the sitemaps", () => {
   });
 
   it("no store is named: only the website's own pages, and no list of stores is served", async () => {
-    const own = new Set(["/", ...SITE_PAGES.map((p) => p.path), "/signup", "/your-store", "/privacy", "/terms"].flatMap((p) => [`https://bastah.co${p}`, `https://bastah.co${enPath(p)}`]));
+    const own = new Set(["/", ...SITE_PAGES.map((p) => p.path), "/signup", "/your-store", "/privacy", "/terms", "/usage-policy"].flatMap((p) => [`https://bastah.co${p}`, `https://bastah.co${enPath(p)}`]));
     for (const r of [ar(), en()]) expect(locs(await r.text()).filter((u) => !own.has(u))).toEqual([]);
     expect(readdirSync("app").filter((f) => f.startsWith("sitemap")).sort()).toEqual(["sitemap.xml", "sitemap_ar.xml", "sitemap_en.xml"]);
     expect(existsSync("app/sitemap.ts")).toBe(false);
@@ -32,7 +32,7 @@ describe("the sitemaps", () => {
       expect(locs(a).filter((u) => u === `https://bastah.co${p}`)).toHaveLength(1);
       expect(locs(e).filter((u) => u === `https://bastah.co${enPath(p)}`)).toHaveLength(1);
     }
-    expect(locs(a)).toEqual(expect.arrayContaining(["/signup", "/your-store", "/privacy", "/terms"].map((p) => `https://bastah.co${p}`)));
+    expect(locs(a)).toEqual(expect.arrayContaining(["/signup", "/your-store", "/privacy", "/terms", "/usage-policy"].map((p) => `https://bastah.co${p}`)));
     expect(locs(a).some((u) => /\/en(\/|$)/.test(u))).toBe(false);
     /* browsers draw a file with another namespace inside (the language twins') as one block of text */
     for (const xml of [a, e]) expect(xml).not.toMatch(/xhtml|priority|changefreq/);

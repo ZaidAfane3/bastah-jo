@@ -119,5 +119,6 @@ ${EXISTING}
 - Plans and prices: ${SITE}/pricing
 - Questions and answers: ${SITE}/faq
 - Privacy policy: ${SITE}/privacy
+- Usage policy (what can't be sold): ${SITE}/usage-policy
 - Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
 `;

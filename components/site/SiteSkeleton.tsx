@@ -3,6 +3,7 @@ import { LegalArticle } from "@/components/LegalPage";
 import type { LegalKind } from "@/components/legalContent";
 import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
+import { UsageArticle } from "@/components/UsagePolicy";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
 import { BySlug, Only, PhoneRows, StallPlace, W, WayRow } from "./SkeletonWords";
@@ -503,15 +504,15 @@ export function SiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   );
 }
 
-/** /privacy and /terms (components/LegalPage.tsx): the header and the column of text on the app's page colour, as bars
+/** /privacy and /terms (components/LegalPage.tsx), and /usage-policy (UsagePolicy.tsx): the header and the column of text on the app's page colour, as bars
     (only the first screen of it is kept) */
-export function LegalSkeleton({ kind }: { kind: LegalKind }) {
+export function LegalSkeleton({ kind }: { kind: LegalKind | "usage" }) {
   return (
     <div role="status" aria-label="Loading" data-site-skeleton className="sk-on-page h-screen overflow-hidden">
       <div aria-hidden inert>
         <Nav />
         <main>
-          <LegalArticle kind={kind} />
+          {kind === "usage" ? <UsageArticle /> : <LegalArticle kind={kind} />}
         </main>
       </div>
     </div>
@@ -529,8 +530,9 @@ export function BlogSkeleton({ lang }: { lang?: "en" }) {
 }
 
 /** The same, picked by address in app/loading.tsx (components/Skeleton.tsx RouteSkeleton): a website page by its Arabic
-    address, or "/privacy" / "/terms" */
+    address, or "/privacy" / "/terms" / "/usage-policy" */
 export function RouteSiteSkeleton({ page, lang }: { page: string; lang?: "en" }) {
   if (page === "/privacy" || page === "/terms") return <LegalSkeleton kind={page.slice(1) as LegalKind} />;
+  if (page === "/usage-policy") return <LegalSkeleton kind="usage" />;
   return <SiteSkeleton page={page} lang={lang} />;
 }
