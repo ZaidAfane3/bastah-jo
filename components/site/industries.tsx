@@ -11,7 +11,7 @@ import { ThemeCards, type ThemePrices } from "./themeCards";
 import { INDUSTRY_THEMES } from "./themesContent";
 import { Stretch } from "@/components/Stretch";
 
-/* /industries (the landing page's line on industries, in Arabic over its drawn stall, then a card each) and /industries/<slug> (one industry: every theme made for it, what a
+/* /industries (in Arabic the landing page's drawn stall is the page's title; in English the landing page's line on industries stands over the cards; then a card each) and /industries/<slug> (one industry: every theme made for it, what a
    store selling it gets, a picture, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
@@ -40,8 +40,7 @@ export function IndustriesPage() {
   const p = INDUSTRIES_PAGE;
   return (
     <>
-      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} />
-      {lang === "ar" && <IndustriesStall here />}
+      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here />} />
       <section className="sec" style={{ paddingTop: 0 }}>
         <div className="wrap">
           {lang === "en" && (
