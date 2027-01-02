@@ -11,8 +11,10 @@ import "./stall.css";
 
 /** The industries on the line of the word: each opens its page; the word's own place in the heading is for readers only.
     The order of `items` is the order of the goods in the drawing (stallMotion.js joins them by number). `turns={false}`: it
-    stays on the first good until the visitor picks another; `all`: the link to every industry. */
-export function StallGoods({ id, before, word, items, all, turns = true }: { id: string; before: string; word: string; items: { name: string; line: string; href: string }[]; all?: { label: string; href: string; icon: ReactNode }; turns?: boolean }) {
+    stays on the first good until the visitor picks another; `all`: the link to every industry; `top`: its heading is the page's
+    title (site/parts.tsx PageHero `drawn`). */
+export function StallGoods({ id, before, word, items, all, turns = true, top = false }: { id: string; before: string; word: string; items: { name: string; line: string; href: string }[]; all?: { label: string; href: string; icon: ReactNode }; turns?: boolean; top?: boolean }) {
+  const Title = top ? "h1" : "h2";
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -21,10 +23,10 @@ export function StallGoods({ id, before, word, items, all, turns = true }: { id:
   }, [turns]);
   return (
     <section className="bst-goods" id={id} ref={ref}>
-      <h2 className="h2">
+      <Title className="h2">
         {before}
         <span className="bst-sr"> {word}</span>
-      </h2>
+      </Title>
       <div className="bst-goods__walk">
         <div className="bst-goods__stall">
           <div dangerouslySetInnerHTML={{ __html: STALL_ART }} />

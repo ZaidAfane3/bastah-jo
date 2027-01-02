@@ -134,37 +134,33 @@ function ThemesPart() {
   );
 }
 
-/** /industries: the line on industries, in Arabic with the stall under it, and a card for every one (industries.tsx
-    IndustriesPage) */
+/** /industries: a card for every industry, in English under the line on them (industries.tsx IndustriesPage) */
 function CardsPart() {
   const { before, highlight, after } = SITE_DEFAULTS.industries.title;
   return (
-    <>
-      <StallPlace title={before} />
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <Only lang="en">
-            <h2 className="h2" style={{ margin: "24px 0 32px" }}>
-              {before.en} <span className="calli">{highlight.en}</span>
-              {after.en}
-            </h2>
-          </Only>
-          <div className="inds inds--rows" style={{ marginTop: 0 }}>
-            {INDUSTRY_ORDER.map((slug) => (
-              <div key={slug} className="ind">
-                <span className="ind__ic" />
-                <b>
-                  <W t={INDUSTRIES[slug].name} />
-                </b>
-                <span>
-                  <W t={INDUSTRIES[slug].blurb} />
-                </span>
-              </div>
-            ))}
-          </div>
+    <section className="sec" style={{ paddingTop: 0 }}>
+      <div className="wrap">
+        <Only lang="en">
+          <h2 className="h2" style={{ margin: "24px 0 32px" }}>
+            {before.en} <span className="calli">{highlight.en}</span>
+            {after.en}
+          </h2>
+        </Only>
+        <div className="inds inds--rows" style={{ marginTop: 0 }}>
+          {INDUSTRY_ORDER.map((slug) => (
+            <div key={slug} className="ind">
+              <span className="ind__ic" />
+              <b>
+                <W t={INDUSTRIES[slug].name} />
+              </b>
+              <span>
+                <W t={INDUSTRIES[slug].blurb} />
+              </span>
+            </div>
+          ))}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
 
@@ -426,7 +422,7 @@ const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.R
     part: <ThemesPart />,
   },
   "/industries": {
-    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false },
+    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false, drawn: <StallPlace title={SITE_DEFAULTS.industries.title.before} /> },
     part: <CardsPart />,
   },
   ...Object.fromEntries(
