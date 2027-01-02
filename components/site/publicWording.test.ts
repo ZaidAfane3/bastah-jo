@@ -57,9 +57,9 @@ const WAYS: Record<string, RegExp> = {
   CliQ: /\bcliq\b|كليك/i,
   cash: /cash on delivery|(?:^|[^ا-ي])و?الدفع عند الاستلام/i,
 };
-/* read as facts (the plans' cards and table, llms.txt, SKILL.md): only the ways that work today, until Visa and Apple Pay have
+/* read as facts (the plans' cards and table, llms.txt, SKILL.md, the share picture): only the ways that work today, until Visa and Apple Pay have
    been tried for real (facts.ts) */
-const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|SKILL|public\/llms|components\/skillGuide)/i;
+const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|share card|SKILL|public\/llms|components\/skillGuide)/i;
 const waysIn = (s: string) => Object.keys(WAYS).filter((w) => WAYS[w].test(s));
 /* texts about two of the ways on purpose, not a list of what a store offers */
 const SOME_WAYS = (t: Text) =>
