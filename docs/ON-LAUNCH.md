@@ -132,6 +132,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
+- [ ] **Usage policy (/usage-policy): a lawyer checks the two lists of goods** ("Not for sale" and "Not without a licence",
+      `components/usagePolicyContent.ts`). They are a draft of 1 Jan 2027: examples, with no law named.
       Open points in the privacy policy, for the owner and the lawyer to decide (components/legalContent.ts):
       - It says staff access is limited by role. Diwan has no roles today: every staff member can see and do
         everything. Change the sentence, or add roles.
@@ -308,6 +310,9 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **Sales tax on the subscription and a Bastah tax invoice for each payment:** decide with the accountant.
 
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
+- [ ] **Keep a record of each merchant's acceptance of the terms** (owner, 1 Jan 2027). The terms ("Law and courts",
+      `components/legalContent.ts`) say Bastah keeps the version, date and time of it. Nothing saves that today: build it
+      before the first real merchant signs up, for the email and the Google sign-up alike.
 - [ ] **Build each one or change its words, in Arabic and English:** Visa and Apple Pay, instant
       digital delivery, serial number tracking, ad management, "within a day", "Arrives today" and "Expected by 6 PM".
       In `components/siteContent.ts`, `components/LiveCards.tsx`, and paymentsContent, industriesContent, marketingContent,

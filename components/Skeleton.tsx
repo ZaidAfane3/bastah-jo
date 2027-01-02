@@ -183,14 +183,14 @@ const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ d
 
 /** The loading screen of app/loading.tsx, by the address (it covers the addresses that have none of their own, and is
     also drawn first, for a moment, while a page's own one is on its way): the landing page and /your-store get the
-    landing page's; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy and the terms get
+    landing page's; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy, the terms and the usage policy get
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
   const path = (usePageAddress() || "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
   if (page === "/" || path === "/your-store") return <PageSkeleton />;
-  const legal = path === "/privacy" || path === "/terms" ? path : null;
+  const legal = path === "/privacy" || path === "/terms" || path === "/usage-policy" ? path : null;
   if (page || legal) {
     return (
       <Suspense

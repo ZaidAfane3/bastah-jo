@@ -204,7 +204,7 @@ const SHOP_FILES = /^\/(?:(?:_next|media)\/.+|(?:brand|demo|frames|landing|logos
    nobody is signed in here */
 const SHOP_CALLS = new Set(["/api/shopper/me", "/api/store-ratings", "/api/store-reports", "/api/platform/settings", "/api/platform/template"]);
 /* Bastah's pages a store's page links to: opened at Bastah's address */
-const BASTAH_LINKS = new Set(["/privacy", "/terms", "/signup"]);
+const BASTAH_LINKS = new Set(["/privacy", "/terms", "/usage-policy", "/signup"]);
 
 async function ownDomainVisit(req: NextRequest): Promise<NextResponse> {
   const { pathname: path, search, searchParams } = req.nextUrl;

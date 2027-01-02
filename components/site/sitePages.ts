@@ -74,10 +74,10 @@ export function twinPath(pathname: string, to: "ar" | "en"): string | null {
   return to === "en" ? enPath(ar) : ar;
 }
 
-/* Bastah's privacy policy and terms are one page each in both languages, with no /en twin (components/LegalPage.tsx):
+/* Bastah's privacy policy, terms and usage policy are one page each in both languages, with no /en twin (components/LegalPage.tsx):
    in English they are linked with ?lang=en (app/layout.tsx and Prefs.tsx read it), so they open in English even for a
    visitor whose saved choice is Arabic. A guessed /en/privacy or /en/terms is sent there too (next.config.mjs). */
-const LEGAL_PATHS = new Set(["/privacy", "/terms"]);
+const LEGAL_PATHS = new Set(["/privacy", "/terms", "/usage-policy"]);
 /* Bastah's own app, as the website leads into it: one address for both languages too, so it opened in Arabic from an
    English page for a visitor whose saved choice is Arabic (language check, 1 Jan 2027) */
 const APP_PATHS = new Set(["/signup", "/demo", "/dashboard", "/settings", "/settings/plan", "/store"]);
