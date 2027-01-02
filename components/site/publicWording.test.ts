@@ -107,7 +107,10 @@ describe("the same sentence on every page", () => {
       if (follow) expect(text(l)).toContain(FOLLOW_ORDERS[l]);
     }
   });
-  it("the share picture (drawn from its page, in Arabic)", () => expect(SHARE_CARD).toContain(WAYS_TO_PAY.ar));
+  it("the share picture (drawn from its page, in Arabic)", () => {
+    expect(SHARE_CARD).toContain(WAYS_TO_PAY_NOW.ar);
+    expect(SHARE_CARD).not.toMatch(WAYS.Visa);
+  });
 });
 
 describe("what no public page says", () => {
