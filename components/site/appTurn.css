@@ -4,8 +4,6 @@
 /* clear of the dots under an Arabic line */
 html:not([lang=en]) .lp .turn{margin-top:.1em}
 .lp .turn>span{grid-area:1/1;display:flex;align-items:center;gap:.26em;white-space:nowrap;opacity:0;transition:opacity .26s ease}
-/* the names are in Latin letters in both languages, so both have the website's Latin calligraphy (home.css .calli) */
-.lp .turn bdi,.lp .turn-all{font-family:var(--font-lp-calli),var(--font-ruqaa),Georgia,serif;font-style:italic;font-weight:700;letter-spacing:-.01em}
 .lp .turn bdi{transform:translateY(.5em);transition:transform .7s var(--ease)}
 .lp .turn img{flex:none;width:.84em;height:.84em;object-fit:contain;transform:scale(.5) rotate(-40deg);transition:transform .8s var(--ease)}
 /* the one that leaves goes up and fades; the next rises into its place a moment later */
