@@ -289,7 +289,8 @@ export const SITE_DEFAULTS: SiteContent = {
       {
         kind: "payments",
         title: bi("Paid the way they like", "يدفع عميلك كما يحب"),
-        body: sentence(WAYS_TO_PAY),
+        /* the logos on the card say how (owner, 2 Jan 2027) */
+        body: none,
         href: "/solutions/payments",
         alt: none,
       },

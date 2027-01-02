@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { AI_APP_IDS, AI_APPS, type AiAppId } from "./aiApps";
 import { DkIcon } from "./dash/Icon";
 import { Receipt } from "./LiveCards";
-import { plansWithText } from "./plans";
 import { Headline, Shot } from "./Sections";
 import { linkAttrs, type FeatureKind } from "./siteContent";
 import { Stretch } from "./Stretch";
@@ -188,7 +187,7 @@ function Picture({ kind, alt }: { kind: FeatureKind; alt: string }) {
 }
 
 export function Features() {
-  const { s, lang } = useSite();
+  const { s } = useSite();
   const homeLink = useHomeLink();
   const f = s.features;
   return (
@@ -212,8 +211,7 @@ export function Features() {
                   <h3>
                     <Stretch>{t.title}</Stretch>
                   </h3>
-                  <p>{t.body}</p>
-                  {t.kind === "ai" && <small>{lang === "ar" ? `في ${plansWithText("claudeConnect", lang)}` : `On ${plansWithText("claudeConnect", lang)}`}</small>}
+                  {t.body && <p>{t.body}</p>}
                 </div>
                 {!first && picture}
               </>

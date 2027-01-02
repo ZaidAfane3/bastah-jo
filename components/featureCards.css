@@ -14,7 +14,7 @@ html[data-rv-on] .lp .fc[data-rv]{transition:opacity .9s var(--ease),transform .
 .lp .fc.mid .fc-words p{max-width:300px;margin-inline:auto}
 .lp .fc.dark{color:var(--on-night)}
 .lp .fc.dark .fc-words p{color:color-mix(in srgb,var(--on-night) 86%,transparent)}
-.lp .fc-words small,.lp .fc-offers small{font-size:13px}
+.lp .fc-offers small{font-size:13px}
 .lp .fc-start{margin:44px 0 0;text-align:center;font:600 18px/1.6 var(--display);color:rgb(var(--dark))}
 .lp .fc-start a{color:var(--brand-deep);text-decoration:none}
 .lp .fc-start a:hover{text-decoration:underline;text-underline-offset:5px}
@@ -29,7 +29,6 @@ html[data-rv-on] .lp .fc[data-rv]{transition:opacity .9s var(--ease),transform .
 [dir=ltr] .lp .fc--ai{--at:100%;--to:0}
 .lp .fc--ai .fc-words{width:45%;margin-top:auto}
 .lp .fc--ai .fc-words p{color:rgb(var(--dark) / .78)}
-.lp .fc--ai .fc-words small{display:block;margin-top:12px;font-size:14px;font-weight:600;color:var(--fc-deep)}
 .lp .fc-ai i{flex:none;display:grid;place-items:center;border-radius:50%;background:var(--card)}
 .lp .fc-ai__apps{position:absolute;inset-inline-start:28px;top:28px;display:flex}
 .lp .fc-ai__apps i{width:58px;height:58px;box-shadow:0 8px 24px -6px rgb(var(--dark) / .35)}
@@ -57,9 +56,8 @@ html[data-rv-on] .lp .fc[data-rv]{transition:opacity .9s var(--ease),transform .
 
 /* the ways to pay */
 .lp .fc--payments{background:linear-gradient(200deg,var(--card) 20%,var(--fc-tint) 75%,var(--fc-lav))}
-.lp .fc--payments .fc-words p{color:rgb(var(--dark) / .78)}
 .lp .fc-pay{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:auto}
-.lp .fc-pay span{display:grid;place-items:center;height:72px;border-radius:18px;background:var(--card);box-shadow:0 8px 24px -12px rgb(var(--dark) / .35);font-weight:600;font-size:15px;text-align:center;line-height:1.35}
+.lp .fc-pay span{display:grid;place-items:center;height:84px;border-radius:18px;background:var(--card);box-shadow:0 8px 24px -12px rgb(var(--dark) / .35);font-weight:600;font-size:15px;text-align:center;line-height:1.35}
 .lp .fc-pay img{height:26px;width:auto}
 
 /* a receipt (LiveCards.tsx), cut by the card's lower edge, another behind it */

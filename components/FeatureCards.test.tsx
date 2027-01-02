@@ -2,9 +2,8 @@
    the AI apps really do, and the map isn't taken for live tracking. */
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { plansWithText } from "./plans";
 import { SITE_DEFAULTS } from "./siteContent";
-import { WAYS_TO_DELIVER, WAYS_TO_PAY } from "./site/facts";
+import { WAYS_TO_DELIVER } from "./site/facts";
 
 const code = readFileSync("components/FeatureCards.tsx", "utf8");
 const css = readFileSync("components/featureCards.css", "utf8");
@@ -13,7 +12,7 @@ const card = (kind: string) => f.items.find((x) => x.kind === kind)!;
 
 it("has eight cards, each once, in the order the grid is laid out for", () => {
   expect(f.items.map((x) => x.kind)).toEqual(["design", "ai", "orders", "payments", "reports", "invoices", "shipping", "marketing"]);
-  for (const x of f.items) expect(x.title.ar && x.title.en && x.body.ar && x.body.en, x.kind).toBeTruthy();
+  for (const x of f.items) expect(x.title.ar && x.title.en && (x.kind === "payments" || (x.body.ar && x.body.en)), x.kind).toBeTruthy();
 });
 
 it("has its pictures", () => {
@@ -25,12 +24,12 @@ it("has its pictures", () => {
   for (const w of [300, 500, 700]) expect(existsSync(`public/landing/shots/store-lamma-m-${w}.avif`)).toBe(true);
 });
 
-it("says what is true: AI only reads, on its plans; the ways to pay and deliver are the shared words", () => {
+it("says what is true: AI only reads; the payments card's logos have names; the ways to deliver are the shared words", () => {
   expect(card("ai").body.en).toMatch(/only reads, and changes nothing/);
   expect(card("ai").body.ar).toMatch(/يقرأ فقط، ولا يغيّر شيئًا/);
-  expect(code).toContain('plansWithText("claudeConnect", lang)');
-  expect(plansWithText("claudeConnect", "en")).toBe("the Launch and Growth plans");
-  expect(card("payments").body.en).toContain(WAYS_TO_PAY.en);
+  /* no line under the payments heading: the logos say it, to screen readers too */
+  for (const l of SITE_DEFAULTS.payments.logos) expect(l.name.ar && l.name.en).toBeTruthy();
+  expect(code).toContain("alt={l.name}");
   expect(card("shipping").body.ar).toContain(WAYS_TO_DELIVER.ar);
   expect(JSON.stringify(f)).not.toMatch(/live track|track your driver|تتبع مباشر|تتبّع مباشر/i);
 });
