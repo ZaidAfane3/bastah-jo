@@ -20,6 +20,10 @@
 .bst-goods .bst-goods__all svg{width:20px;flex:none;transition:translate .25s}.bst-goods__all:hover{color:var(--purple)}.bst-goods__all:hover svg{translate:-5px 0}
 .bst-goods__all:focus-visible{outline:3px solid var(--purple);outline-offset:4px;border-radius:6px}
 @media(max-width:760px){.bst-goods__foot{grid-template-columns:1fr;justify-items:center}.bst-goods__line,.bst-goods__all{grid-column:1}.bst-goods__all{justify-self:center}.bst-goods{padding:48px 16px}.bst-goods__walk{margin:-120px -16px 0;padding:120px 16px 8px}}
+/* at the top of the industries page, in place of its title: in line with the breadcrumbs over it, and walked along from edge to edge */
+.lp .phero .bst-goods{max-width:none;margin-inline:-24px;padding:0 24px}
+.lp .phero .bst-goods__walk{margin-inline:-24px;padding-inline:24px}
+@media(max-width:520px){.lp .phero .bst-goods{margin-inline:-18px;padding-inline:18px}.lp .phero .bst-goods__walk{margin-inline:-18px;padding-inline:18px}}
 /* at the top of the buying row's words, as wide as their column. The row first: the site's own h2 rules set the margins */
 .lp .row .bst-mabsut{max-width:330px;margin:0 0 32px}
 .bst-mabsut svg{display:block;width:100%;overflow:visible}

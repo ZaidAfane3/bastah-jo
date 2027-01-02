@@ -395,7 +395,7 @@ export function Themes() {
 const industrySlug = (icon: IndustryIcon): IndustrySlug => (icon === "perfume" ? "perfumes" : icon === "digital" ? "digital-products" : icon);
 
 /** The industries on the drawn «البســـــطة» / "Bast___ah." (Stall.tsx). `here`: on the industries page itself, so with no link to it,
-    and it stays on the clothes until the visitor picks another (owner, 1 Jan 2027) */
+    it stays on the clothes until the visitor picks another (owner, 1 Jan 2027), and its line is the page's title */
 export function IndustriesStall({ here = false }: { here?: boolean }) {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
@@ -409,6 +409,7 @@ export function IndustriesStall({ here = false }: { here?: boolean }) {
       items={d.items.map((x) => ({ name: x.name, line: x.blurb, href: homeLink(`/industries/${industrySlug(x.icon)}`) }))}
       all={here ? undefined : { label: d.all, href: homeLink("/industries"), icon: <Arrow flip={lang === "ar"} /> }}
       turns={!here}
+      top={here}
     />
   );
 }
