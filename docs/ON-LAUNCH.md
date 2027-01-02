@@ -112,14 +112,14 @@ A new setting must also be named under the app's `environment` in docker-compose
 ## 3. Content that waits for the owner
 
 - [ ] **Bastah's Instagram link** (owner, 29 Dec 2026: later): the website's footer shows the Instagram icon, but it can't be
-      pressed until its address is in `components/siteContent.ts` (`social`, `instagram`). The WhatsApp icon beside it opens the
-      number set in Diwan > Platform settings > Support contact, and needs one there.
-- [ ] **Unfinished notes on About and Contact** (SEO list, problem 15, owner, 2 Jan 2027: later). Visitors can read both today:
+      pressed until its address is in `components/siteContent.ts` (`social`, `instagram`).
+- [ ] **Unfinished note on About** (SEO list, problem 15, owner, 2 Jan 2027: later). Visitors can read it today:
       - About says "Founder story and photos: Content to come from Bastah". The owner gives the story and the photos, in Arabic and
         English, and the developer puts them in (`components/site/aboutContent.ts`, `components/site/about.tsx`).
-      - Contact says the phone number is "To confirm". It goes by itself once a phone or WhatsApp number is set in Diwan >
-        Platform settings > Support contact.
       - If the story is not ready when Bastah opens, hide its line until it is.
+- [ ] **Try Bastah's WhatsApp number** (0795995324, messages only; owner, 2 Jan 2027): press the green button on the website from
+      a phone and from a computer, send a message, and check that it arrives and that someone answers it. It can be changed in
+      Diwan > Platform settings > Support contact.
 - [ ] **Later: the commercial registration papers, so codes by WhatsApp can be added** (owner, 1 Jan 2027). They come before the
       WhatsApp codes steps in section 1:
       1. Have the commercial registration papers ready, with the business's legal name on them.
