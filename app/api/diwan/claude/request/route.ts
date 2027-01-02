@@ -1,5 +1,6 @@
 import type { StaffConnectRequest } from "@/components/diwan/staffClaude";
 import { answer, readJson } from "@/server/auth";
+import { baseOf, fromHere } from "@/server/connect/access";
 import { staffRoute } from "@/server/staff";
 import { passwordAgain } from "@/server/staffConfirm";
 import { answerStaffRequest, CONNECT_PERM, staffClaudeOn, staffMark, staffRequestApp } from "@/server/staffConnect/access";
@@ -32,5 +33,5 @@ export const POST = staffRoute(CONNECT_PERM, async (req, me) => {
     if (!mark) return expired();
   }
   const to = await answerStaffRequest(req, b.id, me.id, b.allow, mark);
-  return to ? answer({ result: "ok", to }) : expired();
+  return to ? answer({ result: "ok", to: fromHere(baseOf(req), to) }) : expired();
 });

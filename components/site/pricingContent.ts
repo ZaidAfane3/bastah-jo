@@ -6,7 +6,7 @@ import { bi, type Bi } from "./words";
 /* The words of the pricing page (/pricing, components/site/pricing.tsx), in both languages.
 
    Which lines each card holds is the split the owner approved (22 Dec 2026), shortened to five a card (Launch has three
-   more: Claude, owner, 27 Dec 2026, Meta Pixel, 28 Dec, and Google Analytics, 29 Dec). The plans' names, prices, numbers
+   more: Claude, owner, 27 Dec 2026, with ChatGPT and Perplexity since 1 Jan 2027, Meta Pixel, 28 Dec, and Google Analytics, 29 Dec). The plans' names, prices, numbers
    and features are never written here: they come from components/plans.ts, as Diwan has them now (server/websitePlans.ts).
    The table under the cards: planCompare.ts. */
 
@@ -86,7 +86,7 @@ export const PLANS: Plan[] = [
       { icon: "mail", text: emails("growth"), feature: "campaigns" },
       { icon: "cart", text: () => bi("Automatic cart reminders", "تذكير تلقائي بالسلات المتروكة"), feature: "cartReminders" },
       { icon: "chart", text: () => bi("Full reports, profit and files", "تقارير كاملة مع الأرباح والملفات"), feature: "reportFiles" },
-      { icon: "spark", text: () => bi("Ask Claude about your store", "اسأل Claude عن متجرك"), feature: "claudeConnect" },
+      { icon: "spark", text: () => bi("Ask Claude, ChatGPT or Perplexity about your store", "اسأل Claude أو ChatGPT أو Perplexity عن متجرك"), feature: "claudeConnect" },
       { icon: "trend", text: () => bi("Google Analytics for your store", "Google Analytics لمتجرك"), feature: "googleAnalytics" },
       { icon: "target", text: () => bi("Meta Pixel for your ads", "بكسل ميتا لإعلاناتك"), feature: "metaPixel" },
       { icon: "globe", text: () => bi("Your own domain", "نطاقك الخاص"), feature: "ownDomain", soon: true },

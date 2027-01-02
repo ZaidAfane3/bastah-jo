@@ -1,6 +1,6 @@
 import type { ConnectRequest } from "@/components/claudeConnect";
 import { answer, readJson } from "@/server/auth";
-import { answerRequest, requestApp } from "@/server/connect/access";
+import { answerRequest, baseOf, fromHere, requestApp } from "@/server/connect/access";
 import { db } from "@/server/db";
 import { planHas, planOf, planRefusal } from "@/server/plans";
 import { merchantRoute } from "@/server/tickets";
@@ -27,5 +27,5 @@ export const POST = merchantRoute(async (req, me) => {
     if (!planHas(plan, "claudeConnect")) return answer(planRefusal(plan, "claudeConnect"), 403);
   }
   const to = await answerRequest(b.id, me.id, b.allow);
-  return to ? answer({ result: "ok", to }) : expired();
+  return to ? answer({ result: "ok", to: fromHere(baseOf(req), to) }) : expired();
 });

@@ -2,7 +2,7 @@ import type { Lang } from "./content";
 import { DkIcon } from "./dash/Icon";
 
 /* What an AI app connected to a store can read and what it never gets (components/claudeConnect.ts): the same two lists on
-   Claude's page of Connect Apps (Apps.tsx) and, drawn in its own way, on the page where he allows it (ConnectApp.tsx) */
+   each AI app's page of Connect Apps (Apps.tsx) and, drawn in its own way, on the page where he allows it (ConnectApp.tsx) */
 
 export const ACCESS_WORDS = {
   en: {

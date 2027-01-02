@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { freePausedEmail, freeUsedEmail, pausedCheckingEmail, planClosedEmail, planEndingEmail, planPaymentRefusedEmail, themePaymentRefusedEmail } from "@/server/emailWords";
 import { AppPage, Apps } from "./Apps";
-import { APPS } from "./appsList";
+import { aiOf, APPS } from "./appsList";
 import { PayPlanBody } from "./PayPlan";
 import { PlanNotice } from "./PlanCard";
 import { PlanLock } from "./PlanLock";
@@ -26,7 +26,7 @@ vi.mock("./Prefs", async (real) => {
   return { ...m, usePrefs: () => ({ ...m.usePrefs(), ...(his.lang ? { lang: his.lang } : {}) }) };
 });
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
-/* Claude on a plan without it: the Launch plan has it */
+/* the AI apps on a plan without them: the Launch plan has them */
 vi.mock("./useConnections", async (real) => ({ ...(await real<object>()), useConnections: () => ({ state: { is: "ready", answer: { allowed: false, from: "growth", apps: [] } }, going: [], home: { current: null }, askOff() {}, retry() {}, box: null }) }));
 vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => his.plan }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
@@ -84,7 +84,7 @@ describe("no way to pay Bastah goes through a support ticket", () => {
         expect(offers(renderToStaticMarkup(<PrefsProvider><Apps /></PrefsProvider>))).toEqual([]);
         for (const app of APPS) {
           const page = renderToStaticMarkup(<PrefsProvider><AppPage app={app} /></PrefsProvider>);
-          expect(page.includes('href="/settings/plan?plan=growth"')).toBe(app.id === "claude");
+          expect(page.includes('href="/settings/plan?plan=growth"')).toBe(aiOf(app.id) !== null);
           /* the page's one offer of support is its help box, the same for every app */
           expect(offers(page)).toEqual([lang === "ar" ? "تواصل مع الدعم" : "Contact support", 'href="/support"']);
         }

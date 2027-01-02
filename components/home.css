@@ -85,26 +85,31 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
    beside the dashboard picture on his screen without covering it (owner's picture, 1 Jan 2027). It stays there. Over the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
 .lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(5px,env(safe-area-inset-right));--up:80px;bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
 .lp .agent-side>*{pointer-events:auto}
-/* its three texts share one place, so the pill never changes size. The copy icon
-   and the check sit at its end. Not a .btn: those are text links here, this one is a pill (owner). The mouse's text only where there is a mouse: on a phone a tap goes straight to "copied". */
-.lp .agent{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:42px;padding:0;padding-inline:8px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 14px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
+/* its three texts share one place, so the pill never changes size. Not a .btn: those are text links here, this one is a pill (owner).
+   At rest the three apps' marks, then its words; under the mouse, with the keyboard and once copied it is Bastah's own copy button
+   (CopyButton.tsx, "big"): a quiet outline on a plain ground, the glyph, then the words. The mouse's text only where there is a mouse: on
+   a phone a tap goes straight to "copied". Its width is what the picture leaves: 206px at 1515 wide, so measure it again before a word or a mark grows. */
+.lp .agent{display:inline-grid;align-items:center;max-width:100%;min-height:42px;padding:0;padding-inline:7px 9px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 14px/1.5 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
+.lp .agent>span{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s var(--ease),transform .3s var(--ease)}
+.lp .agent .agent__rest{justify-content:flex-start;gap:6px;font-size:12.5px}
+.lp .agent__marks{display:flex;flex:none;align-items:center;justify-content:center;gap:3px}
+.lp .agent__marks img{flex:none;width:14px;height:14px;object-fit:contain}
+.lp .agent__words{flex:1;text-align:center}
 .lp .agent__ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--card);color:var(--brand-deep)}
-.lp .agent__logo{flex:none;width:25px;height:25px;object-fit:contain}
 .lp .agent svg{flex:none;width:20px;height:20px}
 .lp .agent__ic2{color:var(--brand)}
-.lp .agent__words{display:grid;flex:1;line-height:1.5;text-align:start}
-.lp .agent__words>span{grid-area:1/1;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:opacity .2s var(--ease),transform .3s var(--ease)}
 .lp .agent__go,.lp .agent__done,.lp .agent[data-copy-state=copied] .agent__rest{opacity:0;transform:translateY(5px)}
 .lp .agent:focus-visible:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:focus-visible:not([data-copy-state=copied]) .agent__go,.lp .agent[data-copy-state=copied] .agent__done{opacity:1;transform:none}
-@media(hover:hover){.lp .agent:hover{background:color-mix(in srgb,var(--card) 72%,transparent);border-color:var(--ink)}
+.lp .agent:focus-visible,.lp .agent[data-copy-state=copied]{background:var(--card);border-color:color-mix(in srgb,var(--ink) 20%,transparent)}
+@media(hover:hover){.lp .agent:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 20%,transparent)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__go{opacity:1;transform:none}}
-@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;--up:clamp(96px,24vh,240px)}.lp .agent{min-height:44px;padding-inline:7px 16px}.lp .agent__logo{width:30px;height:30px}
+@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;--up:clamp(96px,24vh,240px)}.lp .agent{min-height:44px;padding-inline:11px 15px}.lp .agent .agent__rest{gap:9px;font-size:14px}.lp .agent__marks{gap:5px}.lp .agent__marks img{width:18px;height:18px}
 /* at the top of the page the first section's words and buttons fill a phone down to about 600px: it waits under them, as high
    as the screen leaves room for, and rises once the page is scrolled */
 .lp:not(:has(.hdr.scrolled)) .agent-side{--up:clamp(16px,100svh - 650px,24vh)}}
-@media(prefers-reduced-motion:reduce){.lp .agent-side,.lp .agent,.lp .agent__words>span{transition:none}}
+@media(prefers-reduced-motion:reduce){.lp .agent-side,.lp .agent,.lp .agent>span{transition:none}}
 /* the prompt to copy by hand, when the browser refused */
 .lp .agent-hand{max-width:420px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);font-size:15px;line-height:1.6;text-align:start}
 .lp .agent-hand p{margin:0;color:var(--ink-2)}
@@ -908,10 +913,12 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 .lp .sheet__body a.sl{min-height:48px;font-size:17px}
 .lp .sheet__body a.sl[data-new=true]{grid-column:1/-1}
 .lp .sheet__cta{position:sticky;bottom:0;display:flex;justify-content:center;gap:32px;margin:18px -18px 0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
-/* the agent's pill: its words at the top of the page, then only its star, so it covers no text while reading. Its words
-   come back to say that the prompt was copied. */
+/* the agent's pill: its words at the top of the page, then only the three marks, two over one in a small round, so it covers no
+   text while reading. Its words come back to say that the prompt was copied. */
 .lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]){width:44px;padding-inline:0;justify-content:center}
-.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__words{display:none}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) :is(.agent__words,.agent__go,.agent__done){display:none}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__marks{flex-wrap:wrap;gap:2px 3px;width:31px}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__marks img{width:14px;height:14px}
 /* the top of a page says its name once, in the breadcrumbs; an article's breadcrumbs leave out its title */
 .lp .phero .eyebrow--page,.lp .crumbs--topic>:last-child{display:none!important}
 .lp .crumbs{margin-bottom:14px}
